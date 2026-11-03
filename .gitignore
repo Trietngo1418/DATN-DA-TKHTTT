@@ -1,0 +1,36 @@
+# BMAD: cấu hình cá nhân, không commit
+_bmad/config.user.toml
+_bmad/custom/config.user.toml
+
+# Claude Code: cài đặt cá nhân
+.claude/settings.local.json
+
+# Bí mật
+.env
+.env.*
+!.env.example
+
+# Node / web
+node_modules/
+dist/
+build/
+.next/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Flutter
+.dart_tool/
+app/**/build/
+
+# PlatformIO (firmware)
+.pio/
+firmware/.vscode/
+
+# Hệ điều hành / editor
+.DS_Store
+Thumbs.db
+*.log
