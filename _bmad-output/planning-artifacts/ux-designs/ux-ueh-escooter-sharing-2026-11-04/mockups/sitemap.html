@@ -1,0 +1,520 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sơ đồ trang · đã duyệt</title>
+<style>
+:root{
+  --canvas:#e5e5e5;--card:#fdfdfc;--mist:#f3f3f3;--ink:#0d0d0c;--ink2:#444444;--ink3:#5e5e5e;
+  --line:#c6c6c6;--mint:#d1ffca;--volt:#fff100;
+  --cond:"Bahnschrift Condensed","Bahnschrift","Arial Narrow","Roboto Condensed","Helvetica Neue",sans-serif;
+  --body:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:"Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{background:var(--canvas)}
+body{margin:0;background:var(--canvas);color:var(--ink);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1640px;margin:0 auto;padding:28px 24px 72px}
+
+/* đầu trang */
+.hd-top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pill{font:700 13px/1 var(--cond);font-stretch:condensed;text-transform:uppercase;letter-spacing:.06em;background:var(--card);border-radius:48px;padding:8px 14px}
+.pill i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--volt);box-shadow:0 0 0 1.5px var(--ink);margin-right:7px;vertical-align:1px}
+.meta{font:12px/1.4 var(--mono);color:var(--ink3)}
+.hd-main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:end;margin:14px 0 20px}
+h1{font-family:var(--cond);font-stretch:condensed;font-weight:700;text-transform:uppercase;font-size:clamp(64px,9.5vw,144px);line-height:1;letter-spacing:-.005em;margin:0 0 14px}
+.lede{max-width:62ch;margin:0;color:var(--ink2);font-size:16px;line-height:1.5}
+.legend{background:var(--card);border-radius:28px;padding:20px 22px;margin:0;display:grid;gap:10px}
+.legend h2{font:700 14px/1 var(--cond);font-stretch:condensed;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin:0 0 4px}
+.lg{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center;font-size:13.5px;color:var(--ink2);line-height:1.35}
+.lg b{color:var(--ink);font-weight:600}
+.sw{height:30px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.sw-co{background:var(--mist)}
+.sw-suy{border:1.5px dashed var(--ink3)}
+.sw-chot{border:1.5px solid var(--ink)}
+.sw-kid{position:relative;background:var(--mist);margin-left:22px}
+.sw-kid::before{content:"";position:absolute;left:-14px;top:-6px;width:9px;height:21px;border-left:1.5px solid var(--line);border-bottom:1.5px solid var(--line);border-bottom-left-radius:6px}
+
+.stats,.cols{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr) minmax(0,1.08fr) minmax(0,.92fr);gap:16px;align-items:start}
+.stat{background:var(--card);border-radius:28px;padding:18px 22px 18px}
+.stat h2{font:700 15px/1.05 var(--cond);font-stretch:condensed;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);margin:0}
+.big{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px}
+.big b{font:700 76px/1 var(--cond);font-stretch:condensed;letter-spacing:-.01em}
+.big span{font-size:18px;font-weight:600}
+.sub{font-size:13.5px;color:var(--ink2);margin:0}
+.split{font:11.5px/1.5 var(--mono);color:var(--ink3);margin:10px 0 0;display:flex;gap:10px;flex-wrap:wrap}
+.split i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+.d-co{background:var(--line)}
+.d-suy{border:1.5px dashed var(--ink3)}
+.d-chot{background:var(--mint);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.total{font:12px/1.5 var(--mono);color:var(--ink3);margin:12px 4px 0}
+
+/* cột */
+.cols{margin-top:28px}
+.col{background:var(--card);border-radius:28px;padding:20px 14px 16px}
+.ch{padding:0 8px 4px}
+.ch h2{font:700 30px/1.02 var(--cond);font-stretch:condensed;text-transform:uppercase;letter-spacing:-.003em;margin:0}
+.ch p{margin:6px 0 0;font-size:13px;color:var(--ink2)}
+.ch .cc{font:11.5px/1.4 var(--mono);color:var(--ink3);margin-top:4px}
+.grp h3{font:700 13px/1.1 var(--cond);font-stretch:condensed;text-transform:uppercase;letter-spacing:.07em;color:var(--ink2);margin:20px 8px 8px;display:flex;justify-content:space-between;gap:8px}
+.grp h3 span{font:11px/1.1 var(--mono);letter-spacing:0;color:var(--ink3);text-transform:none}
+.its{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.it{position:relative;background:var(--mist);border-radius:14px;padding:9px 11px 9px;border:1.5px solid transparent;scroll-margin-top:20px;cursor:default}
+.it.st-suy{background:transparent;border:1.5px dashed var(--ink3);margin-top:9px}
+.it.st-chot{background:transparent;border:1.5px solid var(--ink);margin-top:9px}
+.it.kid{margin-left:20px}
+.it.kid::before{content:"";position:absolute;left:-14px;top:-8px;width:9px;height:26px;border-left:1.5px solid var(--line);border-bottom:1.5px solid var(--line);border-bottom-left-radius:6px}
+.it.tb{border-radius:10px}
+.it:target{background:var(--mint);outline:2px solid var(--ink);outline-offset:2px}
+.l1{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.nw{white-space:nowrap}
+.id{font:11px/1.2 var(--mono);color:var(--ink3);flex:none}
+.ty{font:700 11px/1.3 var(--cond);font-stretch:condensed;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);background:rgba(13,13,12,.07);border-radius:6px;padding:1px 6px;flex:none}
+.nm{font-weight:600;font-size:15px;line-height:1.25;min-width:0}
+.fl{font:700 11.5px/1.3 var(--cond);font-stretch:condensed;text-transform:uppercase;letter-spacing:.06em;border-radius:64px;padding:2px 9px;white-space:nowrap}
+.it .fl{position:absolute;top:-11px;right:12px}
+.fl-s{border:1px dashed var(--ink3);color:var(--ink2);background:var(--card)}
+.fl-k{background:var(--mint);color:var(--ink);border:1px solid var(--ink)}
+a.fl-k:hover{text-decoration:underline}
+.l2{display:flex;gap:4px 6px;align-items:center;flex-wrap:wrap;margin-top:5px}
+.rl{font:700 11.5px/1.35 var(--cond);font-stretch:condensed;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);background:rgba(13,13,12,.06);border-radius:64px;padding:1px 8px}
+.cd{font:11px/1.4 var(--mono);color:var(--ink3);margin-left:2px}
+.side{background:var(--card);border-radius:28px;padding:20px 22px;margin-top:16px}
+.side h2{font:700 15px/1.05 var(--cond);font-stretch:condensed;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2);margin:0 0 10px}
+.side dl{margin:0;display:grid;gap:10px}
+.side dt{font-weight:600;font-size:13.5px}
+.side dd{margin:2px 0 0;font-size:13.5px;color:var(--ink2);line-height:1.45}
+
+/* các mục cuối */
+.sec{margin-top:64px}
+.sec-hd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:20px}
+.sec-hd h2{font-family:var(--cond);font-stretch:condensed;font-weight:700;text-transform:uppercase;font-size:clamp(48px,6vw,88px);line-height:1;margin:0}
+.sec-hd p{margin:0;color:var(--ink2);font-size:15.5px;max-width:60ch}
+.chip{font:11.5px/1.4 var(--mono);background:var(--mist);border-radius:64px;padding:3px 10px;color:var(--ink);white-space:nowrap}
+a.chip:hover{text-decoration:underline}
+.box{list-style:none;margin:0;padding:12px;display:grid;gap:6px;background:var(--card);border-radius:28px}
+.qd li{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,.9fr);gap:16px;background:var(--mist);border-radius:16px;padding:12px 16px;align-items:start;scroll-margin-top:20px}
+.qd li:target{background:var(--mint);outline:2px solid var(--ink);outline-offset:2px}
+.qd .n{font:700 34px/.95 var(--cond);font-stretch:condensed}
+.qd .x{font-size:14px;line-height:1.5;color:var(--ink2)}
+.qd .x b{color:var(--ink);font-weight:650;margin-right:4px}
+.qd .s{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.qd .s .chip,.dv .s .chip{background:var(--card)}
+.dv li{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,2.1fr) minmax(0,1.5fr) minmax(0,.8fr);gap:16px;background:var(--mist);border-radius:16px;padding:12px 16px;align-items:start}
+.dv .t{display:flex;gap:10px;font-weight:600;font-size:14.5px;line-height:1.35}
+.dv .t span{font:12px/1.6 var(--mono);color:var(--ink3);font-weight:400;flex:none}
+.dv .d{font-size:13.5px;color:var(--ink2);line-height:1.5}
+.dv .f{font-size:13.5px;line-height:1.5}
+.dv .f p{margin:0}
+.dv .f .old{color:var(--ink2)}
+.dv .f .old::before{content:"Sửa: ";font-weight:600;color:var(--ink)}
+.dv .f .h{margin-top:8px}
+.hk{font:700 11.5px/1.3 var(--cond);font-stretch:condensed;text-transform:uppercase;letter-spacing:.06em;background:var(--mint);border:1px solid var(--ink);border-radius:64px;padding:1px 8px;margin-right:6px;white-space:nowrap}
+.dv .s{display:flex;flex-wrap:wrap;gap:4px}
+.dvh{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,2.1fr) minmax(0,1.5fr) minmax(0,.8fr);gap:16px;padding:4px 28px 8px;font:700 12px/1.3 var(--cond);font-stretch:condensed;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2)}
+.sua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.sg{background:var(--card);border-radius:28px;padding:20px 22px}
+.sg h3{display:flex;gap:12px;align-items:baseline;margin:0 0 10px;font-size:16px;line-height:1.3;font-weight:650}
+.sg h3 a{font:700 34px/.9 var(--cond);font-stretch:condensed;flex:none}
+.sg ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sg li{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,2fr);gap:12px;background:var(--mist);border-radius:12px;padding:8px 12px;font-size:13.5px;line-height:1.45}
+.sg li b{font-weight:600}
+.sg li span{color:var(--ink2)}
+.ft{margin-top:40px;font:12px/1.6 var(--mono);color:var(--ink3);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+@media (max-width:1180px){
+  .stats,.cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hd-main,.sec-hd{grid-template-columns:minmax(0,1fr)}
+  .sua{grid-template-columns:1fr}
+  .dv li,.dvh{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+  .dvh span:nth-child(n+3){display:none}
+  .qd li{grid-template-columns:44px minmax(0,1fr)}
+  .qd .s{grid-column:2;justify-content:flex-start}
+}
+@media (max-width:640px){
+  .wrap{padding:20px 16px 56px}
+  .stats,.cols{grid-template-columns:1fr}
+  .dv li{grid-template-columns:1fr;gap:8px}
+  .dvh{display:none}
+  .sg li{grid-template-columns:1fr;gap:2px}
+  .qd li{grid-template-columns:1fr;gap:6px}
+  .qd .s{grid-column:auto}
+}
+</style></head><body><div class="wrap">
+<header class="hd">
+<div class="hd-top"><span class="pill"><i></i>Đã duyệt 27/11/2026</span><span class="meta">bản 3 · đã áp 10 quyết định · bước UX, vòng làm lại 4 · hệ thống chia sẻ xe hai bánh UEH</span></div>
+<div class="hd-main"><div>
+<h1>Sơ đồ trang</h1>
+<p class="lede">Danh sách màn gộp từ hai bản trích: PRD với bản yêu cầu nộp thầy, và bộ use case bản sửa 25-11 với DFD, doc Quy trình vận hành. Bản này đã áp 10 quyết định ngày 27/11 của người làm đồ án và được duyệt cùng ngày. Chỗ nào chưa có quyết định thì theo use case 25-11. Đây là danh sách màn, chưa có quyết định giao diện.</p>
+</div><div class="legend"><h2>Cách đọc</h2>
+<div class="lg"><span class="sw sw-co"></span><span><b>Có trong tài liệu.</b> Cả hai bản trích đều có màn này.</span></div>
+<div class="lg"><span class="sw sw-suy"><span class="fl fl-s">Suy ra</span></span><span><b>Suy ra.</b> Chỉ một bên có, hoặc tài liệu không nói rõ; quyết định chưa nói tới.</span></div>
+<div class="lg"><span class="sw sw-chot"><span class="fl fl-k">Đã chốt 27/11</span></span><span><b>Đã chốt 27/11.</b> Theo quyết định của người làm đồ án, tài liệu chưa ghi; bấm nhãn để tới quyết định.</span></div>
+<div class="lg"><span class="sw sw-kid"></span><span><b>Thụt vào</b> là panel, hộp thoại hoặc tab của màn ngay trên. Không ghi loại là màn.</span></div>
+<div class="lg"><span class="rl" style="justify-self:start">NVVH · QTV</span><span>Nhân viên vận hành; Quản trị viên, có mọi quyền của NVVH. Rê chuột lên một dòng để xem tên gốc và ghi chú.</span></div>
+</div></div>
+<div class="stats">
+<div class="stat"><h2>Trang mở đầu</h2><div class="big"><b>7</b><span>màn</span></div><p class="sub">không có panel, hộp thoại</p><p class="split"><span><i class="d-co"></i>6 có</span><span><i class="d-suy"></i>1 suy ra</span><span><i class="d-chot"></i>0 đã chốt</span></p></div>
+<div class="stat"><h2>App người thuê</h2><div class="big"><b>22</b><span>màn</span></div><p class="sub">2 panel · 3 hộp thoại</p><p class="split"><span><i class="d-co"></i>18 có</span><span><i class="d-suy"></i>4 suy ra</span><span><i class="d-chot"></i>5 đã chốt</span></p></div>
+<div class="stat"><h2>Web quản trị</h2><div class="big"><b>22</b><span>màn</span></div><p class="sub">2 panel · 3 hộp thoại · 3 tab</p><p class="split"><span><i class="d-co"></i>19 có</span><span><i class="d-suy"></i>3 suy ra</span><span><i class="d-chot"></i>5 đã chốt</span></p></div>
+<div class="stat"><h2>Giám sát 3D</h2><div class="big"><b>1</b><span>màn</span></div><p class="sub">3 panel</p><p class="split"><span><i class="d-co"></i>2 có</span><span><i class="d-suy"></i>1 suy ra</span><span><i class="d-chot"></i>1 đã chốt</span></p></div>
+</div>
+<p class="total">Cộng 52 màn, 7 panel, 6 hộp thoại (tab không tính). 45 mục có trong tài liệu, 9 suy ra, 11 đã chốt 27/11. Bản 1: 52 màn, 6 panel, 6 hộp thoại.</p>
+</header>
+<main class="cols">
+<section id="s-md"><div class="col">
+<header class="ch"><h2>Trang mở đầu</h2><p>Mặt ngoài của PWA, trước đăng nhập · laptop và điện thoại · mọi vai trò</p><p class="cc">7 màn</p></header>
+<div class="grp"><h3>Mở đầu<span>1</span></h3><ul class="its">
+<li class="it st-co" id="MĐ-01" title="PRD: MĐ-1 &quot;trang mở đầu&quot; (phần mở đầu)
+UML: MĐ-01 &quot;Trang mở đầu, bản đồ xe công khai&quot; (phần mở đầu)
+Mặt ngoài của PWA, chạy cả laptop lẫn điện thoại (QĐ1). Lối vào bản đồ xe và Bảng giá (phần chưa đăng nhập của app), đăng nhập, đăng ký. Kịch bản phân cảnh chốt riêng."><div class="l1"><span class="id">MĐ-01</span><span class="nm">Trang mở đầu</span></div><div class="l2"><span class="rl">Mọi vai trò</span><span class="cd"><span class="nw">UC08</span> · <span class="nw">FR-06</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Tài khoản<span>6</span></h3><ul class="its">
+<li class="it st-co" id="MĐ-02" title="PRD: MĐ-3 &quot;đăng nhập&quot;
+UML: MĐ-04 &quot;Đăng nhập (mọi vai trò)&quot;
+Một màn chung cho mọi vai trò, hệ thống tự rẽ (QĐ2). Sai mật khẩu; sai 5 lần thì khóa 15 phút; chưa kích hoạt."><div class="l1"><span class="id">MĐ-02</span><span class="nm">Đăng nhập</span></div><div class="l2"><span class="rl">Người thuê</span><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC03</span> · <span class="nw">FR-02</span> <span class="nw">FR-03</span> <span class="nw">FR-32</span></span></div></li>
+<li class="it st-co" id="MĐ-03" title="PRD: MĐ-4 &quot;đăng ký&quot;
+UML: MĐ-05 &quot;Đăng ký&quot;
+Email trường, mật khẩu, đồng ý điều khoản, cấp quyền vị trí. Lỗi: email ngoài trường, email đã đăng ký. Loại Người thuê gán theo đuôi email."><div class="l1"><span class="id">MĐ-03</span><span class="nm">Đăng ký</span></div><div class="l2"><span class="rl">Khách</span><span class="cd"><span class="nw">UC01</span> · <span class="nw">FR-01</span></span></div></li>
+<li class="it st-co" id="MĐ-04" title="PRD: MĐ-5 &quot;xác thực OTP&quot;
+UML: MĐ-06 &quot;Kích hoạt bằng mã OTP&quot;
+Nhắc kiểm tra hộp thư; nhập OTP; gửi lại mã (UC02, 25-11); lỗi mã sai hoặc hết hạn; xong thì hiện loại Người thuê."><div class="l1"><span class="id">MĐ-04</span><span class="nm">Kích hoạt tài khoản</span></div><div class="l2"><span class="rl">Khách</span><span class="cd"><span class="nw">UC01</span> <span class="nw">UC02</span> · <span class="nw">FR-01</span> <span class="nw">FR-02</span></span></div></li>
+<li class="it st-co" id="MĐ-05" title="PRD: MĐ-6 &quot;quên mật khẩu&quot;
+UML: MĐ-07 &quot;Quên mật khẩu&quot;
+Dùng chung cho Người thuê và nhân viên (QĐ2). Nhập email; lỗi email chưa đăng ký; trạng thái đã gửi thư."><div class="l1"><span class="id">MĐ-05</span><span class="nm">Quên mật khẩu</span></div><div class="l2"><span class="rl">Người thuê</span><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC04</span> · <span class="nw">FR-04</span></span></div></li>
+<li class="it st-co" id="MĐ-06" title="PRD: MĐ-7 &quot;đặt lại mật khẩu&quot;
+UML: MĐ-08 &quot;Đặt mật khẩu mới (mở từ link trong thư)&quot;
+Dùng chung (QĐ2). Mở từ link trong thư; lỗi link hết hạn. Nhân viên mới do QTV tạo tài khoản cũng nhận email có link đặt mật khẩu và đặt ở đây, không thêm màn (QĐ10)."><div class="l1"><span class="id">MĐ-06</span><span class="nm">Đặt mật khẩu mới</span></div><div class="l2"><span class="rl">Người thuê</span><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC04</span> · <span class="nw">FR-04</span></span></div></li>
+<li class="it st-suy" id="MĐ-07" title="PRD: MĐ-8 &quot;điều khoản&quot; [suy ra]
+UML: —
+PRD suy ra từ NFR-05 (bắt buộc đồng ý điều khoản). Tài liệu chưa có nội dung điều khoản."><span class="fl fl-s">Suy ra</span><div class="l1"><span class="id">MĐ-07</span><span class="nm">Điều khoản</span></div><div class="l2"><span class="rl">Khách</span><span class="cd"><span class="nw">UC01</span> · <span class="nw">NFR-05</span></span></div></li>
+</ul></div>
+</div>
+</section>
+<section id="s-nt"><div class="col">
+<header class="ch"><h2>App người thuê</h2><p>PWA trên điện thoại, từ 360 px · Khách (phần chưa đăng nhập) và Người thuê</p><p class="cc">22 màn · 2 panel · 3 hộp thoại</p></header>
+<div class="grp"><h3>Tìm xe<span>4</span></h3><ul class="its">
+<li class="it st-co" id="NT-01" title="PRD: MĐ-1 (phần bản đồ) và NT-1 &quot;bản đồ xe&quot;
+UML: MĐ-01 và PWA-01 &quot;Bản đồ xe (trang chủ sau đăng nhập)&quot;
+Một màn cho Khách và Người thuê (QĐ1). Chưa đăng nhập: Xe cho thuê được, Bãi xe, lọc Loại xe. Đăng nhập rồi: thêm quét QR, chuông thông báo. Xe đã giữ, Xe bảo trì không hiện với người khác. QR trên xe mở thẳng vào app."><div class="l1"><span class="id">NT-01</span><span class="nm">Bản đồ xe</span></div><div class="l2"><span class="rl">Khách</span><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC08</span> <span class="nw">UC10</span> <span class="nw">UC46</span> · <span class="nw">FR-06</span> <span class="nw">FR-07</span> <span class="nw">FR-08</span> <span class="nw">FR-25</span> <span class="nw">FR-29</span></span></div></li>
+<li class="it st-co kid" id="NT-02" title="PRD: MĐ-2 &quot;thẻ xe (khách)&quot; và NT-2 &quot;thẻ xe&quot;
+UML: MĐ-02 và PWA-02 &quot;Thẻ chi tiết xe&quot;
+Mã xe, Loại xe, % pin và quãng đường còn đi được (Xe điện), ghi chú Báo hỏng nhẹ. Khách bấm thuê thì sang đăng nhập. Người thuê đặt giữ, mở khóa, hoặc mở chọn điểm đến để xem tuyến và Cước ước tính (QĐ3). Lỗi đặt giữ theo UC10 (25-11)."><div class="l1"><span class="id">NT-02</span><span class="ty">panel</span><span class="nm">Thẻ xe</span></div><div class="l2"><span class="rl">Khách</span><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC08</span> <span class="nw">UC10</span> <span class="nw">UC11</span> · <span class="nw">FR-06</span> <span class="nw">FR-07</span> <span class="nw">FR-08</span> <span class="nw">FR-09</span> <span class="nw">FR-26</span> <span class="nw">FR-45</span></span></div></li>
+<li class="it st-co kid" id="NT-03" title="PRD: NT-3 &quot;xe đang giữ&quot; (cách hiện chưa rõ)
+UML: PWA-03 &quot;Xe đang giữ&quot;
+Thời gian còn lại trong 10 phút; hết hạn hoặc Xe sang bảo trì thì lượt giữ bị hủy (UC10, 25-11)."><div class="l1"><span class="id">NT-03</span><span class="ty">panel</span><span class="nm">Xe đang giữ</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC10</span> · <span class="nw">FR-08</span></span></div></li>
+<li class="it st-chot" id="NT-04" title="PRD: nằm trong MĐ-1; NT-19 &quot;bảng giá&quot;
+UML: MĐ-03 &quot;Bảng giá&quot;
+Một màn cho Khách và Người thuê, thuộc phần chưa đăng nhập của app (QĐ1). Phí mở khóa, đơn giá/phút, đơn giá/km theo loại Người thuê và Loại xe."><a class="fl fl-k" href="#qd1">Đã chốt 27/11</a><div class="l1"><span class="id">NT-04</span><span class="nm">Bảng giá</span></div><div class="l2"><span class="rl">Khách</span><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC08</span> · <span class="nw">FR-06</span> <span class="nw">FR-35</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Thuê xe và chuyến đi<span>11</span></h3><ul class="its">
+<li class="it st-chot" id="NT-05" title="PRD: NT-7 &quot;chọn điểm đến&quot;
+UML: PWA-09 &quot;Chọn điểm đến và tuyến gợi ý&quot;
+Mở được từ thẻ xe trước khi mở khóa để xem Tuyến gợi ý và Cước ước tính, hoặc từ Chuyến đang chạy nếu đã bỏ qua bước trước (QĐ3). Nhắc pin không đủ."><a class="fl fl-k" href="#qd3">Đã chốt 27/11</a><div class="l1"><span class="id">NT-05</span><span class="nm">Chọn điểm đến</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC09</span> · <span class="nw">FR-11</span> <span class="nw">FR-14</span> <span class="nw">FR-45</span></span></div></li>
+<li class="it st-co" id="NT-06" title="PRD: NT-4 &quot;quét QR&quot;
+UML: PWA-04 &quot;Quét QR hoặc nhập mã xe&quot;
+Camera quét QR in trên Xe, ô nhập mã xe."><div class="l1"><span class="id">NT-06</span><span class="nm">Quét QR hoặc nhập mã xe</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC11</span> · <span class="nw">FR-09</span> <span class="nw">FR-40</span></span></div></li>
+<li class="it st-co kid" id="NT-07" title="PRD: NT-5 &quot;từ chối mở khóa&quot;
+UML: PWA-05 &quot;Từ chối mở khóa&quot;
+Mỗi điều kiện trượt một lý do, chia nhóm Xe và Người thuê (UC11, 25-11): số dư dưới 10.000đ, còn Nợ cước, pin dưới 20%, Báo hỏng nặng chưa xong, đang có Chuyến khác, bị Khóa tài khoản."><div class="l1"><span class="id">NT-07</span><span class="ty">hộp thoại</span><span class="nm">Từ chối mở khóa</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC11</span> · <span class="nw">FR-10</span> <span class="nw">FR-26</span> <span class="nw">FR-31</span></span></div></li>
+<li class="it st-co" id="NT-08" title="PRD: NT-6 &quot;chụp ảnh đội mũ&quot;
+UML: PWA-06 &quot;Chụp ảnh đội mũ&quot;
+Bắt buộc với xe đạp điện, tùy chọn với xe đạp thường, scooter điện không có. Chờ AI tối đa 10 giây; chưa thấy mũ, AI lỗi hoặc quá hạn thì mời chụp lại hoặc hủy (UC12, 25-11)."><div class="l1"><span class="id">NT-08</span><span class="nm">Chụp ảnh đội mũ</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC12</span> · <span class="nw">FR-48</span></span></div></li>
+<li class="it st-suy" id="NT-09" title="PRD: trạng thái chờ trong NT-4
+UML: PWA-07 &quot;Đang mở khóa&quot;
+Chờ Xe xác nhận tối đa 30 giây; thất bại thì không tạo Chuyến, không trừ tiền. Chỉ bản UML tách màn; PRD coi là trạng thái chờ của màn quét QR."><span class="fl fl-s">Suy ra</span><div class="l1"><span class="id">NT-09</span><span class="nm">Đang mở khóa</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC11</span> <span class="nw">UC28</span> · <span class="nw">FR-09</span> <span class="nw">FR-40</span></span></div></li>
+<li class="it st-co" id="NT-10" title="PRD: NT-8 &quot;chuyến đang chạy&quot;
+UML: PWA-08 &quot;Chuyến đang chạy&quot;
+Thời gian, quãng đường, Cước tạm tính, vị trí Xe; làm mới 10 giây; nhắc khi Cước tạm tính đạt 80% số dư. Lối vào chọn điểm đến (nếu chưa chọn), báo hỏng, chatbot, kết thúc Chuyến."><div class="l1"><span class="id">NT-10</span><span class="nm">Chuyến đang chạy</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC13</span> <span class="nw">UC32</span> <span class="nw">UC33</span> · <span class="nw">FR-11</span> <span class="nw">FR-12</span> <span class="nw">FR-13</span> <span class="nw">FR-30</span></span></div></li>
+<li class="it st-suy kid" id="NT-11" title="PRD: trạng thái lỗi trong NT-8
+UML: PWA-10 &quot;Chưa trả xe được (vị trí không hợp lệ)&quot;
+Ngoài bán kính Bãi xe hoặc trong Vùng cấm đỗ; chỉ bãi gần nhất (UC14); Cước vẫn chạy. PRD coi là trạng thái lỗi của màn chuyến."><span class="fl fl-s">Suy ra</span><div class="l1"><span class="id">NT-11</span><span class="ty">hộp thoại</span><span class="nm">Chưa trả xe được</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC14</span> · <span class="nw">FR-13</span> <span class="nw">FR-30</span></span></div></li>
+<li class="it st-chot kid" id="NT-12" title="PRD: —
+UML: trạng thái trong PWA-08; thông báo loại 6 ở PWA-21
+Chen ngang Chuyến đang chạy khi Xe bị xếp Báo hỏng nặng: dừng xe, trả ở bãi gần nhất, Cước tính tới lúc trả (QĐ4; UC32, UC33). Cũng vào danh sách thông báo (loại 6). Chưa có FR."><a class="fl fl-k" href="#qd4">Đã chốt 27/11</a><div class="l1"><span class="id">NT-12</span><span class="ty">hộp thoại</span><span class="nm">Yêu cầu trả xe</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC32</span> <span class="nw">UC33</span> <span class="nw">UC46</span> · <span class="nw">chưa có FR</span></span></div></li>
+<li class="it st-co" id="NT-13" title="PRD: NT-9 &quot;chụp ảnh trả xe&quot;
+UML: PWA-11 &quot;Chụp ảnh trả xe&quot;
+GPS trong bán kính Bãi xe; AI chấm tối đa 10 giây; tối đa 3 ảnh, ảnh thứ 3 không đạt thì gắn Cờ vi phạm và vẫn kết thúc; AI lỗi thì coi như đạt (UC14, 25-11)."><div class="l1"><span class="id">NT-13</span><span class="nm">Chụp ảnh trả xe</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC14</span> · <span class="nw">FR-13</span> <span class="nw">FR-47</span></span></div></li>
+<li class="it st-suy" id="NT-14" title="PRD: câu hỏi 8 (Xe không xác nhận Lệnh khóa)
+UML: PWA-12 &quot;Đang khóa xe&quot;
+Chờ tối đa 30 giây; thất bại thì Chuyến chưa đóng, bấm lại chỉ trừ tiền một lần (UC14, 25-11). Chỉ bản UML tách màn."><span class="fl fl-s">Suy ra</span><div class="l1"><span class="id">NT-14</span><span class="nm">Đang khóa xe</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC14</span> <span class="nw">UC28</span> · <span class="nw">FR-13</span> <span class="nw">FR-40</span></span></div></li>
+<li class="it st-co" id="NT-15" title="PRD: NT-10 &quot;kết thúc chuyến&quot;
+UML: PWA-13 &quot;Chuyến vừa kết thúc và đánh giá&quot;
+Cước, số dư, Nợ cước nếu thiếu, Điểm lái 0–100, Sự kiện lái trên lộ trình; đánh giá 1–5 sao và nhận xét, bỏ qua được (UC17)."><div class="l1"><span class="id">NT-15</span><span class="nm">Kết thúc chuyến</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC14</span> <span class="nw">UC15</span> <span class="nw">UC16</span> <span class="nw">UC17</span> · <span class="nw">FR-13</span> <span class="nw">FR-14</span> <span class="nw">FR-15</span> <span class="nw">FR-20</span> <span class="nw">FR-52</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Lịch sử chuyến<span>3</span></h3><ul class="its">
+<li class="it st-co" id="NT-16" title="PRD: NT-11 &quot;lịch sử chuyến&quot;
+UML: PWA-15 &quot;Lịch sử chuyến&quot;
+Chỉ Chuyến của mình."><div class="l1"><span class="id">NT-16</span><span class="nm">Lịch sử chuyến</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC18</span> · <span class="nw">FR-18</span> <span class="nw">FR-52</span></span></div></li>
+<li class="it st-co" id="NT-17" title="PRD: NT-12 &quot;chi tiết chuyến&quot;
+UML: PWA-16 &quot;Chi tiết chuyến&quot;
+Lộ trình, Cước, Điểm lái, Sự kiện lái (loại, thời điểm, vị trí); nút gửi khiếu nại."><div class="l1"><span class="id">NT-17</span><span class="nm">Chi tiết chuyến</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC18</span> <span class="nw">UC21</span> · <span class="nw">FR-18</span> <span class="nw">FR-21</span> <span class="nw">FR-52</span></span></div></li>
+<li class="it st-co" id="NT-18" title="PRD: NT-13 &quot;gửi khiếu nại cước&quot;
+UML: PWA-17 &quot;Gửi khiếu nại cước&quot;
+Nội dung, yêu cầu hoàn tiền; lỗi Chuyến đã có khiếu nại đang chờ; trạng thái đã gửi, chờ quản trị viên xử lý."><div class="l1"><span class="id">NT-18</span><span class="nm">Gửi khiếu nại cước</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC21</span> <span class="nw">UC22</span> · <span class="nw">FR-21</span> <span class="nw">FR-50</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Ví<span>3</span></h3><ul class="its">
+<li class="it st-co" id="NT-19" title="PRD: NT-14 &quot;ví&quot;
+UML: PWA-18 &quot;Ví&quot;
+Số dư, Nợ cước tách riêng, Giao dịch mới nhất trước (nạp, trừ cước, hoàn, nạp thủ công có lý do)."><div class="l1"><span class="id">NT-19</span><span class="nm">Ví</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC20</span> · <span class="nw">FR-17</span> <span class="nw">FR-33</span> <span class="nw">FR-34</span></span></div></li>
+<li class="it st-co" id="NT-20" title="PRD: NT-15 &quot;nạp tiền&quot;
+UML: PWA-19 &quot;Nạp tiền&quot;
+Nhập số tiền rồi chuyển sang trang cổng thanh toán (ngoài hệ thống). Còn Nợ cước thì trả nợ trước."><div class="l1"><span class="id">NT-20</span><span class="nm">Nạp tiền</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC19</span> · <span class="nw">FR-16</span></span></div></li>
+<li class="it st-suy" id="NT-21" title="PRD: &quot;quay về&quot; trong NT-15
+UML: PWA-20 &quot;Kết quả nạp tiền&quot;
+Thành công: số dư mới; thất bại: giao dịch hủy, số dư không đổi. PRD chỉ ghi chuyển sang VNPay rồi quay về."><span class="fl fl-s">Suy ra</span><div class="l1"><span class="id">NT-21</span><span class="nm">Kết quả nạp tiền</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC19</span> · <span class="nw">FR-16</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Hỗ trợ<span>4</span></h3><ul class="its">
+<li class="it st-co" id="NT-22" title="PRD: NT-16 &quot;báo hỏng&quot;
+UML: PWA-14 &quot;Báo hỏng xe&quot;
+Chọn Xe đang đi hoặc vừa trả, loại lỗi, mô tả, ảnh; trạng thái đã gửi. Kết quả AI chỉ nhân viên thấy."><div class="l1"><span class="id">NT-22</span><span class="nm">Báo hỏng xe</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC31</span> <span class="nw">UC32</span> · <span class="nw">FR-19</span> <span class="nw">FR-42</span></span></div></li>
+<li class="it st-chot" id="NT-23" title="PRD: — (câu hỏi 14)
+UML: — (câu hỏi 5.8)
+Màn mới (QĐ8): khiếu nại cước của mình (chờ xử lý, đã chấp nhận, đã từ chối) và phiếu báo hỏng của mình (mới, đang xử lý, đã xong). Chưa có UC, FR; liên quan FR-19, FR-21, FR-26, FR-34."><a class="fl fl-k" href="#qd8">Đã chốt 27/11</a><div class="l1"><span class="id">NT-23</span><span class="nm">Theo dõi khiếu nại và báo hỏng</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">chưa có UC</span> · <span class="nw">chưa có FR</span></span></div></li>
+<li class="it st-co" id="NT-24" title="PRD: NT-18 &quot;chatbot&quot; (màn hoặc khung nổi)
+UML: PWA-22 &quot;Chatbot&quot;
+Hỏi đáp bằng số liệu của chính mình; từ chối khi hỏi dữ liệu người khác; báo tạm bận khi AI quá 5 giây (UC45, 25-11). PRD để ngỏ màn hay khung nổi."><div class="l1"><span class="id">NT-24</span><span class="nm">Chatbot</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC45</span> · <span class="nw">FR-41</span></span></div></li>
+<li class="it st-co" id="NT-25" title="PRD: NT-17 &quot;thông báo&quot;
+UML: PWA-21 &quot;Thông báo&quot;
+6 loại theo UC46 (QĐ4): Chuyến kết thúc, số dư dưới 10.000đ, Báo hỏng đã xử lý, Cước tạm tính đạt 80% số dư, kết quả khiếu nại cước, yêu cầu trả xe. Danh sách, nội dung, đánh dấu đã đọc; chuông số chưa đọc trên các màn."><div class="l1"><span class="id">NT-25</span><span class="nm">Thông báo</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC46</span> · <span class="nw">FR-12</span> <span class="nw">FR-20</span> <span class="nw">FR-26</span> <span class="nw">FR-34</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Tài khoản<span>2</span></h3><ul class="its">
+<li class="it st-co" id="NT-26" title="PRD: NT-20 &quot;hồ sơ cá nhân&quot;
+UML: PWA-23 &quot;Hồ sơ cá nhân&quot;
+Xem, sửa thông tin của mình; đăng xuất."><div class="l1"><span class="id">NT-26</span><span class="nm">Hồ sơ cá nhân</span></div><div class="l2"><span class="rl">Người thuê</span><span class="cd"><span class="nw">UC05</span> · <span class="nw">FR-01</span> <span class="nw">FR-03</span> <span class="nw">FR-05</span></span></div></li>
+<li class="it st-chot" id="NT-27" title="PRD: màn con có thể có của NT-20
+UML: PWA-24 &quot;Đổi mật khẩu&quot;
+Một màn dùng chung (QĐ2): người thuê mở từ hồ sơ, nhân viên mở từ web quản trị. Mật khẩu hiện tại và mật khẩu mới; lỗi sai mật khẩu hiện tại."><a class="fl fl-k" href="#qd2">Đã chốt 27/11</a><div class="l1"><span class="id">NT-27</span><span class="nm">Đổi mật khẩu</span></div><div class="l2"><span class="rl">Người thuê</span><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC05</span> · <span class="nw">FR-05</span></span></div></li>
+</ul></div>
+</div>
+</section>
+<section id="s-qt"><div class="col">
+<header class="ch"><h2>Web quản trị</h2><p>Laptop từ 1366 px · NVVH, QTV · đăng nhập và đổi mật khẩu dùng màn chung</p><p class="cc">22 màn · 2 panel · 3 hộp thoại · 3 tab</p></header>
+<div class="grp"><h3>Giám sát<span>4</span></h3><ul class="its">
+<li class="it st-co" id="QT-01" title="PRD: QT-1 &quot;bản đồ đội xe&quot;
+UML: QT-01 &quot;Bản đồ đội xe 2D&quot;
+Màu theo 6 Trạng thái xe, biểu tượng theo Loại xe; lọc Loại xe, trạng thái, mức pin, Bãi xe; làm mới 10 giây. Bấm Xe mở panel xe, cảnh báo hiện ngay trên bản đồ (QĐ5); chuyển sang cảnh 3D."><div class="l1"><span class="id">QT-01</span><span class="nm">Bản đồ đội xe</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC26</span> <span class="nw">UC27</span> <span class="nw">UC29</span> · <span class="nw">FR-22</span> <span class="nw">FR-46</span></span></div></li>
+<li class="it st-chot kid" id="QT-02" title="PRD: — (câu hỏi 24)
+UML: —
+Như panel xe trong cảnh 3D (QĐ5): trạng thái, khóa, mở, bật còi, vào và ra bảo trì; quá 30 giây thì báo thất bại."><a class="fl fl-k" href="#qd5">Đã chốt 27/11</a><div class="l1"><span class="id">QT-02</span><span class="ty">panel</span><span class="nm">Panel xe</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC26</span> <span class="nw">UC27</span> <span class="nw">UC29</span> · <span class="nw">FR-24</span> <span class="nw">FR-25</span> <span class="nw">FR-40</span></span></div></li>
+<li class="it st-chot kid" id="QT-03" title="PRD: — (câu hỏi 22)
+UML: —
+Cảnh báo hiện trên bản đồ 2D như trong cảnh 3D (QĐ5); bấm để mở cảnh báo hoặc panel xe."><a class="fl fl-k" href="#qd5">Đã chốt 27/11</a><div class="l1"><span class="id">QT-03</span><span class="ty">panel</span><span class="nm">Cảnh báo trên bản đồ</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC30</span> · <span class="nw">FR-27</span> <span class="nw">FR-44</span></span></div></li>
+<li class="it st-co" id="QT-04" title="PRD: QT-2 &quot;cảnh báo&quot; (màn hoặc khay)
+UML: QT-04 &quot;Cảnh báo xe&quot;
+Danh sách cảnh báo có trạng thái mới, đang xử lý, đã xử lý; nhân viên nhận việc và đóng cảnh báo (QĐ5). 4 ngưỡng (pin dưới 20%, mất kết nối, di chuyển khi không có Chuyến, ra khỏi Vùng hoạt động) và bất thường do học máy kèm mức độ."><div class="l1"><span class="id">QT-04</span><span class="nm">Cảnh báo</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC30</span> · <span class="nw">FR-27</span> <span class="nw">FR-30</span> <span class="nw">FR-44</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Đội xe<span>4</span></h3><ul class="its">
+<li class="it st-co" id="QT-05" title="PRD: QT-3 &quot;danh sách xe&quot;
+UML: QT-02 &quot;Danh sách xe&quot; + QT-17 &quot;Danh mục xe&quot;
+Cũng là danh mục xe (QĐ7): QTV thêm, sửa, xóa; NVVH chỉ xem. Mã xe, Loại xe, Trạng thái xe, % pin, Bãi xe; lọc."><div class="l1"><span class="id">QT-05</span><span class="nm">Danh sách xe</span></div><div class="l2"><span class="rl">NVVH xem</span><span class="rl">QTV sửa</span><span class="cd"><span class="nw">UC27</span> <span class="nw">UC29</span> <span class="nw">UC36</span> · <span class="nw">FR-23</span> <span class="nw">FR-28</span></span></div></li>
+<li class="it st-suy kid" id="QT-06" title="PRD: QT-5 &quot;thêm, sửa xe&quot; (màn hoặc hộp thoại)
+UML: nằm trong QT-17
+Chọn Loại xe, nhập thông số; mã QR và Mã thiết bị tự sinh. Bản UML để trong Danh mục xe."><span class="fl fl-s">Suy ra</span><div class="l1"><span class="id">QT-06</span><span class="ty">hộp thoại</span><span class="nm">Thêm, sửa xe</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">UC36</span> · <span class="nw">FR-28</span></span></div></li>
+<li class="it st-co" id="QT-07" title="PRD: QT-4 &quot;chi tiết xe&quot;
+UML: QT-03 &quot;Chi tiết xe&quot;
+Thông tin, mã QR, lịch sử Chuyến, Báo hỏng, kết quả Lệnh xe; khóa, mở, bật còi (chờ 30 giây); vào, ra bảo trì (lỗi: đang có Chuyến; còn phiếu nặng chưa xong). QTV sửa, xóa."><div class="l1"><span class="id">QT-07</span><span class="nm">Chi tiết xe</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC26</span> <span class="nw">UC27</span> <span class="nw">UC29</span> <span class="nw">UC36</span> · <span class="nw">FR-23</span> <span class="nw">FR-24</span> <span class="nw">FR-25</span> <span class="nw">FR-26</span> <span class="nw">FR-28</span> <span class="nw">FR-40</span></span></div></li>
+<li class="it st-co" id="QT-08" title="PRD: QT-6 &quot;nguy cơ hỏng&quot;
+UML: QT-09 &quot;Danh sách nguy cơ hỏng&quot;
+Xe xếp theo Nguy cơ hỏng 7 ngày tới, mỗi Xe 1–3 yếu tố; chọn Xe để chuyển bảo trì; chỉ QTV chạy lại mô hình."><div class="l1"><span class="id">QT-08</span><span class="nm">Nguy cơ hỏng</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC35</span> · <span class="nw">FR-25</span> <span class="nw">FR-49</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Báo hỏng<span>2</span></h3><ul class="its">
+<li class="it st-co" id="QT-09" title="PRD: QT-7 &quot;báo hỏng&quot;
+UML: QT-05 &quot;Danh sách báo hỏng&quot;
+Phiếu kèm ảnh, loại lỗi và mức AI gợi ý hoặc &quot;chưa phân loại&quot;; mới, đang xử lý, đã xong."><div class="l1"><span class="id">QT-09</span><span class="nm">Danh sách báo hỏng</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC33</span> · <span class="nw">FR-19</span> <span class="nw">FR-26</span> <span class="nw">FR-42</span></span></div></li>
+<li class="it st-co" id="QT-10" title="PRD: QT-8 &quot;chi tiết báo hỏng&quot;
+UML: QT-06 &quot;Chi tiết phiếu báo hỏng&quot;
+Xác nhận hoặc sửa gợi ý AI, nhận việc, ghi chú, đóng phiếu. Nâng lên nặng thì Xe sang bảo trì và người thuê đang chạy nhận yêu cầu trả xe; hạ xuống nhẹ thì Xe vẫn ở bảo trì (UC33, 25-11)."><div class="l1"><span class="id">QT-10</span><span class="nm">Chi tiết phiếu báo hỏng</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC32</span> <span class="nw">UC33</span> · <span class="nw">FR-19</span> <span class="nw">FR-20</span> <span class="nw">FR-25</span> <span class="nw">FR-26</span> <span class="nw">FR-42</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Chuyến<span>2</span></h3><ul class="its">
+<li class="it st-chot" id="QT-11" title="PRD: QT-9 &quot;danh sách chuyến&quot; [suy ra]
+UML: QT-07 &quot;Danh sách chuyến có cờ vi phạm&quot;
+Danh sách mọi Chuyến; Cờ vi phạm là một bộ lọc (QĐ6). NVVH thấy Chuyến nhưng không thấy Cước; chỉ QTV thấy Cước."><a class="fl fl-k" href="#qd6">Đã chốt 27/11</a><div class="l1"><span class="id">QT-11</span><span class="nm">Danh sách chuyến</span></div><div class="l2"><span class="rl">NVVH ẩn Cước</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC34</span> · <span class="nw">FR-47</span></span></div></li>
+<li class="it st-co" id="QT-12" title="PRD: QT-10 &quot;chi tiết chuyến (quản trị)&quot;
+UML: QT-08 &quot;Xét cờ vi phạm&quot; + QT-24 &quot;Chi tiết chuyến (phía quản trị)&quot; [suy ra]
+Lộ trình, đánh giá, Sự kiện lái, Cờ vi phạm, Ảnh trả xe và kết quả AI, Ảnh đội mũ; xét cờ (xác nhận hoặc bỏ) ngay tại đây (QĐ6). Cước chỉ QTV thấy."><div class="l1"><span class="id">QT-12</span><span class="nm">Chi tiết chuyến</span></div><div class="l2"><span class="rl">NVVH ẩn Cước</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC17</span> <span class="nw">UC34</span> · <span class="nw">FR-15</span> <span class="nw">FR-47</span> <span class="nw">FR-48</span> <span class="nw">FR-52</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Người thuê<span>3</span></h3><ul class="its">
+<li class="it st-co" id="QT-13" title="PRD: QT-11 &quot;người thuê&quot;
+UML: QT-10 &quot;Tra cứu người thuê&quot;
+Tìm theo tên hoặc email; danh sách khớp; không tìm thấy."><div class="l1"><span class="id">QT-13</span><span class="nm">Người thuê</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC06</span> · <span class="nw">FR-31</span></span></div></li>
+<li class="it st-co" id="QT-14" title="PRD: QT-12 &quot;hồ sơ người thuê&quot;
+UML: QT-11 &quot;Hồ sơ người thuê&quot;
+Tài khoản, lịch sử Chuyến, vi phạm đã xác nhận, Điểm lái trung bình 10 Chuyến gần nhất. QTV khóa, mở khóa (UC07) và mở điều chỉnh số dư (UC24)."><div class="l1"><span class="id">QT-14</span><span class="nm">Hồ sơ người thuê</span></div><div class="l2"><span class="rl">NVVH xem</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC06</span> <span class="nw">UC07</span> <span class="nw">UC24</span> · <span class="nw">FR-31</span> <span class="nw">FR-33</span> <span class="nw">FR-47</span> <span class="nw">FR-52</span></span></div></li>
+<li class="it st-co kid" id="QT-15" title="PRD: QT-20 &quot;nạp, hoàn tiền thủ công&quot; (hộp thoại)
+UML: QT-14 &quot;Điều chỉnh số dư thủ công&quot; (màn)
+Số dư, Nợ cước; nạp hoặc hoàn; số tiền; lý do bắt buộc; nạp khi còn nợ thì trả nợ trước (UC24, 25-11)."><div class="l1"><span class="id">QT-15</span><span class="ty">hộp thoại</span><span class="nm">Điều chỉnh số dư thủ công</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">UC24</span> · <span class="nw">FR-33</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Tiền và khiếu nại<span>3</span></h3><ul class="its">
+<li class="it st-suy" id="QT-16" title="PRD: QT-19 &quot;giao dịch&quot; [suy ra, chỉ có trong ma trận]
+UML: —
+Toàn bộ Giao dịch của mọi Ví. Chỉ có trong ma trận quyền của PRD, không có UC."><span class="fl fl-s">Suy ra</span><div class="l1"><span class="id">QT-16</span><span class="nm">Giao dịch</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">chưa có UC</span> · <span class="nw">FR-33</span></span></div></li>
+<li class="it st-co" id="QT-17" title="PRD: QT-21 &quot;khiếu nại chờ duyệt&quot;
+UML: QT-15 &quot;Khiếu nại chờ xử lý&quot;
+Chuyến, Người thuê, loại AI gợi ý (6 loại hoặc &quot;chưa phân loại&quot;), tóm tắt 2–3 câu; lọc theo loại."><div class="l1"><span class="id">QT-17</span><span class="nm">Khiếu nại chờ xử lý</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">UC22</span> <span class="nw">UC23</span> · <span class="nw">FR-21</span> <span class="nw">FR-34</span> <span class="nw">FR-50</span></span></div></li>
+<li class="it st-co" id="QT-18" title="PRD: QT-22 &quot;chi tiết khiếu nại&quot;
+UML: QT-16 &quot;Xử lý khiếu nại cước và yêu cầu hoàn tiền&quot;
+Tóm tắt AI, loại (sửa được), lộ trình, Tuyến gợi ý, cách tính Cước; chấp nhận kèm số tiền hoàn hoặc từ chối; cả hai đều báo người thuê (UC23, 25-11)."><div class="l1"><span class="id">QT-18</span><span class="nm">Xử lý khiếu nại cước</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">UC23</span> · <span class="nw">FR-14</span> <span class="nw">FR-34</span> <span class="nw">FR-50</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Danh mục<span>3</span></h3><ul class="its">
+<li class="it st-co" id="QT-19" title="PRD: QT-16 &quot;bãi xe&quot;
+UML: QT-18 &quot;Bãi xe&quot;
+Tọa độ, bán kính, sức chứa, cơ sở; thêm, sửa, xóa (lỗi: bãi còn Xe đỗ). NVVH xem theo ma trận PRD; bản UML chỉ có QTV."><div class="l1"><span class="id">QT-19</span><span class="nm">Bãi xe</span></div><div class="l2"><span class="rl">QTV</span><span class="rl">NVVH xem</span><span class="cd"><span class="nw">UC37</span> · <span class="nw">FR-29</span></span></div></li>
+<li class="it st-co" id="QT-20" title="PRD: QT-17 &quot;vùng&quot;
+UML: QT-19 &quot;Vùng hoạt động và cấm đỗ&quot;
+Vẽ đa giác trên bản đồ, chọn loại vùng, gán Loại xe cho Vùng hoạt động; lỗi đa giác chưa khép kín."><div class="l1"><span class="id">QT-20</span><span class="nm">Vùng hoạt động và cấm đỗ</span></div><div class="l2"><span class="rl">QTV</span><span class="rl">NVVH xem</span><span class="cd"><span class="nw">UC38</span> · <span class="nw">FR-30</span></span></div></li>
+<li class="it st-co" id="QT-21" title="PRD: QT-18 &quot;bảng giá (cấu hình)&quot;
+UML: QT-20 &quot;Bảng giá&quot;
+Loại Người thuê × Loại xe: phí mở khóa, đơn giá/phút, đơn giá/km, ngày hiệu lực; lỗi ngày ở quá khứ hoặc giá âm. NVVH xem theo ma trận PRD."><div class="l1"><span class="id">QT-21</span><span class="nm">Bảng giá</span></div><div class="l2"><span class="rl">QTV</span><span class="rl">NVVH xem</span><span class="cd"><span class="nw">UC39</span> · <span class="nw">FR-35</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Báo cáo<span>5</span></h3><ul class="its">
+<li class="it st-co" id="QT-22" title="PRD: QT-13 &quot;dashboard thống kê&quot;
+UML: QT-12 &quot;Báo cáo vận hành&quot; + QT-21 &quot;Báo cáo doanh thu và dự báo&quot;
+Một màn, ba tab (QĐ7); lọc khoảng thời gian và Loại xe. NVVH chỉ thấy tab vận hành, gồm cả dự báo (QĐ9)."><div class="l1"><span class="id">QT-22</span><span class="nm">Báo cáo thống kê</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC40</span> <span class="nw">UC41</span> <span class="nw">UC43</span> · <span class="nw">FR-36</span> <span class="nw">FR-37</span> <span class="nw">FR-43</span> <span class="nw">FR-51</span></span></div></li>
+<li class="it st-chot kid tb" id="QT-23" title="PRD: phần vận hành của QT-13; QT-15 &quot;dự báo nhu cầu&quot; (màn)
+UML: QT-12 &quot;Báo cáo vận hành&quot;
+Số Chuyến, giờ cao điểm, tỉ lệ sử dụng Xe, công suất Bãi xe; dự báo số Chuyến 7 ngày theo Bãi xe và khung giờ, gợi ý thêm, bớt xe (QĐ9, khớp UC40 và FR-43); không có doanh thu."><a class="fl fl-k" href="#qd7">Đã chốt 27/11</a><div class="l1"><span class="id">QT-23</span><span class="ty">tab</span><span class="nm">Vận hành</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC40</span> · <span class="nw">FR-36</span> <span class="nw">FR-43</span></span></div></li>
+<li class="it st-chot kid tb" id="QT-24" title="PRD: doanh thu trong QT-13
+UML: QT-21 &quot;Báo cáo doanh thu và dự báo&quot; (phần doanh thu)
+Chỉ doanh thu theo ngày (QĐ9); chỉ QTV thấy."><a class="fl fl-k" href="#qd7">Đã chốt 27/11</a><div class="l1"><span class="id">QT-24</span><span class="ty">tab</span><span class="nm">Doanh thu</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">UC41</span> · <span class="nw">FR-36</span></span></div></li>
+<li class="it st-chot kid tb" id="QT-25" title="PRD: QT-14 &quot;nhóm hành vi&quot; (panel)
+UML: QT-22 &quot;Nhóm hành vi người thuê&quot; (màn)
+Số Người thuê, số Chuyến, doanh thu theo nhóm; lọc loại Người thuê, Loại xe; đổi tên nhóm; chạy lại mô hình; nhóm dưới 5 người gộp vào &quot;Khác&quot;."><a class="fl fl-k" href="#qd7">Đã chốt 27/11</a><div class="l1"><span class="id">QT-25</span><span class="ty">tab</span><span class="nm">Nhóm hành vi</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">UC43</span> · <span class="nw">FR-51</span></span></div></li>
+<li class="it st-suy kid" id="QT-26" title="PRD: QT-25 &quot;xuất báo cáo&quot; (hộp thoại)
+UML: nút xuất trong QT-21
+Mỗi dòng một Chuyến: mã chuyến, người thuê, loại người thuê, Loại xe, giờ bắt đầu, giờ kết thúc, quãng đường, Cước, tiền hoàn. Bản UML chỉ là nút xuất."><span class="fl fl-s">Suy ra</span><div class="l1"><span class="id">QT-26</span><span class="ty">hộp thoại</span><span class="nm">Xuất báo cáo Excel</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">UC42</span> · <span class="nw">FR-37</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Quản trị<span>3</span></h3><ul class="its">
+<li class="it st-co" id="QT-27" title="PRD: QT-24 &quot;tài khoản nhân viên&quot;
+UML: QT-13 &quot;Tài khoản nhân viên&quot;
+Danh sách; tạo mới (email, vai trò); gán vai trò; vô hiệu hóa. Nhân viên không tự đăng ký (UC07, 25-11). Tạo xong thì hệ thống gửi email có link đặt mật khẩu tới nhân viên (QĐ10)."><div class="l1"><span class="id">QT-27</span><span class="nm">Tài khoản nhân viên</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">UC07</span> · <span class="nw">FR-32</span></span></div></li>
+<li class="it st-co" id="QT-28" title="PRD: QT-23 &quot;nhật ký thao tác&quot;
+UML: QT-23 &quot;Nhật ký thao tác&quot;
+Lọc theo người và thời gian; ai, làm gì, giá trị cũ và mới, lúc nào; không sửa, xóa được."><div class="l1"><span class="id">QT-28</span><span class="nm">Nhật ký thao tác</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">UC44</span> · <span class="nw">FR-38</span></span></div></li>
+<li class="it st-chot" id="QT-29" title="PRD: — (câu hỏi 30)
+UML: —
+Màn mới (QĐ8): thời hạn OTP, trọng số Điểm lái, tốc độ giới hạn theo Loại xe, ngưỡng cảnh báo, các mốc thời gian khác (giữ xe, mất kết nối...). Chưa có UC, FR."><a class="fl fl-k" href="#qd8">Đã chốt 27/11</a><div class="l1"><span class="id">QT-29</span><span class="nm">Cấu hình</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">chưa có UC</span> · <span class="nw">chưa có FR</span></span></div></li>
+</ul></div>
+<div class="grp"><h3>Công cụ demo<span>1</span></h3><ul class="its">
+<li class="it st-chot" id="QT-30" title="PRD: — (câu hỏi 32)
+UML: —
+Màn mới (QĐ8), công cụ demo: cho Xe chạy, tụt pin, phanh gấp, mất kết nối, đổ xe. Chưa có UC, FR."><a class="fl fl-k" href="#qd8">Đã chốt 27/11</a><div class="l1"><span class="id">QT-30</span><span class="nm">Điều khiển Trình giả lập</span></div><div class="l2"><span class="rl">QTV</span><span class="cd"><span class="nw">chưa có UC</span> · <span class="nw">chưa có FR</span></span></div></li>
+</ul></div>
+</div>
+</section>
+<section id="s-3d"><div class="col">
+<header class="ch"><h2>Giám sát 3D Cơ sở N</h2><p>Trong web quản trị · NVVH, QTV</p><p class="cc">1 màn · 3 panel</p></header>
+<div class="grp"><h3>Cảnh 3D<span>4</span></h3><ul class="its">
+<li class="it st-co" id="3D-01" title="PRD: 3D-1 &quot;cảnh 3D cơ sở N&quot;
+UML: 3D-01 &quot;Cảnh 3D Cơ sở N&quot;
+Tòa nhà, Bãi xe, Dock sạc, Xe theo Loại xe và màu trạng thái; tải xong tối đa 5 giây, từ 30 FPS với 50 Xe; chuyển qua lại với bản đồ đội xe."><div class="l1"><span class="id">3D-01</span><span class="nm">Cảnh 3D Cơ sở N</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC26</span> · <span class="nw">FR-22</span> <span class="nw">FR-39</span> <span class="nw">FR-46</span></span></div></li>
+<li class="it st-co kid" id="3D-02" title="PRD: 3D-2 &quot;panel xe&quot;
+UML: 3D-02 &quot;Panel xe trong cảnh 3D&quot;
+Như chi tiết xe; khóa, mở, bật còi (UC27); vào, ra bảo trì, kể cả lỗi còn phiếu nặng; quá 30 giây thì báo thất bại. Panel xe trên bản đồ 2D (QT-02) cùng nội dung."><div class="l1"><span class="id">3D-02</span><span class="ty">panel</span><span class="nm">Panel xe</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC26</span> <span class="nw">UC27</span> <span class="nw">UC29</span> · <span class="nw">FR-24</span> <span class="nw">FR-25</span> <span class="nw">FR-40</span> <span class="nw">FR-46</span></span></div></li>
+<li class="it st-suy kid" id="3D-03" title="PRD: 3D-3 &quot;panel bãi xe&quot;
+UML: —
+Chỉ PRD có; &quot;trạng thái&quot; Bãi xe gồm gì chưa định nghĩa."><span class="fl fl-s">Suy ra</span><div class="l1"><span class="id">3D-03</span><span class="ty">panel</span><span class="nm">Panel bãi xe</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">chưa có UC</span> · <span class="nw">FR-46</span></span></div></li>
+<li class="it st-chot kid" id="3D-04" title="PRD: câu hỏi trong 3D-1
+UML: 3D-03 &quot;Cảnh báo trong cảnh 3D&quot; [suy ra]
+Cảnh báo hiện trong cảnh 3D như trên bản đồ 2D (QĐ5); bấm để mở cảnh báo hoặc panel xe."><a class="fl fl-k" href="#qd5">Đã chốt 27/11</a><div class="l1"><span class="id">3D-04</span><span class="ty">panel</span><span class="nm">Cảnh báo trong cảnh 3D</span></div><div class="l2"><span class="rl">NVVH</span><span class="rl">QTV</span><span class="cd"><span class="nw">UC30</span> · <span class="nw">FR-27</span> <span class="nw">FR-44</span></span></div></li>
+</ul></div>
+</div>
+<div class="side"><h2>Không tính là màn</h2><dl>
+<div><dt>Ngoài bề mặt</dt><dd>Thư mã OTP, thư gửi lại mã, thư link đặt lại mật khẩu; trang cổng thanh toán (VNPay sandbox); trang tài liệu API tự sinh /docs (NFR-17).</dd></div>
+<div><dt>Dùng chung nhiều màn</dt><dd>Chuông và số thông báo chưa đọc (app người thuê); menu theo vai trò, cảnh báo hiện ra tức thời, chuyển 2D và 3D (web quản trị); bộ lọc Loại xe; đăng xuất.</dd></div>
+</dl></div>
+</section>
+</main>
+<section class="sec" id="da-chot"><div class="sec-hd"><h2>Đã chốt 27/11</h2><p>Mười quyết định của người làm đồ án: tám câu trả lời cho tám câu chốt của bản 1, và hai quyết định cuối lúc duyệt. Mỗi dòng kèm các màn chịu ảnh hưởng.</p></div>
+<ol class="box qd">
+<li id="qd1"><div class="n">1</div><div class="x"><b>Trang mở đầu là mặt ngoài của PWA.</b>Cùng một web app: chưa đăng nhập thì thấy trang mở đầu, chạy cả laptop lẫn điện thoại; đăng nhập rồi rẽ theo vai trò. QR trên xe mở thẳng vào app; bản đồ xe, thẻ xe, Bảng giá của Khách là phần chưa đăng nhập của app.</div><div class="s"><a class="chip" href="#MĐ-01">MĐ-01 Trang mở đầu</a><a class="chip" href="#NT-01">NT-01 Bản đồ xe</a><a class="chip" href="#NT-02">NT-02 Thẻ xe</a><a class="chip" href="#NT-04">NT-04 Bảng giá</a></div></li>
+<li id="qd2"><div class="n">2</div><div class="x"><b>Đăng nhập và mật khẩu dùng chung.</b>Một màn đăng nhập cho mọi vai trò, hệ thống tự rẽ; quên mật khẩu, đặt mật khẩu mới, đổi mật khẩu dùng chung cho Người thuê, NVVH và QTV.</div><div class="s"><a class="chip" href="#MĐ-02">MĐ-02 Đăng nhập</a><a class="chip" href="#MĐ-05">MĐ-05 Quên mật khẩu</a><a class="chip" href="#MĐ-06">MĐ-06 Đặt mật khẩu mới</a><a class="chip" href="#NT-27">NT-27 Đổi mật khẩu</a></div></li>
+<li id="qd3"><div class="n">3</div><div class="x"><b>Chọn điểm đến trước hoặc sau mở khóa.</b>Trước: từ thẻ xe, để xem Tuyến gợi ý và Cước ước tính. Sau: bỏ qua bước trước, chọn trong lúc Chuyến đang chạy.</div><div class="s"><a class="chip" href="#NT-05">NT-05 Chọn điểm đến</a><a class="chip" href="#NT-02">NT-02 Thẻ xe</a><a class="chip" href="#NT-10">NT-10 Chuyến đang chạy</a></div></li>
+<li id="qd4"><div class="n">4</div><div class="x"><b>Thông báo 6 loại theo UC46.</b>&quot;Yêu cầu trả xe&quot; là hộp thoại chen ngang màn Chuyến đang chạy.</div><div class="s"><a class="chip" href="#NT-25">NT-25 Thông báo</a><a class="chip" href="#NT-12">NT-12 Yêu cầu trả xe</a><a class="chip" href="#NT-10">NT-10 Chuyến đang chạy</a></div></li>
+<li id="qd5"><div class="n">5</div><div class="x"><b>Cảnh báo có trạng thái, hiện trên 2D và 3D.</b>Trạng thái mới, đang xử lý, đã xử lý; nhân viên nhận việc và đóng cảnh báo. Cảnh báo hiện trên bản đồ 2D lẫn cảnh 3D; bấm Xe trên bản đồ 2D mở panel xe như trong 3D.</div><div class="s"><a class="chip" href="#QT-04">QT-04 Cảnh báo</a><a class="chip" href="#QT-01">QT-01 Bản đồ đội xe</a><a class="chip" href="#QT-02">QT-02 Panel xe</a><a class="chip" href="#QT-03">QT-03 Cảnh báo trên bản đồ</a><a class="chip" href="#3D-04">3D-04 Cảnh báo trong cảnh 3D</a><a class="chip" href="#3D-02">3D-02 Panel xe</a></div></li>
+<li id="qd6"><div class="n">6</div><div class="x"><b>Danh sách chuyến chung bên quản trị.</b>Có danh sách Chuyến và Chi tiết chuyến (lộ trình, đánh giá, Sự kiện lái, Cờ vi phạm); Cờ vi phạm là bộ lọc, xét cờ trong chi tiết; NVVH thấy Chuyến nhưng không thấy Cước.</div><div class="s"><a class="chip" href="#QT-11">QT-11 Danh sách chuyến</a><a class="chip" href="#QT-12">QT-12 Chi tiết chuyến</a></div></li>
+<li id="qd7"><div class="n">7</div><div class="x"><b>Gộp màn theo nhóm.</b>Một màn Báo cáo thống kê có tab vận hành (NVVH, QTV), doanh thu và dự báo, nhóm hành vi (chỉ QTV); QĐ9 chuyển dự báo sang tab vận hành. Danh sách xe chính là danh mục xe: QTV sửa, NVVH chỉ xem.</div><div class="s"><a class="chip" href="#QT-22">QT-22 Báo cáo thống kê</a><a class="chip" href="#QT-23">QT-23 Vận hành</a><a class="chip" href="#QT-24">QT-24 Doanh thu</a><a class="chip" href="#QT-25">QT-25 Nhóm hành vi</a><a class="chip" href="#QT-05">QT-05 Danh sách xe</a></div></li>
+<li id="qd8"><div class="n">8</div><div class="x"><b>Thêm ba màn tài liệu chưa có.</b>Điều khiển Trình giả lập (nhóm Công cụ demo, chỉ QTV); người thuê theo dõi khiếu nại cước và phiếu báo hỏng của mình; Cấu hình cho QTV.</div><div class="s"><a class="chip" href="#QT-30">QT-30 Điều khiển Trình giả lập</a><a class="chip" href="#NT-23">NT-23 Theo dõi khiếu nại và báo hỏng</a><a class="chip" href="#QT-29">QT-29 Cấu hình</a></div></li>
+<li id="qd9"><div class="n">9</div><div class="x"><b>Dự báo nằm ở tab vận hành.</b>Dự báo số Chuyến và gợi ý thêm, bớt xe ở tab vận hành, cả NVVH và QTV đều thấy; tab doanh thu chỉ còn doanh thu. Giữ nguyên UC40 và FR-43.</div><div class="s"><a class="chip" href="#QT-23">QT-23 Vận hành</a><a class="chip" href="#QT-24">QT-24 Doanh thu</a><a class="chip" href="#QT-22">QT-22 Báo cáo thống kê</a></div></li>
+<li id="qd10"><div class="n">10</div><div class="x"><b>Nhân viên mới đặt mật khẩu qua email.</b>QTV tạo tài khoản thì nhân viên nhận email có link đặt mật khẩu, dùng lại màn đặt mật khẩu mới sẵn có, không thêm màn.</div><div class="s"><a class="chip" href="#MĐ-06">MĐ-06 Đặt mật khẩu mới</a><a class="chip" href="#QT-27">QT-27 Tài khoản nhân viên</a></div></li>
+</ol></section>
+<section class="sec" id="lech"><div class="sec-hd"><h2>Chỗ lệch tài liệu</h2><p>17 chỗ của bản 1. Chỗ nào nay đã có hướng nhờ quyết định thì ghi thêm dưới hướng sửa cũ. Sửa tài liệu cho khớp nhau, không ghi chú chỗ lệch lên sản phẩm.</p></div>
+<div class="dvh"><span>Chỗ lệch</span><span>Các tài liệu đang ghi</span><span>Hướng sửa</span><span>Màn liên quan</span></div>
+<ol class="box dv">
+<li><div class="t"><span>01</span>Khách vào từ đâu</div><div class="d">PRD §2.4, UJ-1, UC08 và bảng tác nhân của doc Quy trình vận hành cho Khách dùng app người thuê (&quot;chế độ khách&quot;, &quot;mở app người thuê&quot;). Bề mặt trang mở đầu dùng chung cho mọi vai trò chưa có trong tài liệu nào.</div><div class="f"><p class="old">Sửa PRD §2.4, UJ-1, UC08 và doc theo bề mặt đã chốt.</p><p class="h"><a class="hk" href="#qd1">Đã có hướng · QĐ 1</a>Tài liệu đã xếp Khách vào app người thuê, khớp với quyết định; chỉ cần ghi thêm trang mở đầu là mặt ngoài của cùng web app.</p></div><div class="s"><a class="chip" href="#MĐ-01">MĐ-01</a><a class="chip" href="#NT-01">NT-01</a><a class="chip" href="#NT-02">NT-02</a><a class="chip" href="#NT-04">NT-04</a></div></li>
+<li><div class="t"><span>02</span>Đăng nhập khi chưa kích hoạt</div><div class="d">UC03: nhánh &quot;chưa kích hoạt&quot; dừng luôn. Ghi chú UC02 nói nhánh này nằm ở sơ đồ đăng nhập. Gửi lại mã (UC02, 25-11) chưa có luồng từ tiến trình 1.2 tới Dịch vụ email trong DFD.</div><div class="f"><p class="old">Thêm nhánh UC03 sang UC02; thêm luồng 1.2 tới Dịch vụ email.</p></div><div class="s"><a class="chip" href="#MĐ-02">MĐ-02</a><a class="chip" href="#MĐ-04">MĐ-04</a></div></li>
+<li><div class="t"><span>03</span>Biết Cước ước tính trước khi đi</div><div class="d">PRD §1 hứa người thuê biết Cước ước tính trước khi đi. UC09, DFD 2.3, doc và UJ-2 chỉ cho chọn điểm đến khi đã mở khóa.</div><div class="f"><p class="old">Sửa PRD §1 hoặc UC09.</p><p class="h"><a class="hk" href="#qd3">Đã có hướng · QĐ 3</a>Giữ PRD §1; sửa UC09, DFD 2.3, UJ-2 cho chọn điểm đến cả trước mở khóa.</p></div><div class="s"><a class="chip" href="#NT-05">NT-05</a></div></li>
+<li><div class="t"><span>04</span>Chỉ bãi gần nhất khi trả sai chỗ</div><div class="d">UJ-2 và UC14 (25-11) có bước chỉ đường tới bãi gần nhất. Không FR nào có.</div><div class="f"><p class="old">Thêm vào FR-13, hoặc bỏ khỏi UJ-2 và UC14.</p></div><div class="s"><a class="chip" href="#NT-11">NT-11</a></div></li>
+<li><div class="t"><span>05</span>Số loại thông báo</div><div class="d">FR-20 (PRD và bản nộp) kể 3 loại, kiểm chứng &quot;đúng 3 tình huống&quot;. UC46 (25-11) có 6 loại. FR-12 và FR-34 cũng sinh thông báo. Kho D9 trong DFD được ghi từ 4 tiến trình, thiếu loại yêu cầu trả xe.</div><div class="f"><p class="old">Theo UC46: sửa FR-20 và kiểm chứng, thêm luồng ghi D9 ở 6.2, 6.4.</p><p class="h"><a class="hk" href="#qd4">Đã có hướng · QĐ 4</a>Theo UC46: sửa FR-20, bản nộp và kho D9.</p></div><div class="s"><a class="chip" href="#NT-25">NT-25</a><a class="chip" href="#NT-12">NT-12</a></div></li>
+<li><div class="t"><span>06</span>Yêu cầu trả xe giữa chuyến</div><div class="d">UC32, UC33 (25-11): xe bị xếp Báo hỏng nặng lúc đang có Chuyến thì báo người thuê dừng xe, trả ở bãi gần nhất. FR-42, DFD 6.2, 6.4 và doc Quy trình vận hành không có.</div><div class="f"><p class="old">Bổ sung vào FR-42 và DFD, hoặc bỏ khỏi UC32, UC33.</p><p class="h"><a class="hk" href="#qd4">Đã có hướng · QĐ 4</a>Giữ, là hộp thoại chen ngang; bổ sung FR-42, DFD 6.2, 6.4 và doc.</p></div><div class="s"><a class="chip" href="#NT-10">NT-10</a><a class="chip" href="#NT-12">NT-12</a><a class="chip" href="#QT-10">QT-10</a></div></li>
+<li><div class="t"><span>07</span>Xử lý khiếu nại và hoàn tiền</div><div class="d">UC23 (25-11) đổi tên &quot;Xử lý khiếu nại cước và yêu cầu hoàn tiền&quot;: chấp nhận kèm số tiền hoàn hoặc từ chối, cả hai đều báo người thuê. FR-34 chỉ có &quot;duyệt thì Ví tự cộng tiền&quot;; UJ-3 &quot;hoàn một phần&quot; chưa có FR; PRD gọi &quot;khiếu nại chờ duyệt&quot;; nhãn DFD 4.7 tới D9 là &quot;Thông báo kết quả hoàn tiền&quot;.</div><div class="f"><p class="old">Sửa FR-34, UJ-3, tên màn trong PRD và nhãn DFD theo UC23.</p></div><div class="s"><a class="chip" href="#QT-17">QT-17</a><a class="chip" href="#QT-18">QT-18</a><a class="chip" href="#NT-25">NT-25</a></div></li>
+<li><div class="t"><span>08</span>Hạ mức Báo hỏng nặng xuống nhẹ</div><div class="d">UC33, UC29 (25-11): Xe vẫn ở bảo trì tới khi nhân viên đưa ra, và không đưa ra được khi còn phiếu nặng. Doc Quy trình vận hành (QT6): hạ xuống nhẹ thì Xe cho thuê lại ngay. FR-42 không nói chiều ngược lại.</div><div class="f"><p class="old">Sửa doc QT6 theo UC33, UC29.</p></div><div class="s"><a class="chip" href="#QT-10">QT-10</a><a class="chip" href="#QT-07">QT-07</a><a class="chip" href="#3D-02">3D-02</a></div></li>
+<li><div class="t"><span>09</span>Cảnh báo kết thúc ở đâu, gửi cho ai</div><div class="d">UC30 (25-11) kết thúc khi cảnh báo đã gửi; DFD D14 chỉ lưu trạng thái gửi; doc QT7 kết thúc khi cảnh báo đã được xử lý. PRD §3 định nghĩa Cảnh báo là gửi NVVH, ma trận lại cho QTV nhận và xử lý.</div><div class="f"><p class="old">Sửa bên còn lại; sửa định nghĩa §3 thành NVVH và QTV.</p><p class="h"><a class="hk" href="#qd5">Đã có hướng · QĐ 5</a>Kết thúc khi nhân viên đóng cảnh báo: sửa UC30, DFD 5.6.3, kho D14, FR-27 và PRD §3; doc QT7 đã gần khớp.</p></div><div class="s"><a class="chip" href="#QT-04">QT-04</a><a class="chip" href="#QT-03">QT-03</a><a class="chip" href="#3D-04">3D-04</a></div></li>
+<li><div class="t"><span>10</span>Bật còi từ cảnh 3D</div><div class="d">UC27 cho chọn lệnh bật còi ở cảnh 3D. FR-46 chỉ kể khóa, mở, chuyển bảo trì; ma trận bản nộp không nhắc còi (FR-24 có).</div><div class="f"><p class="old">Thêm còi vào FR-46, hoặc ghi rõ ở UC27 là còi chỉ có ở chi tiết xe.</p></div><div class="s"><a class="chip" href="#3D-02">3D-02</a><a class="chip" href="#QT-02">QT-02</a></div></li>
+<li><div class="t"><span>11</span>Dock sạc</div><div class="d">Kho D3, DFD 5.2 và cảnh 3D (FR-46) có Dock sạc. FR-29 và UC37 không có trường này; không FR nào quản lý Dock sạc.</div><div class="f"><p class="old">Ghi Dock sạc là dữ liệu cố định của cảnh và sửa D3, hoặc thêm vào UC37.</p></div><div class="s"><a class="chip" href="#QT-19">QT-19</a><a class="chip" href="#3D-01">3D-01</a><a class="chip" href="#3D-03">3D-03</a></div></li>
+<li><div class="t"><span>12</span>NVVH xem danh mục</div><div class="d">Ma trận PRD cho NVVH xem danh mục Xe, Bãi xe, vùng và Bảng giá. UC36 đến UC39 chỉ có QTV, không UC nào cho NVVH xem; ghi chú cũ &quot;NVVH chỉ xem danh mục&quot; của UC36 đã bỏ ở bản 25-11.</div><div class="f"><p class="old">Thêm phần xem vào một UC của NVVH, hoặc bỏ khỏi ma trận.</p><p class="h"><a class="hk" href="#qd7">Đã có hướng · QĐ 7</a>Đã chốt phần Xe: NVVH xem danh mục xe, QTV sửa; thêm vào UC36. Bãi xe, vùng, Bảng giá vẫn còn mở.</p></div><div class="s"><a class="chip" href="#QT-05">QT-05</a><a class="chip" href="#QT-19">QT-19</a><a class="chip" href="#QT-20">QT-20</a><a class="chip" href="#QT-21">QT-21</a></div></li>
+<li><div class="t"><span>13</span>Giao dịch của mọi Ví</div><div class="d">Chỉ ma trận PRD có dòng QTV xem toàn bộ Giao dịch. Không FR, không UC.</div><div class="f"><p class="old">Thêm vào UC24 hoặc một UC mới, hoặc bỏ khỏi ma trận.</p></div><div class="s"><a class="chip" href="#QT-16">QT-16</a></div></li>
+<li><div class="t"><span>14</span>Chi tiết chuyến bên quản trị</div><div class="d">Ghi chú UC17 và kiểm chứng FR-15 nói đánh giá hiện ở chi tiết chuyến bên quản trị. Không UC nào có màn này; DFD 3.4.4 không có luồng ra đánh giá.</div><div class="f"><p class="old">Thêm vào UC34 (hoặc UC06) và DFD.</p><p class="h"><a class="hk" href="#qd6">Đã có hướng · QĐ 6</a>Có danh sách và chi tiết Chuyến: thêm FR, UC và luồng DFD (xem mục tài liệu cần sửa).</p></div><div class="s"><a class="chip" href="#QT-12">QT-12</a><a class="chip" href="#QT-11">QT-11</a></div></li>
+<li><div class="t"><span>15</span>Ai xem dự báo, ai dùng cảnh 3D</div><div class="d">UC40 và FR-43 cho NVVH xem dự báo và gợi ý thêm, bớt xe; doc QT8 xếp việc này cho QTV. Bảng tác nhân của doc ghi QTV chỉ dùng web quản trị, không có cảnh 3D, trái ma trận (&quot;Cảnh 3D cơ sở N&quot;: NVVH và QTV) và quan hệ kế thừa.</div><div class="f"><p class="old">Sửa doc Quy trình vận hành theo UC40 và ma trận.</p><p class="h"><a class="hk" href="#qd9">Đã có hướng · QĐ 9</a>Dự báo ở tab vận hành, cả hai vai trò thấy: khớp UC40 và FR-43, giữ nguyên hai chỗ này. Giữ hướng cũ: sửa doc QT8 và bảng tác nhân.</p></div><div class="s"><a class="chip" href="#QT-24">QT-24</a><a class="chip" href="#3D-01">3D-01</a></div></li>
+<li><div class="t"><span>16</span>Doc Quy trình vận hành cũ hơn bản nộp</div><div class="d">Doc ghi 48 FR, không có FR-49 đến FR-52 (nguy cơ hỏng, phân loại khiếu nại, nhóm hành vi, điểm lái); chưa có các thay đổi 25-11 (gửi lại OTP, yêu cầu trả xe, chặn ra bảo trì khi còn phiếu nặng, chatbot tạm bận); có 3 hệ thống ngoài thay vì 5; gọi &quot;VNPay&quot; thay vì &quot;Cổng thanh toán&quot;; xếp mô hình học máy làm tác nhân.</div><div class="f"><p class="old">Cập nhật doc theo bộ use case 25-11.</p></div><div class="s"><span class="chip">nhiều màn</span></div></li>
+<li><div class="t"><span>17</span>Bản nộp thiếu so với PRD</div><div class="d">yeu-cau-he-thong.md: FR-51 thiếu ý kiểm chứng lọc theo Loại xe và tên nhóm gợi ý; NFR-18 lặp chữ &quot;chấm ảnh trả xe&quot;; cột vai trò của FR-44, FR-45 hẹp hơn ma trận cùng tệp.</div><div class="f"><p class="old">Sửa bản nộp theo PRD.</p></div><div class="s"><a class="chip" href="#QT-25">QT-25</a><a class="chip" href="#NT-02">NT-02</a></div></li>
+</ol></section>
+<section class="sec" id="sua"><div class="sec-hd"><h2>Tài liệu cần sửa theo quyết định</h2><p>Từng tài liệu phải sửa để khớp với mười quyết định. Màn mới thì mỗi tính năng gói trong đúng một FR.</p></div>
+<div class="sua">
+<div class="sg"><h3><a href="#qd1">1</a>Trang mở đầu là mặt ngoài của PWA</h3><ul>
+<li><b>PRD §2.4 và addendum</b><span>Ghi trang mở đầu là mặt ngoài của cùng một web app, chạy cả laptop lẫn điện thoại; đăng nhập xong rẽ sang app người thuê hoặc web quản trị theo vai trò.</span></li>
+<li><b>UJ-1 và UC08</b><span>QR trên xe mở thẳng vào app; bản đồ xe, thẻ xe, Bảng giá của Khách là phần chưa đăng nhập của app.</span></li>
+<li><b>Doc Quy trình vận hành, bảng tác nhân</b><span>Khách dùng trang mở đầu và phần chưa đăng nhập của app.</span></li>
+</ul></div>
+<div class="sg"><h3><a href="#qd2">2</a>Đăng nhập và mật khẩu dùng chung</h3><ul>
+<li><b>UC04, UC05</b><span>Thêm tác nhân Nhân viên vận hành (Quản trị viên kế thừa) cho đặt lại mật khẩu và đổi mật khẩu.</span></li>
+<li><b>FR-04, FR-05 (PRD và bản nộp)</b><span>Ghi áp dụng cho cả nhân viên; bản nộp đang xếp hai FR này vào nhóm Người thuê.</span></li>
+<li><b>DFD 1.4, 1.5</b><span>Thêm luồng từ Nhân viên vận hành.</span></li>
+</ul></div>
+<div class="sg"><h3><a href="#qd3">3</a>Chọn điểm đến trước hoặc sau mở khóa</h3><ul>
+<li><b>UC09</b><span>Bỏ điều kiện chỉ chọn khi đang có Chuyến; thêm lối vào từ thẻ xe trước mở khóa để xem Tuyến gợi ý và Cước ước tính.</span></li>
+<li><b>DFD 2.3</b><span>Đang đọc &quot;chuyến đang chạy&quot;; thêm trường hợp chưa có Chuyến.</span></li>
+<li><b>UJ-2</b><span>Thêm bước tùy chọn xem tuyến và Cước ước tính từ thẻ xe.</span></li>
+<li><b>NFR-02</b><span>Ghi bước xem tuyến trước mở khóa là tùy chọn, không tính vào 3 thao tác.</span></li>
+<li><b>Doc Quy trình vận hành (QT3, QT4)</b><span>Thêm nhánh chọn điểm đến trước mở khóa.</span></li>
+</ul></div>
+<div class="sg"><h3><a href="#qd4">4</a>Thông báo 6 loại theo UC46</h3><ul>
+<li><b>FR-20 (PRD và bản nộp)</b><span>Kể đủ 6 loại theo UC46; sửa kiểm chứng &quot;đúng 3 tình huống&quot;.</span></li>
+<li><b>FR-42</b><span>Thêm: Xe bị xếp Báo hỏng nặng giữa Chuyến thì người thuê nhận yêu cầu trả xe ở bãi gần nhất.</span></li>
+<li><b>Kho D9, DFD 6.2, 6.4</b><span>Thêm luồng ghi thông báo yêu cầu trả xe.</span></li>
+<li><b>Nhãn luồng DFD 4.7 tới D9</b><span>Đổi thành kết quả khiếu nại cước, gồm cả khi từ chối.</span></li>
+<li><b>Doc Quy trình vận hành (QT6)</b><span>Thêm yêu cầu trả xe giữa chuyến.</span></li>
+</ul></div>
+<div class="sg"><h3><a href="#qd5">5</a>Cảnh báo có trạng thái, hiện trên 2D và 3D</h3><ul>
+<li><b>UC30</b><span>Thêm bước nhân viên nhận việc và đóng cảnh báo; kết thúc khi cảnh báo đã xử lý; cảnh báo hiện trên bản đồ 2D và cảnh 3D.</span></li>
+<li><b>DFD 5.6.3 và kho D14</b><span>Thêm luồng vào từ Nhân viên vận hành (nhận việc, đóng); D14 lưu trạng thái mới, đang xử lý, đã xử lý thay cho trạng thái gửi.</span></li>
+<li><b>FR-27</b><span>Ghi trạng thái cảnh báo và thao tác nhận việc, đóng.</span></li>
+<li><b>FR-22, FR-46, UC26, UC27</b><span>Bấm Xe trên bản đồ 2D mở panel xe như cảnh 3D; cảnh báo hiện trên cả hai.</span></li>
+<li><b>PRD §3</b><span>Định nghĩa Cảnh báo gửi cả Nhân viên vận hành và Quản trị viên.</span></li>
+<li><b>Doc Quy trình vận hành (QT7)</b><span>Thêm trạng thái mới, đang xử lý, đã xử lý.</span></li>
+</ul></div>
+<div class="sg"><h3><a href="#qd6">6</a>Danh sách chuyến chung bên quản trị</h3><ul>
+<li><b>PRD và bản nộp</b><span>Thêm một FR cho danh sách và chi tiết Chuyến bên quản trị: lọc theo Cờ vi phạm, xét cờ trong chi tiết, NVVH không thấy Cước; cập nhật ma trận quyền.</span></li>
+<li><b>Use case</b><span>Thêm UC xem danh sách và chi tiết Chuyến (NVVH, QTV kế thừa), hoặc mở rộng UC34; sửa ghi chú UC17 trỏ tới UC này.</span></li>
+<li><b>DFD</b><span>Thêm luồng ra danh sách, chi tiết Chuyến và đánh giá (3.4.4) tới nhân viên.</span></li>
+</ul></div>
+<div class="sg"><h3><a href="#qd7">7</a>Gộp màn theo nhóm</h3><ul>
+<li><b>UC40, UC41, UC43</b><span>Ghi cùng một màn Báo cáo thống kê, mỗi UC một tab.</span></li>
+<li><b>UC36 và ma trận PRD</b><span>NVVH xem danh mục xe; QTV thêm, sửa, xóa.</span></li>
+</ul></div>
+<div class="sg"><h3><a href="#qd8">8</a>Thêm ba màn tài liệu chưa có</h3><ul>
+<li><b>PRD và bản nộp</b><span>Thêm ba FR, mỗi tính năng gói trong đúng một FR: theo dõi khiếu nại cước và phiếu báo hỏng (Người thuê); Cấu hình (QTV: thời hạn OTP, trọng số Điểm lái, tốc độ giới hạn, ngưỡng cảnh báo, các mốc thời gian); điều khiển Trình giả lập (công cụ demo, QTV).</span></li>
+<li><b>Ma trận quyền PRD §2.4</b><span>Thêm ba dòng tương ứng.</span></li>
+<li><b>Use case</b><span>Thêm ba UC: Người thuê theo dõi khiếu nại và báo hỏng; Quản trị viên cập nhật cấu hình; Quản trị viên điều khiển Trình giả lập (tác nhân phụ Thiết bị IoT).</span></li>
+<li><b>DFD</b><span>Thêm tiến trình và luồng cho ba UC mới; cấu hình cần một kho riêng hoặc ghi vào kho có sẵn.</span></li>
+</ul></div>
+<div class="sg"><h3><a href="#qd9">9</a>Dự báo nằm ở tab vận hành</h3><ul>
+<li><b>Doc Quy trình vận hành (QT8)</b><span>Đang xếp việc xem dự báo cho QTV; sửa theo UC40 (cả NVVH và QTV). UC40 và FR-43 giữ nguyên.</span></li>
+</ul></div>
+<div class="sg"><h3><a href="#qd10">10</a>Nhân viên mới đặt mật khẩu qua email</h3><ul>
+<li><b>UC07</b><span>Thêm bước: tạo tài khoản nhân viên xong thì gửi email có link đặt mật khẩu; nhân viên đặt mật khẩu ở màn đặt mật khẩu mới.</span></li>
+<li><b>DFD 1.7</b><span>Thêm luồng gửi email đặt mật khẩu cho nhân viên qua Dịch vụ email.</span></li>
+</ul></div>
+</div></section>
+<footer class="ft"><span>Nguồn: .working/redo4/extract-prd.md, .working/redo4/extract-uml-dfd.md</span><span>Bản đọc cho agent: sitemap.md</span></footer>
+</div></body></html>

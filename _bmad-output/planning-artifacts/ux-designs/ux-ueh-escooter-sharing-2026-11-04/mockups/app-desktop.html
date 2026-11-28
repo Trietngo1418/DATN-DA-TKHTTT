@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>App người thuê · khổ máy tính</title>
+<style>
+/* App người thuê ở khổ laptop 1440. Chi phối: sitemap.md mục 2 (NT-01, 02, 10, 16, 17, 19), quyết định 27/11 (bản đồ là nhà; 3D điểm nhấn nhỏ).
+   Trên laptop: menu ảnh đại diện thành thanh bên trái; mở khóa bằng nhập mã xe; kết thúc chuyến trên điện thoại (cần chụp ảnh) — giả định chờ duyệt.
+   Token AI for Business. Chữ là chữ tạm. */
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fonts/barlow-condensed-700-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Barlow Condensed";font-weight:700;src:url(fonts/barlow-condensed-700-vietnamese.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Be Vietnam Pro";font-weight:400;src:url(fonts/be-vietnam-pro-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Be Vietnam Pro";font-weight:400;src:url(fonts/be-vietnam-pro-vietnamese-400-normal.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Be Vietnam Pro";font-weight:500;src:url(fonts/be-vietnam-pro-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Be Vietnam Pro";font-weight:500;src:url(fonts/be-vietnam-pro-vietnamese-500-normal.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"Be Vietnam Pro";font-weight:600;src:url(fonts/be-vietnam-pro-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Be Vietnam Pro";font-weight:600;src:url(fonts/be-vietnam-pro-vietnamese-600-normal.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:"JetBrains Mono";font-weight:400;src:url(fonts/jetbrains-mono-400-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";font-weight:400;src:url(fonts/jetbrains-mono-400-vietnamese.woff2) format("woff2");unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+:root{--canvas:#e5e5e5;--card:#fdfdfc;--mist:#f3f3f2;--ink:#0d0d0c;--slate:#444444;--ink3:#5e5e5e;--ash:#c6c6c6;--mint:#d1ffca;--yellow:#fff100;--teal:#005f69;--red:#e5484d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#cfcfcd;font-family:"Be Vietnam Pro",system-ui,sans-serif;color:var(--ink);padding:40px 0 80px}
+.disp{font-family:"Barlow Condensed",sans-serif;font-weight:700;text-transform:uppercase;line-height:.9;letter-spacing:-.03em}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:-.02em;text-transform:uppercase;color:var(--ink3)}
+.label{width:1440px;margin:0 auto 10px;display:flex;justify-content:space-between;padding:0 4px}
+.label .mono{color:#3a3a39}
+.frame{width:1440px;height:900px;margin:0 auto 48px;position:relative;overflow:hidden;background:var(--canvas)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--ink);color:var(--card);font-weight:500;font-size:15px;padding:14px 22px;border-radius:8px;white-space:nowrap}
+.ghost{display:inline-flex;align-items:center;justify-content:center;border:1.5px solid var(--slate);color:var(--slate);font-weight:500;font-size:15px;padding:12px 18px;border-radius:6px;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:8px;background:var(--mint);border-radius:64px;padding:5px 12px;font-family:"JetBrains Mono",monospace;font-size:11px;text-transform:uppercase}
+.warn{display:inline-flex;align-items:center;gap:6px;background:#fdebd0;color:#7a4b00;border-radius:64px;padding:5px 12px;font-family:"JetBrains Mono",monospace;font-size:11px;text-transform:uppercase}
+/* thanh bên */
+.rail{position:absolute;left:16px;top:16px;bottom:16px;width:248px;background:var(--card);border-radius:32px;padding:22px 16px;display:flex;flex-direction:column;gap:4px;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px 18px}
+.mark{width:36px;height:36px;border-radius:10px;background:var(--ink);display:grid;place-items:center}
+.brand .disp{font-size:22px;line-height:1}
+.ni{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;font-size:15px;font-weight:500;color:var(--slate)}
+.ni.on{background:var(--ink);color:var(--card)}
+.ni em{font-style:normal;font-family:"JetBrains Mono",monospace;font-size:12px}
+.ni .badge{background:#b42328;color:#fdfdfc;border-radius:999px;padding:1px 7px;font-size:11px;font-family:"JetBrains Mono",monospace}
+.user{margin-top:auto;background:var(--mist);border-radius:20px;padding:14px;display:flex;gap:10px;align-items:center}
+.av{width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font-weight:600;font-size:14px}
+/* thanh trên */
+.top{position:absolute;left:280px;right:16px;top:16px;height:64px;display:flex;align-items:center;gap:10px;z-index:15}
+.search{flex:1;max-width:420px;background:var(--card);border-radius:48px;padding:14px 20px;font-size:14px;color:var(--ink3);display:flex;gap:10px;align-items:center}
+.chipb{background:var(--card);border-radius:48px;padding:10px 10px 10px 18px;display:flex;gap:12px;align-items:center;font-size:14px}
+.chipb b{font-size:16px}
+.chipb span.s{background:var(--mint);border-radius:40px;padding:6px 12px;font-size:13px;font-weight:500}
+.bell{width:48px;height:48px;border-radius:50%;background:var(--card);display:grid;place-items:center;position:relative}
+.bell i{position:absolute;top:2px;right:2px;background:#b42328;color:#fdfdfc;font-style:normal;font-size:10px;border-radius:999px;padding:1px 6px;font-family:"JetBrains Mono",monospace}
+.content{position:absolute;left:280px;right:16px;top:96px;bottom:16px}
+.map{position:absolute;inset:0;border-radius:32px;overflow:hidden}
+.panel{position:absolute;background:var(--card);border-radius:28px;padding:22px;z-index:10;display:flex;flex-direction:column;gap:12px}
+.seg{display:flex;background:var(--mist);border-radius:40px;padding:4px}
+.seg span{flex:1;text-align:center;padding:8px 0;font-size:13px;font-weight:500;color:var(--slate);border-radius:36px}
+.seg span.on{background:var(--ink);color:var(--card)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:40px;padding:7px 12px;font-size:13px;font-weight:500;background:var(--mist)}
+.chip.on{background:var(--ink);color:var(--card)}
+.chip em{font-style:normal;font-family:"JetBrains Mono",monospace;font-size:11px;opacity:.7}
+.vrow{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:11px 10px;border-radius:14px;font-size:14px}
+.vrow.on{background:var(--mist)}
+.vrow b{font-weight:600}
+.vrow small{display:block;color:var(--slate);font-size:12px}
+.k{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-top:1px solid #ecece9;color:var(--slate)}
+.k b{color:var(--ink);font-weight:600}
+.thumb3d{height:120px;border-radius:18px;background:linear-gradient(180deg,#f1f1ef,#e6e6e3);display:grid;place-items:center;position:relative}
+.thumb3d .mono{position:absolute;right:10px;bottom:8px;background:rgba(253,253,252,.85);padding:1px 6px;border-radius:999px}
+.input{display:flex;gap:8px}
+.input div{flex:1;border:1.5px solid var(--ash);border-radius:8px;padding:12px 14px;font-size:15px;font-family:"JetBrains Mono",monospace;color:var(--ink)}
+.note{font-size:12px;color:var(--ink3);line-height:1.4}
+table.tx{width:100%;border-collapse:collapse;font-size:14px}
+table.tx th{font-family:"JetBrains Mono",monospace;font-weight:400;font-size:11px;text-transform:uppercase;color:var(--ink3);text-align:left;padding:0 0 10px}
+table.tx td{padding:14px 0;border-top:1px solid #ecece9}
+table.tx td.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.pos{color:#2e7d32}
+.card{background:var(--card);border-radius:28px;padding:26px}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #ecece9;font-size:14px}
+.ev i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#fdebd0;color:#7a4b00;display:grid;place-items:center;font-size:12px;flex:0 0 auto}
+.lc{text-transform:none}
+.ic{width:18px;height:18px;flex:0 0 auto;display:inline-block;vertical-align:middle}.ic-s{width:14px;height:14px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+<defs>
+  <!-- bộ icon nét mảnh kiểu Lucide, vẽ inline (critique 28/11) -->
+  <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g></symbol>
+  <symbol id="i-flash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><path d="M6 6h12"/><path d="M12 12v.01"/></g></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></g></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></g></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></g></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></g></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l2.85 5.8 6.4.93-4.63 4.5 1.09 6.37L12 17.4l-5.71 3l1.09-6.37-4.63-4.5 6.4-.93z"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></g></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3M19 12h3M12 2v3M12 19v3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/></g></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5v14"/></g></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></g></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></g></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></g></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
+
+  <pattern id="grain" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#e9e8e3"/><circle cx="1" cy="1" r=".6" fill="#dfded8"/><circle cx="4" cy="4" r=".5" fill="#e2e1db"/></pattern>
+  <symbol id="campus" viewBox="0 0 1000 700" overflow="visible">
+    <rect x="-600" y="-300" width="2200" height="1300" fill="url(#grain)"/>
+    <rect x="-600" y="600" width="2200" height="70" fill="#f6f5f1"/><line x1="-600" y1="635" x2="1600" y2="635" stroke="#d9d7d0" stroke-width="2" stroke-dasharray="18 14"/>
+    <text x="40" y="660" font-family="JetBrains Mono" font-size="12" fill="#8a8882">ĐẠI LỘ NGUYỄN VĂN LINH</text>
+    <path d="M150 600V80M150 80H880M880 80V600M150 330H880M520 330V600M150 470H520" stroke="#f6f5f1" stroke-width="20" fill="none" stroke-linecap="round"/>
+    <rect x="186" y="110" width="210" height="190" rx="18" fill="#d3dccb"/><rect x="210" y="132" width="162" height="146" rx="8" fill="none" stroke="#f3f6ef" stroke-width="3"/><line x1="291" y1="132" x2="291" y2="278" stroke="#f3f6ef" stroke-width="3"/>
+    <rect x="186" y="358" width="300" height="220" rx="10" fill="#d4d2cb"/><rect x="250" y="410" width="172" height="118" rx="6" fill="#e3e2dc"/>
+    <text x="336" y="474" text-anchor="middle" font-family="Be Vietnam Pro" font-weight="600" font-size="15" fill="#6d6b65">Giảng đường</text>
+    <rect x="556" y="360" width="290" height="220" rx="24" fill="#ecebe5"/><circle cx="701" cy="470" r="62" fill="none" stroke="#dcdad3" stroke-width="10"/><text x="701" y="475" text-anchor="middle" font-family="Be Vietnam Pro" font-size="13" fill="#8a8882">Quảng trường</text>
+    <rect x="600" y="110" width="250" height="190" rx="10" fill="#d4d2cb"/>
+    <text x="725" y="212" text-anchor="middle" font-family="Be Vietnam Pro" font-weight="600" font-size="15" fill="#6d6b65">Tòa N1</text>
+    <g fill="#c9d3bf"><circle cx="440" cy="130" r="22"/><circle cx="470" cy="160" r="18"/><circle cx="540" cy="120" r="20"/><circle cx="430" cy="260" r="20"/><circle cx="910" cy="200" r="22"/><circle cx="920" cy="420" r="20"/><circle cx="100" cy="300" r="22"/><circle cx="96" cy="480" r="18"/></g>
+    <rect x="120" y="54" width="790" height="540" rx="36" fill="none" stroke="#0d0d0c" stroke-width="2" stroke-dasharray="10 8" opacity=".5"/>
+    <rect x="300" y="286" width="120" height="26" rx="8" fill="#fdfdfc" stroke="#0d0d0c" stroke-width="1.5"/><text x="360" y="304" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#0d0d0c">BÃI GIẢNG ĐƯỜNG</text>
+    <rect x="640" y="286" width="110" height="26" rx="8" fill="#fdfdfc" stroke="#0d0d0c" stroke-width="1.5"/><text x="695" y="304" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#0d0d0c">BÃI TÒA N1</text><rect x="642" y="540" width="134" height="26" rx="8" fill="#fdfdfc" stroke="#0d0d0c" stroke-width="1.5"/><text x="709" y="558" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="#0d0d0c">BÃI QUẢNG TRƯỜNG</text>
+  </symbol>
+  <symbol id="sc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#005f69" stroke="#fdfdfc" stroke-width="3"/></symbol>
+  <symbol id="eb" viewBox="0 0 24 24"><path d="M12 2.5 L21.5 20 H2.5 Z" fill="#0d0d0c" stroke="#fdfdfc" stroke-width="2.6" stroke-linejoin="round"/></symbol>
+  <symbol id="bk" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="#5e5e5e" stroke="#fdfdfc" stroke-width="2.6"/></symbol>
+  <symbol id="scooter" viewBox="0 0 120 70">
+    <circle cx="22" cy="54" r="12" fill="none" stroke="#0d0d0c" stroke-width="4"/><circle cx="98" cy="54" r="12" fill="none" stroke="#0d0d0c" stroke-width="4"/>
+    <path d="M22 54 H90 L84 10 H78" stroke="#005f69" stroke-width="6" fill="none" stroke-linecap="round"/><rect x="40" y="38" width="36" height="12" rx="3" fill="#005f69"/><path d="M72 10 H94" stroke="#0d0d0c" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="logo" viewBox="0 0 24 24"><circle cx="6" cy="17" r="4" fill="none" stroke="#fdfdfc" stroke-width="2.2"/><circle cx="18" cy="17" r="4" fill="none" stroke="#fdfdfc" stroke-width="2.2"/><path d="M6 17h8l3-11h-3" stroke="#d1ffca" stroke-width="2.2" fill="none" stroke-linecap="round"/></symbol>
+</defs>
+</svg>
+
+<!-- ========= KHUNG A: bản đồ xe ========= -->
+<div class="label"><span class="mono">Khung A · NT-01 + NT-02 · bản đồ xe (đã đăng nhập) · 1440 × 900</span><span class="mono">Thẻ xe: 3D điểm nhấn · mở khóa trên laptop bằng nhập mã xe</span></div>
+<div class="frame">
+  <div class="rail">
+    <div class="brand"><div class="mark"><svg width="20" height="20"><use href="#logo"/></svg></div><span class="disp">Xe hai bánh UEH</span></div>
+    <div class="ni on"><span>Bản đồ xe</span></div>
+    <div class="ni"><span>Chuyến của tôi</span></div>
+    <div class="ni"><span>Ví</span><em>41.300đ</em></div>
+    <div class="ni"><span>Khiếu nại và báo hỏng</span><span class="badge">1</span></div>
+    <div class="ni"><span>Bảng giá</span></div>
+    <div class="ni"><span>Trợ giúp</span></div>
+    <div class="user"><div class="av">LA</div><div><b style="font-size:14px">Lan Anh</b><div class="mono" style="font-size:11px">Sinh viên</div></div></div>
+  </div>
+  <div class="top">
+    <div class="search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Tìm bãi xe, tòa nhà…</div>
+    <div style="flex:1"></div>
+    <div class="chipb"><span>Số dư <b>41.300đ</b></span><span class="s">+ Nạp tiền</span></div>
+    <div class="bell"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><i>2</i></div>
+  </div>
+  <div class="content">
+    <div class="map"><svg style="width:100%;height:100%" viewBox="-430 -60 1440 896" preserveAspectRatio="xMidYMid slice"><use href="#campus" width="1000" height="700"/>
+      <use href="#sc" x="306" y="350" width="22" height="22"/><use href="#sc" x="330" y="352" width="22" height="22"/><use href="#sc" x="354" y="350" width="22" height="22"/><use href="#eb" x="378" y="352" width="20" height="20"/><use href="#bk" x="402" y="354" width="18" height="18"/>
+      <use href="#sc" x="648" y="350" width="22" height="22"/><use href="#sc" x="672" y="352" width="22" height="22"/><use href="#eb" x="696" y="352" width="20" height="20"/><use href="#bk" x="720" y="354" width="18" height="18"/>
+      <circle cx="317" cy="361" r="24" fill="none" stroke="#005f69" stroke-width="3"/><circle cx="250" cy="420" r="9" fill="#2f6fde" stroke="#fdfdfc" stroke-width="3"/><circle cx="250" cy="420" r="24" fill="#2f6fde" opacity=".12"/>
+    </svg></div>
+    <div class="panel" style="left:16px;top:16px;width:380px">
+      <span class="mono">Xe gần bạn</span>
+      <div class="disp" style="font-size:52px">Cơ sở N</div>
+      <div class="seg"><span>Cơ sở A</span><span>Cơ sở B</span><span class="on">Cơ sở N</span></div>
+      <div class="chips"><span class="chip on">Tất cả <em>26</em></span><span class="chip"><svg width="13" height="13"><use href="#sc"/></svg>Scooter <em>17</em></span><span class="chip"><svg width="13" height="13"><use href="#eb"/></svg>Xe đạp điện <em>5</em></span><span class="chip"><svg width="13" height="13"><use href="#bk"/></svg>Xe đạp <em>4</em></span></div>
+      <div class="vrow on" style="grid-template-columns:20px 1fr auto"><svg width="20" height="20"><use href="#sc"/></svg><span><b>N-05</b> đang mở<small>Danh sách 26 xe thu gọn khi đang xem một xe</small></span><span class="mono" style="color:#0d0d0c">Hiện danh sách</span></div>
+    </div>
+    <div class="panel" style="right:16px;top:16px;width:340px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="disp" style="font-size:52px">N-05</span><span class="mono">Scooter điện</span></div>
+      <div class="thumb3d"><svg width="170" height="98"><use href="#scooter"/></svg><span class="mono">3D · xoay nhẹ</span></div>
+      <div><div class="k"><span>Pin</span><b>82% · còn khoảng 24 km</b></div><div class="k"><span>Ở đâu</span><b>Bãi giảng đường · 40 m</b></div><div class="k"><span>Giá</span><b>2.000đ + 500đ/phút + 1.000đ/km</b></div></div>
+      <div style="display:flex;gap:8px"><span class="ghost" style="flex:1">Giữ xe 10 phút</span><span class="ghost" style="flex:1">Chọn điểm đến</span></div>
+      <span class="mono" style="margin-top:4px">Mở khóa</span>
+      <div class="input"><div>N-05</div><span class="btn">Mở khóa</span></div>
+      <div class="note">Đang ở cạnh xe? Quét mã QR trên xe bằng điện thoại cho nhanh.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========= KHUNG B: chuyến đang chạy ========= -->
+<div class="label"><span class="mono">Khung B · NT-10 · chuyến đang chạy (xem trên laptop)</span><span class="mono">Kết thúc chuyến trên điện thoại vì cần chụp ảnh xe trong bãi</span></div>
+<div class="frame">
+  <div class="rail">
+    <div class="brand"><div class="mark"><svg width="20" height="20"><use href="#logo"/></svg></div><span class="disp">Xe hai bánh UEH</span></div>
+    <div class="ni on"><span>Đang đi</span><span class="tag" style="padding:2px 8px;font-size:11px;color:var(--ink)">● N-05</span></div>
+    <div class="ni"><span>Bản đồ xe</span></div>
+    <div class="ni"><span>Chuyến của tôi</span></div>
+    <div class="ni"><span>Ví</span><em>41.300đ</em></div>
+    <div class="ni"><span>Khiếu nại và báo hỏng</span><span class="badge">1</span></div>
+    <div class="ni"><span>Bảng giá</span></div>
+    <div class="ni"><span>Trợ giúp</span></div>
+    <div class="user"><div class="av">LA</div><div><b style="font-size:14px">Lan Anh</b><div class="mono" style="font-size:11px">Sinh viên</div></div></div>
+  </div>
+  <div class="top"><div style="flex:1"></div><div class="bell"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><i>2</i></div></div>
+  <div class="content">
+    <div class="map"><svg style="width:100%;height:100%" viewBox="-560 -40 1440 896" preserveAspectRatio="xMidYMid slice"><use href="#campus" width="1000" height="700"/>
+      <path d="M317 345 V330 H520 V330 H695 V320" stroke="#0d0d0c" stroke-width="10" fill="none" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>
+      <path d="M317 345 V330 H470" stroke="#d1ffca" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle cx="470" cy="330" r="11" fill="#005f69" stroke="#fdfdfc" stroke-width="3"/><circle cx="695" cy="318" r="9" fill="#0d0d0c"/>
+    </svg></div>
+    <div class="panel" style="left:16px;top:16px;bottom:16px;width:460px;gap:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="mono" style="color:#0d0d0c">Đang đi · N-05 · Scooter điện</span><span class="tag">Đúng tuyến</span></div>
+      <span class="mono" style="margin-top:6px">Cước tạm tính</span>
+      <div class="disp" style="font-size:150px">2.900<span class="lc">đ</span></div>
+      <div style="display:flex;gap:40px"><div><div class="disp" style="font-size:56px">01:12</div><span class="mono">thời gian</span></div><div><div class="disp" style="font-size:56px">0,3 km</div><span class="mono">quãng đường</span></div></div>
+      <div class="k" style="margin-top:4px"><span>Tới</span><b>Bãi tòa N1 · ước tính 3.500đ</b></div>
+      <div class="k"><span>Số dư</span><b>41.300đ · nhắc khi cước đạt 80%</b></div>
+      <div style="flex:1"></div>
+      <div class="card" style="background:var(--mist);padding:18px;display:flex;gap:14px;align-items:center">
+        <svg width="40" height="64" viewBox="0 0 40 64"><rect x="2" y="2" width="36" height="60" rx="9" fill="none" stroke="#0d0d0c" stroke-width="3"/><rect x="14" y="7" width="12" height="3" rx="1.5" fill="#0d0d0c"/></svg>
+        <div><b style="font-size:15px">Kết thúc chuyến trên điện thoại</b><div class="note" style="margin-top:2px">Tới bãi, mở app trên điện thoại để chụp ảnh xe rồi khóa xe.</div></div>
+      </div>
+      <div style="display:flex;gap:8px"><span class="ghost" style="flex:1">Báo hỏng</span><span class="ghost" style="flex:1">Trợ giúp</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========= KHUNG C: ví ========= -->
+<div class="label"><span class="mono">Khung C · NT-19 + NT-20 · ví</span><span class="mono">Sau chuyến N-05: 41.300đ − 3.500đ = 37.800đ</span></div>
+<div class="frame">
+  <div class="rail">
+    <div class="brand"><div class="mark"><svg width="20" height="20"><use href="#logo"/></svg></div><span class="disp">Xe hai bánh UEH</span></div>
+    <div class="ni"><span>Bản đồ xe</span></div>
+    <div class="ni"><span>Chuyến của tôi</span></div>
+    <div class="ni on"><span>Ví</span><em>37.800đ</em></div>
+    <div class="ni"><span>Khiếu nại và báo hỏng</span><span class="badge">1</span></div>
+    <div class="ni"><span>Bảng giá</span></div>
+    <div class="ni"><span>Trợ giúp</span></div>
+    <div class="user"><div class="av">LA</div><div><b style="font-size:14px">Lan Anh</b><div class="mono" style="font-size:11px">Sinh viên</div></div></div>
+  </div>
+  <div class="top"><div class="disp" style="font-size:48px;padding-left:8px">Ví</div><div style="flex:1"></div><div class="bell"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><i>2</i></div></div>
+  <div class="content" style="display:grid;grid-template-columns:430px 1fr;gap:16px">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card" style="background:var(--ink);color:var(--card)">
+        <span class="mono" style="color:#bdbdbb">Số dư</span>
+        <div class="disp" style="font-size:120px;margin:10px 0 6px">37.800<span class="lc">đ</span></div>
+        <div style="font-size:14px;color:#cfcfcd">Không có nợ cước · đủ mở khóa (từ 10.000đ)</div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:12px">
+        <span class="mono">Nạp tiền</span>
+        <div style="display:flex;gap:8px"><span class="chip">20.000đ</span><span class="chip on">50.000đ</span><span class="chip">100.000đ</span><span class="chip">Khác</span></div>
+        <span class="btn">Nạp 50.000đ qua cổng thanh toán</span>
+        <div class="note">Bạn sẽ được chuyển sang trang thanh toán, xong sẽ quay lại đây. Còn nợ cước thì tiền nạp trả nợ trước.</div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span class="mono">Giao dịch</span><div class="seg" style="width:300px"><span class="on">Tất cả</span><span>Nạp</span><span>Cước</span><span>Hoàn</span></div></div>
+      <table class="tx">
+        <tr><th>Thời gian</th><th>Nội dung</th><th style="text-align:right">Số tiền</th></tr>
+        <tr><td>27/11 · 07:55</td><td>Cước chuyến N-05 · Bãi giảng đường → Bãi tòa N1</td><td class="r">−3.500đ</td></tr>
+        <tr><td>26/11 · 21:10</td><td>Nạp tiền qua cổng thanh toán</td><td class="r pos">+50.000đ</td></tr>
+        <tr><td>25/11 · 16:02</td><td>Hoàn tiền khiếu nại chuyến E-03 (chấp nhận)</td><td class="r pos">+2.000đ</td></tr>
+        <tr><td>24/11 · 06:48</td><td>Cước chuyến E-03 · Cơ sở N → Cơ sở B · xe đạp điện</td><td class="r">−14.800đ</td></tr>
+        <tr><td>22/11 · 11:30</td><td>Cước chuyến X-07 · Cơ sở B → Cơ sở A · xe đạp</td><td class="r">−3.400đ</td></tr>
+        <tr><td>20/11 · 09:15</td><td>Nạp tiền qua cổng thanh toán</td><td class="r pos">+20.000đ</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ========= KHUNG D: lịch sử + chi tiết chuyến ========= -->
+<div class="label"><span class="mono">Khung D · NT-16 + NT-17 · lịch sử và chi tiết chuyến</span><span class="mono">Điểm lái và sự kiện lái trên lộ trình · nút gửi khiếu nại</span></div>
+<div class="frame">
+  <div class="rail">
+    <div class="brand"><div class="mark"><svg width="20" height="20"><use href="#logo"/></svg></div><span class="disp">Xe hai bánh UEH</span></div>
+    <div class="ni"><span>Bản đồ xe</span></div>
+    <div class="ni on"><span>Chuyến của tôi</span></div>
+    <div class="ni"><span>Ví</span><em>37.800đ</em></div>
+    <div class="ni"><span>Khiếu nại và báo hỏng</span><span class="badge">1</span></div>
+    <div class="ni"><span>Bảng giá</span></div>
+    <div class="ni"><span>Trợ giúp</span></div>
+    <div class="user"><div class="av">LA</div><div><b style="font-size:14px">Lan Anh</b><div class="mono" style="font-size:11px">Sinh viên</div></div></div>
+  </div>
+  <div class="top"><div class="disp" style="font-size:48px;padding-left:8px">Chuyến của tôi</div><div style="flex:1"></div><div class="bell"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg><i>2</i></div></div>
+  <div class="content" style="display:grid;grid-template-columns:400px 1fr;gap:16px">
+    <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:4px">
+      <div class="vrow on"><svg width="20" height="20"><use href="#sc"/></svg><span><b>Hôm nay · 07:53</b><small>N-05 · Bãi giảng đường → Bãi tòa N1</small></span><span style="font-weight:600">3.500đ</span></div>
+      <div class="vrow"><svg width="20" height="20"><use href="#eb"/></svg><span><b>24/11 · 06:15</b><small>E-03 · Cơ sở N → Cơ sở B</small></span><span style="font-weight:600">14.800đ</span></div>
+      <div class="vrow"><svg width="18" height="18"><use href="#bk"/></svg><span><b>22/11 · 11:10</b><small>X-07 · Cơ sở B → Cơ sở A</small></span><span style="font-weight:600">3.400đ</span></div>
+      <div class="vrow"><svg width="20" height="20"><use href="#sc"/></svg><span><b>21/11 · 13:40</b><small>N-11 · Bãi tòa N1 → Bãi giảng đường</small></span><span style="font-weight:600">3.300đ</span></div>
+      <div class="vrow"><svg width="20" height="20"><use href="#sc"/></svg><span><b>19/11 · 07:58</b><small>N-02 · Bãi giảng đường → Bãi tòa N1</small></span><span style="font-weight:600">3.600đ</span></div>
+    </div>
+    <div style="display:grid;grid-template-rows:minmax(0,1fr) auto;gap:16px;min-height:0">
+      <div class="card" style="padding:0;overflow:hidden;position:relative">
+        <svg style="width:100%;height:100%" viewBox="226 152 560 455" preserveAspectRatio="xMidYMid slice"><use href="#campus" width="1000" height="700"/>
+          <path d="M317 345 V330 H695 V320" stroke="#0d0d0c" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="317" cy="345" r="7" fill="#005f69" stroke="#fdfdfc" stroke-width="2"/><circle cx="695" cy="318" r="7" fill="#0d0d0c" stroke="#fdfdfc" stroke-width="2"/>
+          <circle cx="560" cy="330" r="9" fill="#fdebd0" stroke="#7a4b00" stroke-width="2"/><text x="560" y="334" text-anchor="middle" font-size="10" fill="#7a4b00" font-family="Be Vietnam Pro" font-weight="600">!</text>
+        </svg>
+        <span class="warn" style="position:absolute;left:18px;top:18px">Phanh gấp · 07:54:20</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:16px">
+        <div class="card"><span class="mono">Cước</span><div class="disp" style="font-size:64px;margin:8px 0 4px">3.500<span class="lc">đ</span></div><div class="note">2.000đ mở khóa + 1.000đ (2 phút) + 500đ (0,5 km). Km tính theo đường gợi ý.</div></div>
+        <div class="card"><span class="mono">Điểm lái</span><div class="disp" style="font-size:64px;margin:8px 0 4px">92</div><div class="ev"><i>!</i><span>1 lần phanh gấp, trừ 8 điểm</span></div></div>
+        <div class="card" style="display:flex;flex-direction:column;gap:10px"><span class="mono">Cước có gì sai?</span><div class="note">Gửi khiếu nại kèm lý do. Quản trị viên xem lộ trình và trả lời trong mục Khiếu nại và báo hỏng.</div><div style="flex:1"></div><span class="ghost">Gửi khiếu nại cước</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
