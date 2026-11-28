@@ -45,3 +45,8 @@ node_modules/
 
 # Bản sao lưu CSDL (container backup)
 backups/
+
+# Playwright
+web/test-results/
+web/playwright-report/
+web/tsconfig.tsbuildinfo

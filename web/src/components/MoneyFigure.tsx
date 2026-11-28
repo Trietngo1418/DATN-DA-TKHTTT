@@ -1,0 +1,47 @@
+// Số tiền lớn: số display Barlow, tabular-nums, chữ "đ" luôn thường (kể cả khi tiêu đề in hoa),
+// và luôn có dòng cách tính bằng tiền bên dưới (DESIGN.md money-figure).
+import { Fragment } from "react";
+import { formatNumber } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+type MoneyFigureProps = {
+  amount: number;
+  /** Dòng cách tính, ví dụ từ `formatFareBreakdown`. Bắt buộc theo DESIGN.md. */
+  breakdown: string;
+  label?: string;
+  size?: "md" | "sm" | "xs";
+  className?: string;
+};
+
+const SIZE = { md: "text-display-md", sm: "text-display-sm", xs: "text-display-xs" } as const;
+
+export function MoneyFigure({
+  amount,
+  breakdown,
+  label,
+  size = "md",
+  className,
+}: MoneyFigureProps) {
+  return (
+    <figure className={cn("m-0", className)}>
+      {label ? (
+        <figcaption className="mb-2 font-mono text-label-mono uppercase text-ink-tertiary">
+          {label}
+        </figcaption>
+      ) : null}
+      <p className={cn("m-0 font-display-type uppercase leading-none text-ink num", SIZE[size])}>
+        {formatNumber(amount)}
+        <span className="normal-case">đ</span>
+      </p>
+      <p className="mt-3 text-pretty text-body-sm text-ink-secondary num">
+        {breakdown.split(" + ").map((part, i) => (
+          // Chỗ ngắt dòng chỉ nằm giữa các vế, không giữa số và đơn vị.
+          <Fragment key={part}>
+            {i > 0 ? " + " : null}
+            <span className="whitespace-nowrap">{part}</span>
+          </Fragment>
+        ))}
+      </p>
+    </figure>
+  );
+}

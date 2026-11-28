@@ -1,0 +1,37 @@
+// Ba cây route tải lười (AD-25): mỗi khu là một gói riêng. `/dev/*` chỉ có ở bản dev,
+// Vite bỏ hẳn khỏi bản build vì nhánh `import.meta.env.DEV` là hằng false.
+import { createBrowserRouter, type RouteObject } from "react-router";
+import { RouteError } from "./routes/RouteError";
+
+const landing = () => import("./routes/landing").then((m) => ({ Component: m.default }));
+const app = () => import("./routes/app").then((m) => ({ Component: m.default }));
+const admin = () => import("./routes/admin").then((m) => ({ Component: m.default }));
+
+export const routes: RouteObject[] = [
+  { path: "/", lazy: landing },
+  { path: "/app/*", lazy: app },
+  { path: "/admin/*", lazy: admin },
+];
+
+if (import.meta.env.DEV) {
+  routes.push(
+    {
+      path: "/dev/chu",
+      lazy: () => import("./routes/dev/Typography").then((m) => ({ Component: m.default })),
+    },
+    {
+      path: "/dev/linh-kien",
+      lazy: () => import("./routes/dev/Components").then((m) => ({ Component: m.default })),
+    },
+  );
+}
+
+// Đường dẫn lạ (kể cả "/apple") về trang mở đầu.
+routes.push({ path: "*", lazy: landing });
+
+// Mọi route dùng chung màn lỗi tiếng Việt (gắn tĩnh, nên vẫn có khi gói tải lười hỏng).
+for (const r of routes) r.ErrorBoundary = RouteError;
+
+export function createRouter() {
+  return createBrowserRouter(routes);
+}

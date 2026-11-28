@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./fonts.css";
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: var(--color-canvas);
+  }
+
+  /* Vòng tập trung hai lớp: quầng màu card rồi viền mực, thấy được trên cả nền xám,
+     thẻ trắng ngà lẫn nút mực. Đây là vòng tập trung, không phải bóng đổ. */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-card);
+  }
+
+  ::selection {
+    background: var(--color-mint);
+    color: var(--color-ink);
+  }
+
+  /* Giảm chuyển động phải thắng mọi transition và animation của từng linh kiện. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: phải thắng mọi lớp của linh kiện */
+      transition-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: phải thắng mọi lớp của linh kiện */
+      animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: chặn vòng lặp vô hạn chớp liên tục */
+      animation-iteration-count: 1 !important;
+      /* biome-ignore lint/complexity/noImportantStyles: tắt cuộn mượt ở mọi nơi */
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility font-display-type {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* Số đổi theo thời gian (đồng hồ, Cước, phần trăm pin) không nhảy bề ngang. */
+@utility num {
+  font-variant-numeric: tabular-nums;
+}

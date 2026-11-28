@@ -1,0 +1,44 @@
+// Công tắc phân đoạn: nền card bo 40, mục đang chọn tô mực. Luôn có đúng một mục được chọn.
+import { ToggleGroupItem, ToggleGroupSingle } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
+
+export type SegmentOption = { value: string; label: string };
+
+type SegmentedToggleProps = {
+  options: readonly SegmentOption[];
+  value: string;
+  onValueChange: (value: string) => void;
+  label: string;
+  className?: string;
+};
+
+export function SegmentedToggle({
+  options,
+  value,
+  onValueChange,
+  label,
+  className,
+}: SegmentedToggleProps) {
+  return (
+    <ToggleGroupSingle
+      value={value}
+      onValueChange={onValueChange}
+      aria-label={label}
+      className={cn("max-w-full gap-1 rounded-pill bg-card p-1", className)}
+    >
+      {options.map((o) => (
+        <ToggleGroupItem
+          key={o.value}
+          value={o.value}
+          className={cn(
+            "min-h-touch cursor-pointer whitespace-nowrap rounded-pill px-3 md:min-h-10 md:px-4 text-button-md font-medium transition-colors",
+            "text-ink-secondary hover:text-ink",
+            "data-[state=on]:bg-ink data-[state=on]:text-card",
+          )}
+        >
+          {o.label}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroupSingle>
+  );
+}

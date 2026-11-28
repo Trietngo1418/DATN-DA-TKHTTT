@@ -1,6 +1,7 @@
 """NFR-17: /docs, /openapi.json tự sinh; mọi endpoint có response_model và tag; CLI export."""
 
 import json
+from pathlib import Path
 
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
@@ -98,3 +99,12 @@ def test_cli_export_tao_thu_muc_dich(tmp_path) -> None:
     out = tmp_path / "chua-co" / "openapi.json"
     assert cli.main(["export-openapi", "--out", str(out)]) == 0
     assert out.exists()
+
+
+def test_openapi_cua_web_khop_backend() -> None:
+    """`web/openapi.json` (nguồn của kiểu API frontend) phải khớp OpenAPI hiện tại của backend.
+
+    Lệch thì chạy `npm run gen:api` ở web/ rồi commit cả openapi.json lẫn src/api/schema.d.ts.
+    """
+    web_spec = Path(__file__).resolve().parents[2] / "web" / "openapi.json"
+    assert json.loads(web_spec.read_text(encoding="utf-8")) == create_app().openapi()
