@@ -1,0 +1,16 @@
+# Mã nguồn và tệp chạy trong container giữ LF, kể cả khi máy Windows bật core.autocrlf:
+# script .sh và Caddyfile mới chạy được trong Linux, Biome và ruff format mới không báo lệch.
+backend/**      text=auto eol=lf
+simulator/**    text=auto eol=lf
+web/**          text=auto eol=lf
+tools/**        text=auto eol=lf
+infra/**        text=auto eol=lf
+scripts/**      text=auto eol=lf
+*.sh            text eol=lf
+Dockerfile      text eol=lf
+Caddyfile       text eol=lf
+compose.yaml    text eol=lf
+.env.example    text eol=lf
+package.json    text eol=lf
+package-lock.json text eol=lf
+.dockerignore   text eol=lf

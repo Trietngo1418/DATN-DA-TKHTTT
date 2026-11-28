@@ -1,0 +1,10 @@
+# Ngữ cảnh build ở gốc repo chỉ dùng cho web/Dockerfile: chỉ gửi đúng thứ cần.
+*
+!package.json
+!package-lock.json
+!web
+!tools/models
+!infra/caddy
+web/node_modules
+web/dist
+tools/models/node_modules

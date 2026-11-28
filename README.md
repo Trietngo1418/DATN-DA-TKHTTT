@@ -21,8 +21,29 @@
 | `docs/wiring.md` | **Tài liệu đấu dây chi tiết** — in ra mang theo khi lắp ráp |
 | `docs/bom.md` | Danh sách linh kiện + giá + shop (khảo sát 07/2026) |
 | `firmware/` | PlatformIO, ESP32 Arduino framework — pin map đã chốt trong `include/pins.h` |
-| `backend/` | docker-compose (EMQX + PostGIS + Redis) + API FastAPI (tuần 5) |
-| `app/` | App Flutter cho người thuê + dashboard vận hành (tuần 5–6) |
+| `backend/` | API FastAPI (project uv) của hệ thống chia sẻ xe UEH |
+| `simulator/` | Trình giả lập đội xe, chỉ nói MQTT |
+| `web/` | App Vite duy nhất: trang mở đầu `/`, app người thuê `/app`, web quản trị `/admin` |
+| `infra/` | Cấu hình Caddy, EMQX, sao lưu |
+| `app/` | Kế hoạch Flutter 07/2026, không dùng nữa (app người thuê đã chốt là PWA trong `web/`) |
+
+## Chạy hệ thống chia sẻ xe UEH
+
+Cần Docker Desktop (Windows dùng WSL2). Ở gốc repo:
+
+```
+cp .env.example .env
+docker compose up --build
+```
+
+| Địa chỉ | Là gì |
+|---|---|
+| http://localhost:8080 | Trang mở đầu; `/app` app người thuê, `/admin` web quản trị |
+| http://localhost:8080/api/v1/health | Kiểm tra backend sống |
+| http://localhost:8025 | Mailpit, xem thư hệ thống gửi |
+| http://localhost:18083 | Bảng điều khiển EMQX |
+
+Phát triển web ở máy cần Node 26 LTS: `npm install`, `npm run dev`, `npm run lint`.
 
 ## Phần cứng đã chốt (22/07/2026)
 

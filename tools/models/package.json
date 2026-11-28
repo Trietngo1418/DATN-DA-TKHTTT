@@ -1,0 +1,8 @@
+{
+  "name": "@ueh-xe/models",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Script Node sinh mô hình GLB lúc build (Epic 13, 14)",
+  "type": "module",
+  "scripts": {}
+}

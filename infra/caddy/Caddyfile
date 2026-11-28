@@ -1,0 +1,36 @@
+{
+	admin off
+}
+
+:80 {
+	# API nội bộ (trình giả lập, EMQX gọi xác thực) chỉ dùng trong mạng compose.
+	@internal path /internal /internal/*
+	handle @internal {
+		respond 404
+	}
+
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy api:8000 {
+			# Tắt buffer để luồng SSE /api/v1/stream tới trình duyệt ngay.
+			flush_interval -1
+		}
+	}
+
+	# Tệp build có mã băm trong tên: thiếu thì 404, không trả index.html; có thì cache lâu.
+	handle /assets/* {
+		root * /srv/web
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		encode zstd gzip
+		file_server
+	}
+
+	handle {
+		root * /srv/web
+		encode zstd gzip
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
