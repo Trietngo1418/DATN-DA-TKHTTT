@@ -465,7 +465,7 @@ sequenceDiagram
 | openapi-typescript | 7.13.0 |
 | openapi-fetch | 0.17.0 |
 | vite-plugin-pwa | 2.0.0 |
-| maplibre-gl | 5.24.1 |
+| maplibre-gl | 6.20.0 (nâng từ 5.24.1 ngày 28/11/2026: 5.x dính GHSA-jrc7-96c5-q579, không có bản 5.x đã vá) |
 | pmtiles | 4.5.0 |
 | @protomaps/basemaps | 5.7.2 |
 | three | 0.187.0 (ghim đúng; postprocessing nhận three dưới 0.188) |
@@ -474,7 +474,8 @@ sequenceDiagram
 | @react-three/postprocessing | 3.2.2 |
 | zustand | 5.1.0 |
 | manifold-3d | 3.5.5 |
-| @gltf-transform/core, functions | 4.5.1 |
+| @gltf-transform/core, functions, extensions | 4.5.1 |
+| meshoptimizer | 1.3.0 (bộ mã hóa meshopt cho gltf-transform) |
 | Biome | 2.6.9 |
 | Vitest | 5.1.2 |
 | Playwright | 1.65.1 |

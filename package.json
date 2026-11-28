@@ -1,13 +1,17 @@
 {
   "name": "ueh-xe",
   "private": true,
-  "workspaces": ["web", "tools/models"],
+  "workspaces": [
+    "web",
+    "tools/models"
+  ],
   "engines": {
     "node": ">=26.13.1"
   },
   "scripts": {
-    "lint": "npm run lint --workspace web",
+    "lint": "npm run lint --workspace web && npm run lint --workspace tools/models",
     "build": "npm run build --workspace web",
-    "dev": "npm run dev --workspace web"
+    "dev": "npm run dev --workspace web",
+    "build:models": "npm run build:models --workspace tools/models"
   }
 }

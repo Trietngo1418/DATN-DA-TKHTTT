@@ -23,6 +23,14 @@ if (import.meta.env.DEV) {
       path: "/dev/linh-kien",
       lazy: () => import("./routes/dev/Components").then((m) => ({ Component: m.default })),
     },
+    {
+      path: "/dev/ban-do",
+      lazy: () => import("./routes/dev/MapDemo").then((m) => ({ Component: m.default })),
+    },
+    {
+      path: "/dev/mo-hinh",
+      lazy: () => import("./routes/dev/ModelDemo").then((m) => ({ Component: m.default })),
+    },
   );
 }
 

@@ -22,6 +22,12 @@ check /app/x/abc 200
 check /assets/khong-co.js 404
 check /internal/health 404
 check /openapi.json 200
+# Tài nguyên bản đồ tự phục vụ: PMTiles đọc theo Range (206), glyph có thật, tệp thiếu thì 404.
+got=$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' -H 'Range: bytes=0-99' "$BASE/tiles/ueh.pmtiles")
+if [ "$got" = 206 ]; then echo "đạt   /tiles/ueh.pmtiles (Range) -> 206"; else echo "TRƯỢT /tiles/ueh.pmtiles (Range) -> $got (cần 206)"; fail=1; fi
+check "/glyphs/Noto%20Sans%20Regular/0-255.pbf" 200
+check /glyphs/khong-co.pbf 404
+check /models/probe.glb 200
 
 # /docs phải là Swagger của backend, không phải trang web trả về index.html.
 if curl -s --max-time 10 "$BASE/docs" | grep -qi "swagger-ui"; then

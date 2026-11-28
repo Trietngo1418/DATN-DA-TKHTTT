@@ -1,5 +1,6 @@
 // Chụp các trang để giám đốc thẩm mỹ review: mỗi trang ở 360 và 1366 px, cả trang,
 // kèm một ảnh sau khi Tab tới linh kiện thứ N để xem vòng tập trung.
+// Ghi lại request ra ngoài origin và lỗi console; có thì thoát mã 1 (bản đồ phải chạy không cần mạng ngoài).
 // Dùng: node scripts/shoot.mjs <thư mục ra> [baseURL] (mặc định http://127.0.0.1:5173, cần `npm run dev`)
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -13,7 +14,21 @@ if (!out) {
 }
 mkdirSync(out, { recursive: true });
 
-const pages = process.env.SHOOT_PAGES?.split(",") ?? ["/dev/chu", "/dev/linh-kien", "/"];
+const pages = (
+  process.env.SHOOT_PAGES?.split(",") ?? [
+    "/dev/chu",
+    "/dev/linh-kien",
+    "/dev/ban-do",
+    "/dev/ban-do?che-do=quan-tri",
+    "/dev/ban-do?chon=N-02",
+    "/dev/mo-hinh",
+    "/",
+  ]
+).filter(Boolean);
+const origin = new URL(base).origin;
+const problems = [];
+// Chờ dấu hiệu vẽ xong của trang có canvas.
+const READY = { "/dev/ban-do": "data-map-idle", "/dev/mo-hinh": "data-model-ready" };
 const widths = [360, 1366];
 const browser = await chromium.launch();
 try {
@@ -23,11 +38,29 @@ try {
       deviceScaleFactor: 2,
     });
     const page = await ctx.newPage();
+    page.on("request", (r) => {
+      const u = new URL(r.url());
+      if (u.protocol.startsWith("http") && u.origin !== origin)
+        problems.push(`request ra ngoài: ${r.url()}`);
+    });
+    page.on("console", (m) => {
+      if (m.type() === "error") problems.push(`lỗi console (${w}px): ${m.text()}`);
+    });
+    page.on("pageerror", (e) => problems.push(`lỗi trang (${w}px): ${e.message}`));
     for (const p of pages) {
       await page.goto(base + p);
-      await page.waitForLoadState("networkidle");
+      const ready = READY[p.split("?")[0]];
+      if (!ready) await page.waitForLoadState("networkidle");
       await page.evaluate(() => document.fonts.ready);
-      const name = p === "/" ? "landing" : p.replaceAll("/", "_").replace(/^_/, "");
+      if (ready) {
+        try {
+          await page.waitForSelector(`html[${ready}]`, { timeout: 20_000 });
+        } catch {
+          problems.push(`${p} (${w}px) không báo vẽ xong sau 20 giây`);
+          continue;
+        }
+      }
+      const name = p === "/" ? "landing" : p.replace(/[^\w.-]/g, "_").replace(/^_/, "");
       await page.screenshot({ path: join(out, `${name}-${w}.png`), fullPage: true });
       if (p === "/dev/linh-kien") {
         for (const n of [2, 5, 8]) {
@@ -45,3 +78,7 @@ try {
   await browser.close();
 }
 console.log(`Đã chụp vào ${out}`);
+if (problems.length) {
+  for (const p of new Set(problems)) console.error(p);
+  process.exit(1);
+}

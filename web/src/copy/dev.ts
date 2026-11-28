@@ -4,7 +4,7 @@
 export const DEV_TEXT = {
   typographyTitle: "Mẫu chữ",
   componentsTitle: "Linh kiện",
-  nav: { typography: "Mẫu chữ", components: "Linh kiện" },
+  nav: { typography: "Mẫu chữ", components: "Linh kiện", map: "Bản đồ", model: "Mô hình" },
   server: { label: "Máy chủ", ok: "đang hoạt động", checking: "đang kiểm tra" },
   sections: {
     display: "Lớp display",
@@ -57,4 +57,22 @@ export const DEV_TEXT = {
   segmentLabel: "Khoảng thời gian",
   segments: ["Hôm nay", "7 ngày", "30 ngày"],
   moneyLabel: "Cước chuyến",
+  map: {
+    title: "Bản đồ thử",
+    region: "Bản đồ xe quanh Cơ sở N",
+    zoomIn: "Phóng to bản đồ",
+    zoomOut: "Thu nhỏ bản đồ",
+    modeLabel: "Chế độ xem",
+    modes: { renter: "App thuê xe", admin: "Quản trị" },
+    selected: (code: string) => `Đã chọn xe ${code}`,
+    none: "Chưa có xe nào được chọn, hãy chạm một chấm trên bản đồ.",
+  },
+  model: {
+    title: "Mô hình mẫu",
+    section: "Đường ống sinh mô hình",
+    note: "Trụ chắn ở Bãi tòa N1, sinh bằng script lúc build và nén meshopt.",
+    loading: "Đang tải mô hình",
+    failed: "Không tải được mô hình",
+    triangles: (n: string) => `${n} tam giác`,
+  },
 } as const;

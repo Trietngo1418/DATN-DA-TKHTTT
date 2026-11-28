@@ -19,6 +19,12 @@ export function DevShell({ title, children }: { title: string; children: React.R
         <NavLink to="/dev/linh-kien" className={link}>
           {T.nav.components}
         </NavLink>
+        <NavLink to="/dev/ban-do" className={link}>
+          {T.nav.map}
+        </NavLink>
+        <NavLink to="/dev/mo-hinh" className={link}>
+          {T.nav.model}
+        </NavLink>
       </nav>
       {children}
     </div>

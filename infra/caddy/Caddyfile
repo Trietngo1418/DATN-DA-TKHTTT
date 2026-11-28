@@ -32,6 +32,15 @@
 		file_server
 	}
 
+	# Tệp tĩnh lớn của bản đồ và cảnh 3D: thiếu thì 404 (không trả index.html, vì MapLibre và
+	# GLTFLoader sẽ đọc nhầm HTML); file_server hỗ trợ Range cho PMTiles.
+	@mapassets path /tiles/* /glyphs/* /models/*
+	handle @mapassets {
+		root * /srv/web
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+
 	handle {
 		root * /srv/web
 		encode zstd gzip

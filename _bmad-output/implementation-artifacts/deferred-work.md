@@ -9,3 +9,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-dot-a-1-6-1-7-khung-frontend-linh-kien.md`
   summary: Nhãn "Còn 26 xe ở Cơ sở N" và hai nút trên trang mở đầu tạm đang là chữ cố định; nối số xe thật từ API công khai và trỏ "Đăng nhập" tới màn đăng nhập.
   evidence: Đợt C dựng API công khai và seed 50 xe; Epic 2 có màn đăng nhập. Trang mở đầu tạm sẽ bị bản điện ảnh (đợt E–G) thay.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-b-1-9-13-1-ban-do-geo-duong-ong-mo-hinh.md`
+  summary: Bản đồ người thuê ở khổ 360 cần gom cụm chấm theo bãi khi nhìn xa, và cần cách chọn xe bằng bàn phím hoặc trình đọc màn hình (danh sách xe thay cho chấm trên canvas).
+  evidence: Review đợt B (Blind Hunter, giám đốc thẩm mỹ). Chấm trong cùng bãi sát nhau khi khung hẹp; chấm chỉ bấm được bằng chuột hoặc chạm. Làm ở Epic 4 (bản đồ người thuê, story 4.4).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-b-1-9-13-1-ban-do-geo-duong-ong-mo-hinh.md`
+  summary: Chạy `build:models` trong bước kiểm tự động (so GLB sinh lại với GLB đã commit), và sinh glyph Be Vietnam Pro thay Noto Sans cho nhãn bản đồ.
+  evidence: Đường ống hiện chỉ có mô hình mẫu; khi đợt D thêm mô hình thật thì GLB đã commit có thể lệch mã nguồn. DESIGN chỉ định ba phông, Noto là tạm (review đợt B).

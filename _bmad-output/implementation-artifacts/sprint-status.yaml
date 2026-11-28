@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-28-2026 17:13
-last_updated: 11-28-2026 22:10
+last_updated: 11-28-2026 22:56
 project: UEH E-Scooter Sharing
 project_key: NOKEY
 tracking_system: file-system
@@ -45,7 +45,7 @@ development_status:
   1-6-khung-frontend-ba-cây-route-token-phông-chữ-tiếng-việt-và-ki: done
   1-7-linh-kiện-cơ-bản-theo-design-md: done
   1-8-linh-kiện-lớp-nổi: backlog
-  1-9-bộ-bọc-bản-đồ-maplibre-nền-pmtiles-tự-phục-vụ-và-phép-quy-đổ: backlog
+  1-9-bộ-bọc-bản-đồ-maplibre-nền-pmtiles-tự-phục-vụ-và-phép-quy-đổ: done
   1-10-khung-kiểm-thử-theo-cột-kiểm-chứng-và-bảng-truy-vết: backlog
   1-11-https-công-khai-qua-tunnel-tên-miền-cố-định: backlog
   1-12-sao-lưu-csdl-hằng-ngày-và-khôi-phục: backlog
@@ -172,8 +172,8 @@ development_status:
   12-5-tab-nhóm-hành-vi: backlog
   epic-12-retrospective: optional
 
-  epic-13: backlog
-  13-1-đường-ống-sinh-mô-hình-3d-lúc-build: backlog
+  epic-13: in-progress
+  13-1-đường-ống-sinh-mô-hình-3d-lúc-build: done
   13-2-mô-hình-scooter-điện-n-05: backlog
   13-3-mô-hình-xe-đạp-điện-và-xe-đạp: backlog
   13-4-mô-hình-cơ-sở-n-bãi-xe-và-dock-sạc: backlog

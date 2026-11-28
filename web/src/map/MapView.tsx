@@ -1,0 +1,285 @@
+// Bộ bọc MapLibre duy nhất cho mọi bản đồ 2D (AD-27): bản đồ người thuê, bản đồ đội xe, nhịp 6.
+// Nền PMTiles cùng origin, lớp chấm xe (ảnh từ cùng hình học với VehicleDot), ghim Bãi xe,
+// viền ba Cơ sở. Bấm hoặc chạm chấm thì báo `onSelectVehicle(id)`; bấm nền thì báo `null`.
+import "maplibre-gl/dist/maplibre-gl.css";
+import "./map.css";
+import { type GeoJSONSource, Map as MapLibre, type MapMouseEvent, Marker } from "maplibre-gl";
+import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
+import { cn } from "@/lib/utils";
+import type { DotMode } from "@/lib/vehicleDot";
+import { CAMPUS_CENTERS, CAMPUS_POLYGONS, type CampusKey, campusBounds } from "./campuses";
+import { ensureMapRuntime } from "./protocol";
+import { stationPin } from "./stations";
+import { buildStyle, cssTokenColor, TILE_BOUNDS } from "./style";
+import type { MapStation, MapVehicle, MapViewState } from "./types";
+import { addDotImages, nearestHit, vehicleFeatures } from "./vehicles";
+
+export const DEFAULT_VIEW: MapViewState = { center: CAMPUS_CENTERS.N, zoom: 16.4 };
+
+type MapViewProps = {
+  vehicles: readonly MapVehicle[];
+  stations: readonly MapStation[];
+  mode: DotMode;
+  /** Nhãn vùng bản đồ cho trình đọc màn hình. */
+  label: string;
+  zoomInLabel: string;
+  zoomOutLabel: string;
+  selectedVehicleId?: string | null;
+  onSelectVehicle?: (id: string | null) => void;
+  initialView?: MapViewState;
+  showCampuses?: boolean;
+  className?: string;
+  /** Gọi khi nền, ảnh chấm và lớp đã sẵn sàng (dùng cho kiểm thử và chụp ảnh). */
+  onReady?: (map: MapLibre) => void;
+};
+
+const SRC_VEHICLES = "vehicles";
+const SRC_CAMPUSES = "campuses";
+
+function campusFeatures() {
+  return {
+    type: "FeatureCollection" as const,
+    features: (Object.keys(CAMPUS_POLYGONS) as CampusKey[]).map((k) => ({
+      type: "Feature" as const,
+      properties: { key: k },
+      geometry: { type: "Polygon" as const, coordinates: [CAMPUS_POLYGONS[k]] },
+    })),
+  };
+}
+
+export function MapView({
+  vehicles,
+  stations,
+  mode,
+  label,
+  zoomInLabel,
+  zoomOutLabel,
+  selectedVehicleId = null,
+  onSelectVehicle,
+  initialView,
+  showCampuses = true,
+  className,
+  onReady,
+}: MapViewProps) {
+  const container = useRef<HTMLElement>(null);
+  const mapRef = useRef<MapLibre | null>(null);
+  const markers = useRef<Marker[]>([]);
+  const onSelect = useRef(onSelectVehicle);
+  onSelect.current = onSelectVehicle;
+  const [ready, setReady] = useState(false);
+  const selectedRef = useRef(selectedVehicleId);
+  selectedRef.current = selectedVehicleId;
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
+  const readyFired = useRef(false);
+
+  // Tạo bản đồ đúng một lần; dữ liệu cập nhật ở các effect bên dưới.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: khung nhìn đầu và lớp viền chỉ đọc lúc tạo
+  useEffect(() => {
+    if (!container.current) return;
+    ensureMapRuntime();
+    const map = new MapLibre({
+      container: container.current,
+      style: buildStyle(window.location.origin, cssTokenColor),
+      ...(initialView
+        ? { center: initialView.center, zoom: initialView.zoom }
+        : {
+            bounds: campusBounds("N"),
+            // Màn hẹp: lề nhỏ để Cơ sở N lớn nhất có thể.
+            fitBoundsOptions: {
+              padding: container.current.clientWidth < 640 ? 12 : 48,
+              maxZoom: 17.5,
+            },
+          }),
+      // Không cho kéo hay thu nhỏ ra khỏi vùng đã cắt của tệp nền (chỉ có nền trống ở ngoài).
+      maxBounds: TILE_BOUNDS,
+      minZoom: 12,
+      maxZoom: 19,
+      attributionControl: { compact: true },
+      dragRotate: false,
+      pitchWithRotate: false,
+      maxPitch: 0,
+    });
+    map.touchZoomRotate.disableRotation();
+    mapRef.current = map;
+
+    let alive = true;
+    const setup = async () => {
+      await addDotImages(map, cssTokenColor);
+      // Gỡ bản đồ trong lúc đang giải mã ảnh thì dừng, không gọi vào bản đồ đã gỡ.
+      if (!alive) return;
+      if (showCampuses) {
+        map.addSource(SRC_CAMPUSES, { type: "geojson", data: campusFeatures() });
+        // Lớp phủ nằm dưới đường và nhà, để đường nội bộ và nhãn trong trường vẫn rõ.
+        const below = map
+          .getStyle()
+          .layers.find((l) => l.id.startsWith("roads_") || l.id.startsWith("buildings"))?.id;
+        map.addLayer(
+          {
+            id: "campus-fill",
+            type: "fill",
+            source: SRC_CAMPUSES,
+            paint: { "fill-color": cssTokenColor("card"), "fill-opacity": 0.3 },
+          },
+          below,
+        );
+        map.addLayer({
+          id: "campus-line",
+          type: "line",
+          source: SRC_CAMPUSES,
+          paint: {
+            "line-color": cssTokenColor("ink"),
+            "line-opacity": 0.5,
+            "line-width": 1.5,
+            "line-dasharray": [4, 3],
+          },
+        });
+      }
+      map.addSource(SRC_VEHICLES, { type: "geojson", data: vehicleFeatures([], mode) });
+      // Vùng bấm rộng 44px (trong suốt) để chạm chấm 24px trên điện thoại vẫn trúng.
+      map.addLayer({
+        id: "vehicle-hit",
+        type: "circle",
+        source: SRC_VEHICLES,
+        paint: { "circle-radius": 22, "circle-opacity": 0 },
+      });
+      map.addLayer({
+        id: "vehicle-selected",
+        type: "circle",
+        source: SRC_VEHICLES,
+        filter: ["==", ["get", "id"], ""],
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 11, 16.5, 15, 17.5, 18],
+          "circle-opacity": 0,
+          "circle-stroke-color": cssTokenColor("ink"),
+          "circle-stroke-width": 2,
+        },
+      });
+      map.addLayer({
+        id: "vehicle-dots",
+        type: "symbol",
+        source: SRC_VEHICLES,
+        layout: {
+          "icon-image": ["get", "icon"],
+          // Thu nhỏ chấm khi nhìn xa để xe trong cùng bãi không dính vào nhau.
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 15, 0.55, 16.5, 0.8, 17.5, 1],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+          // Xe đang chọn nổi lên trên xe chồng lên nó.
+          "symbol-sort-key": ["case", ["==", ["get", "id"], ""], 1, 0],
+        },
+      });
+      setReady(true);
+    };
+    map.on("load", () => {
+      setup().catch((e: unknown) => console.error("Không dựng được lớp bản đồ", e));
+    });
+
+    map.on("click", (e: MapMouseEvent) => {
+      if (!map.getLayer("vehicle-hit")) return;
+      // Vùng bấm của hai xe gần nhau có thể chồng lên nhau: chọn xe gần điểm chạm nhất.
+      const hits = map.queryRenderedFeatures(e.point, { layers: ["vehicle-hit"] }).map((f) => ({
+        id: f.properties?.id,
+        lngLat:
+          f.geometry.type === "Point"
+            ? ([f.geometry.coordinates[0], f.geometry.coordinates[1]] as [number, number])
+            : null,
+      }));
+      onSelect.current?.(nearestHit(hits, e.point, (ll) => map.project(ll)));
+    });
+    map.on("mouseenter", "vehicle-hit", () => {
+      map.getCanvas().style.cursor = "pointer";
+    });
+    map.on("mouseleave", "vehicle-hit", () => {
+      map.getCanvas().style.cursor = "";
+    });
+
+    return () => {
+      alive = false;
+      for (const m of markers.current) m.remove();
+      markers.current = [];
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Chấm xe.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const data = vehicleFeatures(vehicles, mode);
+    (map.getSource(SRC_VEHICLES) as GeoJSONSource | undefined)?.setData(data);
+    // Xe đang chọn không còn hiển thị (bị lọc ở chế độ người thuê hay biến mất) thì bỏ chọn.
+    if (
+      selectedRef.current &&
+      !data.features.some((f) => f.properties.id === selectedRef.current)
+    ) {
+      onSelect.current?.(null);
+    }
+    // Báo sẵn sàng khi bản đồ đã vẽ xong lần đầu có dữ liệu xe (không sớm hơn).
+    if (!readyFired.current) {
+      readyFired.current = true;
+      map.once("idle", () => onReadyRef.current?.(map));
+    }
+  }, [ready, vehicles, mode]);
+
+  // Xe đang chọn: vòng mực quanh chấm.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    map.setFilter("vehicle-selected", ["==", ["get", "id"], selectedVehicleId ?? ""]);
+    map.setLayoutProperty("vehicle-dots", "symbol-sort-key", [
+      "case",
+      ["==", ["get", "id"], selectedVehicleId ?? ""],
+      1,
+      0,
+    ]);
+  }, [ready, selectedVehicleId]);
+
+  // Ghim Bãi xe (marker HTML, ít phần tử).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    for (const m of markers.current) m.remove();
+    markers.current = stations.map((s) =>
+      // Ghim nằm ngay trên cụm xe của bãi, không đè lên chấm.
+      new Marker({ element: stationPin(s, mode), anchor: "bottom", offset: [0, -16] })
+        .setLngLat(s.position)
+        .addTo(map),
+    );
+  }, [ready, stations, mode]);
+
+  const zoom = (delta: number) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.easeTo({ zoom: map.getZoom() + delta, duration: reduce ? 0 : 250 });
+  };
+
+  return (
+    <div className={cn("relative overflow-hidden rounded-2xl bg-map-base", className)}>
+      {/* MapLibre đặt lớp maplibregl-map (position: relative), nên dùng h-full thay vì absolute. */}
+      <section ref={container} aria-label={label} className="h-full w-full" />
+      <div className="absolute top-3 right-3 flex flex-col overflow-hidden rounded-lg bg-card">
+        <button
+          type="button"
+          onClick={() => zoom(1)}
+          aria-label={zoomInLabel}
+          className="inline-flex size-11 cursor-pointer items-center justify-center text-ink hover:bg-mist"
+        >
+          <Icon name="plus" size={18} />
+        </button>
+        <span aria-hidden className="mx-2 h-px bg-line" />
+        <button
+          type="button"
+          onClick={() => zoom(-1)}
+          aria-label={zoomOutLabel}
+          className="inline-flex size-11 cursor-pointer items-center justify-center text-ink hover:bg-mist"
+        >
+          <Icon name="minus" size={18} />
+        </button>
+      </div>
+    </div>
+  );
+}
