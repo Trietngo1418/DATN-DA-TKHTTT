@@ -1,5 +1,7 @@
 """Điểm vào FastAPI: cấu hình, log JSON, lỗi chuẩn và tài liệu OpenAPI ở `/docs`."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any, Literal
 
 from fastapi import APIRouter, FastAPI
@@ -7,6 +9,7 @@ from fastapi.openapi.utils import get_openapi
 from pydantic import BaseModel
 
 from app.core.config import get_settings
+from app.core.db import dispose_engine
 from app.core.errors import ErrorOut, install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
 
@@ -68,9 +71,19 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
     return spec
 
 
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # MQTT, scheduler, SSE hub khởi động ở đây từ các story sau (AD-1).
+    try:
+        yield
+    finally:
+        # Engine gắn với event loop; đóng pool khi app tắt để loop sau (TestClient mới) tạo lại.
+        await dispose_engine()
+
+
 def create_app() -> FastAPI:
     configure_logging(get_settings().log_level)
-    app = FastAPI(title=TITLE, version=VERSION)
+    app = FastAPI(title=TITLE, version=VERSION, lifespan=lifespan)
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
     app.include_router(api_v1)

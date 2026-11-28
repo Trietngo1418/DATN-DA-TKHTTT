@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-28-2026 17:13
-last_updated: 11-28-2026 20:40
+last_updated: 11-28-2026 21:11
 project: UEH E-Scooter Sharing
 project_key: NOKEY
 tracking_system: file-system
@@ -39,7 +39,7 @@ development_status:
   1-1-khung-repo-và-docker-compose-một-lệnh: done
   1-2-spike-geoalchemy2-asyncpg-và-scikit-learn-pandas: done
   1-3-lõi-backend-cấu-hình-đồng-hồ-lỗi-chuẩn-alembic-và-swagger: done
-  1-4-nhật-ký-thao-tác-chỉ-thêm-và-sổ-cấu-hình-có-kiểu: backlog
+  1-4-nhật-ký-thao-tác-chỉ-thêm-và-sổ-cấu-hình-có-kiểu: done
   1-5-bộ-mã-dùng-chung-bus-sự-kiện-sau-commit-và-luồng-sse: backlog
   1-6-khung-frontend-ba-cây-route-token-phông-chữ-tiếng-việt-và-ki: backlog
   1-7-linh-kiện-cơ-bản-theo-design-md: backlog

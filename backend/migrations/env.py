@@ -7,14 +7,17 @@ from alembic import context
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from app.core import audit  # noqa: F401  (đăng ký model vào Base.metadata)
 from app.core.config import get_settings
+from app.core.db import Base
+from app.modules.catalog import models as catalog_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None and config.attributes.get("configure_logger", True):
     fileConfig(config.config_file_name)
 
-# Các story sau gắn metadata của models vào đây để dùng --autogenerate.
-target_metadata = None
+# Model mới phải được import ở trên để --autogenerate thấy bảng.
+target_metadata = Base.metadata
 
 
 def _url() -> str:

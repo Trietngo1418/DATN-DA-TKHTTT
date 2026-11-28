@@ -30,7 +30,9 @@ def _app() -> FastAPI:
     @router.post("/reserve", response_model=OkOut)
     async def reserve() -> OkOut:
         raise AppError(
-            "VEHICLE_RESERVED", "vehicle already reserved", status_code=409,
+            "VEHICLE_RESERVED",
+            "vehicle already reserved",
+            status_code=409,
             details={"vehicle_code": "N-08"},
         )
 

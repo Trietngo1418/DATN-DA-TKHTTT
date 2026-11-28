@@ -1,99 +1,92 @@
-"""Alembic trên CSDL trống thật: migration gốc bật postgis + pgcrypto, chạy lại không lỗi.
+"""Alembic trên CSDL trống thật: bật postgis + pgcrypto, tạo bảng nhật ký và cấu hình.
 
-Tạo một CSDL tạm tên ngẫu nhiên rồi xóa, nên không đụng CSDL dev. Không có CSDL thì
-bỏ qua; REQUIRE_DB=1 biến việc bỏ qua thành lỗi.
+Fixture `empty_db` (conftest) tạo CSDL tạm tên ngẫu nhiên rồi xóa. Không có CSDL thì bỏ qua;
+REQUIRE_DB=1 biến việc bỏ qua thành lỗi.
 """
 
 import asyncio
-import os
-import socket
-import uuid
-from collections.abc import Iterator
-from pathlib import Path
 
-import asyncpg
-import pytest
 from alembic import command
+from alembic.autogenerate import compare_metadata
 from alembic.config import Config
+from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy.engine import URL, make_url
+from dbutil import BACKEND, alembic_config, fetch
+from sqlalchemy.engine import URL
+from sqlalchemy.ext.asyncio import create_async_engine
 
-from app.core.config import get_settings
+from app.core.db import Base
 
-BACKEND = Path(__file__).resolve().parents[1]
-
-
-def _base_url() -> URL | None:
-    raw = get_settings().database_url
-    return make_url(raw) if raw else None
-
-
-def _reachable(url: URL) -> bool:
-    try:
-        with socket.create_connection((url.host or "localhost", url.port or 5432), timeout=1):
-            return True
-    except OSError:
-        return False
-
-
-def _dsn(url: URL) -> str:
-    return url.set(drivername="postgresql").render_as_string(hide_password=False)
-
-
-@pytest.fixture
-def empty_db() -> Iterator[URL]:
-    url = _base_url()
-    if url is None or not _reachable(url):
-        if os.environ.get("REQUIRE_DB") == "1":
-            pytest.fail("REQUIRE_DB=1 nhưng không nối được CSDL")
-        pytest.skip("cần container db: docker compose up -d db")
-    name = f"mig_test_{uuid.uuid4().hex[:8]}"
-    admin = _dsn(url.set(database="postgres"))
-
-    async def run(sql: str) -> None:
-        conn = await asyncpg.connect(admin)
-        try:
-            await conn.execute(sql)
-        finally:
-            await conn.close()
-
-    asyncio.run(run(f'CREATE DATABASE "{name}"'))
-    try:
-        yield url.set(database=name)
-    finally:
-        asyncio.run(run(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
-
-
-def _config(url: URL) -> Config:
-    cfg = Config(str(BACKEND / "alembic.ini"))
-    cfg.attributes["database_url"] = url.render_as_string(hide_password=False)
-    cfg.attributes["configure_logger"] = False
-    return cfg
-
-
-async def _fetch(url: URL, sql: str) -> list[str]:
-    conn = await asyncpg.connect(_dsn(url))
-    try:
-        return [row[0] for row in await conn.fetch(sql)]
-    finally:
-        await conn.close()
+_TRIGGERS_SQL = (
+    "SELECT tgname FROM pg_trigger WHERE tgrelid = 'audit_log'::regclass "
+    "AND NOT tgisinternal ORDER BY tgname"
+)
+_TABLES_SQL = (
+    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' "
+    "AND tablename IN ('audit_log', 'system_setting') ORDER BY tablename"
+)
 
 
 def test_upgrade_head_bat_postgis_pgcrypto_va_chay_lai_duoc(empty_db: URL) -> None:
-    cfg = _config(empty_db)
+    cfg = alembic_config(empty_db)
     head = ScriptDirectory.from_config(cfg).get_current_head()
 
     command.upgrade(cfg, "head")
-    extensions = asyncio.run(_fetch(empty_db, "SELECT extname FROM pg_extension"))
+    extensions = asyncio.run(fetch(empty_db, "SELECT extname FROM pg_extension"))
     assert {"postgis", "pgcrypto"} <= set(extensions)
-    assert asyncio.run(_fetch(empty_db, "SELECT version_num FROM alembic_version")) == [head]
+    assert asyncio.run(fetch(empty_db, "SELECT version_num FROM alembic_version")) == [head]
     # Hàm của pgcrypto dùng được (gen_random_uuid() thì có sẵn trong lõi PostgreSQL).
-    assert asyncio.run(_fetch(empty_db, "SELECT encode(digest('x', 'sha256'), 'hex')"))
+    assert asyncio.run(fetch(empty_db, "SELECT encode(digest('x', 'sha256'), 'hex')"))
 
     command.upgrade(cfg, "head")
-    assert asyncio.run(_fetch(empty_db, "SELECT version_num FROM alembic_version")) == [head]
+    assert asyncio.run(fetch(empty_db, "SELECT version_num FROM alembic_version")) == [head]
+
+
+def test_0002_tao_bang_va_trigger_ha_roi_nang_lai_duoc(empty_db: URL) -> None:
+    cfg = alembic_config(empty_db)
+    command.upgrade(cfg, "head")
+    assert asyncio.run(fetch(empty_db, _TABLES_SQL)) == ["audit_log", "system_setting"]
+    triggers = asyncio.run(fetch(empty_db, _TRIGGERS_SQL))
+    assert triggers == ["audit_log_no_truncate", "audit_log_no_update_delete"]
+
+    command.downgrade(cfg, "0001")
+    assert asyncio.run(fetch(empty_db, _TABLES_SQL)) == []
+    functions = "SELECT proname FROM pg_proc WHERE proname = 'audit_log_reject'"
+    assert asyncio.run(fetch(empty_db, functions)) == []
+
+    command.upgrade(cfg, "head")
+    assert asyncio.run(fetch(empty_db, _TABLES_SQL)) == ["audit_log", "system_setting"]
+    assert asyncio.run(fetch(empty_db, _TRIGGERS_SQL)) == triggers
 
 
 def test_chi_co_mot_head() -> None:
     cfg = Config(str(BACKEND / "alembic.ini"))
     assert len(ScriptDirectory.from_config(cfg).get_heads()) == 1
+
+
+def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
+    """Model (Base.metadata) và migration viết tay không lệch nhau: autogenerate ra rỗng."""
+    import app.core.audit  # noqa: F401
+    import app.modules.catalog.models  # noqa: F401
+
+    ours = set(Base.metadata.tables)
+
+    def include(obj, name, type_, reflected, compare_to) -> bool:
+        table = obj if type_ == "table" else getattr(obj, "table", None)
+        return table is None or table.name in ours
+
+    async def diff() -> list:
+        engine = create_async_engine(migrated_db.render_as_string(hide_password=False))
+        try:
+            async with engine.connect() as conn:
+                return await conn.run_sync(
+                    lambda c: compare_metadata(
+                        MigrationContext.configure(c, opts={"include_object": include}),
+                        Base.metadata,
+                    )
+                )
+        finally:
+            await engine.dispose()
+
+    assert ours == {"audit_log", "system_setting"}
+    assert asyncio.run(diff()) == []

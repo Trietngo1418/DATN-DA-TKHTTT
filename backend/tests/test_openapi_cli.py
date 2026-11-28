@@ -32,9 +32,8 @@ def test_moi_endpoint_co_response_model_va_tag() -> None:
         for name, op in operations
         if not op.get("tags")
         or not any(
-            code.startswith("2") and resp.get("content", {}).get("application/json", {}).get(
-                "schema"
-            )
+            code.startswith("2")
+            and resp.get("content", {}).get("application/json", {}).get("schema")
             for code, resp in op["responses"].items()
         )
     ]
