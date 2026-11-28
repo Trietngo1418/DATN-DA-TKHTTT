@@ -1,0 +1,57 @@
+"""Cấu hình ứng dụng. Đây là chỗ DUY NHẤT trong `app/` được đọc biến môi trường.
+
+Giá trị lấy từ biến môi trường, rồi tới tệp `.env` ở gốc repo (khi chạy ở máy).
+Trong compose, `env_file: .env` đã nạp sẵn nên tệp không cần có trong container.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# backend/app/core/config.py -> parents[3] là gốc repo.
+_REPO_ENV = Path(__file__).resolve().parents[3] / ".env"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=_REPO_ENV,
+        env_file_encoding="utf-8",
+        # .env còn biến của db, mqtt, backup... mà backend không dùng.
+        extra="ignore",
+        # MQTT_PORT= để trống trong .env thì dùng mặc định, không lỗi ép kiểu.
+        env_ignore_empty=True,
+    )
+
+    database_url: str | None = None
+    public_base_url: str = "http://localhost:8080"
+    # demo rút ngắn các mốc thời gian (AD-23); test dùng trong kiểm thử.
+    app_profile: Literal["dev", "demo", "test"] = "dev"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+
+    mqtt_host: str = "mqtt"
+    mqtt_port: int = 1883
+    smtp_host: str = "mailpit"
+    smtp_port: int = 1025
+
+    @field_validator("log_level", mode="before")
+    @classmethod
+    def _upper_level(cls, value: object) -> object:
+        return value.strip().upper() if isinstance(value, str) else value
+
+    @field_validator("app_profile", mode="before")
+    @classmethod
+    def _lower_profile(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
+    def require_database_url(self) -> str:
+        if not self.database_url:
+            raise RuntimeError("Thiếu DATABASE_URL: đặt trong .env hoặc biến môi trường.")
+        return self.database_url
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

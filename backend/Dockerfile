@@ -7,8 +7,10 @@ WORKDIR /srv/backend
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 
+COPY alembic.ini start.sh ./
+COPY migrations ./migrations
 COPY app ./app
 ENV PATH="/srv/backend/.venv/bin:$PATH"
 EXPOSE 8000
-# Đúng 1 worker: SSE hub, MQTT consumer và scheduler sống trong một tiến trình (AD-1).
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+# start.sh: alembic upgrade head rồi uvicorn đúng 1 worker (AD-1).
+CMD ["sh", "start.sh"]

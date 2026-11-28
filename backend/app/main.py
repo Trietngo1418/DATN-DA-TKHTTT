@@ -1,9 +1,18 @@
-"""Điểm vào FastAPI. Story 1.3 thêm cấu hình, lỗi chuẩn và lifespan."""
+"""Điểm vào FastAPI: cấu hình, log JSON, lỗi chuẩn và tài liệu OpenAPI ở `/docs`."""
 
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, FastAPI
+from fastapi.openapi.utils import get_openapi
 from pydantic import BaseModel
+
+from app.core.config import get_settings
+from app.core.errors import ErrorOut, install_error_handlers
+from app.core.logging import RequestContextMiddleware, configure_logging
+
+TITLE = "Hệ thống chia sẻ xe hai bánh UEH"
+VERSION = "0.1.0"
+_SCHEMA_PREFIX = "#/components/schemas/"
 
 
 class HealthOut(BaseModel):
@@ -18,5 +27,55 @@ async def health() -> HealthOut:
     return HealthOut(status="ok")
 
 
-app = FastAPI(title="Hệ thống chia sẻ xe hai bánh UEH", version="0.1.0")
-app.include_router(api_v1)
+def _error_schemas() -> dict[str, Any]:
+    schema = ErrorOut.model_json_schema(ref_template=_SCHEMA_PREFIX + "{model}")
+    defs = schema.pop("$defs", {})
+    return {**defs, "ErrorOut": schema}
+
+
+def build_openapi(app: FastAPI) -> dict[str, Any]:
+    """OpenAPI của app: phản hồi 422 và mọi phản hồi lỗi khác (`default`) đều là `ErrorOut`."""
+    if app.openapi_schema:
+        return app.openapi_schema
+    spec = get_openapi(
+        title=app.title,
+        version=app.version,
+        openapi_version=app.openapi_version,
+        summary=app.summary,
+        description=app.description,
+        routes=app.routes,
+        webhooks=app.webhooks.routes,
+        tags=app.openapi_tags,
+        servers=app.servers,
+        terms_of_service=app.terms_of_service,
+        contact=app.contact,
+        license_info=app.license_info,
+        separate_input_output_schemas=app.separate_input_output_schemas,
+    )
+    error_content = {"application/json": {"schema": {"$ref": _SCHEMA_PREFIX + "ErrorOut"}}}
+    for operations in spec.get("paths", {}).values():
+        for operation in operations.values():
+            responses = operation.setdefault("responses", {})
+            if "422" in responses:
+                responses["422"] = {"description": "Dữ liệu sai kiểu", "content": error_content}
+            # 401/403/404/409/500 cùng dạng; openapi-typescript đọc `default` làm kiểu lỗi.
+            responses.setdefault("default", {"description": "Lỗi", "content": error_content})
+    schemas = spec.setdefault("components", {}).setdefault("schemas", {})
+    schemas.pop("HTTPValidationError", None)
+    schemas.pop("ValidationError", None)
+    schemas.update(_error_schemas())
+    app.openapi_schema = spec
+    return spec
+
+
+def create_app() -> FastAPI:
+    configure_logging(get_settings().log_level)
+    app = FastAPI(title=TITLE, version=VERSION)
+    app.add_middleware(RequestContextMiddleware)
+    install_error_handlers(app)
+    app.include_router(api_v1)
+    app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
+    return app
+
+
+app = create_app()

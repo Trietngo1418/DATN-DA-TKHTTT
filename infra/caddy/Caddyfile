@@ -17,6 +17,12 @@
 		}
 	}
 
+	# NFR-17: Swagger và tài liệu OpenAPI của backend mở được ngay trên tên miền demo.
+	@apidocs path /docs /docs/* /redoc /openapi.json
+	handle @apidocs {
+		reverse_proxy api:8000
+	}
+
 	# Tệp build có mã băm trong tên: thiếu thì 404, không trả index.html; có thì cache lâu.
 	handle /assets/* {
 		root * /srv/web

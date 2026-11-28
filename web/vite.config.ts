@@ -7,6 +7,11 @@ export default defineConfig({
     // Cùng origin khi phát triển: /api đi thẳng tới backend chạy ở máy.
     proxy: {
       "^/api(/|$)": { target: "http://localhost:8000", changeOrigin: false },
+      // Swagger và OpenAPI của backend (NFR-17), giống Caddy khi chạy compose.
+      "^/(docs|redoc|openapi\\.json)(/|$)": {
+        target: "http://localhost:8000",
+        changeOrigin: false,
+      },
     },
   },
 });

@@ -426,6 +426,7 @@ sequenceDiagram
 | uv | 0.13.10 |
 | FastAPI | 0.165.0 |
 | Pydantic | 2.14.4 |
+| pydantic-settings | 2.16.3 |
 | SQLAlchemy (async) | 2.1.9 |
 | asyncpg | 0.32.0 |
 | Alembic | 1.20.1 |
