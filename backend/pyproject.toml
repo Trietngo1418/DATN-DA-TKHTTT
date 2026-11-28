@@ -4,7 +4,14 @@ version = "0.1.0"
 description = "Backend FastAPI của hệ thống chia sẻ xe hai bánh UEH"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "asyncpg==0.32.0",
     "fastapi==0.165.0",
+    "geoalchemy2==0.21.0",
+    "joblib==1.6.0",
+    "numpy==2.5.5",
+    "pandas==3.1.1",
+    "scikit-learn==1.9.1",
+    "sqlalchemy[asyncio]==2.1.9",
     "uvicorn==0.54.0",
 ]
 
