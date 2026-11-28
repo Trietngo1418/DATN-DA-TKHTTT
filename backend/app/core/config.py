@@ -4,6 +4,7 @@ Giá trị lấy từ biến môi trường, rồi tới tệp `.env` ở gốc 
 Trong compose, `env_file: .env` đã nạp sẵn nên tệp không cần có trong container.
 """
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -35,6 +36,8 @@ class Settings(BaseSettings):
     mqtt_port: int = 1883
     smtp_host: str = "mailpit"
     smtp_port: int = 1025
+    # Khóa suy ra khóa bí mật của Xe giả lập: HMAC(SIM_PROVISION_KEY, mã thiết bị) (AD-6).
+    sim_provision_key: str | None = None
 
     @field_validator("log_level", mode="before")
     @classmethod
@@ -45,6 +48,16 @@ class Settings(BaseSettings):
     @classmethod
     def _lower_profile(cls, value: object) -> object:
         return value.strip().lower() if isinstance(value, str) else value
+
+    def require_sim_provision_key(self) -> str:
+        key = self.sim_provision_key or ""
+        # 64 ký tự hex (32 byte ngẫu nhiên); giá trị mẫu trong .env.example bị từ chối.
+        if not re.fullmatch(r"[0-9a-f]{64}", key):
+            raise RuntimeError(
+                "SIM_PROVISION_KEY phải là 64 ký tự hex: "
+                'python -c "import secrets; print(secrets.token_hex(32))"'
+            )
+        return self.sim_provision_key
 
     def require_database_url(self) -> str:
         if not self.database_url:

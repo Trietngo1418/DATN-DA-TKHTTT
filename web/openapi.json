@@ -35,10 +35,133 @@
           }
         }
       }
+    },
+    "/api/v1/public/map": {
+      "get": {
+        "tags": [
+          "discovery"
+        ],
+        "summary": "Xe sẵn sàng và Bãi xe cho bản đồ",
+        "operationId": "public_map_api_v1_public_map_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicMapOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/tariffs": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Bảng giá đang hiệu lực",
+        "operationId": "public_tariffs_api_v1_public_tariffs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffListOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/vehicles/{code}": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Thông tin một Xe theo mã in trên thân",
+        "operationId": "public_vehicle_api_v1_public_vehicles__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicVehicleOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "CampusCode": {
+        "type": "string",
+        "enum": [
+          "A",
+          "B",
+          "N"
+        ],
+        "title": "CampusCode"
+      },
       "HealthOut": {
         "properties": {
           "status": {
@@ -52,6 +175,255 @@
           "status"
         ],
         "title": "HealthOut"
+      },
+      "PublicMapOut": {
+        "properties": {
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/PublicVehicleOut"
+            },
+            "type": "array",
+            "title": "Vehicles"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/StationOut"
+            },
+            "type": "array",
+            "title": "Stations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicles",
+          "stations"
+        ],
+        "title": "PublicMapOut",
+        "description": "Bản đồ cho Khách và Người thuê: chỉ Xe sẵn sàng, Bãi xe kèm số xe sẵn sàng."
+      },
+      "PublicVehicleOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct"
+          },
+          "range_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range M",
+            "description": "Quãng đường còn đi được ước tính (mét); xe đạp là null"
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon",
+            "description": "Chỉ có khi Xe sẵn sàng (không lộ vị trí người đang thuê)"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "station_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Id"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "vehicle_type",
+          "status",
+          "battery_pct",
+          "range_m",
+          "lon",
+          "lat",
+          "station_id",
+          "station_name"
+        ],
+        "title": "PublicVehicleOut"
+      },
+      "RenterKind": {
+        "type": "string",
+        "enum": [
+          "student",
+          "staff"
+        ],
+        "title": "RenterKind"
+      },
+      "StationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "radius_m": {
+            "type": "integer",
+            "title": "Radius M"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available",
+            "description": "Số Xe sẵn sàng đang ở bãi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "campus",
+          "name",
+          "lon",
+          "lat",
+          "radius_m",
+          "capacity",
+          "available"
+        ],
+        "title": "StationOut"
+      },
+      "TariffListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TariffOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "TariffListOut"
+      },
+      "TariffOut": {
+        "properties": {
+          "renter_kind": {
+            "$ref": "#/components/schemas/RenterKind"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "unlock_fee": {
+            "type": "integer",
+            "title": "Unlock Fee",
+            "description": "Phí mở khóa (đồng)"
+          },
+          "per_minute": {
+            "type": "integer",
+            "title": "Per Minute",
+            "description": "Đơn giá mỗi phút (đồng)"
+          },
+          "per_km": {
+            "type": "integer",
+            "title": "Per Km",
+            "description": "Đơn giá mỗi km (đồng)"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effective From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "renter_kind",
+          "vehicle_type",
+          "unlock_fee",
+          "per_minute",
+          "per_km",
+          "effective_from"
+        ],
+        "title": "TariffOut"
+      },
+      "VehicleStatus": {
+        "type": "string",
+        "enum": [
+          "available",
+          "reserved",
+          "in_trip",
+          "low_battery",
+          "maintenance",
+          "offline"
+        ],
+        "title": "VehicleStatus"
+      },
+      "VehicleType": {
+        "type": "string",
+        "enum": [
+          "e_scooter",
+          "e_bike",
+          "bike"
+        ],
+        "title": "VehicleType"
       },
       "ErrorBody": {
         "properties": {

@@ -1,1 +1,213 @@
-"""Nghiệp vụ Bãi xe, vùng, Bảng giá đến ở Epic 6. Cấu hình hệ thống nằm ở `settings.py`."""
+"""Nghiệp vụ catalog. Đợt C: nạp danh mục và Bảng giá (chạy lại được), đọc Bãi xe, Bảng giá.
+
+Dữ liệu nạp do `app/seed` truyền vào (phụ thuộc đi từ seed sang mô-đun, không ngược lại).
+Người gọi mở giao dịch (`async with session.begin()`); hàm ở đây không commit.
+"""
+
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from geoalchemy2 import WKTElement
+from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.enums import CampusCode, RenterKind, VehicleType, ZoneKind
+from app.modules.catalog import pricing, repo
+from app.modules.catalog.models import Campus, ChargingDock, Station, Tariff, Zone
+
+Coord = tuple[float, float]
+
+ZONE_NAMES: dict[VehicleType, str] = {
+    VehicleType.E_SCOOTER: "Vùng hoạt động scooter điện",
+    VehicleType.E_BIKE: "Vùng hoạt động xe đạp điện",
+    VehicleType.BIKE: "Vùng hoạt động xe đạp",
+}
+
+
+@dataclass(frozen=True)
+class StationSeed:
+    campus: CampusCode
+    name: str
+    center: Coord
+    radius_m: int
+    capacity: int
+    docks: list[Coord] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class CatalogSeed:
+    campus_names: dict[CampusCode, str]
+    campus_centers: dict[CampusCode, Coord]
+    campus_boundaries: dict[CampusCode, list[Coord]]
+    route_lines: list[list[Coord]]
+    route_corridor_m: int
+    stations: list[StationSeed]
+    tariffs: dict[RenterKind, dict[VehicleType, tuple[int, int, int]]]
+    tariff_effective_from: datetime
+
+
+def _point(c: Coord) -> WKTElement:
+    return WKTElement(f"POINT({c[0]} {c[1]})", srid=4326)
+
+
+def _ring(coords: Sequence[Coord]) -> str:
+    return "(" + ", ".join(f"{x} {y}" for x, y in coords) + ")"
+
+
+def _multipolygon_wkt(polys: Sequence[Sequence[Coord]]) -> str:
+    return "MULTIPOLYGON(" + ", ".join(f"({_ring(p)})" for p in polys) + ")"
+
+
+def _line_wkt(pts: Sequence[Coord]) -> str:
+    return "LINESTRING(" + ", ".join(f"{x} {y}" for x, y in pts) + ")"
+
+
+async def _with_corridors(
+    session: AsyncSession, campuses: str, lines: list[str], width: int
+) -> str:
+    """Khuôn viên hợp với hành lang quanh các tuyến (PostGIS tính buffer theo mét)."""
+    parts = ["ST_GeomFromText(:campuses, 4326)"] + [
+        f"ST_Buffer(ST_GeomFromText(:l{i}, 4326)::geography, :w)::geometry"
+        for i in range(len(lines))
+    ]
+    union = f"ST_Union(ARRAY[{', '.join(parts)}])"
+    sql = text(f"SELECT ST_AsText(ST_Multi(ST_CollectionExtract({union}, 3)))")
+    params: dict[str, object] = {"campuses": campuses, "w": width}
+    params.update({f"l{i}": wkt for i, wkt in enumerate(lines)})
+    return (await session.execute(sql, params)).scalar_one()
+
+
+async def seed_catalog(session: AsyncSession, seed: CatalogSeed) -> dict[str, int]:
+    """Nạp Cơ sở, Bãi xe, Dock sạc, Vùng hoạt động, Bảng giá.
+
+    Đã có thì bỏ qua (kiểm theo khóa tự nhiên), nên chạy lại không tạo dữ liệu trùng.
+    """
+    added = {"campus": 0, "station": 0, "charging_dock": 0, "zone": 0, "tariff": 0}
+
+    campuses: dict[CampusCode, Campus] = {}
+    for code in CampusCode:
+        row = (
+            await session.execute(select(Campus).where(Campus.code == code.value))
+        ).scalar_one_or_none()
+        if row is None:
+            row = Campus(
+                code=code.value,
+                name=seed.campus_names[code],
+                boundary=WKTElement(f"POLYGON({_ring(seed.campus_boundaries[code])})", srid=4326),
+                center=_point(seed.campus_centers[code]),
+            )
+            session.add(row)
+            added["campus"] += 1
+        campuses[code] = row
+    await session.flush()
+
+    dock_no: dict[CampusCode, int] = {}
+    for spec in seed.stations:
+        campus = campuses[spec.campus]
+        st = (
+            await session.execute(
+                select(Station).where(Station.campus_id == campus.id, Station.name == spec.name)
+            )
+        ).scalar_one_or_none()
+        if st is None:
+            st = Station(
+                campus_id=campus.id,
+                name=spec.name,
+                location=_point(spec.center),
+                radius_m=spec.radius_m,
+                capacity=spec.capacity,
+            )
+            session.add(st)
+            added["station"] += 1
+            await session.flush()
+        for pos in spec.docks:
+            # Mã Dock đánh số liên tiếp trong từng Cơ sở: D-N-01, D-N-02, …
+            dock_no[spec.campus] = dock_no.get(spec.campus, 0) + 1
+            code = f"D-{spec.campus.value}-{dock_no[spec.campus]:02d}"
+            found = (
+                await session.execute(select(ChargingDock.id).where(ChargingDock.code == code))
+            ).scalar_one_or_none()
+            if found is None:
+                session.add(ChargingDock(station_id=st.id, code=code, location=_point(pos)))
+                added["charging_dock"] += 1
+
+    campus_multi = _multipolygon_wkt([seed.campus_boundaries[c] for c in CampusCode])
+    with_routes: str | None = None
+    for vt in VehicleType:
+        found = (
+            await session.execute(
+                select(Zone.id).where(
+                    Zone.kind == ZoneKind.OPERATING.value, Zone.vehicle_type == vt.value
+                )
+            )
+        ).scalar_one_or_none()
+        if found is not None:
+            continue
+        # Scooter điện chỉ trong khuôn viên; xe đạp điện và xe đạp đi cả tuyến giữa các Cơ sở.
+        if vt is VehicleType.E_SCOOTER:
+            area = campus_multi
+        else:
+            with_routes = with_routes or await _with_corridors(
+                session,
+                campus_multi,
+                [_line_wkt(line) for line in seed.route_lines],
+                seed.route_corridor_m,
+            )
+            area = with_routes
+        session.add(
+            Zone(
+                name=ZONE_NAMES[vt],
+                kind=ZoneKind.OPERATING.value,
+                vehicle_type=vt.value,
+                area=WKTElement(area, srid=4326),
+            )
+        )
+        added["zone"] += 1
+
+    for kind in RenterKind:
+        for vt in VehicleType:
+            found = (
+                await session.execute(
+                    select(Tariff.id).where(
+                        Tariff.renter_kind == kind.value,
+                        Tariff.vehicle_type == vt.value,
+                        Tariff.effective_from == seed.tariff_effective_from,
+                    )
+                )
+            ).scalar_one_or_none()
+            if found is None:
+                unlock, per_min, per_km = seed.tariffs[kind][vt]
+                session.add(
+                    Tariff(
+                        renter_kind=kind.value,
+                        vehicle_type=vt.value,
+                        unlock_fee=unlock,
+                        per_minute=per_min,
+                        per_km=per_km,
+                        effective_from=seed.tariff_effective_from,
+                    )
+                )
+                added["tariff"] += 1
+    await session.flush()
+    return added
+
+
+async def stations(session: AsyncSession) -> list[repo.StationRow]:
+    return await repo.list_stations(session)
+
+
+async def station_names(session: AsyncSession) -> dict[str, str]:
+    return {str(s.id): s.name for s in await repo.list_stations(session)}
+
+
+async def station_ref(
+    session: AsyncSession, campus: CampusCode, name: str
+) -> tuple[uuid.UUID, uuid.UUID]:
+    """(campus_id, station_id) của một Bãi xe, cho mô-đun khác gắn Xe vào bãi."""
+    return await repo.station_ref(session, campus.value, name)
+
+
+async def current_tariffs(session: AsyncSession, at: datetime) -> list[Tariff]:
+    return await pricing.current_tariffs(session, at)

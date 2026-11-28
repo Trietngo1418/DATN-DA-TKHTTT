@@ -35,3 +35,13 @@ uv run alembic revision --rev-id 0002 -m "mô tả ngắn"
 ```
 
 Đánh số revision liên tiếp (`0002`, `0003`...) bằng `--rev-id` để tên tệp xếp đúng thứ tự như `0001_baseline_extensions.py`.
+
+## Dữ liệu nạp sẵn
+
+`api` tự chạy `python -m app.cli seed-catalog --if-empty` sau `alembic upgrade head`: CSDL trống
+thì nạp 3 Cơ sở, 5 Bãi xe, 8 Dock sạc, Vùng hoạt động, 6 dòng Bảng giá và 50 Xe giả lập; đã có
+dữ liệu thì bỏ qua. Chạy tay: `uv run python -m app.cli seed-catalog` (chạy lại không tạo trùng).
+
+Cần `SIM_PROVISION_KEY` trong `.env` (64 ký tự hex) để suy ra khóa bí mật của Xe giả lập:
+`python -c "import secrets; print(secrets.token_hex(32))"`. CSDL chỉ lưu bản băm của khóa.
+Đổi khóa sau khi đã nạp thì Trình giả lập không xác thực được với các Xe cũ.

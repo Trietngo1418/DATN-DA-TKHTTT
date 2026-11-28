@@ -68,6 +68,7 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
     """Model (Base.metadata) và migration viết tay không lệch nhau: autogenerate ra rỗng."""
     import app.core.audit  # noqa: F401
     import app.modules.catalog.models  # noqa: F401
+    import app.modules.fleet.models  # noqa: F401
 
     ours = set(Base.metadata.tables)
 
@@ -88,5 +89,14 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
         finally:
             await engine.dispose()
 
-    assert ours == {"audit_log", "system_setting"}
+    assert ours == {
+        "audit_log",
+        "system_setting",
+        "campus",
+        "station",
+        "charging_dock",
+        "zone",
+        "tariff",
+        "vehicle",
+    }
     assert asyncio.run(diff()) == []

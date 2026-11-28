@@ -15,3 +15,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-dot-b-1-9-13-1-ban-do-geo-duong-ong-mo-hinh.md`
   summary: Chạy `build:models` trong bước kiểm tự động (so GLB sinh lại với GLB đã commit), và sinh glyph Be Vietnam Pro thay Noto Sans cho nhãn bản đồ.
   evidence: Đường ống hiện chỉ có mô hình mẫu; khi đợt D thêm mô hình thật thì GLB đã commit có thể lệch mã nguồn. DESIGN chỉ định ba phông, Noto là tạm (review đợt B).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-c-3-1-4-1-du-lieu-nap-san-bang-gia-api-cong-khai.md`
+  summary: Cách xoay `SIM_PROVISION_KEY` (băm lại khóa cho Xe giả lập đã có) và ghim giá trị mã thiết bị, mã QR tất định.
+  evidence: Đổi khóa sau khi nạp thì Trình giả lập không xác thực được với Xe cũ; chưa có Trình giả lập hay in QR dùng các giá trị này (review đợt C). Làm ở Epic 3.

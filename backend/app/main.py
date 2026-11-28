@@ -12,6 +12,9 @@ from app.core.config import get_settings
 from app.core.db import dispose_engine
 from app.core.errors import ErrorOut, install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
+from app.modules.catalog.router import public as catalog_public
+from app.modules.discovery.router import public as discovery_public
+from app.modules.fleet.router import public as fleet_public
 
 TITLE = "Hệ thống chia sẻ xe hai bánh UEH"
 VERSION = "0.1.0"
@@ -87,6 +90,9 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
     app.include_router(api_v1)
+    # API công khai cho Khách (không token): bản đồ, Bảng giá, Xe theo mã.
+    for router in (discovery_public, catalog_public, fleet_public):
+        app.include_router(router, prefix="/api/v1")
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app
 

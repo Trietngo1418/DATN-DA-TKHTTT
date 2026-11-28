@@ -21,10 +21,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xe sẵn sàng và Bãi xe cho bản đồ */
+        get: operations["public_map_api_v1_public_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/tariffs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bảng giá đang hiệu lực */
+        get: operations["public_tariffs_api_v1_public_tariffs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/vehicles/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thông tin một Xe theo mã in trên thân */
+        get: operations["public_vehicle_api_v1_public_vehicles__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * CampusCode
+         * @enum {string}
+         */
+        CampusCode: "A" | "B" | "N";
         /** HealthOut */
         HealthOut: {
             /**
@@ -33,6 +89,110 @@ export interface components {
              */
             status: "ok";
         };
+        /**
+         * PublicMapOut
+         * @description Bản đồ cho Khách và Người thuê: chỉ Xe sẵn sàng, Bãi xe kèm số xe sẵn sàng.
+         */
+        PublicMapOut: {
+            /** Vehicles */
+            vehicles: components["schemas"]["PublicVehicleOut"][];
+            /** Stations */
+            stations: components["schemas"]["StationOut"][];
+        };
+        /** PublicVehicleOut */
+        PublicVehicleOut: {
+            /**
+             * Code
+             * @example N-05
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            status: components["schemas"]["VehicleStatus"];
+            /** Battery Pct */
+            battery_pct: number;
+            /**
+             * Range M
+             * @description Quãng đường còn đi được ước tính (mét); xe đạp là null
+             */
+            range_m: number | null;
+            /**
+             * Lon
+             * @description Chỉ có khi Xe sẵn sàng (không lộ vị trí người đang thuê)
+             */
+            lon: number | null;
+            /** Lat */
+            lat: number | null;
+            /** Station Id */
+            station_id: string | null;
+            /** Station Name */
+            station_name: string | null;
+        };
+        /**
+         * RenterKind
+         * @enum {string}
+         */
+        RenterKind: "student" | "staff";
+        /** StationOut */
+        StationOut: {
+            /** Id */
+            id: string;
+            campus: components["schemas"]["CampusCode"];
+            /** Name */
+            name: string;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /** Radius M */
+            radius_m: number;
+            /** Capacity */
+            capacity: number;
+            /**
+             * Available
+             * @description Số Xe sẵn sàng đang ở bãi
+             */
+            available: number;
+        };
+        /** TariffListOut */
+        TariffListOut: {
+            /** Items */
+            items: components["schemas"]["TariffOut"][];
+        };
+        /** TariffOut */
+        TariffOut: {
+            renter_kind: components["schemas"]["RenterKind"];
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Unlock Fee
+             * @description Phí mở khóa (đồng)
+             */
+            unlock_fee: number;
+            /**
+             * Per Minute
+             * @description Đơn giá mỗi phút (đồng)
+             */
+            per_minute: number;
+            /**
+             * Per Km
+             * @description Đơn giá mỗi km (đồng)
+             */
+            per_km: number;
+            /**
+             * Effective From
+             * Format: date-time
+             */
+            effective_from: string;
+        };
+        /**
+         * VehicleStatus
+         * @enum {string}
+         */
+        VehicleStatus: "available" | "reserved" | "in_trip" | "low_battery" | "maintenance" | "offline";
+        /**
+         * VehicleType
+         * @enum {string}
+         */
+        VehicleType: "e_scooter" | "e_bike" | "bike";
         /** ErrorBody */
         ErrorBody: {
             /**
@@ -79,6 +239,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    public_map_api_v1_public_map_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicMapOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    public_tariffs_api_v1_public_tariffs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffListOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    public_vehicle_api_v1_public_vehicles__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicVehicleOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Lỗi */

@@ -22,6 +22,11 @@ check /app/x/abc 200
 check /assets/khong-co.js 404
 check /internal/health 404
 check /openapi.json 200
+# API công khai cho Khách (không token): bản đồ, Bảng giá, Xe theo mã.
+check /api/v1/public/map 200
+check /api/v1/public/tariffs 200
+check /api/v1/public/vehicles/N-01 200
+check /api/v1/public/vehicles/N-99 404
 # Tài nguyên bản đồ tự phục vụ: PMTiles đọc theo Range (206), glyph có thật, tệp thiếu thì 404.
 got=$(curl -s --max-time 10 -o /dev/null -w '%{http_code}' -H 'Range: bytes=0-99' "$BASE/tiles/ueh.pmtiles")
 if [ "$got" = 206 ]; then echo "đạt   /tiles/ueh.pmtiles (Range) -> 206"; else echo "TRƯỢT /tiles/ueh.pmtiles (Range) -> $got (cần 206)"; fail=1; fi
