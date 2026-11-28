@@ -1,0 +1,16 @@
+{
+  "id": "UC16",
+  "title": "Tính điểm lái",
+  "dfd": "3.6",
+  "fr": "FR-52",
+  "actors": "Không có tác nhân chính; Kết thúc chuyến gọi sang",
+  "trigger": "Kết thúc chuyến gọi sau khi đóng chuyến",
+  "end": "Điểm lái và sự kiện lái lưu vào chuyến, trả về Kết thúc chuyến",
+  "points": [
+    "Điểm lái = max(0, 100 − 8 × phanh gấp − 5 × tăng tốc gấp − 10 × quá tốc độ − 20 × đổ xe)",
+    "Ví dụ: 2 lần phanh gấp và 1 lần tăng tốc gấp được 79 điểm",
+    "Điểm lái không đổi cước, không tự khóa tài khoản",
+    "Theo FR-52: để người thuê tự chỉnh cách lái và để quản trị viên tham khảo khi khóa tài khoản thủ công"
+  ],
+  "notes": "Dạ, use case này cũng do Kết thúc chuyến gọi sang. Hệ thống lấy các sự kiện lái thiết bị đã gửi trong chuyến, gồm phanh gấp, tăng tốc gấp và đổ xe. Riêng quá tốc độ thì thiết bị không gửi, hệ thống tự đếm từ tốc độ xe ở hộp thứ hai. Sau đó tính điểm bằng công thức trừ điểm, không dùng học máy, để người thuê hiểu vì sao bị trừ. Điểm và sự kiện lưu vào chuyến rồi trả về màn kết thúc chuyến."
+}

@@ -1,0 +1,19 @@
+title: Báo hỏng xe
+lanes: Người thuê | Hệ thống
+
+[nodes]
+s   start 0 0
+a1  act   0 1        Chọn xe đang đi hoặc vừa~trả
+a2  act   0 2        Chọn loại lỗi, nhập mô tả, chụp ảnh
+a3  act   1 2        Ghi phiếu báo hỏng mới
+k1  call  1 3        Phân loại ảnh báo hỏng
+a4  act   1 4        Báo người thuê đã gửi
+e   end   1 5
+
+[edges]
+s > a1
+a1 > a2
+a2 > a3
+a3 > k1
+k1 > a4
+a4 > e

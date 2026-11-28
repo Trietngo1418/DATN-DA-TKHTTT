@@ -1,0 +1,70 @@
+title: Kết thúc chuyến
+lanes: Người thuê | Hệ thống | Dịch vụ AI
+lanew: 286 | 626 | 230
+rowgap: 22
+
+[nodes]
+s   start 0 1 c=-1
+a1  act   0 1          Bấm kết thúc chuyến
+a2  act   1 1          Kiểm tra vị trí trả xe
+d1  dec   1 2
+a3  act   1 2 c=1 w=140  Báo lý do, chỉ bãi gần nhất
+f1  flowend 1 2 c=2
+m1  merge 0 2
+a4  act   0 3          Chụp ảnh trả xe
+a5  act   1 3          Gửi ảnh cho AI chấm
+a6  act   2 4          Chấm xe đỗ ngay ngắn
+d2  dec   1 5
+a7  act   1 6 c=-1     Yêu cầu chụp lại
+m2  merge 1 6
+a8  act   1 6 c=1      Gắn cờ vi phạm
+k1  call  1 7          Gửi lệnh xe (khóa)
+d4  dec   1 8
+a11 act   1 8 c=1 w=110  Báo khóa xe thất~bại
+f2  flowend 1 8 c=2
+a9  act   1 9          Ghi giờ kết thúc, // đóng chuyến
+d5  dec   1 10
+b1  act   1 10 c=-1    Trả xe về sẵn sàng
+b2  act   1 10 c=1 dx=16 Giữ xe ở bảo trì
+m3  merge 1 11
+k2  call  1 12         Tính cước và trừ ví
+k3  call  1 12 c=1     Tính điểm lái
+a10 act   1 13         Hiện cước và điểm lái
+d3  dec   1 14
+k4  call  0 14         Đánh giá chuyến
+e2  end   0 14 c=-1
+e   end   1 14 c=1
+
+[edges]
+s > a1
+a1 > a2
+a2 > d1
+d1 > a3 : Không hợp lệ
+a3 > f1
+d1 > m1 : Hợp lệ
+m1 > a4
+a4 > a5
+a5 > a6
+a6 > d2
+d2 > a7 : Không đạt, còn lượt chụp
+a7 > m1 | p=l-l ch=-40
+d2 > m2 : Đạt hoặc AI lỗi | gy=-2
+d2 > a8 : Không đạt, hết lượt chụp
+a8 > m2
+m2 > k1
+k1 > d4
+d4 > a11 : Quá 30 giây
+a11 > f2
+d4 > a9 : Xe xác nhận
+a9 > d5
+d5 > b1 : Không còn
+d5 > b2 : Còn phiếu nặng
+b1 > m3 | p=b-l
+b2 > m3 | p=b-r
+m3 > k2
+k2 > k3
+k3 > a10 | p=b-r
+a10 > d3
+d3 > k4 : Chọn đánh giá
+d3 > e : Bỏ qua
+k4 > e2

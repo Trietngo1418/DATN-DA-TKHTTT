@@ -1,0 +1,16 @@
+{
+  "id": "UC43",
+  "title": "Xem nhóm hành vi người thuê",
+  "dfd": "8.3, 8.6",
+  "fr": "FR-51",
+  "actors": "Quản trị viên",
+  "trigger": "Quản trị viên mở biểu đồ nhóm hành vi",
+  "end": "Biểu đồ nhóm hiện xong, tên nhóm mới đã lưu nếu có đổi",
+  "points": [
+    "Phân cụm chạy mỗi tuần, gồm người thuê có từ 3 chuyến trong 30 ngày",
+    "Biểu đồ chỉ có số tổng hợp, không có tên hay mã người thuê",
+    "Nhân viên vận hành không thấy biểu đồ này vì có doanh thu",
+    "Theo FR-51: K-means theo tỉ lệ chuyến liên cơ sở, quãng đường, giờ cao điểm, cuối tuần; chỉ để tham khảo khi đặt bảng giá"
+  ],
+  "notes": "Dạ, mô hình phân cụm chạy mỗi tuần, nên khi quản trị viên mở biểu đồ thì hệ thống chỉ đọc nhóm mới nhất. Hệ thống tính số người thuê, số chuyến, doanh thu theo từng nhóm, nhóm dưới 5 người gộp vào \"Khác\". Tới nút quyết định có ba nhánh. Nhánh phải là chạy lại mô hình ngay, nhánh dưới là đổi tên nhóm do hệ thống gợi ý. Hai nhánh này đều về nút hợp dưới cùng rồi quay lên vẽ lại biểu đồ. Nhánh trái là xem xong."
+}

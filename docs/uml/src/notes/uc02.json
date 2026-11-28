@@ -1,0 +1,15 @@
+{
+  "id": "UC02",
+  "title": "Kích hoạt tài khoản",
+  "dfd": "1.2",
+  "fr": "FR-02",
+  "actors": "Người thuê; phụ: Dịch vụ email",
+  "trigger": "Người thuê mở thư chứa mã OTP",
+  "end": "Tài khoản đã kích hoạt, hiện loại người thuê",
+  "points": [
+    "Mã sai hoặc hết hạn: người thuê nhập lại, hoặc bấm gửi lại để nhận mã mới qua email",
+    "Mã mới được cấp thì mã cũ hết hiệu lực; thời hạn mã là giá trị cấu hình",
+    "Chưa kích hoạt thì không đăng nhập được; nhánh này nằm ở sơ đồ đăng nhập"
+  ],
+  "notes": "Dạ, sau khi đăng ký, người thuê mở thư và nhập mã OTP. Hệ thống so với mã đã cấp. Mã khớp và còn hạn thì kích hoạt tài khoản và hiện loại người thuê. Mã sai hoặc hết hạn thì báo, rồi tới nút quyết định phía dưới. Chọn nhập lại thì mũi tên bên trái quay về nút hợp. Chọn gửi lại mã thì hệ thống tạo mã mới, gửi qua email, mã cũ hết hiệu lực, rồi cũng quay về nút hợp. Em cho cả hai vòng lặp đi vào nút hợp chứ không đi thẳng vào hộp nhập mã."
+}

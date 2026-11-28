@@ -1,0 +1,16 @@
+{
+  "id": "UC33",
+  "title": "Xử lý báo hỏng",
+  "dfd": "6.3, 6.4",
+  "fr": "FR-26, FR-20, NFR-20",
+  "actors": "Nhân viên vận hành",
+  "trigger": "Có phiếu báo hỏng chưa xong trong danh sách",
+  "end": "Phiếu chuyển sang đã xong, người báo nhận thông báo",
+  "points": [
+    "Phiếu chưa phân loại (AI quá hạn) thì nhân viên chọn loại, mức ở bước sửa",
+    "Nâng lên nặng thì xe tự sang bảo trì, xử lý giống phân loại ảnh báo hỏng",
+    "Hạ xuống nhẹ thì xe vẫn ở bảo trì tới khi nhân viên làm UC29",
+    "Phiếu đi qua 3 trạng thái: mới, đang xử lý, đã xong"
+  ],
+  "notes": "Dạ, nhân viên vận hành mở danh sách phiếu chưa xong, hệ thống lấy phiếu kèm gợi ý của AI. Nhân viên chọn một phiếu, xem ảnh. Gợi ý sai hoặc phiếu chưa phân loại thì nhân viên sửa loại lỗi, mức độ ở nhánh bên phải, đúng thì đi thẳng. Sau đó nhân viên nhận việc, phiếu sang đang xử lý. Phiếu mức nặng mà xe chưa bảo trì thì hệ thống chuyển xe sang bảo trì, xe đang chạy thì báo người thuê trả xe. Sửa xe xong thì nhập ghi chú, hệ thống ghi đã xong và gửi thông báo cho người báo."
+}

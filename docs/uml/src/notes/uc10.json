@@ -1,0 +1,16 @@
+{
+  "id": "UC10",
+  "title": "Đặt giữ xe",
+  "dfd": "3.1",
+  "fr": "FR-08",
+  "actors": "Người thuê",
+  "trigger": "Người thuê chọn một xe trên bản đồ và bấm đặt giữ",
+  "end": "Lượt giữ được dùng khi mở khóa, hoặc hết 10 phút thì xe về sẵn sàng",
+  "points": [
+    "Xe phải đang sẵn sàng và không có phiếu báo hỏng nặng chưa xong",
+    "Người thuê bị khóa tài khoản, đang giữ xe khác hoặc đang có chuyến thì không giữ được",
+    "Xe đã đặt giữ biến khỏi bản đồ của người thuê khác",
+    "Xe bị chuyển sang bảo trì trong lúc giữ thì lượt giữ bị hủy"
+  ],
+  "notes": "Dạ, người thuê chọn một xe trên bản đồ rồi bấm đặt giữ. Hệ thống kiểm tra điều kiện của cả xe lẫn người thuê, vì có thể người khác vừa giữ trước hoặc người thuê đang có chuyến. Không đủ điều kiện thì báo đúng lý do rồi dừng, nhánh bên phải. Đủ thì ghi lượt giữ 10 phút, xe chuyển sang đã đặt giữ. Hình đồng hồ cát là sự kiện thời gian: sau 10 phút hệ thống xem lượt giữ còn hiệu lực không. Đã dùng để mở khóa hoặc đã bị hủy thì kết thúc, còn giữ thì hủy lượt giữ, xe về sẵn sàng."
+}

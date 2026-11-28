@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="779" height="582" viewBox="0 0 779 582" font-family="Arial">
+<rect x="0" y="0" width="779" height="582" fill="#fff"/>
+<rect x="0.75" y="0.75" width="777.5" height="38" fill="#E4E9E3"/>
+<text x="149.5" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Quản trị viên</text>
+<text x="539" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="299" y1="0" x2="299" y2="582" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="779" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="777.5" height="580.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="184.5" cy="66" r="10" fill="#1F2A2C"/>
+<rect x="93" y="100" width="183" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="184.5" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Mở biểu đồ nhóm, chọn</text><text x="184.5" y="141.3" font-size="15" text-anchor="middle" fill="#1F2A2C">loại người thuê, loại xe</text>
+<polygon points="613,112 628,127 613,142 598,127" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="508.5" y="178" width="209" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="613" y="201.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Đọc nhóm hành vi mới nhất</text>
+<rect x="496.5" y="238" width="233" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="613" y="261.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Tính số người thuê, số chuyến,</text><text x="613" y="279.3" font-size="15" text-anchor="middle" fill="#1F2A2C">doanh thu theo nhóm</text>
+<rect x="519" y="316" width="188" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="613" y="339.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Gộp nhóm dưới 5 người</text><text x="613" y="357.3" font-size="15" text-anchor="middle" fill="#1F2A2C">vào "Khác", hiện biểu đồ</text>
+<polygon points="184.5,406 199.5,421 184.5,436 169.5,421" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="516.5" y="394" width="193" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="613" y="417.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Chạy lại phân cụm trên</text><text x="613" y="435.3" font-size="15" text-anchor="middle" fill="#1F2A2C">chuyến 30 ngày gần nhất</text>
+<rect x="510.5" y="472" width="205" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="613" y="495.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Lưu nhóm mới và tên gợi ý</text>
+<rect x="92" y="472" width="185" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="184.5" y="495.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Nhập tên mới cho nhóm</text>
+<rect x="348.5" y="472" width="118" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="407.5" y="495.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Lưu tên nhóm</text>
+<polygon points="613,532 628,547 613,562 598,547" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="42" cy="490" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="42" cy="490" r="7.5" fill="#1F2A2C"/>
+<polyline points="184.5,76 184.5,100" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="179.5,91 184.5,100 189.5,91" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="276,127 598,127" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="589,132 598,127 589,122" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="613,142 613,178" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="608,169 613,178 618,169" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="613,214 613,238" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="608,229 613,238 618,229" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="613,292 613,316" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="608,307 613,316 618,307" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="519,343 184.5,343 184.5,406" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="179.5,397 184.5,406 189.5,397" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="199.5,421 516.5,421" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="507.5,426 516.5,421 507.5,416" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="184.5,436 184.5,472" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="179.5,463 184.5,472 189.5,463" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="169.5,421 42,421 42,478" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="37,469 42,478 47,469" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="613,448 613,472" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="608,463 613,472 618,463" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="613,508 613,532" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="608,523 613,532 618,523" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="277,490 348.5,490" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="339.5,495 348.5,490 339.5,485" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="407.5,508 407.5,547 598,547" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="589,552 598,547 589,542" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="628,547 750,547 750,127 628,127" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="637,122 628,127 637,132" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<text x="205.5" y="416" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Chạy lại mô hình]</text>
+<text x="190.5" y="452.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Đổi tên nhóm]</text>
+<text x="163.5" y="416" font-size="13.5" text-anchor="end" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Xem xong]</text>
+</svg>

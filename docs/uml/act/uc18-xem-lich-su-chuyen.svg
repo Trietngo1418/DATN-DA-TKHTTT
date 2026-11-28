@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="472" height="342" viewBox="0 0 472 342" font-family="Arial">
+<rect x="0" y="0" width="472" height="342" fill="#fff"/>
+<rect x="0.75" y="0.75" width="470.5" height="38" fill="#E4E9E3"/>
+<text x="105" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Người thuê</text>
+<text x="341" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="210" y1="0" x2="210" y2="342" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="472" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="470.5" height="340.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="105" cy="66" r="10" fill="#1F2A2C"/>
+<rect x="31" y="100" width="148" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="105" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Mở lịch sử chuyến</text>
+<rect x="232" y="100" width="218" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="341" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Hiện danh sách chuyến đã đi</text>
+<rect x="34" y="160" width="142" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="105" y="183.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Chọn một chuyến</text>
+<rect x="232" y="220" width="218" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="341" y="243.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Hiện lộ trình trên bản đồ kèm</text><text x="341" y="261.3" font-size="15" text-anchor="middle" fill="#1F2A2C">cước, điểm lái, sự kiện lái</text>
+<circle cx="341" cy="310" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="341" cy="310" r="7.5" fill="#1F2A2C"/>
+<polyline points="105,76 105,100" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="100,91 105,100 110,91" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="179,118 232,118" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="223,123 232,118 223,113" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="341,136 341,178 176,178" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="185,173 176,178 185,183" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="105,196 105,247 232,247" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="223,252 232,247 223,242" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="341,274 341,298" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="336,289 341,298 346,289" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+</svg>

@@ -1,0 +1,15 @@
+{
+  "id": "UC48",
+  "title": "Theo dõi khiếu nại và báo hỏng",
+  "dfd": "9.4",
+  "fr": "FR-54",
+  "actors": "Người thuê",
+  "trigger": "Người thuê mở mục Khiếu nại và báo hỏng",
+  "end": "Người thuê thấy trạng thái và kết quả của khiếu nại hoặc phiếu báo hỏng mình đã gửi",
+  "points": [
+    "Khiếu nại: chờ xử lý, đã chấp nhận kèm số tiền hoàn, đã từ chối",
+    "Phiếu báo hỏng: mới, đang xử lý, đã xong",
+    "Không hiện kết quả AI và ghi chú nội bộ"
+  ],
+  "notes": "Dạ, use case này ngắn vì chỉ đọc. Người thuê mở mục Khiếu nại và báo hỏng. Hệ thống lấy khiếu nại cước và phiếu báo hỏng của chính người đó, rồi ẩn phần AI gợi ý và ghi chú nội bộ, vì đó là việc của bên vận hành. Danh sách xếp mới nhất lên đầu, mỗi mục kèm trạng thái. Người thuê chọn một mục thì xem lại nội dung đã gửi và kết quả, ví dụ khiếu nại đã chấp nhận và được hoàn bao nhiêu tiền."
+}

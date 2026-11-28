@@ -1,0 +1,249 @@
+{
+ "id": "5",
+ "title": "Ranh giới tiến trình 5 · Giám sát và điều khiển xe",
+ "ladders": [
+  [
+   "P:5.1",
+   "P:5.2",
+   "S:D13",
+   "P:5.3",
+   "S:D13#2",
+   "P:5.4",
+   "P:5.5",
+   "P:5.6"
+  ]
+ ],
+ "nodes": {
+  "E:iot": {
+   "kind": "ent",
+   "name": "THIẾT BỊ IoT TRÊN XE"
+  },
+  "E:ops": {
+   "kind": "ent",
+   "name": "NHÂN VIÊN VẬN HÀNH"
+  },
+  "P:5.1": {
+   "kind": "proc",
+   "num": "5.1",
+   "name": "Tiếp nhận bản tin xe"
+  },
+  "P:5.2": {
+   "kind": "proc",
+   "num": "5.2",
+   "name": "Hiển thị trạng thái đội xe"
+  },
+  "P:5.3": {
+   "kind": "proc",
+   "num": "5.3",
+   "name": "Gửi lệnh xe"
+  },
+  "P:5.4": {
+   "kind": "proc",
+   "num": "5.4",
+   "name": "Xác nhận kết quả lệnh"
+  },
+  "P:5.5": {
+   "kind": "proc",
+   "num": "5.5",
+   "name": "Chuyển trạng thái bảo trì"
+  },
+  "P:5.6": {
+   "kind": "proc",
+   "num": "5.6",
+   "name": "Phát hiện, gửi và theo dõi cảnh báo"
+  },
+  "S:D13": {
+   "kind": "store",
+   "sid": "D13",
+   "name": "Lệnh xe"
+  },
+  "S:D18": {
+   "kind": "store",
+   "sid": "D18",
+   "name": "Cấu hình hệ thống"
+  },
+  "S:D2": {
+   "kind": "store",
+   "sid": "D2",
+   "name": "Xe"
+  },
+  "S:D3": {
+   "kind": "store",
+   "sid": "D3",
+   "name": "Bãi xe và vùng"
+  },
+  "S:D4": {
+   "kind": "store",
+   "sid": "D4",
+   "name": "Bản tin xe"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  },
+  "S:D8": {
+   "kind": "store",
+   "sid": "D8",
+   "name": "Báo hỏng"
+  },
+  "X:3": {
+   "kind": "xproc",
+   "num": "3",
+   "name": "Quản lý chuyến đi"
+  }
+ },
+ "flows": [
+  {
+   "src": "E:iot",
+   "dst": "P:5.1",
+   "label": "Bản tin trạng thái và sự kiện lái"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:5.1",
+   "label": "Mã thiết bị đã cấp"
+  },
+  {
+   "src": "P:5.1",
+   "dst": "S:D4",
+   "label": "Bản tin đã xác thực"
+  },
+  {
+   "src": "P:5.1",
+   "dst": "S:D2",
+   "label": "Vị trí, pin, khóa mới nhất"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:5.2",
+   "label": "Trạng thái xe"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:5.2",
+   "label": "Bãi xe, dock sạc"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:5.2",
+   "label": "Chuyến của xe"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:5.2",
+   "label": "Báo hỏng của xe"
+  },
+  {
+   "src": "S:D13",
+   "dst": "P:5.2",
+   "label": "Kết quả lệnh"
+  },
+  {
+   "src": "P:5.2",
+   "dst": "E:ops",
+   "label": "Trạng thái đội xe"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:5.3",
+   "label": "Lệnh khóa, mở, bật còi"
+  },
+  {
+   "src": "X:3",
+   "dst": "P:5.3",
+   "label": "Yêu cầu khóa, mở xe"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:5.3",
+   "label": "Mã thiết bị"
+  },
+  {
+   "src": "P:5.3",
+   "dst": "S:D13",
+   "label": "Lệnh chờ xác nhận"
+  },
+  {
+   "src": "P:5.3",
+   "dst": "E:iot",
+   "label": "Lệnh xe"
+  },
+  {
+   "src": "E:iot",
+   "dst": "P:5.4",
+   "label": "Xác nhận lệnh xe"
+  },
+  {
+   "src": "S:D13",
+   "dst": "P:5.4",
+   "label": "Lệnh đang chờ"
+  },
+  {
+   "src": "P:5.4",
+   "dst": "S:D13",
+   "label": "Kết quả lệnh"
+  },
+  {
+   "src": "P:5.4",
+   "dst": "S:D2",
+   "label": "Trạng thái khóa"
+  },
+  {
+   "src": "P:5.4",
+   "dst": "X:3",
+   "label": "Kết quả lệnh xe"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:5.5",
+   "label": "Lệnh chuyển bảo trì"
+  },
+  {
+   "src": "P:5.5",
+   "dst": "S:D2",
+   "label": "Trạng thái bảo trì"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:5.6",
+   "label": "Pin, vị trí, bản tin cuối"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:5.6",
+   "label": "Vùng hoạt động"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:5.6",
+   "label": "Lịch sử bản tin"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:5.6",
+   "label": "Chuyến đang chạy"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:5.6",
+   "label": "Mốc mất kết nối"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:5.6",
+   "label": "Nhận việc, đóng cảnh báo"
+  },
+  {
+   "src": "P:5.6",
+   "dst": "S:D2",
+   "label": "Trạng thái pin yếu, mất kết nối"
+  },
+  {
+   "src": "P:5.6",
+   "dst": "E:ops",
+   "label": "Cảnh báo xe"
+  }
+ ],
+ "opts": {}
+}

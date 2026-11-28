@@ -1,0 +1,14 @@
+{
+  "id": "UC06",
+  "title": "Tra cứu hồ sơ người thuê",
+  "dfd": "1.6",
+  "fr": "FR-31, FR-52",
+  "actors": "Nhân viên vận hành (Quản trị viên kế thừa)",
+  "trigger": "Nhân viên vận hành mở trang tra cứu người thuê",
+  "end": "Hồ sơ người thuê hiện trên web quản trị",
+  "points": [
+    "Chỉ đọc, không ghi gì vào tài khoản hay chuyến",
+    "Điểm lái trung bình 10 chuyến gần nhất (FR-52) để quản trị viên tham khảo trước khi khóa tài khoản"
+  ],
+  "notes": "Dạ, nhân viên vận hành nhập tên hoặc email cần tìm. Hệ thống tìm người thuê khớp. Không có kết quả thì báo không tìm thấy, mũi tên trên cùng quay về nút hợp để tìm lại. Có kết quả thì hiện danh sách, nhân viên chọn một người. Hệ thống lấy tài khoản, lịch sử chuyến, vi phạm đã xác nhận, rồi tính điểm lái trung bình 10 chuyến gần nhất. Cuối cùng hiện hồ sơ. Quản trị viên kế thừa nhân viên vận hành nên cũng tra cứu được như vậy. Use case này chỉ đọc, không có bước ghi nào."
+}

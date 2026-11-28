@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1045" height="636" viewBox="0 0 1045 636" font-family="Arial">
+<rect x="0" y="0" width="1045" height="636" fill="#fff"/>
+<rect x="0.75" y="0.75" width="1043.5" height="38" fill="#E4E9E3"/>
+<text x="105" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Người thuê</text>
+<text x="485.5" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="210" y1="0" x2="210" y2="636" stroke="#1F2A2C" stroke-width="1.2"/>
+<text x="903" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Cổng thanh toán</text>
+<line x1="761" y1="0" x2="761" y2="636" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="1045" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="1043.5" height="634.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="105" cy="66" r="10" fill="#1F2A2C"/>
+<rect x="22" y="100" width="166" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="105" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Nhập số tiền cần nạp</text>
+<rect x="232" y="100" width="246" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="355" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Ghi giao dịch nạp chờ thanh toán</text>
+<polygon points="256.5,160 439.5,160 453.5,178 439.5,196 256.5,196" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="349" y="183.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Gửi yêu cầu thanh toán</text>
+<rect x="783" y="160" width="240" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="903" y="183.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Xử lý thanh toán của người thuê</text>
+<polygon points="806,220 986,220 1000,238 986,256 806,256" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="897" y="243.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Gửi kết quả thanh toán</text>
+<polygon points="252.5,220 457.5,220 457.5,256 252.5,256 266.5,238" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="361" y="243.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Nhận kết quả thanh toán</text>
+<polygon points="355,283 370,298 355,313 340,298" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="508" y="280" width="231" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="623.5" y="303.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Hủy giao dịch, báo nạp thất bại</text>
+<circle cx="623.5" cy="358" r="11" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><path d="M615.7219,350.2219L631.2781,365.7781M631.2781,350.2219L615.7219,365.7781" stroke="#1F2A2C" stroke-width="1.6"/>
+<rect x="241.5" y="340" width="227" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="355" y="363.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Đối chiếu mã giao dịch</text>
+<polygon points="355,400 370,415 355,430 340,415" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="623.5" cy="415" r="11" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><path d="M615.7219,407.2219L631.2781,422.7781M631.2781,407.2219L615.7219,422.7781" stroke="#1F2A2C" stroke-width="1.6"/>
+<rect x="260" y="454" width="190" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="355" y="477.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Trả nợ cước trước, cộng</text><text x="355" y="495.3" font-size="15" text-anchor="middle" fill="#1F2A2C">phần còn lại vào số dư</text>
+<rect x="291" y="532" width="128" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="355" y="555.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Hiện số dư mới</text>
+<circle cx="355" cy="604" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="355" cy="604" r="7.5" fill="#1F2A2C"/>
+<polyline points="105,76 105,100" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="100,91 105,100 110,91" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="188,118 232,118" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="223,123 232,118 223,113" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="355,136 355,160" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="350,151 355,160 360,151" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="453.5,178 783,178" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="774,183 783,178 774,173" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="903,196 903,220" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="898,211 903,220 908,211" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="806,238 457.5,238" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="466.5,233 457.5,238 466.5,243" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="355,256 355,283" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="350,274 355,283 360,274" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="370,298 508,298" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="499,303 508,298 499,293" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="623.5,316 623.5,347" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="618.5,338 623.5,347 628.5,338" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="355,313 355,340" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="350,331 355,340 360,331" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="355,376 355,400" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="350,391 355,400 360,391" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="370,415 612.5,415" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="603.5,420 612.5,415 603.5,410" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="355,430 355,454" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="350,445 355,454 360,445" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="355,508 355,532" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="350,523 355,532 360,523" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="355,568 355,592" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="350,583 355,592 360,583" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<text x="376" y="293" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Thất bại]</text>
+<text x="361" y="329.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Thành công]</text>
+<text x="376" y="410" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Đã cộng tiền]</text>
+<text x="361" y="446.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Chưa cộng tiền]</text>
+</svg>

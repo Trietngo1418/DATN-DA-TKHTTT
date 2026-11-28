@@ -1,0 +1,38 @@
+title: Cập nhật trạng thái và vai trò tài khoản
+lanes: Quản trị viên | Hệ thống | Dịch vụ email
+
+[nodes]
+s   start   0 0
+a1  act     0 1        Chọn loại tài khoản cần cập~nhật
+d1  dec     0 2
+a2  act     0 3 c=-1 w=150  Chọn người thuê, khóa hoặc mở~khóa
+a3  act     0 3 w=150  Nhập email, vai~trò nhân viên mới
+a4  act     0 3 c=1 w=150   Chọn nhân viên, gán vai~trò hoặc vô~hiệu~hóa
+m1  merge   0 4
+a5  act     0 5        Bấm xác nhận thao tác
+a6  act     1 5        Ghi tài khoản, trạng thái, vai trò mới
+a7  act     1 6        Ghi nhật ký thao tác
+d2  dec     1 7
+a8  act     1 8        Tạo link đặt mật~khẩu
+a9  act     2 8        Gửi thư có link đặt mật~khẩu
+m2  merge   1 9
+e   end     1 10
+
+[edges]
+s > a1
+a1 > d1
+d1 > a2 : Người thuê
+d1 > a3 : Nhân viên mới
+d1 > a4 : Nhân viên hiện có
+a2 > m1 | p=b-l
+a3 > m1
+a4 > m1 | p=b-r
+m1 > a5
+a5 > a6
+a6 > a7
+a7 > d2
+d2 > a8 : Nhân viên mới
+d2 > m2 : Thao tác khác | p=l-l ch=-60 gs=l
+a8 > a9
+a9 > m2 | p=b-r
+m2 > e

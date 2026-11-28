@@ -1,0 +1,15 @@
+{
+  "id": "UC01",
+  "title": "Đăng ký tài khoản",
+  "dfd": "1.1",
+  "fr": "FR-01, NFR-05",
+  "actors": "Người thuê; phụ: Dịch vụ email",
+  "trigger": "Người thuê bấm đăng ký trên app",
+  "end": "Tài khoản chờ kích hoạt, thư mã OTP đã gửi",
+  "points": [
+    "Đuôi @st.ueh.edu.vn gán loại Sinh viên, @ueh.edu.vn gán loại Giảng viên/Nhân viên",
+    "Loại người thuê quyết định bảng giá áp dụng cho các chuyến sau",
+    "Phải đồng ý điều khoản và cấp quyền vị trí mới đăng ký được"
+  ],
+  "notes": "Dạ, người thuê nhập email trường và mật khẩu, rồi đồng ý điều khoản và cấp quyền vị trí. Hệ thống kiểm tra hai thứ. Email không phải đuôi của trường, ví dụ Gmail, thì báo dùng email trường rồi dừng, nhánh trên bên phải. Email đã có tài khoản thì báo đã đăng ký, nhánh dưới. Qua được cả hai thì hệ thống gán loại người thuê theo đuôi email và lưu tài khoản chờ kích hoạt kèm mã OTP. Thư mã OTP đi qua làn Dịch vụ email bên phải, xong thì app nhắc người thuê kiểm tra hộp thư."
+}

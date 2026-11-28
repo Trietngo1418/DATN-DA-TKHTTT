@@ -1,0 +1,17 @@
+title: Xem lịch sử chuyến
+lanes: Người thuê | Hệ thống
+
+[nodes]
+s   start 0 0
+a1  act   0 1          Mở lịch sử chuyến
+a2  act   1 1          Hiện danh sách chuyến đã~đi
+a3  act   0 2          Chọn một chuyến
+a4  act   1 3          Hiện lộ trình trên bản đồ kèm cước, điểm~lái, sự~kiện~lái
+e   end   1 4
+
+[edges]
+s > a1
+a1 > a2
+a2 > a3 | p=b-r
+a3 > a4 | p=b-l
+a4 > e

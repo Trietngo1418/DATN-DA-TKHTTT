@@ -1,0 +1,44 @@
+title: Đăng nhập
+lanes: Người thuê / Nhân viên vận hành | Hệ thống
+
+[nodes]
+s   start   0 0
+m1  merge   0 1
+a1  act     0 2        Nhập email, mật khẩu
+a2  act     1 2 w=170  Kiểm tra khóa đăng nhập tạm~thời
+d1  dec     1 3
+a3  act     1 3 c=1    Báo thử lại sau 15 phút
+f1  flowend 1 4 c=1
+a4  act     1 4        So mật khẩu băm
+d2  dec     1 5
+a5  act     1 5 c=-1 w=160 Tăng số lần sai, báo sai mật~khẩu
+d3  dec     1 6 c=-1
+a6  act     1 7 c=-1   Khóa đăng nhập 15 phút
+f2  flowend 1 8 c=-1
+d4  dec     1 6
+a7  act     1 6 c=1 w=150  Báo kích hoạt trước, mở màn nhập~mã
+f3  flowend 1 7 c=1
+a8  act     1 7        Xóa số lần sai
+a9  act     1 8        Mở giao diện theo vai~trò
+e   end     1 9
+
+[edges]
+s > m1
+m1 > a1
+a1 > a2
+a2 > d1
+d1 > a3 : Đang khóa
+a3 > f1
+d1 > a4 : Không khóa
+a4 > d2
+d2 > a5 : Sai
+a5 > d3
+d3 > m1 : Dưới 5 lần | p=l-l ch=-60
+d3 > a6 : Đủ 5 lần
+a6 > f2
+d2 > d4 : Đúng
+d4 > a7 : Chưa kích hoạt
+a7 > f3
+d4 > a8 : Đã kích hoạt
+a8 > a9
+a9 > e

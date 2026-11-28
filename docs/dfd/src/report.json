@@ -1,0 +1,3976 @@
+{
+ "diagrams": {
+  "0": {
+   "n_procs": 9,
+   "issues": []
+  },
+  "1": {
+   "n_procs": 7,
+   "issues": []
+  },
+  "2": {
+   "n_procs": 5,
+   "issues": []
+  },
+  "3": {
+   "n_procs": 7,
+   "issues": []
+  },
+  "3.2": {
+   "n_procs": 3,
+   "issues": []
+  },
+  "3.4": {
+   "n_procs": 4,
+   "issues": []
+  },
+  "3.5": {
+   "n_procs": 3,
+   "issues": []
+  },
+  "4": {
+   "n_procs": 7,
+   "issues": []
+  },
+  "5": {
+   "n_procs": 6,
+   "issues": []
+  },
+  "5.6": {
+   "n_procs": 4,
+   "issues": []
+  },
+  "6": {
+   "n_procs": 7,
+   "issues": []
+  },
+  "7": {
+   "n_procs": 5,
+   "issues": []
+  },
+  "8": {
+   "n_procs": 7,
+   "issues": []
+  },
+  "9": {
+   "n_procs": 4,
+   "issues": []
+  }
+ },
+ "balance": {
+  "0": [
+   {
+    "parent": "Hồ sơ tài khoản và mã OTP",
+    "psrc": "E:renter",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Hồ sơ tài khoản và mã OTP",
+      "src": "E:renter",
+      "dst": "P:1"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu thuê xe",
+    "psrc": "E:renter",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Điểm đến",
+      "src": "E:renter",
+      "dst": "P:2"
+     },
+     {
+      "label": "Yêu cầu đặt giữ và mở khóa",
+      "src": "E:renter",
+      "dst": "P:3"
+     }
+    ]
+   },
+   {
+    "parent": "Bản đồ xe và tuyến gợi ý",
+    "psrc": "P:0",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Bản đồ xe và tuyến gợi ý",
+      "src": "P:2",
+      "dst": "E:renter"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu trả xe kèm ảnh",
+    "psrc": "E:renter",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Yêu cầu trả xe kèm ảnh",
+      "src": "E:renter",
+      "dst": "P:3"
+     }
+    ]
+   },
+   {
+    "parent": "Chi tiết chuyến, cước, điểm lái",
+    "psrc": "P:0",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Chi tiết chuyến, cước, điểm lái",
+      "src": "P:3",
+      "dst": "E:renter"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu nạp tiền",
+    "psrc": "E:renter",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Yêu cầu nạp tiền",
+      "src": "E:renter",
+      "dst": "P:4"
+     }
+    ]
+   },
+   {
+    "parent": "Số dư và lịch sử giao dịch",
+    "psrc": "P:0",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Số dư và lịch sử giao dịch",
+      "src": "P:4",
+      "dst": "E:renter"
+     }
+    ]
+   },
+   {
+    "parent": "Phiếu báo hỏng",
+    "psrc": "E:renter",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Phiếu báo hỏng",
+      "src": "E:renter",
+      "dst": "P:6"
+     }
+    ]
+   },
+   {
+    "parent": "Khiếu nại cước",
+    "psrc": "E:renter",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Khiếu nại cước",
+      "src": "E:renter",
+      "dst": "P:4"
+     }
+    ]
+   },
+   {
+    "parent": "Thông báo trong app",
+    "psrc": "P:0",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Thông báo trong app",
+      "src": "P:9",
+      "dst": "E:renter"
+     }
+    ]
+   },
+   {
+    "parent": "Câu hỏi cho chatbot",
+    "psrc": "E:renter",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Câu hỏi cho chatbot",
+      "src": "E:renter",
+      "dst": "P:9"
+     }
+    ]
+   },
+   {
+    "parent": "Câu trả lời của chatbot",
+    "psrc": "P:0",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Câu trả lời của chatbot",
+      "src": "P:9",
+      "dst": "E:renter"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu tra cứu xe",
+    "psrc": "E:guest",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Yêu cầu tra cứu xe",
+      "src": "E:guest",
+      "dst": "P:2"
+     }
+    ]
+   },
+   {
+    "parent": "Bản đồ xe và bảng giá",
+    "psrc": "P:0",
+    "pdst": "E:guest",
+    "children": [
+     {
+      "label": "Bản đồ xe và bảng giá",
+      "src": "P:2",
+      "dst": "E:guest"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái đội xe",
+    "psrc": "P:0",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Trạng thái đội xe",
+      "src": "P:5",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu điều khiển xe",
+    "psrc": "E:ops",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Yêu cầu điều khiển xe",
+      "src": "E:ops",
+      "dst": "P:5"
+     }
+    ]
+   },
+   {
+    "parent": "Cảnh báo xe",
+    "psrc": "P:0",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Cảnh báo xe",
+      "src": "P:5",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Danh sách xe có nguy cơ hỏng",
+    "psrc": "P:0",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Danh sách xe có nguy cơ hỏng",
+      "src": "P:6",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Danh sách báo hỏng và cờ vi phạm",
+    "psrc": "P:0",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Danh sách báo hỏng và cờ vi phạm",
+      "src": "P:6",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả xử lý báo hỏng",
+    "psrc": "E:ops",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Kết quả xử lý báo hỏng",
+      "src": "E:ops",
+      "dst": "P:6"
+     }
+    ]
+   },
+   {
+    "parent": "Quyết định về cờ vi phạm",
+    "psrc": "E:ops",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Quyết định về cờ vi phạm",
+      "src": "E:ops",
+      "dst": "P:6"
+     }
+    ]
+   },
+   {
+    "parent": "Báo cáo vận hành",
+    "psrc": "P:0",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Báo cáo vận hành",
+      "src": "P:8",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Danh mục xe, bãi xe và vùng",
+    "psrc": "E:admin",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Danh mục xe, bãi xe và vùng",
+      "src": "E:admin",
+      "dst": "P:7"
+     }
+    ]
+   },
+   {
+    "parent": "Bảng giá mới",
+    "psrc": "E:admin",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Bảng giá mới",
+      "src": "E:admin",
+      "dst": "P:7"
+     }
+    ]
+   },
+   {
+    "parent": "Lệnh quản lý tài khoản",
+    "psrc": "E:admin",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Lệnh quản lý tài khoản",
+      "src": "E:admin",
+      "dst": "P:1"
+     }
+    ]
+   },
+   {
+    "parent": "Khiếu nại đã phân loại và tóm tắt",
+    "psrc": "P:0",
+    "pdst": "E:admin",
+    "children": [
+     {
+      "label": "Khiếu nại đã phân loại và tóm tắt",
+      "src": "P:4",
+      "dst": "E:admin"
+     }
+    ]
+   },
+   {
+    "parent": "Quyết định hoàn tiền và nạp thủ công",
+    "psrc": "E:admin",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Quyết định hoàn tiền và nạp thủ công",
+      "src": "E:admin",
+      "dst": "P:4"
+     }
+    ]
+   },
+   {
+    "parent": "Báo cáo doanh thu và dự báo nhu cầu",
+    "psrc": "P:0",
+    "pdst": "E:admin",
+    "children": [
+     {
+      "label": "Báo cáo doanh thu và dự báo nhu cầu",
+      "src": "P:8",
+      "dst": "E:admin"
+     }
+    ]
+   },
+   {
+    "parent": "Biểu đồ nhóm hành vi",
+    "psrc": "P:0",
+    "pdst": "E:admin",
+    "children": [
+     {
+      "label": "Biểu đồ nhóm hành vi",
+      "src": "P:8",
+      "dst": "E:admin"
+     }
+    ]
+   },
+   {
+    "parent": "Nhật ký thao tác",
+    "psrc": "P:0",
+    "pdst": "E:admin",
+    "children": [
+     {
+      "label": "Nhật ký thao tác",
+      "src": "P:8",
+      "dst": "E:admin"
+     }
+    ]
+   },
+   {
+    "parent": "Bản tin trạng thái và sự kiện lái",
+    "psrc": "E:iot",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Bản tin trạng thái và sự kiện lái",
+      "src": "E:iot",
+      "dst": "P:5"
+     }
+    ]
+   },
+   {
+    "parent": "Lệnh xe",
+    "psrc": "P:0",
+    "pdst": "E:iot",
+    "children": [
+     {
+      "label": "Lệnh xe",
+      "src": "P:5",
+      "dst": "E:iot"
+     }
+    ]
+   },
+   {
+    "parent": "Xác nhận lệnh xe",
+    "psrc": "E:iot",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Xác nhận lệnh xe",
+      "src": "E:iot",
+      "dst": "P:5"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu thanh toán",
+    "psrc": "P:0",
+    "pdst": "E:vnpay",
+    "children": [
+     {
+      "label": "Yêu cầu thanh toán",
+      "src": "P:4",
+      "dst": "E:vnpay"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả thanh toán",
+    "psrc": "E:vnpay",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Kết quả thanh toán",
+      "src": "E:vnpay",
+      "dst": "P:4"
+     }
+    ]
+   },
+   {
+    "parent": "Điểm đi và điểm đến",
+    "psrc": "P:0",
+    "pdst": "E:route",
+    "children": [
+     {
+      "label": "Điểm đi và điểm đến",
+      "src": "P:2",
+      "dst": "E:route"
+     }
+    ]
+   },
+   {
+    "parent": "Tuyến đường và thời gian",
+    "psrc": "E:route",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Tuyến đường và thời gian",
+      "src": "E:route",
+      "dst": "P:2"
+     }
+    ]
+   },
+   {
+    "parent": "Ảnh, câu hỏi và khiếu nại cần phân tích",
+    "psrc": "P:0",
+    "pdst": "E:ai",
+    "children": [
+     {
+      "label": "Ảnh đội mũ, ảnh trả xe cần chấm",
+      "src": "P:3",
+      "dst": "E:ai"
+     },
+     {
+      "label": "Khiếu nại cần phân loại",
+      "src": "P:4",
+      "dst": "E:ai"
+     },
+     {
+      "label": "Ảnh báo hỏng cần phân loại",
+      "src": "P:6",
+      "dst": "E:ai"
+     },
+     {
+      "label": "Câu hỏi kèm ngữ cảnh người hỏi",
+      "src": "P:9",
+      "dst": "E:ai"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả phân tích và câu trả lời",
+    "psrc": "E:ai",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Kết quả chấm ảnh",
+      "src": "E:ai",
+      "dst": "P:3"
+     },
+     {
+      "label": "Loại và tóm tắt khiếu nại",
+      "src": "E:ai",
+      "dst": "P:4"
+     },
+     {
+      "label": "Loại lỗi và mức độ gợi ý",
+      "src": "E:ai",
+      "dst": "P:6"
+     },
+     {
+      "label": "Câu trả lời gợi ý",
+      "src": "E:ai",
+      "dst": "P:9"
+     }
+    ]
+   },
+   {
+    "parent": "Thư mã OTP, đặt lại và đặt mật khẩu",
+    "psrc": "P:0",
+    "pdst": "E:email",
+    "children": [
+     {
+      "label": "Thư mã OTP, đặt lại và đặt mật khẩu",
+      "src": "P:1",
+      "dst": "E:email"
+     }
+    ]
+   },
+   {
+    "parent": "Email và mật khẩu đăng nhập",
+    "psrc": "E:ops",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Email và mật khẩu đăng nhập",
+      "src": "E:ops",
+      "dst": "P:1"
+     }
+    ]
+   },
+   {
+    "parent": "Hồ sơ người thuê",
+    "psrc": "P:0",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Hồ sơ người thuê",
+      "src": "P:1",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Lệnh chạy lại mô hình, tên nhóm mới",
+    "psrc": "E:admin",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Lệnh chạy lại mô hình nguy cơ hỏng",
+      "src": "E:admin",
+      "dst": "P:6"
+     },
+     {
+      "label": "Lệnh chạy lại phân cụm, tên nhóm mới",
+      "src": "E:admin",
+      "dst": "P:8"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu đặt lại, đổi mật khẩu",
+    "psrc": "E:ops",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Yêu cầu đặt lại, đổi mật khẩu",
+      "src": "E:ops",
+      "dst": "P:1"
+     }
+    ]
+   },
+   {
+    "parent": "Nhận việc, đóng cảnh báo",
+    "psrc": "E:ops",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Nhận việc, đóng cảnh báo",
+      "src": "E:ops",
+      "dst": "P:5"
+     }
+    ]
+   },
+   {
+    "parent": "Danh sách và chi tiết chuyến",
+    "psrc": "P:0",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Danh sách và chi tiết chuyến",
+      "src": "P:3",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái khiếu nại và báo hỏng",
+    "psrc": "P:0",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Trạng thái khiếu nại và báo hỏng",
+      "src": "P:9",
+      "dst": "E:renter"
+     }
+    ]
+   },
+   {
+    "parent": "Giá trị cấu hình mới",
+    "psrc": "E:admin",
+    "pdst": "P:0",
+    "children": [
+     {
+      "label": "Giá trị cấu hình mới",
+      "src": "E:admin",
+      "dst": "P:7"
+     }
+    ]
+   }
+  ],
+  "1": [
+   {
+    "parent": "Hồ sơ tài khoản và mã OTP",
+    "psrc": "E:renter",
+    "pdst": "P:1",
+    "children": [
+     {
+      "label": "Email, mật khẩu đăng ký",
+      "src": "E:renter",
+      "dst": "P:1.1"
+     },
+     {
+      "label": "Mã OTP",
+      "src": "E:renter",
+      "dst": "P:1.2"
+     },
+     {
+      "label": "Email và mật khẩu đăng nhập",
+      "src": "E:renter",
+      "dst": "P:1.3"
+     },
+     {
+      "label": "Yêu cầu đặt lại mật khẩu",
+      "src": "E:renter",
+      "dst": "P:1.4"
+     },
+     {
+      "label": "Hồ sơ sửa, mật khẩu đổi",
+      "src": "E:renter",
+      "dst": "P:1.5"
+     }
+    ]
+   },
+   {
+    "parent": "Thư mã OTP, đặt lại và đặt mật khẩu",
+    "psrc": "P:1",
+    "pdst": "E:email",
+    "children": [
+     {
+      "label": "Thư mã OTP",
+      "src": "P:1.1",
+      "dst": "E:email"
+     },
+     {
+      "label": "Thư mã OTP mới",
+      "src": "P:1.2",
+      "dst": "E:email"
+     },
+     {
+      "label": "Thư đặt lại mật khẩu",
+      "src": "P:1.4",
+      "dst": "E:email"
+     },
+     {
+      "label": "Thư đặt mật khẩu cho nhân viên mới",
+      "src": "P:1.7",
+      "dst": "E:email"
+     }
+    ]
+   },
+   {
+    "parent": "Lệnh quản lý tài khoản",
+    "psrc": "E:admin",
+    "pdst": "P:1",
+    "children": [
+     {
+      "label": "Lệnh quản lý tài khoản",
+      "src": "E:admin",
+      "dst": "P:1.7"
+     }
+    ]
+   },
+   {
+    "parent": "Bản ghi tài khoản",
+    "psrc": "S:D1",
+    "pdst": "P:1",
+    "children": [
+     {
+      "label": "Email đã đăng ký",
+      "src": "S:D1",
+      "dst": "P:1.1"
+     },
+     {
+      "label": "Mã OTP đã cấp",
+      "src": "S:D1",
+      "dst": "P:1.2"
+     },
+     {
+      "label": "Mật khẩu băm, trạng thái khóa",
+      "src": "S:D1",
+      "dst": "P:1.3"
+     },
+     {
+      "label": "Tài khoản theo email",
+      "src": "S:D1",
+      "dst": "P:1.4"
+     },
+     {
+      "label": "Mật khẩu hiện tại",
+      "src": "S:D1",
+      "dst": "P:1.5"
+     },
+     {
+      "label": "Tài khoản người thuê",
+      "src": "S:D1",
+      "dst": "P:1.6"
+     }
+    ]
+   },
+   {
+    "parent": "Tài khoản đã cập nhật",
+    "psrc": "P:1",
+    "pdst": "S:D1",
+    "children": [
+     {
+      "label": "Tài khoản chờ kích hoạt, mã OTP",
+      "src": "P:1.1",
+      "dst": "S:D1"
+     },
+     {
+      "label": "Trạng thái kích hoạt, mã OTP mới",
+      "src": "P:1.2",
+      "dst": "S:D1"
+     },
+     {
+      "label": "Số lần đăng nhập sai",
+      "src": "P:1.3",
+      "dst": "S:D1"
+     },
+     {
+      "label": "Mật khẩu mới",
+      "src": "P:1.4",
+      "dst": "S:D1"
+     },
+     {
+      "label": "Hồ sơ đã sửa",
+      "src": "P:1.5",
+      "dst": "S:D1"
+     },
+     {
+      "label": "Tài khoản nhân viên mới, trạng thái, vai trò",
+      "src": "P:1.7",
+      "dst": "S:D1"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến, vi phạm, điểm lái",
+    "psrc": "S:D6",
+    "pdst": "P:1",
+    "children": [
+     {
+      "label": "Chuyến, vi phạm, điểm lái",
+      "src": "S:D6",
+      "dst": "P:1.6"
+     }
+    ]
+   },
+   {
+    "parent": "Thao tác khóa, phân quyền",
+    "psrc": "P:1",
+    "pdst": "S:D10",
+    "children": [
+     {
+      "label": "Thao tác khóa, phân quyền",
+      "src": "P:1.7",
+      "dst": "S:D10"
+     }
+    ]
+   },
+   {
+    "parent": "Email và mật khẩu đăng nhập",
+    "psrc": "E:ops",
+    "pdst": "P:1",
+    "children": [
+     {
+      "label": "Email và mật khẩu đăng nhập",
+      "src": "E:ops",
+      "dst": "P:1.3"
+     }
+    ]
+   },
+   {
+    "parent": "Hồ sơ người thuê",
+    "psrc": "P:1",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Hồ sơ người thuê",
+      "src": "P:1.6",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu đặt lại, đổi mật khẩu",
+    "psrc": "E:ops",
+    "pdst": "P:1",
+    "children": [
+     {
+      "label": "Yêu cầu đặt lại, mật khẩu mới",
+      "src": "E:ops",
+      "dst": "P:1.4"
+     },
+     {
+      "label": "Mật khẩu đổi",
+      "src": "E:ops",
+      "dst": "P:1.5"
+     }
+    ]
+   },
+   {
+    "parent": "Thời hạn OTP, thời gian khóa đăng nhập",
+    "psrc": "S:D18",
+    "pdst": "P:1",
+    "children": [
+     {
+      "label": "Thời hạn OTP",
+      "src": "S:D18",
+      "dst": "P:1.1"
+     },
+     {
+      "label": "Thời hạn OTP",
+      "src": "S:D18",
+      "dst": "P:1.2"
+     },
+     {
+      "label": "Thời gian khóa đăng nhập tạm thời",
+      "src": "S:D18",
+      "dst": "P:1.3"
+     }
+    ]
+   }
+  ],
+  "2": [
+   {
+    "parent": "Yêu cầu tra cứu xe",
+    "psrc": "E:guest",
+    "pdst": "P:2",
+    "children": [
+     {
+      "label": "Yêu cầu tra cứu xe",
+      "src": "E:guest",
+      "dst": "P:2.2"
+     }
+    ]
+   },
+   {
+    "parent": "Bản đồ xe và bảng giá",
+    "psrc": "P:2",
+    "pdst": "E:guest",
+    "children": [
+     {
+      "label": "Bản đồ xe và bảng giá",
+      "src": "P:2.2",
+      "dst": "E:guest"
+     }
+    ]
+   },
+   {
+    "parent": "Điểm đến",
+    "psrc": "E:renter",
+    "pdst": "P:2",
+    "children": [
+     {
+      "label": "Điểm đến",
+      "src": "E:renter",
+      "dst": "P:2.3"
+     }
+    ]
+   },
+   {
+    "parent": "Bản đồ xe và tuyến gợi ý",
+    "psrc": "P:2",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Bản đồ xe",
+      "src": "P:2.2",
+      "dst": "E:renter"
+     },
+     {
+      "label": "Tuyến kèm thời gian, cước ước tính",
+      "src": "P:2.4",
+      "dst": "E:renter"
+     },
+     {
+      "label": "Lời nhắc pin không đủ",
+      "src": "P:2.5",
+      "dst": "E:renter"
+     }
+    ]
+   },
+   {
+    "parent": "Điểm đi và điểm đến",
+    "psrc": "P:2",
+    "pdst": "E:route",
+    "children": [
+     {
+      "label": "Điểm đi và điểm đến",
+      "src": "P:2.3",
+      "dst": "E:route"
+     }
+    ]
+   },
+   {
+    "parent": "Tuyến đường và thời gian",
+    "psrc": "E:route",
+    "pdst": "P:2",
+    "children": [
+     {
+      "label": "Tuyến đường và thời gian",
+      "src": "E:route",
+      "dst": "P:2.3"
+     }
+    ]
+   },
+   {
+    "parent": "Loại người thuê",
+    "psrc": "S:D1",
+    "pdst": "P:2",
+    "children": [
+     {
+      "label": "Loại người thuê",
+      "src": "S:D1",
+      "dst": "P:2.4"
+     }
+    ]
+   },
+   {
+    "parent": "Vị trí, trạng thái, pin xe",
+    "psrc": "S:D2",
+    "pdst": "P:2",
+    "children": [
+     {
+      "label": "% pin, loại xe",
+      "src": "S:D2",
+      "dst": "P:2.1"
+     },
+     {
+      "label": "Xe sẵn sàng",
+      "src": "S:D2",
+      "dst": "P:2.2"
+     },
+     {
+      "label": "Vị trí xe",
+      "src": "S:D2",
+      "dst": "P:2.3"
+     }
+    ]
+   },
+   {
+    "parent": "Bãi xe",
+    "psrc": "S:D3",
+    "pdst": "P:2",
+    "children": [
+     {
+      "label": "Bãi xe",
+      "src": "S:D3",
+      "dst": "P:2.2"
+     }
+    ]
+   },
+   {
+    "parent": "Lịch sử hao pin",
+    "psrc": "S:D4",
+    "pdst": "P:2",
+    "children": [
+     {
+      "label": "Lịch sử hao pin",
+      "src": "S:D4",
+      "dst": "P:2.1"
+     }
+    ]
+   },
+   {
+    "parent": "Bảng giá hiện hành",
+    "psrc": "S:D5",
+    "pdst": "P:2",
+    "children": [
+     {
+      "label": "Bảng giá hiện hành",
+      "src": "S:D5",
+      "dst": "P:2.2"
+     },
+     {
+      "label": "Bảng giá hiện hành",
+      "src": "S:D5",
+      "dst": "P:2.4"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến đang chạy, nếu đã mở khóa",
+    "psrc": "S:D6",
+    "pdst": "P:2",
+    "children": [
+     {
+      "label": "Chuyến đang chạy, nếu đã mở khóa",
+      "src": "S:D6",
+      "dst": "P:2.3"
+     }
+    ]
+   },
+   {
+    "parent": "Tuyến gợi ý",
+    "psrc": "P:2",
+    "pdst": "S:D6",
+    "children": [
+     {
+      "label": "Tuyến gợi ý",
+      "src": "P:2.3",
+      "dst": "S:D6"
+     }
+    ]
+   }
+  ],
+  "3": [
+   {
+    "parent": "Yêu cầu đặt giữ và mở khóa",
+    "psrc": "E:renter",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Yêu cầu đặt giữ",
+      "src": "E:renter",
+      "dst": "P:3.1"
+     },
+     {
+      "label": "Mã xe và ảnh đội mũ",
+      "src": "E:renter",
+      "dst": "P:3.2"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu trả xe kèm ảnh",
+    "psrc": "E:renter",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Yêu cầu trả xe kèm ảnh",
+      "src": "E:renter",
+      "dst": "P:3.4"
+     }
+    ]
+   },
+   {
+    "parent": "Chi tiết chuyến, cước, điểm lái",
+    "psrc": "P:3",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Kết quả mở khóa hoặc lý do từ chối",
+      "src": "P:3.2",
+      "dst": "E:renter#2"
+     },
+     {
+      "label": "Thời gian, quãng đường, cước tạm tính",
+      "src": "P:3.3",
+      "dst": "E:renter#2"
+     },
+     {
+      "label": "Lý do chưa trả được, yêu cầu chụp lại",
+      "src": "P:3.4",
+      "dst": "E:renter#2"
+     },
+     {
+      "label": "Cước cuối",
+      "src": "P:3.5",
+      "dst": "E:renter#2"
+     },
+     {
+      "label": "Điểm lái kèm sự kiện lái",
+      "src": "P:3.6",
+      "dst": "E:renter#2"
+     },
+     {
+      "label": "Lịch sử chuyến và lộ trình",
+      "src": "P:3.7",
+      "dst": "E:renter#2"
+     }
+    ]
+   },
+   {
+    "parent": "Ảnh đội mũ, ảnh trả xe cần chấm",
+    "psrc": "P:3",
+    "pdst": "E:ai",
+    "children": [
+     {
+      "label": "Ảnh đội mũ cần chấm",
+      "src": "P:3.2",
+      "dst": "E:ai"
+     },
+     {
+      "label": "Ảnh trả xe cần chấm",
+      "src": "P:3.4",
+      "dst": "E:ai"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả chấm ảnh",
+    "psrc": "E:ai",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Kết quả chấm ảnh đội mũ",
+      "src": "E:ai",
+      "dst": "P:3.2"
+     },
+     {
+      "label": "Kết quả chấm ảnh trả xe",
+      "src": "E:ai",
+      "dst": "P:3.4"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu khóa, mở xe",
+    "psrc": "P:3",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Yêu cầu mở khóa xe",
+      "src": "P:3.2",
+      "dst": "X:5"
+     },
+     {
+      "label": "Yêu cầu khóa xe",
+      "src": "P:3.4",
+      "dst": "X:5"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả lệnh xe",
+    "psrc": "P:5",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Kết quả lệnh xe",
+      "src": "X:5",
+      "dst": "P:3.2"
+     },
+     {
+      "label": "Kết quả lệnh xe",
+      "src": "X:5",
+      "dst": "P:3.4"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái, loại người thuê",
+    "psrc": "S:D1",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Trạng thái tài khoản",
+      "src": "S:D1",
+      "dst": "P:3.2"
+     },
+     {
+      "label": "Loại người thuê",
+      "src": "S:D1",
+      "dst": "P:3.3"
+     },
+     {
+      "label": "Loại người thuê",
+      "src": "S:D1",
+      "dst": "P:3.5"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái, vị trí xe",
+    "psrc": "S:D2",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Trạng thái xe",
+      "src": "S:D2",
+      "dst": "P:3.1"
+     },
+     {
+      "label": "Trạng thái, pin xe",
+      "src": "S:D2",
+      "dst": "P:3.2"
+     },
+     {
+      "label": "Vị trí xe",
+      "src": "S:D2",
+      "dst": "P:3.4"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái xe mới",
+    "psrc": "P:3",
+    "pdst": "S:D2",
+    "children": [
+     {
+      "label": "Trạng thái đặt giữ",
+      "src": "P:3.1",
+      "dst": "S:D2"
+     },
+     {
+      "label": "Trạng thái đang chạy",
+      "src": "P:3.2",
+      "dst": "S:D2"
+     },
+     {
+      "label": "Xe sẵn sàng tại bãi",
+      "src": "P:3.4",
+      "dst": "S:D2"
+     }
+    ]
+   },
+   {
+    "parent": "Bãi xe, vùng cấm đỗ",
+    "psrc": "S:D3",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Bãi xe, vùng cấm đỗ",
+      "src": "S:D3",
+      "dst": "P:3.4"
+     }
+    ]
+   },
+   {
+    "parent": "Lộ trình, tốc độ, sự kiện lái",
+    "psrc": "S:D4",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Vị trí, quãng đường",
+      "src": "S:D4",
+      "dst": "P:3.3"
+     },
+     {
+      "label": "Lộ trình thực tế",
+      "src": "S:D4",
+      "dst": "P:3.5"
+     },
+     {
+      "label": "Tốc độ, sự kiện lái",
+      "src": "S:D4",
+      "dst": "P:3.6"
+     },
+     {
+      "label": "Lộ trình đã đi",
+      "src": "S:D4",
+      "dst": "P:3.7"
+     }
+    ]
+   },
+   {
+    "parent": "Bảng giá hiện hành",
+    "psrc": "S:D5",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Bảng giá hiện hành",
+      "src": "S:D5",
+      "dst": "P:3.3"
+     },
+     {
+      "label": "Bảng giá hiện hành",
+      "src": "S:D5",
+      "dst": "P:3.5"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến đã lưu",
+    "psrc": "S:D6",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Chuyến đang có",
+      "src": "S:D6",
+      "dst": "P:3.2"
+     },
+     {
+      "label": "Chuyến đang chạy",
+      "src": "S:D6",
+      "dst": "P:3.3"
+     },
+     {
+      "label": "Chuyến đang chạy",
+      "src": "S:D6",
+      "dst": "P:3.4"
+     },
+     {
+      "label": "Tuyến gợi ý, thời lượng chuyến",
+      "src": "S:D6",
+      "dst": "P:3.5"
+     },
+     {
+      "label": "Chuyến đã đi",
+      "src": "S:D6",
+      "dst": "P:3.7"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến cập nhật",
+    "psrc": "P:3",
+    "pdst": "S:D6",
+    "children": [
+     {
+      "label": "Chuyến mới",
+      "src": "P:3.2",
+      "dst": "S:D6"
+     },
+     {
+      "label": "Chuyến đã đóng, đánh giá",
+      "src": "P:3.4",
+      "dst": "S:D6"
+     },
+     {
+      "label": "Cước chuyến",
+      "src": "P:3.5",
+      "dst": "S:D6"
+     },
+     {
+      "label": "Điểm lái, sự kiện lái",
+      "src": "P:3.6",
+      "dst": "S:D6"
+     }
+    ]
+   },
+   {
+    "parent": "Số dư, nợ cước",
+    "psrc": "S:D7",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Số dư, nợ cước",
+      "src": "S:D7",
+      "dst": "P:3.2"
+     },
+     {
+      "label": "Số dư hiện tại",
+      "src": "S:D7",
+      "dst": "P:3.3"
+     },
+     {
+      "label": "Số dư hiện tại",
+      "src": "S:D7",
+      "dst": "P:3.5"
+     }
+    ]
+   },
+   {
+    "parent": "Giao dịch trừ cước",
+    "psrc": "P:3",
+    "pdst": "S:D7",
+    "children": [
+     {
+      "label": "Giao dịch trừ cước, nợ cước",
+      "src": "P:3.5",
+      "dst": "S:D7"
+     }
+    ]
+   },
+   {
+    "parent": "Báo hỏng chưa xong",
+    "psrc": "S:D8",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Báo hỏng nặng chưa xong",
+      "src": "S:D8",
+      "dst": "P:3.2"
+     }
+    ]
+   },
+   {
+    "parent": "Thông báo về chuyến",
+    "psrc": "P:3",
+    "pdst": "S:D9",
+    "children": [
+     {
+      "label": "Lời nhắc cước đạt 80% số dư",
+      "src": "P:3.3",
+      "dst": "S:D9"
+     },
+     {
+      "label": "Thông báo kết thúc chuyến, số dư thấp",
+      "src": "P:3.5",
+      "dst": "S:D9"
+     }
+    ]
+   },
+   {
+    "parent": "Danh sách và chi tiết chuyến",
+    "psrc": "P:3",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Danh sách và chi tiết chuyến",
+      "src": "P:3.7",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Thời gian đặt giữ, trọng số điểm lái, tốc độ giới hạn",
+    "psrc": "S:D18",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Thời gian đặt giữ",
+      "src": "S:D18",
+      "dst": "P:3.1"
+     },
+     {
+      "label": "Trọng số điểm lái, tốc độ giới hạn",
+      "src": "S:D18",
+      "dst": "P:3.6"
+     }
+    ]
+   }
+  ],
+  "3.2": [
+   {
+    "parent": "Mã xe và ảnh đội mũ",
+    "psrc": "E:renter",
+    "pdst": "P:3.2",
+    "children": [
+     {
+      "label": "Mã xe hoặc mã QR",
+      "src": "E:renter",
+      "dst": "P:3.2.1"
+     },
+     {
+      "label": "Ảnh đội mũ",
+      "src": "E:renter",
+      "dst": "P:3.2.2"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái tài khoản",
+    "psrc": "S:D1",
+    "pdst": "P:3.2",
+    "children": [
+     {
+      "label": "Trạng thái tài khoản",
+      "src": "S:D1",
+      "dst": "P:3.2.1"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái, pin xe",
+    "psrc": "S:D2",
+    "pdst": "P:3.2",
+    "children": [
+     {
+      "label": "Trạng thái, pin xe",
+      "src": "S:D2",
+      "dst": "P:3.2.1"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến đang có",
+    "psrc": "S:D6",
+    "pdst": "P:3.2",
+    "children": [
+     {
+      "label": "Chuyến đang có",
+      "src": "S:D6",
+      "dst": "P:3.2.1"
+     }
+    ]
+   },
+   {
+    "parent": "Số dư, nợ cước",
+    "psrc": "S:D7",
+    "pdst": "P:3.2",
+    "children": [
+     {
+      "label": "Số dư, nợ cước",
+      "src": "S:D7",
+      "dst": "P:3.2.1"
+     }
+    ]
+   },
+   {
+    "parent": "Báo hỏng nặng chưa xong",
+    "psrc": "S:D8",
+    "pdst": "P:3.2",
+    "children": [
+     {
+      "label": "Báo hỏng nặng chưa xong",
+      "src": "S:D8",
+      "dst": "P:3.2.1"
+     }
+    ]
+   },
+   {
+    "parent": "Lượt đặt giữ còn hạn",
+    "psrc": "S:D11",
+    "pdst": "P:3.2",
+    "children": [
+     {
+      "label": "Lượt đặt giữ còn hạn",
+      "src": "S:D11",
+      "dst": "P:3.2.1"
+     }
+    ]
+   },
+   {
+    "parent": "Ảnh đội mũ cần chấm",
+    "psrc": "P:3.2",
+    "pdst": "E:ai",
+    "children": [
+     {
+      "label": "Ảnh đội mũ cần chấm",
+      "src": "P:3.2.2",
+      "dst": "E:ai"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả chấm ảnh đội mũ",
+    "psrc": "E:ai",
+    "pdst": "P:3.2",
+    "children": [
+     {
+      "label": "Kết quả chấm ảnh đội mũ",
+      "src": "E:ai",
+      "dst": "P:3.2.2"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu mở khóa xe",
+    "psrc": "P:3.2",
+    "pdst": "X:5",
+    "children": [
+     {
+      "label": "Yêu cầu mở khóa xe",
+      "src": "P:3.2.3",
+      "dst": "X:5"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả lệnh xe",
+    "psrc": "X:5",
+    "pdst": "P:3.2",
+    "children": [
+     {
+      "label": "Kết quả lệnh xe",
+      "src": "X:5",
+      "dst": "P:3.2.3"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến mới",
+    "psrc": "P:3.2",
+    "pdst": "S:D6",
+    "children": [
+     {
+      "label": "Chuyến mới",
+      "src": "P:3.2.3",
+      "dst": "S:D6"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái đang chạy",
+    "psrc": "P:3.2",
+    "pdst": "S:D2",
+    "children": [
+     {
+      "label": "Trạng thái đang chạy",
+      "src": "P:3.2.3",
+      "dst": "S:D2"
+     }
+    ]
+   },
+   {
+    "parent": "Lượt giữ đã dùng",
+    "psrc": "P:3.2",
+    "pdst": "S:D11",
+    "children": [
+     {
+      "label": "Lượt giữ đã dùng",
+      "src": "P:3.2.3",
+      "dst": "S:D11"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả mở khóa hoặc lý do từ chối",
+    "psrc": "P:3.2",
+    "pdst": "E:renter#2",
+    "children": [
+     {
+      "label": "Lý do từ chối mở khóa",
+      "src": "P:3.2.1",
+      "dst": "E:renter#2"
+     },
+     {
+      "label": "Yêu cầu chụp lại ảnh đội mũ",
+      "src": "P:3.2.2",
+      "dst": "E:renter#2"
+     },
+     {
+      "label": "Kết quả mở khóa",
+      "src": "P:3.2.3",
+      "dst": "E:renter#2"
+     }
+    ]
+   }
+  ],
+  "3.4": [
+   {
+    "parent": "Yêu cầu trả xe kèm ảnh",
+    "psrc": "E:renter",
+    "pdst": "P:3.4",
+    "children": [
+     {
+      "label": "Yêu cầu kết thúc chuyến",
+      "src": "E:renter",
+      "dst": "P:3.4.1"
+     },
+     {
+      "label": "Ảnh trả xe",
+      "src": "E:renter",
+      "dst": "P:3.4.2"
+     },
+     {
+      "label": "Đánh giá sao và nhận xét",
+      "src": "E:renter",
+      "dst": "P:3.4.4"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến đang chạy",
+    "psrc": "S:D6",
+    "pdst": "P:3.4",
+    "children": [
+     {
+      "label": "Chuyến đang chạy",
+      "src": "S:D6",
+      "dst": "P:3.4.1"
+     }
+    ]
+   },
+   {
+    "parent": "Vị trí xe",
+    "psrc": "S:D2",
+    "pdst": "P:3.4",
+    "children": [
+     {
+      "label": "Vị trí xe",
+      "src": "S:D2",
+      "dst": "P:3.4.1"
+     }
+    ]
+   },
+   {
+    "parent": "Bãi xe, vùng cấm đỗ",
+    "psrc": "S:D3",
+    "pdst": "P:3.4",
+    "children": [
+     {
+      "label": "Bãi xe, vùng cấm đỗ",
+      "src": "S:D3",
+      "dst": "P:3.4.1"
+     }
+    ]
+   },
+   {
+    "parent": "Ảnh trả xe cần chấm",
+    "psrc": "P:3.4",
+    "pdst": "E:ai",
+    "children": [
+     {
+      "label": "Ảnh trả xe cần chấm",
+      "src": "P:3.4.2",
+      "dst": "E:ai"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả chấm ảnh trả xe",
+    "psrc": "E:ai",
+    "pdst": "P:3.4",
+    "children": [
+     {
+      "label": "Kết quả chấm ảnh trả xe",
+      "src": "E:ai",
+      "dst": "P:3.4.2"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu khóa xe",
+    "psrc": "P:3.4",
+    "pdst": "X:5",
+    "children": [
+     {
+      "label": "Yêu cầu khóa xe",
+      "src": "P:3.4.3",
+      "dst": "X:5"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả lệnh xe",
+    "psrc": "X:5",
+    "pdst": "P:3.4",
+    "children": [
+     {
+      "label": "Kết quả lệnh xe",
+      "src": "X:5",
+      "dst": "P:3.4.3"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến đã đóng, đánh giá",
+    "psrc": "P:3.4",
+    "pdst": "S:D6",
+    "children": [
+     {
+      "label": "Chuyến đã đóng",
+      "src": "P:3.4.3",
+      "dst": "S:D6"
+     },
+     {
+      "label": "Đánh giá chuyến",
+      "src": "P:3.4.4",
+      "dst": "S:D6"
+     }
+    ]
+   },
+   {
+    "parent": "Xe sẵn sàng tại bãi",
+    "psrc": "P:3.4",
+    "pdst": "S:D2",
+    "children": [
+     {
+      "label": "Xe sẵn sàng tại bãi",
+      "src": "P:3.4.3",
+      "dst": "S:D2"
+     }
+    ]
+   },
+   {
+    "parent": "Lý do chưa trả được, yêu cầu chụp lại",
+    "psrc": "P:3.4",
+    "pdst": "E:renter#2",
+    "children": [
+     {
+      "label": "Lý do chưa trả được, bãi gần nhất",
+      "src": "P:3.4.1",
+      "dst": "E:renter#2"
+     },
+     {
+      "label": "Yêu cầu chụp lại ảnh trả xe",
+      "src": "P:3.4.2",
+      "dst": "E:renter#2"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến vừa đóng",
+    "psrc": "P:3.4",
+    "pdst": "P:3.5",
+    "children": [
+     {
+      "label": "Chuyến vừa đóng",
+      "src": "P:3.4.3",
+      "dst": "X:3.5"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến vừa đóng",
+    "psrc": "P:3.4",
+    "pdst": "P:3.6",
+    "children": [
+     {
+      "label": "Chuyến vừa đóng",
+      "src": "P:3.4.3",
+      "dst": "X:3.6"
+     }
+    ]
+   }
+  ],
+  "3.5": [
+   {
+    "parent": "Chuyến vừa đóng",
+    "psrc": "P:3.4",
+    "pdst": "P:3.5",
+    "children": [
+     {
+      "label": "Chuyến vừa đóng",
+      "src": "X:3.4",
+      "dst": "P:3.5.1"
+     }
+    ]
+   },
+   {
+    "parent": "Tuyến gợi ý, thời lượng chuyến",
+    "psrc": "S:D6",
+    "pdst": "P:3.5",
+    "children": [
+     {
+      "label": "Tuyến gợi ý, điểm đến, bãi trả",
+      "src": "S:D6",
+      "dst": "P:3.5.1"
+     },
+     {
+      "label": "Thời lượng, loại xe",
+      "src": "S:D6",
+      "dst": "P:3.5.2"
+     }
+    ]
+   },
+   {
+    "parent": "Lộ trình thực tế",
+    "psrc": "S:D4",
+    "pdst": "P:3.5",
+    "children": [
+     {
+      "label": "Lộ trình thực tế",
+      "src": "S:D4",
+      "dst": "P:3.5.1"
+     }
+    ]
+   },
+   {
+    "parent": "Bảng giá hiện hành",
+    "psrc": "S:D5",
+    "pdst": "P:3.5",
+    "children": [
+     {
+      "label": "Bảng giá hiện hành",
+      "src": "S:D5",
+      "dst": "P:3.5.2"
+     }
+    ]
+   },
+   {
+    "parent": "Loại người thuê",
+    "psrc": "S:D1",
+    "pdst": "P:3.5",
+    "children": [
+     {
+      "label": "Loại người thuê",
+      "src": "S:D1",
+      "dst": "P:3.5.2"
+     }
+    ]
+   },
+   {
+    "parent": "Số dư hiện tại",
+    "psrc": "S:D7",
+    "pdst": "P:3.5",
+    "children": [
+     {
+      "label": "Số dư hiện tại",
+      "src": "S:D7",
+      "dst": "P:3.5.3"
+     }
+    ]
+   },
+   {
+    "parent": "Cước chuyến",
+    "psrc": "P:3.5",
+    "pdst": "S:D6",
+    "children": [
+     {
+      "label": "Cước chuyến",
+      "src": "P:3.5.2",
+      "dst": "S:D6"
+     }
+    ]
+   },
+   {
+    "parent": "Giao dịch trừ cước, nợ cước",
+    "psrc": "P:3.5",
+    "pdst": "S:D7",
+    "children": [
+     {
+      "label": "Giao dịch trừ cước, nợ cước",
+      "src": "P:3.5.3",
+      "dst": "S:D7"
+     }
+    ]
+   },
+   {
+    "parent": "Thông báo kết thúc chuyến, số dư thấp",
+    "psrc": "P:3.5",
+    "pdst": "S:D9",
+    "children": [
+     {
+      "label": "Thông báo kết thúc chuyến, số dư thấp",
+      "src": "P:3.5.3",
+      "dst": "S:D9"
+     }
+    ]
+   },
+   {
+    "parent": "Cước cuối",
+    "psrc": "P:3.5",
+    "pdst": "E:renter#2",
+    "children": [
+     {
+      "label": "Cước cuối",
+      "src": "P:3.5.3",
+      "dst": "E:renter"
+     }
+    ]
+   }
+  ],
+  "4": [
+   {
+    "parent": "Yêu cầu nạp tiền",
+    "psrc": "E:renter",
+    "pdst": "P:4",
+    "children": [
+     {
+      "label": "Yêu cầu nạp tiền",
+      "src": "E:renter",
+      "dst": "P:4.1"
+     }
+    ]
+   },
+   {
+    "parent": "Số dư và lịch sử giao dịch",
+    "psrc": "P:4",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Số dư và lịch sử giao dịch",
+      "src": "P:4.3",
+      "dst": "E:renter#2"
+     }
+    ]
+   },
+   {
+    "parent": "Khiếu nại cước",
+    "psrc": "E:renter",
+    "pdst": "P:4",
+    "children": [
+     {
+      "label": "Khiếu nại cước",
+      "src": "E:renter",
+      "dst": "P:4.4"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu thanh toán",
+    "psrc": "P:4",
+    "pdst": "E:vnpay",
+    "children": [
+     {
+      "label": "Yêu cầu thanh toán",
+      "src": "P:4.1",
+      "dst": "E:vnpay"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả thanh toán",
+    "psrc": "E:vnpay",
+    "pdst": "P:4",
+    "children": [
+     {
+      "label": "Kết quả thanh toán",
+      "src": "E:vnpay",
+      "dst": "P:4.2"
+     }
+    ]
+   },
+   {
+    "parent": "Khiếu nại đã phân loại và tóm tắt",
+    "psrc": "P:4",
+    "pdst": "E:admin",
+    "children": [
+     {
+      "label": "Khiếu nại đã phân loại và tóm tắt",
+      "src": "P:4.6",
+      "dst": "E:admin"
+     }
+    ]
+   },
+   {
+    "parent": "Quyết định hoàn tiền và nạp thủ công",
+    "psrc": "E:admin",
+    "pdst": "P:4",
+    "children": [
+     {
+      "label": "Quyết định hoàn tiền và nạp thủ công",
+      "src": "E:admin",
+      "dst": "P:4.7"
+     }
+    ]
+   },
+   {
+    "parent": "Khiếu nại cần phân loại",
+    "psrc": "P:4",
+    "pdst": "E:ai",
+    "children": [
+     {
+      "label": "Khiếu nại cần phân loại",
+      "src": "P:4.5",
+      "dst": "E:ai"
+     }
+    ]
+   },
+   {
+    "parent": "Loại và tóm tắt khiếu nại",
+    "psrc": "E:ai",
+    "pdst": "P:4",
+    "children": [
+     {
+      "label": "Loại và tóm tắt khiếu nại",
+      "src": "E:ai",
+      "dst": "P:4.5"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến bị khiếu nại",
+    "psrc": "S:D6",
+    "pdst": "P:4",
+    "children": [
+     {
+      "label": "Chuyến bị khiếu nại",
+      "src": "S:D6",
+      "dst": "P:4.5"
+     },
+     {
+      "label": "Lộ trình chuyến",
+      "src": "S:D6",
+      "dst": "P:4.6"
+     }
+    ]
+   },
+   {
+    "parent": "Báo hỏng trong chuyến",
+    "psrc": "S:D8",
+    "pdst": "P:4",
+    "children": [
+     {
+      "label": "Báo hỏng trong chuyến",
+      "src": "S:D8",
+      "dst": "P:4.5"
+     }
+    ]
+   },
+   {
+    "parent": "Số dư, giao dịch",
+    "psrc": "S:D7",
+    "pdst": "P:4",
+    "children": [
+     {
+      "label": "Giao dịch chờ, nợ cước",
+      "src": "S:D7",
+      "dst": "P:4.2"
+     },
+     {
+      "label": "Số dư, nợ cước, giao dịch",
+      "src": "S:D7",
+      "dst": "P:4.3"
+     },
+     {
+      "label": "Số dư, nợ cước",
+      "src": "S:D7",
+      "dst": "P:4.7"
+     }
+    ]
+   },
+   {
+    "parent": "Giao dịch nạp, hoàn",
+    "psrc": "P:4",
+    "pdst": "S:D7",
+    "children": [
+     {
+      "label": "Giao dịch nạp chờ thanh toán",
+      "src": "P:4.1",
+      "dst": "S:D7"
+     },
+     {
+      "label": "Giao dịch thành công, số dư mới",
+      "src": "P:4.2",
+      "dst": "S:D7"
+     },
+     {
+      "label": "Giao dịch hoàn, nạp thủ công",
+      "src": "P:4.7",
+      "dst": "S:D7"
+     }
+    ]
+   },
+   {
+    "parent": "Thông báo kết quả khiếu nại",
+    "psrc": "P:4",
+    "pdst": "S:D9",
+    "children": [
+     {
+      "label": "Thông báo kết quả khiếu nại cước",
+      "src": "P:4.7",
+      "dst": "S:D9"
+     }
+    ]
+   },
+   {
+    "parent": "Thao tác đổi tiền",
+    "psrc": "P:4",
+    "pdst": "S:D10",
+    "children": [
+     {
+      "label": "Thao tác đổi tiền",
+      "src": "P:4.7",
+      "dst": "S:D10"
+     }
+    ]
+   },
+   {
+    "parent": "Khiếu nại và kết quả xử lý",
+    "psrc": "P:4",
+    "pdst": "S:D12",
+    "children": [
+     {
+      "label": "Khiếu nại mới",
+      "src": "P:4.4",
+      "dst": "S:D12"
+     },
+     {
+      "label": "Loại, tóm tắt gợi ý",
+      "src": "P:4.5",
+      "dst": "S:D12"
+     },
+     {
+      "label": "Kết quả duyệt, loại đã sửa",
+      "src": "P:4.7",
+      "dst": "S:D12"
+     }
+    ]
+   },
+   {
+    "parent": "Khiếu nại đã lưu",
+    "psrc": "S:D12",
+    "pdst": "P:4",
+    "children": [
+     {
+      "label": "Khiếu nại chưa phân loại",
+      "src": "S:D12",
+      "dst": "P:4.5"
+     },
+     {
+      "label": "Khiếu nại chờ duyệt",
+      "src": "S:D12",
+      "dst": "P:4.6"
+     }
+    ]
+   }
+  ],
+  "5": [
+   {
+    "parent": "Yêu cầu khóa, mở xe",
+    "psrc": "P:3",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Yêu cầu khóa, mở xe",
+      "src": "X:3",
+      "dst": "P:5.3"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả lệnh xe",
+    "psrc": "P:5",
+    "pdst": "P:3",
+    "children": [
+     {
+      "label": "Kết quả lệnh xe",
+      "src": "P:5.4",
+      "dst": "X:3"
+     }
+    ]
+   },
+   {
+    "parent": "Bản tin trạng thái và sự kiện lái",
+    "psrc": "E:iot",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Bản tin trạng thái và sự kiện lái",
+      "src": "E:iot",
+      "dst": "P:5.1"
+     }
+    ]
+   },
+   {
+    "parent": "Lệnh xe",
+    "psrc": "P:5",
+    "pdst": "E:iot",
+    "children": [
+     {
+      "label": "Lệnh xe",
+      "src": "P:5.3",
+      "dst": "E:iot"
+     }
+    ]
+   },
+   {
+    "parent": "Xác nhận lệnh xe",
+    "psrc": "E:iot",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Xác nhận lệnh xe",
+      "src": "E:iot",
+      "dst": "P:5.4"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái đội xe",
+    "psrc": "P:5",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Trạng thái đội xe",
+      "src": "P:5.2",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Yêu cầu điều khiển xe",
+    "psrc": "E:ops",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Lệnh khóa, mở, bật còi",
+      "src": "E:ops",
+      "dst": "P:5.3"
+     },
+     {
+      "label": "Lệnh chuyển bảo trì",
+      "src": "E:ops",
+      "dst": "P:5.5"
+     }
+    ]
+   },
+   {
+    "parent": "Cảnh báo xe",
+    "psrc": "P:5",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Cảnh báo xe",
+      "src": "P:5.6",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Mã thiết bị, trạng thái xe",
+    "psrc": "S:D2",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Mã thiết bị đã cấp",
+      "src": "S:D2",
+      "dst": "P:5.1"
+     },
+     {
+      "label": "Trạng thái xe",
+      "src": "S:D2",
+      "dst": "P:5.2"
+     },
+     {
+      "label": "Mã thiết bị",
+      "src": "S:D2",
+      "dst": "P:5.3"
+     },
+     {
+      "label": "Pin, vị trí, bản tin cuối",
+      "src": "S:D2",
+      "dst": "P:5.6"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái hiện tại của xe",
+    "psrc": "P:5",
+    "pdst": "S:D2",
+    "children": [
+     {
+      "label": "Vị trí, pin, khóa mới nhất",
+      "src": "P:5.1",
+      "dst": "S:D2"
+     },
+     {
+      "label": "Trạng thái khóa",
+      "src": "P:5.4",
+      "dst": "S:D2"
+     },
+     {
+      "label": "Trạng thái bảo trì",
+      "src": "P:5.5",
+      "dst": "S:D2"
+     },
+     {
+      "label": "Trạng thái pin yếu, mất kết nối",
+      "src": "P:5.6",
+      "dst": "S:D2"
+     }
+    ]
+   },
+   {
+    "parent": "Bãi xe, vùng hoạt động",
+    "psrc": "S:D3",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Bãi xe, dock sạc",
+      "src": "S:D3",
+      "dst": "P:5.2"
+     },
+     {
+      "label": "Vùng hoạt động",
+      "src": "S:D3",
+      "dst": "P:5.6"
+     }
+    ]
+   },
+   {
+    "parent": "Bản tin đã xác thực",
+    "psrc": "P:5",
+    "pdst": "S:D4",
+    "children": [
+     {
+      "label": "Bản tin đã xác thực",
+      "src": "P:5.1",
+      "dst": "S:D4"
+     }
+    ]
+   },
+   {
+    "parent": "Lịch sử bản tin",
+    "psrc": "S:D4",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Lịch sử bản tin",
+      "src": "S:D4",
+      "dst": "P:5.6"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến của xe",
+    "psrc": "S:D6",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Chuyến của xe",
+      "src": "S:D6",
+      "dst": "P:5.2"
+     },
+     {
+      "label": "Chuyến đang chạy",
+      "src": "S:D6",
+      "dst": "P:5.6"
+     }
+    ]
+   },
+   {
+    "parent": "Báo hỏng của xe",
+    "psrc": "S:D8",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Báo hỏng của xe",
+      "src": "S:D8",
+      "dst": "P:5.2"
+     }
+    ]
+   },
+   {
+    "parent": "Nhận việc, đóng cảnh báo",
+    "psrc": "E:ops",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Nhận việc, đóng cảnh báo",
+      "src": "E:ops",
+      "dst": "P:5.6"
+     }
+    ]
+   },
+   {
+    "parent": "Mốc mất kết nối",
+    "psrc": "S:D18",
+    "pdst": "P:5",
+    "children": [
+     {
+      "label": "Mốc mất kết nối",
+      "src": "S:D18",
+      "dst": "P:5.6"
+     }
+    ]
+   }
+  ],
+  "5.6": [
+   {
+    "parent": "Pin, vị trí, bản tin cuối",
+    "psrc": "S:D2",
+    "pdst": "P:5.6",
+    "children": [
+     {
+      "label": "Pin, vị trí, bản tin cuối",
+      "src": "S:D2",
+      "dst": "P:5.6.1"
+     }
+    ]
+   },
+   {
+    "parent": "Vùng hoạt động",
+    "psrc": "S:D3",
+    "pdst": "P:5.6",
+    "children": [
+     {
+      "label": "Vùng hoạt động",
+      "src": "S:D3",
+      "dst": "P:5.6.1"
+     }
+    ]
+   },
+   {
+    "parent": "Lịch sử bản tin",
+    "psrc": "S:D4",
+    "pdst": "P:5.6",
+    "children": [
+     {
+      "label": "Lịch sử bản tin",
+      "src": "S:D4",
+      "dst": "P:5.6.2"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến đang chạy",
+    "psrc": "S:D6",
+    "pdst": "P:5.6",
+    "children": [
+     {
+      "label": "Chuyến đang chạy",
+      "src": "S:D6",
+      "dst": "P:5.6.1"
+     }
+    ]
+   },
+   {
+    "parent": "Mốc mất kết nối",
+    "psrc": "S:D18",
+    "pdst": "P:5.6",
+    "children": [
+     {
+      "label": "Mốc mất kết nối",
+      "src": "S:D18",
+      "dst": "P:5.6.1"
+     }
+    ]
+   },
+   {
+    "parent": "Nhận việc, đóng cảnh báo",
+    "psrc": "E:ops",
+    "pdst": "P:5.6",
+    "children": [
+     {
+      "label": "Nhận việc, đóng cảnh báo",
+      "src": "E:ops",
+      "dst": "P:5.6.4"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái pin yếu, mất kết nối",
+    "psrc": "P:5.6",
+    "pdst": "S:D2",
+    "children": [
+     {
+      "label": "Trạng thái pin yếu, mất kết nối",
+      "src": "P:5.6.1",
+      "dst": "S:D2"
+     }
+    ]
+   },
+   {
+    "parent": "Cảnh báo xe",
+    "psrc": "P:5.6",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Cảnh báo xe",
+      "src": "P:5.6.3",
+      "dst": "E:ops"
+     }
+    ]
+   }
+  ],
+  "6": [
+   {
+    "parent": "Phiếu báo hỏng",
+    "psrc": "E:renter",
+    "pdst": "P:6",
+    "children": [
+     {
+      "label": "Phiếu báo hỏng",
+      "src": "E:renter",
+      "dst": "P:6.1"
+     }
+    ]
+   },
+   {
+    "parent": "Danh sách xe có nguy cơ hỏng",
+    "psrc": "P:6",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Danh sách xe có nguy cơ hỏng",
+      "src": "P:6.7",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Danh sách báo hỏng và cờ vi phạm",
+    "psrc": "P:6",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Danh sách báo hỏng và cờ vi phạm",
+      "src": "P:6.3",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả xử lý báo hỏng",
+    "psrc": "E:ops",
+    "pdst": "P:6",
+    "children": [
+     {
+      "label": "Kết quả xử lý báo hỏng",
+      "src": "E:ops",
+      "dst": "P:6.4"
+     }
+    ]
+   },
+   {
+    "parent": "Quyết định về cờ vi phạm",
+    "psrc": "E:ops",
+    "pdst": "P:6",
+    "children": [
+     {
+      "label": "Quyết định về cờ vi phạm",
+      "src": "E:ops",
+      "dst": "P:6.5"
+     }
+    ]
+   },
+   {
+    "parent": "Ảnh báo hỏng cần phân loại",
+    "psrc": "P:6",
+    "pdst": "E:ai",
+    "children": [
+     {
+      "label": "Ảnh báo hỏng cần phân loại",
+      "src": "P:6.2",
+      "dst": "E:ai"
+     }
+    ]
+   },
+   {
+    "parent": "Loại lỗi và mức độ gợi ý",
+    "psrc": "E:ai",
+    "pdst": "P:6",
+    "children": [
+     {
+      "label": "Loại lỗi và mức độ gợi ý",
+      "src": "E:ai",
+      "dst": "P:6.2"
+     }
+    ]
+   },
+   {
+    "parent": "Tuổi xe, lần bảo trì cuối",
+    "psrc": "S:D2",
+    "pdst": "P:6",
+    "children": [
+     {
+      "label": "Tuổi xe, lần bảo trì cuối",
+      "src": "S:D2",
+      "dst": "P:6.6"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái bảo trì",
+    "psrc": "P:6",
+    "pdst": "S:D2",
+    "children": [
+     {
+      "label": "Trạng thái bảo trì",
+      "src": "P:6.2",
+      "dst": "S:D2"
+     },
+     {
+      "label": "Trạng thái bảo trì",
+      "src": "P:6.4",
+      "dst": "S:D2"
+     }
+    ]
+   },
+   {
+    "parent": "Quãng đường, sự kiện lái",
+    "psrc": "S:D4",
+    "pdst": "P:6",
+    "children": [
+     {
+      "label": "Quãng đường, sự kiện lái",
+      "src": "S:D4",
+      "dst": "P:6.6"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến có cờ, chuyến đang chạy, số chuyến",
+    "psrc": "S:D6",
+    "pdst": "P:6",
+    "children": [
+     {
+      "label": "Chuyến đang chạy của xe",
+      "src": "S:D6",
+      "dst": "P:6.2"
+     },
+     {
+      "label": "Chuyến có cờ vi phạm",
+      "src": "S:D6",
+      "dst": "P:6.3"
+     },
+     {
+      "label": "Chuyến đang chạy của xe",
+      "src": "S:D6",
+      "dst": "P:6.4"
+     },
+     {
+      "label": "Số chuyến từ lần bảo trì",
+      "src": "S:D6",
+      "dst": "P:6.6"
+     }
+    ]
+   },
+   {
+    "parent": "Kết quả xét cờ",
+    "psrc": "P:6",
+    "pdst": "S:D6",
+    "children": [
+     {
+      "label": "Kết quả xét cờ",
+      "src": "P:6.5",
+      "dst": "S:D6"
+     }
+    ]
+   },
+   {
+    "parent": "Phiếu đã lưu",
+    "psrc": "S:D8",
+    "pdst": "P:6",
+    "children": [
+     {
+      "label": "Phiếu chưa xong",
+      "src": "S:D8",
+      "dst": "P:6.3"
+     },
+     {
+      "label": "Lịch sử báo hỏng",
+      "src": "S:D8",
+      "dst": "P:6.6"
+     }
+    ]
+   },
+   {
+    "parent": "Phiếu đã cập nhật",
+    "psrc": "P:6",
+    "pdst": "S:D8",
+    "children": [
+     {
+      "label": "Phiếu báo hỏng mới",
+      "src": "P:6.1",
+      "dst": "S:D8"
+     },
+     {
+      "label": "Loại lỗi, mức độ gợi ý",
+      "src": "P:6.2",
+      "dst": "S:D8"
+     },
+     {
+      "label": "Trạng thái, ghi chú phiếu",
+      "src": "P:6.4",
+      "dst": "S:D8"
+     }
+    ]
+   },
+   {
+    "parent": "Thông báo báo hỏng, yêu cầu trả xe",
+    "psrc": "P:6",
+    "pdst": "S:D9",
+    "children": [
+     {
+      "label": "Yêu cầu trả xe",
+      "src": "P:6.2",
+      "dst": "S:D9"
+     },
+     {
+      "label": "Thông báo đã xử lý, yêu cầu trả xe",
+      "src": "P:6.4",
+      "dst": "S:D9"
+     }
+    ]
+   },
+   {
+    "parent": "Lệnh chạy lại mô hình nguy cơ hỏng",
+    "psrc": "E:admin",
+    "pdst": "P:6",
+    "children": [
+     {
+      "label": "Lệnh chạy lại mô hình",
+      "src": "E:admin",
+      "dst": "P:6.6"
+     }
+    ]
+   }
+  ],
+  "7": [
+   {
+    "parent": "Danh mục xe, bãi xe và vùng",
+    "psrc": "E:admin",
+    "pdst": "P:7",
+    "children": [
+     {
+      "label": "Thông số xe",
+      "src": "E:admin",
+      "dst": "P:7.1"
+     },
+     {
+      "label": "Tọa độ, bán kính, sức chứa bãi",
+      "src": "E:admin",
+      "dst": "P:7.2"
+     },
+     {
+      "label": "Đa giác vùng theo loại xe",
+      "src": "E:admin",
+      "dst": "P:7.3"
+     }
+    ]
+   },
+   {
+    "parent": "Bảng giá mới",
+    "psrc": "E:admin",
+    "pdst": "P:7",
+    "children": [
+     {
+      "label": "Bảng giá mới",
+      "src": "E:admin",
+      "dst": "P:7.4"
+     }
+    ]
+   },
+   {
+    "parent": "Xe thêm hoặc sửa",
+    "psrc": "P:7",
+    "pdst": "S:D2",
+    "children": [
+     {
+      "label": "Xe kèm mã QR, mã thiết bị",
+      "src": "P:7.1",
+      "dst": "S:D2"
+     }
+    ]
+   },
+   {
+    "parent": "Bãi xe, vùng đã vẽ",
+    "psrc": "P:7",
+    "pdst": "S:D3",
+    "children": [
+     {
+      "label": "Bãi xe",
+      "src": "P:7.2",
+      "dst": "S:D3"
+     },
+     {
+      "label": "Vùng hoạt động, vùng cấm đỗ",
+      "src": "P:7.3",
+      "dst": "S:D3"
+     }
+    ]
+   },
+   {
+    "parent": "Bảng giá có hiệu lực",
+    "psrc": "P:7",
+    "pdst": "S:D5",
+    "children": [
+     {
+      "label": "Bảng giá có hiệu lực",
+      "src": "P:7.4",
+      "dst": "S:D5"
+     }
+    ]
+   },
+   {
+    "parent": "Thao tác đổi giá, đổi cấu hình",
+    "psrc": "P:7",
+    "pdst": "S:D10",
+    "children": [
+     {
+      "label": "Thao tác đổi giá",
+      "src": "P:7.4",
+      "dst": "S:D10"
+     },
+     {
+      "label": "Thao tác đổi cấu hình",
+      "src": "P:7.5",
+      "dst": "S:D10"
+     }
+    ]
+   },
+   {
+    "parent": "Giá trị cấu hình mới",
+    "psrc": "E:admin",
+    "pdst": "P:7",
+    "children": [
+     {
+      "label": "Giá trị cấu hình mới",
+      "src": "E:admin",
+      "dst": "P:7.5"
+     }
+    ]
+   },
+   {
+    "parent": "Cấu hình hiện hành",
+    "psrc": "S:D18",
+    "pdst": "P:7",
+    "children": [
+     {
+      "label": "Cấu hình hiện hành",
+      "src": "S:D18",
+      "dst": "P:7.5"
+     }
+    ]
+   },
+   {
+    "parent": "Cấu hình đã cập nhật",
+    "psrc": "P:7",
+    "pdst": "S:D18",
+    "children": [
+     {
+      "label": "Cấu hình đã cập nhật",
+      "src": "P:7.5",
+      "dst": "S:D18"
+     }
+    ]
+   }
+  ],
+  "8": [
+   {
+    "parent": "Báo cáo vận hành",
+    "psrc": "P:8",
+    "pdst": "E:ops",
+    "children": [
+     {
+      "label": "Báo cáo vận hành",
+      "src": "P:8.4",
+      "dst": "E:ops"
+     }
+    ]
+   },
+   {
+    "parent": "Báo cáo doanh thu và dự báo nhu cầu",
+    "psrc": "P:8",
+    "pdst": "E:admin",
+    "children": [
+     {
+      "label": "Báo cáo doanh thu và dự báo nhu cầu",
+      "src": "P:8.5",
+      "dst": "E:admin"
+     }
+    ]
+   },
+   {
+    "parent": "Biểu đồ nhóm hành vi",
+    "psrc": "P:8",
+    "pdst": "E:admin",
+    "children": [
+     {
+      "label": "Biểu đồ nhóm hành vi",
+      "src": "P:8.6",
+      "dst": "E:admin"
+     }
+    ]
+   },
+   {
+    "parent": "Nhật ký thao tác",
+    "psrc": "P:8",
+    "pdst": "E:admin",
+    "children": [
+     {
+      "label": "Nhật ký thao tác",
+      "src": "P:8.7",
+      "dst": "E:admin"
+     }
+    ]
+   },
+   {
+    "parent": "Loại người thuê",
+    "psrc": "S:D1",
+    "pdst": "P:8",
+    "children": [
+     {
+      "label": "Loại người thuê",
+      "src": "S:D1",
+      "dst": "P:8.6"
+     }
+    ]
+   },
+   {
+    "parent": "Lịch sử trạng thái xe",
+    "psrc": "S:D2",
+    "pdst": "P:8",
+    "children": [
+     {
+      "label": "Lịch sử trạng thái xe",
+      "src": "S:D2",
+      "dst": "P:8.1"
+     },
+     {
+      "label": "Lịch sử trạng thái xe",
+      "src": "S:D2",
+      "dst": "P:8.2"
+     }
+    ]
+   },
+   {
+    "parent": "Bãi xe, sức chứa",
+    "psrc": "S:D3",
+    "pdst": "P:8",
+    "children": [
+     {
+      "label": "Bãi xe, sức chứa",
+      "src": "S:D3",
+      "dst": "P:8.1"
+     },
+     {
+      "label": "Bãi xe, cơ sở",
+      "src": "S:D3",
+      "dst": "P:8.3"
+     }
+    ]
+   },
+   {
+    "parent": "Chuyến đã kết thúc",
+    "psrc": "S:D6",
+    "pdst": "P:8",
+    "children": [
+     {
+      "label": "Chuyến đã kết thúc",
+      "src": "S:D6",
+      "dst": "P:8.1"
+     },
+     {
+      "label": "Lượt thuê theo bãi và giờ",
+      "src": "S:D6",
+      "dst": "P:8.2"
+     },
+     {
+      "label": "Chuyến 30 ngày gần nhất",
+      "src": "S:D6",
+      "dst": "P:8.3"
+     },
+     {
+      "label": "Chuyến đã kết thúc",
+      "src": "S:D6",
+      "dst": "P:8.6"
+     }
+    ]
+   },
+   {
+    "parent": "Giao dịch cước, hoàn tiền",
+    "psrc": "S:D7",
+    "pdst": "P:8",
+    "children": [
+     {
+      "label": "Giao dịch cước, hoàn tiền",
+      "src": "S:D7",
+      "dst": "P:8.5"
+     },
+     {
+      "label": "Giao dịch cước, hoàn tiền",
+      "src": "S:D7",
+      "dst": "P:8.6"
+     }
+    ]
+   },
+   {
+    "parent": "Bản ghi thao tác",
+    "psrc": "S:D10",
+    "pdst": "P:8",
+    "children": [
+     {
+      "label": "Bản ghi thao tác",
+      "src": "S:D10",
+      "dst": "P:8.7"
+     }
+    ]
+   },
+   {
+    "parent": "Lệnh chạy lại phân cụm, tên nhóm mới",
+    "psrc": "E:admin",
+    "pdst": "P:8",
+    "children": [
+     {
+      "label": "Lệnh chạy lại phân cụm",
+      "src": "E:admin",
+      "dst": "P:8.3"
+     },
+     {
+      "label": "Tên nhóm mới",
+      "src": "E:admin",
+      "dst": "P:8.6"
+     }
+    ]
+   }
+  ],
+  "9": [
+   {
+    "parent": "Câu hỏi cho chatbot",
+    "psrc": "E:renter",
+    "pdst": "P:9",
+    "children": [
+     {
+      "label": "Câu hỏi cho chatbot",
+      "src": "E:renter",
+      "dst": "P:9.1"
+     }
+    ]
+   },
+   {
+    "parent": "Câu trả lời của chatbot",
+    "psrc": "P:9",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Câu trả lời của chatbot",
+      "src": "P:9.2",
+      "dst": "E:renter"
+     }
+    ]
+   },
+   {
+    "parent": "Thông báo trong app",
+    "psrc": "P:9",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Thông báo trong app",
+      "src": "P:9.3",
+      "dst": "E:renter"
+     }
+    ]
+   },
+   {
+    "parent": "Câu hỏi kèm ngữ cảnh người hỏi",
+    "psrc": "P:9",
+    "pdst": "E:ai",
+    "children": [
+     {
+      "label": "Câu hỏi kèm ngữ cảnh người hỏi",
+      "src": "P:9.2",
+      "dst": "E:ai"
+     }
+    ]
+   },
+   {
+    "parent": "Câu trả lời gợi ý",
+    "psrc": "E:ai",
+    "pdst": "P:9",
+    "children": [
+     {
+      "label": "Câu trả lời gợi ý",
+      "src": "E:ai",
+      "dst": "P:9.2"
+     }
+    ]
+   },
+   {
+    "parent": "Bảng giá",
+    "psrc": "S:D5",
+    "pdst": "P:9",
+    "children": [
+     {
+      "label": "Bảng giá",
+      "src": "S:D5",
+      "dst": "P:9.1"
+     }
+    ]
+   },
+   {
+    "parent": "Lịch sử chuyến",
+    "psrc": "S:D6",
+    "pdst": "P:9",
+    "children": [
+     {
+      "label": "Lịch sử chuyến",
+      "src": "S:D6",
+      "dst": "P:9.1"
+     }
+    ]
+   },
+   {
+    "parent": "Số dư",
+    "psrc": "S:D7",
+    "pdst": "P:9",
+    "children": [
+     {
+      "label": "Số dư",
+      "src": "S:D7",
+      "dst": "P:9.1"
+     }
+    ]
+   },
+   {
+    "parent": "Thông báo chưa đọc",
+    "psrc": "S:D9",
+    "pdst": "P:9",
+    "children": [
+     {
+      "label": "Thông báo chưa đọc",
+      "src": "S:D9",
+      "dst": "P:9.3"
+     }
+    ]
+   },
+   {
+    "parent": "Trạng thái khiếu nại và báo hỏng",
+    "psrc": "P:9",
+    "pdst": "E:renter",
+    "children": [
+     {
+      "label": "Trạng thái khiếu nại và báo hỏng",
+      "src": "P:9.4",
+      "dst": "E:renter"
+     }
+    ]
+   },
+   {
+    "parent": "Khiếu nại của người thuê",
+    "psrc": "S:D12",
+    "pdst": "P:9",
+    "children": [
+     {
+      "label": "Khiếu nại của người thuê",
+      "src": "S:D12",
+      "dst": "P:9.4"
+     }
+    ]
+   },
+   {
+    "parent": "Báo hỏng của người thuê",
+    "psrc": "S:D8",
+    "pdst": "P:9",
+    "children": [
+     {
+      "label": "Báo hỏng của người thuê",
+      "src": "S:D8",
+      "dst": "P:9.4"
+     }
+    ]
+   }
+  ]
+ },
+ "stores": {
+  "D1": {
+   "writers": [
+    "1",
+    "1.1",
+    "1.2",
+    "1.3",
+    "1.4",
+    "1.5",
+    "1.7"
+   ],
+   "readers": [
+    "1",
+    "1.1",
+    "1.2",
+    "1.3",
+    "1.4",
+    "1.5",
+    "1.6",
+    "2",
+    "2.4",
+    "3",
+    "3.2",
+    "3.2.1",
+    "3.3",
+    "3.5",
+    "3.5.2",
+    "8",
+    "8.6"
+   ],
+   "diagrams": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "3.2",
+    "3.5",
+    "8"
+   ]
+  },
+  "D2": {
+   "writers": [
+    "3",
+    "3.1",
+    "3.2",
+    "3.2.3",
+    "3.4",
+    "3.4.3",
+    "5",
+    "5.1",
+    "5.4",
+    "5.5",
+    "5.6",
+    "5.6.1",
+    "6",
+    "6.2",
+    "6.4",
+    "7",
+    "7.1"
+   ],
+   "readers": [
+    "2",
+    "2.1",
+    "2.2",
+    "2.3",
+    "3",
+    "3.1",
+    "3.2",
+    "3.2.1",
+    "3.4",
+    "3.4.1",
+    "5",
+    "5.1",
+    "5.2",
+    "5.3",
+    "5.6",
+    "5.6.1",
+    "6",
+    "6.6",
+    "8",
+    "8.1",
+    "8.2"
+   ],
+   "diagrams": [
+    "0",
+    "2",
+    "3",
+    "3.2",
+    "3.4",
+    "5",
+    "5.6",
+    "6",
+    "7",
+    "8"
+   ]
+  },
+  "D3": {
+   "writers": [
+    "7",
+    "7.2",
+    "7.3"
+   ],
+   "readers": [
+    "2",
+    "2.2",
+    "3",
+    "3.4",
+    "3.4.1",
+    "5",
+    "5.2",
+    "5.6",
+    "5.6.1",
+    "8",
+    "8.1",
+    "8.3"
+   ],
+   "diagrams": [
+    "0",
+    "2",
+    "3",
+    "3.4",
+    "5",
+    "5.6",
+    "7",
+    "8"
+   ]
+  },
+  "D4": {
+   "writers": [
+    "5",
+    "5.1"
+   ],
+   "readers": [
+    "2",
+    "2.1",
+    "3",
+    "3.3",
+    "3.5",
+    "3.5.1",
+    "3.6",
+    "3.7",
+    "5",
+    "5.6",
+    "5.6.2",
+    "6",
+    "6.6"
+   ],
+   "diagrams": [
+    "0",
+    "2",
+    "3",
+    "3.5",
+    "5",
+    "5.6",
+    "6"
+   ]
+  },
+  "D5": {
+   "writers": [
+    "7",
+    "7.4"
+   ],
+   "readers": [
+    "2",
+    "2.2",
+    "2.4",
+    "3",
+    "3.3",
+    "3.5",
+    "3.5.2",
+    "9",
+    "9.1"
+   ],
+   "diagrams": [
+    "0",
+    "2",
+    "3",
+    "3.5",
+    "7",
+    "9"
+   ]
+  },
+  "D6": {
+   "writers": [
+    "2",
+    "2.3",
+    "3",
+    "3.2",
+    "3.2.3",
+    "3.4",
+    "3.4.3",
+    "3.4.4",
+    "3.5",
+    "3.5.2",
+    "3.6",
+    "6",
+    "6.5"
+   ],
+   "readers": [
+    "1",
+    "1.6",
+    "2",
+    "2.3",
+    "3",
+    "3.2",
+    "3.2.1",
+    "3.3",
+    "3.4",
+    "3.4.1",
+    "3.5",
+    "3.5.1",
+    "3.5.2",
+    "3.7",
+    "4",
+    "4.5",
+    "4.6",
+    "5",
+    "5.2",
+    "5.6",
+    "5.6.1",
+    "6",
+    "6.2",
+    "6.3",
+    "6.4",
+    "6.6",
+    "8",
+    "8.1",
+    "8.2",
+    "8.3",
+    "8.6",
+    "9",
+    "9.1"
+   ],
+   "diagrams": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "3.2",
+    "3.4",
+    "3.5",
+    "4",
+    "5",
+    "5.6",
+    "6",
+    "8",
+    "9"
+   ]
+  },
+  "D7": {
+   "writers": [
+    "3",
+    "3.5",
+    "3.5.3",
+    "4",
+    "4.1",
+    "4.2",
+    "4.7"
+   ],
+   "readers": [
+    "3",
+    "3.2",
+    "3.2.1",
+    "3.3",
+    "3.5",
+    "3.5.3",
+    "4",
+    "4.2",
+    "4.3",
+    "4.7",
+    "8",
+    "8.5",
+    "8.6",
+    "9",
+    "9.1"
+   ],
+   "diagrams": [
+    "0",
+    "3",
+    "3.2",
+    "3.5",
+    "4",
+    "8",
+    "9"
+   ]
+  },
+  "D8": {
+   "writers": [
+    "6",
+    "6.1",
+    "6.2",
+    "6.4"
+   ],
+   "readers": [
+    "3",
+    "3.2",
+    "3.2.1",
+    "4",
+    "4.5",
+    "5",
+    "5.2",
+    "6",
+    "6.3",
+    "6.6",
+    "9",
+    "9.4"
+   ],
+   "diagrams": [
+    "0",
+    "3",
+    "3.2",
+    "4",
+    "5",
+    "6",
+    "9"
+   ]
+  },
+  "D9": {
+   "writers": [
+    "3",
+    "3.3",
+    "3.5",
+    "3.5.3",
+    "4",
+    "4.7",
+    "6",
+    "6.2",
+    "6.4"
+   ],
+   "readers": [
+    "9",
+    "9.3"
+   ],
+   "diagrams": [
+    "0",
+    "3",
+    "3.5",
+    "4",
+    "6",
+    "9"
+   ]
+  },
+  "D10": {
+   "writers": [
+    "1",
+    "1.7",
+    "4",
+    "4.7",
+    "7",
+    "7.4",
+    "7.5"
+   ],
+   "readers": [
+    "8",
+    "8.7"
+   ],
+   "diagrams": [
+    "0",
+    "1",
+    "4",
+    "7",
+    "8"
+   ]
+  },
+  "D11": {
+   "writers": [
+    "3.1",
+    "3.2",
+    "3.2.3"
+   ],
+   "readers": [
+    "3.1",
+    "3.2",
+    "3.2.1"
+   ],
+   "diagrams": [
+    "3",
+    "3.2"
+   ]
+  },
+  "D12": {
+   "writers": [
+    "4",
+    "4.4",
+    "4.5",
+    "4.7"
+   ],
+   "readers": [
+    "4",
+    "4.5",
+    "4.6",
+    "9",
+    "9.4"
+   ],
+   "diagrams": [
+    "0",
+    "4",
+    "9"
+   ]
+  },
+  "D13": {
+   "writers": [
+    "5.3",
+    "5.4"
+   ],
+   "readers": [
+    "5.2",
+    "5.4"
+   ],
+   "diagrams": [
+    "5"
+   ]
+  },
+  "D14": {
+   "writers": [
+    "5.6.1",
+    "5.6.2",
+    "5.6.4"
+   ],
+   "readers": [
+    "5.6.3",
+    "5.6.4"
+   ],
+   "diagrams": [
+    "5.6"
+   ]
+  },
+  "D15": {
+   "writers": [
+    "6.6"
+   ],
+   "readers": [
+    "6.7"
+   ],
+   "diagrams": [
+    "6"
+   ]
+  },
+  "D16": {
+   "writers": [
+    "8.2"
+   ],
+   "readers": [
+    "8.4",
+    "8.5"
+   ],
+   "diagrams": [
+    "8"
+   ]
+  },
+  "D17": {
+   "writers": [
+    "8.3",
+    "8.6"
+   ],
+   "readers": [
+    "8.6"
+   ],
+   "diagrams": [
+    "8"
+   ]
+  },
+  "D18": {
+   "writers": [
+    "7",
+    "7.5"
+   ],
+   "readers": [
+    "1",
+    "1.1",
+    "1.2",
+    "1.3",
+    "3",
+    "3.1",
+    "3.6",
+    "5",
+    "5.6",
+    "5.6.1",
+    "7",
+    "7.5"
+   ],
+   "diagrams": [
+    "0",
+    "1",
+    "3",
+    "5",
+    "5.6",
+    "7"
+   ]
+  }
+ },
+ "fr": {
+  "1": [
+   "1.1"
+  ],
+  "2": [
+   "1.2"
+  ],
+  "3": [
+   "1.3"
+  ],
+  "4": [
+   "1.4"
+  ],
+  "5": [
+   "1.5"
+  ],
+  "6": [
+   "2.2"
+  ],
+  "7": [
+   "2.2"
+  ],
+  "8": [
+   "3.1"
+  ],
+  "9": [
+   "3.2.3"
+  ],
+  "10": [
+   "3.2.1"
+  ],
+  "11": [
+   "2.3",
+   "2.4"
+  ],
+  "12": [
+   "3.3"
+  ],
+  "13": [
+   "3.4.1",
+   "3.4.3",
+   "3.5.2",
+   "3.5.3"
+  ],
+  "14": [
+   "3.5.1"
+  ],
+  "15": [
+   "3.4.4"
+  ],
+  "16": [
+   "4.1",
+   "4.2"
+  ],
+  "17": [
+   "4.3"
+  ],
+  "18": [
+   "3.7"
+  ],
+  "19": [
+   "6.1"
+  ],
+  "20": [
+   "3.5.3",
+   "9.3"
+  ],
+  "21": [
+   "4.4"
+  ],
+  "22": [
+   "5.2"
+  ],
+  "23": [
+   "5.2"
+  ],
+  "24": [
+   "5.3"
+  ],
+  "25": [
+   "5.5"
+  ],
+  "26": [
+   "6.3",
+   "6.4"
+  ],
+  "27": [
+   "5.6.1",
+   "5.6.3",
+   "5.6.4"
+  ],
+  "28": [
+   "7.1"
+  ],
+  "29": [
+   "7.2"
+  ],
+  "30": [
+   "3.4.1",
+   "5.6.1",
+   "7.3"
+  ],
+  "31": [
+   "1.6",
+   "1.7"
+  ],
+  "32": [
+   "1.7"
+  ],
+  "33": [
+   "4.7"
+  ],
+  "34": [
+   "4.6",
+   "4.7"
+  ],
+  "35": [
+   "3.5.2",
+   "7.4"
+  ],
+  "36": [
+   "8.1",
+   "8.4",
+   "8.5"
+  ],
+  "37": [
+   "8.5"
+  ],
+  "38": [
+   "8.7"
+  ],
+  "39": [
+   "5.1"
+  ],
+  "40": [
+   "5.3",
+   "5.4"
+  ],
+  "41": [
+   "9.1",
+   "9.2"
+  ],
+  "42": [
+   "6.2"
+  ],
+  "43": [
+   "8.2",
+   "8.4",
+   "8.5"
+  ],
+  "44": [
+   "5.6.2",
+   "5.6.3"
+  ],
+  "45": [
+   "2.1",
+   "2.5"
+  ],
+  "46": [
+   "5.2"
+  ],
+  "47": [
+   "3.4.2",
+   "6.3",
+   "6.5"
+  ],
+  "48": [
+   "3.2.2"
+  ],
+  "49": [
+   "6.6",
+   "6.7"
+  ],
+  "50": [
+   "4.5",
+   "4.6",
+   "4.7"
+  ],
+  "51": [
+   "8.3",
+   "8.6"
+  ],
+  "52": [
+   "1.6",
+   "3.6"
+  ],
+  "53": [
+   "3.7"
+  ],
+  "54": [
+   "9.4"
+  ],
+  "55": [
+   "7.5"
+  ]
+ },
+ "summary": {
+  "diagrams": 14,
+  "primitives": 65,
+  "processes": 78,
+  "flows": 435,
+  "errors": []
+ }
+}

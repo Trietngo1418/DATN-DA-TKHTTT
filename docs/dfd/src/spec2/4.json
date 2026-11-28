@@ -1,0 +1,228 @@
+{
+ "id": "4",
+ "title": "Ranh giới tiến trình 4 · Quản lý ví và hoàn tiền",
+ "ladders": [
+  [
+   "P:4.1",
+   "P:4.2",
+   "P:4.3",
+   "P:4.4",
+   "S:D12",
+   "P:4.5",
+   "P:4.6",
+   "S:D12#2",
+   "P:4.7"
+  ]
+ ],
+ "nodes": {
+  "E:admin": {
+   "kind": "ent",
+   "name": "QUẢN TRỊ VIÊN"
+  },
+  "E:ai": {
+   "kind": "ent",
+   "name": "DỊCH VỤ AI"
+  },
+  "E:renter": {
+   "kind": "ent",
+   "name": "NGƯỜI THUÊ"
+  },
+  "E:vnpay": {
+   "kind": "ent",
+   "name": "CỔNG THANH TOÁN VNPAY"
+  },
+  "P:4.1": {
+   "kind": "proc",
+   "num": "4.1",
+   "name": "Tạo yêu cầu nạp tiền"
+  },
+  "P:4.2": {
+   "kind": "proc",
+   "num": "4.2",
+   "name": "Ghi nhận kết quả thanh toán"
+  },
+  "P:4.3": {
+   "kind": "proc",
+   "num": "4.3",
+   "name": "Cung cấp số dư và giao dịch"
+  },
+  "P:4.4": {
+   "kind": "proc",
+   "num": "4.4",
+   "name": "Tiếp nhận khiếu nại cước"
+  },
+  "P:4.5": {
+   "kind": "proc",
+   "num": "4.5",
+   "name": "Phân loại và tóm tắt khiếu nại"
+  },
+  "P:4.6": {
+   "kind": "proc",
+   "num": "4.6",
+   "name": "Lập danh sách khiếu nại chờ duyệt"
+  },
+  "P:4.7": {
+   "kind": "proc",
+   "num": "4.7",
+   "name": "Thực hiện hoàn tiền và nạp thủ công"
+  },
+  "S:D10": {
+   "kind": "store",
+   "sid": "D10",
+   "name": "Nhật ký thao tác"
+  },
+  "S:D12": {
+   "kind": "store",
+   "sid": "D12",
+   "name": "Khiếu nại"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  },
+  "S:D7": {
+   "kind": "store",
+   "sid": "D7",
+   "name": "Ví và giao dịch"
+  },
+  "S:D8": {
+   "kind": "store",
+   "sid": "D8",
+   "name": "Báo hỏng"
+  },
+  "S:D9": {
+   "kind": "store",
+   "sid": "D9",
+   "name": "Thông báo"
+  }
+ },
+ "flows": [
+  {
+   "src": "E:renter",
+   "dst": "P:4.1",
+   "label": "Yêu cầu nạp tiền"
+  },
+  {
+   "src": "P:4.1",
+   "dst": "S:D7",
+   "label": "Giao dịch nạp chờ thanh toán"
+  },
+  {
+   "src": "P:4.1",
+   "dst": "E:vnpay",
+   "label": "Yêu cầu thanh toán"
+  },
+  {
+   "src": "E:vnpay",
+   "dst": "P:4.2",
+   "label": "Kết quả thanh toán"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:4.2",
+   "label": "Giao dịch chờ, nợ cước"
+  },
+  {
+   "src": "P:4.2",
+   "dst": "S:D7",
+   "label": "Giao dịch thành công, số dư mới"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:4.3",
+   "label": "Số dư, nợ cước, giao dịch"
+  },
+  {
+   "src": "P:4.3",
+   "dst": "E:renter",
+   "label": "Số dư và lịch sử giao dịch"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:4.4",
+   "label": "Khiếu nại cước"
+  },
+  {
+   "src": "P:4.4",
+   "dst": "S:D12",
+   "label": "Khiếu nại mới"
+  },
+  {
+   "src": "S:D12",
+   "dst": "P:4.5",
+   "label": "Khiếu nại chưa phân loại"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:4.5",
+   "label": "Chuyến bị khiếu nại"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:4.5",
+   "label": "Báo hỏng trong chuyến"
+  },
+  {
+   "src": "P:4.5",
+   "dst": "E:ai",
+   "label": "Khiếu nại cần phân loại"
+  },
+  {
+   "src": "E:ai",
+   "dst": "P:4.5",
+   "label": "Loại và tóm tắt khiếu nại"
+  },
+  {
+   "src": "P:4.5",
+   "dst": "S:D12",
+   "label": "Loại, tóm tắt gợi ý"
+  },
+  {
+   "src": "S:D12",
+   "dst": "P:4.6",
+   "label": "Khiếu nại chờ duyệt"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:4.6",
+   "label": "Lộ trình chuyến"
+  },
+  {
+   "src": "P:4.6",
+   "dst": "E:admin",
+   "label": "Khiếu nại đã phân loại và tóm tắt"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:4.7",
+   "label": "Quyết định hoàn tiền và nạp thủ công"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:4.7",
+   "label": "Số dư, nợ cước"
+  },
+  {
+   "src": "P:4.7",
+   "dst": "S:D12",
+   "label": "Kết quả duyệt, loại đã sửa"
+  },
+  {
+   "src": "P:4.7",
+   "dst": "S:D7",
+   "label": "Giao dịch hoàn, nạp thủ công"
+  },
+  {
+   "src": "P:4.7",
+   "dst": "S:D9",
+   "label": "Thông báo kết quả khiếu nại cước"
+  },
+  {
+   "src": "P:4.7",
+   "dst": "S:D10",
+   "label": "Thao tác đổi tiền"
+  }
+ ],
+ "opts": {}
+}

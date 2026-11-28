@@ -1,0 +1,15 @@
+{
+  "id": "UC41",
+  "title": "Xem báo cáo doanh thu và dự báo",
+  "dfd": "8.1, 8.2, 8.5",
+  "fr": "FR-36, FR-43",
+  "actors": "Quản trị viên",
+  "trigger": "Quản trị viên mở báo cáo doanh thu và dự báo",
+  "end": "Quản trị viên xem xong báo cáo",
+  "points": [
+    "Doanh thu theo ngày lấy từ giao dịch cước và hoàn tiền trong ví",
+    "Dự báo lượt thuê theo bãi, khung giờ do mô hình chạy theo lịch",
+    "Xuất Excel là use case mở rộng, chỉ chạy khi quản trị viên bấm xuất"
+  ],
+  "notes": "Dạ, use case này chỉ quản trị viên dùng. Phần đầu giống báo cáo vận hành, khác ở chỗ có thêm doanh thu theo ngày và dự báo lượt thuê theo bãi, khung giờ. Dự báo do mô hình chạy theo lịch, hệ thống chỉ đọc kết quả. Ở nút quyết định cuối có ba nhánh. Nhánh trái quay lại đổi bộ lọc. Nhánh phải đi vào hộp có ký hiệu cái cào, là use case mở rộng \"Xuất báo cáo Excel\"; xuất xong thì quay về báo cáo, chọn tiếp. Nhánh dưới là xem xong thì kết thúc."
+}

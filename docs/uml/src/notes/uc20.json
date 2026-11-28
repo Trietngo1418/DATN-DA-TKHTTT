@@ -1,0 +1,14 @@
+{
+  "id": "UC20",
+  "title": "Xem số dư và giao dịch",
+  "dfd": "4.3",
+  "fr": "FR-17",
+  "actors": "Người thuê",
+  "trigger": "Người thuê mở màn hình ví",
+  "end": "Người thuê thấy số dư, nợ cước và giao dịch mới nhất ở đầu danh sách",
+  "points": [
+    "Chỉ đọc, không ghi gì vào ví",
+    "Nợ cước hiện riêng vì số dư ví không bao giờ âm"
+  ],
+  "notes": "Dạ, use case này ngắn vì chỉ đọc. Người thuê mở màn hình ví, hệ thống lấy số dư, nợ cước và giao dịch của chính người đó. Giao dịch mới nhất xếp lên đầu, nên vừa nạp xong là thấy dòng nạp tiền ở trên cùng. Nợ cước em cho hiện riêng, vì số dư ví không bao giờ âm, phần cước thiếu khi kết thúc chuyến được ghi thành nợ."
+}

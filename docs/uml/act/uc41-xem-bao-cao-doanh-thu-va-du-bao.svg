@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="590" height="532" viewBox="0 0 590 532" font-family="Arial">
+<rect x="0" y="0" width="590" height="532" fill="#fff"/>
+<rect x="0.75" y="0.75" width="588.5" height="38" fill="#E4E9E3"/>
+<text x="145" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Quản trị viên</text>
+<text x="440" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="290" y1="0" x2="290" y2="532" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="590" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="588.5" height="530.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="145" cy="66" r="10" fill="#1F2A2C"/>
+<polygon points="145,100 160,115 145,130 130,115" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="78" y="154" width="134" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="145" y="177.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Chọn khoảng</text><text x="145" y="195.3" font-size="15" text-anchor="middle" fill="#1F2A2C">thời gian, loại xe</text>
+<rect x="349.5" y="154" width="181" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="440" y="177.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Tính chỉ số vận hành</text><text x="440" y="195.3" font-size="15" text-anchor="middle" fill="#1F2A2C">và doanh thu theo ngày</text>
+<rect x="331.5" y="232" width="217" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="440" y="255.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Đọc dự báo lượt thuê 7 ngày</text><text x="440" y="273.3" font-size="15" text-anchor="middle" fill="#1F2A2C">theo bãi xe, khung giờ</text>
+<rect x="312" y="310" width="256" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="440" y="333.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Hiện báo cáo doanh thu và dự báo</text>
+<polygon points="145,370 160,385 145,400 130,385" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<polygon points="145,429 160,444 145,459 130,444" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="356" y="424" width="168" height="40" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="433" y="447.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Xuất báo cáo Excel</text><path d="M511,444V450M506,456V450H516V456M511,450V456" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="145" cy="500" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="145" cy="500" r="7.5" fill="#1F2A2C"/>
+<polyline points="145,76 145,100" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="140,91 145,100 150,91" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="145,130 145,154" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="140,145 145,154 150,145" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="212,181 349.5,181" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="340.5,186 349.5,181 340.5,176" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="440,208 440,232" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="435,223 440,232 445,223" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="440,286 440,310" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="435,301 440,310 445,301" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="312,328 145,328 145,370" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="140,361 145,370 150,361" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="145,400 145,429" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="140,420 145,429 150,420" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="130,444 44,444 44,115 130,115" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="121,120 130,115 121,110" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="160,444 356,444" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="347,449 356,444 347,439" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="145,459 145,488" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="140,479 145,488 150,479" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="440,424 440,385 160,385" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="169,380 160,385 169,390" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<text x="124" y="439" font-size="13.5" text-anchor="end" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Đổi bộ lọc]</text>
+<text x="166" y="439" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Chọn xuất Excel]</text>
+<text x="151" y="475.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Xem xong]</text>
+</svg>

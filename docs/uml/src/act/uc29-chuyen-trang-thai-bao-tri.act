@@ -1,0 +1,40 @@
+title: Chuyển trạng thái bảo trì
+lanes: Nhân viên vận hành | Hệ thống
+lanew: 258 | 831
+rowgap: 32.2
+
+[nodes]
+s   start   0 0
+a1  act     0 1        Chọn xe trên bản đồ 2D, // danh sách hoặc cảnh~3D
+a2  act     0 2        Chọn vào hoặc ra khỏi bảo~trì
+d1  dec     1 3
+a6  act     1 4 c=-1   Kiểm tra phiếu báo hỏng // nặng chưa xong
+d3  dec     1 5 c=-1
+a7  act     1 5 dx=8   Báo phải xử lý hoặc // hạ mức phiếu ở UC33
+f3  flowend 1 6 dx=8
+a8  act     1 6 c=-1   Ghi mốc ra bảo trì, // xe về sẵn~sàng
+a3  act     1 4 c=1    Kiểm tra xe có chuyến đang~chạy
+d2  dec     1 5 c=1
+a4  act     1 5 c=2    Báo không // chuyển được
+f1  flowend 1 6 c=2
+a5  act     1 6 c=1    Chuyển xe sang bảo trì, // ẩn khỏi app người~thuê
+m1  merge   1 7
+e   end     1 8
+
+[edges]
+s > a1
+a1 > a2
+a2 > d1
+d1 > a6 : Ra khỏi bảo trì
+d1 > a3 : Vào bảo trì
+a6 > d3
+d3 > a7 : Còn phiếu nặng
+a7 > f3
+d3 > a8 : Không còn
+a3 > d2
+d2 > a4 : Đang có chuyến
+a4 > f1
+d2 > a5 : Không có chuyến
+a8 > m1 | p=b-l
+a5 > m1 | p=b-r
+m1 > e

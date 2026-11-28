@@ -1,0 +1,37 @@
+title: Nạp tiền vào ví
+lanes: Người thuê | Hệ thống | Cổng thanh toán
+
+[nodes]
+s   start   0 0
+a1  act     0 1        Nhập số tiền cần nạp
+a2  act     1 1        Ghi giao dịch nạp chờ thanh~toán
+a3  send    1 2        Gửi yêu cầu thanh~toán
+v1  act     2 2        Xử lý thanh toán của người~thuê
+v2  send    2 3        Gửi kết quả thanh~toán
+r1  recv    1 3        Nhận kết quả thanh~toán
+d1  dec     1 4
+a5  act     1 4 c=1    Hủy giao dịch, báo nạp thất~bại
+f1  flowend 1 5 c=1
+a6  act     1 5 minw=227 Đối chiếu mã giao dịch
+d2  dec     1 6
+f2  flowend 1 6 c=1
+a7  act     1 7        Trả nợ cước trước, cộng phần còn lại vào số~dư
+a8  act     1 8        Hiện số dư mới
+e   end     1 9
+
+[edges]
+s > a1
+a1 > a2
+a2 > a3
+a3 > v1
+v1 > v2
+v2 > r1
+r1 > d1
+d1 > a5 : Thất bại
+a5 > f1
+d1 > a6 : Thành công
+a6 > d2
+d2 > f2 : Đã cộng tiền
+d2 > a7 : Chưa cộng tiền
+a7 > a8
+a8 > e

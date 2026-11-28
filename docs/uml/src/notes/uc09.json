@@ -1,0 +1,15 @@
+{
+  "id": "UC09",
+  "title": "Tìm tuyến gợi ý",
+  "dfd": "2.3, 2.4, 2.5",
+  "fr": "FR-11, FR-45",
+  "actors": "Người thuê; phụ: Dịch vụ tìm đường",
+  "trigger": "Người thuê chọn điểm đến từ thẻ xe trước khi mở khóa, hoặc khi đang có chuyến",
+  "end": "Tuyến gợi ý, thời gian và cước ước tính hiện trên bản đồ",
+  "points": [
+    "Chọn điểm đến trước khi mở khóa thì biết cước ước tính trước khi đi",
+    "Tuyến gợi ý lưu vào chuyến để sau này xác định km tính cước",
+    "Cước ước tính dùng bảng giá theo loại người thuê và loại xe"
+  ],
+  "notes": "Dạ, người thuê chọn điểm đến ngay từ thẻ xe, trước khi mở khóa, hoặc trên màn hình chuyến khi đang đi. Hệ thống gửi vị trí xe và điểm đến sang Dịch vụ tìm đường, nhận lại tuyến và thời gian. Ở nút quyết định thứ nhất, đang có chuyến thì lưu tuyến vào chuyến luôn. Chưa mở khóa thì hệ thống giữ điểm đến, lúc mở khóa mới gắn vào chuyến mới, nhánh bên trái. Sau đó ước tính cước, kiểm tra pin, thiếu pin thì nhắc, cuối cùng hiện tuyến và cước ước tính."
+}

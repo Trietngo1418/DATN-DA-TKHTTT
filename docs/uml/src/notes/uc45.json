@@ -1,0 +1,16 @@
+{
+  "id": "UC45",
+  "title": "Hỏi chatbot",
+  "dfd": "9.1, 9.2",
+  "fr": "FR-41, NFR-19, NFR-20",
+  "actors": "Người thuê; phụ: Dịch vụ AI",
+  "trigger": "Người thuê nhập câu hỏi cho chatbot",
+  "end": "Người thuê nhận câu trả lời gợi ý, lời từ chối hoặc lời báo tạm bận",
+  "points": [
+    "Hệ thống chỉ gửi cho AI số liệu của chính người đang hỏi",
+    "Hỏi số dư hay chuyến của người khác thì từ chối, không gọi AI",
+    "AI quá 5 giây hoặc lỗi thì báo chatbot tạm bận (NFR-18)",
+    "Chatbot chỉ đọc dữ liệu, không tự nạp, trừ hay hoàn tiền"
+  ],
+  "notes": "Dạ, người thuê gõ câu hỏi ở làn trái. Hệ thống kiểm tra trước, câu hỏi đòi dữ liệu của người khác thì tự soạn lời từ chối ở nhánh bên trái, không gọi AI. Còn lại thì hệ thống lấy bảng giá, lịch sử chuyến và số dư của chính người đang hỏi, rồi gửi kèm câu hỏi sang làn Dịch vụ AI. AI quá 5 giây hoặc lỗi thì báo chatbot tạm bận, nhánh bên phải. Các nhánh gặp nhau ở nút hợp rồi hệ thống hiện câu trả lời. Người thuê hỏi tiếp thì quay về nút hợp phía trên."
+}

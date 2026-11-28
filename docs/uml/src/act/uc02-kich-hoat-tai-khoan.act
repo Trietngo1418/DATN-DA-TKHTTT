@@ -1,0 +1,35 @@
+title: Kích hoạt tài khoản
+lanes: Người thuê | Hệ thống
+lanew: 268 | 642
+rowgap: 32
+
+[nodes]
+s   start   0 0
+m1  merge   0 1
+a1  act     0 2        Nhập mã OTP trong thư
+a2  act     1 2        So với mã OTP đã cấp
+d1  dec     1 3
+a3  act     1 3 c=1 dx=36 Báo mã sai // hoặc hết hạn
+a4  act     1 4        Kích hoạt tài khoản
+a5  act     1 5        Hiện loại người thuê đã~gán
+e   end     1 6
+d2  dec     0 7
+b1  act     0 8        Bấm gửi lại mã
+t1  act     1 8 dx=-94 Tạo mã OTP mới
+s1  send    1 8 dx=154 Gửi mã mới qua email
+
+[edges]
+s > m1
+m1 > a1
+a1 > a2
+a2 > d1
+d1 > a3 : Sai hoặc hết hạn
+d1 > a4 : Khớp, còn hạn
+a4 > a5
+a5 > e
+a3 > d2 | p=b-r
+d2 > m1 : Nhập lại | p=l-l ch=-74
+d2 > b1 : Gửi lại mã
+b1 > t1
+t1 > s1
+s1 > m1 | p=r-r ch=78

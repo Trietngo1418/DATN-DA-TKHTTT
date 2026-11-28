@@ -1,0 +1,246 @@
+{
+ "id": "1",
+ "title": "Ranh giới tiến trình 1 · Quản lý tài khoản",
+ "ladders": [
+  [
+   "P:1.1",
+   "P:1.2",
+   "P:1.3",
+   "P:1.4",
+   "P:1.5",
+   "P:1.6",
+   "P:1.7"
+  ]
+ ],
+ "nodes": {
+  "E:admin": {
+   "kind": "ent",
+   "name": "QUẢN TRỊ VIÊN"
+  },
+  "E:email": {
+   "kind": "ent",
+   "name": "DỊCH VỤ EMAIL"
+  },
+  "E:ops": {
+   "kind": "ent",
+   "name": "NHÂN VIÊN VẬN HÀNH"
+  },
+  "E:renter": {
+   "kind": "ent",
+   "name": "NGƯỜI THUÊ"
+  },
+  "P:1.1": {
+   "kind": "proc",
+   "num": "1.1",
+   "name": "Đăng ký tài khoản"
+  },
+  "P:1.2": {
+   "kind": "proc",
+   "num": "1.2",
+   "name": "Kích hoạt tài khoản"
+  },
+  "P:1.3": {
+   "kind": "proc",
+   "num": "1.3",
+   "name": "Xác thực đăng nhập"
+  },
+  "P:1.4": {
+   "kind": "proc",
+   "num": "1.4",
+   "name": "Đặt lại mật khẩu"
+  },
+  "P:1.5": {
+   "kind": "proc",
+   "num": "1.5",
+   "name": "Cập nhật hồ sơ cá nhân"
+  },
+  "P:1.6": {
+   "kind": "proc",
+   "num": "1.6",
+   "name": "Tra cứu hồ sơ người thuê"
+  },
+  "P:1.7": {
+   "kind": "proc",
+   "num": "1.7",
+   "name": "Cập nhật trạng thái và vai trò tài khoản"
+  },
+  "S:D1": {
+   "kind": "store",
+   "sid": "D1",
+   "name": "Tài khoản"
+  },
+  "S:D10": {
+   "kind": "store",
+   "sid": "D10",
+   "name": "Nhật ký thao tác"
+  },
+  "S:D18": {
+   "kind": "store",
+   "sid": "D18",
+   "name": "Cấu hình hệ thống"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  }
+ },
+ "flows": [
+  {
+   "src": "E:renter",
+   "dst": "P:1.1",
+   "label": "Email, mật khẩu đăng ký"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:1.1",
+   "label": "Email đã đăng ký"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:1.1",
+   "label": "Thời hạn OTP"
+  },
+  {
+   "src": "P:1.1",
+   "dst": "S:D1",
+   "label": "Tài khoản chờ kích hoạt, mã OTP"
+  },
+  {
+   "src": "P:1.1",
+   "dst": "E:email",
+   "label": "Thư mã OTP"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:1.2",
+   "label": "Mã OTP"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:1.2",
+   "label": "Mã OTP đã cấp"
+  },
+  {
+   "src": "P:1.2",
+   "dst": "S:D1",
+   "label": "Trạng thái kích hoạt, mã OTP mới"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:1.2",
+   "label": "Thời hạn OTP"
+  },
+  {
+   "src": "P:1.2",
+   "dst": "E:email",
+   "label": "Thư mã OTP mới"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:1.3",
+   "label": "Email và mật khẩu đăng nhập"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:1.3",
+   "label": "Email và mật khẩu đăng nhập"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:1.3",
+   "label": "Mật khẩu băm, trạng thái khóa"
+  },
+  {
+   "src": "P:1.3",
+   "dst": "S:D1",
+   "label": "Số lần đăng nhập sai"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:1.3",
+   "label": "Thời gian khóa đăng nhập tạm thời"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:1.4",
+   "label": "Yêu cầu đặt lại mật khẩu"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:1.4",
+   "label": "Yêu cầu đặt lại, mật khẩu mới"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:1.4",
+   "label": "Tài khoản theo email"
+  },
+  {
+   "src": "P:1.4",
+   "dst": "S:D1",
+   "label": "Mật khẩu mới"
+  },
+  {
+   "src": "P:1.4",
+   "dst": "E:email",
+   "label": "Thư đặt lại mật khẩu"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:1.5",
+   "label": "Hồ sơ sửa, mật khẩu đổi"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:1.5",
+   "label": "Mật khẩu đổi"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:1.5",
+   "label": "Mật khẩu hiện tại"
+  },
+  {
+   "src": "P:1.5",
+   "dst": "S:D1",
+   "label": "Hồ sơ đã sửa"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:1.6",
+   "label": "Tài khoản người thuê"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:1.6",
+   "label": "Chuyến, vi phạm, điểm lái"
+  },
+  {
+   "src": "P:1.6",
+   "dst": "E:ops",
+   "label": "Hồ sơ người thuê"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:1.7",
+   "label": "Lệnh quản lý tài khoản"
+  },
+  {
+   "src": "P:1.7",
+   "dst": "S:D1",
+   "label": "Tài khoản nhân viên mới, trạng thái, vai trò"
+  },
+  {
+   "src": "P:1.7",
+   "dst": "S:D10",
+   "label": "Thao tác khóa, phân quyền"
+  },
+  {
+   "src": "P:1.7",
+   "dst": "E:email",
+   "label": "Thư đặt mật khẩu cho nhân viên mới"
+  }
+ ],
+ "opts": {}
+}

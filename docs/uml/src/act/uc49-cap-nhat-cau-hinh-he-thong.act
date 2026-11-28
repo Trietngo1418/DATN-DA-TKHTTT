@@ -1,0 +1,28 @@
+title: Cập nhật cấu hình hệ thống
+lanes: Quản trị viên | Hệ thống
+
+[nodes]
+s   start 0 0
+a1  act   0 1        Mở màn cấu hình
+a2  act   1 1        Hiện giá trị cấu hình hiện~hành
+m1  merge 1 2
+a3  act   0 3        Sửa một hay nhiều giá~trị
+a4  act   1 3        Kiểm tra miền hợp lệ
+d1  dec   1 4
+a5  act   1 4 c=1 w=140  Báo lỗi tại ô~sai
+a6  act   1 5        Lưu cấu hình mới
+a7  act   1 6        Ghi nhật ký kèm giá trị cũ và~mới
+e   end   1 7
+
+[edges]
+s > a1
+a1 > a2
+a2 > m1
+m1 > a3
+a3 > a4
+a4 > d1
+d1 > a5 : Ngoài miền
+a5 > m1 | p=t-r
+d1 > a6 : Hợp lệ
+a6 > a7
+a7 > e

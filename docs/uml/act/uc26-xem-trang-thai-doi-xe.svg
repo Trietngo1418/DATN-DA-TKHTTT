@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="552" viewBox="0 0 840 552" font-family="Arial">
+<rect x="0" y="0" width="840" height="552" fill="#fff"/>
+<rect x="0.75" y="0.75" width="838.5" height="38" fill="#E4E9E3"/>
+<text x="150" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Nhân viên vận hành</text>
+<text x="570" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="300" y1="0" x2="300" y2="552" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="840" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="838.5" height="550.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="150" cy="66" r="10" fill="#1F2A2C"/>
+<rect x="71" y="100" width="158" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="150" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Mở màn hình đội xe</text>
+<rect x="65" y="160" width="170" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="150" y="183.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Chọn bản đồ 2D hoặc</text><text x="150" y="201.3" font-size="15" text-anchor="middle" fill="#1F2A2C">cảnh 3D, đặt bộ lọc</text>
+<polygon points="504.3482666015625,172 519.3482666015625,187 504.3482666015625,202 489.3482666015625,187" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="376.3482666015625" y="238" width="256" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="504.3482666015625" y="261.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Lấy trạng thái, vị trí, pin của các xe</text>
+<rect x="414.3482666015625" y="298" width="180" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="504.3482666015625" y="321.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Hiện xe theo màu trạng</text><text x="504.3482666015625" y="339.3" font-size="15" text-anchor="middle" fill="#1F2A2C">thái, biểu tượng loại xe</text>
+<polygon points="150,376 165,391 150,406 135,391" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<path d="M704,379H722L704,403H722Z" fill="#fff" stroke="#1F2A2C" stroke-width="1.5" stroke-linejoin="round"/><text x="729" y="394.2" font-size="13.5" fill="#1F2A2C">Sau 10 giây</text>
+<rect x="391.8482666015625" y="430" width="225" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="504.3482666015625" y="453.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Hiện lịch sử chuyến,</text><text x="504.3482666015625" y="471.3" font-size="15" text-anchor="middle" fill="#1F2A2C">báo hỏng, kết quả lệnh của xe</text>
+<circle cx="504.3482666015625" cy="520" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="504.3482666015625" cy="520" r="7.5" fill="#1F2A2C"/>
+<polyline points="150,76 150,100" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="145,91 150,100 155,91" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="150,136 150,160" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="145,151 150,160 155,151" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="235,187 489.3482666015625,187" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="480.3482666015625,192 489.3482666015625,187 480.3482666015625,182" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="504.3482666015625,202 504.3482666015625,238" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="499.3482666015625,229 504.3482666015625,238 509.3482666015625,229" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="504.3482666015625,274 504.3482666015625,298" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="499.3482666015625,289 504.3482666015625,298 509.3482666015625,289" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="414.3482666015625,325 150,325 150,376" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="145,367 150,376 155,367" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="165,391 703,391" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="694,396 703,391 694,386" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="713,379 713,187 519.3482666015625,187" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="528.3482666015625,182 519.3482666015625,187 528.3482666015625,192" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="150,406 150,457 391.8482666015625,457" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="382.8482666015625,462 391.8482666015625,457 382.8482666015625,452" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="504.3482666015625,484 504.3482666015625,508" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="499.3482666015625,499 504.3482666015625,508 509.3482666015625,499" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<text x="171" y="386" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Chưa chọn xe]</text>
+<text x="156" y="422.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Chọn một xe]</text>
+</svg>

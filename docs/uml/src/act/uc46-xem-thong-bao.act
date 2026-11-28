@@ -1,0 +1,25 @@
+title: Xem thông báo
+lanes: Người thuê | Hệ thống
+lanew: 290 | 0
+
+[nodes]
+s   start 0 0
+a1  act   1 1        Hiện số thông~báo chưa~đọc trên chuông
+a2  act   0 2        Bấm chuông
+a3  act   1 2        Lấy danh~sách thông~báo của người~thuê
+m1  merge 0 3
+a4  act   0 4        Chọn một thông báo
+a5  act   1 4        Hiện nội dung, đánh dấu đã~đọc
+d1  dec   0 5
+e   end   0 6
+
+[edges]
+s > a1
+a1 > a2
+a2 > a3
+a3 > m1 | p=b-r
+m1 > a4
+a4 > a5
+a5 > d1 | p=b-r
+d1 > m1 : Xem tiếp | p=l-l ch=-58
+d1 > e : Xong

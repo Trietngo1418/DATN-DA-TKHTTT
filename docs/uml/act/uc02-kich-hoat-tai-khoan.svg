@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="634" viewBox="0 0 910 634" font-family="Arial">
+<rect x="0" y="0" width="910" height="634" fill="#fff"/>
+<rect x="0.75" y="0.75" width="908.5" height="38" fill="#E4E9E3"/>
+<text x="134" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Người thuê</text>
+<text x="589" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="268" y1="0" x2="268" y2="634" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="910" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="908.5" height="632.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="134" cy="66" r="10" fill="#1F2A2C"/>
+<polygon points="134,108 149,123 134,138 119,123" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="41.5" y="170" width="185" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="134" y="193.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Nhập mã OTP trong thư</text>
+<rect x="430" y="170" width="177" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="518.5" y="193.3" font-size="15" text-anchor="middle" fill="#1F2A2C">So với mã OTP đã cấp</text>
+<polygon points="518.5,250 533.5,265 518.5,280 503.5,265" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="689.5" y="238" width="111" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="745" y="261.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Báo mã sai</text><text x="745" y="279.3" font-size="15" text-anchor="middle" fill="#1F2A2C">hoặc hết hạn</text>
+<rect x="442" y="324" width="153" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="518.5" y="347.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Kích hoạt tài khoản</text>
+<rect x="413.5" y="392" width="210" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="518.5" y="415.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Hiện loại người thuê đã gán</text>
+<circle cx="518.5" cy="472" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="518.5" cy="472" r="7.5" fill="#1F2A2C"/>
+<polygon points="134,516 149,531 134,546 119,531" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="71.5" y="578" width="125" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="134" y="601.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Bấm gửi lại mã</text>
+<rect x="354.5" y="578" width="140" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="424.5" y="601.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Tạo mã OTP mới</text>
+<polygon points="577.5,578 753.5,578 767.5,596 753.5,614 577.5,614" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="666.5" y="601.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Gửi mã mới qua email</text>
+<polyline points="134,76 134,108" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="129,99 134,108 139,99" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="134,138 134,170" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="129,161 134,170 139,161" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="226.5,188 430,188" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="421,193 430,188 421,183" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="518.5,206 518.5,250" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="513.5,241 518.5,250 523.5,241" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="533.5,265 689.5,265" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="680.5,270 689.5,265 680.5,260" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="518.5,280 518.5,324" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="513.5,315 518.5,324 523.5,315" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="518.5,360 518.5,392" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="513.5,383 518.5,392 523.5,383" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="518.5,428 518.5,460" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="513.5,451 518.5,460 523.5,451" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="745,292 745,531 149,531" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="158,526 149,531 158,536" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="119,531 21,531 21,123 119,123" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="110,128 119,123 110,118" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="134,546 134,578" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="129,569 134,578 139,569" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="196.5,596 354.5,596" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="345.5,601 354.5,596 345.5,591" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="494.5,596 577.5,596" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="568.5,601 577.5,596 568.5,591" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="767.5,596 869.5,596 869.5,123 149,123" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="158,118 149,123 158,128" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<text x="539.5" y="260" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Sai hoặc hết hạn]</text>
+<text x="524.5" y="296.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Khớp, còn hạn]</text>
+<text x="113" y="526" font-size="13.5" text-anchor="end" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Nhập lại]</text>
+<text x="140" y="562.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Gửi lại mã]</text>
+</svg>

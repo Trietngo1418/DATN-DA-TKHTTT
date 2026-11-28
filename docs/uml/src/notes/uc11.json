@@ -1,0 +1,16 @@
+{
+  "id": "UC11",
+  "title": "Mở khóa xe",
+  "dfd": "3.2",
+  "fr": "FR-09, FR-10",
+  "actors": "Người thuê",
+  "trigger": "Người thuê quét mã QR trên xe hoặc nhập mã xe",
+  "end": "Chuyến bắt đầu, xe chuyển sang đang chạy",
+  "points": [
+    "Xe: sẵn sàng, hoặc đã đặt giữ bởi chính người này; không có phiếu báo hỏng nặng chưa xong; xe điện còn từ 20% pin",
+    "Người thuê: số dư từ 10.000đ, không nợ cước, không có chuyến khác, tài khoản không bị khóa",
+    "Ảnh đội mũ: xe đạp điện bắt buộc, xe đạp thường tùy chọn",
+    "Lệnh mở khóa chờ xe xác nhận tối đa 30 giây"
+  ],
+  "notes": "Dạ, người thuê quét mã QR thì hệ thống kiểm tra điều kiện của xe và của người thuê trước. Trượt điều kiện nào thì báo đúng lý do đó rồi dừng, nhánh bên phải trên cùng. Qua được thì hệ thống xem loại xe: xe đạp điện bắt buộc chụp ảnh đội mũ, xe đạp thường thì người thuê chọn, scooter điện thì bỏ qua bước này. Hai hộp có ký hiệu cái cào là chỗ gọi sang use case khác. Xe xác nhận trong 30 giây thì tạo chuyến và đánh dấu lượt giữ đã dùng, quá 30 giây thì báo mở khóa thất bại."
+}

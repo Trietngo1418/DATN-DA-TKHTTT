@@ -1,0 +1,15 @@
+{
+  "id": "UC12",
+  "title": "Kiểm tra ảnh đội mũ",
+  "dfd": "3.2.2",
+  "fr": "FR-48, NFR-20",
+  "actors": "Người thuê (mở rộng của Mở khóa xe); phụ: Dịch vụ AI",
+  "trigger": "Mở khóa xe đạp điện, hoặc xe đạp thường khi người thuê chọn chụp",
+  "end": "Trả kết quả có mũ về Mở khóa xe, hoặc người thuê hủy",
+  "points": [
+    "Scooter điện không có bước này",
+    "AI được chặn mở khóa xe đạp điện vì lúc này chưa phát sinh tiền (NFR-20)",
+    "Không thấy mũ, AI lỗi hoặc quá 10 giây đều tính là chưa xác nhận: người thuê chụp lại hoặc hủy"
+  ],
+  "notes": "Dạ, use case này chỉ chạy khi mở khóa xe đạp điện, hoặc xe đạp thường mà người thuê chọn chụp. Nút đầu nằm ở làn Hệ thống vì use case Mở khóa xe gọi sang. Người thuê chụp ảnh, hệ thống gửi cho Dịch vụ AI nhận diện mũ. Có mũ thì trả kết quả đạt về bước mở khóa. Không thấy mũ, AI lỗi hoặc quá 10 giây đều tính là chưa xác nhận, hệ thống báo và mời chụp lại. Người thuê chụp lại theo mũi tên vòng lên nút hợp bên trái, hoặc hủy."
+}

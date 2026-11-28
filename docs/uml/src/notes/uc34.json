@@ -1,0 +1,14 @@
+{
+  "id": "UC34",
+  "title": "Xác nhận cờ vi phạm",
+  "dfd": "6.3, 6.5",
+  "fr": "FR-47, NFR-20",
+  "actors": "Nhân viên vận hành",
+  "trigger": "Nhân viên lọc danh sách chuyến theo cờ vi phạm chưa xét",
+  "end": "Cờ được xác nhận thành vi phạm hoặc bị bỏ, kết quả ghi vào chuyến",
+  "points": [
+    "Vi phạm đã xác nhận hiện trong hồ sơ người thuê",
+    "Cờ không tự dẫn tới phạt tiền hay khóa tài khoản"
+  ],
+  "notes": "Dạ, use case này nối tiếp chuyện ảnh trả xe ở use case \"Kết thúc chuyến\". Nhân viên vận hành lọc danh sách chuyến theo cờ vi phạm, hệ thống lấy các chuyến chưa xét. Nhân viên mở chi tiết một chuyến, xem ảnh trả xe. Ảnh cho thấy xe đỗ sai thì đi thẳng xuống, xác nhận vi phạm. Xe đỗ đúng, tức là AI chấm nhầm, thì nhánh bên phải bỏ cờ. Hai nhánh gặp nhau ở nút hợp rồi hệ thống ghi kết quả xét cờ vào chuyến. Vi phạm đã xác nhận sẽ hiện trong hồ sơ người thuê."
+}

@@ -1,0 +1,15 @@
+{
+  "id": "UC13",
+  "title": "Theo dõi chuyến đang chạy",
+  "dfd": "3.3",
+  "fr": "FR-12",
+  "actors": "Người thuê",
+  "trigger": "Người thuê mở màn hình chuyến đang chạy",
+  "end": "Chuyến kết thúc ở use case Kết thúc chuyến",
+  "points": [
+    "Cước tạm tính dùng bảng giá theo loại người thuê và loại xe",
+    "Lời nhắc 80% số dư chỉ ghi một lần mỗi chuyến",
+    "Chu kỳ 10 giây khớp nhịp xe gửi bản tin khi chạy"
+  ],
+  "notes": "Dạ, người thuê mở màn hình chuyến thì hệ thống lấy vị trí, quãng đường của xe và tính cước tạm theo bảng giá. Màn hình hiện 4 số liệu. Sau đó hệ thống so cước tạm tính với 80% số dư, lần đầu đạt mức này thì ghi thông báo nhắc, nhánh bên phải. Sau đó đồng hồ cát chờ 10 giây rồi xem chuyến còn chạy không. Còn chạy thì mũi tên bên trái quay về nút hợp để làm mới, chuyến đã kết thúc thì dừng."
+}

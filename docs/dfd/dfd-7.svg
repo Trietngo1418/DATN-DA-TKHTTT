@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="586" viewBox="0 0 1200 586" font-family="Arial, Helvetica, sans-serif">
+<rect width="1200" height="586" fill="#FFFFFF"/>
+<rect x="406.37841796875" y="26.0" width="394.2" height="538.0" fill="#F1F3F1" stroke="#6B7778" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="603.5" y="52.0" font-size="13" text-anchor="middle" fill="#6B7778">Ranh giới tiến trình 7 · Quản lý danh mục, bảng giá và cấu hình</text>
+<path d="M191.6,125.0 H527.3" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M527.3,125.0 L517.3,129.2 L517.3,120.8 Z" fill="#1F2A2C"/>
+<path d="M679.7,125.0 H1008.1" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M1008.1,125.0 L998.1,129.2 L998.1,120.8 Z" fill="#1F2A2C"/>
+<path d="M191.6,235.3 H527.3" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M527.3,235.3 L517.3,239.4 L517.3,231.1 Z" fill="#1F2A2C"/>
+<path d="M679.7,223.0 H1008.1" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M1008.1,223.0 L998.1,227.2 L998.1,218.8 Z" fill="#1F2A2C"/>
+<path d="M191.6,333.3 H527.3" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M527.3,333.3 L517.3,337.4 L517.3,329.1 Z" fill="#1F2A2C"/>
+<path d="M679.7,321.0 H1008.1" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M1008.1,321.0 L998.1,325.2 L998.1,316.8 Z" fill="#1F2A2C"/>
+<path d="M191.6,431.3 H527.3" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M527.3,431.3 L517.3,435.4 L517.3,427.1 Z" fill="#1F2A2C"/>
+<path d="M679.7,403.5 H1008.1" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M1008.1,403.5 L998.1,407.7 L998.1,399.3 Z" fill="#1F2A2C"/>
+<path d="M679.7,434.5 H1008.1" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M1008.1,434.5 L998.1,438.7 L998.1,430.3 Z" fill="#1F2A2C"/>
+<path d="M191.6,501.0 H527.3" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M527.3,501.0 L517.3,505.2 L517.3,496.8 Z" fill="#1F2A2C"/>
+<path d="M191.6,534.0 H527.3" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M527.3,534.0 L517.3,538.2 L517.3,529.8 Z" fill="#1F2A2C"/>
+<path d="M679.7,533.0 H1008.1" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M1008.1,533.0 L998.1,537.2 L998.1,528.8 Z" fill="#1F2A2C"/>
+<path d="M679.7,502.0 H1008.1" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M1008.1,502.0 L998.1,506.2 L998.1,497.8 Z" fill="#1F2A2C"/>
+<rect x="527.3" y="72.0" width="152.3" height="82.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M527.3,96.0 H679.7" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="603.5" y="89.0" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">7.1</text>
+<text x="603.5" y="121.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Cập nhật danh mục</text>
+<text x="603.5" y="137.0" font-size="13" text-anchor="middle" fill="#1F2A2C">xe</text>
+<rect x="527.3" y="170.0" width="152.3" height="82.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M527.3,194.0 H679.7" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="603.5" y="187.0" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">7.2</text>
+<text x="603.5" y="227.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Cập nhật bãi xe</text>
+<rect x="527.3" y="268.0" width="152.3" height="82.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M527.3,292.0 H679.7" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="603.5" y="285.0" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">7.3</text>
+<text x="603.5" y="317.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Cập nhật vùng hoạt</text>
+<text x="603.5" y="333.0" font-size="13" text-anchor="middle" fill="#1F2A2C">động và cấm đỗ</text>
+<rect x="527.3" y="366.0" width="152.3" height="82.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M527.3,390.0 H679.7" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="603.5" y="383.0" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">7.4</text>
+<text x="603.5" y="423.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Cập nhật bảng giá</text>
+<rect x="527.3" y="464.5" width="152.3" height="82.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M527.3,488.5 H679.7" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="603.5" y="481.5" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">7.5</text>
+<text x="603.5" y="513.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Cập nhật cấu hình hệ</text>
+<text x="603.5" y="529.5" font-size="13" text-anchor="middle" fill="#1F2A2C">thống</text>
+<rect x="64.9" y="111.0" width="126.8" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="128.3" y="129.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">QUẢN TRỊ VIÊN</text>
+<rect x="64.9" y="221.3" width="126.8" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="128.3" y="239.8" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">QUẢN TRỊ VIÊN *</text>
+<rect x="64.9" y="319.3" width="126.8" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="128.3" y="337.8" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">QUẢN TRỊ VIÊN *</text>
+<rect x="64.9" y="417.3" width="126.8" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="128.3" y="435.8" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">QUẢN TRỊ VIÊN *</text>
+<rect x="64.9" y="487.0" width="126.8" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="128.3" y="505.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">QUẢN TRỊ VIÊN *</text>
+<rect x="22.0" y="522.0" width="169.6" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M191.6,522.0 H22.0 V546.0 H191.6 M60.0,522.0 V546.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="41.0" y="538.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D18</text>
+<text x="69.0" y="538.6" font-size="13" fill="#1F2A2C">Cấu hình hệ thống</text>
+<rect x="1008.1" y="113.0" width="78.6" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M1086.7,113.0 H1008.1 V137.0 H1086.7 M1046.1,113.0 V137.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="1027.1" y="129.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D2</text>
+<text x="1055.1" y="129.6" font-size="13" fill="#1F2A2C">Xe</text>
+<rect x="1008.1" y="211.0" width="147.9" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M1156.0,211.0 H1008.1 V235.0 H1156.0 M1046.1,211.0 V235.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="1027.1" y="227.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D3</text>
+<text x="1055.1" y="227.6" font-size="13" fill="#1F2A2C">Bãi xe và vùng</text>
+<rect x="1008.1" y="309.0" width="147.9" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M1156.0,309.0 H1008.1 V333.0 H1156.0 M1046.1,309.0 V333.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="1027.1" y="325.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D3</text>
+<text x="1055.1" y="325.6" font-size="13" fill="#1F2A2C">Bãi xe và vùng *</text>
+<rect x="1008.1" y="391.5" width="114.0" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M1122.1,391.5 H1008.1 V415.5 H1122.1 M1046.1,391.5 V415.5" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="1027.1" y="408.1" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D5</text>
+<text x="1055.1" y="408.1" font-size="13" fill="#1F2A2C">Bảng giá</text>
+<rect x="1008.1" y="422.5" width="156.6" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M1164.7,422.5 H1008.1 V446.5 H1164.7 M1046.1,422.5 V446.5" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="1027.1" y="439.1" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D10</text>
+<text x="1055.1" y="439.1" font-size="13" fill="#1F2A2C">Nhật ký thao tác</text>
+<rect x="1008.1" y="490.0" width="156.6" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M1164.7,490.0 H1008.1 V514.0 H1164.7 M1046.1,490.0 V514.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="1027.1" y="506.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D10</text>
+<text x="1055.1" y="506.6" font-size="13" fill="#1F2A2C">Nhật ký thao tác *</text>
+<rect x="1008.1" y="521.0" width="169.6" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M1177.7,521.0 H1008.1 V545.0 H1177.7 M1046.1,521.0 V545.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="1027.1" y="537.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D18</text>
+<text x="1055.1" y="537.6" font-size="13" fill="#1F2A2C">Cấu hình hệ thống *</text>
+<text x="299.0" y="120.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Thông số xe</text>
+<text x="904.4" y="120.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Xe kèm mã QR, mã thiết bị</text>
+<text x="299.0" y="230.3" font-size="13" text-anchor="middle" fill="#1F2A2C">Tọa độ, bán kính, sức chứa bãi</text>
+<text x="904.4" y="218.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Bãi xe</text>
+<text x="299.0" y="328.3" font-size="13" text-anchor="middle" fill="#1F2A2C">Đa giác vùng theo loại xe</text>
+<text x="904.4" y="316.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Vùng hoạt động, vùng cấm đỗ</text>
+<text x="299.0" y="426.3" font-size="13" text-anchor="middle" fill="#1F2A2C">Bảng giá mới</text>
+<text x="904.4" y="398.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Bảng giá có hiệu lực</text>
+<text x="904.4" y="429.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Thao tác đổi giá</text>
+<text x="299.0" y="496.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Giá trị cấu hình mới</text>
+<text x="299.0" y="529.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Cấu hình hiện hành</text>
+<text x="904.4" y="528.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Cấu hình đã cập nhật</text>
+<text x="904.4" y="497.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Thao tác đổi cấu hình</text>
+</svg>

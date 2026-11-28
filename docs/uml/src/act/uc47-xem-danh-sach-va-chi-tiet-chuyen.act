@@ -1,0 +1,32 @@
+title: Xem danh sách và chi tiết chuyến
+lanes: Nhân viên vận hành | Hệ thống
+
+[nodes]
+s   start 0 0
+a1  act   0 1        Mở danh sách chuyến
+a2  act   0 2        Lọc theo thời~gian, loại~xe, người~thuê, cờ vi~phạm
+a3  act   1 2        Lấy chuyến khớp bộ~lọc
+a4  act   0 3        Chọn một chuyến
+a5  act   1 4        Lấy lộ trình, đánh~giá, sự~kiện lái, điểm~lái, ảnh và cờ vi~phạm
+a6  act   1 5        Kiểm tra vai trò người~xem
+d1  dec   1 6
+a7  act   1 6 c=1 w=150  Kèm cước và tiền~hoàn
+a8  act   1 6 c=-1 w=150 Ẩn cước và tiền~hoàn
+m1  merge 1 7
+a9  act   1 8        Hiện chi tiết chuyến
+e   end   1 9
+
+[edges]
+s > a1
+a1 > a2
+a2 > a3
+a3 > a4 | p=b-r
+a4 > a5 | p=b-l
+a5 > a6
+a6 > d1
+d1 > a7 : Quản trị viên
+d1 > a8 : Nhân viên // vận hành
+a7 > m1 | p=b-r
+a8 > m1 | p=b-l
+m1 > a9
+a9 > e

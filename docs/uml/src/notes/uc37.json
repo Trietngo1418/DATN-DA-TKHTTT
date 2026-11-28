@@ -1,0 +1,14 @@
+{
+  "id": "UC37",
+  "title": "Cập nhật bãi xe",
+  "dfd": "7.2",
+  "fr": "FR-29",
+  "actors": "Quản trị viên",
+  "trigger": "Quản trị viên mở danh sách bãi xe để thêm, sửa hoặc xóa bãi",
+  "end": "Bãi xe đã lưu thay đổi và hiện trên bản đồ app",
+  "points": [
+    "Bán kính bãi quyết định chỗ người thuê được kết thúc chuyến",
+    "Sức chứa dùng để tính công suất bãi trong báo cáo"
+  ],
+  "notes": "Dạ, sơ đồ bãi xe giữ nguyên khung của danh mục xe để thầy dễ so. Khác ở hai chỗ. Nhánh thêm đi thẳng xuống nút hợp vì hệ thống không phải sinh mã gì. Nhánh xóa bên phải thì hệ thống kiểm tra bãi còn xe đỗ không, còn xe thì báo không xóa được và dừng ở dấu kết thúc luồng. Bán kính bãi quan trọng vì chuyến chỉ kết thúc được khi xe nằm trong bán kính một bãi."
+}

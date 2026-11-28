@@ -1,0 +1,15 @@
+{
+  "id": "UC35",
+  "title": "Xem danh sách nguy cơ hỏng",
+  "dfd": "6.6, 6.7",
+  "fr": "FR-49",
+  "actors": "Nhân viên vận hành (Quản trị viên kế thừa, được bấm chạy lại)",
+  "trigger": "Nhân viên vận hành mở danh sách nguy cơ hỏng, thường vào đầu ca",
+  "end": "Nhân viên chọn được xe cần kiểm tra",
+  "points": [
+    "Mô hình tự chạy mỗi ngày, ước tính nguy cơ hỏng trong 7 ngày tới",
+    "Hệ thống không tự chuyển bảo trì, nhân viên làm ở use case riêng",
+    "Theo FR-49; đặc trưng gồm km và số chuyến từ lần bảo trì cuối, sự kiện lái, lịch sử báo hỏng"
+  ],
+  "notes": "Dạ, mô hình nguy cơ hỏng tự chạy mỗi ngày nên em không vẽ thành nhánh, em chỉ ghi chú. Nhân viên mở danh sách. Nếu người dùng là quản trị viên và muốn số mới nhất thì đi nhánh sang làn Quản trị viên bên phải, bấm chạy lại, hệ thống chạy mô hình ngay. Còn không thì dùng kết quả hôm nay. Hai nhánh gặp nhau ở nút hợp, hệ thống hiện xe xếp theo nguy cơ giảm dần, mỗi xe kèm một đến ba yếu tố. Nhân viên chọn xe cần kiểm tra. Việc chuyển bảo trì là use case khác."
+}

@@ -1,0 +1,22 @@
+title: Đánh giá chuyến
+lanes: Người thuê | Hệ thống
+
+[nodes]
+s   start 0 0
+a1  act   0 1          Chọn số sao từ 1 đến 5
+d1  dec   0 2
+a2  act   0 2 c=1      Nhập nhận xét
+m1  merge 0 3
+a3  act   0 4          Bấm gửi đánh giá
+a4  act   1 4          Lưu sao và nhận xét vào chuyến
+e   end   1 5
+
+[edges]
+s > a1
+a1 > d1
+d1 > a2 : Có nhận xét
+d1 > m1 : Bỏ trống
+a2 > m1 | p=b-r
+m1 > a3
+a3 > a4
+a4 > e

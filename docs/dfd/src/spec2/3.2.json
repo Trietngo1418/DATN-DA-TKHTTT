@@ -1,0 +1,174 @@
+{
+ "id": "3.2",
+ "title": "Ranh giới tiến trình 3.2 · Mở khóa xe",
+ "ladders": [
+  [
+   "P:3.2.1",
+   "P:3.2.2",
+   "P:3.2.3"
+  ]
+ ],
+ "nodes": {
+  "E:ai": {
+   "kind": "ent",
+   "name": "DỊCH VỤ AI"
+  },
+  "E:renter": {
+   "kind": "ent",
+   "name": "NGƯỜI THUÊ"
+  },
+  "P:3.2.1": {
+   "kind": "proc",
+   "num": "3.2.1",
+   "name": "Kiểm tra điều kiện mở khóa"
+  },
+  "P:3.2.2": {
+   "kind": "proc",
+   "num": "3.2.2",
+   "name": "Kiểm tra ảnh đội mũ"
+  },
+  "P:3.2.3": {
+   "kind": "proc",
+   "num": "3.2.3",
+   "name": "Bắt đầu chuyến"
+  },
+  "S:D1": {
+   "kind": "store",
+   "sid": "D1",
+   "name": "Tài khoản"
+  },
+  "S:D11": {
+   "kind": "store",
+   "sid": "D11",
+   "name": "Đặt giữ"
+  },
+  "S:D2": {
+   "kind": "store",
+   "sid": "D2",
+   "name": "Xe"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  },
+  "S:D7": {
+   "kind": "store",
+   "sid": "D7",
+   "name": "Ví và giao dịch"
+  },
+  "S:D8": {
+   "kind": "store",
+   "sid": "D8",
+   "name": "Báo hỏng"
+  },
+  "X:5": {
+   "kind": "xproc",
+   "num": "5",
+   "name": "Giám sát và điều khiển xe"
+  }
+ },
+ "flows": [
+  {
+   "src": "E:renter",
+   "dst": "P:3.2.1",
+   "label": "Mã xe hoặc mã QR"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:3.2.1",
+   "label": "Trạng thái tài khoản"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:3.2.1",
+   "label": "Trạng thái, pin xe"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:3.2.1",
+   "label": "Chuyến đang có"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:3.2.1",
+   "label": "Số dư, nợ cước"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:3.2.1",
+   "label": "Báo hỏng nặng chưa xong"
+  },
+  {
+   "src": "S:D11",
+   "dst": "P:3.2.1",
+   "label": "Lượt đặt giữ còn hạn"
+  },
+  {
+   "src": "P:3.2.1",
+   "dst": "E:renter",
+   "label": "Lý do từ chối mở khóa"
+  },
+  {
+   "src": "P:3.2.1",
+   "dst": "P:3.2.2",
+   "label": "Xe đủ điều kiện"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:3.2.2",
+   "label": "Ảnh đội mũ"
+  },
+  {
+   "src": "P:3.2.2",
+   "dst": "E:ai",
+   "label": "Ảnh đội mũ cần chấm"
+  },
+  {
+   "src": "E:ai",
+   "dst": "P:3.2.2",
+   "label": "Kết quả chấm ảnh đội mũ"
+  },
+  {
+   "src": "P:3.2.2",
+   "dst": "E:renter",
+   "label": "Yêu cầu chụp lại ảnh đội mũ"
+  },
+  {
+   "src": "P:3.2.2",
+   "dst": "P:3.2.3",
+   "label": "Lượt thuê được duyệt"
+  },
+  {
+   "src": "P:3.2.3",
+   "dst": "X:5",
+   "label": "Yêu cầu mở khóa xe"
+  },
+  {
+   "src": "X:5",
+   "dst": "P:3.2.3",
+   "label": "Kết quả lệnh xe"
+  },
+  {
+   "src": "P:3.2.3",
+   "dst": "S:D6",
+   "label": "Chuyến mới"
+  },
+  {
+   "src": "P:3.2.3",
+   "dst": "S:D2",
+   "label": "Trạng thái đang chạy"
+  },
+  {
+   "src": "P:3.2.3",
+   "dst": "S:D11",
+   "label": "Lượt giữ đã dùng"
+  },
+  {
+   "src": "P:3.2.3",
+   "dst": "E:renter",
+   "label": "Kết quả mở khóa"
+  }
+ ],
+ "opts": {}
+}

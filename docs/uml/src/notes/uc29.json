@@ -1,0 +1,15 @@
+{
+  "id": "UC29",
+  "title": "Chuyển trạng thái bảo trì",
+  "dfd": "5.5",
+  "fr": "FR-25",
+  "actors": "Nhân viên vận hành",
+  "trigger": "Nhân viên chọn một xe cần đưa vào hoặc ra khỏi bảo trì",
+  "end": "Xe ở trạng thái bảo trì, hoặc về sẵn sàng",
+  "points": [
+    "Chỉ đưa xe ra khi không còn phiếu báo hỏng nặng chưa xong; AI chấm nhầm thì hạ mức ở UC33 trước",
+    "Báo hỏng nặng thì hệ thống tự chuyển xe vào bảo trì (FR-42, ngoại lệ ghi ở NFR-20)",
+    "Mỗi lần ra bảo trì ghi một mốc mới, không ghi đè mốc cũ; mô hình nguy cơ hỏng (FR-49) tính km từ mốc gần nhất"
+  ],
+  "notes": "Dạ, nhân viên chọn một xe rồi chọn đưa vào hay ra khỏi bảo trì. Ra khỏi bảo trì thì đi nhánh bên trái: hệ thống kiểm tra xe còn phiếu báo hỏng nặng chưa xong không. Còn thì báo phải xử lý hoặc hạ mức phiếu trước rồi dừng. Không còn thì ghi mốc ra bảo trì, xe về sẵn sàng. Vào bảo trì thì hệ thống kiểm tra xe có chuyến đang chạy không. Đang có chuyến thì báo không chuyển được và dừng. Không có chuyến thì chuyển xe sang bảo trì, xe ẩn khỏi app người thuê. Hai nhánh gặp nhau ở nút hợp phía dưới."
+}

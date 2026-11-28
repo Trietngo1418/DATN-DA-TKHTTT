@@ -1,0 +1,238 @@
+{
+ "id": "8",
+ "title": "Ranh giới tiến trình 8 · Lập báo cáo và phân tích",
+ "ladders": [
+  [
+   "P:8.2",
+   "S:D16",
+   "P:8.4",
+   "P:8.1",
+   "P:8.5",
+   "S:D16#2"
+  ],
+  [
+   "P:8.3",
+   "S:D17",
+   "P:8.6",
+   "P:8.7"
+  ]
+ ],
+ "nodes": {
+  "E:admin": {
+   "kind": "ent",
+   "name": "QUẢN TRỊ VIÊN"
+  },
+  "E:ops": {
+   "kind": "ent",
+   "name": "NHÂN VIÊN VẬN HÀNH"
+  },
+  "P:8.1": {
+   "kind": "proc",
+   "num": "8.1",
+   "name": "Tính chỉ số vận hành"
+  },
+  "P:8.2": {
+   "kind": "proc",
+   "num": "8.2",
+   "name": "Dự báo nhu cầu thuê"
+  },
+  "P:8.3": {
+   "kind": "proc",
+   "num": "8.3",
+   "name": "Phân cụm hành vi người thuê"
+  },
+  "P:8.4": {
+   "kind": "proc",
+   "num": "8.4",
+   "name": "Lập báo cáo vận hành"
+  },
+  "P:8.5": {
+   "kind": "proc",
+   "num": "8.5",
+   "name": "Lập báo cáo doanh thu và dự báo"
+  },
+  "P:8.6": {
+   "kind": "proc",
+   "num": "8.6",
+   "name": "Lập biểu đồ nhóm hành vi"
+  },
+  "P:8.7": {
+   "kind": "proc",
+   "num": "8.7",
+   "name": "Tra cứu nhật ký thao tác"
+  },
+  "S:D1": {
+   "kind": "store",
+   "sid": "D1",
+   "name": "Tài khoản"
+  },
+  "S:D10": {
+   "kind": "store",
+   "sid": "D10",
+   "name": "Nhật ký thao tác"
+  },
+  "S:D16": {
+   "kind": "store",
+   "sid": "D16",
+   "name": "Dự báo nhu cầu"
+  },
+  "S:D17": {
+   "kind": "store",
+   "sid": "D17",
+   "name": "Nhóm hành vi"
+  },
+  "S:D2": {
+   "kind": "store",
+   "sid": "D2",
+   "name": "Xe"
+  },
+  "S:D3": {
+   "kind": "store",
+   "sid": "D3",
+   "name": "Bãi xe và vùng"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  },
+  "S:D7": {
+   "kind": "store",
+   "sid": "D7",
+   "name": "Ví và giao dịch"
+  }
+ },
+ "flows": [
+  {
+   "src": "S:D6",
+   "dst": "P:8.1",
+   "label": "Chuyến đã kết thúc"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:8.1",
+   "label": "Lịch sử trạng thái xe"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:8.1",
+   "label": "Bãi xe, sức chứa"
+  },
+  {
+   "src": "P:8.1",
+   "dst": "P:8.4",
+   "label": "Chỉ số vận hành"
+  },
+  {
+   "src": "P:8.1",
+   "dst": "P:8.5",
+   "label": "Chỉ số vận hành"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:8.2",
+   "label": "Lượt thuê theo bãi và giờ"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:8.2",
+   "label": "Lịch sử trạng thái xe"
+  },
+  {
+   "src": "P:8.2",
+   "dst": "S:D16",
+   "label": "Dự báo lượt thuê, gợi ý điều phối"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:8.3",
+   "label": "Chuyến 30 ngày gần nhất"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:8.3",
+   "label": "Bãi xe, cơ sở"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:8.3",
+   "label": "Lệnh chạy lại phân cụm"
+  },
+  {
+   "src": "P:8.3",
+   "dst": "S:D17",
+   "label": "Nhóm hành vi, thành viên"
+  },
+  {
+   "src": "S:D16",
+   "dst": "P:8.4",
+   "label": "Gợi ý thêm hoặc bớt xe"
+  },
+  {
+   "src": "P:8.4",
+   "dst": "E:ops",
+   "label": "Báo cáo vận hành"
+  },
+  {
+   "src": "S:D16",
+   "dst": "P:8.5",
+   "label": "Dự báo lượt thuê"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:8.5",
+   "label": "Giao dịch cước, hoàn tiền"
+  },
+  {
+   "src": "P:8.5",
+   "dst": "E:admin",
+   "label": "Báo cáo doanh thu và dự báo nhu cầu"
+  },
+  {
+   "src": "S:D17",
+   "dst": "P:8.6",
+   "label": "Nhóm hành vi, thành viên"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:8.6",
+   "label": "Chuyến đã kết thúc"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:8.6",
+   "label": "Loại người thuê"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:8.6",
+   "label": "Giao dịch cước, hoàn tiền"
+  },
+  {
+   "src": "P:8.6",
+   "dst": "E:admin",
+   "label": "Biểu đồ nhóm hành vi"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:8.6",
+   "label": "Tên nhóm mới"
+  },
+  {
+   "src": "P:8.6",
+   "dst": "S:D17",
+   "label": "Tên nhóm đã đổi"
+  },
+  {
+   "src": "S:D10",
+   "dst": "P:8.7",
+   "label": "Bản ghi thao tác"
+  },
+  {
+   "src": "P:8.7",
+   "dst": "E:admin",
+   "label": "Nhật ký thao tác"
+  }
+ ],
+ "opts": {}
+}

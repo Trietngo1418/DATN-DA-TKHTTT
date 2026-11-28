@@ -1,0 +1,15 @@
+{
+  "id": "UC44",
+  "title": "Tra cứu nhật ký thao tác",
+  "dfd": "8.7",
+  "fr": "FR-38, NFR-10",
+  "actors": "Quản trị viên",
+  "trigger": "Quản trị viên mở nhật ký thao tác",
+  "end": "Danh sách thao tác hiện theo người và khoảng thời gian đã chọn",
+  "points": [
+    "Nhật ký ghi mọi thao tác đổi giá, đổi tiền, khóa tài khoản, phân quyền",
+    "Ghi thao tác của cả nhân viên vận hành và quản trị viên",
+    "Giao diện không có nút sửa, xóa nhật ký"
+  ],
+  "notes": "Dạ, use case này để quản trị viên kiểm tra lại ai đã đổi giá, đổi tiền hay khóa tài khoản. Quản trị viên chọn người thao tác và khoảng thời gian ở làn trái. Hệ thống lọc nhật ký rồi hiện từng dòng: ai làm, làm gì, giá trị cũ và mới, lúc nào. Danh sách chỉ đọc, giao diện không có nút sửa hay xóa. Muốn lọc lại thì nhánh trái quay về nút hợp phía trên."
+}

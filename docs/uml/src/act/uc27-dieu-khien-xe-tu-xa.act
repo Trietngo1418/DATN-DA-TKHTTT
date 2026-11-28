@@ -1,0 +1,36 @@
+title: Điều khiển xe từ xa
+lanes: Nhân viên vận hành | Hệ thống
+
+[nodes]
+s   start   0 0
+a1  act     0 1        Chọn xe trên bản đồ 2D, danh sách hoặc cảnh~3D
+a2  act     0 2        Chọn lệnh khóa, mở hoặc bật còi
+a3  act     1 2        Kiểm tra lệnh và trạng thái xe
+d1  dec     1 3
+a4  act     1 3 c=-1 w=170  Hiện bước hỏi lại: tên xe, hậu~quả
+d2  dec     0 5
+f0  flowend 0 6
+m1  merge   1 5
+k1  call    1 6        Gửi lệnh xe
+d3  dec     1 7
+a5  act     1 7 c=1    Báo lệnh thất bại
+f1  flowend 1 8 c=1
+a6  act     1 8 w=300  Hiện lệnh thành công, trạng thái xe mới
+e   end     1 9
+
+[edges]
+s > a1
+a1 > a2
+a2 > a3
+a3 > d1
+d1 > a4 : Khóa xe đang chạy
+d1 > m1 : Xe đang đỗ // hoặc lệnh khác | gy=-18
+a4 > d2
+d2 > f0 : Hủy
+d2 > m1 : Xác nhận
+m1 > k1
+k1 > d3
+d3 > a5 : Quá 30 giây
+a5 > f1
+d3 > a6 : Xe xác nhận
+a6 > e

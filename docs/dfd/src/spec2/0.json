@@ -1,0 +1,790 @@
+{
+ "id": "0",
+ "title": null,
+ "ladders": [
+  [
+   "P:1",
+   "P:2",
+   "P:3",
+   "P:5"
+  ],
+  [
+   "P:4",
+   "P:6",
+   "P:7",
+   "P:8",
+   "P:9"
+  ]
+ ],
+ "nodes": {
+  "E:admin": {
+   "kind": "ent",
+   "name": "QUẢN TRỊ VIÊN"
+  },
+  "E:ai": {
+   "kind": "ent",
+   "name": "DỊCH VỤ AI"
+  },
+  "E:email": {
+   "kind": "ent",
+   "name": "DỊCH VỤ EMAIL"
+  },
+  "E:guest": {
+   "kind": "ent",
+   "name": "KHÁCH"
+  },
+  "E:iot": {
+   "kind": "ent",
+   "name": "THIẾT BỊ IoT TRÊN XE"
+  },
+  "E:ops": {
+   "kind": "ent",
+   "name": "NHÂN VIÊN VẬN HÀNH"
+  },
+  "E:renter": {
+   "kind": "ent",
+   "name": "NGƯỜI THUÊ"
+  },
+  "E:route": {
+   "kind": "ent",
+   "name": "DỊCH VỤ TÌM ĐƯỜNG"
+  },
+  "E:vnpay": {
+   "kind": "ent",
+   "name": "CỔNG THANH TOÁN VNPAY"
+  },
+  "P:1": {
+   "kind": "proc",
+   "num": "1",
+   "name": "Quản lý tài khoản"
+  },
+  "P:2": {
+   "kind": "proc",
+   "num": "2",
+   "name": "Tra cứu xe và lập tuyến"
+  },
+  "P:3": {
+   "kind": "proc",
+   "num": "3",
+   "name": "Quản lý chuyến đi"
+  },
+  "P:4": {
+   "kind": "proc",
+   "num": "4",
+   "name": "Quản lý ví và hoàn tiền"
+  },
+  "P:5": {
+   "kind": "proc",
+   "num": "5",
+   "name": "Giám sát và điều khiển xe"
+  },
+  "P:6": {
+   "kind": "proc",
+   "num": "6",
+   "name": "Xử lý báo hỏng và vi phạm"
+  },
+  "P:7": {
+   "kind": "proc",
+   "num": "7",
+   "name": "Quản lý danh mục, bảng giá và cấu hình"
+  },
+  "P:8": {
+   "kind": "proc",
+   "num": "8",
+   "name": "Lập báo cáo và phân tích"
+  },
+  "P:9": {
+   "kind": "proc",
+   "num": "9",
+   "name": "Hỗ trợ người thuê"
+  },
+  "S:D1": {
+   "kind": "store",
+   "sid": "D1",
+   "name": "Tài khoản"
+  },
+  "S:D10": {
+   "kind": "store",
+   "sid": "D10",
+   "name": "Nhật ký thao tác"
+  },
+  "S:D12": {
+   "kind": "store",
+   "sid": "D12",
+   "name": "Khiếu nại"
+  },
+  "S:D18": {
+   "kind": "store",
+   "sid": "D18",
+   "name": "Cấu hình hệ thống"
+  },
+  "S:D2": {
+   "kind": "store",
+   "sid": "D2",
+   "name": "Xe"
+  },
+  "S:D3": {
+   "kind": "store",
+   "sid": "D3",
+   "name": "Bãi xe và vùng"
+  },
+  "S:D4": {
+   "kind": "store",
+   "sid": "D4",
+   "name": "Bản tin xe"
+  },
+  "S:D5": {
+   "kind": "store",
+   "sid": "D5",
+   "name": "Bảng giá"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  },
+  "S:D7": {
+   "kind": "store",
+   "sid": "D7",
+   "name": "Ví và giao dịch"
+  },
+  "S:D8": {
+   "kind": "store",
+   "sid": "D8",
+   "name": "Báo hỏng"
+  },
+  "S:D9": {
+   "kind": "store",
+   "sid": "D9",
+   "name": "Thông báo"
+  }
+ },
+ "flows": [
+  {
+   "src": "E:renter",
+   "dst": "P:1",
+   "label": "Hồ sơ tài khoản và mã OTP"
+  },
+  {
+   "src": "P:1",
+   "dst": "E:email",
+   "label": "Thư mã OTP, đặt lại và đặt mật khẩu"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:1",
+   "label": "Lệnh quản lý tài khoản"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:1",
+   "label": "Bản ghi tài khoản"
+  },
+  {
+   "src": "P:1",
+   "dst": "S:D1",
+   "label": "Tài khoản đã cập nhật"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:1",
+   "label": "Chuyến, vi phạm, điểm lái"
+  },
+  {
+   "src": "P:1",
+   "dst": "S:D10",
+   "label": "Thao tác khóa, phân quyền"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:1",
+   "label": "Email và mật khẩu đăng nhập"
+  },
+  {
+   "src": "P:1",
+   "dst": "E:ops",
+   "label": "Hồ sơ người thuê"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:1",
+   "label": "Yêu cầu đặt lại, đổi mật khẩu"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:1",
+   "label": "Thời hạn OTP, thời gian khóa đăng nhập"
+  },
+  {
+   "src": "E:guest",
+   "dst": "P:2",
+   "label": "Yêu cầu tra cứu xe"
+  },
+  {
+   "src": "P:2",
+   "dst": "E:guest",
+   "label": "Bản đồ xe và bảng giá"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:2",
+   "label": "Điểm đến"
+  },
+  {
+   "src": "P:2",
+   "dst": "E:renter",
+   "label": "Bản đồ xe và tuyến gợi ý"
+  },
+  {
+   "src": "P:2",
+   "dst": "E:route",
+   "label": "Điểm đi và điểm đến"
+  },
+  {
+   "src": "E:route",
+   "dst": "P:2",
+   "label": "Tuyến đường và thời gian"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:2",
+   "label": "Loại người thuê"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:2",
+   "label": "Vị trí, trạng thái, pin xe"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:2",
+   "label": "Bãi xe"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:2",
+   "label": "Lịch sử hao pin"
+  },
+  {
+   "src": "S:D5",
+   "dst": "P:2",
+   "label": "Bảng giá hiện hành"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:2",
+   "label": "Chuyến đang chạy, nếu đã mở khóa"
+  },
+  {
+   "src": "P:2",
+   "dst": "S:D6",
+   "label": "Tuyến gợi ý"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:3",
+   "label": "Yêu cầu đặt giữ và mở khóa"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:3",
+   "label": "Yêu cầu trả xe kèm ảnh"
+  },
+  {
+   "src": "P:3",
+   "dst": "E:renter",
+   "label": "Chi tiết chuyến, cước, điểm lái"
+  },
+  {
+   "src": "P:3",
+   "dst": "E:ai",
+   "label": "Ảnh đội mũ, ảnh trả xe cần chấm"
+  },
+  {
+   "src": "E:ai",
+   "dst": "P:3",
+   "label": "Kết quả chấm ảnh"
+  },
+  {
+   "src": "P:3",
+   "dst": "P:5",
+   "label": "Yêu cầu khóa, mở xe"
+  },
+  {
+   "src": "P:5",
+   "dst": "P:3",
+   "label": "Kết quả lệnh xe"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:3",
+   "label": "Trạng thái, loại người thuê"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:3",
+   "label": "Trạng thái, vị trí xe"
+  },
+  {
+   "src": "P:3",
+   "dst": "S:D2",
+   "label": "Trạng thái xe mới"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:3",
+   "label": "Bãi xe, vùng cấm đỗ"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:3",
+   "label": "Lộ trình, tốc độ, sự kiện lái"
+  },
+  {
+   "src": "S:D5",
+   "dst": "P:3",
+   "label": "Bảng giá hiện hành"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:3",
+   "label": "Chuyến đã lưu"
+  },
+  {
+   "src": "P:3",
+   "dst": "S:D6",
+   "label": "Chuyến cập nhật"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:3",
+   "label": "Số dư, nợ cước"
+  },
+  {
+   "src": "P:3",
+   "dst": "S:D7",
+   "label": "Giao dịch trừ cước"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:3",
+   "label": "Báo hỏng chưa xong"
+  },
+  {
+   "src": "P:3",
+   "dst": "S:D9",
+   "label": "Thông báo về chuyến"
+  },
+  {
+   "src": "P:3",
+   "dst": "E:ops",
+   "label": "Danh sách và chi tiết chuyến"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:3",
+   "label": "Thời gian đặt giữ, trọng số điểm lái, tốc độ giới hạn"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:4",
+   "label": "Yêu cầu nạp tiền"
+  },
+  {
+   "src": "P:4",
+   "dst": "E:renter",
+   "label": "Số dư và lịch sử giao dịch"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:4",
+   "label": "Khiếu nại cước"
+  },
+  {
+   "src": "P:4",
+   "dst": "E:vnpay",
+   "label": "Yêu cầu thanh toán"
+  },
+  {
+   "src": "E:vnpay",
+   "dst": "P:4",
+   "label": "Kết quả thanh toán"
+  },
+  {
+   "src": "P:4",
+   "dst": "E:admin",
+   "label": "Khiếu nại đã phân loại và tóm tắt"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:4",
+   "label": "Quyết định hoàn tiền và nạp thủ công"
+  },
+  {
+   "src": "P:4",
+   "dst": "E:ai",
+   "label": "Khiếu nại cần phân loại"
+  },
+  {
+   "src": "E:ai",
+   "dst": "P:4",
+   "label": "Loại và tóm tắt khiếu nại"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:4",
+   "label": "Chuyến bị khiếu nại"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:4",
+   "label": "Báo hỏng trong chuyến"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:4",
+   "label": "Số dư, giao dịch"
+  },
+  {
+   "src": "P:4",
+   "dst": "S:D7",
+   "label": "Giao dịch nạp, hoàn"
+  },
+  {
+   "src": "P:4",
+   "dst": "S:D9",
+   "label": "Thông báo kết quả khiếu nại"
+  },
+  {
+   "src": "P:4",
+   "dst": "S:D10",
+   "label": "Thao tác đổi tiền"
+  },
+  {
+   "src": "P:4",
+   "dst": "S:D12",
+   "label": "Khiếu nại và kết quả xử lý"
+  },
+  {
+   "src": "S:D12",
+   "dst": "P:4",
+   "label": "Khiếu nại đã lưu"
+  },
+  {
+   "src": "E:iot",
+   "dst": "P:5",
+   "label": "Bản tin trạng thái và sự kiện lái"
+  },
+  {
+   "src": "P:5",
+   "dst": "E:iot",
+   "label": "Lệnh xe"
+  },
+  {
+   "src": "E:iot",
+   "dst": "P:5",
+   "label": "Xác nhận lệnh xe"
+  },
+  {
+   "src": "P:5",
+   "dst": "E:ops",
+   "label": "Trạng thái đội xe"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:5",
+   "label": "Yêu cầu điều khiển xe"
+  },
+  {
+   "src": "P:5",
+   "dst": "E:ops",
+   "label": "Cảnh báo xe"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:5",
+   "label": "Mã thiết bị, trạng thái xe"
+  },
+  {
+   "src": "P:5",
+   "dst": "S:D2",
+   "label": "Trạng thái hiện tại của xe"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:5",
+   "label": "Bãi xe, vùng hoạt động"
+  },
+  {
+   "src": "P:5",
+   "dst": "S:D4",
+   "label": "Bản tin đã xác thực"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:5",
+   "label": "Lịch sử bản tin"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:5",
+   "label": "Chuyến của xe"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:5",
+   "label": "Báo hỏng của xe"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:5",
+   "label": "Nhận việc, đóng cảnh báo"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:5",
+   "label": "Mốc mất kết nối"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:6",
+   "label": "Phiếu báo hỏng"
+  },
+  {
+   "src": "P:6",
+   "dst": "E:ops",
+   "label": "Danh sách xe có nguy cơ hỏng"
+  },
+  {
+   "src": "P:6",
+   "dst": "E:ops",
+   "label": "Danh sách báo hỏng và cờ vi phạm"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:6",
+   "label": "Kết quả xử lý báo hỏng"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:6",
+   "label": "Quyết định về cờ vi phạm"
+  },
+  {
+   "src": "P:6",
+   "dst": "E:ai",
+   "label": "Ảnh báo hỏng cần phân loại"
+  },
+  {
+   "src": "E:ai",
+   "dst": "P:6",
+   "label": "Loại lỗi và mức độ gợi ý"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:6",
+   "label": "Tuổi xe, lần bảo trì cuối"
+  },
+  {
+   "src": "P:6",
+   "dst": "S:D2",
+   "label": "Trạng thái bảo trì"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:6",
+   "label": "Quãng đường, sự kiện lái"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:6",
+   "label": "Chuyến có cờ, chuyến đang chạy, số chuyến"
+  },
+  {
+   "src": "P:6",
+   "dst": "S:D6",
+   "label": "Kết quả xét cờ"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:6",
+   "label": "Phiếu đã lưu"
+  },
+  {
+   "src": "P:6",
+   "dst": "S:D8",
+   "label": "Phiếu đã cập nhật"
+  },
+  {
+   "src": "P:6",
+   "dst": "S:D9",
+   "label": "Thông báo báo hỏng, yêu cầu trả xe"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:6",
+   "label": "Lệnh chạy lại mô hình nguy cơ hỏng"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:7",
+   "label": "Danh mục xe, bãi xe và vùng"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:7",
+   "label": "Bảng giá mới"
+  },
+  {
+   "src": "P:7",
+   "dst": "S:D2",
+   "label": "Xe thêm hoặc sửa"
+  },
+  {
+   "src": "P:7",
+   "dst": "S:D3",
+   "label": "Bãi xe, vùng đã vẽ"
+  },
+  {
+   "src": "P:7",
+   "dst": "S:D5",
+   "label": "Bảng giá có hiệu lực"
+  },
+  {
+   "src": "P:7",
+   "dst": "S:D10",
+   "label": "Thao tác đổi giá, đổi cấu hình"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:7",
+   "label": "Giá trị cấu hình mới"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:7",
+   "label": "Cấu hình hiện hành"
+  },
+  {
+   "src": "P:7",
+   "dst": "S:D18",
+   "label": "Cấu hình đã cập nhật"
+  },
+  {
+   "src": "P:8",
+   "dst": "E:ops",
+   "label": "Báo cáo vận hành"
+  },
+  {
+   "src": "P:8",
+   "dst": "E:admin",
+   "label": "Báo cáo doanh thu và dự báo nhu cầu"
+  },
+  {
+   "src": "P:8",
+   "dst": "E:admin",
+   "label": "Biểu đồ nhóm hành vi"
+  },
+  {
+   "src": "P:8",
+   "dst": "E:admin",
+   "label": "Nhật ký thao tác"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:8",
+   "label": "Loại người thuê"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:8",
+   "label": "Lịch sử trạng thái xe"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:8",
+   "label": "Bãi xe, sức chứa"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:8",
+   "label": "Chuyến đã kết thúc"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:8",
+   "label": "Giao dịch cước, hoàn tiền"
+  },
+  {
+   "src": "S:D10",
+   "dst": "P:8",
+   "label": "Bản ghi thao tác"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:8",
+   "label": "Lệnh chạy lại phân cụm, tên nhóm mới"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:9",
+   "label": "Câu hỏi cho chatbot"
+  },
+  {
+   "src": "P:9",
+   "dst": "E:renter",
+   "label": "Câu trả lời của chatbot"
+  },
+  {
+   "src": "P:9",
+   "dst": "E:renter",
+   "label": "Thông báo trong app"
+  },
+  {
+   "src": "P:9",
+   "dst": "E:ai",
+   "label": "Câu hỏi kèm ngữ cảnh người hỏi"
+  },
+  {
+   "src": "E:ai",
+   "dst": "P:9",
+   "label": "Câu trả lời gợi ý"
+  },
+  {
+   "src": "S:D5",
+   "dst": "P:9",
+   "label": "Bảng giá"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:9",
+   "label": "Lịch sử chuyến"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:9",
+   "label": "Số dư"
+  },
+  {
+   "src": "S:D9",
+   "dst": "P:9",
+   "label": "Thông báo chưa đọc"
+  },
+  {
+   "src": "P:9",
+   "dst": "E:renter",
+   "label": "Trạng thái khiếu nại và báo hỏng"
+  },
+  {
+   "src": "S:D12",
+   "dst": "P:9",
+   "label": "Khiếu nại của người thuê"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:9",
+   "label": "Báo hỏng của người thuê"
+  }
+ ],
+ "opts": {}
+}

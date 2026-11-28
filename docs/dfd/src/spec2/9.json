@@ -1,0 +1,140 @@
+{
+ "id": "9",
+ "title": "Ranh giới tiến trình 9 · Hỗ trợ người thuê",
+ "ladders": [
+  [
+   "P:9.1",
+   "P:9.2",
+   "P:9.3",
+   "P:9.4"
+  ]
+ ],
+ "nodes": {
+  "E:ai": {
+   "kind": "ent",
+   "name": "DỊCH VỤ AI"
+  },
+  "E:renter": {
+   "kind": "ent",
+   "name": "NGƯỜI THUÊ"
+  },
+  "P:9.1": {
+   "kind": "proc",
+   "num": "9.1",
+   "name": "Lấy số liệu của người hỏi"
+  },
+  "P:9.2": {
+   "kind": "proc",
+   "num": "9.2",
+   "name": "Tạo câu trả lời chatbot"
+  },
+  "P:9.3": {
+   "kind": "proc",
+   "num": "9.3",
+   "name": "Hiển thị thông báo"
+  },
+  "P:9.4": {
+   "kind": "proc",
+   "num": "9.4",
+   "name": "Theo dõi khiếu nại và báo hỏng"
+  },
+  "S:D12": {
+   "kind": "store",
+   "sid": "D12",
+   "name": "Khiếu nại"
+  },
+  "S:D5": {
+   "kind": "store",
+   "sid": "D5",
+   "name": "Bảng giá"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  },
+  "S:D7": {
+   "kind": "store",
+   "sid": "D7",
+   "name": "Ví và giao dịch"
+  },
+  "S:D8": {
+   "kind": "store",
+   "sid": "D8",
+   "name": "Báo hỏng"
+  },
+  "S:D9": {
+   "kind": "store",
+   "sid": "D9",
+   "name": "Thông báo"
+  }
+ },
+ "flows": [
+  {
+   "src": "E:renter",
+   "dst": "P:9.1",
+   "label": "Câu hỏi cho chatbot"
+  },
+  {
+   "src": "S:D5",
+   "dst": "P:9.1",
+   "label": "Bảng giá"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:9.1",
+   "label": "Lịch sử chuyến"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:9.1",
+   "label": "Số dư"
+  },
+  {
+   "src": "P:9.1",
+   "dst": "P:9.2",
+   "label": "Câu hỏi kèm số liệu"
+  },
+  {
+   "src": "P:9.2",
+   "dst": "E:ai",
+   "label": "Câu hỏi kèm ngữ cảnh người hỏi"
+  },
+  {
+   "src": "E:ai",
+   "dst": "P:9.2",
+   "label": "Câu trả lời gợi ý"
+  },
+  {
+   "src": "P:9.2",
+   "dst": "E:renter",
+   "label": "Câu trả lời của chatbot"
+  },
+  {
+   "src": "S:D9",
+   "dst": "P:9.3",
+   "label": "Thông báo chưa đọc"
+  },
+  {
+   "src": "P:9.3",
+   "dst": "E:renter",
+   "label": "Thông báo trong app"
+  },
+  {
+   "src": "S:D12",
+   "dst": "P:9.4",
+   "label": "Khiếu nại của người thuê"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:9.4",
+   "label": "Báo hỏng của người thuê"
+  },
+  {
+   "src": "P:9.4",
+   "dst": "E:renter",
+   "label": "Trạng thái khiếu nại và báo hỏng"
+  }
+ ],
+ "opts": {}
+}

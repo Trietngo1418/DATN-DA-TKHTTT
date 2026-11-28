@@ -1,0 +1,170 @@
+{
+ "id": "3.4",
+ "title": "Ranh giới tiến trình 3.4 · Kết thúc chuyến",
+ "ladders": [
+  [
+   "P:3.4.1",
+   "P:3.4.2",
+   "P:3.4.3",
+   "P:3.4.4"
+  ]
+ ],
+ "nodes": {
+  "E:ai": {
+   "kind": "ent",
+   "name": "DỊCH VỤ AI"
+  },
+  "E:renter": {
+   "kind": "ent",
+   "name": "NGƯỜI THUÊ"
+  },
+  "P:3.4.1": {
+   "kind": "proc",
+   "num": "3.4.1",
+   "name": "Kiểm tra vị trí trả xe"
+  },
+  "P:3.4.2": {
+   "kind": "proc",
+   "num": "3.4.2",
+   "name": "Chấm ảnh trả xe"
+  },
+  "P:3.4.3": {
+   "kind": "proc",
+   "num": "3.4.3",
+   "name": "Khóa xe và đóng chuyến"
+  },
+  "P:3.4.4": {
+   "kind": "proc",
+   "num": "3.4.4",
+   "name": "Ghi đánh giá chuyến"
+  },
+  "S:D2": {
+   "kind": "store",
+   "sid": "D2",
+   "name": "Xe"
+  },
+  "S:D3": {
+   "kind": "store",
+   "sid": "D3",
+   "name": "Bãi xe và vùng"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  },
+  "X:3.5": {
+   "kind": "xproc",
+   "num": "3.5",
+   "name": "Tính cước và trừ ví"
+  },
+  "X:3.6": {
+   "kind": "xproc",
+   "num": "3.6",
+   "name": "Tính điểm lái"
+  },
+  "X:5": {
+   "kind": "xproc",
+   "num": "5",
+   "name": "Giám sát và điều khiển xe"
+  }
+ },
+ "flows": [
+  {
+   "src": "E:renter",
+   "dst": "P:3.4.1",
+   "label": "Yêu cầu kết thúc chuyến"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:3.4.1",
+   "label": "Chuyến đang chạy"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:3.4.1",
+   "label": "Vị trí xe"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:3.4.1",
+   "label": "Bãi xe, vùng cấm đỗ"
+  },
+  {
+   "src": "P:3.4.1",
+   "dst": "E:renter",
+   "label": "Lý do chưa trả được, bãi gần nhất"
+  },
+  {
+   "src": "P:3.4.1",
+   "dst": "P:3.4.2",
+   "label": "Vị trí trả hợp lệ"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:3.4.2",
+   "label": "Ảnh trả xe"
+  },
+  {
+   "src": "P:3.4.2",
+   "dst": "E:ai",
+   "label": "Ảnh trả xe cần chấm"
+  },
+  {
+   "src": "E:ai",
+   "dst": "P:3.4.2",
+   "label": "Kết quả chấm ảnh trả xe"
+  },
+  {
+   "src": "P:3.4.2",
+   "dst": "E:renter",
+   "label": "Yêu cầu chụp lại ảnh trả xe"
+  },
+  {
+   "src": "P:3.4.2",
+   "dst": "P:3.4.3",
+   "label": "Kết quả ảnh trả xe"
+  },
+  {
+   "src": "P:3.4.3",
+   "dst": "X:5",
+   "label": "Yêu cầu khóa xe"
+  },
+  {
+   "src": "X:5",
+   "dst": "P:3.4.3",
+   "label": "Kết quả lệnh xe"
+  },
+  {
+   "src": "P:3.4.3",
+   "dst": "S:D6",
+   "label": "Chuyến đã đóng"
+  },
+  {
+   "src": "P:3.4.3",
+   "dst": "S:D2",
+   "label": "Xe sẵn sàng tại bãi"
+  },
+  {
+   "src": "P:3.4.3",
+   "dst": "X:3.5",
+   "label": "Chuyến vừa đóng"
+  },
+  {
+   "src": "P:3.4.3",
+   "dst": "X:3.6",
+   "label": "Chuyến vừa đóng"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:3.4.4",
+   "label": "Đánh giá sao và nhận xét"
+  },
+  {
+   "src": "P:3.4.4",
+   "dst": "S:D6",
+   "label": "Đánh giá chuyến"
+  }
+ ],
+ "opts": {}
+}

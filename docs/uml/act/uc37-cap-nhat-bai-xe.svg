@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="999" height="492" viewBox="0 0 999 492" font-family="Arial">
+<rect x="0" y="0" width="999" height="492" fill="#fff"/>
+<rect x="0.75" y="0.75" width="997.5" height="38" fill="#E4E9E3"/>
+<text x="236.5" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Quản trị viên</text>
+<text x="736" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="473" y1="0" x2="473" y2="492" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="999" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="997.5" height="490.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="250" cy="66" r="10" fill="#1F2A2C"/>
+<rect x="176" y="100" width="148" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="250" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Chọn thao tác trên</text><text x="250" y="141.3" font-size="15" text-anchor="middle" fill="#1F2A2C">danh sách bãi xe</text>
+<polygon points="250,190 265,205 250,220 235,205" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="22" y="178" width="112" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="78" y="201.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Chọn bãi,</text><text x="78" y="219.3" font-size="15" text-anchor="middle" fill="#1F2A2C">sửa thông tin</text>
+<rect x="366" y="178" width="85" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="408.5" y="201.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Chọn bãi</text><text x="408.5" y="219.3" font-size="15" text-anchor="middle" fill="#1F2A2C">cần xóa</text>
+<rect x="164" y="256" width="172" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="250" y="279.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Nhập tọa độ, bán</text><text x="250" y="297.3" font-size="15" text-anchor="middle" fill="#1F2A2C">kính, sức chứa, cơ sở</text>
+<rect x="677" y="187" width="174" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="764" y="210.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Kiểm tra bãi còn xe đỗ</text>
+<polygon points="764,268 779,283 764,298 749,283" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="881" y="256" width="96" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="929" y="279.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Báo không</text><text x="929" y="297.3" font-size="15" text-anchor="middle" fill="#1F2A2C">xóa được</text>
+<circle cx="929" cy="349" r="11" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><path d="M921.2219,341.2219L936.7781,356.7781M936.7781,341.2219L921.2219,356.7781" stroke="#1F2A2C" stroke-width="1.6"/>
+<polygon points="571,334 586,349 571,364 556,349" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="495" y="388" width="152" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="571" y="411.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Lưu thay đổi bãi xe</text>
+<circle cx="571" cy="460" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="571" cy="460" r="7.5" fill="#1F2A2C"/>
+<polyline points="250,76 250,100" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="245,91 250,100 255,91" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="250,154 250,190" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="245,181 250,190 255,181" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="250,220 250,256" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="245,247 250,256 255,247" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="235,205 134,205" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="143,200 134,205 143,210" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="265,205 366,205" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="357,210 366,205 357,200" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="336,283 571,283 571,334" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="566,325 571,334 576,325" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="78,232 78,349 556,349" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="547,354 556,349 547,344" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="451,205 677,205" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="668,210 677,205 668,200" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="764,223 764,268" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="759,259 764,268 769,259" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="779,283 881,283" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="872,288 881,283 872,278" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="929,310 929,338" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="924,329 929,338 934,329" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="764,298 764,349 586,349" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="595,344 586,349 595,354" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="571,364 571,388" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="566,379 571,388 576,379" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="571,424 571,448" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="566,439 571,448 576,439" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<text x="256" y="236.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Thêm]</text>
+<text x="229" y="200" font-size="13.5" text-anchor="end" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Sửa]</text>
+<text x="271" y="200" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Xóa]</text>
+<text x="785" y="278" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Còn xe đỗ]</text>
+<text x="770" y="314.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Không còn xe]</text>
+</svg>

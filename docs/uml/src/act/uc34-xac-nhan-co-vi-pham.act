@@ -1,0 +1,26 @@
+title: Xác nhận cờ vi phạm
+lanes: Nhân viên vận hành | Hệ thống
+
+[nodes]
+s   start 0 0
+a1  act   0 1        Lọc danh sách chuyến theo cờ vi~phạm
+a2  act   1 1        Lấy chuyến có cờ chưa~xét
+a3  act   0 2        Mở chi tiết chuyến, xem ảnh trả~xe
+d1  dec   0 3
+a5  act   0 3 c=1    Bỏ cờ
+a4  act   0 4        Xác nhận vi~phạm
+m1  merge 0 5
+a6  act   1 6        Ghi kết quả xét cờ vào chuyến
+e   end   1 7
+
+[edges]
+s > a1
+a1 > a2
+a2 > a3 | p=b-r
+a3 > d1
+d1 > a5 : Xe đỗ đúng
+d1 > a4 : Xe đỗ sai
+a4 > m1
+a5 > m1 | p=b-r
+m1 > a6 | p=b-l
+a6 > e

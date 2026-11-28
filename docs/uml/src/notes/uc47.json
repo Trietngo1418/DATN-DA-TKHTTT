@@ -1,0 +1,15 @@
+{
+  "id": "UC47",
+  "title": "Xem danh sách và chi tiết chuyến",
+  "dfd": "3.7",
+  "fr": "FR-53, FR-15, FR-47",
+  "actors": "Nhân viên vận hành (Quản trị viên kế thừa)",
+  "trigger": "Nhân viên mở danh sách chuyến bên quản trị",
+  "end": "Chi tiết một chuyến hiện ra, cước chỉ hiện với quản trị viên",
+  "points": [
+    "Lọc được theo thời gian, loại xe, người thuê và cờ vi phạm",
+    "Nhân viên vận hành không thấy cước và tiền hoàn, kể cả qua API",
+    "Chỉ để xem; xét cờ vi phạm làm ngay trong chi tiết"
+  ],
+  "notes": "Dạ, use case này là màn chuyến bên quản trị. Nhân viên mở danh sách, lọc theo thời gian, loại xe, người thuê hoặc cờ vi phạm, hệ thống lấy các chuyến khớp bộ lọc. Chọn một chuyến thì hệ thống lấy lộ trình, đánh giá, sự kiện lái, điểm lái, ảnh và cờ. Trước khi hiện, hệ thống kiểm tra vai trò người xem. Quản trị viên thì kèm cước và tiền hoàn, nhánh bên phải. Nhân viên vận hành thì ẩn hai trường này, nhánh bên trái, vì nhân viên không đụng tới tiền."
+}

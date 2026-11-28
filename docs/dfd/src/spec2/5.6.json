@@ -1,0 +1,139 @@
+{
+ "id": "5.6",
+ "title": "Ranh giới tiến trình 5.6 · Phát hiện, gửi và theo dõi cảnh báo",
+ "ladders": [
+  [
+   "P:5.6.1",
+   "S:D14",
+   "P:5.6.2",
+   "S:D14#2",
+   "P:5.6.3",
+   "S:D14#3",
+   "P:5.6.4"
+  ]
+ ],
+ "nodes": {
+  "E:ops": {
+   "kind": "ent",
+   "name": "NHÂN VIÊN VẬN HÀNH"
+  },
+  "P:5.6.1": {
+   "kind": "proc",
+   "num": "5.6.1",
+   "name": "Kiểm tra ngưỡng cảnh báo"
+  },
+  "P:5.6.2": {
+   "kind": "proc",
+   "num": "5.6.2",
+   "name": "Phát hiện bất thường"
+  },
+  "P:5.6.3": {
+   "kind": "proc",
+   "num": "5.6.3",
+   "name": "Gửi cảnh báo cho nhân viên"
+  },
+  "P:5.6.4": {
+   "kind": "proc",
+   "num": "5.6.4",
+   "name": "Cập nhật trạng thái cảnh báo"
+  },
+  "S:D14": {
+   "kind": "store",
+   "sid": "D14",
+   "name": "Cảnh báo"
+  },
+  "S:D18": {
+   "kind": "store",
+   "sid": "D18",
+   "name": "Cấu hình hệ thống"
+  },
+  "S:D2": {
+   "kind": "store",
+   "sid": "D2",
+   "name": "Xe"
+  },
+  "S:D3": {
+   "kind": "store",
+   "sid": "D3",
+   "name": "Bãi xe và vùng"
+  },
+  "S:D4": {
+   "kind": "store",
+   "sid": "D4",
+   "name": "Bản tin xe"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  }
+ },
+ "flows": [
+  {
+   "src": "S:D2",
+   "dst": "P:5.6.1",
+   "label": "Pin, vị trí, bản tin cuối"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:5.6.1",
+   "label": "Vùng hoạt động"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:5.6.1",
+   "label": "Chuyến đang chạy"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:5.6.1",
+   "label": "Mốc mất kết nối"
+  },
+  {
+   "src": "P:5.6.1",
+   "dst": "S:D2",
+   "label": "Trạng thái pin yếu, mất kết nối"
+  },
+  {
+   "src": "P:5.6.1",
+   "dst": "S:D14",
+   "label": "Cảnh báo theo ngưỡng"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:5.6.2",
+   "label": "Lịch sử bản tin"
+  },
+  {
+   "src": "P:5.6.2",
+   "dst": "S:D14",
+   "label": "Cảnh báo bất thường kèm mức độ"
+  },
+  {
+   "src": "S:D14",
+   "dst": "P:5.6.3",
+   "label": "Cảnh báo mới chưa gửi"
+  },
+  {
+   "src": "P:5.6.3",
+   "dst": "E:ops",
+   "label": "Cảnh báo xe"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:5.6.4",
+   "label": "Nhận việc, đóng cảnh báo"
+  },
+  {
+   "src": "S:D14",
+   "dst": "P:5.6.4",
+   "label": "Cảnh báo đang mở"
+  },
+  {
+   "src": "P:5.6.4",
+   "dst": "S:D14",
+   "label": "Trạng thái, người nhận việc, thời điểm"
+  }
+ ],
+ "opts": {}
+}

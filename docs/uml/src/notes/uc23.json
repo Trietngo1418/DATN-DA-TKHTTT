@@ -1,0 +1,16 @@
+{
+  "id": "UC23",
+  "title": "Xử lý khiếu nại cước và yêu cầu hoàn tiền",
+  "dfd": "4.6, 4.7",
+  "fr": "FR-34, FR-50, NFR-10",
+  "actors": "Quản trị viên",
+  "trigger": "Quản trị viên mở danh sách khiếu nại chờ duyệt",
+  "end": "Khiếu nại được chấp nhận hoặc từ chối, người thuê nhận thông báo",
+  "points": [
+    "AI chỉ gợi ý: quản trị viên sửa được loại và tự quyết hoàn tiền",
+    "Chấp nhận: nhập số tiền hoàn, cộng vào ví, ghi giao dịch hoàn (FR-34)",
+    "Từ chối: ghi kết quả từ chối, số dư giữ nguyên, vẫn gửi thông báo cho người thuê",
+    "Mọi thao tác đổi tiền đều ghi nhật ký, không sửa, xóa được"
+  ],
+  "notes": "Quản trị viên mở danh sách chờ duyệt, lọc theo loại, hệ thống trả về khiếu nại kèm loại và tóm tắt AI đã viết. Quản trị viên chọn một khiếu nại, đọc tóm tắt, xem lộ trình. Nút quyết định thứ nhất là sửa loại khi AI xếp sai. Nút thứ hai là chấp nhận hay từ chối. Chấp nhận thì nhập số tiền hoàn, hệ thống cộng vào ví và ghi giao dịch hoàn. Từ chối thì đi vòng xuống nút hợp bên làn hệ thống, số dư giữ nguyên. Nhánh nào cũng tới bước cuối: hệ thống ghi kết quả xử lý, nhật ký thao tác và gửi thông báo kết quả cho người thuê."
+}

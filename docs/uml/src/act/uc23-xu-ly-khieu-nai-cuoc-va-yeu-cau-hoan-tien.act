@@ -1,0 +1,35 @@
+title: Xử lý khiếu nại cước và yêu cầu hoàn tiền
+lanes: Quản trị viên | Hệ thống
+
+[nodes]
+s   start 0 0
+a1  act   0 1        Mở danh sách chờ~duyệt, lọc theo loại
+a2  act   1 1        Lấy khiếu~nại chờ duyệt kèm loại và tóm~tắt
+a3  act   0 2        Chọn khiếu~nại, đọc tóm tắt, xem lộ~trình
+d1  dec   0 3
+a4  act   0 3 c=1    Sửa loại khiếu~nại
+m1  merge 0 4
+d2  dec   0 5
+a5  act   0 5 c=1    Nhập số tiền hoàn
+a6  act   1 5        Cộng tiền vào ví, ghi giao dịch hoàn
+m2  merge 1 6
+a7  act   1 7        Ghi kết quả xử lý và nhật ký thao~tác
+a8  send  1 8        Gửi thông báo kết~quả cho người~thuê
+e   end   1 9
+
+[edges]
+s > a1
+a1 > a2
+a2 > a3 | p=b-r
+a3 > d1
+d1 > a4 : Loại sai
+d1 > m1 : Loại đúng
+a4 > m1 | p=b-r
+m1 > d2
+d2 > a5 : Chấp nhận
+a5 > a6
+d2 > m2 : Từ chối | p=b-l
+a6 > m2
+m2 > a7
+a7 > a8
+a8 > e

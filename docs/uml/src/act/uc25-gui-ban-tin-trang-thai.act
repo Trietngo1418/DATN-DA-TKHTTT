@@ -1,0 +1,26 @@
+title: Gửi bản tin trạng thái
+lanes: Thiết bị IoT trên xe | Hệ thống
+lanew: 320 | 0
+
+[nodes]
+s   start   0 0
+t1  time    0 1        Khi chạy: mỗi 10 giây // Khi đỗ: mỗi 5 phút
+a0  send    0 2        Gửi bản tin trạng~thái
+a1  act     1 2        Xác thực mã thiết bị
+d1  dec     1 3
+a2  act     1 3 c=1    Từ chối bản tin
+f1  flowend 1 4 c=1
+a3  act     1 4        Ghi bản tin vào lịch sử
+a4  act     1 5        Cập nhật vị trí, pin, khóa mới nhất của~xe
+e   end     1 6
+
+[edges]
+s > t1
+t1 > a0
+a0 > a1
+a1 > d1
+d1 > a2 : Mã lạ
+a2 > f1
+d1 > a3 : Hợp lệ
+a3 > a4
+a4 > e

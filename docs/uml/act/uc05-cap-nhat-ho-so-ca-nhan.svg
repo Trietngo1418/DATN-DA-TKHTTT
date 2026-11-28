@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="818" height="528" viewBox="0 0 818 528" font-family="Arial">
+<rect x="0" y="0" width="818" height="528" fill="#fff"/>
+<rect x="0.75" y="0.75" width="816.5" height="38" fill="#E4E9E3"/>
+<text x="195" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Người thuê / Nhân viên vận hành</text>
+<text x="604" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="390" y1="0" x2="390" y2="528" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="818" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="816.5" height="526.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="288.5" cy="66" r="10" fill="#1F2A2C"/>
+<rect x="215" y="100" width="147" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="288.5" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Mở hồ sơ cá nhân</text>
+<rect x="417.5" y="100" width="150" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="492.5" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Hiện hồ sơ hiện tại</text>
+<polygon points="288.5,160 303.5,175 288.5,190 273.5,175" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="22" y="223" width="157" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="100.5" y="246.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Sửa thông tin hồ sơ</text>
+<rect x="209" y="214" width="159" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="288.5" y="237.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Nhập mật khẩu hiện</text><text x="288.5" y="255.3" font-size="15" text-anchor="middle" fill="#1F2A2C">tại, mật khẩu mới</text>
+<rect x="412" y="223" width="161" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="492.5" y="246.3" font-size="15" text-anchor="middle" fill="#1F2A2C">So mật khẩu hiện tại</text>
+<polygon points="492.5,295 507.5,310 492.5,325 477.5,310" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="603" y="292" width="193" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="699.5" y="315.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Báo sai mật khẩu hiện tại</text>
+<circle cx="699.5" cy="367" r="11" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><path d="M691.7219,359.2219L707.2781,374.7781M707.2781,359.2219L691.7219,374.7781" stroke="#1F2A2C" stroke-width="1.6"/>
+<polygon points="492.5,352 507.5,367 492.5,382 477.5,367" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="418" y="406" width="149" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="492.5" y="429.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Lưu hồ sơ hoặc</text><text x="492.5" y="447.3" font-size="15" text-anchor="middle" fill="#1F2A2C">mật khẩu băm mới</text>
+<circle cx="492.5" cy="496" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="492.5" cy="496" r="7.5" fill="#1F2A2C"/>
+<polyline points="288.5,76 288.5,100" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="283.5,91 288.5,100 293.5,91" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="362,118 417.5,118" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="408.5,123 417.5,118 408.5,113" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="492.5,136 492.5,175 303.5,175" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="312.5,170 303.5,175 312.5,180" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="273.5,175 100.5,175 100.5,223" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="95.5,214 100.5,223 105.5,214" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="288.5,190 288.5,214" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="283.5,205 288.5,214 293.5,205" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="368,241 412,241" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="403,246 412,241 403,236" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="492.5,259 492.5,295" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="487.5,286 492.5,295 497.5,286" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="507.5,310 603,310" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="594,315 603,310 594,305" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="699.5,328 699.5,356" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="694.5,347 699.5,356 704.5,347" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="492.5,325 492.5,352" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="487.5,343 492.5,352 497.5,343" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="100.5,259 100.5,367 477.5,367" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="468.5,372 477.5,367 468.5,362" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="492.5,382 492.5,406" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="487.5,397 492.5,406 497.5,397" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="492.5,460 492.5,484" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="487.5,475 492.5,484 497.5,475" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<text x="267.5" y="154.5" font-size="13.5" text-anchor="end" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Người thuê sửa</text>
+<text x="267.5" y="170" font-size="13.5" text-anchor="end" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">thông tin]</text>
+<text x="294.5" y="206.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Đổi mật khẩu]</text>
+<text x="513.5" y="305" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Sai]</text>
+<text x="498.5" y="341.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Đúng]</text>
+</svg>

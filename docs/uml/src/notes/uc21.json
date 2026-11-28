@@ -1,0 +1,14 @@
+{
+  "id": "UC21",
+  "title": "Gửi khiếu nại cước",
+  "dfd": "4.4",
+  "fr": "FR-21",
+  "actors": "Người thuê",
+  "trigger": "Người thuê chọn một chuyến trong lịch sử và bấm khiếu nại",
+  "end": "Khiếu nại nằm trong danh sách chờ duyệt, kèm loại và tóm tắt nếu AI trả kịp",
+  "points": [
+    "Mỗi chuyến chỉ có 1 khiếu nại đang chờ duyệt",
+    "Phân loại và tóm tắt bằng AI là use case include, có sơ đồ riêng"
+  ],
+  "notes": "Dạ, người thuê chọn chuyến trong lịch sử, nhập nội dung khiếu nại và yêu cầu hoàn tiền. Hệ thống kiểm tra chuyến này đã có khiếu nại đang chờ chưa. Có rồi thì báo và dừng, nhánh bên phải. Chưa có thì ghi khiếu nại mới, rồi gọi use case \"Phân loại và tóm tắt khiếu nại\", là hộp có ký hiệu cái cào. Xong thì báo người thuê là đã gửi, chờ quản trị viên duyệt."
+}

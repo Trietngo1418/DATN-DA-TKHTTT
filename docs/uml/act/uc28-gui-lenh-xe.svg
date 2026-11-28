@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="789" height="729" viewBox="0 0 789 729" font-family="Arial">
+<rect x="0" y="0" width="789" height="729" fill="#fff"/>
+<rect x="0.75" y="0.75" width="787.5" height="38" fill="#E4E9E3"/>
+<text x="282" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<text x="676.5" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Thiết bị IoT trên xe</text>
+<line x1="564" y1="0" x2="564" y2="729" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="789" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="787.5" height="727.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="302.102294921875" cy="66" r="10" fill="#1F2A2C"/>
+<rect x="223.102294921875" y="98.5" width="158" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="302.102294921875" y="121.8" font-size="15" text-anchor="middle" fill="#1F2A2C">Nhận yêu cầu khóa,</text><text x="302.102294921875" y="139.8" font-size="15" text-anchor="middle" fill="#1F2A2C">mở hoặc bật còi</text>
+<rect x="227.102294921875" y="175" width="150" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="302.102294921875" y="198.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Lấy mã thiết bị, ghi</text><text x="302.102294921875" y="216.3" font-size="15" text-anchor="middle" fill="#1F2A2C">lệnh chờ xác nhận</text>
+<polygon points="243.102294921875,251.5 347.102294921875,251.5 361.102294921875,269.5 347.102294921875,287.5 243.102294921875,287.5" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="296.102294921875" y="274.8" font-size="15" text-anchor="middle" fill="#1F2A2C">Gửi lệnh xe</text>
+<polygon points="612,251.5 741,251.5 741,287.5 612,287.5 626,269.5" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="682.5" y="274.8" font-size="15" text-anchor="middle" fill="#1F2A2C">Nhận lệnh xe</text>
+<polygon points="302.102294921875,313 317.102294921875,328 302.102294921875,343 287.102294921875,328" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="616.5" y="310" width="120" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="676.5" y="333.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Làm theo lệnh</text>
+<rect x="239.102294921875" y="368.5" width="126" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="302.102294921875" y="391.8" font-size="15" text-anchor="middle" fill="#1F2A2C">Kiểm tra lệnh</text><text x="302.102294921875" y="409.8" font-size="15" text-anchor="middle" fill="#1F2A2C">đã có xác nhận</text>
+<polygon points="595,377.5 744,377.5 758,395.5 744,413.5 595,413.5" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="670.5" y="400.8" font-size="15" text-anchor="middle" fill="#1F2A2C">Gửi xác nhận lệnh</text>
+<polygon points="302.102294921875,445 317.102294921875,460 302.102294921875,475 287.102294921875,460" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<path d="M478.5,448H496.5L478.5,472H496.5Z" fill="#fff" stroke="#1F2A2C" stroke-width="1.5" stroke-linejoin="round"/><text x="503.5" y="463.2" font-size="13.5" fill="#1F2A2C">Sau 1 giây</text>
+<circle cx="676.5" cy="460" r="11" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><path d="M668.7219,452.2219L684.2781,467.7781M684.2781,452.2219L668.7219,467.7781" stroke="#1F2A2C" stroke-width="1.6"/>
+<rect x="29.602294921875" y="506.5" width="134" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="96.602294921875" y="529.8" font-size="15" text-anchor="middle" fill="#1F2A2C">Ghi lệnh thất bại</text>
+<rect x="209.602294921875" y="497.5" width="185" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="302.102294921875" y="520.8" font-size="15" text-anchor="middle" fill="#1F2A2C">Ghi lệnh thành công,</text><text x="302.102294921875" y="538.8" font-size="15" text-anchor="middle" fill="#1F2A2C">cập nhật trạng thái khóa</text>
+<polygon points="302.102294921875,574 317.102294921875,589 302.102294921875,604 287.102294921875,589" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="193.602294921875" y="626.5" width="217" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="302.102294921875" y="649.8" font-size="15" text-anchor="middle" fill="#1F2A2C">Trả kết quả cho use case gọi</text>
+<circle cx="302.102294921875" cy="697" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="302.102294921875" cy="697" r="7.5" fill="#1F2A2C"/>
+<polyline points="302.102294921875,76 302.102294921875,98.5" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="297.102294921875,89.5 302.102294921875,98.5 307.102294921875,89.5" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="302.102294921875,152.5 302.102294921875,175" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="297.102294921875,166 302.102294921875,175 307.102294921875,166" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="302.102294921875,229 302.102294921875,251.5" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="297.102294921875,242.5 302.102294921875,251.5 307.102294921875,242.5" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="302.102294921875,287.5 302.102294921875,313" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="297.102294921875,304 302.102294921875,313 307.102294921875,304" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="676.5,287.5 676.5,310" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="671.5,301 676.5,310 681.5,301" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="676.5,346 676.5,377.5" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="671.5,368.5 676.5,377.5 681.5,368.5" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="676.5,413.5 676.5,449" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="671.5,440 676.5,449 681.5,440" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="302.102294921875,343 302.102294921875,368.5" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="297.102294921875,359.5 302.102294921875,368.5 307.102294921875,359.5" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="302.102294921875,422.5 302.102294921875,445" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="297.102294921875,436 302.102294921875,445 307.102294921875,436" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="302.102294921875,475 302.102294921875,497.5" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="297.102294921875,488.5 302.102294921875,497.5 307.102294921875,488.5" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="317.102294921875,460 477.5,460" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="468.5,465 477.5,460 468.5,455" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="487.5,448 487.5,328 317.102294921875,328" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="326.102294921875,323 317.102294921875,328 326.102294921875,333" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="287.102294921875,460 96.602294921875,460 96.602294921875,506.5" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="91.602294921875,497.5 96.602294921875,506.5 101.602294921875,497.5" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="96.602294921875,542.5 96.602294921875,589 287.102294921875,589" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="278.102294921875,594 287.102294921875,589 278.102294921875,584" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="302.102294921875,551.5 302.102294921875,574" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="297.102294921875,565 302.102294921875,574 307.102294921875,565" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="302.102294921875,604 302.102294921875,626.5" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="297.102294921875,617.5 302.102294921875,626.5 307.102294921875,617.5" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="302.102294921875,662.5 302.102294921875,685" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="297.102294921875,676 302.102294921875,685 307.102294921875,676" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<text x="308.102294921875" y="489.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Có xác nhận]</text>
+<text x="323.102294921875" y="455" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Chưa có, dưới 30 giây]</text>
+<text x="281.102294921875" y="455" font-size="13.5" text-anchor="end" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Quá 30 giây]</text>
+</svg>

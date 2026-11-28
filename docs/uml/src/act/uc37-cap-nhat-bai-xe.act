@@ -1,0 +1,33 @@
+title: Cập nhật bãi xe
+lanes: Quản trị viên | Hệ thống
+
+[nodes]
+s   start 0 0
+a1  act   0 1 w=150       Chọn thao tác trên danh sách bãi~xe
+d1  dec   0 2
+a3  act   0 2 c=-1 w=110  Chọn bãi, sửa thông~tin
+a4  act   0 2 c=1 w=110   Chọn bãi cần~xóa
+a2  act   0 3 w=150       Nhập tọa độ, bán kính, sức chứa, cơ~sở
+a6  act   1 2 c=1         Kiểm tra bãi còn xe~đỗ
+d2  dec   1 3 c=1
+a7  act   1 3 c=2 w=110   Báo không xóa~được
+f1  flowend 1 4 c=2
+m1  merge 1 4
+a8  act   1 5 w=150       Lưu thay đổi bãi~xe
+e   end   1 6
+
+[edges]
+s > a1
+a1 > d1
+d1 > a2 : Thêm
+d1 > a3 : Sửa
+d1 > a4 : Xóa
+a2 > m1
+a3 > m1 | p=b-l
+a4 > a6
+a6 > d2
+d2 > a7 : Còn xe đỗ
+a7 > f1
+d2 > m1 : Không còn xe | p=b-r
+m1 > a8
+a8 > e

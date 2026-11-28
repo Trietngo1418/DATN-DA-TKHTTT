@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1119" height="689.6" viewBox="0 0 1119 689.6" font-family="Arial">
+<rect x="0" y="0" width="1119" height="689.6" fill="#fff"/>
+<rect x="0.75" y="0.75" width="1117.5" height="38" fill="#E4E9E3"/>
+<text x="132.5" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Nhân viên vận hành</text>
+<text x="692" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="265" y1="0" x2="265" y2="689.6" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="1119" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="1117.5" height="688.1" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="132.5" cy="66" r="10" fill="#1F2A2C"/>
+<rect x="37.5" y="108.19999999999999" width="190" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="132.5" y="131.4" font-size="15" text-anchor="middle" fill="#1F2A2C">Chọn xe trên bản đồ 2D,</text><text x="132.5" y="149.4" font-size="15" text-anchor="middle" fill="#1F2A2C">danh sách hoặc cảnh 3D</text>
+<rect x="22" y="194.4" width="221" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="132.5" y="217.7" font-size="15" text-anchor="middle" fill="#1F2A2C">Chọn vào hoặc ra khỏi bảo trì</text>
+<polygon points="591.5,262.6 606.5,277.6 591.5,292.6 576.5,277.6" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="287" y="324.8" width="188" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="381" y="348.1" font-size="15" text-anchor="middle" fill="#1F2A2C">Kiểm tra phiếu báo hỏng</text><text x="381" y="366.1" font-size="15" text-anchor="middle" fill="#1F2A2C">nặng chưa xong</text>
+<polygon points="381,423 396,438 381,453 366,438" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="513" y="411" width="173" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="599.5" y="434.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Báo phải xử lý hoặc</text><text x="599.5" y="452.3" font-size="15" text-anchor="middle" fill="#1F2A2C">hạ mức phiếu ở UC33</text>
+<circle cx="599.5" cy="524.2" r="11" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><path d="M591.7219,516.4219L607.2781,531.9781M607.2781,516.4219L591.7219,531.9781" stroke="#1F2A2C" stroke-width="1.6"/>
+<rect x="306.5" y="497.20000000000005" width="149" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="381" y="520.5" font-size="15" text-anchor="middle" fill="#1F2A2C">Ghi mốc ra bảo trì,</text><text x="381" y="538.5" font-size="15" text-anchor="middle" fill="#1F2A2C">xe về sẵn sàng</text>
+<rect x="708" y="333.8" width="246" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="831" y="357.1" font-size="15" text-anchor="middle" fill="#1F2A2C">Kiểm tra xe có chuyến đang chạy</text>
+<polygon points="831,423 846,438 831,453 816,438" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="984" y="411" width="113" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="1040.5" y="434.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Báo không</text><text x="1040.5" y="452.3" font-size="15" text-anchor="middle" fill="#1F2A2C">chuyển được</text>
+<circle cx="1040.5" cy="524.2" r="11" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><path d="M1032.7219,516.4219L1048.2781,531.9781M1048.2781,516.4219L1032.7219,531.9781" stroke="#1F2A2C" stroke-width="1.6"/>
+<rect x="739" y="497.20000000000005" width="184" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="831" y="520.5" font-size="15" text-anchor="middle" fill="#1F2A2C">Chuyển xe sang bảo trì,</text><text x="831" y="538.5" font-size="15" text-anchor="middle" fill="#1F2A2C">ẩn khỏi app người thuê</text>
+<polygon points="591.5,583.4 606.5,598.4 591.5,613.4 576.5,598.4" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="591.5" cy="657.6" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="591.5" cy="657.6" r="7.5" fill="#1F2A2C"/>
+<polyline points="132.5,76 132.5,108.19999999999999" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="127.5,99.19999999999999 132.5,108.19999999999999 137.5,99.19999999999999" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="132.5,162.2 132.5,194.4" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="127.5,185.4 132.5,194.4 137.5,185.4" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="243,212.4 591.5,212.4 591.5,262.6" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="586.5,253.60000000000002 591.5,262.6 596.5,253.60000000000002" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="576.5,277.6 381,277.6 381,324.8" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="376,315.8 381,324.8 386,315.8" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="606.5,277.6 831,277.6 831,333.8" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="826,324.8 831,333.8 836,324.8" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="381,378.8 381,423" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="376,414 381,423 386,414" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="396,438 513,438" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="504,443 513,438 504,433" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="599.5,465 599.5,513.2" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="594.5,504.20000000000005 599.5,513.2 604.5,504.20000000000005" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="381,453 381,497.20000000000005" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="376,488.20000000000005 381,497.20000000000005 386,488.20000000000005" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="831,369.8 831,423" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="826,414 831,423 836,414" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="846,438 984,438" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="975,443 984,438 975,433" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="1040.5,465 1040.5,513.2" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="1035.5,504.20000000000005 1040.5,513.2 1045.5,504.20000000000005" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="831,453 831,497.20000000000005" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="826,488.20000000000005 831,497.20000000000005 836,488.20000000000005" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="381,551.2 381,598.4 576.5,598.4" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="567.5,603.4 576.5,598.4 567.5,593.4" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="831,551.2 831,598.4 606.5,598.4" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="615.5,593.4 606.5,598.4 615.5,603.4" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="591.5,613.4 591.5,645.6" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="586.5,636.6 591.5,645.6 596.5,636.6" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<text x="570.5" y="272.6" font-size="13.5" text-anchor="end" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Ra khỏi bảo trì]</text>
+<text x="612.5" y="272.6" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Vào bảo trì]</text>
+<text x="402" y="433" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Còn phiếu nặng]</text>
+<text x="387" y="469.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Không còn]</text>
+<text x="852" y="433" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Đang có chuyến]</text>
+<text x="837" y="469.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Không có chuyến]</text>
+</svg>

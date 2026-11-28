@@ -1,0 +1,32 @@
+title: Cập nhật hồ sơ cá nhân
+lanes: Người thuê / Nhân viên vận hành | Hệ thống
+
+[nodes]
+s   start   0 0
+a1  act     0 1        Mở hồ sơ cá nhân
+a2  act     1 1        Hiện hồ sơ hiện tại
+d1  dec     0 2
+a3  act     0 3 c=-1   Sửa thông tin hồ sơ
+a4  act     0 3 w=170  Nhập mật khẩu hiện tại, mật khẩu mới
+a5  act     1 3        So mật khẩu hiện tại
+d2  dec     1 4
+a6  act     1 4 c=1    Báo sai mật khẩu hiện tại
+f1  flowend 1 5 c=1
+m1  merge   1 5
+a7  act     1 6        Lưu hồ sơ hoặc mật khẩu băm mới
+e   end     1 7
+
+[edges]
+s > a1
+a1 > a2
+a2 > d1 | p=b-r
+d1 > a3 : Người thuê sửa // thông tin
+d1 > a4 : Đổi mật khẩu
+a4 > a5
+a5 > d2
+d2 > a6 : Sai
+a6 > f1
+d2 > m1 : Đúng
+a3 > m1 | p=b-l
+m1 > a7
+a7 > e

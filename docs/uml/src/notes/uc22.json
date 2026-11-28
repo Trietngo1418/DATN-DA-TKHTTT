@@ -1,0 +1,15 @@
+{
+  "id": "UC22",
+  "title": "Phân loại và tóm tắt khiếu nại",
+  "dfd": "4.5",
+  "fr": "FR-50",
+  "actors": "Không có tác nhân chính; phụ: Dịch vụ AI; Gửi khiếu nại cước gọi sang",
+  "trigger": "Gửi khiếu nại cước vừa ghi khiếu nại mới",
+  "end": "Khiếu nại có loại và tóm tắt gợi ý, hoặc mang loại chưa phân loại",
+  "points": [
+    "Chỉ gửi cho AI dữ liệu của đúng chuyến bị khiếu nại",
+    "6 loại: GPS nhiễu, sai thời gian, xe hỏng, không kết thúc được, trừ trùng, khác",
+    "Quá 10 giây hoặc lỗi thì để chưa phân loại, quản trị viên tự xếp"
+  ],
+  "notes": "Dạ, sơ đồ này không có làn người thuê, vì use case được gọi từ \"Gửi khiếu nại cước\". Hệ thống lấy nội dung khiếu nại cùng dữ liệu của đúng chuyến đó: thời gian, quãng đường, cước, báo hỏng trong chuyến. Gửi sang Dịch vụ AI ở làn bên phải, AI gợi ý 1 trong 6 loại và viết tóm tắt 2 đến 3 câu. Quá 10 giây hoặc lỗi thì ghi loại chưa phân loại. Hai nhánh gặp lại ở nút hợp rồi trả kết quả về."
+}

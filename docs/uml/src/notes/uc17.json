@@ -1,0 +1,14 @@
+{
+  "id": "UC17",
+  "title": "Đánh giá chuyến",
+  "dfd": "3.4.4",
+  "fr": "FR-15",
+  "actors": "Người thuê (mở rộng của Kết thúc chuyến)",
+  "trigger": "Người thuê chọn đánh giá ở màn kết thúc chuyến",
+  "end": "Sao và nhận xét lưu vào chuyến",
+  "points": [
+    "Người thuê bỏ qua thì use case này không chạy",
+    "Đánh giá hiện trong chi tiết chuyến bên quản trị"
+  ],
+  "notes": "Dạ, use case này mở rộng Kết thúc chuyến, chỉ chạy khi người thuê chọn đánh giá ở màn kết thúc. Người thuê chọn số sao từ 1 đến 5. Nhận xét thì tùy, có viết thì đi nhánh bên phải, bỏ trống thì đi thẳng xuống nút hợp. Bấm gửi thì hệ thống lưu sao và nhận xét vào chuyến. Bên quản trị xem được đánh giá này trong chi tiết chuyến."
+}

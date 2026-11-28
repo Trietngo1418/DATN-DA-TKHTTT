@@ -1,0 +1,15 @@
+{
+  "id": "UC49",
+  "title": "Cập nhật cấu hình hệ thống",
+  "dfd": "7.5",
+  "fr": "FR-55, NFR-10",
+  "actors": "Quản trị viên",
+  "trigger": "Quản trị viên mở màn cấu hình",
+  "end": "Cấu hình mới đã lưu, nhật ký ghi giá trị cũ và mới",
+  "points": [
+    "Sáu nhóm: hạn mã OTP, giữ xe, khóa đăng nhập, mất kết nối, trọng số điểm lái, tốc độ giới hạn",
+    "Giá trị mới áp dụng từ lần tính kế tiếp, không tính lại dữ liệu cũ",
+    "Ngoài miền hợp lệ thì không lưu, báo ngay tại ô sai"
+  ],
+  "notes": "Dạ, quản trị viên mở màn cấu hình, hệ thống hiện các giá trị đang dùng. Quản trị viên sửa một hay nhiều giá trị, hệ thống kiểm tra miền hợp lệ. Ngoài miền, ví dụ trọng số âm, thì báo tại ô sai và vòng lên nút hợp để sửa lại. Hợp lệ thì lưu cấu hình mới và ghi nhật ký kèm giá trị cũ, giá trị mới. Khi demo, em dùng màn này để rút thời gian giữ xe từ 10 phút xuống 2 phút cho thầy xem."
+}

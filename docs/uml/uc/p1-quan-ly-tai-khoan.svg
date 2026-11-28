@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="900" viewBox="0 0 1240 900" font-family="Arial">
+<rect width="1240" height="900" fill="#fff"/>
+<rect x="340" y="16" width="470" height="868" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="354" y="40" font-size="17" font-weight="700" text-anchor="start" fill="#1F2A2C">1. Quản lý tài khoản</text>
+<line x1="176.0" y1="405.4" x2="534.1" y2="615.9" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="176.0" y1="385.0" x2="538.8" y2="134.9" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="176.0" y1="401.2" x2="515.8" y2="510.9" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="176.0" y1="393.1" x2="485.9" y2="336.3" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="176.0" y1="389.0" x2="530.1" y2="234.6" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="974.0" y1="292.9" x2="633.9" y2="226.5" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="974.0" y1="305.0" x2="616.6" y2="506.6" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="974.0" y1="296.9" x2="683.7" y2="313.7" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="974.0" y1="301.0" x2="644.9" y2="403.3" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="1114.0" y1="785.8" x2="669.0" y2="781.0" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="974.0" y1="607.3" x2="661.9" y2="632.9" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="974.0" y1="603.1" x2="647.9" y2="543.3" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="974.0" y1="612.7" x2="636.4" y2="754.3" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="1120.9" y1="754.0" x2="1017.0" y2="390.4" stroke="#1F2A2C" stroke-width="1.4"/>
+<polygon points="1025.620682146554,387.9118930111768 1012.5714285714286,375 1008.3132510890192,392.8568733133296" fill="#fff" stroke="#1F2A2C" stroke-width="1.4"/>
+<ellipse cx="575" cy="110" rx="94.4921875" ry="27" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="115.6" font-size="16" text-anchor="middle" fill="#1F2A2C">Kích hoạt tài khoản</text>
+<ellipse cx="575" cy="215" rx="65.14453125" ry="27" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="220.6" font-size="16" text-anchor="middle" fill="#1F2A2C">Đăng nhập</text>
+<ellipse cx="575" cy="320" rx="111.75" ry="27" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="325.6" font-size="16" text-anchor="middle" fill="#1F2A2C">Cập nhật hồ sơ cá nhân</text>
+<ellipse cx="575" cy="425" rx="117.91015625" ry="27" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="430.6" font-size="16" text-anchor="middle" fill="#1F2A2C">Tra cứu hồ sơ người thuê</text>
+<ellipse cx="575" cy="530" rx="83.8046875" ry="27" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="535.6" font-size="16" text-anchor="middle" fill="#1F2A2C">Đặt lại mật khẩu</text>
+<ellipse cx="575" cy="640" rx="90.0390625" ry="27" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="645.6" font-size="16" text-anchor="middle" fill="#1F2A2C">Đăng ký tài khoản</text>
+<ellipse cx="575" cy="780" rx="94.046875" ry="34" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="776.1" font-size="16" text-anchor="middle" fill="#1F2A2C">Cập nhật trạng thái</text>
+<text x="575" y="795.1" font-size="16" text-anchor="middle" fill="#1F2A2C">và vai trò tài khoản</text>
+<g fill="none" stroke="#1F2A2C" stroke-width="1.6" stroke-linecap="round"><circle cx="160" cy="375" r="10" fill="#fff"/><path d="M160,385V407M145,394H175M160,407L148,427M160,407L172,427"/></g>
+<text x="160" y="448" font-size="16" font-weight="700" text-anchor="middle" fill="#1F2A2C">Người thuê</text>
+<g fill="none" stroke="#1F2A2C" stroke-width="1.6" stroke-linecap="round"><circle cx="990" cy="275" r="10" fill="#fff"/><path d="M990,285V307M975,294H1005M990,307L978,327M990,307L1002,327"/></g>
+<text x="990" y="348" font-size="16" font-weight="700" text-anchor="middle" fill="#1F2A2C">Nhân viên</text>
+<text x="990" y="367" font-size="16" font-weight="700" text-anchor="middle" fill="#1F2A2C">vận hành</text>
+<g fill="none" stroke="#1F2A2C" stroke-width="1.6" stroke-linecap="round"><circle cx="990" cy="585" r="10" fill="#fff"/><path d="M990,595V617M975,604H1005M990,617L978,637M990,617L1002,637"/></g>
+<text x="990" y="658" font-size="16" font-weight="700" text-anchor="middle" fill="#1F2A2C">Dịch vụ email</text>
+<g fill="none" stroke="#1F2A2C" stroke-width="1.6" stroke-linecap="round"><circle cx="1130" cy="765" r="10" fill="#fff"/><path d="M1130,775V797M1115,784H1145M1130,797L1118,817M1130,797L1142,817"/></g>
+<text x="1130" y="838" font-size="16" font-weight="700" text-anchor="middle" fill="#1F2A2C">Quản trị viên</text>
+</svg>

@@ -1,0 +1,15 @@
+{
+  "id": "UC26",
+  "title": "Xem trạng thái đội xe",
+  "dfd": "5.2",
+  "fr": "FR-22, FR-23, FR-46",
+  "actors": "Nhân viên vận hành",
+  "trigger": "Nhân viên mở màn hình đội xe trên web quản trị",
+  "end": "Nhân viên xem chi tiết một xe",
+  "points": [
+    "Màu theo 6 trạng thái xe, biểu tượng theo 3 loại xe",
+    "Cảnh 3D làm cho cơ sở N, chuyển qua lại được với bản đồ 2D",
+    "Bộ lọc: loại xe, trạng thái, mức pin, bãi xe"
+  ],
+  "notes": "Dạ, nhân viên mở màn hình đội xe, chọn bản đồ 2D hoặc cảnh 3D cơ sở N và đặt bộ lọc. Hệ thống lấy trạng thái, vị trí, pin của các xe rồi hiện lên, màu theo trạng thái, biểu tượng theo loại xe. Nút quyết định bên trái là nhân viên đã chọn xe hay chưa. Chưa chọn thì sau 10 giây hệ thống tự làm mới, là mũi tên vòng lên nút hợp. Chọn một xe thì hiện lịch sử chuyến, báo hỏng và kết quả lệnh của xe đó."
+}

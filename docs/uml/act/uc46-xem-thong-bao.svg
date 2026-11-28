@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="571" height="468" viewBox="0 0 571 468" font-family="Arial">
+<rect x="0" y="0" width="571" height="468" fill="#fff"/>
+<rect x="0.75" y="0.75" width="569.5" height="38" fill="#E4E9E3"/>
+<text x="145" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Người thuê</text>
+<text x="430.5" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="290" y1="0" x2="290" y2="468" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="571" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="569.5" height="466.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="145" cy="66" r="10" fill="#1F2A2C"/>
+<rect x="345.5" y="100" width="170" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="430.5" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Hiện số thông báo</text><text x="430.5" y="141.3" font-size="15" text-anchor="middle" fill="#1F2A2C">chưa đọc trên chuông</text>
+<rect x="90.5" y="187" width="109" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="145" y="210.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Bấm chuông</text>
+<rect x="334" y="178" width="193" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="430.5" y="201.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Lấy danh sách thông báo</text><text x="430.5" y="219.3" font-size="15" text-anchor="middle" fill="#1F2A2C">của người thuê</text>
+<polygon points="145,256 160,271 145,286 130,271" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="65" y="310" width="160" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="145" y="333.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Chọn một thông báo</text>
+<rect x="312" y="310" width="237" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="430.5" y="333.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Hiện nội dung, đánh dấu đã đọc</text>
+<polygon points="145,370 160,385 145,400 130,385" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="145" cy="436" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="145" cy="436" r="7.5" fill="#1F2A2C"/>
+<polyline points="155,66 430.5,66 430.5,100" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="425.5,91 430.5,100 435.5,91" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="345.5,127 145,127 145,187" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="140,178 145,187 150,178" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="199.5,205 334,205" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="325,210 334,205 325,200" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="430.5,232 430.5,271 160,271" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="169,266 160,271 169,276" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="145,286 145,310" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="140,301 145,310 150,301" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="225,328 312,328" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="303,333 312,328 303,323" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="430.5,346 430.5,385 160,385" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="169,380 160,385 169,390" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="130,385 48,385 48,271 130,271" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="121,276 130,271 121,266" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="145,400 145,424" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="140,415 145,424 150,415" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<text x="124" y="380" font-size="13.5" text-anchor="end" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Xem tiếp]</text>
+<text x="151" y="416.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Xong]</text>
+</svg>

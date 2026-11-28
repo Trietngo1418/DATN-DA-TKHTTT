@@ -1,0 +1,15 @@
+{
+  "id": "UC25",
+  "title": "Gửi bản tin trạng thái",
+  "dfd": "5.1",
+  "fr": "FR-39, NFR-14",
+  "actors": "Thiết bị IoT trên xe",
+  "trigger": "Đến chu kỳ gửi, 10 giây khi xe chạy, 5 phút khi xe đỗ",
+  "end": "Bản tin đã lưu, vị trí, pin, khóa của xe đã cập nhật",
+  "points": [
+    "Bản tin gồm vị trí, tốc độ, khóa, gia tốc, góc nghiêng, sự kiện lái; xe điện thêm % pin",
+    "Mỗi xe một mã thiết bị, mã lạ bị từ chối",
+    "Trong môn học, trình giả lập đóng vai thiết bị IoT"
+  ],
+  "notes": "Dạ, ở sơ đồ này tác nhân chính là thiết bị IoT, trong môn học thì trình giả lập đóng vai. Đồng hồ cát ngay dưới nút đầu là sự kiện thời gian: xe chạy thì 10 giây gửi 1 lần, xe đỗ thì 5 phút. Hệ thống xác thực mã thiết bị trước. Mã lạ thì từ chối, nhánh bên phải. Hợp lệ thì ghi bản tin vào lịch sử, cập nhật vị trí, pin, khóa mới nhất của xe là xong."
+}

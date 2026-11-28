@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="456" viewBox="0 0 448 456" font-family="Arial">
+<rect x="0" y="0" width="448" height="456" fill="#fff"/>
+<rect x="0.75" y="0.75" width="446.5" height="38" fill="#E4E9E3"/>
+<text x="105" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Quản trị viên</text>
+<text x="329" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="210" y1="0" x2="210" y2="456" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="448" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="446.5" height="454.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="329" cy="66" r="10" fill="#1F2A2C"/>
+<rect x="232" y="100" width="194" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="329" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Nhận yêu cầu xuất kèm</text><text x="329" y="141.3" font-size="15" text-anchor="middle" fill="#1F2A2C">khoảng thời gian đã chọn</text>
+<rect x="233" y="178" width="192" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="329" y="201.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Lấy chuyến và doanh thu</text><text x="329" y="219.3" font-size="15" text-anchor="middle" fill="#1F2A2C">trong khoảng đó</text>
+<rect x="254.5" y="256" width="149" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="329" y="279.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Tạo tệp Excel, mỗi</text><text x="329" y="297.3" font-size="15" text-anchor="middle" fill="#1F2A2C">chuyến một dòng</text>
+<rect x="23" y="265" width="164" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="105" y="288.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Tải tệp Excel về máy</text>
+<rect x="247.5" y="334" width="163" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="329" y="357.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Quay lại báo cáo</text><text x="329" y="375.3" font-size="15" text-anchor="middle" fill="#1F2A2C">doanh thu và dự báo</text>
+<circle cx="329" cy="424" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="329" cy="424" r="7.5" fill="#1F2A2C"/>
+<polyline points="329,76 329,100" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="324,91 329,100 334,91" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="329,154 329,178" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="324,169 329,178 334,169" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="329,232 329,256" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="324,247 329,256 334,247" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="254.5,283 187,283" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="196,278 187,283 196,288" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="105,301 105,361 247.5,361" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="238.5,366 247.5,361 238.5,356" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="329,388 329,412" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="324,403 329,412 334,403" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+</svg>

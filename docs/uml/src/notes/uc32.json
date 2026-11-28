@@ -1,0 +1,16 @@
+{
+  "id": "UC32",
+  "title": "Phân loại ảnh báo hỏng",
+  "dfd": "6.2",
+  "fr": "FR-42",
+  "actors": "Không có tác nhân chính; phụ: Dịch vụ AI; Báo hỏng xe gọi sang",
+  "trigger": "Báo hỏng xe vừa ghi một phiếu mới",
+  "end": "Phiếu có loại lỗi và mức độ gợi ý, hoặc chưa phân loại; xe mức nặng đã sang bảo trì",
+  "points": [
+    "Mức nặng tự chuyển xe sang bảo trì, kể cả khi xe đang có chuyến (ngoại lệ thứ hai của NFR-20, chỉ vì an toàn)",
+    "Xe đang có chuyến: người thuê nhận thông báo trả xe ở bãi gần nhất, cước tính tới lúc trả",
+    "AI quá 10 giây hoặc lỗi thì phiếu chưa phân loại, xe chưa bị chặn; nhân viên xếp mức ở UC33",
+    "Loại lỗi, mức độ vẫn là gợi ý: nhân viên sửa ở UC33, đưa xe ra ở UC29"
+  ],
+  "notes": "Dạ, sơ đồ này không có làn người thuê. Hệ thống nhận phiếu từ use case Báo hỏng xe, gửi ảnh sang làn Dịch vụ AI bên phải. AI quá 10 giây hoặc lỗi thì để phiếu chưa phân loại, nhánh bên trái, nhân viên xếp sau. Có kết quả thì lưu loại lỗi, mức độ vào phiếu. Mức nặng thì chuyển xe sang bảo trì, chặn thuê, hủy lượt giữ. Xe đang có chuyến thì báo người thuê dừng xe, trả ở bãi gần nhất. Mức nhẹ thì đi thẳng xuống, xe vẫn cho thuê. Các nhánh gặp nhau ở nút hợp rồi trả kết quả về."
+}

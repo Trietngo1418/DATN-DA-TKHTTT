@@ -1,0 +1,41 @@
+title: Xử lý báo hỏng
+lanes: Nhân viên vận hành | Hệ thống
+lanew: 360 | 546
+rowgap: 18.3
+
+[nodes]
+s   start 0 0 dx=-26
+a1  act   0 1 dx=-26   Mở danh sách báo // hỏng chưa~xong
+a2  act   1 1 dx=40   Lấy phiếu chưa xong kèm gợi~ý AI
+a3  act   0 2 dx=-26   Chọn phiếu, xem ảnh và gợi~ý
+d1  dec   0 3 dx=-26
+a4  act   0 3 dx=112   Sửa loại lỗi, // mức~độ
+m1  merge 0 4 dx=-26
+a5  act   0 5 dx=-26   Xác nhận phân loại, // nhận~việc
+a6  act   1 5 dx=40   Ghi phiếu đang xử~lý
+d2  dec   1 6 dx=40
+a10 act   1 6 c=1 dx=13 Chuyển xe sang bảo~trì; // xe đang chạy thì báo // người thuê trả~xe
+m2  merge 1 7 dx=40
+a7  act   0 7 dx=-26   Sửa xe, nhập ghi~chú
+a8  act   1 8 dx=40   Ghi phiếu đã~xong
+a9  send  1 9 dx=40   Gửi thông báo cho người~báo
+e   end   1 10 dx=40
+
+[edges]
+s > a1
+a1 > a2
+a2 > a3 | p=b-r
+a3 > d1
+d1 > a4 : Cần sửa
+d1 > m1 : Gợi ý đúng
+a4 > m1 | p=b-r
+m1 > a5
+a5 > a6
+a6 > d2
+d2 > a10 : Mức nặng, xe // chưa bảo trì
+d2 > m2 : Khác
+a10 > m2 | p=b-r
+m2 > a7
+a7 > a8 | p=b-l
+a8 > a9
+a9 > e

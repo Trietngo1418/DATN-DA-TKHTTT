@@ -1,0 +1,15 @@
+{
+  "id": "UC24",
+  "title": "Điều chỉnh số dư thủ công",
+  "dfd": "4.7",
+  "fr": "FR-33, NFR-10",
+  "actors": "Quản trị viên",
+  "trigger": "Quản trị viên tìm người thuê cần điều chỉnh ví",
+  "end": "Số dư đổi, giao dịch có lý do, nhật ký ghi lại thao tác",
+  "points": [
+    "Lý do bắt buộc, thiếu thì nhập lại",
+    "Nạp thủ công mà còn nợ cước thì trả nợ trước, phần dư mới vào số dư, giống nạp qua cổng thanh toán",
+    "Dự phòng khi tích hợp cổng thanh toán chưa chạy"
+  ],
+  "notes": "Dạ, use case này để quản trị viên nạp hoặc hoàn tiền bằng tay, cũng là phương án dự phòng nếu cổng thanh toán chưa chạy được. Quản trị viên tìm người thuê, chọn nạp hay hoàn rồi nhập số tiền và lý do. Thiếu lý do thì hệ thống báo, quay về nút hợp để nhập lại. Có lý do mà là nạp, người thuê còn nợ, thì trả nợ cước trước, phần dư mới vào số dư, nhánh bên phải. Hoàn tiền hoặc không nợ thì đi thẳng xuống. Sau nút hợp, hệ thống ghi giao dịch kèm lý do rồi ghi nhật ký thao tác."
+}

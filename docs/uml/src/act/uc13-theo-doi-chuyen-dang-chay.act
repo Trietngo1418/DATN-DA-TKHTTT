@@ -1,0 +1,34 @@
+title: Theo dõi chuyến đang chạy
+lanes: Người thuê | Hệ thống
+lanew: 0 | 520
+
+[nodes]
+s   start 0 0
+a1  act   0 1          Mở màn hình chuyến
+m1  merge 1 2
+a2  act   1 3          Lấy vị trí, quãng đường, tính cước tạm
+a3  act   1 4          Hiện thời gian, quãng đường, cước tạm tính, vị trí xe
+a6  act   1 5 w=200    So cước tạm tính với 80% số~dư
+d1  dec   1 6
+a4  act   1 6 c=1      Ghi thông báo nhắc cước
+m2  merge 1 7
+t1  time  1 8          Sau 10 giây
+a5  act   1 9          Kiểm tra trạng thái chuyến
+d2  dec   1 10
+e   end   1 11
+
+[edges]
+s > a1
+a1 > m1
+m1 > a2
+a2 > a3
+a3 > a6
+a6 > d1
+d1 > a4 : Lần đầu đạt 80%
+d1 > m2 : Chưa đạt hoặc đã nhắc | gy=3
+a4 > m2 | p=b-r
+m2 > t1
+t1 > a5
+a5 > d2
+d2 > m1 : Còn chạy | p=l-l ch=-80
+d2 > e : Đã kết thúc

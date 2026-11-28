@@ -1,0 +1,15 @@
+{
+  "id": "UC30",
+  "title": "Nhận cảnh báo xe",
+  "dfd": "5.6 (5.6.1, 5.6.2, 5.6.3, 5.6.4)",
+  "fr": "FR-27, FR-44, FR-30",
+  "actors": "Không có tác nhân chính: sự kiện thời gian khởi động; phụ: Nhân viên vận hành (Quản trị viên kế thừa) nhận việc và đóng cảnh báo",
+  "trigger": "Sự kiện thời gian: mỗi 1 phút",
+  "end": "Cảnh báo đã được nhân viên đóng (đã xử lý)",
+  "points": [
+    "Ngưỡng: xe điện pin dưới 20%, mất kết nối, di chuyển khi không có chuyến, ra khỏi vùng hoạt động",
+    "Học máy bắt xe đổ, lộ trình lạ, hao pin bất thường",
+    "Cảnh báo đi qua ba trạng thái: mới, đang xử lý, đã xử lý"
+  ],
+  "notes": "Dạ, use case này chạy theo sự kiện thời gian, đồng hồ cát mỗi 1 phút. Thanh phân nhánh chia hai việc song song: kiểm tra 4 ngưỡng và mô hình học máy chấm điểm bất thường. Không có cảnh báo mới thì kết thúc. Có thì ghi cảnh báo ở trạng thái mới và đẩy lên bản đồ 2D, cảnh 3D. Phần dưới là vòng đời cảnh báo: nhân viên nhận việc, hệ thống ghi đang xử lý và người nhận. Xử lý xong nhân viên đóng cảnh báo, hệ thống ghi đã xử lý và thời điểm."
+}

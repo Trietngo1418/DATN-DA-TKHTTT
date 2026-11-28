@@ -1,0 +1,16 @@
+{
+  "id": "UC15",
+  "title": "Tính cước và trừ ví",
+  "dfd": "3.5",
+  "fr": "FR-13, FR-14, FR-20, NFR-04",
+  "actors": "Không có tác nhân chính, chỉ có làn Hệ thống",
+  "trigger": "Kết thúc chuyến gọi sau khi đóng chuyến",
+  "end": "Ví đã trừ cước hoặc ghi nợ cước, cước cuối trả về Kết thúc chuyến",
+  "points": [
+    "Cước = phí mở khóa + đơn giá/phút × số phút + đơn giá/km × km tính cước",
+    "Số phút tính từ lúc mở khóa tới giờ kết thúc đã ghi lúc khóa xe, không cộng thời gian xử lý sau đó",
+    "Trường hợp khác: lệch tuyến, không chọn điểm đến, trả ở bãi khác",
+    "Số dư ví không bao giờ âm, phần thiếu ghi riêng thành nợ cước"
+  ],
+  "notes": "Dạ, use case này không có người bấm, Kết thúc chuyến gọi sang nên chỉ có làn Hệ thống. Bước đầu chọn km tính cước: đi đúng tuyến gợi ý và trả ở bãi điểm đến thì lấy km tuyến gợi ý, nhánh trái; còn lại lấy km thực tế. Có km thì tính cước theo bảng giá. Số dư đủ thì trừ đủ, không đủ thì số dư về 0, phần thiếu ghi nợ cước. Cuối cùng hệ thống ghi giao dịch, thông báo kết thúc chuyến, và thêm thông báo số dư thấp khi dưới 10.000đ."
+}

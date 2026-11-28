@@ -1,0 +1,137 @@
+{
+ "id": "7",
+ "title": "Ranh giới tiến trình 7 · Quản lý danh mục, bảng giá và cấu hình",
+ "ladders": [
+  [
+   "P:7.1",
+   "P:7.2",
+   "P:7.3",
+   "P:7.4",
+   "P:7.5"
+  ]
+ ],
+ "nodes": {
+  "E:admin": {
+   "kind": "ent",
+   "name": "QUẢN TRỊ VIÊN"
+  },
+  "P:7.1": {
+   "kind": "proc",
+   "num": "7.1",
+   "name": "Cập nhật danh mục xe"
+  },
+  "P:7.2": {
+   "kind": "proc",
+   "num": "7.2",
+   "name": "Cập nhật bãi xe"
+  },
+  "P:7.3": {
+   "kind": "proc",
+   "num": "7.3",
+   "name": "Cập nhật vùng hoạt động và cấm đỗ"
+  },
+  "P:7.4": {
+   "kind": "proc",
+   "num": "7.4",
+   "name": "Cập nhật bảng giá"
+  },
+  "P:7.5": {
+   "kind": "proc",
+   "num": "7.5",
+   "name": "Cập nhật cấu hình hệ thống"
+  },
+  "S:D10": {
+   "kind": "store",
+   "sid": "D10",
+   "name": "Nhật ký thao tác"
+  },
+  "S:D18": {
+   "kind": "store",
+   "sid": "D18",
+   "name": "Cấu hình hệ thống"
+  },
+  "S:D2": {
+   "kind": "store",
+   "sid": "D2",
+   "name": "Xe"
+  },
+  "S:D3": {
+   "kind": "store",
+   "sid": "D3",
+   "name": "Bãi xe và vùng"
+  },
+  "S:D5": {
+   "kind": "store",
+   "sid": "D5",
+   "name": "Bảng giá"
+  }
+ },
+ "flows": [
+  {
+   "src": "E:admin",
+   "dst": "P:7.1",
+   "label": "Thông số xe"
+  },
+  {
+   "src": "P:7.1",
+   "dst": "S:D2",
+   "label": "Xe kèm mã QR, mã thiết bị"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:7.2",
+   "label": "Tọa độ, bán kính, sức chứa bãi"
+  },
+  {
+   "src": "P:7.2",
+   "dst": "S:D3",
+   "label": "Bãi xe"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:7.3",
+   "label": "Đa giác vùng theo loại xe"
+  },
+  {
+   "src": "P:7.3",
+   "dst": "S:D3",
+   "label": "Vùng hoạt động, vùng cấm đỗ"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:7.4",
+   "label": "Bảng giá mới"
+  },
+  {
+   "src": "P:7.4",
+   "dst": "S:D5",
+   "label": "Bảng giá có hiệu lực"
+  },
+  {
+   "src": "P:7.4",
+   "dst": "S:D10",
+   "label": "Thao tác đổi giá"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:7.5",
+   "label": "Giá trị cấu hình mới"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:7.5",
+   "label": "Cấu hình hiện hành"
+  },
+  {
+   "src": "P:7.5",
+   "dst": "S:D18",
+   "label": "Cấu hình đã cập nhật"
+  },
+  {
+   "src": "P:7.5",
+   "dst": "S:D10",
+   "label": "Thao tác đổi cấu hình"
+  }
+ ],
+ "opts": {}
+}

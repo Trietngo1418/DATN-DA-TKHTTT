@@ -1,0 +1,15 @@
+{
+  "id": "UC04",
+  "title": "Đặt lại mật khẩu",
+  "dfd": "1.4",
+  "fr": "FR-04",
+  "actors": "Người thuê, Nhân viên vận hành (Quản trị viên kế thừa); phụ: Dịch vụ email",
+  "trigger": "Người dùng bấm quên mật khẩu, hoặc nhân viên mới mở thư đặt mật khẩu",
+  "end": "Mật khẩu mới đã lưu dạng băm",
+  "points": [
+    "Người thuê và nhân viên dùng chung một luồng đặt lại",
+    "Nhân viên mới đặt mật khẩu lần đầu ở bước mở link, nhập mật khẩu mới",
+    "Link có thời hạn; quá hạn thì yêu cầu lại từ đầu"
+  ],
+  "notes": "Dạ, làn bên trái em ghi cả người thuê lẫn nhân viên vận hành, vì hai bên dùng chung một luồng đặt lại mật khẩu. Người dùng nhập email đã đăng ký, hệ thống tìm tài khoản, không thấy thì báo rồi dừng. Thấy thì tạo link, làn Dịch vụ email gửi thư có link đến hộp thư. Người dùng mở link, nhập mật khẩu mới. Nhân viên mới cũng đặt mật khẩu lần đầu đúng ở bước này. Link hết hạn thì báo, còn hạn thì lưu mật khẩu băm mới."
+}

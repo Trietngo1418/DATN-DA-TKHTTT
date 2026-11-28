@@ -1,0 +1,43 @@
+title: Tính cước và trừ ví
+lanes: Hệ thống
+rowgap: 20
+
+[nodes]
+s   start 0 0
+a1  act   0 1 minw=330 Nhận chuyến vừa đóng, so lộ trình với tuyến gợi ý và bãi điểm~đến
+d1  dec   0 2
+a2  act   0 2 c=-1     Lấy km tuyến gợi ý
+a3  act   0 2 c=1      Lấy km thực tế
+m1  merge 0 3
+a4  act   0 4          Tính cước theo bảng giá, so với số dư ví
+d2  dec   0 5
+a5  act   0 5 c=-1     Trừ đủ cước vào ví
+a6  act   0 5 c=1      Trừ số dư về 0, ghi phần thiếu thành nợ~cước
+m2  merge 0 6
+a7  act   0 7          Ghi giao dịch trừ cước và thông báo kết thúc chuyến
+d3  dec   0 8
+a8  act   0 8 c=1 w=120  Ghi thông báo số dư~thấp
+m3  merge 0 9
+a9  act   0 10         Trả cước cuối về kết thúc chuyến
+e   end   0 10 c=1
+
+[edges]
+s > a1
+a1 > d1
+d1 > a2 : Đúng tuyến, đúng bãi đến
+d1 > a3 : Trường hợp khác
+a2 > m1 | p=b-l
+a3 > m1 | p=b-r
+m1 > a4
+a4 > d2
+d2 > a5 : Đủ số dư
+d2 > a6 : Không đủ số dư
+a5 > m2 | p=b-l
+a6 > m2 | p=b-r
+m2 > a7
+a7 > d3
+d3 > a8 : Số dư dưới 10.000đ
+d3 > m3 : Số dư từ 10.000đ | gy=-2
+a8 > m3 | p=b-r
+m3 > a9
+a9 > e

@@ -1,0 +1,135 @@
+{
+ "id": "3.5",
+ "title": "Ranh giới tiến trình 3.5 · Tính cước và trừ ví",
+ "ladders": [
+  [
+   "P:3.5.1",
+   "P:3.5.2",
+   "P:3.5.3"
+  ]
+ ],
+ "nodes": {
+  "E:renter": {
+   "kind": "ent",
+   "name": "NGƯỜI THUÊ"
+  },
+  "P:3.5.1": {
+   "kind": "proc",
+   "num": "3.5.1",
+   "name": "Xác định km tính cước"
+  },
+  "P:3.5.2": {
+   "kind": "proc",
+   "num": "3.5.2",
+   "name": "Tính cước chuyến"
+  },
+  "P:3.5.3": {
+   "kind": "proc",
+   "num": "3.5.3",
+   "name": "Trừ ví và ghi nợ cước"
+  },
+  "S:D1": {
+   "kind": "store",
+   "sid": "D1",
+   "name": "Tài khoản"
+  },
+  "S:D4": {
+   "kind": "store",
+   "sid": "D4",
+   "name": "Bản tin xe"
+  },
+  "S:D5": {
+   "kind": "store",
+   "sid": "D5",
+   "name": "Bảng giá"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  },
+  "S:D7": {
+   "kind": "store",
+   "sid": "D7",
+   "name": "Ví và giao dịch"
+  },
+  "S:D9": {
+   "kind": "store",
+   "sid": "D9",
+   "name": "Thông báo"
+  },
+  "X:3.4": {
+   "kind": "xproc",
+   "num": "3.4",
+   "name": "Kết thúc chuyến"
+  }
+ },
+ "flows": [
+  {
+   "src": "X:3.4",
+   "dst": "P:3.5.1",
+   "label": "Chuyến vừa đóng"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:3.5.1",
+   "label": "Tuyến gợi ý, điểm đến, bãi trả"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:3.5.1",
+   "label": "Lộ trình thực tế"
+  },
+  {
+   "src": "P:3.5.1",
+   "dst": "P:3.5.2",
+   "label": "Km tính cước"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:3.5.2",
+   "label": "Thời lượng, loại xe"
+  },
+  {
+   "src": "S:D5",
+   "dst": "P:3.5.2",
+   "label": "Bảng giá hiện hành"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:3.5.2",
+   "label": "Loại người thuê"
+  },
+  {
+   "src": "P:3.5.2",
+   "dst": "S:D6",
+   "label": "Cước chuyến"
+  },
+  {
+   "src": "P:3.5.2",
+   "dst": "P:3.5.3",
+   "label": "Cước cần thu"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:3.5.3",
+   "label": "Số dư hiện tại"
+  },
+  {
+   "src": "P:3.5.3",
+   "dst": "S:D7",
+   "label": "Giao dịch trừ cước, nợ cước"
+  },
+  {
+   "src": "P:3.5.3",
+   "dst": "S:D9",
+   "label": "Thông báo kết thúc chuyến, số dư thấp"
+  },
+  {
+   "src": "P:3.5.3",
+   "dst": "E:renter",
+   "label": "Cước cuối"
+  }
+ ],
+ "opts": {}
+}

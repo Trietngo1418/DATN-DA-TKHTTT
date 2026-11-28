@@ -1,0 +1,16 @@
+{
+  "id": "UC18",
+  "title": "Xem lịch sử chuyến",
+  "dfd": "3.7",
+  "fr": "FR-18, FR-52",
+  "actors": "Người thuê",
+  "trigger": "Người thuê mở lịch sử chuyến",
+  "end": "Người thuê xem lại lộ trình, cước và điểm lái của một chuyến",
+  "points": [
+    "Chỉ đọc, không ghi dữ liệu",
+    "Sự kiện lái kèm loại, thời điểm và vị trí trên lộ trình",
+    "Chỉ chính người thuê, nhân viên và quản trị viên xem được điểm lái",
+    "Lịch sử chuyến theo FR-18; điểm lái và sự kiện lái theo FR-52"
+  ],
+  "notes": "Dạ, use case này chỉ đọc. Người thuê mở lịch sử thì hệ thống hiện danh sách chuyến đã đi. Chọn một chuyến thì hệ thống vẽ lại lộ trình trên bản đồ, kèm cước, điểm lái và các sự kiện lái. Lịch sử này cũng là chỗ người thuê chọn chuyến để gửi khiếu nại cước, phần đó em vẽ ở use case riêng."
+}

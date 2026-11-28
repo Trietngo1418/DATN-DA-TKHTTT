@@ -1,0 +1,15 @@
+{
+  "id": "UC38",
+  "title": "Cập nhật vùng hoạt động và cấm đỗ",
+  "dfd": "7.3",
+  "fr": "FR-30",
+  "actors": "Quản trị viên",
+  "trigger": "Quản trị viên mở bản đồ vùng để thêm, sửa hoặc xóa một vùng",
+  "end": "Vùng hoạt động hoặc vùng cấm đỗ đã lưu",
+  "points": [
+    "Vùng hoạt động gán theo loại xe; vùng cấm đỗ áp cho mọi xe",
+    "Xe ra khỏi vùng hoạt động chỉ sinh cảnh báo, không tự khóa",
+    "Kết thúc chuyến trong vùng cấm đỗ sẽ bị từ chối"
+  ],
+  "notes": "Dạ, sơ đồ vùng vẫn theo khung ba nhánh như hai sơ đồ trước. Thêm thì chọn loại vùng, sửa thì chọn vùng cần sửa, hai nhánh này gặp nhau ở nút hợp phía trên rồi quản trị viên vẽ đa giác. Hệ thống kiểm tra đa giác khép kín chưa. Chưa thì báo vẽ lại, mũi tên vòng lên đúng nút hợp đó. Khép kín rồi thì xét loại vùng: vùng hoạt động phải gán loại xe, vùng cấm đỗ thì không. Nhánh xóa đi vòng bên phải xuống nút hợp cuối rồi lưu."
+}

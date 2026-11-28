@@ -1,0 +1,35 @@
+title: Đặt lại mật khẩu
+lanes: Người thuê / Nhân viên vận hành | Hệ thống | Dịch vụ email
+
+[nodes]
+s   start   0 0
+a1  act     0 1        Nhập email đã đăng ký
+a2  act     1 1 minw=210 Tìm tài khoản theo email
+d1  dec     1 2
+a3  act     1 2 c=-1   Báo email chưa đăng ký
+f1  flowend 1 3 c=-1
+a4  act     1 3        Tạo link đặt lại mật~khẩu
+a5  act     2 3        Gửi thư có link đến hộp~thư
+a6  act     0 4        Mở link, nhập mật khẩu mới
+a7  act     1 5        Kiểm tra hạn của link
+d2  dec     1 6
+a8  act     1 6 c=-1   Báo link hết hạn
+f2  flowend 1 7 c=-1
+a9  act     1 7        Lưu mật khẩu băm mới
+e   end     1 8
+
+[edges]
+s > a1
+a1 > a2
+a2 > d1
+d1 > a3 : Không tìm thấy
+a3 > f1
+d1 > a4 : Tìm thấy
+a4 > a5
+a5 > a6 | p=b-r
+a6 > a7 | p=b-l
+a7 > d2
+d2 > a8 : Hết hạn
+a8 > f2
+d2 > a9 : Còn hạn
+a9 > e

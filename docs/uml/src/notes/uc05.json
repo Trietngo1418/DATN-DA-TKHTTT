@@ -1,0 +1,15 @@
+{
+  "id": "UC05",
+  "title": "Cập nhật hồ sơ cá nhân",
+  "dfd": "1.5",
+  "fr": "FR-05",
+  "actors": "Người thuê; Nhân viên vận hành (Quản trị viên kế thừa) chỉ đổi mật khẩu",
+  "trigger": "Người dùng mở hồ sơ cá nhân",
+  "end": "Hồ sơ hoặc mật khẩu mới đã lưu",
+  "points": [
+    "Chỉ người thuê sửa thông tin hồ sơ; mọi vai trò đổi được mật khẩu",
+    "Đổi mật khẩu phải nhập đúng mật khẩu hiện tại",
+    "Đổi xong thì mật khẩu cũ không đăng nhập được nữa"
+  ],
+  "notes": "Dạ, người dùng mở hồ sơ thì hệ thống hiện thông tin hiện tại. Ở nút quyết định bên trái có hai nhánh. Nhánh sửa thông tin chỉ dành cho người thuê, vì nhân viên vận hành và quản trị viên không có hồ sơ người thuê, họ chỉ đổi mật khẩu. Đổi mật khẩu thì nhập mật khẩu hiện tại và mật khẩu mới, hệ thống so mật khẩu hiện tại trước. Sai thì báo rồi dừng. Đúng thì gặp nhánh kia ở nút hợp, hệ thống lưu hồ sơ hoặc mật khẩu băm mới."
+}

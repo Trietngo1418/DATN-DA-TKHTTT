@@ -1,0 +1,14 @@
+{
+  "id": "UC36",
+  "title": "Cập nhật danh mục xe",
+  "dfd": "7.1",
+  "fr": "FR-28",
+  "actors": "Quản trị viên",
+  "trigger": "Quản trị viên mở danh mục xe để thêm, sửa hoặc xóa xe",
+  "end": "Danh mục xe đã lưu; xe mới có mã QR và mã thiết bị",
+  "points": [
+    "Mã thiết bị là khóa để thiết bị IoT xác thực bản tin",
+    "Mã QR của xe mới quét được ngay bằng app"
+  ],
+  "notes": "Dạ, ba use case danh mục em vẽ cùng một khung. Quản trị viên chọn thao tác, nút quyết định chia ba nhánh: sửa bên trái, thêm đi thẳng xuống, xóa bên phải. Nhánh thêm thì quản trị viên chọn loại xe, nhập thông số, hệ thống tự sinh mã QR và mã thiết bị. Nhánh xóa thì hệ thống kiểm tra xe đang có chuyến hay không, có chuyến thì báo không xóa được và dừng. Ba nhánh gặp nhau ở nút hợp rồi mới lưu."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "UC08",
+  "title": "Xem bản đồ xe và bảng giá",
+  "dfd": "2.1, 2.2",
+  "fr": "FR-06, FR-07, FR-45",
+  "actors": "Khách (Người thuê kế thừa)",
+  "trigger": "Khách mở app bằng link hoặc quét QR trên xe",
+  "end": "Khách xem xong, hoặc chuyển sang đăng nhập khi bấm thuê",
+  "points": [
+    "Không cần tài khoản: chế độ ẩn danh vẫn thấy bản đồ và bảng giá",
+    "Xe cho thuê được: trạng thái sẵn sàng và không có phiếu báo hỏng nặng chưa xong",
+    "Xe có báo hỏng nhẹ vẫn hiện trên bản đồ, kèm ghi chú",
+    "Quãng đường còn đi được do mô hình hồi quy dự đoán, chỉ xe điện có"
+  ],
+  "notes": "Dạ, khách mở app mà chưa cần đăng nhập. Hệ thống lấy xe cho thuê được, tức là xe sẵn sàng và không có phiếu báo hỏng nặng chưa xong, cùng bãi xe và bảng giá đang hiệu lực, rồi dự đoán quãng đường còn đi được cho xe điện. Bản đồ hiện ra. Khách có thể lọc theo loại xe, không lọc thì đi theo đường vòng bên trái xuống nút hợp. Chạm một xe thì thấy mã xe, loại xe, phần trăm pin và quãng đường. Ở nút quyết định cuối, khách bấm thuê thì hệ thống chuyển sang màn hình đăng nhập."
+}

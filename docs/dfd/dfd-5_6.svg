@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1163" height="767" viewBox="0 0 1163 767" font-family="Arial, Helvetica, sans-serif">
+<rect width="1163" height="767" fill="#FFFFFF"/>
+<rect x="380.78515625" y="26.0" width="376.9" height="719.0" fill="#F1F3F1" stroke="#6B7778" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="569.3" y="52.0" font-size="13" text-anchor="middle" fill="#6B7778">Ranh giới tiến trình 5.6 · Phát hiện, gửi và theo dõi cảnh báo</text>
+<path d="M195.7,107.0 H493.9" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M493.9,107.0 L483.9,111.2 L483.9,102.8 Z" fill="#1F2A2C"/>
+<path d="M195.7,138.0 H493.9" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M493.9,138.0 L483.9,142.2 L483.9,133.8 Z" fill="#1F2A2C"/>
+<path d="M195.7,169.0 H493.9" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M493.9,169.0 L483.9,173.2 L483.9,164.8 Z" fill="#1F2A2C"/>
+<path d="M195.7,200.0 H493.9" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M493.9,200.0 L483.9,204.2 L483.9,195.8 Z" fill="#1F2A2C"/>
+<path d="M644.6,153.5 H966.6" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M966.6,153.5 L956.6,157.7 L956.6,149.3 Z" fill="#1F2A2C"/>
+<path d="M195.7,373.5 H493.9" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M493.9,373.5 L483.9,377.7 L483.9,369.3 Z" fill="#1F2A2C"/>
+<path d="M644.6,529.0 H966.6" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M966.6,529.0 L956.6,533.2 L956.6,524.8 Z" fill="#1F2A2C"/>
+<path d="M195.7,700.0 H493.9" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M493.9,700.0 L483.9,704.2 L483.9,695.8 Z" fill="#1F2A2C"/>
+<path d="M569.3,211.0 L569.3,247.5" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M569.3,247.5 L565.1,237.5 L573.5,237.5 Z" fill="#1F2A2C"/>
+<path d="M569.3,271.5 L569.3,320.5" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M569.3,271.5 L573.5,281.5 L565.1,281.5 Z" fill="#1F2A2C"/>
+<path d="M569.3,442.5 L569.3,476.0" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M569.3,476.0 L565.1,466.0 L573.5,466.0 Z" fill="#1F2A2C"/>
+<path d="M556.3,598.0 L556.3,647.0" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M556.3,647.0 L552.1,637.0 L560.5,637.0 Z" fill="#1F2A2C"/>
+<path d="M582.3,598.0 L582.3,647.0" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M582.3,598.0 L586.5,608.0 L578.1,608.0 Z" fill="#1F2A2C"/>
+<rect x="493.9" y="72.0" width="150.8" height="139.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M493.9,96.0 H644.6" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="569.3" y="89.0" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">5.6.1</text>
+<text x="569.3" y="149.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Kiểm tra ngưỡng</text>
+<text x="569.3" y="165.5" font-size="13" text-anchor="middle" fill="#1F2A2C">cảnh báo</text>
+<rect x="509.7" y="247.5" width="119.1" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M628.8,247.5 H509.7 V271.5 H628.8 M547.7,247.5 V271.5" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="528.7" y="264.1" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D14</text>
+<text x="556.7" y="264.1" font-size="13" fill="#1F2A2C">Cảnh báo</text>
+<rect x="493.9" y="320.5" width="150.8" height="82.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M493.9,344.5 H644.6" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="569.3" y="337.5" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">5.6.2</text>
+<text x="569.3" y="377.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Phát hiện bất thường</text>
+<rect x="509.7" y="418.5" width="119.1" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M628.8,418.5 H509.7 V442.5 H628.8 M547.7,418.5 V442.5" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="528.7" y="435.1" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D14</text>
+<text x="556.7" y="435.1" font-size="13" fill="#1F2A2C">Cảnh báo *</text>
+<rect x="493.9" y="476.0" width="150.8" height="82.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M493.9,500.0 H644.6" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="569.3" y="493.0" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">5.6.3</text>
+<text x="569.3" y="525.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Gửi cảnh báo cho</text>
+<text x="569.3" y="541.0" font-size="13" text-anchor="middle" fill="#1F2A2C">nhân viên</text>
+<rect x="509.7" y="574.0" width="119.1" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M628.8,574.0 H509.7 V598.0 H628.8 M547.7,574.0 V598.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="528.7" y="590.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D14</text>
+<text x="556.7" y="590.6" font-size="13" fill="#1F2A2C">Cảnh báo *</text>
+<rect x="493.9" y="647.0" width="150.8" height="82.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M493.9,671.0 H644.6" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="569.3" y="664.0" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">5.6.4</text>
+<text x="569.3" y="696.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Cập nhật trạng thái</text>
+<text x="569.3" y="712.0" font-size="13" text-anchor="middle" fill="#1F2A2C">cảnh báo</text>
+<rect x="117.2" y="95.0" width="78.6" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M195.7,95.0 H117.2 V119.0 H195.7 M155.2,95.0 V119.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="136.2" y="111.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D2</text>
+<text x="164.2" y="111.6" font-size="13" fill="#1F2A2C">Xe</text>
+<rect x="47.8" y="126.0" width="147.9" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M195.7,126.0 H47.8 V150.0 H195.7 M85.8,126.0 V150.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="66.8" y="142.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D3</text>
+<text x="94.8" y="142.6" font-size="13" fill="#1F2A2C">Bãi xe và vùng</text>
+<rect x="88.3" y="157.0" width="107.5" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M195.7,157.0 H88.3 V181.0 H195.7 M126.3,157.0 V181.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="107.3" y="173.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D6</text>
+<text x="135.3" y="173.6" font-size="13" fill="#1F2A2C">Chuyến</text>
+<rect x="26.1" y="188.0" width="169.6" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M195.7,188.0 H26.1 V212.0 H195.7 M64.1,188.0 V212.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="45.1" y="204.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D18</text>
+<text x="73.1" y="204.6" font-size="13" fill="#1F2A2C">Cấu hình hệ thống</text>
+<rect x="75.2" y="361.5" width="120.5" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M195.7,361.5 H75.2 V385.5 H195.7 M113.2,361.5 V385.5" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="94.2" y="378.1" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D4</text>
+<text x="122.2" y="378.1" font-size="13" fill="#1F2A2C">Bản tin xe</text>
+<rect x="22.0" y="686.0" width="173.7" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="108.9" y="704.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">NHÂN VIÊN VẬN HÀNH</text>
+<rect x="966.6" y="141.5" width="78.6" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M1045.2,141.5 H966.6 V165.5 H1045.2 M1004.6,141.5 V165.5" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="985.6" y="158.1" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D2</text>
+<text x="1013.6" y="158.1" font-size="13" fill="#1F2A2C">Xe *</text>
+<rect x="966.6" y="515.0" width="173.7" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="1053.5" y="533.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">NHÂN VIÊN VẬN HÀNH *</text>
+<text x="288.3" y="102.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Pin, vị trí, bản tin cuối</text>
+<text x="288.3" y="133.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Vùng hoạt động</text>
+<text x="288.3" y="164.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Chuyến đang chạy</text>
+<text x="288.3" y="195.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Mốc mất kết nối</text>
+<text x="862.2" y="148.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Trạng thái pin yếu, mất kết nối</text>
+<text x="288.3" y="368.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Lịch sử bản tin</text>
+<text x="862.2" y="524.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Cảnh báo xe</text>
+<text x="288.3" y="695.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Nhận việc, đóng cảnh báo</text>
+<text x="578.3" y="233.5" font-size="13" text-anchor="start" fill="#1F2A2C">Cảnh báo theo ngưỡng</text>
+<text x="578.3" y="291.0" font-size="13" text-anchor="start" fill="#1F2A2C">Cảnh báo bất thường</text>
+<text x="578.3" y="306.5" font-size="13" text-anchor="start" fill="#1F2A2C">kèm mức độ</text>
+<text x="578.3" y="462.0" font-size="13" text-anchor="start" fill="#1F2A2C">Cảnh báo mới chưa gửi</text>
+<text x="547.3" y="625.3" font-size="13" text-anchor="end" fill="#1F2A2C">Cảnh báo đang mở</text>
+<text x="591.3" y="617.5" font-size="13" text-anchor="start" fill="#1F2A2C">Trạng thái, người nhận</text>
+<text x="591.3" y="633.0" font-size="13" text-anchor="start" fill="#1F2A2C">việc, thời điểm</text>
+</svg>

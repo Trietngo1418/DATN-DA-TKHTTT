@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="690" height="552" viewBox="0 0 690 552" font-family="Arial">
+<rect x="0" y="0" width="690" height="552" fill="#fff"/>
+<rect x="0.75" y="0.75" width="688.5" height="38" fill="#E4E9E3"/>
+<text x="130.5" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Quản trị viên</text>
+<text x="475.5" y="24.58" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1F2A2C">Hệ thống</text>
+<line x1="261" y1="0" x2="261" y2="552" stroke="#1F2A2C" stroke-width="1.2"/>
+<line x1="0" y1="38" x2="690" y2="38" stroke="#1F2A2C" stroke-width="1.2"/>
+<rect x="0.75" y="0.75" width="688.5" height="550.5" fill="none" stroke="#1F2A2C" stroke-width="1.5"/>
+<circle cx="130.5" cy="66" r="10" fill="#1F2A2C"/>
+<rect x="22" y="100" width="217" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="130.5" y="123.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Chọn loại người thuê, loại xe</text>
+<polygon points="130.5,160 145.5,175 130.5,190 115.5,175" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="32.5" y="214" width="196" height="72" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="130.5" y="237.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Nhập phí mở khóa,</text><text x="130.5" y="255.3" font-size="15" text-anchor="middle" fill="#1F2A2C">đơn giá/phút, đơn giá/km,</text><text x="130.5" y="273.3" font-size="15" text-anchor="middle" fill="#1F2A2C">ngày hiệu lực</text>
+<rect x="283" y="232" width="219" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="392.5" y="255.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Kiểm tra ngày hiệu lực và giá</text>
+<polygon points="392.5,322 407.5,337 392.5,352 377.5,337" fill="#fff" stroke="#1F2A2C" stroke-width="1.5"/>
+<rect x="532" y="310" width="136" height="54" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="600" y="333.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Báo ngày ở quá</text><text x="600" y="351.3" font-size="15" text-anchor="middle" fill="#1F2A2C">khứ hoặc giá âm</text>
+<rect x="321" y="388" width="143" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="392.5" y="411.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Lưu bảng giá mới</text>
+<rect x="318" y="448" width="149" height="36" rx="11" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/><text x="392.5" y="471.3" font-size="15" text-anchor="middle" fill="#1F2A2C">Ghi nhật ký đổi giá</text>
+<circle cx="392.5" cy="520" r="12" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/><circle cx="392.5" cy="520" r="7.5" fill="#1F2A2C"/>
+<polyline points="130.5,76 130.5,100" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="125.5,91 130.5,100 135.5,91" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="130.5,136 130.5,160" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="125.5,151 130.5,160 135.5,151" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="130.5,190 130.5,214" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="125.5,205 130.5,214 135.5,205" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="228.5,250 283,250" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="274,255 283,250 274,245" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="392.5,268 392.5,322" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="387.5,313 392.5,322 397.5,313" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="407.5,337 532,337" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="523,342 532,337 523,332" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="600,310 600,175 145.5,175" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="154.5,170 145.5,175 154.5,180" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="392.5,352 392.5,388" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="387.5,379 392.5,388 397.5,379" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="392.5,424 392.5,448" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="387.5,439 392.5,448 397.5,439" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<polyline points="392.5,484 392.5,508" fill="none" stroke="#1F2A2C" stroke-width="1.4"/>
+<polyline points="387.5,499 392.5,508 397.5,499" fill="none" stroke="#1F2A2C" stroke-width="1.4" stroke-linejoin="miter"/>
+<text x="413.5" y="332" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Không hợp lệ]</text>
+<text x="398.5" y="368.5" font-size="13.5" text-anchor="start" fill="#1F2A2C" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">[Hợp lệ]</text>
+</svg>

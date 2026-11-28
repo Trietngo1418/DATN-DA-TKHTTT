@@ -1,0 +1,15 @@
+{
+  "id": "UC39",
+  "title": "Cập nhật bảng giá",
+  "dfd": "7.4",
+  "fr": "FR-35, NFR-10",
+  "actors": "Quản trị viên",
+  "trigger": "Quản trị viên cần bảng giá mới, ví dụ trước học kỳ",
+  "end": "Bảng giá mới đã lưu kèm ngày hiệu lực, nhật ký ghi lần đổi giá",
+  "points": [
+    "Mỗi bảng giá gắn một loại người thuê và một loại xe",
+    "Chuyến sau ngày hiệu lực mới tính theo giá mới",
+    "Nhật ký đổi giá không sửa, xóa được từ giao diện"
+  ],
+  "notes": "Dạ, quản trị viên chọn loại người thuê và loại xe trước, vì mỗi cặp có một bảng giá riêng. Sau đó nhập phí mở khóa, đơn giá theo phút, theo km và ngày hiệu lực. Hệ thống kiểm tra, ngày hiệu lực ở quá khứ hoặc có giá âm thì báo lỗi ở nhánh bên phải, mũi tên vòng lên nút hợp cho nhập lại. Hợp lệ thì lưu bảng giá và ghi nhật ký đổi giá. Nhờ nhật ký này mà biết ai đổi giá, đổi lúc nào."
+}

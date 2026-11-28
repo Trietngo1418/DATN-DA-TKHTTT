@@ -1,0 +1,32 @@
+title: Kiểm tra ảnh đội mũ
+lanes: Người thuê | Hệ thống | Dịch vụ AI
+lanew: 309 | 436 | 304
+rowgap: 23.4
+
+[nodes]
+s   start 1 0
+a1  act   1 1          Yêu cầu chụp ảnh đội mũ
+m1  merge 0 1
+a2  act   0 2          Chụp ảnh đội mũ
+a3  act   1 2          Gửi ảnh cho AI chấm
+a4  act   2 3          Nhận diện mũ bảo hiểm trong ảnh
+d1  dec   1 4
+a6  act   1 4 c=-1     Báo chưa thấy mũ, // mời chụp lại
+d2  dec   0 4
+a5  act   1 5          Trả kết quả đạt cho bước mở~khóa
+f1  flowend 0 5
+e   end   1 6
+
+[edges]
+s > a1
+a1 > m1
+m1 > a2
+a2 > a3
+a3 > a4
+a4 > d1
+d1 > a6 : Chưa xác nhận
+a6 > d2
+d2 > m1 : Chụp lại | p=l-l ch=-62
+d2 > f1 : Hủy
+d1 > a5 : Có mũ
+a5 > e

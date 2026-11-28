@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="680" viewBox="0 0 1000 680" font-family="Arial">
+<rect width="1000" height="680" fill="#fff"/>
+<rect x="340" y="16" width="470" height="648" fill="#fff" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="354" y="40" font-size="17" font-weight="700" text-anchor="start" fill="#1F2A2C">7. Quản lý danh mục, bảng giá và cấu hình</text>
+<line x1="176.0" y1="332.3" x2="530.1" y2="139.5" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="176.0" y1="336.7" x2="511.3" y2="247.0" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="176.0" y1="341.2" x2="479.2" y2="344.1" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="176.0" y1="345.6" x2="509.4" y2="441.2" stroke="#1F2A2C" stroke-width="1.4"/>
+<line x1="176.0" y1="350.0" x2="528.0" y2="548.5" stroke="#1F2A2C" stroke-width="1.4"/>
+<ellipse cx="575" cy="115" rx="106.49609375" ry="27" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="120.6" font-size="16" text-anchor="middle" fill="#1F2A2C">Cập nhật danh mục xe</text>
+<ellipse cx="575" cy="230" rx="82.0390625" ry="27" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="235.6" font-size="16" text-anchor="middle" fill="#1F2A2C">Cập nhật bãi xe</text>
+<ellipse cx="575" cy="345" rx="95.83203125" ry="34" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="341.1" font-size="16" text-anchor="middle" fill="#1F2A2C">Cập nhật vùng hoạt</text>
+<text x="575" y="360.1" font-size="16" text-anchor="middle" fill="#1F2A2C">động và cấm đỗ</text>
+<ellipse cx="575" cy="460" rx="91.38671875" ry="27" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="465.6" font-size="16" text-anchor="middle" fill="#1F2A2C">Cập nhật bảng giá</text>
+<ellipse cx="575" cy="575" rx="74.93359375" ry="34" fill="#F2F4F1" stroke="#1F2A2C" stroke-width="1.5"/>
+<text x="575" y="571.1" font-size="16" text-anchor="middle" fill="#1F2A2C">Cập nhật cấu</text>
+<text x="575" y="590.1" font-size="16" text-anchor="middle" fill="#1F2A2C">hình hệ thống</text>
+<g fill="none" stroke="#1F2A2C" stroke-width="1.6" stroke-linecap="round"><circle cx="160" cy="320" r="10" fill="#fff"/><path d="M160,330V352M145,339H175M160,352L148,372M160,352L172,372"/></g>
+<text x="160" y="393" font-size="16" font-weight="700" text-anchor="middle" fill="#1F2A2C">Quản trị viên</text>
+</svg>

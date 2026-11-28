@@ -1,0 +1,15 @@
+{
+  "id": "UC40",
+  "title": "Xem báo cáo vận hành",
+  "dfd": "8.1, 8.2, 8.4",
+  "fr": "FR-36, FR-43",
+  "actors": "Nhân viên vận hành (Quản trị viên kế thừa)",
+  "trigger": "Nhân viên vận hành mở trang báo cáo vận hành",
+  "end": "Báo cáo vận hành hiện theo khoảng thời gian và loại xe đã chọn",
+  "points": [
+    "Báo cáo của nhân viên không có doanh thu",
+    "Mô hình dự báo chạy theo lịch, ở đây hệ thống chỉ đọc kết quả",
+    "Gợi ý thêm xe khi dự báo vượt số xe đỗ, bớt xe khi số xe từ gấp đôi dự báo"
+  ],
+  "notes": "Dạ, use case này nhân viên vận hành dùng, quản trị viên kế thừa nên cũng xem được. Nhân viên chọn khoảng thời gian và loại xe ở làn trái. Hệ thống tính bốn chỉ số: số chuyến, giờ cao điểm, tỉ lệ sử dụng xe, công suất bãi. Dự báo 7 ngày thì mô hình đã chạy sẵn theo lịch, hệ thống chỉ đọc kết quả mới nhất ra kèm gợi ý thêm hay bớt xe. Báo cáo này không có doanh thu. Muốn đổi bộ lọc thì nhánh trái quay về nút hợp ở trên."
+}

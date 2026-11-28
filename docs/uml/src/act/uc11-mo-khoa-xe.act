@@ -1,0 +1,44 @@
+title: Mở khóa xe
+lanes: Người thuê | Hệ thống
+lanew: 490 | 505
+rowgap: 26.6
+
+[nodes]
+s   start 0 0
+a1  act   0 1        Quét mã QR hoặc nhập mã xe
+a2  act   1 1        Kiểm tra điều kiện // xe và người thuê
+d1  dec   1 2
+a3  act   1 2 c=1    Hiện lý do từ chối
+f1  flowend 1 3 c=1
+d2  dec   1 3
+k1  call  0 3 c=-1   Kiểm tra ảnh đội mũ
+d3  dec   0 4 c=-1
+f2  flowend 0 5 c=-1
+m1  merge 1 4
+k2  call  1 5        Gửi lệnh xe (mở khóa)
+d4  dec   1 6
+a5  act   1 6 c=1    Báo mở khóa thất bại
+f3  flowend 1 7 c=1
+a6  act   1 7        Tạo chuyến, gắn tuyến gợi~ý nếu~có // đánh dấu lượt~giữ đã dùng, xe sang đang~chạy
+a7  act   1 8        Hiện màn hình chuyến đang~chạy
+e   end   1 9
+
+[edges]
+s > a1
+a1 > a2
+a2 > d1
+d1 > a3 : Không đạt
+a3 > f1
+d1 > d2 : Đạt
+d2 > k1 : Xe đạp điện hoặc chọn chụp | gx=-128
+d2 > m1 : Scooter điện hoặc bỏ qua
+k1 > d3
+d3 > m1 : Có mũ
+d3 > f2 : Người thuê hủy
+m1 > k2
+k2 > d4
+d4 > a5 : Quá 30 giây
+a5 > f3
+d4 > a6 : Xe xác nhận
+a6 > a7
+a7 > e

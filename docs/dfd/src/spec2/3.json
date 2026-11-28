@@ -1,0 +1,420 @@
+{
+ "id": "3",
+ "title": "Ranh giới tiến trình 3 · Quản lý chuyến đi",
+ "ladders": [
+  [
+   "P:3.1",
+   "S:D11",
+   "P:3.2",
+   "P:3.3"
+  ],
+  [
+   "P:3.5",
+   "P:3.4",
+   "P:3.6",
+   "P:3.7"
+  ]
+ ],
+ "nodes": {
+  "E:ai": {
+   "kind": "ent",
+   "name": "DỊCH VỤ AI"
+  },
+  "E:ops": {
+   "kind": "ent",
+   "name": "NHÂN VIÊN VẬN HÀNH"
+  },
+  "E:renter": {
+   "kind": "ent",
+   "name": "NGƯỜI THUÊ"
+  },
+  "P:3.1": {
+   "kind": "proc",
+   "num": "3.1",
+   "name": "Đặt giữ xe"
+  },
+  "P:3.2": {
+   "kind": "proc",
+   "num": "3.2",
+   "name": "Mở khóa xe"
+  },
+  "P:3.3": {
+   "kind": "proc",
+   "num": "3.3",
+   "name": "Theo dõi chuyến đang chạy"
+  },
+  "P:3.4": {
+   "kind": "proc",
+   "num": "3.4",
+   "name": "Kết thúc chuyến"
+  },
+  "P:3.5": {
+   "kind": "proc",
+   "num": "3.5",
+   "name": "Tính cước và trừ ví"
+  },
+  "P:3.6": {
+   "kind": "proc",
+   "num": "3.6",
+   "name": "Tính điểm lái"
+  },
+  "P:3.7": {
+   "kind": "proc",
+   "num": "3.7",
+   "name": "Tra cứu chuyến"
+  },
+  "S:D1": {
+   "kind": "store",
+   "sid": "D1",
+   "name": "Tài khoản"
+  },
+  "S:D11": {
+   "kind": "store",
+   "sid": "D11",
+   "name": "Đặt giữ"
+  },
+  "S:D18": {
+   "kind": "store",
+   "sid": "D18",
+   "name": "Cấu hình hệ thống"
+  },
+  "S:D2": {
+   "kind": "store",
+   "sid": "D2",
+   "name": "Xe"
+  },
+  "S:D3": {
+   "kind": "store",
+   "sid": "D3",
+   "name": "Bãi xe và vùng"
+  },
+  "S:D4": {
+   "kind": "store",
+   "sid": "D4",
+   "name": "Bản tin xe"
+  },
+  "S:D5": {
+   "kind": "store",
+   "sid": "D5",
+   "name": "Bảng giá"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  },
+  "S:D7": {
+   "kind": "store",
+   "sid": "D7",
+   "name": "Ví và giao dịch"
+  },
+  "S:D8": {
+   "kind": "store",
+   "sid": "D8",
+   "name": "Báo hỏng"
+  },
+  "S:D9": {
+   "kind": "store",
+   "sid": "D9",
+   "name": "Thông báo"
+  },
+  "X:5": {
+   "kind": "xproc",
+   "num": "5",
+   "name": "Giám sát và điều khiển xe"
+  }
+ },
+ "flows": [
+  {
+   "src": "E:renter",
+   "dst": "P:3.1",
+   "label": "Yêu cầu đặt giữ"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:3.1",
+   "label": "Trạng thái xe"
+  },
+  {
+   "src": "P:3.1",
+   "dst": "S:D2",
+   "label": "Trạng thái đặt giữ"
+  },
+  {
+   "src": "P:3.1",
+   "dst": "S:D11",
+   "label": "Lượt đặt giữ"
+  },
+  {
+   "src": "S:D11",
+   "dst": "P:3.1",
+   "label": "Lượt giữ hết hạn"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:3.1",
+   "label": "Thời gian đặt giữ"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:3.2",
+   "label": "Mã xe và ảnh đội mũ"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:3.2",
+   "label": "Trạng thái tài khoản"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:3.2",
+   "label": "Trạng thái, pin xe"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:3.2",
+   "label": "Chuyến đang có"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:3.2",
+   "label": "Số dư, nợ cước"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:3.2",
+   "label": "Báo hỏng nặng chưa xong"
+  },
+  {
+   "src": "S:D11",
+   "dst": "P:3.2",
+   "label": "Lượt đặt giữ còn hạn"
+  },
+  {
+   "src": "P:3.2",
+   "dst": "E:ai",
+   "label": "Ảnh đội mũ cần chấm"
+  },
+  {
+   "src": "E:ai",
+   "dst": "P:3.2",
+   "label": "Kết quả chấm ảnh đội mũ"
+  },
+  {
+   "src": "P:3.2",
+   "dst": "X:5",
+   "label": "Yêu cầu mở khóa xe"
+  },
+  {
+   "src": "X:5",
+   "dst": "P:3.2",
+   "label": "Kết quả lệnh xe"
+  },
+  {
+   "src": "P:3.2",
+   "dst": "S:D6",
+   "label": "Chuyến mới"
+  },
+  {
+   "src": "P:3.2",
+   "dst": "S:D2",
+   "label": "Trạng thái đang chạy"
+  },
+  {
+   "src": "P:3.2",
+   "dst": "S:D11",
+   "label": "Lượt giữ đã dùng"
+  },
+  {
+   "src": "P:3.2",
+   "dst": "E:renter",
+   "label": "Kết quả mở khóa hoặc lý do từ chối"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:3.3",
+   "label": "Chuyến đang chạy"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:3.3",
+   "label": "Vị trí, quãng đường"
+  },
+  {
+   "src": "S:D5",
+   "dst": "P:3.3",
+   "label": "Bảng giá hiện hành"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:3.3",
+   "label": "Loại người thuê"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:3.3",
+   "label": "Số dư hiện tại"
+  },
+  {
+   "src": "P:3.3",
+   "dst": "E:renter",
+   "label": "Thời gian, quãng đường, cước tạm tính"
+  },
+  {
+   "src": "P:3.3",
+   "dst": "S:D9",
+   "label": "Lời nhắc cước đạt 80% số dư"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:3.4",
+   "label": "Yêu cầu trả xe kèm ảnh"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:3.4",
+   "label": "Chuyến đang chạy"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:3.4",
+   "label": "Vị trí xe"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:3.4",
+   "label": "Bãi xe, vùng cấm đỗ"
+  },
+  {
+   "src": "P:3.4",
+   "dst": "E:ai",
+   "label": "Ảnh trả xe cần chấm"
+  },
+  {
+   "src": "E:ai",
+   "dst": "P:3.4",
+   "label": "Kết quả chấm ảnh trả xe"
+  },
+  {
+   "src": "P:3.4",
+   "dst": "X:5",
+   "label": "Yêu cầu khóa xe"
+  },
+  {
+   "src": "X:5",
+   "dst": "P:3.4",
+   "label": "Kết quả lệnh xe"
+  },
+  {
+   "src": "P:3.4",
+   "dst": "S:D6",
+   "label": "Chuyến đã đóng, đánh giá"
+  },
+  {
+   "src": "P:3.4",
+   "dst": "S:D2",
+   "label": "Xe sẵn sàng tại bãi"
+  },
+  {
+   "src": "P:3.4",
+   "dst": "E:renter",
+   "label": "Lý do chưa trả được, yêu cầu chụp lại"
+  },
+  {
+   "src": "P:3.4",
+   "dst": "P:3.5",
+   "label": "Chuyến vừa đóng"
+  },
+  {
+   "src": "P:3.4",
+   "dst": "P:3.6",
+   "label": "Chuyến vừa đóng"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:3.5",
+   "label": "Tuyến gợi ý, thời lượng chuyến"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:3.5",
+   "label": "Lộ trình thực tế"
+  },
+  {
+   "src": "S:D5",
+   "dst": "P:3.5",
+   "label": "Bảng giá hiện hành"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:3.5",
+   "label": "Loại người thuê"
+  },
+  {
+   "src": "S:D7",
+   "dst": "P:3.5",
+   "label": "Số dư hiện tại"
+  },
+  {
+   "src": "P:3.5",
+   "dst": "S:D6",
+   "label": "Cước chuyến"
+  },
+  {
+   "src": "P:3.5",
+   "dst": "S:D7",
+   "label": "Giao dịch trừ cước, nợ cước"
+  },
+  {
+   "src": "P:3.5",
+   "dst": "S:D9",
+   "label": "Thông báo kết thúc chuyến, số dư thấp"
+  },
+  {
+   "src": "P:3.5",
+   "dst": "E:renter",
+   "label": "Cước cuối"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:3.6",
+   "label": "Tốc độ, sự kiện lái"
+  },
+  {
+   "src": "S:D18",
+   "dst": "P:3.6",
+   "label": "Trọng số điểm lái, tốc độ giới hạn"
+  },
+  {
+   "src": "P:3.6",
+   "dst": "S:D6",
+   "label": "Điểm lái, sự kiện lái"
+  },
+  {
+   "src": "P:3.6",
+   "dst": "E:renter",
+   "label": "Điểm lái kèm sự kiện lái"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:3.7",
+   "label": "Chuyến đã đi"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:3.7",
+   "label": "Lộ trình đã đi"
+  },
+  {
+   "src": "P:3.7",
+   "dst": "E:renter",
+   "label": "Lịch sử chuyến và lộ trình"
+  },
+  {
+   "src": "P:3.7",
+   "dst": "E:ops",
+   "label": "Danh sách và chi tiết chuyến"
+  }
+ ],
+ "opts": {}
+}

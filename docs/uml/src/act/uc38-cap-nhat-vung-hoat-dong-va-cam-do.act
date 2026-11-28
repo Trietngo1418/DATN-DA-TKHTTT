@@ -1,0 +1,43 @@
+title: Cập nhật vùng hoạt động và cấm đỗ
+lanes: Quản trị viên | Hệ thống
+rowgap: 24
+lanew: 0 | 440
+
+[nodes]
+s   start 0 0
+a1  act   0 1 w=150       Chọn thao tác trên bản đồ~vùng
+d1  dec   0 2
+a3  act   0 2 c=-1 w=110  Chọn vùng cần~sửa
+a4  act   0 2 c=1 w=110   Chọn vùng cần~xóa
+a2  act   0 3             Chọn loại vùng
+m0  merge 0 4
+a5  act   0 5 w=150       Vẽ đa giác trên bản~đồ
+a6  act   1 5             Kiểm tra đa giác khép~kín
+d2  dec   1 6
+a7  act   1 6 c=1 w=110   Báo vẽ~lại
+d3  dec   1 7
+a8  act   0 7 w=150       Gán loại xe cho~vùng
+m1  merge 1 8
+a9  act   1 9             Lưu thay đổi vùng
+e   end   1 10
+
+[edges]
+s > a1
+a1 > d1
+d1 > a2 : Thêm
+d1 > a3 : Sửa
+d1 > a4 : Xóa
+a2 > m0
+a3 > m0 | p=b-l
+m0 > a5
+a5 > a6
+a6 > d2
+d2 > a7 : Chưa khép kín
+a7 > m0 | p=t-r
+d2 > d3 : Khép kín
+d3 > a8 : Vùng hoạt động
+d3 > m1 : Vùng cấm đỗ
+a8 > m1 | p=b-l
+a4 > m1 | p=r-r ch=208
+m1 > a9
+a9 > e

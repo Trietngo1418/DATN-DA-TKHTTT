@@ -1,0 +1,195 @@
+{
+ "id": "2",
+ "title": "Ranh giới tiến trình 2 · Tra cứu xe và lập tuyến",
+ "ladders": [
+  [
+   "P:2.2",
+   "P:2.1",
+   "P:2.5",
+   "P:2.3",
+   "P:2.4"
+  ]
+ ],
+ "nodes": {
+  "E:guest": {
+   "kind": "ent",
+   "name": "KHÁCH"
+  },
+  "E:renter": {
+   "kind": "ent",
+   "name": "NGƯỜI THUÊ"
+  },
+  "E:route": {
+   "kind": "ent",
+   "name": "DỊCH VỤ TÌM ĐƯỜNG"
+  },
+  "P:2.1": {
+   "kind": "proc",
+   "num": "2.1",
+   "name": "Dự đoán quãng đường còn đi được"
+  },
+  "P:2.2": {
+   "kind": "proc",
+   "num": "2.2",
+   "name": "Hiển thị bản đồ xe"
+  },
+  "P:2.3": {
+   "kind": "proc",
+   "num": "2.3",
+   "name": "Lấy tuyến gợi ý"
+  },
+  "P:2.4": {
+   "kind": "proc",
+   "num": "2.4",
+   "name": "Ước tính cước chuyến"
+  },
+  "P:2.5": {
+   "kind": "proc",
+   "num": "2.5",
+   "name": "Kiểm tra pin đủ đến nơi"
+  },
+  "S:D1": {
+   "kind": "store",
+   "sid": "D1",
+   "name": "Tài khoản"
+  },
+  "S:D2": {
+   "kind": "store",
+   "sid": "D2",
+   "name": "Xe"
+  },
+  "S:D3": {
+   "kind": "store",
+   "sid": "D3",
+   "name": "Bãi xe và vùng"
+  },
+  "S:D4": {
+   "kind": "store",
+   "sid": "D4",
+   "name": "Bản tin xe"
+  },
+  "S:D5": {
+   "kind": "store",
+   "sid": "D5",
+   "name": "Bảng giá"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  }
+ },
+ "flows": [
+  {
+   "src": "S:D2",
+   "dst": "P:2.1",
+   "label": "% pin, loại xe"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:2.1",
+   "label": "Lịch sử hao pin"
+  },
+  {
+   "src": "P:2.1",
+   "dst": "P:2.2",
+   "label": "Quãng đường còn đi được"
+  },
+  {
+   "src": "P:2.1",
+   "dst": "P:2.5",
+   "label": "Quãng đường còn đi được"
+  },
+  {
+   "src": "E:guest",
+   "dst": "P:2.2",
+   "label": "Yêu cầu tra cứu xe"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:2.2",
+   "label": "Xe sẵn sàng"
+  },
+  {
+   "src": "S:D3",
+   "dst": "P:2.2",
+   "label": "Bãi xe"
+  },
+  {
+   "src": "S:D5",
+   "dst": "P:2.2",
+   "label": "Bảng giá hiện hành"
+  },
+  {
+   "src": "P:2.2",
+   "dst": "E:guest",
+   "label": "Bản đồ xe và bảng giá"
+  },
+  {
+   "src": "P:2.2",
+   "dst": "E:renter",
+   "label": "Bản đồ xe"
+  },
+  {
+   "src": "E:renter",
+   "dst": "P:2.3",
+   "label": "Điểm đến"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:2.3",
+   "label": "Chuyến đang chạy, nếu đã mở khóa"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:2.3",
+   "label": "Vị trí xe"
+  },
+  {
+   "src": "P:2.3",
+   "dst": "E:route",
+   "label": "Điểm đi và điểm đến"
+  },
+  {
+   "src": "E:route",
+   "dst": "P:2.3",
+   "label": "Tuyến đường và thời gian"
+  },
+  {
+   "src": "P:2.3",
+   "dst": "S:D6",
+   "label": "Tuyến gợi ý"
+  },
+  {
+   "src": "P:2.3",
+   "dst": "P:2.4",
+   "label": "Tuyến gợi ý"
+  },
+  {
+   "src": "P:2.3",
+   "dst": "P:2.5",
+   "label": "Độ dài tuyến"
+  },
+  {
+   "src": "S:D5",
+   "dst": "P:2.4",
+   "label": "Bảng giá hiện hành"
+  },
+  {
+   "src": "S:D1",
+   "dst": "P:2.4",
+   "label": "Loại người thuê"
+  },
+  {
+   "src": "P:2.4",
+   "dst": "E:renter",
+   "label": "Tuyến kèm thời gian, cước ước tính"
+  },
+  {
+   "src": "P:2.5",
+   "dst": "E:renter",
+   "label": "Lời nhắc pin không đủ"
+  }
+ ],
+ "opts": {}
+}

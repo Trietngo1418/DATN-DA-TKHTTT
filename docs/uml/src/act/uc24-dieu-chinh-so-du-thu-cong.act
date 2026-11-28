@@ -1,0 +1,39 @@
+title: Điều chỉnh số dư thủ công
+lanes: Quản trị viên | Hệ thống
+lanew: 308 | 535
+rowgap: 28.9
+
+[nodes]
+s   start 0 0
+a1  act   0 1        Tìm người thuê
+a2  act   1 1        Hiện số dư và nợ cước
+a3  act   0 2        Chọn nạp hoặc hoàn thủ~công
+m1  merge 0 3
+a4  act   0 4        Nhập số tiền và lý do
+a5  act   1 4        Kiểm tra lý do
+d1  dec   1 5
+a6  act   1 5 c=1    Báo phải nhập lý do
+d2  dec   1 6
+a9  act   1 6 c=1 dx=28 Trả nợ cước trước, // phần dư cộng vào số dư
+m2  merge 1 7
+a7  act   1 8        Ghi giao dịch kèm lý~do, // cập nhật số~dư
+a8  act   1 9        Ghi nhật ký thao tác
+e   end   1 10
+
+[edges]
+s > a1
+a1 > a2
+a2 > a3 | p=b-r
+a3 > m1
+m1 > a4
+a4 > a5
+a5 > d1
+d1 > a6 : Thiếu lý do
+a6 > m1 | p=t-r
+d1 > d2 : Có lý do
+d2 > a9 : Nạp, còn nợ
+d2 > m2 : Hoàn, hoặc không nợ
+a9 > m2 | p=b-r
+m2 > a7
+a7 > a8
+a8 > e

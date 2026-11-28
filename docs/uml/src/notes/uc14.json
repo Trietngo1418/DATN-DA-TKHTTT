@@ -1,0 +1,17 @@
+{
+  "id": "UC14",
+  "title": "Kết thúc chuyến",
+  "dfd": "3.4",
+  "fr": "FR-13, FR-30, FR-47, NFR-04",
+  "actors": "Người thuê; phụ: Dịch vụ AI",
+  "trigger": "Người thuê bấm kết thúc chuyến",
+  "end": "Chuyến đóng, ví đã trừ cước; xe về sẵn sàng hoặc giữ ở bảo trì",
+  "points": [
+    "Vị trí hợp lệ: trong bán kính một bãi xe và ngoài vùng cấm đỗ",
+    "Tối đa 3 ảnh (chụp lại 2 lần); ảnh thứ 3 vẫn không đạt thì gắn cờ nhưng vẫn kết thúc",
+    "AI lỗi hoặc quá 10 giây thì không gắn cờ",
+    "Giờ kết thúc ghi lúc xe xác nhận khóa; khóa thất bại thì chuyến chưa đóng, bấm lại chỉ trừ tiền một lần",
+    "Xe còn phiếu báo hỏng nặng thì giữ ở bảo trì, không về sẵn sàng"
+  ],
+  "notes": "Dạ, người thuê bấm kết thúc thì hệ thống kiểm tra vị trí, không hợp lệ thì chỉ bãi gần nhất. Hợp lệ thì chụp ảnh trả xe cho AI chấm, không đạt thì chụp lại, tối đa 2 lần. Ảnh thứ 3 vẫn không đạt thì gắn cờ nhưng vẫn kết thúc, AI lỗi thì không gắn cờ. Sau đó gọi Gửi lệnh xe để khóa, quá 30 giây thì chuyến chưa đóng. Khóa xong thì ghi giờ kết thúc, đóng chuyến. Còn phiếu báo hỏng nặng thì xe giữ ở bảo trì, không thì về sẵn sàng. Cuối cùng tính cước, tính điểm lái và mời đánh giá."
+}

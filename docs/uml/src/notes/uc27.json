@@ -1,0 +1,15 @@
+{
+  "id": "UC27",
+  "title": "Điều khiển xe từ xa",
+  "dfd": "5.3",
+  "fr": "FR-24",
+  "actors": "Nhân viên vận hành",
+  "trigger": "Nhân viên chọn một xe trên bản đồ 2D, danh sách hoặc cảnh 3D",
+  "end": "Nhân viên thấy lệnh thành công hoặc thất bại, hoặc đã hủy ở bước hỏi lại",
+  "points": [
+    "Khóa xe đang chạy thì hỏi lại trước khi gửi lệnh, bấm hủy thì không lệnh nào đi",
+    "Lệnh đi qua use case Gửi lệnh xe, chờ xe xác nhận tối đa 30 giây",
+    "Thất bại thì nhân viên biết phải ra tận nơi"
+  ],
+  "notes": "Dạ, nhân viên chọn xe ở bản đồ 2D, danh sách hoặc cảnh 3D, rồi chọn lệnh. Hệ thống kiểm tra lệnh và trạng thái xe. Nếu là lệnh khóa mà xe đang chạy thì hiện bước hỏi lại, ghi tên xe và hậu quả, vì khóa giữa đường người thuê sẽ phải dừng. Nhân viên hủy thì luồng dừng ở bên trái. Xác nhận, hoặc xe đang đỗ, thì gặp nhau ở nút hợp rồi gọi use case Gửi lệnh xe, hộp có cái cào. Quá 30 giây thì báo thất bại, xe xác nhận thì hiện trạng thái mới."
+}

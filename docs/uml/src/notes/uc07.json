@@ -1,0 +1,15 @@
+{
+  "id": "UC07",
+  "title": "Cập nhật trạng thái và vai trò tài khoản",
+  "dfd": "1.7",
+  "fr": "FR-31, FR-32, NFR-10",
+  "actors": "Quản trị viên; phụ: Dịch vụ email",
+  "trigger": "Quản trị viên mở trang quản lý tài khoản",
+  "end": "Tài khoản đổi trạng thái hoặc vai trò, nhật ký đã ghi; nhân viên mới nhận thư đặt mật khẩu",
+  "points": [
+    "Người thuê bị khóa tài khoản thì không thuê được xe",
+    "Nhân viên mới nhận thư có link, tự đặt mật khẩu ở use case Đặt lại mật khẩu",
+    "Mọi thao tác khóa và phân quyền đều ghi nhật ký, không sửa xóa được"
+  ],
+  "notes": "Dạ, quản trị viên chọn loại tài khoản cần cập nhật, có ba nhánh: khóa hoặc mở khóa người thuê, tạo nhân viên mới, hoặc đổi vai trò, vô hiệu hóa nhân viên đang có. Ba nhánh gặp nhau ở nút hợp, quản trị viên bấm xác nhận. Hệ thống ghi tài khoản và ghi nhật ký thao tác. Nếu là nhân viên mới thì hệ thống tạo link đặt mật khẩu, làn Dịch vụ email bên phải gửi thư. Quản trị viên không biết mật khẩu của nhân viên, nhân viên tự đặt qua link."
+}

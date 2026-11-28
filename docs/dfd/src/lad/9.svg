@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1009" height="571" viewBox="0 0 1009 571" font-family="Arial, Helvetica, sans-serif">
+<rect width="1009" height="571" fill="#FFFFFF"/>
+<rect x="351.28076171875" y="26.0" width="296.3" height="522.5" fill="#F1F3F1" stroke="#6B7778" stroke-width="1.3" stroke-dasharray="7 5"/>
+<text x="499.4" y="52.0" font-size="13" text-anchor="middle" fill="#6B7778">Ranh giới tiến trình 9 · Hỗ trợ người thuê</text>
+<path d="M169.9,107.0 H423.0" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M423.0,107.0 L413.0,111.2 L413.0,102.8 Z" fill="#1F2A2C"/>
+<path d="M169.9,140.0 H423.0" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M423.0,140.0 L413.0,144.2 L413.0,135.8 Z" fill="#1F2A2C"/>
+<path d="M169.9,171.0 H423.0" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M423.0,171.0 L413.0,175.2 L413.0,166.8 Z" fill="#1F2A2C"/>
+<path d="M169.9,202.0 H423.0" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M423.0,202.0 L413.0,206.2 L413.0,197.8 Z" fill="#1F2A2C"/>
+<path d="M575.9,285.0 H872.3" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M872.3,285.0 L862.3,289.2 L862.3,280.8 Z" fill="#1F2A2C"/>
+<path d="M169.9,302.5 H423.0" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M423.0,302.5 L413.0,306.7 L413.0,298.3 Z" fill="#1F2A2C"/>
+<path d="M575.9,320.0 H872.3" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M872.3,320.0 L862.3,324.2 L862.3,315.8 Z" fill="#1F2A2C"/>
+<path d="M169.9,405.0 H423.0" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M423.0,405.0 L413.0,409.2 L413.0,400.8 Z" fill="#1F2A2C"/>
+<path d="M575.9,417.3 H872.3" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M872.3,417.3 L862.3,421.4 L862.3,413.1 Z" fill="#1F2A2C"/>
+<path d="M169.9,518.5 H423.0" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M423.0,518.5 L413.0,522.7 L413.0,514.3 Z" fill="#1F2A2C"/>
+<path d="M169.9,487.5 H423.0" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M423.0,487.5 L413.0,491.7 L413.0,483.3 Z" fill="#1F2A2C"/>
+<path d="M575.9,503.0 H872.3" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M872.3,503.0 L862.3,507.2 L862.3,498.8 Z" fill="#1F2A2C"/>
+<path d="M499.4,213.0 L499.4,249.5" fill="none" stroke="#1F2A2C" stroke-width="1.2"/>
+<path d="M499.4,249.5 L495.2,239.5 L503.6,239.5 Z" fill="#1F2A2C"/>
+<rect x="423.0" y="72.0" width="152.9" height="141.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M423.0,96.0 H575.9" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="499.4" y="89.0" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">9.1</text>
+<text x="499.4" y="150.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Lấy số liệu của người</text>
+<text x="499.4" y="166.5" font-size="13" text-anchor="middle" fill="#1F2A2C">hỏi</text>
+<rect x="423.0" y="249.5" width="152.9" height="82.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M423.0,273.5 H575.9" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="499.4" y="266.5" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">9.2</text>
+<text x="499.4" y="298.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Tạo câu trả lời</text>
+<text x="499.4" y="314.5" font-size="13" text-anchor="middle" fill="#1F2A2C">chatbot</text>
+<rect x="423.0" y="352.0" width="152.9" height="82.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M423.0,376.0 H575.9" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="499.4" y="369.0" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">9.3</text>
+<text x="499.4" y="409.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Hiển thị thông báo</text>
+<rect x="423.0" y="450.0" width="152.9" height="82.0" rx="10" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.8"/>
+<path d="M423.0,474.0 H575.9" stroke="#1F2A2C" stroke-width="1.4"/>
+<text x="499.4" y="467.0" font-size="14" font-weight="700" text-anchor="middle" fill="#1F2A2C">9.4</text>
+<text x="499.4" y="499.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Theo dõi khiếu nại và</text>
+<text x="499.4" y="515.0" font-size="13" text-anchor="middle" fill="#1F2A2C">báo hỏng</text>
+<rect x="56.0" y="93.0" width="114.0" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="113.0" y="111.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">NGƯỜI THUÊ</text>
+<rect x="56.0" y="128.0" width="114.0" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M169.9,128.0 H56.0 V152.0 H169.9 M94.0,128.0 V152.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="75.0" y="144.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D5</text>
+<text x="103.0" y="144.6" font-size="13" fill="#1F2A2C">Bảng giá</text>
+<rect x="62.5" y="159.0" width="107.5" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M169.9,159.0 H62.5 V183.0 H169.9 M100.5,159.0 V183.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="81.5" y="175.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D6</text>
+<text x="109.5" y="175.6" font-size="13" fill="#1F2A2C">Chuyến</text>
+<rect x="22.0" y="190.0" width="147.9" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M169.9,190.0 H22.0 V214.0 H169.9 M60.0,190.0 V214.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="41.0" y="206.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D7</text>
+<text x="69.0" y="206.6" font-size="13" fill="#1F2A2C">Ví và giao dịch</text>
+<rect x="57.9" y="288.5" width="112.0" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="113.9" y="307.0" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">DỊCH VỤ AI</text>
+<rect x="45.1" y="393.0" width="124.8" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M169.9,393.0 H45.1 V417.0 H169.9 M83.1,393.0 V417.0" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="64.1" y="409.6" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D9</text>
+<text x="92.1" y="409.6" font-size="13" fill="#1F2A2C">Thông báo</text>
+<rect x="51.6" y="475.5" width="118.3" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M169.9,475.5 H51.6 V499.5 H169.9 M89.6,475.5 V499.5" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="70.6" y="492.1" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D8</text>
+<text x="98.6" y="492.1" font-size="13" fill="#1F2A2C">Báo hỏng</text>
+<rect x="53.1" y="506.5" width="116.9" height="24.0" fill="#FFFFFF" stroke="none"/>
+<path d="M169.9,506.5 H53.1 V530.5 H169.9 M91.1,506.5 V530.5" stroke="#1F2A2C" stroke-width="1.5" fill="none"/>
+<text x="72.1" y="523.1" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">D12</text>
+<text x="100.1" y="523.1" font-size="13" fill="#1F2A2C">Khiếu nại</text>
+<rect x="872.3" y="271.0" width="112.0" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="928.3" y="289.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">DỊCH VỤ AI *</text>
+<rect x="872.3" y="306.0" width="114.0" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="929.3" y="324.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">NGƯỜI THUÊ *</text>
+<rect x="872.3" y="403.3" width="114.0" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="929.3" y="421.8" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">NGƯỜI THUÊ *</text>
+<rect x="872.3" y="489.0" width="114.0" height="28.0" fill="#FFFFFF" stroke="#1F2A2C" stroke-width="1.6"/>
+<text x="929.3" y="507.5" font-size="13" font-weight="700" text-anchor="middle" fill="#1F2A2C">NGƯỜI THUÊ *</text>
+<text x="260.6" y="102.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Câu hỏi cho chatbot</text>
+<text x="260.6" y="135.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Bảng giá</text>
+<text x="260.6" y="166.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Lịch sử chuyến</text>
+<text x="260.6" y="197.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Số dư</text>
+<text x="760.0" y="280.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Câu hỏi kèm ngữ cảnh người hỏi</text>
+<text x="260.6" y="297.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Câu trả lời gợi ý</text>
+<text x="760.0" y="315.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Câu trả lời của chatbot</text>
+<text x="260.6" y="400.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Thông báo chưa đọc</text>
+<text x="760.0" y="412.3" font-size="13" text-anchor="middle" fill="#1F2A2C">Thông báo trong app</text>
+<text x="260.6" y="513.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Khiếu nại của người thuê</text>
+<text x="260.6" y="482.5" font-size="13" text-anchor="middle" fill="#1F2A2C">Báo hỏng của người thuê</text>
+<text x="760.0" y="498.0" font-size="13" text-anchor="middle" fill="#1F2A2C">Trạng thái khiếu nại và báo hỏng</text>
+<text x="508.4" y="235.5" font-size="13" text-anchor="start" fill="#1F2A2C">Câu hỏi kèm số liệu</text>
+</svg>

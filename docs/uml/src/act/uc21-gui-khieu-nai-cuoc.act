@@ -1,0 +1,27 @@
+title: Gửi khiếu nại cước
+lanes: Người thuê | Hệ thống
+
+[nodes]
+s   start   0 0
+a1  act     0 1        Chọn chuyến trong lịch sử
+a2  act     0 2        Nhập nội dung khiếu~nại, yêu cầu hoàn~tiền
+a3  act     1 2        Kiểm tra khiếu nại đang chờ của chuyến
+d1  dec     1 3
+a4  act     1 3 c=1    Báo chuyến đã có khiếu nại chờ~duyệt
+f1  flowend 1 4 c=1
+a5  act     1 4        Ghi khiếu nại mới
+k1  call    1 5        Phân loại và tóm tắt khiếu nại
+a6  act     1 6        Báo đã gửi, chờ quản trị viên duyệt
+e   end     1 7
+
+[edges]
+s > a1
+a1 > a2
+a2 > a3
+a3 > d1
+d1 > a4 : Có khiếu nại chờ
+a4 > f1
+d1 > a5 : Không có
+a5 > k1
+k1 > a6
+a6 > e

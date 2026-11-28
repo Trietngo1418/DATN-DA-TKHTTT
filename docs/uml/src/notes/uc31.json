@@ -1,0 +1,15 @@
+{
+  "id": "UC31",
+  "title": "Báo hỏng xe",
+  "dfd": "6.1",
+  "fr": "FR-19",
+  "actors": "Người thuê",
+  "trigger": "Người thuê thấy xe có lỗi khi đang đi hoặc vừa trả xe",
+  "end": "Phiếu báo hỏng mới đã ghi, kèm gợi ý phân loại nếu AI trả kịp",
+  "points": [
+    "Báo hỏng gửi trong chuyến được dùng khi tóm tắt khiếu nại cước",
+    "Phiếu luôn kèm ảnh chụp, AI phân loại ngay sau khi ghi; AI lỗi thì phiếu chờ nhân viên xếp",
+    "Báo hỏng nhẹ không chặn thuê, nên không ai giữ xe được bằng báo hỏng"
+  ],
+  "notes": "Dạ, use case này ngắn thôi thầy. Người thuê chọn chiếc xe mình đang đi hoặc vừa trả, chọn loại lỗi, gõ vài dòng mô tả rồi chụp ảnh. Hệ thống ghi phiếu báo hỏng mới, trạng thái là mới. Ngay sau đó là hộp có ký hiệu cái cào, gọi sang use case \"Phân loại ảnh báo hỏng\" để AI đoán loại lỗi và mức độ. Phần đó em vẽ ở sơ đồ bên cạnh. Xong thì app báo cho người thuê là đã gửi."
+}

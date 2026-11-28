@@ -1,0 +1,237 @@
+{
+ "id": "6",
+ "title": "Ranh giới tiến trình 6 · Xử lý báo hỏng và vi phạm",
+ "ladders": [
+  [
+   "P:6.1",
+   "P:6.2",
+   "P:6.3",
+   "P:6.4",
+   "P:6.5",
+   "P:6.6",
+   "S:D15",
+   "P:6.7"
+  ]
+ ],
+ "nodes": {
+  "E:admin": {
+   "kind": "ent",
+   "name": "QUẢN TRỊ VIÊN"
+  },
+  "E:ai": {
+   "kind": "ent",
+   "name": "DỊCH VỤ AI"
+  },
+  "E:ops": {
+   "kind": "ent",
+   "name": "NHÂN VIÊN VẬN HÀNH"
+  },
+  "E:renter": {
+   "kind": "ent",
+   "name": "NGƯỜI THUÊ"
+  },
+  "P:6.1": {
+   "kind": "proc",
+   "num": "6.1",
+   "name": "Tiếp nhận báo hỏng"
+  },
+  "P:6.2": {
+   "kind": "proc",
+   "num": "6.2",
+   "name": "Phân loại ảnh báo hỏng"
+  },
+  "P:6.3": {
+   "kind": "proc",
+   "num": "6.3",
+   "name": "Lập danh sách báo hỏng và cờ"
+  },
+  "P:6.4": {
+   "kind": "proc",
+   "num": "6.4",
+   "name": "Cập nhật xử lý báo hỏng"
+  },
+  "P:6.5": {
+   "kind": "proc",
+   "num": "6.5",
+   "name": "Xác nhận cờ vi phạm"
+  },
+  "P:6.6": {
+   "kind": "proc",
+   "num": "6.6",
+   "name": "Ước tính nguy cơ hỏng"
+  },
+  "P:6.7": {
+   "kind": "proc",
+   "num": "6.7",
+   "name": "Lập danh sách nguy cơ hỏng"
+  },
+  "S:D15": {
+   "kind": "store",
+   "sid": "D15",
+   "name": "Nguy cơ hỏng"
+  },
+  "S:D2": {
+   "kind": "store",
+   "sid": "D2",
+   "name": "Xe"
+  },
+  "S:D4": {
+   "kind": "store",
+   "sid": "D4",
+   "name": "Bản tin xe"
+  },
+  "S:D6": {
+   "kind": "store",
+   "sid": "D6",
+   "name": "Chuyến"
+  },
+  "S:D8": {
+   "kind": "store",
+   "sid": "D8",
+   "name": "Báo hỏng"
+  },
+  "S:D9": {
+   "kind": "store",
+   "sid": "D9",
+   "name": "Thông báo"
+  }
+ },
+ "flows": [
+  {
+   "src": "E:renter",
+   "dst": "P:6.1",
+   "label": "Phiếu báo hỏng"
+  },
+  {
+   "src": "P:6.1",
+   "dst": "S:D8",
+   "label": "Phiếu báo hỏng mới"
+  },
+  {
+   "src": "P:6.1",
+   "dst": "P:6.2",
+   "label": "Phiếu cần phân loại"
+  },
+  {
+   "src": "P:6.2",
+   "dst": "E:ai",
+   "label": "Ảnh báo hỏng cần phân loại"
+  },
+  {
+   "src": "E:ai",
+   "dst": "P:6.2",
+   "label": "Loại lỗi và mức độ gợi ý"
+  },
+  {
+   "src": "P:6.2",
+   "dst": "S:D8",
+   "label": "Loại lỗi, mức độ gợi ý"
+  },
+  {
+   "src": "P:6.2",
+   "dst": "S:D2",
+   "label": "Trạng thái bảo trì"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:6.2",
+   "label": "Chuyến đang chạy của xe"
+  },
+  {
+   "src": "P:6.2",
+   "dst": "S:D9",
+   "label": "Yêu cầu trả xe"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:6.3",
+   "label": "Phiếu chưa xong"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:6.3",
+   "label": "Chuyến có cờ vi phạm"
+  },
+  {
+   "src": "P:6.3",
+   "dst": "E:ops",
+   "label": "Danh sách báo hỏng và cờ vi phạm"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:6.4",
+   "label": "Kết quả xử lý báo hỏng"
+  },
+  {
+   "src": "P:6.4",
+   "dst": "S:D8",
+   "label": "Trạng thái, ghi chú phiếu"
+  },
+  {
+   "src": "P:6.4",
+   "dst": "S:D9",
+   "label": "Thông báo đã xử lý, yêu cầu trả xe"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:6.4",
+   "label": "Chuyến đang chạy của xe"
+  },
+  {
+   "src": "P:6.4",
+   "dst": "S:D2",
+   "label": "Trạng thái bảo trì"
+  },
+  {
+   "src": "E:ops",
+   "dst": "P:6.5",
+   "label": "Quyết định về cờ vi phạm"
+  },
+  {
+   "src": "P:6.5",
+   "dst": "S:D6",
+   "label": "Kết quả xét cờ"
+  },
+  {
+   "src": "S:D2",
+   "dst": "P:6.6",
+   "label": "Tuổi xe, lần bảo trì cuối"
+  },
+  {
+   "src": "S:D4",
+   "dst": "P:6.6",
+   "label": "Quãng đường, sự kiện lái"
+  },
+  {
+   "src": "S:D6",
+   "dst": "P:6.6",
+   "label": "Số chuyến từ lần bảo trì"
+  },
+  {
+   "src": "S:D8",
+   "dst": "P:6.6",
+   "label": "Lịch sử báo hỏng"
+  },
+  {
+   "src": "E:admin",
+   "dst": "P:6.6",
+   "label": "Lệnh chạy lại mô hình"
+  },
+  {
+   "src": "P:6.6",
+   "dst": "S:D15",
+   "label": "Nguy cơ hỏng và yếu tố"
+  },
+  {
+   "src": "S:D15",
+   "dst": "P:6.7",
+   "label": "Nguy cơ hỏng mới nhất"
+  },
+  {
+   "src": "P:6.7",
+   "dst": "E:ops",
+   "label": "Danh sách xe có nguy cơ hỏng"
+  }
+ ],
+ "opts": {}
+}

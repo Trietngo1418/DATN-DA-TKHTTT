@@ -1,0 +1,15 @@
+{
+  "id": "UC03",
+  "title": "Đăng nhập",
+  "dfd": "1.3",
+  "fr": "FR-03, NFR-06, NFR-12",
+  "actors": "Người thuê, Nhân viên vận hành (Quản trị viên kế thừa)",
+  "trigger": "Người thuê hoặc nhân viên mở màn hình đăng nhập",
+  "end": "Vào app người thuê hoặc web quản trị theo vai trò",
+  "points": [
+    "Sai mật khẩu 5 lần liên tiếp thì khóa đăng nhập tạm thời 15 phút",
+    "Mật khẩu lưu dạng băm bcrypt, hệ thống không giữ bản gốc",
+    "Người thuê và nhân viên chung một làn vì luồng đăng nhập giống nhau"
+  ],
+  "notes": "Dạ, người thuê và nhân viên đăng nhập theo cùng một luồng nên em gộp vào một làn. Hệ thống xem tài khoản có đang bị khóa đăng nhập tạm thời không, đang khóa thì báo thử lại sau 15 phút. Sau đó so mật khẩu băm. Sai thì tăng số lần sai, nhánh bên trái. Dưới 5 lần thì đường dài bên trái quay về nút hợp cho nhập lại. Đủ 5 lần thì khóa đăng nhập 15 phút. Mật khẩu đúng mà chưa kích hoạt thì báo kích hoạt trước. Còn lại thì xóa số lần sai và mở giao diện theo vai trò."
+}

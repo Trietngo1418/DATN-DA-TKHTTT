@@ -1,0 +1,15 @@
+{
+  "id": "UC19",
+  "title": "Nạp tiền vào ví",
+  "dfd": "4.1, 4.2",
+  "fr": "FR-16, NFR-04",
+  "actors": "Người thuê; phụ: Cổng thanh toán",
+  "trigger": "Người thuê nhập số tiền cần nạp trong màn hình ví",
+  "end": "Giao dịch nạp ghi thành công, người thuê thấy số dư mới",
+  "points": [
+    "Giao dịch ghi trước ở trạng thái chờ, cổng thanh toán báo kết quả mới cộng tiền",
+    "Cổng thanh toán gọi lại nhiều lần thì mỗi mã giao dịch chỉ cộng 1 lần",
+    "Còn nợ cước thì tiền nạp trả nợ trước, phần dư mới vào số dư"
+  ],
+  "notes": "Dạ, người thuê nhập số tiền thì hệ thống ghi giao dịch chờ thanh toán rồi chuyển sang cổng thanh toán. Làn bên phải là phần cổng thanh toán xử lý và gửi kết quả về. Thất bại thì hệ thống hủy giao dịch và báo, nhánh trên bên phải. Thành công thì còn đối chiếu mã giao dịch, vì cổng thanh toán có thể gọi lại nhiều lần. Mã nào đã cộng tiền rồi thì dừng luôn. Mã mới thì trả nợ cước trước, phần còn lại mới cộng vào số dư."
+}

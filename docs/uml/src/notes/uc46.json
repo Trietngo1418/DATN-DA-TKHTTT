@@ -1,0 +1,14 @@
+{
+  "id": "UC46",
+  "title": "Xem thông báo",
+  "dfd": "9.3",
+  "fr": "FR-20",
+  "actors": "Người thuê",
+  "trigger": "Người thuê mở app, chuông hiện số thông báo chưa đọc",
+  "end": "Thông báo đã chọn chuyển sang đã đọc",
+  "points": [
+    "Có 6 loại thông báo: chuyến kết thúc, số dư dưới 10.000đ, báo hỏng đã xử lý, cước tạm tính đạt 80% số dư, kết quả khiếu nại cước, yêu cầu trả xe vì xe báo hỏng nặng",
+    "Thông báo do use case khác ghi sẵn, sơ đồ này chỉ đọc ra"
+  ],
+  "notes": "Dạ, thông báo do các use case khác ghi sẵn, như kết thúc chuyến hay xử lý xong báo hỏng. Sơ đồ này chỉ đọc ra. Người thuê mở app thì hệ thống hiện số thông báo chưa đọc trên chuông. Người thuê bấm chuông, hệ thống lấy danh sách thông báo của đúng người đó. Chọn một thông báo thì hệ thống hiện nội dung và đánh dấu đã đọc, số trên chuông giảm đi. Muốn xem thông báo khác thì nhánh trái quay về nút hợp."
+}

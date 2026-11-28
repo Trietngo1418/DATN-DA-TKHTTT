@@ -1,0 +1,15 @@
+{
+  "id": "UC28",
+  "title": "Gửi lệnh xe",
+  "dfd": "5.3, 5.4",
+  "fr": "FR-40",
+  "actors": "Không có tác nhân chính; phụ: Thiết bị IoT trên xe; Mở khóa xe, Kết thúc chuyến, Điều khiển xe từ xa gọi sang",
+  "trigger": "Một use case gọi cần khóa, mở hoặc bật còi một xe",
+  "end": "Lệnh có kết quả thành công hoặc thất bại, trả về use case gọi",
+  "points": [
+    "Lệnh xuống xe là tín hiệu gửi; thiết bị nhận, làm theo rồi gửi tín hiệu xác nhận",
+    "Xe xác nhận sớm thì vòng kiểm tra dừng ngay, không chờ đủ 30 giây",
+    "Tắt trình giả lập thì không có xác nhận, sau 30 giây lệnh ghi thất bại"
+  ],
+  "notes": "Dạ, use case này dùng chung cho ba use case khác, nên nút đầu nằm ở làn Hệ thống. Hệ thống lấy mã thiết bị, ghi lệnh chờ xác nhận rồi gửi tín hiệu lệnh xuống xe. Ở làn thiết bị, hình nhận tín hiệu bắt lệnh đó, thiết bị làm theo rồi gửi xác nhận về. Bên trái, hệ thống kiểm tra lệnh đã có xác nhận chưa. Chưa có và chưa tới 30 giây thì đồng hồ cát chờ 1 giây rồi quay về nút hợp. Có xác nhận thì ghi thành công, quá 30 giây thì ghi thất bại, rồi trả kết quả về."
+}

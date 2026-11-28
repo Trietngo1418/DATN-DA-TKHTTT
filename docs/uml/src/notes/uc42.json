@@ -1,0 +1,14 @@
+{
+  "id": "UC42",
+  "title": "Xuất báo cáo Excel",
+  "dfd": "8.5",
+  "fr": "FR-37",
+  "actors": "Quản trị viên (mở rộng của Xem báo cáo doanh thu và dự báo)",
+  "trigger": "Quản trị viên bấm xuất Excel trong báo cáo doanh thu và dự báo",
+  "end": "Tệp Excel tải về máy, quay lại báo cáo doanh thu và dự báo",
+  "points": [
+    "Mỗi dòng một chuyến: mã chuyến, người thuê, loại người thuê, loại xe, giờ bắt đầu, giờ kết thúc, quãng đường, cước, tiền hoàn (FR-37)",
+    "Số dòng dữ liệu bằng số chuyến trong khoảng thời gian đã chọn"
+  ],
+  "notes": "Dạ, sơ đồ này vẽ riêng phần mở rộng xuất Excel. Quản trị viên đã bấm xuất ở sơ đồ trước, nên ở đây nút khởi đầu nằm ở làn hệ thống. Hệ thống nhận yêu cầu kèm khoảng thời gian đã chọn, lấy chuyến và doanh thu trong khoảng đó rồi tạo tệp Excel, mỗi chuyến một dòng. Quản trị viên tải tệp về máy ở làn trái, xong thì hệ thống quay lại báo cáo doanh thu. Số dòng trong tệp phải khớp số chuyến, đó cũng là cách em kiểm chứng yêu cầu này."
+}
