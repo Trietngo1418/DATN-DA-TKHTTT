@@ -9,7 +9,7 @@ Gộp story (cách 1: gộp, không bỏ yêu cầu nào). Mỗi đợt là mộ
 | A | 1.6 + 1.7 | Khung React ba cây route, token, phông, chữ tiếng Việt, kiểu API sinh tự động, linh kiện cơ bản | chắc |
 | B | 1.9 + 13.1 | Bộ bọc MapLibre, PMTiles tự phục vụ, `geoToScene`, đường ống sinh GLB lúc build | chắc |
 | C | 3.1 + 4.1 + phần `core/enums.py` của 1.5 | Seed Cơ sở, Bãi xe, Dock sạc, vùng, 50 Xe, Bảng giá; hàm Cước; API công khai | chắc |
-| D | 13.2 + 13.4 | Mô hình scooter điện N-05; Cơ sở N, bãi xe, Dock sạc | chắc |
+| D | 13.2 + 13.3 + 13.4 | Mô hình scooter điện N-05, xe đạp điện, xe đạp; Cơ sở N, bãi xe, Dock sạc (13.3 kéo vào theo quyết định của user 28/11) | chắc |
 | E | 14.2 + 14.3 + 14.4 | Điện thoại và nền studio; mặt nổi A–B–N, dải tuyến; máy quay theo cuộn, khung bảy nhịp | chắc |
 | F | 14.5 + 14.6 | Nhịp 0 → 4 | chắc |
 | G | 14.7 + phần Khách của 4.4 | Nhịp 5–6, hạ cánh vào bản đồ thật có dữ liệu backend | cố gắng |
