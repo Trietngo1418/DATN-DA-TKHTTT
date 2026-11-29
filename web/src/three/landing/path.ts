@@ -4,6 +4,7 @@
 
 import { geoToScene } from "@/three/geo";
 import catalog from "../../../../tools/models/data/catalog-n.json";
+import routes from "../../../../tools/models/data/routes-abn.json";
 import {
   BAYS,
   N05_POLY,
@@ -171,3 +172,9 @@ export const N05_PARK: XZ = N1_SLOT_CENTER;
 /** Hướng thân xe lúc đỗ đầu (đỗ chéo trong bãi) và lúc trả xe (vuông góc trục bãi, song song vạch chia ô). */
 export const N05_HOME_BEARING = sceneBearing(225);
 export const N05_PARK_BEARING = bearingOf(N1_ACROSS[0], N1_ACROSS[1]);
+
+/* ---------- tuyến giữa các Cơ sở (nhịp 5) ---------- */
+/** Xe đạp điện: Bãi quảng trường → cổng → đường lớn → Cơ sở B (đường thật trên PMTiles). */
+export const EBIKE_PATH = makePath(routes.ebike.scene as XZ[], 2);
+/** Xe đạp: Cơ sở B → Cơ sở A. */
+export const BIKE_PATH = makePath(routes.bike.scene as XZ[], 2);

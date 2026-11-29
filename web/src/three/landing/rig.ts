@@ -12,7 +12,6 @@
 import { CatmullRomCurve3, type PerspectiveCamera, Vector3 } from "three";
 import { CAMPUS_CENTERS } from "@/map/campuses";
 import { geoToScene } from "@/three/geo";
-import routes from "../../../../tools/models/data/routes-abn.json";
 import { PX, type V2 } from "../../../../tools/models/src/campus/plan";
 import {
   clamp,
@@ -27,6 +26,7 @@ import {
 } from "./beats";
 import {
   bearingOf,
+  EBIKE_PATH,
   fwd,
   N05_HOME,
   N05_HOME_BEARING,
@@ -185,6 +185,32 @@ function povVec(u: number, portrait: boolean): Vec {
   return [tx, th, tz, P0.b, pitch, 0, Math.log(POV.look), Math.log(portrait ? 20 : 24), 0, 0];
 }
 
+/* ---------- nhịp 5b: máy bay theo xe đạp điện ---------- */
+/** Phần tuyến xe đạp điện đã đi (0–1) và phần tuyến xe đạp đã đi theo tiến độ. */
+export const ebikeK = (u: number) => smoother(ramp(u, 0.86, 0.926));
+export const bikeK = (u: number) => smoother(ramp(u, 0.93, 0.965));
+/** Vị trí và hướng (độ) của xe trên tuyến theo phần đã đi; hướng làm mượt trên đoạn 150 m sau, 250 m trước. */
+export function riderPose(path: typeof EBIKE_PATH, k: number): { x: number; z: number; b: number } {
+  const s = clamp(k) * path.len;
+  const [x, z] = path.at(s);
+  const [ax, az] = path.at(Math.max(0, s - 150));
+  const [bx, bz] = path.at(Math.min(path.len, s + 250));
+  return { x, z, b: bearingOf(bx - ax, bz - az) };
+}
+/**
+ * Máy bám chéo sau lưng xe (lệch 30° sang trái hướng tuyến để thấy hông xe, không thấy xe thành một vạch), chúc
+ * thấp để thấy đường phía trước và cột mốc Cơ sở B ở xa; xe ở bên phải khung.
+ */
+function chaseVec(u: number, portrait: boolean): Vec {
+  const P0 = riderPose(EBIKE_PATH, ebikeK(u));
+  const [fx, fz] = fwd(P0.b);
+  const tx = P0.x + fx * 60;
+  const tz = P0.z + fz * 60;
+  return portrait
+    ? [tx, 0, tz, P0.b - 22, 30, 0, Math.log(560), Math.log(30), 0, -0.2]
+    : [tx, 0, tz, P0.b - 30, 26, 0, Math.log(560), Math.log(32), 0.16, -0.12];
+}
+
 /* ---------- mốc thật ---------- */
 const HOME_PLAN = N05_HOME_PLAN;
 /** Hộp pin: trước cổ lái, cách tâm xe khoảng 0,5 m theo hướng đầu xe, cao 0,84 m. */
@@ -202,20 +228,10 @@ const campus = (k: "A" | "B" | "N"): XZ => {
 };
 const CA = campus("A");
 const CB = campus("B");
-/** Điểm trên tuyến xe đạp điện cách cổng Cơ sở N khoảng 1,6 km (máy bám tuyến ra đại lộ). */
-const EBIKE_MID: XZ = (() => {
-  const pts = routes.ebike.scene as XZ[];
-  let acc = 0;
-  for (let i = 1; i < pts.length; i++) {
-    acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    if (acc > 1600) return pts[i];
-  }
-  return pts[pts.length - 1];
-})();
+/** Giữa B và A: đoạn xe đạp. */
+const BA_MID: XZ = [(CA[0] + CB[0]) / 2, (CA[1] + CB[1]) / 2];
 /** Tâm khung tầm thành phố: giữa N và A, lệch về B (nhịp 6). */
 const CITY: XZ = [(CA[0] + CB[0]) * 0.42, (CA[1] + CB[1]) * 0.42];
-/** Trọng tâm ba Cơ sở (N ở gốc): khung 5b đặt ở đây để cả ba lọt khung, N ở phần ba dưới. */
-const CITY3: XZ = [(CA[0] + CB[0]) / 3, (CA[1] + CB[1]) / 3];
 
 type HoldKey = Key | ((u: number, portrait: boolean) => Vec);
 
@@ -279,16 +295,8 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
     s: [0.02, -0.04],
     pt: { d: campusDistance(520), p: 38, s: [0, -0.02] },
   },
-  // 5b: tầm thành phố nhìn từ phía nam lên: Cơ sở N góc trái dưới, B giữa, A bên phải.
-  "5b": {
-    t: At(CITY3, 0),
-    b: 380,
-    p: 42,
-    d: 19000,
-    f: 50,
-    s: [0.12, 0.08],
-    pt: { p: 52, d: 26000, b: 372, s: [0, -0.1] },
-  },
+  // 5b: máy bay theo chiếc xe đạp điện chạy trên tuyến thật từ N tới B.
+  "5b": chaseVec,
   // 6: thẳng xuống, bắc lên trên, gần như chiếu song song (tiêu cự rất dài, máy lùi rất xa); bản đồ lệch phải
   // để chừa bảng bên trái.
   "6": {
@@ -373,15 +381,26 @@ export const MOVE_KEYS: Key[][] = [
     },
     { tau: 0.65, t: P([460, 200], 0), b: sb(345), p: 42, d: campusDistance(170), f: 35 },
   ],
-  // 5a → 5b: bám dải tuyến xe đạp điện ra đại lộ, kéo lùi tới tầm thành phố; tiêu cự dài dần 35 → 50.
-  [{ tau: 0.45, t: At(EBIKE_MID, 0), b: 440, p: 36, d: 2600, f: 40, s: [0.02, -0.12] }],
-  // 5b → 6: chúc dần tới thẳng đứng, trường nhìn hẹp dần (dolly zoom) tới gần chiếu song song.
+  // 5a → 5b: lùi lên sau lưng chiếc xe đạp điện vừa ra cổng.
+  [],
+  // 5b → 6: tới B thì nâng lên thấy cả B và A (xe đạp đi tiếp B → A), rồi chúc tới thẳng đứng, trường nhìn hẹp
+  // dần tới gần chiếu song song.
   [
     {
-      tau: 0.5,
+      tau: 0.35,
+      t: At(BA_MID, 0),
+      b: 395,
+      p: 48,
+      d: 9000,
+      f: 40,
+      s: [0.14, -0.04],
+      pt: { d: 13000, s: [0, -0.2] },
+    },
+    {
+      tau: 0.7,
       t: At(CITY, 0),
       b: 372,
-      p: 72,
+      p: 74,
       d: 60_000,
       f: 160,
       s: [0.22, -0.12],
@@ -560,8 +579,8 @@ function sampleSegment(
 export function buildTrack(portrait: boolean): CameraTrack {
   const segments: TrackSegment[] = [];
   HOLDS.forEach((h, i) => {
-    // Nhịp 3 là chuyến đi (máy theo xe); các hold khác đứng yên.
-    segments.push(sampleSegment(h.a, h.b, TRIP_SAMPLES, portrait, h.id !== "3"));
+    // Nhịp 3 (ghi đông) và 5b (bay theo xe đạp điện) là đoạn động, máy theo xe; các hold khác đứng yên.
+    segments.push(sampleSegment(h.a, h.b, TRIP_SAMPLES, portrait, h.id !== "3" && h.id !== "5b"));
     const next = HOLDS[i + 1];
     if (next) {
       // Hold "3" là hàm của u: mép đoạn chuyển kề nó lấy đúng khung tại mép.

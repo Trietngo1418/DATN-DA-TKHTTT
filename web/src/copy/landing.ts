@@ -63,6 +63,13 @@ export const NAV_TEXT = {
 /** Ba tên cơ sở trên cảnh tầm thành phố (EXPERIENCE: chỉ giữ ba tên cơ sở). */
 export const CAMPUS_LABELS = { A: "Cơ sở A", B: "Cơ sở B", N: "Cơ sở N" } as const;
 
+/** Thẻ thời gian cạnh xe ở nhịp 5 (chữ nhịp 5b đã duyệt). */
+export const RIDE_CARDS = {
+  scooter: "Scooter điện: trong khuôn viên",
+  ebike: "Xe đạp điện: chừng 35 phút",
+  bike: "Xe đạp: chừng 20 phút",
+} as const;
+
 /** Nhãn số xe nhịp 0, số lấy từ API công khai. */
 export const vehiclesLeft = (n: number) => `Còn ${n} xe ở Cơ sở N`;
 

@@ -19,8 +19,9 @@ export const HOLDS: readonly Hold[] = [
   { id: "2b", a: 0.31, b: 0.35, beat: 2 },
   { id: "3", a: 0.41, b: 0.63, beat: 3 },
   { id: "4", a: 0.68, b: 0.77, beat: 4 },
-  { id: "5a", a: 0.82, b: 0.85, beat: 5 },
-  { id: "5b", a: 0.88, b: 0.92, beat: 5 },
+  { id: "5a", a: 0.82, b: 0.845, beat: 5 },
+  // 5b: máy bay theo chiếc xe đạp điện chạy từ N tới B (đoạn động, máy bám theo xe).
+  { id: "5b", a: 0.86, b: 0.925, beat: 5 },
   { id: "6", a: 0.97, b: 1, beat: 6 },
 ];
 

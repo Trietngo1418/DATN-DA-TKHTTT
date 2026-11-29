@@ -14,6 +14,7 @@ import {
   CAMPUS_LABELS,
   HOLD_TEXT,
   NAV_TEXT as N,
+  RIDE_CARDS,
   vehiclesLeft,
 } from "@/copy/landing";
 import { CAMPUS_CENTERS } from "@/map/campuses";
@@ -27,6 +28,7 @@ import {
   ramp,
   smooth,
 } from "@/three/landing/beats";
+import { PILLAR_H } from "@/three/landing/Landmarks";
 import { live, onFrame, useLanding } from "@/three/landing/store";
 
 /** Vị trí khối chữ theo khung 1600 × 900 (ngang) và 900 × 1600 (dọc), lấy từ bản thử v4 đã duyệt. */
@@ -41,6 +43,23 @@ const POS: Partial<
   "5b": { x: 60, y: 96, px: 56, py: 120 },
   "6": { x: 60, y: 140, px: 56, py: 140 },
 };
+
+/**
+ * Lúc hiện nhãn mỗi Cơ sở (cùng cột mốc): N khi xe đã rời trường, B khi cột mốc B vào khung, A khi xe đạp lên
+ * đường. Nhãn hiện sớm hơn thì nằm ở chân trời, đè lên chữ nhịp 5 trên màn dọc.
+ */
+const CHIP_IN: Record<string, readonly [number, number]> = {
+  N: [0.866, 0.886],
+  B: [0.895, 0.91],
+  A: [0.922, 0.937],
+};
+
+/** Khoảng hiện của thẻ thời gian: [hiện từ, hiện đủ, tắt từ, tắt hẳn]. */
+const RIDE_WINDOW = {
+  scooter: [0.815, 0.83, 0.85, 0.862],
+  ebike: [0.858, 0.872, 0.926, 0.936],
+  bike: [0.93, 0.942, 0.95, 0.958],
+} as const;
 
 /** Tâm ba Cơ sở trong cảnh (m), để chiếu nhãn lên màn. */
 const CHIP_POS = Object.fromEntries(
@@ -117,6 +136,10 @@ export function Overlay({
     const blocks = [...el.querySelectorAll<HTMLElement>("[data-hold]")];
     const pill = el.querySelector<HTMLElement>("[data-bar='pill']");
     const chips = [...el.querySelectorAll<HTMLElement>("[data-campus]")];
+    const rides = [...el.querySelectorAll<HTMLElement>("[data-ride]")];
+    // Bề rộng thẻ thời gian (đo một lần mỗi cỡ màn, để không đo lại bố cục mỗi khung).
+    const cardW = new Map<HTMLElement, number>();
+    let lastW = 0;
     const v = new Vector3();
     const compact = el.querySelector<HTMLElement>("[data-bar='compact']");
     const state = new Map<HTMLElement, boolean>();
@@ -142,18 +165,47 @@ export function Overlay({
       if (compact) show(compact, smooth(ramp(1 - p, 0.5, 1)));
       // Nhãn ba Cơ sở: chiếu tâm Cơ sở lên màn, chỉ hiện ở tầm thành phố.
       const cam = live.camera;
-      const co = smooth(ramp(u, 0.86, 0.9));
       for (const chip of chips) {
-        const c = CHIP_POS[chip.dataset.campus as keyof typeof CHIP_POS];
-        if (!cam || co < 0.002 || !c) {
+        const k = chip.dataset.campus as keyof typeof CHIP_POS;
+        const c = CHIP_POS[k];
+        const [c0, c1] = CHIP_IN[k] ?? [0.86, 0.9];
+        const cop = smooth(ramp(u, c0, c1));
+        if (!cam || cop < 0.002 || !c) {
           chip.style.visibility = "hidden";
           continue;
         }
-        v.set(c[0], 2, c[1]).project(cam);
+        v.set(c[0], PILLAR_H + 26, c[1]).project(cam);
         const onScreen = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
         chip.style.visibility = onScreen ? "visible" : "hidden";
-        chip.style.opacity = co.toFixed(3);
+        chip.style.opacity = cop.toFixed(3);
         chip.style.transform = `translate(${((v.x + 1) / 2) * live.w}px, ${((1 - v.y) / 2) * live.h}px)`;
+      }
+      // Thẻ thời gian cạnh xe: scooter ở Cơ sở N (5a), xe đạp điện trên tuyến N → B, xe đạp trên tuyến B → A.
+      if (live.w !== lastW) {
+        cardW.clear();
+        lastW = live.w;
+      }
+      for (const card of rides) {
+        const kind = card.dataset.ride as keyof typeof RIDE_WINDOW;
+        const [a0, a1, b0, b1] = RIDE_WINDOW[kind];
+        const o = smooth(ramp(u, a0, a1)) * (1 - smooth(ramp(u, b0, b1)));
+        const at = kind === "scooter" ? CHIP_POS.N : live.riders[kind];
+        if (!cam || o < 0.002 || !at) {
+          card.style.visibility = "hidden";
+          continue;
+        }
+        v.set(at[0], kind === "scooter" ? 30 : 60, at[1]).project(cam);
+        const onScreen = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+        card.style.visibility = onScreen ? "visible" : "hidden";
+        card.style.opacity = o.toFixed(3);
+        // Thẻ nằm bên phải xe; màn hẹp thì đẩy vào trong để không tràn mép phải (lề 16 px).
+        let cw = cardW.get(card) ?? 0;
+        if (!cw) {
+          cw = card.offsetWidth;
+          if (cw) cardW.set(card, cw);
+        }
+        const x = Math.min(((v.x + 1) / 2) * live.w, live.w - cw - 18 - 16);
+        card.style.transform = `translate(${x}px, ${((1 - v.y) / 2) * live.h}px)`;
       }
     });
   }, []);
@@ -275,7 +327,16 @@ export function Overlay({
         null,
       )}
 
-      {/* Nhãn ba Cơ sở ở tầm thành phố (vị trí đặt mỗi khung theo máy quay). */}
+      {/* Thẻ thời gian cạnh xe ở nhịp 5 (vị trí đặt mỗi khung theo xe và máy quay). */}
+      <div aria-hidden className="chips">
+        {(Object.keys(RIDE_CARDS) as (keyof typeof RIDE_CARDS)[]).map((k) => (
+          <span key={k} data-ride={k} className="ride">
+            <i data-type={k} />
+            {RIDE_CARDS[k]}
+          </span>
+        ))}
+      </div>
+      {/* Nhãn ba Cơ sở trên đỉnh cột mốc (vị trí đặt mỗi khung theo máy quay). */}
       <div aria-hidden className="chips">
         {(Object.keys(CAMPUS_LABELS) as (keyof typeof CAMPUS_LABELS)[]).map((k) => (
           <span key={k} data-campus={k} className="chip">

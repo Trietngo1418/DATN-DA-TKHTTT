@@ -121,16 +121,16 @@
   position: absolute;
   left: 0;
   top: 0;
-  margin: -34px 0 0 -40px;
+  margin: -44px 0 0 -46px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
+  padding: 8px 14px;
   border-radius: var(--radius-pill);
   background: var(--color-card);
   box-shadow: 0 2px 10px rgba(13, 13, 12, 0.14);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   white-space: nowrap;
   visibility: hidden;
 }
@@ -139,6 +139,44 @@
   height: 8px;
   border-radius: 50%;
   background: var(--color-vehicle-teal);
+}
+
+/* Thẻ thời gian cạnh xe (nhịp 5): thẻ trắng có chấm Loại xe, đặt phía trên bên phải xe. */
+.landing .ride {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -64px 0 0 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  box-shadow: 0 4px 18px rgba(13, 13, 12, 0.16);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  visibility: hidden;
+}
+.landing .ride i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-vehicle-teal);
+}
+.landing .ride i[data-type="ebike"] {
+  border-radius: 0;
+  background: none;
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 12px solid var(--color-ink);
+}
+.landing .ride i[data-type="bike"] {
+  border-radius: 2px;
+  background: var(--color-ink-tertiary);
 }
 
 /* Thanh trên: viên thuốc ở nhịp 0 và 6, thanh gọn ở các nhịp giữa. */

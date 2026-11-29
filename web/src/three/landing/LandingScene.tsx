@@ -14,8 +14,6 @@ import {
   Raycaster,
   Vector3,
 } from "three";
-import { UEH_NETWORK } from "@/map/uehNetwork";
-import { geoToScene } from "@/three/geo";
 import { loadModel } from "@/three/models";
 import { Daylight } from "@/three/scene/Daylight";
 import { FarFields } from "@/three/scene/FarFields";
@@ -24,17 +22,17 @@ import routes from "../../../../tools/models/data/routes-abn.json";
 import { sceneToPlan } from "../../../../tools/models/src/campus/plan";
 import { type Anim, animAt, k01 } from "./anim";
 import { beatAt, clamp, ramp, smooth } from "./beats";
+import { Landmarks, Riders } from "./Landmarks";
 import { GiantPhone } from "./Phone";
 import { N05_HOME, N05_ROUTE, type XZ } from "./path";
 import { flightAt, scrollProgress, stepProgress } from "./progress";
 import { Relief } from "./Relief";
 import { RETURN_PHOTO_LAYER, ReturnPhoto } from "./ReturnPhoto";
 import { RouteStrip } from "./RouteStrip";
-import { applyCam, type Frame, frameAt, n05Pose, trackFor } from "./rig";
+import { applyCam, bikeK, ebikeK, type Frame, frameAt, n05Pose, trackFor } from "./rig";
 import { floorY, Studio } from "./Studio";
 import type { MapDot } from "./screens";
 import { live, useLanding } from "./store";
-import { type Dot, TypeDots } from "./TypeDots";
 import { shadows, useGlb } from "./useGlb";
 import { ZoneOutline } from "./ZoneOutline";
 
@@ -295,45 +293,17 @@ function Fields({ anim }: { anim: React.RefObject<Anim> }) {
   return <FarFields meshRef={mesh} />;
 }
 
-/** Các cơ sở UEH khác và KTX (tài liệu bản đồ chim bay của người làm đồ án): chấm xám không tên. */
-const NETWORK_DOTS: Dot[] = UEH_NETWORK.map((p) => {
-  const s = geoToScene(p.lon, p.lat);
-  return { x: s.x, y: 2, z: s.z, type: p.kind, scale: 1.05 };
-});
-
 const ROUTE_EBIKE = routes.ebike.scene as XZ[];
 const ROUTE_BIKE = routes.bike.scene as XZ[];
-
-/** Vị trí tại phần `k` (0–1) của một đường gấp khúc. */
-function along(pts: XZ[], k: number): XZ {
-  let total = 0;
-  for (let i = 1; i < pts.length; i++)
-    total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-  let s = clamp(k) * total;
-  for (let i = 1; i < pts.length; i++) {
-    const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    if (s <= l) {
-      const t = l > 0 ? s / l : 0;
-      return [
-        pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t,
-        pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t,
-      ];
-    }
-    s -= l;
-  }
-  return pts[pts.length - 1];
-}
 
 // Tiến độ vẽ các dải tuyến (theo bản thử v4).
 const n05Draw = () => smooth(ramp(live.u, 0.313, 0.345));
 const n05Op = () => (live.u < 0.3 ? 0 : 1 - smooth(ramp(live.u, 0.63, 0.68)));
-const ebikeDraw = () => 1 - (1 - ramp(live.u, 0.8, 0.915)) ** 3.5;
-const bikeDraw = () => smooth(ramp(live.u, 0.862, 0.9));
-const cityOp = () => smooth(ramp(live.u, 0.79, 0.81));
-const dotsOp = () => smooth(ramp(live.u, 0.79, 0.82)) * (1 - smooth((live.alt - 600) / 900));
-const moverOp = () => smooth(ramp(live.u, 0.79, 0.82));
+const ebikeDraw = () => ebikeK(live.u);
+const bikeDraw = () => bikeK(live.u);
+const cityOp = () => smooth(ramp(live.u, 0.83, 0.85));
+const bikeOp = () => smooth(ramp(live.u, 0.915, 0.93));
 const zoneOp = () => smooth(ramp(live.u, 0.858, 0.884));
-const networkOp = () => smooth(ramp(live.u, 0.87, 0.9));
 
 /** Bản dev: ?fx=nofleet,nohero,nocampus,norelief,nofields,nostrip tắt từng lớp để dò lỗi hình. */
 const FX = new Set(
@@ -376,36 +346,16 @@ export function LandingScene({
       [park[0], park[1], 0.6],
     ];
   }, []);
-  // Đàn xe Cơ sở N: cùng một danh sách chỗ đỗ cho xe 3D, chấm loại xe (nhịp 5) và chấm trên màn điện thoại
-  // (nhịp 0), để chấm trên màn đúng là xe trong cảnh.
-  const { fleetDots, mapDots } = useMemo(() => {
+  // Đàn xe Cơ sở N: cùng một danh sách chỗ đỗ cho xe 3D và chấm trên màn điện thoại (nhịp 0), để chấm trên
+  // màn đúng là xe trong cảnh.
+  const mapDots = useMemo(() => {
     const TYPES = ["e_scooter", "e_bike", "bike"] as const;
     const v = new Vector3();
-    const fleetDots: Dot[] = [];
-    const mapDots: MapDot[] = [];
-    for (const s of fleetSlots(fleet, keepClear)) {
-      v.setFromMatrixPosition(s.matrix);
-      fleetDots.push({ x: v.x, y: 2.2, z: v.z, type: TYPES[s.type] });
-      mapDots.push({ plan: sceneToPlan([v.x, v.z]), type: TYPES[s.type] });
-    }
-    return { fleetDots, mapDots };
+    return fleetSlots(fleet, keepClear).map((slot): MapDot => {
+      v.setFromMatrixPosition(slot.matrix);
+      return { plan: sceneToPlan([v.x, v.z]), type: TYPES[slot.type] };
+    });
   }, [fleet, keepClear]);
-  const movers = useMemo<Dot[]>(
-    () => [
-      { x: ROUTE_EBIKE[0][0], y: 2.2, z: ROUTE_EBIKE[0][1], type: "e_bike", accent: true },
-      { x: ROUTE_BIKE[0][0], y: 2.2, z: ROUTE_BIKE[0][1], type: "bike", accent: true },
-    ],
-    [],
-  );
-  const moveDots = useCallback((pos: Float32Array) => {
-    const e = along(ROUTE_EBIKE, ebikeDraw());
-    const b = along(ROUTE_BIKE, bikeDraw());
-    pos[0] = e[0];
-    pos[2] = e[1];
-    pos[3] = b[0];
-    pos[5] = b[1];
-    return true;
-  }, []);
   const failed = useCallback(
     (e: unknown) => {
       onError(e);
@@ -460,23 +410,22 @@ export function LandingScene({
       <RouteStrip
         points={ROUTE_EBIKE}
         y={1.2}
-        px={4}
-        minM={2}
+        px={6}
+        minM={7}
         progress={ebikeDraw}
         opacity={cityOp}
       />
       <RouteStrip
         points={ROUTE_BIKE}
         y={1.2}
-        px={4}
-        minM={2}
+        px={6}
+        minM={7}
         progress={bikeDraw}
-        opacity={cityOp}
+        opacity={bikeOp}
       />
       <ZoneOutline opacity={zoneOp} />
-      <TypeDots dots={fleetDots} opacity={dotsOp} />
-      <TypeDots dots={movers} opacity={moverOp} animate={moveDots} />
-      <TypeDots dots={NETWORK_DOTS} opacity={networkOp} />
+      <Landmarks />
+      <Riders />
       <EffectComposer multisampling={0}>
         {/* Bóng tiếp xúc màu nâu ấm (màu lam làm bóng studio ngả tím). */}
         <N8AO
