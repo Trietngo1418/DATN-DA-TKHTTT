@@ -90,4 +90,6 @@ export const PHONE_TEXT = {
   photoTitle: "Chụp ảnh trả xe",
   photoHint: "Thấy cả xe và vạch bãi",
   photoStation: "Bãi tòa N1",
+  photoOk: "Đúng vị trí",
+  photoAim: "Đưa cả xe vào khung",
 } as const;

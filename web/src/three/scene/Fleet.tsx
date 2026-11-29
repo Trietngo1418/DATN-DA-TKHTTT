@@ -16,27 +16,45 @@ import {
 import { geoToScene } from "@/three/geo";
 import { loadModel } from "@/three/models";
 import catalog from "../../../../tools/models/data/catalog-n.json";
+import { BAYS, PX } from "../../../../tools/models/src/campus/plan";
 
 /** Bộ mô hình theo Loại xe (scooter điện, xe đạp điện, xe đạp): mặc định bản rút gọn. */
 const LOD_MODELS = ["scooter-lod", "ebike-lod", "bike-lod"] as const;
 export type FleetModels = readonly [string, string, string];
-const GAP = 1.5; // mét giữa hai xe trong hàng
-const ROW_SPACING = 2.2; // mét giữa hai hàng xe trong một bãi
 const DOCK_CLEAR = 1.1; // mét: bỏ ô xe nằm sát Dock sạc
+/** Mặt bãi lát nâng 0,15 m (mô hình campus-n). */
+const PAD_TOP = 0.15;
 
 export type FleetSlot = { matrix: Matrix4; type: number };
+/** Điểm phải chừa trống: (x, z) và bán kính (m); thiếu bán kính thì dùng `clearM`. */
+export type KeepClear = readonly [number, number] | readonly [number, number, number];
 
-type Bay = { center: Vector3; along: Vector3; across: Vector3; length: number; docks: Vector3[] };
+type Bay = {
+  center: Vector3;
+  along: Vector3;
+  across: Vector3;
+  length: number;
+  width: number;
+  capacity: number;
+  docks: Vector3[];
+};
 
+/**
+ * Ba bãi xe theo đúng cách mô hình campus-n vẽ vạch (`stations()` trong tools/models): tâm và trục bãi lấy từ dữ
+ * liệu nạp sẵn, chiều dài, chiều rộng theo mặt bằng, `capacity` ô chia đều dọc trục bãi.
+ */
 function bays(): Bay[] {
   return catalog.stations.map((s) => {
     const c = geoToScene(s.center[0], s.center[1]);
     const [ax, az] = s.row_axis ?? [1, 0];
+    const r = BAYS[s.name as keyof typeof BAYS];
     return {
       center: new Vector3(c.x, 0, c.z),
       along: new Vector3(ax, 0, az),
       across: new Vector3(-az, 0, ax),
-      length: s.row_len || 2 * s.radius_m,
+      length: r ? (r[1][0] - r[0][0]) * PX : s.row_len || 2 * s.radius_m,
+      width: r ? (r[2][1] - r[1][1]) * PX : 4,
+      capacity: s.capacity,
       docks: s.docks.map(([lon, lat]) => {
         const d = geoToScene(lon, lat);
         return new Vector3(d.x, 0, d.z);
@@ -45,71 +63,71 @@ function bays(): Bay[] {
   });
 }
 
+/** Tâm từng ô của một bãi (lùi 0,15 m về vạch đáy ô, như ô trả xe của N-05). */
+export function baySlots(bay: Bay): Vector3[] {
+  const w = bay.length / bay.capacity;
+  return Array.from({ length: bay.capacity }, (_, i) =>
+    bay.center
+      .clone()
+      .addScaledVector(bay.along, -bay.length / 2 + (i + 0.5) * w)
+      .addScaledVector(bay.across, 0.15),
+  );
+}
+
 /**
- * Vị trí, hướng và Loại xe của từng xe trong đàn `count` xe: chia đều cho các bãi. Trong mỗi bãi xe đỗ
- * thành hàng dọc trục bãi, trong chiều dài hàng của dữ liệu nạp, bắt đầu từ hai hàng giữa rồi thêm hàng
- * ra hai bên khi đông; bỏ ô sát Dock. Ba Loại xe xen kẽ.
+ * Vị trí, hướng và Loại xe của `count` xe: mỗi xe một ô thật của bãi (giữa hai vạch, thân song song vạch, đầu xe
+ * vào trong bãi như N-05), bỏ ô sát Dock và ô trong vùng chừa trống; chia lần lượt cho các bãi còn ô. Bãi hết ô
+ * thì thôi, không đặt xe ra ngoài bãi. Ba Loại xe xen kẽ.
  */
 export function fleetSlots(
   count: number,
-  keepClear: [number, number][] = [],
+  keepClear: readonly KeepClear[] = [],
   clearM = 1.8,
 ): FleetSlot[] {
   const list = bays();
-  const out: FleetSlot[] = [];
-  list.forEach((bay, b) => {
-    const perBay = Math.floor(count / list.length) + (b < count % list.length ? 1 : 0);
-    if (!perBay) return;
-    // Hai hàng là đủ: số cột tính theo số xe (cộng chỗ Dock chiếm), khoảng cách co lại theo chiều dài
-    // hàng của bãi (không dưới 1 m); quá đông thì mới thêm hàng ra hai bên.
-    const cols = Math.max(
-      Math.ceil((perBay + 2 * bay.docks.length) / 2),
-      Math.floor(bay.length / GAP),
-    );
-    const gap = Math.max(1, Math.min(GAP, bay.length / cols));
-    let rows = 2 * Math.max(1, Math.ceil((perBay + 2 * bay.docks.length) / (2 * cols)));
-    let cand: { p: Vector3; key: number }[] = [];
-    // Ô bị bỏ (sát Dock, vùng chừa trống) làm thiếu chỗ thì thêm hai hàng ra hai bên tới khi đủ xe.
-    for (let tries = 0; tries < 8; tries++, rows += 2) {
-      cand = [];
-      for (let r = 0; r < rows; r++) {
-        const off = (r - (rows - 1) / 2) * ROW_SPACING;
-        for (let c = 0; c < cols; c++) {
-          const t = (c - (cols - 1) / 2) * gap;
-          const p = bay.center
-            .clone()
-            .addScaledVector(bay.along, t)
-            .addScaledVector(bay.across, off);
-          if (bay.docks.some((d) => d.distanceTo(p) < DOCK_CLEAR)) continue;
-          if (keepClear.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < clearM)) continue;
-          cand.push({ p, key: Math.abs(off) * 100 + Math.abs(t) });
-        }
-      }
-      if (cand.length >= perBay) break;
-    }
-    cand.sort((u, v) => u.key - v.key);
-    // Xe quay ngang bãi: đầu xe (+X của mô hình) vuông góc với trục bãi.
-    const q = new Quaternion().setFromAxisAngle(
-      new Vector3(0, 1, 0),
-      Math.atan2(bay.along.x, bay.along.z),
-    );
-    cand.slice(0, perBay).forEach(({ p }, k) => {
-      p.y = 0.15;
-      // Xe đỗ nghiêng 7° về phía chân chống (trái xe), lệch hướng ±3° cho tự nhiên.
-      const jitter = (((k * 7919 + b * 104729) % 1000) / 1000 - 0.5) * 0.1;
-      const lean = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (7 * Math.PI) / 180);
-      const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), jitter);
-      out.push({
-        matrix: new Matrix4().compose(
-          p,
-          q.clone().multiply(turn).multiply(lean),
-          new Vector3(1, 1, 1),
-        ),
-        type: (k + b) % 3,
-      });
-    });
+  const free = list.map((bay) =>
+    baySlots(bay)
+      .filter((p) => !bay.docks.some((d) => d.distanceTo(p) < DOCK_CLEAR))
+      .filter((p) => !keepClear.some(([x, z, r]) => Math.hypot(p.x - x, p.z - z) < (r ?? clearM)))
+      .map((p) => ({ p, d: 0 })),
+  );
+  // Lấp từ giữa bãi ra hai đầu.
+  free.forEach((slots, b) => {
+    for (const s of slots) s.d = s.p.distanceTo(list[b].center);
+    slots.sort((u, v) => u.d - v.d);
   });
-  return out;
+  const taken: { p: Vector3; b: number }[] = [];
+  const next = list.map(() => 0);
+  for (
+    let left = count, b = 0, idle = 0;
+    left > 0 && idle < list.length;
+    b = (b + 1) % list.length
+  ) {
+    if (next[b] < free[b].length) {
+      taken.push({ p: free[b][next[b]].p, b });
+      next[b]++;
+      left--;
+      idle = 0;
+    } else idle++;
+  }
+  const lean = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (7 * Math.PI) / 180);
+  return taken.map(({ p, b }, k) => {
+    const bay = list[b];
+    // Mô hình hướng +X: quay để đầu xe theo hướng vuông góc trục bãi (vào trong bãi).
+    const face = new Quaternion().setFromAxisAngle(
+      new Vector3(0, 1, 0),
+      Math.atan2(-bay.across.z, bay.across.x),
+    );
+    // Xe đỗ nghiêng 7° về phía chân chống (trái xe), lệch hướng ±3° cho tự nhiên.
+    const jitter = (((k * 7919 + b * 104729) % 1000) / 1000 - 0.5) * 0.1;
+    const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), jitter);
+    const pos = p.clone();
+    pos.y = PAD_TOP;
+    return {
+      matrix: new Matrix4().compose(pos, face.multiply(turn).multiply(lean), new Vector3(1, 1, 1)),
+      type: (k + b) % 3,
+    };
+  });
 }
 
 type Batch = { geometry: BufferGeometry; material: Material | Material[]; local: Matrix4 };
@@ -129,7 +147,7 @@ export function Fleet({
   /** Tên GLB cho ba Loại xe (trang mở đầu dùng bản chi tiết vừa cho xe đạp điện, xe đạp). */
   models?: FleetModels;
   onFps?: (fps: number) => void;
-  keepClear?: [number, number][];
+  keepClear?: readonly KeepClear[];
   /** Bán kính chừa trống quanh mỗi điểm của `keepClear` (m). */
   clearM?: number;
 }) {

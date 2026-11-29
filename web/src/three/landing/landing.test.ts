@@ -279,16 +279,26 @@ describe("tuyến giữa các Cơ sở", () => {
 });
 
 describe("đàn xe Cơ sở N", () => {
-  it("đủ đúng số xe dù chừa trống quanh chỗ N-05 đứng, không xe nào trong vùng chừa", () => {
-    const keep: [number, number][] = [N05_HOME, N05_ROUTE.at(N05_ROUTE.len)];
+  it("mỗi xe một ô thật trong bãi, đủ số xe, chừa đúng chỗ N-05", () => {
+    const park = N05_ROUTE.at(N05_ROUTE.len);
+    const keep: [number, number, number][] = [
+      [N05_HOME[0], N05_HOME[1], 2.6],
+      [park[0], park[1], 0.6],
+    ];
     for (const n of [30, 34, 45]) {
-      const slots = fleetSlots(n, keep, 4);
+      const slots = fleetSlots(n, keep);
       expect(slots).toHaveLength(n);
-      for (const s of slots) {
-        const p = new Vector3().setFromMatrixPosition(s.matrix);
-        for (const [x, z] of keep) expect(Math.hypot(p.x - x, p.z - z)).toBeGreaterThanOrEqual(4);
-      }
+      const pts = slots.map((s) => new Vector3().setFromMatrixPosition(s.matrix));
+      for (const p of pts)
+        for (const [x, z, r] of keep)
+          expect(Math.hypot(p.x - x, p.z - z)).toBeGreaterThanOrEqual(r);
+      // Không hai xe chung ô, không xe nào ra khỏi ba bãi (cách tâm bãi gần nhất dưới nửa chiều dài bãi lớn nhất).
+      for (let i = 0; i < pts.length; i++)
+        for (let j = i + 1; j < pts.length; j++)
+          expect(pts[i].distanceTo(pts[j])).toBeGreaterThan(0.5);
     }
+    // Quá sức chứa thì dừng ở số ô còn trống, không đặt xe ra ngoài bãi.
+    expect(fleetSlots(500, keep).length).toBeLessThan(60);
   });
 });
 

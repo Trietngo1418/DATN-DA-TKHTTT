@@ -60,7 +60,7 @@ const FONT = {
 
 export type DotType = "e_scooter" | "e_bike" | "bike";
 export type MapDot = { plan: V2; type: DotType };
-export type ScreenMode = "map" | "chrome" | "scan" | "unlocked" | "trip" | "photo";
+export type ScreenMode = "map" | "chrome" | "scan" | "unlocked" | "trip" | "photo" | "photoLive";
 export type TripNumbers = { fare: string; clock: string; km: string };
 export const TRIP_EXAMPLE: TripNumbers = { fare: "2.900đ", clock: "01:12", km: "0,3 km" };
 
@@ -616,6 +616,71 @@ function drawTrip(g: Ctx, n: TripNumbers): void {
   homeBar(g, false);
 }
 
+/**
+ * Lớp giao diện chụp ảnh trả xe, nền trong suốt (khung ngắm thật vẽ bên dưới): dải tối mờ trên và dưới cho chữ,
+ * tiêu đề, khung bốn góc (bạc hà khi khớp), nhãn bãi, dấu "Đúng vị trí", nút chụp.
+ */
+function drawPhotoLive(g: Ctx, verified: boolean): void {
+  g.clearRect(0, 0, DESIGN_W, DESIGN_H);
+  const top = g.createLinearGradient(0, 0, 0, 190);
+  top.addColorStop(0, "rgba(13,13,12,0.62)");
+  top.addColorStop(1, "rgba(13,13,12,0)");
+  g.fillStyle = top;
+  g.fillRect(0, 0, DESIGN_W, 190);
+  const bottom = g.createLinearGradient(0, DESIGN_H - 230, 0, DESIGN_H);
+  bottom.addColorStop(0, "rgba(13,13,12,0)");
+  bottom.addColorStop(1, "rgba(13,13,12,0.7)");
+  g.fillStyle = bottom;
+  g.fillRect(0, DESIGN_H - 230, DESIGN_W, 230);
+  statusBar(g, true);
+  g.textAlign = "center";
+  g.fillStyle = C.card;
+  g.font = `600 22px ${FONT.body}`;
+  g.fillText(T.photoTitle, DESIGN_W / 2, 104);
+  g.fillStyle = "rgba(253,253,252,0.8)";
+  g.font = `400 14px ${FONT.body}`;
+  g.fillText(verified ? T.photoHint : T.photoAim, DESIGN_W / 2, 130);
+  corners(g, DESIGN_W / 2, 400, 286, verified ? C.mint : C.card, 46, 6);
+  // Nhãn bãi phía trên khung, dấu "Đúng vị trí" phía dưới khung.
+  g.font = `600 13px ${FONT.body}`;
+  const sw = g.measureText(T.photoStation).width + 28;
+  rr(g, DESIGN_W / 2 - sw / 2, 228, sw, 30, 15);
+  g.fillStyle = "rgba(13,13,12,0.55)";
+  g.fill();
+  g.fillStyle = C.card;
+  g.fillText(T.photoStation, DESIGN_W / 2, 248);
+  if (verified) {
+    g.font = `700 16px ${FONT.body}`;
+    const ow = g.measureText(T.photoOk).width + 58;
+    rr(g, DESIGN_W / 2 - ow / 2, 560, ow, 42, 21);
+    g.fillStyle = C.mint;
+    g.fill();
+    g.strokeStyle = C.ink;
+    g.lineWidth = 3;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    const cx = DESIGN_W / 2 - ow / 2 + 22;
+    g.beginPath();
+    g.moveTo(cx - 6, 581);
+    g.lineTo(cx - 1, 586);
+    g.lineTo(cx + 8, 576);
+    g.stroke();
+    g.fillStyle = C.ink;
+    g.fillText(T.photoOk, DESIGN_W / 2 + 12, 587);
+  }
+  g.beginPath();
+  g.arc(DESIGN_W / 2, 690, 34, 0, Math.PI * 2);
+  g.strokeStyle = C.card;
+  g.lineWidth = 4;
+  g.stroke();
+  g.beginPath();
+  g.arc(DESIGN_W / 2, 690, 27, 0, Math.PI * 2);
+  g.fillStyle = C.card;
+  g.fill();
+  g.textAlign = "left";
+  homeBar(g, true);
+}
+
 function drawPhoto(g: Ctx): void {
   cameraBackdrop(g);
   // Vạch bãi (gợi ý mặt đất trong khung ngắm).
@@ -680,7 +745,10 @@ export class PhoneScreen {
     this.texture.flipY = false;
   }
 
-  draw(mode: ScreenMode, opts: { dots?: MapDot[]; trip?: TripNumbers } = {}): void {
+  draw(
+    mode: ScreenMode,
+    opts: { dots?: MapDot[]; trip?: TripNumbers; verified?: boolean } = {},
+  ): void {
     const g = this.g;
     g.setTransform(K, 0, 0, K, 0, 0);
     g.textBaseline = "alphabetic";
@@ -689,6 +757,7 @@ export class PhoneScreen {
     else if (mode === "chrome") drawChrome(g);
     else if (mode === "scan" || mode === "unlocked") drawScan(g, mode === "unlocked");
     else if (mode === "trip") drawTrip(g, opts.trip ?? TRIP_EXAMPLE);
+    else if (mode === "photoLive") drawPhotoLive(g, opts.verified ?? false);
     else drawPhoto(g);
     this.mode = mode;
     this.texture.needsUpdate = true;

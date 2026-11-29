@@ -19,7 +19,7 @@ import { geoToScene } from "@/three/geo";
 import { loadModel } from "@/three/models";
 import { Daylight } from "@/three/scene/Daylight";
 import { FarFields } from "@/three/scene/FarFields";
-import { Fleet, fleetSlots } from "@/three/scene/Fleet";
+import { Fleet, fleetSlots, type KeepClear } from "@/three/scene/Fleet";
 import routes from "../../../../tools/models/data/routes-abn.json";
 import { sceneToPlan } from "../../../../tools/models/src/campus/plan";
 import { type Anim, animAt, k01 } from "./anim";
@@ -28,6 +28,7 @@ import { GiantPhone } from "./Phone";
 import { N05_HOME, N05_ROUTE, type XZ } from "./path";
 import { flightAt, scrollProgress, stepProgress } from "./progress";
 import { Relief } from "./Relief";
+import { RETURN_PHOTO_LAYER, ReturnPhoto } from "./ReturnPhoto";
 import { RouteStrip } from "./RouteStrip";
 import { applyCam, type Frame, frameAt, n05Pose, trackFor } from "./rig";
 import { floorY, Studio } from "./Studio";
@@ -126,6 +127,7 @@ function Rig({
     live.frameH = frameH;
     live.alt = alt;
     live.camera = camera;
+    camera.layers.enable(RETURN_PHOTO_LAYER);
     animAt(live.u, alt, anim.current);
     const fog = scene.fog as { near: number; far: number } | null;
     if (fog) {
@@ -340,9 +342,6 @@ const FX = new Set(
     : [],
 );
 
-/** Chừa trống quanh chỗ N-05 đứng ở hai bãi: đàn xe rút gọn không chen vào khung cận cảnh. */
-const CLEAR_M = 4;
-
 export function LandingScene({
   fleet,
   onReady,
@@ -369,7 +368,14 @@ export function LandingScene({
       alive = false;
     };
   }, [onError]);
-  const keepClear = useMemo<[number, number][]>(() => [N05_HOME, N05_ROUTE.at(N05_ROUTE.len)], []);
+  // Chừa chỗ N-05: quanh chỗ đỗ đầu ở Bãi giảng đường (cho khung nhịp 1 thoáng) và đúng ô trả xe ở Bãi tòa N1.
+  const keepClear = useMemo<KeepClear[]>(() => {
+    const park = N05_ROUTE.at(N05_ROUTE.len);
+    return [
+      [N05_HOME[0], N05_HOME[1], 2.6],
+      [park[0], park[1], 0.6],
+    ];
+  }, []);
   // Đàn xe Cơ sở N: cùng một danh sách chỗ đỗ cho xe 3D, chấm loại xe (nhịp 5) và chấm trên màn điện thoại
   // (nhịp 0), để chấm trên màn đúng là xe trong cảnh.
   const { fleetDots, mapDots } = useMemo(() => {
@@ -377,7 +383,7 @@ export function LandingScene({
     const v = new Vector3();
     const fleetDots: Dot[] = [];
     const mapDots: MapDot[] = [];
-    for (const s of fleetSlots(fleet, keepClear, CLEAR_M)) {
+    for (const s of fleetSlots(fleet, keepClear)) {
       v.setFromMatrixPosition(s.matrix);
       fleetDots.push({ x: v.x, y: 2.2, z: v.z, type: TYPES[s.type] });
       mapDots.push({ plan: sceneToPlan([v.x, v.z]), type: TYPES[s.type] });
@@ -435,9 +441,10 @@ export function LandingScene({
       {FX.has("nocampus") ? null : <CampusLayer anim={anim} onError={failed} />}
       {FX.has("norelief") ? null : <Relief anim={anim} onError={failed} />}
       {FX.has("nohero") ? null : <Hero anim={anim} onError={failed} />}
+      <ReturnPhoto groundY={() => groundY(anim.current, live.u)} />
       {FX.has("nofleet") ? null : (
         <FleetLayer anim={anim}>
-          <Fleet count={fleet} keepClear={keepClear} clearM={CLEAR_M} models={FLEET_MODELS} />
+          <Fleet count={fleet} keepClear={keepClear} models={FLEET_MODELS} />
         </FleetLayer>
       )}
       {FX.has("nostrip") ? null : (
