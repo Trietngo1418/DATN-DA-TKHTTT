@@ -262,7 +262,7 @@ export function Overlay({
           </button>
           <Link to="/app">{N.signUp}</Link>
         </nav>
-        <Button asChild variant="ghost" className="bg-card md:min-h-12 md:px-6">
+        <Button asChild variant="ghost" className="md:min-h-12 md:px-6">
           <Link to="/app">{N.signIn}</Link>
         </Button>
       </header>
@@ -297,7 +297,7 @@ export function Overlay({
             <Button className="md:min-h-12 md:px-6" onClick={actions.toMap}>
               {N.viewMap}
             </Button>
-            <Button asChild variant="ghost" className="bg-card md:min-h-12 md:px-6">
+            <Button asChild variant="ghost" className="md:min-h-12 md:px-6">
               <Link to="/app">{N.signIn}</Link>
             </Button>
           </div>

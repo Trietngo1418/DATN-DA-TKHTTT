@@ -110,7 +110,8 @@
   gap: 12px;
 }
 
-/* Nhãn ba Cơ sở trên mặt nổi thành phố. */
+/* Nhãn ba Cơ sở trên đỉnh cột mốc: nhãn ngắn trên cảnh 3D nên dùng chữ display in hoa (DESIGN), viên thuốc
+   trắng phẳng, không đổ bóng. */
 .landing .chips {
   position: fixed;
   inset: 0;
@@ -126,11 +127,14 @@
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-tag);
   background: var(--color-card);
-  box-shadow: 0 2px 10px rgba(13, 13, 12, 0.14);
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: 20px;
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
   white-space: nowrap;
   visibility: hidden;
 }
@@ -138,10 +142,11 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-vehicle-teal);
+  background: var(--color-ink);
 }
 
-/* Thẻ thời gian cạnh xe (nhịp 5): thẻ trắng có chấm Loại xe, đặt phía trên bên phải xe. */
+/* Thẻ thời gian cạnh xe (nhịp 5): bảng nổi trắng phẳng (bo 24, không bóng) có chấm Loại xe, đặt phía trên bên
+   phải xe. */
 .landing .ride {
   position: absolute;
   left: 0;
@@ -151,11 +156,10 @@
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
   background: var(--color-card);
-  box-shadow: 0 4px 18px rgba(13, 13, 12, 0.16);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--text-body-lg);
+  font-weight: 500;
   white-space: nowrap;
   visibility: hidden;
 }
@@ -199,7 +203,7 @@
   /* Tên dịch vụ trên chip trắng (mockup), không chìm vào tán cây hay mặt nổi. */
   background: var(--color-card);
   padding: 6px 14px 6px 6px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 22px;
@@ -324,7 +328,7 @@ html.is-portrait .landing .tn {
   font-size: 48px;
 }
 html.is-portrait .landing .t6 {
-  font-size: 40px;
+  font-size: var(--text-display-xs);
 }
 html.is-portrait .landing .pill,
 html.is-portrait .landing .bar .label {

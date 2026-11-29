@@ -84,7 +84,7 @@ export const PHONE_TEXT = {
   cardTitle: "N-05 · Scooter điện",
   cardBody: "Pin 82% · 40 m",
   nearest: "Gần nhất",
-  signIn: LANDING_TEXT.signIn,
+  signIn: "Đăng nhập để thuê xe",
   station: "Bãi giảng đường",
   scanTitle: "Quét QR trên xe",
   scanHint: "Đưa mã QR vào giữa khung",

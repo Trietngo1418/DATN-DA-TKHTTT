@@ -49,6 +49,7 @@ const C = {
   line: "#c6c6c6",
   mint: "#d1ffca",
   teal: "#005f69",
+  dangerStrong: "#b42328",
   canvas: "#e5e5e5",
   mist: "#f3f3f2",
 };
@@ -143,7 +144,7 @@ function drawMap(g: Ctx, dots: MapDot[], base?: CanvasImageSource | null): void 
   if (base) {
     g.drawImage(base, 0, 0, DESIGN_W, DESIGN_H);
     // Ghi nguồn dữ liệu bản đồ ở góc dưới trái, ngay trên thẻ xe (như app bản đồ thật).
-    g.font = `500 9px ${FONT.body}`;
+    g.font = `500 11px ${FONT.body}`;
     g.textBaseline = "middle";
     g.lineWidth = 3;
     g.strokeStyle = "rgba(253,253,252,0.85)";
@@ -230,38 +231,23 @@ function drawOverlay(g: Ctx, dots: MapDot[]): void {
     g.lineWidth = 1.2;
     g.stroke();
   }
-  // Chấm xe (pin trên 20%), có bóng nhẹ cho nổi trên nền.
-  g.save();
-  g.shadowColor = "rgba(13,13,12,0.25)";
-  g.shadowBlur = 3;
-  g.shadowOffsetY = 1;
+  // Chấm xe (pin trên 20%): viền trắng như chấm của bản đồ app, không đổ bóng.
   for (const d of dots) {
     const [x, y] = planToScreen(d.plan);
     dot(g, x, y, d.type, 6.5);
   }
-  g.restore();
-  // Nhãn bãi: tên và số xe sẵn sàng, đặt phía trên bãi.
+  // Ghim bãi của người thuê (như `stationPin` của bản đồ app): ô mực chữ P và số xe sẵn sàng, đặt trên mép
+  // trái của bãi (giữa mép trên là chỗ ghim N-05).
   const counts = new Map<string, number>();
   for (const d of dots) {
     const b = bayOf(d.plan);
     if (b) counts.set(b, (counts.get(b) ?? 0) + 1);
   }
   counts.set("Bãi giảng đường", (counts.get("Bãi giảng đường") ?? 0) + 1); // cộng N-05
-  g.font = `600 11px ${FONT.body}`;
-  g.textBaseline = "middle";
   for (const [name, r] of Object.entries(BAYS)) {
-    const [cx] = planToScreen([(r[0][0] + r[1][0]) / 2, r[0][1]]);
-    const [, top] = planToScreen([0, r[0][1]]);
-    const n = counts.get(name) ?? 0;
-    const label = `${name} · ${n}`;
-    const w = g.measureText(label).width + 20;
-    const y = top - 18;
-    shadowCard(g, cx - w / 2, y - 11, w, 22, 11);
-    g.fillStyle = C.ink;
-    g.textAlign = "center";
-    g.fillText(label, cx, y + 0.5);
+    const [left, top] = planToScreen(r[0]);
+    bayPin(g, left, top - 28, counts.get(name) ?? 0);
   }
-  g.textAlign = "left";
   // Ghim N-05: quầng bạc hà, hai vòng sóng, chấm teal lớn, nhãn mã xe.
   const [hx, hy] = planToScreen(N05_POLY[0]);
   const halo = g.createRadialGradient(hx, hy, 6, hx, hy, 34);
@@ -283,7 +269,7 @@ function drawOverlay(g: Ctx, dots: MapDot[]): void {
     g.stroke();
   }
   dot(g, hx, hy, "e_scooter", 10);
-  g.font = `600 11px ${FONT.mono}`;
+  g.font = `400 11px ${FONT.mono}`;
   const tag = "N-05";
   const tw = g.measureText(tag).width + 14;
   // Nhãn mã xe nằm dưới ghim: phía trên là nhãn Bãi giảng đường (ghim ở ngay mép trên bãi).
@@ -325,15 +311,60 @@ function homeBar(g: Ctx, dark: boolean): void {
   g.fill();
 }
 
-function shadowCard(g: Ctx, x: number, y: number, w: number, h: number, r: number): void {
-  g.save();
-  g.shadowColor = "rgba(13,13,12,0.16)";
-  g.shadowBlur = 18;
-  g.shadowOffsetY = 4;
+/** Thẻ trắng phẳng (DESIGN: thẻ, bảng nổi, nút không đổ bóng; tách khỏi nền bằng độ sáng). */
+function flatCard(
+  g: Ctx,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill = C.card,
+): void {
   rr(g, x, y, w, h, r);
+  g.fillStyle = fill;
+  g.fill();
+}
+
+/** Ghim bãi người thuê: viên thuốc trắng viền mực 1,2 px, ô mực 18 px chữ P, số xe (0 thì đỏ đậm). */
+function bayPin(g: Ctx, x: number, y: number, n: number): void {
+  g.font = `600 12px ${FONT.body}`;
+  const num = String(n);
+  const w = 2 + 18 + 6 + g.measureText(num).width + 8;
+  rr(g, x, y, w, 22, 11);
   g.fillStyle = C.card;
   g.fill();
-  g.restore();
+  g.strokeStyle = C.ink;
+  g.lineWidth = 1.2;
+  g.stroke();
+  rr(g, x + 2, y + 2, 18, 18, 5);
+  g.fillStyle = C.ink;
+  g.fill();
+  g.textBaseline = "middle";
+  g.textAlign = "center";
+  g.fillStyle = C.card;
+  g.font = `600 11px ${FONT.body}`;
+  g.fillText("P", x + 11, y + 11.5);
+  g.textAlign = "left";
+  g.fillStyle = n === 0 ? C.dangerStrong : C.ink;
+  g.font = `600 12px ${FONT.body}`;
+  g.fillText(num, x + 26, y + 11.5);
+  g.textBaseline = "alphabetic";
+}
+
+/** Nhãn bạc hà (`tag-mint`): chữ mono in hoa trên nền bạc hà, bo tròn hẳn; trả về bề rộng. */
+function mintTag(g: Ctx, x: number, y: number, text: string, h = 24, size = 11): number {
+  g.font = `400 ${size}px ${FONT.mono}`;
+  const label = text.toUpperCase();
+  const w = g.measureText(label).width + 22;
+  rr(g, x, y, w, h, h / 2);
+  g.fillStyle = C.mint;
+  g.fill();
+  g.fillStyle = C.ink;
+  g.textBaseline = "middle";
+  g.fillText(label, x + 11, y + h / 2 + 0.5);
+  g.textBaseline = "alphabetic";
+  return w;
 }
 
 /** Hình xe scooter nhỏ (nét trắng) cho ô biểu tượng trên thẻ xe. */
@@ -365,7 +396,7 @@ function drawChrome(g: Ctx): void {
   g.clearRect(0, 0, DESIGN_W, DESIGN_H);
   statusBar(g, false);
   // Thanh tiêu đề.
-  shadowCard(g, 16, 50, DESIGN_W - 32, 48, 24);
+  flatCard(g, 16, 50, DESIGN_W - 32, 48, 24);
   rr(g, 24, 58, 32, 32, 10);
   g.fillStyle = C.ink;
   g.fill();
@@ -393,14 +424,14 @@ function drawChrome(g: Ctx): void {
       rr(g, cx, 108, w, 32, 16);
       g.fillStyle = C.ink;
       g.fill();
-    } else shadowCard(g, cx, 108, w, 32, 16);
+    } else flatCard(g, cx, 108, w, 32, 16, C.mist);
     dot(g, cx + 15, 124, type, 4.6);
     g.fillStyle = i === 0 ? C.card : C.ink;
     g.fillText(label, cx + 26, 124.5);
     cx += w + 8;
   });
   // Nút định vị.
-  shadowCard(g, DESIGN_W - 60, 520, 44, 44, 22);
+  flatCard(g, DESIGN_W - 60, 520, 44, 44, 22);
   g.strokeStyle = C.ink;
   g.lineWidth = 2;
   g.beginPath();
@@ -420,7 +451,7 @@ function drawChrome(g: Ctx): void {
   g.fillStyle = C.ink;
   g.fill();
   // Thẻ xe.
-  shadowCard(g, 16, 578, DESIGN_W - 32, 184, 28);
+  flatCard(g, 16, 578, DESIGN_W - 32, 184, 24);
   rr(g, DESIGN_W / 2 - 18, 588, 36, 4, 2);
   g.fillStyle = C.line;
   g.fill();
@@ -432,18 +463,12 @@ function drawChrome(g: Ctx): void {
   g.font = `500 13px ${FONT.body}`;
   g.fillText(T.cardTitle, 92, 620);
   g.fillStyle = C.ink;
-  g.font = `700 19px ${FONT.body}`;
+  g.font = `600 20px ${FONT.body}`;
   g.fillText(T.cardBody, 92, 643);
-  // Nhãn "Gần nhất" nền bạc hà.
-  g.font = `600 12px ${FONT.body}`;
-  const tw = g.measureText(T.nearest).width + 22;
-  rr(g, DESIGN_W - 32 - tw, 606, tw, 24, 12);
-  g.fillStyle = C.mint;
-  g.fill();
-  g.fillStyle = C.ink;
-  g.textAlign = "center";
-  g.fillText(T.nearest, DESIGN_W - 32 - tw / 2, 618.5);
-  g.textAlign = "left";
+  // Nhãn bạc hà "Gần nhất" ở góc phải thẻ.
+  g.font = `400 11px ${FONT.mono}`;
+  const tw = g.measureText(T.nearest.toUpperCase()).width + 22;
+  mintTag(g, DESIGN_W - 32 - tw, 606, T.nearest);
   // Thanh pin 82% và quãng còn đi được.
   rr(g, 32, 670, DESIGN_W - 64, 6, 3);
   g.fillStyle = C.mist;
@@ -452,10 +477,10 @@ function drawChrome(g: Ctx): void {
   g.fillStyle = C.teal;
   g.fill();
   g.fillStyle = C.ink3;
-  g.font = `500 12px ${FONT.mono}`;
+  g.font = `400 12px ${FONT.mono}`;
   g.fillText(T.range.toUpperCase(), 32, 692);
   // Nút "Đăng nhập".
-  rr(g, 32, 704, DESIGN_W - 64, 46, 23);
+  rr(g, 32, 704, DESIGN_W - 64, 46, 8);
   g.fillStyle = C.ink;
   g.fill();
   g.fillStyle = C.card;
@@ -535,7 +560,7 @@ function drawScan(g: Ctx, unlocked: boolean): void {
     g.lineTo(DESIGN_W / 2 + 20, 367);
     g.stroke();
   } else {
-    rr(g, DESIGN_W / 2 - 92, 640, 184, 48, 24);
+    rr(g, DESIGN_W / 2 - 92, 640, 184, 48, 6);
     g.strokeStyle = "rgba(253,253,252,0.85)";
     g.lineWidth = 1.6;
     g.stroke();
@@ -613,29 +638,23 @@ function drawTrip(g: Ctx, n: TripNumbers): void {
   g.fillStyle = C.ink;
   g.fill();
   statusBar(g, false);
-  // Nhãn "Đúng tuyến".
-  g.font = `600 13px ${FONT.body}`;
-  const tw = g.measureText(T.onRoute).width + 28;
-  shadowCard(g, 16, 52, tw, 32, 16);
-  rr(g, 16, 52, tw, 32, 16);
-  g.fillStyle = C.mint;
-  g.fill();
-  g.fillStyle = C.ink;
-  g.fillText(T.onRoute, 30, 69);
+  // Nhãn bạc hà "Đúng tuyến".
+  mintTag(g, 16, 52, T.onRoute, 28, 12);
   // Thẻ chuyến.
-  shadowCard(g, 16, 512, DESIGN_W - 32, 246, 28);
+  flatCard(g, 16, 512, DESIGN_W - 32, 246, 24);
   g.fillStyle = C.ink2;
   g.font = `500 13px ${FONT.body}`;
   g.fillText(T.tripTitle, 36, 544);
   g.fillText(T.toStation, 36, 728);
   g.fillStyle = C.ink;
-  g.font = `600 84px ${FONT.display}`;
+  // Số tiền lớn (`money-figure`): display-md 76px, chữ đ thường.
+  g.font = `700 76px ${FONT.display}`;
   g.fillText(n.fare, 32, 606);
   g.fillStyle = C.ink3;
-  g.font = `500 12px ${FONT.mono}`;
+  g.font = `400 12px ${FONT.mono}`;
   g.fillText(T.fareLabel.toUpperCase(), 36, 646);
   g.fillStyle = C.ink;
-  g.font = `600 22px ${FONT.mono}`;
+  g.font = `400 22px ${FONT.mono}`;
   g.fillText(`${n.clock} · ${n.km}`, 36, 682);
   homeBar(g, false);
 }
@@ -674,8 +693,8 @@ function drawPhotoLive(g: Ctx, verified: boolean): void {
   g.fillStyle = C.card;
   g.fillText(T.photoStation, DESIGN_W / 2, 248);
   if (verified) {
-    g.font = `700 16px ${FONT.body}`;
-    const ow = g.measureText(T.photoOk).width + 58;
+    g.font = `400 15px ${FONT.mono}`;
+    const ow = g.measureText(T.photoOk.toUpperCase()).width + 58;
     rr(g, DESIGN_W / 2 - ow / 2, 560, ow, 42, 21);
     g.fillStyle = C.mint;
     g.fill();
@@ -690,7 +709,7 @@ function drawPhotoLive(g: Ctx, verified: boolean): void {
     g.lineTo(cx + 8, 576);
     g.stroke();
     g.fillStyle = C.ink;
-    g.fillText(T.photoOk, DESIGN_W / 2 + 12, 587);
+    g.fillText(T.photoOk.toUpperCase(), DESIGN_W / 2 + 12, 587);
   }
   g.beginPath();
   g.arc(DESIGN_W / 2, 690, 34, 0, Math.PI * 2);
@@ -727,13 +746,11 @@ function drawPhoto(g: Ctx): void {
   g.font = `400 14px ${FONT.body}`;
   g.fillText(T.photoHint, DESIGN_W / 2, 146);
   corners(g, DESIGN_W / 2, 400, 268, C.card, 40, 5);
-  g.font = `600 13px ${FONT.body}`;
-  const tw = g.measureText(T.photoStation).width + 28;
-  rr(g, DESIGN_W / 2 - tw / 2, 584, tw, 30, 15);
-  g.fillStyle = C.mint;
-  g.fill();
-  g.fillStyle = C.ink;
-  g.fillText(T.photoStation, DESIGN_W / 2, 600);
+  g.textAlign = "left";
+  g.font = `400 12px ${FONT.mono}`;
+  const tw = g.measureText(T.photoStation.toUpperCase()).width + 22;
+  mintTag(g, DESIGN_W / 2 - tw / 2, 584, T.photoStation, 30, 12);
+  g.textAlign = "center";
   g.beginPath();
   g.arc(DESIGN_W / 2, 690, 34, 0, Math.PI * 2);
   g.strokeStyle = C.card;
