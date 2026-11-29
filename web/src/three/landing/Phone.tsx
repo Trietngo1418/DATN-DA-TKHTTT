@@ -22,6 +22,7 @@ import { PLAN_YAW } from "../../../../tools/models/src/campus/plan";
 import type { Anim } from "./anim";
 import { floorY, GIANT_SCALE, GIANT_SCREEN_Y, GIANT_THICK, PHONE_SIZE } from "./giant";
 import { sceneOf } from "./path";
+import { loadPhoneMap } from "./phoneMapView";
 import {
   GIANT_SCREEN,
   type MapDot,
@@ -125,9 +126,20 @@ export function GiantPhone({
   useEffect(() => {
     if (fonts) screens.chrome.draw("chrome");
   }, [screens, fonts]);
+  // Nền bản đồ thật (ảnh chụp sẵn); trang chờ ảnh này cùng các GLB nên lúc hiện cảnh đã có.
+  const [base, setBase] = useState<HTMLImageElement | null>(null);
   useEffect(() => {
-    if (fonts) screens.map.draw("map", { dots });
-  }, [screens, dots, fonts]);
+    let alive = true;
+    loadPhoneMap().then((img) => {
+      if (alive) setBase(img);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (fonts) screens.map.draw("map", { dots, base });
+  }, [screens, dots, fonts, base]);
   useEffect(
     () => () => {
       screens.map.dispose();

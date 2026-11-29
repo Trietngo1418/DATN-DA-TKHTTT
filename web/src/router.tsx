@@ -39,6 +39,10 @@ if (import.meta.env.DEV) {
       path: "/dev/dien-thoai",
       lazy: () => import("./routes/dev/PhoneDemo").then((m) => ({ Component: m.default })),
     },
+    {
+      path: "/dev/ban-do-man-dien-thoai",
+      lazy: () => import("./routes/dev/PhoneMapSnap").then((m) => ({ Component: m.default })),
+    },
   );
 }
 

@@ -112,7 +112,7 @@ function dot(g: Ctx, x: number, y: number, type: DotType, r = 6.5): void {
 }
 
 /** Màu bản đồ của app (pha từ token như `mapFlavor` của bản đồ 2D), để màn điện thoại giống bản đồ thật. */
-const MAPC = {
+export const MAPC = {
   base: "#dedcd6",
   park: "#c3d1c3",
   pitch: "#b5c9a8",
@@ -135,8 +135,27 @@ function bayOf([x, y]: V2): string | null {
   return null;
 }
 
-/** Bản đồ của Khách: mặt bằng Cơ sở N theo màu bản đồ app, nhãn bãi kèm số xe, chấm xe, ghim N-05. */
-function drawMap(g: Ctx, dots: MapDot[]): void {
+/**
+ * Bản đồ của Khách: nền là bản đồ thật của app chụp sẵn (`base`, xem `phoneMapView.ts`); chưa có ảnh thì vẽ
+ * mặt bằng Cơ sở N theo màu bản đồ app. Trên nền: Bãi xe, nhãn bãi kèm số xe, chấm xe, ghim N-05.
+ */
+function drawMap(g: Ctx, dots: MapDot[], base?: CanvasImageSource | null): void {
+  if (base) {
+    g.drawImage(base, 0, 0, DESIGN_W, DESIGN_H);
+    // Ghi nguồn dữ liệu bản đồ ở góc dưới trái, ngay trên thẻ xe (như app bản đồ thật).
+    g.font = `500 9px ${FONT.body}`;
+    g.textBaseline = "middle";
+    g.lineWidth = 3;
+    g.strokeStyle = "rgba(253,253,252,0.85)";
+    g.strokeText(T.attribution, 20, 566);
+    g.fillStyle = C.ink3;
+    g.fillText(T.attribution, 20, 566);
+  } else drawPlanBase(g);
+  drawOverlay(g, dots);
+}
+
+/** Mặt bằng Cơ sở N vẽ tay theo màu bản đồ app (dùng khi chưa có ảnh bản đồ thật). */
+function drawPlanBase(g: Ctx): void {
   g.fillStyle = MAPC.base;
   g.fillRect(0, 0, DESIGN_W, DESIGN_H);
   const fill = (pts: V2[], color: string) => {
@@ -198,6 +217,10 @@ function drawMap(g: Ctx, dots: MapDot[]): void {
     g.lineWidth = 0.8;
     g.stroke();
   }
+}
+
+/** Lớp của app trên nền bản đồ: Bãi xe, chấm xe, nhãn bãi, ghim N-05. */
+function drawOverlay(g: Ctx, dots: MapDot[]): void {
   // Bãi xe: nền sáng viền teal nhạt.
   for (const r of Object.values(BAYS)) {
     poly(g, r);
@@ -263,13 +286,14 @@ function drawMap(g: Ctx, dots: MapDot[]): void {
   g.font = `600 11px ${FONT.mono}`;
   const tag = "N-05";
   const tw = g.measureText(tag).width + 14;
-  rr(g, hx - tw / 2, hy - 40, tw, 20, 10);
+  // Nhãn mã xe nằm dưới ghim: phía trên là nhãn Bãi giảng đường (ghim ở ngay mép trên bãi).
+  rr(g, hx - tw / 2, hy + 18, tw, 20, 10);
   g.fillStyle = C.ink;
   g.fill();
   g.fillStyle = C.card;
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.fillText(tag, hx, hy - 29.5);
+  g.fillText(tag, hx, hy + 28.5);
   g.textAlign = "left";
   g.textBaseline = "alphabetic";
 }
@@ -747,13 +771,18 @@ export class PhoneScreen {
 
   draw(
     mode: ScreenMode,
-    opts: { dots?: MapDot[]; trip?: TripNumbers; verified?: boolean } = {},
+    opts: {
+      dots?: MapDot[];
+      base?: CanvasImageSource | null;
+      trip?: TripNumbers;
+      verified?: boolean;
+    } = {},
   ): void {
     const g = this.g;
     g.setTransform(K, 0, 0, K, 0, 0);
     g.textBaseline = "alphabetic";
     g.textAlign = "left";
-    if (mode === "map") drawMap(g, opts.dots ?? []);
+    if (mode === "map") drawMap(g, opts.dots ?? [], opts.base);
     else if (mode === "chrome") drawChrome(g);
     else if (mode === "scan" || mode === "unlocked") drawScan(g, mode === "unlocked");
     else if (mode === "trip") drawTrip(g, opts.trip ?? TRIP_EXAMPLE);

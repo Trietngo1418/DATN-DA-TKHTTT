@@ -25,6 +25,7 @@ import { beatAt, clamp, ramp, smooth } from "./beats";
 import { Landmarks, Riders } from "./Landmarks";
 import { GiantPhone } from "./Phone";
 import { N05_HOME, N05_ROUTE, type XZ } from "./path";
+import { loadPhoneMap } from "./phoneMapView";
 import { flightAt, scrollProgress, stepProgress } from "./progress";
 import { Relief } from "./Relief";
 import { RETURN_PHOTO_LAYER, ReturnPhoto } from "./ReturnPhoto";
@@ -327,7 +328,7 @@ export function LandingScene({
   // Tải trước mọi GLB của trang (loadModel có bộ nhớ đệm, các lớp dùng chung lời hứa đó).
   useEffect(() => {
     let alive = true;
-    Promise.all(LANDING_MODELS.map((u) => loadModel(u)))
+    Promise.all([...LANDING_MODELS.map((u) => loadModel(u)), loadPhoneMap()])
       .then(() => {
         if (alive) useLanding.setState({ assetsReady: true });
       })

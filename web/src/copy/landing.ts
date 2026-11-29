@@ -77,6 +77,7 @@ export const vehiclesLeft = (n: number) => `Còn ${n} xe ở Cơ sở N`;
 export const PHONE_TEXT = {
   clock: "16:30",
   nearby: "Xe gần bạn",
+  attribution: "© OpenStreetMap", // copy-ok: ghi nguồn bắt buộc theo giấy phép ODbL
   campus: "Cơ sở N",
   filters: VEHICLE_TYPE_TEXT,
   range: "24 km còn đi được",
