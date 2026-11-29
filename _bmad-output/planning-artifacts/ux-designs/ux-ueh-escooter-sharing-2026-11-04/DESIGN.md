@@ -4,7 +4,7 @@ description: Hệ thiết kế cho dịch vụ chia sẻ xe hai bánh của UEH,
 title: "DESIGN – Hệ thống chia sẻ xe hai bánh UEH"
 status: final
 created: 2026-11-04
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - ../../prds/prd-ueh-escooter-sharing-2026-11-03/prd.md
   - imports/refero-ai-for-business.md
@@ -312,7 +312,7 @@ Ba phông, mỗi phông một vai. Cả ba đều có đủ dấu tiếng Việt
 
 **Luật chữ "đ".** Trong số tiền, chữ đ luôn viết thường: 2.900đ, không viết 2.900Đ. Vì chữ display mặc định in hoa, số tiền đặt trong lớp display phải để ký hiệu đ ngoài lớp in hoa (ví dụ một thẻ con có `text-transform: none`).
 
-**Cao dòng của chữ display** là 0,95 cho tiêu đề nhiều dòng, và 1,0 cho số KPI và nhãn một dòng. Style gốc dùng 0,9; con số đó làm dấu của dòng dưới (Ữ, Ỗ, Ẫ) chạm chân chữ dòng trên. Bản thử khối xám đã duyệt dùng 0,93 tới 0,98. Không đặt dưới 0,93; khi tiêu đề có dấu chồng ở dòng hai thì kiểm bằng ảnh chụp và tăng tới 1,0 nếu cần. Một số màn mẫu còn để 0,9; khi dựng thật thì theo con số ở đây.
+**Cao dòng của chữ display** là 0,95 cho tiêu đề nhiều dòng, và 1,0 cho số KPI và nhãn một dòng. Style gốc dùng 0,9; con số đó làm dấu của dòng dưới (Ữ, Ỗ, Ẫ) chạm chân chữ dòng trên. Bản thử khối xám đã duyệt dùng 0,93 tới 0,98. Không đặt dưới 0,93; khi tiêu đề có dấu chồng ở dòng hai thì kiểm bằng ảnh chụp và tăng tới 1,0 nếu cần. **Ngoại lệ đã chốt (29/11/2026):** tiêu đề các nhịp của trang mở đầu dùng 1,04 (tiêu đề nhịp 0 dùng 1,02), vì ảnh chụp bản dựng thật cho thấy ở 1,0 dấu dòng dưới vẫn chạm dòng trên ("KHÔNG" đọc thành "KHỘNG"). Một số màn mẫu còn để 0,9; khi dựng thật thì theo con số ở đây.
 
 **Thang cỡ.**
 
@@ -368,7 +368,7 @@ Góc bo lớn và có chủ ý, theo style gốc: phần tử càng lớn thì b
 Phần này ghi hình thức. Hành vi của cùng các linh kiện nằm ở `EXPERIENCE.md`, mục Component Patterns.
 
 - **Nút chính** (`button-primary`): nền mực, chữ trắng ngà, `{typography.button-lg}`, cao tối thiểu 44px. Mỗi màn hoặc mỗi khung chỉ có một nút tô đầy. **Nút phụ** (`button-ghost`) có viền 1,5px màu `{colors.ink-secondary}`. **Nút chữ** (`button-text`) là chữ gạch chân, dùng cho lối phụ như "Bỏ qua, chọn sau". **Nút nguy hiểm** (`button-danger`) nền `{colors.danger-strong}`, chỉ xuất hiện trong bước hỏi lại.
-- **Thanh điều hướng viên thuốc** (`nav-pill`): thẻ trắng bo 48px chứa các liên kết; nút "Đăng nhập" ở bên phải là nút viền, không tô đầy, để nhường nút chính của màn.
+- **Thanh điều hướng viên thuốc** (`nav-pill`): thẻ trắng bo 48px chứa các liên kết; nút "Đăng nhập" ở bên phải là nút viền, không tô đầy, để nhường nút chính của màn. Ở các nhịp giữa của trang mở đầu, thanh gọn là một viên thuốc trắng chứa bảy chấm tiến độ và nút viền "Xem bản đồ xe", để nút viền nền trong suốt nằm trên thẻ trắng chứ không nằm thẳng trên cảnh 3D (chốt 29/11/2026). Trang mở đầu không có thanh tiến trình ở góc dưới.
 - **Nhãn bạc hà** (`tag-mint`): chữ mono in hoa trên nền bạc hà, bo tròn hẳn. Dùng cho một con số tốt hoặc một nhãn ngắn mỗi khung.
 - **Chip trạng thái** (`status-chip`): chữ mono 11px trên nền `{colors.mist}`, có chấm màu bên trái khi là trạng thái xe. Chip "Quá hạn" dùng nền đỏ nhạt và chữ `{colors.danger-strong}`.
 - **Huy hiệu số** (`badge-count`): số chưa đọc trên chuông và trong thanh bên, nền `{colors.danger-strong}`.
@@ -396,7 +396,7 @@ Tham chiếu hình: trang mở đầu ở `mockups/landing-desktop.html` và `mo
 | --- | --- |
 | Để nền xám ấm làm nền mọi màn, thẻ trắng phẳng nổi lên bằng độ sáng | Đổ bóng cho thẻ, nút, bảng nổi; dùng chuyển màu; viền xám mảnh quanh thẻ |
 | Mỗi màn hoặc mỗi khung chỉ một nút tô đầy | Đặt hai nút đen cạnh nhau tranh mắt |
-| Chữ display in hoa cho tiêu đề tối đa khoảng 6 tiếng, cao dòng từ 0,93 trở lên | In hoa câu dài, tiêu đề hộp thoại, chữ thân; cao dòng 0,9 với chữ có dấu |
+| Chữ display in hoa cho tiêu đề tối đa khoảng 6 tiếng, cao dòng từ 0,93 trở lên (trang mở đầu 1,04) | In hoa câu dài, tiêu đề hộp thoại, chữ thân; cao dòng 0,9 với chữ có dấu |
 | Viết số tiền là 2.900đ, chữ đ thường, kèm dòng cách tính bằng tiền | Viết 2.900Đ, "12k", "9,2 TR"; trộn tiền với đơn vị như "2.000đ + 2 phút" |
 | Mã trạng thái xe bằng cả màu lẫn dấu hình; loại xe bằng hình chấm | Phân biệt trạng thái chỉ bằng màu |
 | Dùng bạc hà và vàng cho phần tử nhỏ, mỗi khung một hai chỗ | Tô mảng lớn bằng bạc hà, vàng hay teal |

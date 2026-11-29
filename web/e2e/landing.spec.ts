@@ -83,7 +83,7 @@ test.describe("trang mở đầu: điều hướng", () => {
   test("bộ đếm nhịp đổi theo vị trí cuộn", async ({ page }) => {
     await page.goto("/");
     await ready(page);
-    const count = page.locator(".rail .count");
+    const count = page.locator("[data-count]");
     await expect(count).toHaveText("01 / 07 · Cuộn để bắt đầu chuyến");
     const max = await maxScroll(page);
     await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), 0.72 * max);

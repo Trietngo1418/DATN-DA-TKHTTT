@@ -272,15 +272,23 @@ export function Overlay({
           <Mark />
           <span className="label">{BRAND}</span>
         </Link>
-        <div className="dots" role="img" aria-label={`${counterLabel(beat)} · ${BEAT_NAMES[beat]}`}>
-          {Array.from({ length: BEAT_COUNT }, (_, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: bảy chấm cố định theo thứ tự nhịp
-            <i key={i} className={i <= beat ? "on" : undefined} />
-          ))}
+        {/* Viên thuốc trắng chứa bảy chấm tiến độ và nút viền "Xem bản đồ xe" (nút viền nền trong suốt nằm trên
+            thẻ trắng, không nằm thẳng trên cảnh 3D). */}
+        <div className="ctl">
+          <div
+            className="dots"
+            role="img"
+            aria-label={`${counterLabel(beat)} · ${BEAT_NAMES[beat]}`}
+          >
+            {Array.from({ length: BEAT_COUNT }, (_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: bảy chấm cố định theo thứ tự nhịp
+              <i key={i} className={i <= beat ? "on" : undefined} />
+            ))}
+          </div>
+          <Button variant="ghost" onClick={actions.toMap}>
+            {N.viewMap}
+          </Button>
         </div>
-        <Button variant="ghost" className="bg-card" onClick={actions.toMap}>
-          {N.viewMap}
-        </Button>
       </header>
 
       {block(
@@ -346,23 +354,11 @@ export function Overlay({
         ))}
       </div>
 
-      <nav className="rail" aria-label={N.progressLabel}>
-        <div className="bars">
-          {BEAT_NAMES.map((name, i) => (
-            <button
-              key={name}
-              type="button"
-              className={i < beat ? "done" : i === beat ? "on" : undefined}
-              aria-label={`${counterLabel(i)} · ${name}`}
-              aria-current={i === beat ? "step" : undefined}
-              onClick={() => actions.toBeat(i)}
-            />
-          ))}
-        </div>
-        <span className="count" aria-live="polite">
-          {counterLabel(beat)} · {BEAT_NAMES[beat]}
-        </span>
-      </nav>
+      {/* Bộ đếm nhịp chỉ cho trình đọc màn hình (người làm đồ án bỏ thanh tiến trình 29/11; chấm tiến độ ở thanh
+          trên). */}
+      <span data-count className="sr-only" aria-live="polite">
+        {counterLabel(beat)} · {BEAT_NAMES[beat]}
+      </span>
     </div>
   );
 }

@@ -245,13 +245,18 @@
   background: var(--color-mist);
   color: var(--color-ink);
 }
-.landing .dots {
+.landing .ctl {
   margin-left: auto;
   display: flex;
-  gap: 6px;
-  padding: 10px 14px;
-  border-radius: var(--radius-pill);
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 18px;
+  border-radius: var(--radius-nav);
   background: var(--color-card);
+}
+.landing .dots {
+  display: flex;
+  gap: 6px;
 }
 .landing .dots i {
   width: 8px;
@@ -261,49 +266,6 @@
 }
 .landing .dots i.on {
   background: var(--color-ink);
-}
-
-/* Bộ đếm nhịp: bảy vạch và nhãn mono ở góc dưới trái. */
-.landing .rail {
-  position: fixed;
-  z-index: 5;
-  left: 56px;
-  bottom: 36px;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-.landing .rail .bars {
-  display: flex;
-  gap: 6px;
-}
-.landing .rail .bars button {
-  width: 28px;
-  height: 24px;
-  padding: 10px 0;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.landing .rail .bars button::before {
-  content: "";
-  display: block;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--color-line);
-}
-.landing .rail .bars button.done::before,
-.landing .rail .bars button.on::before {
-  background: var(--color-ink);
-}
-.landing .rail .count {
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: var(--text-label-mono);
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-  color: var(--color-ink);
-  text-shadow: 0 0 8px rgba(236, 235, 230, 0.9);
 }
 
 /* Khổ dọc: chữ ở mép trên, màn mờ từ mép trên; thanh trên gọn lại. */
@@ -332,14 +294,6 @@ html.is-portrait .landing .t6 {
 }
 html.is-portrait .landing .pill,
 html.is-portrait .landing .bar .label {
-  display: none;
-}
-html.is-portrait .landing .rail {
-  left: 16px;
-  bottom: 20px;
-}
-/* Khổ dọc: bảy chấm tiến độ đã có ở thanh trên; bộ đếm giữ một dòng. */
-html.is-portrait .landing .rail .bars {
   display: none;
 }
 html.is-portrait .landing .bar {

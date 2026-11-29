@@ -57,7 +57,6 @@ export const NAV_TEXT = {
   viewMap: LANDING_TEXT.primary,
   rentSignIn: "Đăng nhập để thuê xe",
   navLabel: "Điều hướng trang mở đầu",
-  progressLabel: "Nhịp của đoạn phim",
 } as const;
 
 /** Ba tên cơ sở trên cảnh tầm thành phố (EXPERIENCE: chỉ giữ ba tên cơ sở). */

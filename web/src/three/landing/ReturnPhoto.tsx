@@ -80,6 +80,10 @@ export function ReturnPhoto({ groundY }: { groundY: () => number }) {
   const group = useRef<Group>(null);
   const target = useMemo(() => {
     const rt = new WebGLRenderTarget(432, 938, { samples: 2 });
+    // Ảnh vẽ vào texture có gốc ở góc dưới, còn UV màn điện thoại đặt cho canvas (gốc góc trên, flipY tắt):
+    // lật trục v, không thì khung ngắm bị lộn ngược (cọc chắn phía xa hiện ở đáy màn).
+    rt.texture.repeat.set(1, -1);
+    rt.texture.offset.set(0, 1);
     return rt;
   }, []);
   const feedCam = useMemo(() => new PerspectiveCamera(46, 360 / 782, 0.2, 400), []);

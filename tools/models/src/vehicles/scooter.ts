@@ -2,7 +2,7 @@
 // trong `#12 xe điện (1)`), không vẽ lại. `step/export_mesh.py` chuyển STEP thành lưới trong
 // `data/scooter-n05.mesh.{json,bin}`; file này rút gọn những chi tiết quá dày (gai lốp, chìa khóa), gán vật
 // liệu PBR theo tên chi tiết, tách hai bánh thành nút riêng, rồi gắn bộ phụ kiện của hệ thống chia sẻ:
-// nhãn QR và chữ UEH trên hộp mạch, dải đèn trạng thái hai bên sàn, giá điện thoại, khóa bánh sau.
+// nhãn QR và chữ UEH trên hộp mạch, dải đèn trạng thái hai bên sàn, khóa bánh sau.
 // Hệ trục: mét, Y lên, đầu xe hướng +X, gốc ở giữa hai điểm chạm đất.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ import { BufferAttribute, BufferGeometry, CylinderGeometry, Vector3 } from "thre
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { at, type ModelSpec, type Part, type PbrMaterial, type SceneNode } from "../gltf.ts";
 import { lodFlat, M, qrMaterial } from "../lib/materials.ts";
-import { cylinderZ, decal, merge, place, rod, roundedBox } from "../lib/shapes.ts";
+import { decal, merge, place, rod, roundedBox } from "../lib/shapes.ts";
 
 type MeshPart = {
   name: string;
@@ -189,21 +189,6 @@ export async function scooterModel(code = "N-05"): Promise<ModelSpec> {
     roundedBox(stripLen, 0.007, 0.004, 0.003, 0.0012).translate(stripX, deck.min[1] - 0.006, z);
   const stripZ = deck.max[2] + 0.0015;
 
-  // Giá kẹp điện thoại (nút phone_mount) trên ghi đông, lệch trái để tránh cụm phanh và ổ khóa.
-  const grip = find(/^mx grip/);
-  const barY = (grip.min[1] + grip.max[1]) / 2;
-  const barX = (grip.min[0] + grip.max[0]) / 2;
-  const mountBase = cylinderZ(0.017, 0.026, 24);
-  const mountArm = rod(new Vector3(0, 0.012, 0), new Vector3(-0.014, 0.055, 0), 0.007, 12);
-  const cradleBack = roundedBox(0.01, 0.13, 0.078, 0.01, 0.0035)
-    .rotateZ(0.45)
-    .translate(-0.026, 0.09, 0);
-  const cradleLip = roundedBox(0.03, 0.01, 0.074, 0.004, 0.002)
-    .rotateZ(0.4)
-    .translate(0.006, 0.034, 0);
-  const cradleJaw = (z: number) =>
-    roundedBox(0.02, 0.028, 0.008, 0.004, 0.002).rotateZ(0.45).translate(-0.034, 0.14, z);
-
   // Khóa bánh sau (nút wheel_lock): thân khóa cạnh càng sau, chốt nhấc 3 cm khi mở.
   const arm = find(/^khop_duoi/);
   const lockZ = arm.max[2] + 0.017;
@@ -250,19 +235,6 @@ export async function scooterModel(code = "N-05"): Promise<ModelSpec> {
               name: "light_strip_mesh",
               geometry: merge([strip(stripZ), strip(-stripZ)]),
               material: M.lightStrip,
-            },
-          ],
-        },
-        {
-          name: "phone_mount",
-          matrix: at(barX + 0.012, barY + 0.012, -0.045),
-          extras: { anchor: "phone" },
-          parts: [
-            { name: "mount_base", geometry: merge([mountBase, mountArm]), material: M.graphite },
-            {
-              name: "mount_cradle",
-              geometry: merge([cradleBack, cradleLip, cradleJaw(0.044), cradleJaw(-0.044)]),
-              material: M.plastic,
             },
           ],
         },

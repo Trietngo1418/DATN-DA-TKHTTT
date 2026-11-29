@@ -101,7 +101,6 @@ for (const name of [
   "wheel_lock",
   "wheel_lock_pin",
   "light_strip",
-  "phone_mount",
   "qr_label",
   "wheel_front",
   "wheel_rear",

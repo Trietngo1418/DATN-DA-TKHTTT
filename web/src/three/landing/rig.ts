@@ -170,19 +170,31 @@ export function n05Pose(u: number): { x: number; z: number; b: number; s: number
   return { x, z, b: headingAt(s), s };
 }
 
-/** Mắt máy ở nhịp 3: sau tâm xe 0,05 m, cao 1,34 m (trên ghi đông một chút, như v4), nhìn thẳng trước, chúc nhẹ. */
-export const POV = { back: 0.05, h: 1.34, pitch: 9, look: 10 };
-function povVec(u: number, portrait: boolean): Vec {
+/**
+ * Máy nhịp 3 (người làm đồ án chọn ngôi thứ ba chéo sau, 29/11, thay góc người lái): bám sau lưng N-05, lệch 28° sang
+ * phải hướng xe để thấy hông xe và dải tuyến chạy dài phía trước, mắt cao khoảng 3 m. Xe ở nửa phải khung, chữ ở
+ * nửa trái; màn dọc thì xe ở giữa, thấp trong khung.
+ */
+export const CHASE3 = { ahead: 2, h: 0.7, yaw: 28, pitch: 22, d: 6.3 };
+function chase3Vec(u: number, portrait: boolean): Vec {
   const P0 = n05Pose(u);
   const [fx, fz] = fwd(P0.b);
-  const ex = P0.x - fx * POV.back;
-  const ez = P0.z - fz * POV.back;
-  const pitch = portrait ? 13 : POV.pitch;
-  const pr = pitch * D2R;
-  const tx = ex + fx * POV.look * Math.cos(pr);
-  const tz = ez + fz * POV.look * Math.cos(pr);
-  const th = POV.h - POV.look * Math.sin(pr);
-  return [tx, th, tz, P0.b, pitch, 0, Math.log(POV.look), Math.log(portrait ? 20 : 24), 0, 0];
+  const tx = P0.x + fx * CHASE3.ahead;
+  const tz = P0.z + fz * CHASE3.ahead;
+  return portrait
+    ? [tx, CHASE3.h, tz, P0.b - 18, 24, 0, Math.log(7.4), Math.log(40), 0, -0.22]
+    : [
+        tx,
+        CHASE3.h,
+        tz,
+        P0.b - CHASE3.yaw,
+        CHASE3.pitch,
+        0,
+        Math.log(CHASE3.d),
+        Math.log(35),
+        0.2,
+        -0.1,
+      ];
 }
 
 /* ---------- nhịp 5b: máy bay theo xe đạp điện ---------- */
@@ -216,10 +228,6 @@ const HOME_PLAN = N05_HOME_PLAN;
 /** Hộp pin: trước cổ lái, cách tâm xe khoảng 0,5 m theo hướng đầu xe, cao 0,84 m. */
 const BOX = planOffset(HOME_PLAN, -0.36, 0.36);
 const PARK_B = N05_PARK_BEARING;
-const ahead = (p: XZ, b: number, m: number): XZ => {
-  const [fx, fz] = fwd(b);
-  return [p[0] + fx * m, p[1] + fz * m];
-};
 
 const campus = (k: "A" | "B" | "N"): XZ => {
   const [lon, lat] = CAMPUS_CENTERS[k];
@@ -274,7 +282,7 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
     ...aim(EYE_2B, 0.45, sceneOf([353.3, 162]), 0, 26, [0.1, -0.02]),
     pt: aim(EYE_2B, 0.45, sceneOf([349.6, 158.3]), 0, 18, [0, -0.36]),
   },
-  "3": povVec,
+  "3": chase3Vec,
   // 4: ngôi ba, cao khoảng 4 m sau lưng xe ở Bãi tòa N1, chúc 35°.
   "4": {
     t: At(N05_PARK, 0.3),
@@ -350,24 +358,10 @@ export const MOVE_KEYS: Key[][] = [
   ],
   // 2a → 2b: lùi nửa bước, hạ thấp, kéo nét ra mặt đường.
   [],
-  // 2b → 3: lướt dọc thân xe (bên phải) lên ghi đông rồi quay về phía trước.
-  [
-    { tau: 0.4, t: At(planOffset(HOME_PLAN, -0.33, 0.33), 0.75), b: sb(135), p: 6, d: 0.95, f: 30 },
-    { tau: 0.72, t: At(planOffset(HOME_PLAN, -0.5, 0.5), 1), b: sb(200), p: 12, d: 1.2, f: 26 },
-  ],
-  // 3 → 4: nhấc khỏi ghi đông, vòng ra sau lưng xe, lên cao dần.
-  [
-    { tau: 0.35, t: At(ahead(N05_PARK, PARK_B, 1.7), 0.4), b: PARK_B + 7, p: 30, d: 3.6, f: 28 },
-    {
-      tau: 0.68,
-      t: At(ahead(N05_PARK, PARK_B, 0.57), 0.4),
-      b: PARK_B + 25,
-      p: 30,
-      d: 6,
-      f: 32,
-      s: [0.04, -0.2],
-    },
-  ],
+  // 2b → 3: từ sát bánh trước lùi lên sau lưng xe, chéo bên phải.
+  [],
+  // 3 → 4: xe vào ô, máy đang sau lưng xe nâng dần lên khung nhịp 4.
+  [],
   // 4 → 5a: cẩu thẳng lên, ô đỗ thu thành chấm sáng; vừa lên vừa lùi, quay về trục lên của mặt bằng.
   [
     {
