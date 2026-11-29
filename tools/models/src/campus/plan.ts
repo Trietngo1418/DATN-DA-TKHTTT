@@ -471,25 +471,44 @@ export const TREE_ZONES: { pts: V2[]; sp: number }[] = [
   { pts: R(244, 360, 146, 36), sp: 17 },
 ];
 
-/** Hàng pin mặt trời trên mái, theo tên khối. */
+/**
+ * Mảng pin mặt trời trên mái, theo tên khối (lấy cao độ mái). Giảng đường phủ gần kín như ảnh flycam thẳng
+ * đứng: hai cánh dài tây, đông mỗi bên ba dãy pin chạy suốt, ngắt lối kỹ thuật 0,5 m; cánh bắc, nam ba hàng
+ * hai bên, chừa mảng mái cam ở giữa (lõi thang, máy lạnh) và dải sát sân trong.
+ */
 export const PANELS: Record<string, V2[][]> = (() => {
-  const strips = (xs: number[][], y0: number, y1: number) =>
-    xs.map(([a, b]) => R(a, y0, b - a, y1 - y0));
+  const grid = (xs: number[][], ys: number[][]) =>
+    xs.flatMap(([a, b]) => ys.map(([c, d]) => R(a, c, b - a, d - c)));
   const W = [
-    [281.5, 286.5],
-    [288, 293],
-    [294.5, 299.5],
+    [281.3, 288],
+    [288.8, 295.5],
+    [296.3, 302.9],
   ];
-  const E = [
-    [362.5, 367.5],
-    [369, 374],
-    [375.5, 380.5],
+  const E = W.map(([a, b]) => [662 - b, 662 - a]);
+  const LONG = [
+    [201.3, 227.5],
+    [228.3, 254.5],
+    [255.3, 281.5],
+    [282.3, 308.5],
+    [309.3, 336.7],
+  ];
+  const MID = [
+    [304.6, 323.6],
+    [337.4, 357.4],
   ];
   return {
-    gd_bac: strips([...W, ...E], 202, 224),
-    gd_nam: strips([...W, ...E], 310, 336),
-    gd_tay: strips(W, 227, 307),
-    gd_dong: strips(E, 227, 307),
+    gd_tay: grid(W, LONG),
+    gd_dong: grid(E, LONG),
+    gd_bac: grid(MID, [
+      [201.3, 207.8],
+      [208.6, 215.1],
+      [215.9, 222.4],
+    ]),
+    gd_nam: grid(MID, [
+      [313.5, 320],
+      [320.8, 327.3],
+      [328.1, 334.6],
+    ]),
     n1: [
       R(435.5, 86, 8, 34),
       R(449.5, 102, 8, 18),

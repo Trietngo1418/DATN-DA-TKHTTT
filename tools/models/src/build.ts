@@ -4,11 +4,15 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { campusModel } from "./campus/model.ts";
 import { type ModelSpec, toGlb } from "./gltf.ts";
+import { phoneModel, studioModel } from "./phone/phone.ts";
 import { probeModel } from "./probe.ts";
+import { reliefModel, reliefRoutes } from "./relief/relief.ts";
 import { bikeLodModel, bikeModel, ebikeLod, ebikeModel } from "./vehicles/bikes.ts";
+import { midOf } from "./vehicles/mid.ts";
 import { scooterLod, scooterModel } from "./vehicles/scooter.ts";
 
 const OUT = fileURLToPath(new URL("../../../web/public/models/", import.meta.url));
+const ROUTES = fileURLToPath(new URL("../data/routes-abn.json", import.meta.url));
 
 const MODELS: (() => ModelSpec | Promise<ModelSpec>)[] = [
   probeModel,
@@ -18,7 +22,12 @@ const MODELS: (() => ModelSpec | Promise<ModelSpec>)[] = [
   ebikeLod,
   bikeModel,
   bikeLodModel,
+  () => midOf(ebikeModel(), "ebike-mid", 0.15, 10_000),
+  () => midOf(bikeModel(), "bike-mid", 0.17, 10_000),
   campusModel,
+  phoneModel,
+  studioModel,
+  reliefModel,
 ];
 
 // triangles: tam giác của lưới (bản vẽ nhiều lần đếm một lần); drawn: số GPU thật sự vẽ.
@@ -51,6 +60,12 @@ async function main(): Promise<void> {
     console.log(
       `${r.file.padEnd(24)} ${String(r.triangles).padStart(8)} tam giác (vẽ ${String(r.drawn).padStart(8)}) ${String(r.kb).padStart(8)} KB`,
     );
+  // Đường đi giữa các Cơ sở (dải tuyến nhịp 5), cùng lưới đường với mặt nổi.
+  const routes = await reliefRoutes();
+  writeFileSync(ROUTES, `${JSON.stringify(routes)}\n`);
+  console.log(
+    `routes-abn.json: xe đạp điện N → B ${routes.ebike.lengthM} m (${routes.ebike.scene.length} đỉnh), xe đạp B → A ${routes.bike.lengthM} m (${routes.bike.scene.length} đỉnh)`,
+  );
 }
 
 main().catch((e: unknown) => {

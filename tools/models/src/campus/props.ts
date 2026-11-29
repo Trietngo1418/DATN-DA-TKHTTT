@@ -260,7 +260,8 @@ export function treeGeometry(
       .clone()
       .lerp(end, 0.5)
       .add(new Vector3(0, 0.4, 0));
-    trunkParts.push(tube([start, mid, end], hi ? 0.08 : 0.07, 5, 3, false));
+    // Cây ở xa: cành bốn cạnh, hai đoạn (khuất trong tán, bớt tam giác GPU vẽ).
+    trunkParts.push(tube([start, mid, end], hi ? 0.08 : 0.07, hi ? 5 : 4, hi ? 3 : 2, false));
   });
   return { trunk: merge(trunkParts), core: mergeColored(cores), leaves: mergeFull(shells) };
 }
@@ -432,6 +433,203 @@ export function bollardGeometry(): BufferGeometry {
     new CylinderGeometry(0.09, 0.1, 0.75, 16).translate(0, 0.375, 0),
     new CylinderGeometry(0.06, 0.095, 0.06, 16).translate(0, 0.78, 0),
   ]);
+}
+
+/** Chậu lớn tròn bằng đá mài (sảnh N1): chân thắt, thân phình, miệng có gờ bo; mặt đất trong chậu ở 0,84 m. */
+export function planterGeometry(): BufferGeometry {
+  return new LatheGeometry(
+    [
+      new Vector2(0.001, 0.02),
+      new Vector2(0.3, 0),
+      new Vector2(0.36, 0.05),
+      new Vector2(0.38, 0.14),
+      new Vector2(0.55, 0.32),
+      new Vector2(0.72, 0.58),
+      new Vector2(0.8, 0.8),
+      new Vector2(0.84, 0.86),
+      new Vector2(0.84, 0.92),
+      new Vector2(0.8, 0.95),
+      new Vector2(0.75, 0.92),
+      new Vector2(0.73, 0.86),
+      new Vector2(0.001, 0.84),
+    ],
+    24,
+  );
+}
+
+/**
+ * Bụi hoa (trang, hoa giấy, chuỗi ngọc cắt bụi): thân là hai khối lá gợn tô màu theo đỉnh, nửa trên phủ thẻ
+ * chùm hoa (texture hoa trắng ngà, alpha cắt). Màu hoa của từng bụi đi qua màu riêng của bản vẽ. Cao khoảng
+ * 0,9 m, gốc ở chân bụi.
+ */
+export function flowerBushGeometry(): { body: BufferGeometry; blooms: BufferGeometry } {
+  const lobes: Blob[] = [
+    [0, 0.44, 0, 0.52],
+    [0.32, 0.36, -0.14, 0.38],
+  ];
+  const body = mergeColored(
+    lobes.map(([x, y, z, r], i) => {
+      const b = blob(r, 60 + i, 1, 0.82).translate(x, y, z);
+      paint(b, (p) => {
+        const k = 0.38 + 0.62 * Math.min(1, p.y / 0.9);
+        return [k, k, k * 0.9];
+      });
+      return b;
+    }),
+  );
+  const rnd = rng(77);
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const uv: number[] = [];
+  const col: number[] = [];
+  lobes.forEach(([x, y, z, r], li) => {
+    const c = new Vector3(x, y, z);
+    for (let i = 0; i < (li === 0 ? 20 : 11); i++) {
+      // Hướng ở nửa trên khối lá (chùm hoa mọc ở ngọn).
+      const up = -0.05 + rnd() * 1.05;
+      const t = rnd() * Math.PI * 2;
+      const rr = Math.sqrt(Math.max(0, 1 - up * up));
+      const dir = new Vector3(rr * Math.cos(t), up, rr * Math.sin(t)).normalize();
+      const p = c.clone().addScaledVector(dir, r * (0.82 + rnd() * 0.2));
+      const size = r * (0.8 + rnd() * 0.4);
+      const n = dir
+        .clone()
+        .add(new Vector3(0, 0.4, 0))
+        .normalize();
+      const a = new Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).cross(n).normalize();
+      const b = new Vector3().crossVectors(n, a);
+      const corner = (ca: number, cb: number) =>
+        p
+          .clone()
+          .addScaledVector(a, (ca * size) / 2)
+          .addScaledVector(b, (cb * size) / 2);
+      const q = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+      const quv = [
+        [0, 1],
+        [1, 1],
+        [1, 0],
+        [0, 0],
+      ];
+      const shade = 0.8 + 0.2 * Math.min(1, p.y / 0.9);
+      for (const order of [
+        [0, 1, 2, 0, 2, 3],
+        [0, 2, 1, 0, 3, 2],
+      ])
+        for (const k of order) {
+          pos.push(q[k].x, q[k].y, q[k].z);
+          nor.push(n.x, n.y, n.z);
+          uv.push(quv[k][0], quv[k][1]);
+          col.push(shade, shade, shade);
+        }
+    }
+  });
+  const blooms = new BufferGeometry();
+  blooms.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  blooms.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3));
+  blooms.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+  blooms.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
+  return { body, blooms };
+}
+
+/**
+ * Cây bàng (sân trong giảng đường, phối cảnh): thân thẳng, cành mọc ngang thành bốn, năm tầng thưa dần lên
+ * ngọn; mỗi tầng là tán dẹt gồm lõi sẫm và thẻ lá nằm gần ngang. Cao khoảng 8 m, tầng dưới vươn 3,4 m.
+ */
+export function bangTreeGeometry(): {
+  trunk: BufferGeometry;
+  core: BufferGeometry;
+  leaves: BufferGeometry;
+} {
+  const top = 7.6;
+  const tiers = [
+    [3.0, 3.4],
+    [4.3, 2.8],
+    [5.5, 2.1],
+    [6.6, 1.4],
+    [7.5, 0.75],
+  ];
+  const rnd = rng(313);
+  const trunkParts: BufferGeometry[] = [
+    new LatheGeometry(
+      [new Vector2(0.3, 0), new Vector2(0.2, 0.3), new Vector2(0.16, 1.6), new Vector2(0.1, top)],
+      8,
+    ),
+  ];
+  const cores: BufferGeometry[] = [];
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const uv: number[] = [];
+  const col: number[] = [];
+  tiers.forEach(([y, r], ti) => {
+    const arms = r > 1 ? 5 : 3;
+    const turn = rnd() * Math.PI * 2;
+    for (let k = 0; k < arms; k++) {
+      const a = turn + (k / arms) * Math.PI * 2;
+      const dx = Math.cos(a);
+      const dz = Math.sin(a);
+      trunkParts.push(
+        tube(
+          [
+            new Vector3(0, y - 0.15, 0),
+            new Vector3(dx * r * 0.45, y - 0.05, dz * r * 0.45),
+            new Vector3(dx * r * 0.85, y + 0.2, dz * r * 0.85),
+          ],
+          0.07 * Math.min(1, r / 2) + 0.03,
+          4,
+          2,
+          false,
+        ),
+      );
+    }
+    const core = blob(r * 0.72, 90 + ti, 1, 0.24).translate(0, y + 0.22, 0);
+    paint(core, () => [0.34, 0.34, 0.34]);
+    cores.push(core);
+    const cards = Math.round(8 + 30 * (r / 3.4) ** 2);
+    for (let i = 0; i < cards; i++) {
+      const t = rnd() * Math.PI * 2;
+      const d = r * (0.2 + 0.8 * Math.sqrt(rnd()));
+      const p = new Vector3(Math.cos(t) * d, y + 0.12 + rnd() * 0.38, Math.sin(t) * d);
+      const size = 0.9 + rnd() * 0.5;
+      const n = new Vector3((rnd() - 0.5) * 0.9, 1, (rnd() - 0.5) * 0.9).normalize();
+      const a = new Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).cross(n).normalize();
+      const b = new Vector3().crossVectors(n, a);
+      // Pháp tuyến bóng đổ: ngửa lên, nghiêng ra ngoài theo vị trí trong tầng.
+      const sn = new Vector3(p.x, 0, p.z)
+        .normalize()
+        .multiplyScalar(0.45)
+        .add(new Vector3(0, 1, 0))
+        .normalize();
+      const shade = (0.55 + 0.45 * (d / r)) * (0.85 + 0.15 * (ti / (tiers.length - 1)));
+      const corner = (ca: number, cb: number) =>
+        p
+          .clone()
+          .addScaledVector(a, (ca * size) / 2)
+          .addScaledVector(b, (cb * size) / 2);
+      const q = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+      const quv = [
+        [0, 1],
+        [1, 1],
+        [1, 0],
+        [0, 0],
+      ];
+      for (const order of [
+        [0, 1, 2, 0, 2, 3],
+        [0, 2, 1, 0, 3, 2],
+      ])
+        for (const k of order) {
+          pos.push(q[k].x, q[k].y, q[k].z);
+          nor.push(sn.x, sn.y, sn.z);
+          uv.push(quv[k][0], quv[k][1]);
+          col.push(shade, shade, shade);
+        }
+    }
+  });
+  const leaves = new BufferGeometry();
+  leaves.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  leaves.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3));
+  leaves.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+  leaves.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
+  return { trunk: merge(trunkParts), core: mergeColored(cores), leaves };
 }
 
 /** Ma trận đặt một vật: vị trí (x, z) trên mặt đất, xoay quanh Y, cỡ. */

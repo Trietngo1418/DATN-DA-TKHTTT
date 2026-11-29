@@ -6,7 +6,11 @@ export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
   reporter: "list",
-  use: { baseURL: "http://127.0.0.1:4173" },
+  // GPU của máy (nếu có): trang mở đầu dựng cảnh 3D thật, vẽ bằng CPU thì rất chậm.
+  use: {
+    baseURL: "http://127.0.0.1:4173",
+    launchOptions: { args: ["--enable-gpu", "--ignore-gpu-blocklist"] },
+  },
   projects: [
     {
       name: "laptop-1366",

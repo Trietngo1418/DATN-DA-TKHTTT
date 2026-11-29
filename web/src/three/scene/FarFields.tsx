@@ -2,7 +2,7 @@
 // trời, bờ ruộng, vẽ bằng canvas lúc chạy (không tải ảnh ngoài). Một ô texture phủ 480 m nên lặp không lộ
 // ở cự ly xa; sương của cảnh làm nó tan dần vào chân trời. Nằm thấp hơn mặt đất của campus-n 5 cm.
 import { useEffect, useMemo } from "react";
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
+import { CanvasTexture, type Mesh, RepeatWrapping, SRGBColorSpace } from "three";
 
 const TILE = 480; // mét mỗi ô texture
 const RADIUS = 5000;
@@ -75,7 +75,8 @@ function paint(): HTMLCanvasElement {
   return c;
 }
 
-export function FarFields() {
+/** `meshRef`: trang mở đầu dùng để hạ, nâng và làm mờ nền ruộng theo cú máy (cảnh /dev/co-so-n không truyền). */
+export function FarFields({ meshRef }: { meshRef?: React.Ref<Mesh> } = {}) {
   const texture = useMemo(() => {
     const t = new CanvasTexture(paint());
     t.wrapS = t.wrapT = RepeatWrapping;
@@ -86,7 +87,7 @@ export function FarFields() {
   }, []);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
+    <mesh ref={meshRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
       <circleGeometry args={[RADIUS, 96]} />
       <meshStandardMaterial map={texture} roughness={0.95} />
     </mesh>

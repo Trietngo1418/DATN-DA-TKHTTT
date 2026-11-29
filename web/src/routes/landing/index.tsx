@@ -1,27 +1,111 @@
-import { Link } from "react-router";
-import { Button } from "@/components/Button";
-import { DisplayText } from "@/components/DisplayText";
-import { Tag } from "@/components/Tag";
-import { LANDING_TEXT as T } from "@/copy/areas";
+// Trang mở đầu điện ảnh (Epic 14, đợt E): rãnh cuộn 1500vh, cảnh 3D cố định phía sau, lớp chữ HTML đè phía
+// trên. Cuộn là cuộn thật của trình duyệt (không chặn wheel, touch); máy quay đọc tiến độ cuộn. Máy không có
+// WebGL hoặc tải mô hình hỏng thì lùi về trang tĩnh.
+import "./landing.css";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePublicMap } from "@/api/queries";
+import { LANDING_TEXT } from "@/copy/areas";
+import { beatCentre } from "@/three/landing/beats";
+import { LandingScene } from "@/three/landing/LandingScene";
+import { flightDuration } from "@/three/landing/progress";
+import { live, useLanding } from "@/three/landing/store";
+import { availableAtCampus } from "./count";
+import { Overlay } from "./Overlay";
+import { StaticLanding } from "./StaticLanding";
 
-// Trang mở đầu tạm: chữ nhịp 0 trên nền canvas. Cảnh điện ảnh 3D thay phần này ở đợt E–G.
+function hasWebGL(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    const gl = c.getContext("webgl2");
+    // Trả ngữ cảnh thử ngay (trình duyệt giới hạn số ngữ cảnh WebGL đang sống).
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
+
+function maxScroll(): number {
+  return document.documentElement.scrollHeight - window.innerHeight;
+}
+
 export default function Landing() {
+  const [webgl] = useState(hasWebGL);
+  const failed = useLanding((s) => s.failed);
+  const ready = useLanding((s) => s.ready);
+  const map = usePublicMap();
+
+  // Số xe sẵn sàng ở Cơ sở N (đếm theo Bãi thuộc N). Cảnh dựng đúng số xe đó ở các bãi.
+  const vehicles = useMemo(() => (map.data ? availableAtCampus(map.data, "N") : null), [map.data]);
+
+  useEffect(() => {
+    const prev = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const set = () => useLanding.setState({ reduced: mq.matches });
+    set();
+    mq.addEventListener("change", set);
+    return () => {
+      window.history.scrollRestoration = prev;
+      mq.removeEventListener("change", set);
+      useLanding.setState({ ready: false, assetsReady: false, failed: false, beat: 0 });
+      // Rời trang giữa cú bay: lần sau vào lại phải bắt đầu từ đầu, không bay tiếp hay bò ngược về.
+      live.u = 0;
+      live.uScroll = 0;
+      live.flight = null;
+    };
+  }, []);
+
+  // Bản dev: ?u=0.42 cuộn sẵn tới tiến độ đó (script chụp ảnh từng nhịp), máy đứng ngay không trượt.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !ready) return;
+    const q = Number(new URLSearchParams(window.location.search).get("u"));
+    if (Number.isFinite(q) && q > 0) {
+      window.scrollTo({ top: q * maxScroll(), behavior: "instant" });
+      live.uScroll = q;
+      live.u = q;
+    }
+    const t = window.setTimeout(
+      () => document.documentElement.setAttribute("data-landing-ready", "1"),
+      1200,
+    );
+    return () => {
+      window.clearTimeout(t);
+      document.documentElement.removeAttribute("data-landing-ready");
+    };
+  }, [ready]);
+
+  const toMap = useCallback(() => {
+    const reduced = useLanding.getState().reduced;
+    // Thanh cuộn tới đáy ngay (điều hướng và trợ năng dùng tiến độ chính xác); hình bay liền một cú.
+    window.scrollTo({ top: maxScroll(), behavior: "instant" });
+    if (!reduced)
+      live.flight = {
+        from: live.u,
+        to: 1,
+        t: performance.now() / 1000,
+        dur: flightDuration(live.u, 1),
+      };
+  }, []);
+  const toBeat = useCallback((b: number) => {
+    const reduced = useLanding.getState().reduced;
+    live.flight = null;
+    window.scrollTo({ top: beatCentre(b) * maxScroll(), behavior: reduced ? "instant" : "smooth" });
+  }, []);
+  const actions = useMemo(() => ({ toMap, toBeat }), [toMap, toBeat]);
+  const onReady = useCallback(() => undefined, []);
+  const onError = useCallback(() => useLanding.setState({ failed: true }), []);
+
+  if (!webgl || failed) return <StaticLanding vehicles={vehicles} />;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[1440px] flex-col justify-center px-gutter-mobile py-section md:px-gutter-desktop">
-      <title>{T.documentTitle}</title>
-      <Tag dot className="self-start">
-        {T.tag}
-      </Tag>
-      <DisplayText as="h1" text={T.headline} size="md" className="mt-6 md:text-display-xl" />
-      <p className="mt-6 max-w-[34rem] text-pretty text-body-lg text-ink-secondary">{T.lede}</p>
-      <div className="mt-10 flex flex-wrap items-center gap-4">
-        <Button asChild className="md:min-h-12 md:px-6">
-          <Link to="/app">{T.primary}</Link>
-        </Button>
-        <Button asChild variant="ghost" className="md:min-h-12 md:px-6">
-          <Link to="/app">{T.signIn}</Link>
-        </Button>
+    <div className="landing" data-ready={ready ? "1" : "0"}>
+      <title>{LANDING_TEXT.documentTitle}</title>
+      <div className="stage">
+        <LandingScene fleet={vehicles ?? 30} onReady={onReady} onError={onError} />
       </div>
-    </main>
+      <div className="veil" aria-hidden />
+      <Overlay vehicles={vehicles} actions={actions} />
+      <div className="track" aria-hidden />
+    </div>
   );
 }

@@ -73,11 +73,15 @@ const GRAIN: Record<string, number> = {
   brushed: 0.32,
   "rubber-grain": 0.86,
 };
+/**
+ * Vật liệu cho chi tiết lấy từ STEP: bỏ texture (UV chiếu trục làm GLB nặng gấp đôi) và vẽ hai mặt. Lưới STEP
+ * rút gọn có mặt quay ngược chiều (mép giữa các mặt hở): vẽ một mặt thì nhìn từ trên xuống sàn xe, bánh sau
+ * bị thủng (trang mở đầu, nhịp 1).
+ */
 function cad(m: PbrMaterial): PbrMaterial {
-  if (!m.roughnessMap && !m.normalMap && !m.map) return m;
   const { roughnessMap, normalMap, normalScale, map, ...rest } = m;
   const roughness = roughnessMap ? (GRAIN[roughnessMap.name] ?? m.roughness) : m.roughness;
-  return { ...rest, name: `${m.name}-cad`, roughness };
+  return { ...rest, name: `${m.name}-cad`, roughness, doubleSided: true };
 }
 
 function pick<T>(rules: [RegExp, T][], name: string): T | undefined {

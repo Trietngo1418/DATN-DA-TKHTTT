@@ -10,6 +10,7 @@ export const DEV_TEXT = {
     map: "Bản đồ",
     model: "Mô hình",
     campus: "Cơ sở N",
+    phone: "Điện thoại",
   },
   server: { label: "Máy chủ", ok: "đang hoạt động", checking: "đang kiểm tra" },
   sections: {
@@ -100,5 +101,18 @@ export const DEV_TEXT = {
     ready: "Đã tải xong",
     measuring: "Đang đo tốc độ khung hình",
     fps: (n: number, fps: number) => `${n} xe, ${fps} khung hình mỗi giây`,
+  },
+  phone: {
+    title: "Điện thoại và studio",
+    section: "Điện thoại của trang mở đầu",
+    note: "Điện thoại cỡ thật trên nền studio cong, màn đổi theo nhịp. Góc sát là tiêu cự 24 mm.",
+    screens: {
+      map: "Bản đồ",
+      scan: "Quét QR",
+      unlocked: "Đã mở khóa",
+      trip: "Chuyến",
+      photo: "Khung chụp",
+    },
+    views: { truoc: "Mặt trước", sat: "Sát màn 24 mm", sau: "Mặt lưng", xe: "Cạnh xe N-05" },
   },
 } as const;

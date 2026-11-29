@@ -1,0 +1,491 @@
+// Cảnh 3D của trang mở đầu (Epic 14, đợt E): một Canvas R3F toàn màn hình nằm dưới lớp chữ HTML. Máy quay đọc
+// tiến độ cuộn thật (rig.ts), đi qua studio và điện thoại khổng lồ, Cơ sở N của Epic 13, mặt nổi A–B–N và dải
+// tuyến. Một tone mapping ACES ở cuối chuỗi hậu kỳ cho cả cú máy (studio và ngoài trời nằm chung một cú).
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  type Group,
+  type Mesh,
+  type MeshStandardMaterial,
+  type Object3D,
+  type PerspectiveCamera,
+  Raycaster,
+  Vector3,
+} from "three";
+import { UEH_NETWORK } from "@/map/uehNetwork";
+import { geoToScene } from "@/three/geo";
+import { loadModel } from "@/three/models";
+import { Daylight } from "@/three/scene/Daylight";
+import { FarFields } from "@/three/scene/FarFields";
+import { Fleet, fleetSlots } from "@/three/scene/Fleet";
+import routes from "../../../../tools/models/data/routes-abn.json";
+import { sceneToPlan } from "../../../../tools/models/src/campus/plan";
+import { type Anim, animAt, k01 } from "./anim";
+import { beatAt, clamp, ramp, smooth } from "./beats";
+import { GiantPhone } from "./Phone";
+import { N05_HOME, N05_ROUTE, type XZ } from "./path";
+import { flightAt, scrollProgress, stepProgress } from "./progress";
+import { Relief } from "./Relief";
+import { RouteStrip } from "./RouteStrip";
+import { applyCam, type Frame, frameAt, n05Pose, trackFor } from "./rig";
+import { floorY, Studio } from "./Studio";
+import type { MapDot } from "./screens";
+import { live, useLanding } from "./store";
+import { type Dot, TypeDots } from "./TypeDots";
+import { shadows, useGlb } from "./useGlb";
+import { ZoneOutline } from "./ZoneOutline";
+
+/** Mốc tiến độ vẽ thử lúc tải để biên dịch hết shader và tải texture lên GPU trước khi người xem cuộn. */
+const WARM = [0, 0.09, 0.11, 0.16, 0.27, 0.33, 0.38, 0.5, 0.66, 0.72, 0.8, 0.84, 0.9, 0.95, 1, 0];
+/** Các mô hình phải tải xong trước khi bỏ màn chờ (tổng khoảng 3,8 MB, xem verify của tools/models). */
+export const LANDING_MODELS = [
+  "/models/campus-n.glb",
+  "/models/scooter-n05.glb",
+  "/models/phone.glb",
+  "/models/studio.glb",
+  "/models/relief-abn.glb",
+  "/models/scooter-lod.glb",
+  "/models/ebike-mid.glb",
+  "/models/bike-mid.glb",
+] as const;
+/** Đàn xe trang mở đầu: máy đứng cách 2–8 m nên xe đạp điện, xe đạp dùng bản chi tiết vừa. */
+const FLEET_MODELS = ["scooter-lod", "ebike-mid", "bike-mid"] as const;
+
+/** Mặt đất campus theo cú chuyển 0 → 1: dưới sàn studio lúc đầu, lên ngang 0 khi sàn dâng xong. */
+function groundY(a: Anim, u: number): number {
+  return floorY(a) + (-0.6 + 0.85 * smooth(ramp(k01(u), 0.36, 0.6)));
+}
+
+type Focus = { x: number; y: number; z: number; half: number };
+
+function Rig({
+  anim,
+  focus,
+  ready,
+}: {
+  anim: React.RefObject<Anim>;
+  focus: React.RefObject<Focus>;
+  ready: () => void;
+}) {
+  const camera = useThree((s) => s.camera) as PerspectiveCamera;
+  const scene = useThree((s) => s.scene);
+  const gl = useThree((s) => s.gl);
+  const size = useThree((s) => s.size);
+  const fr = useRef<Frame | null>(null);
+  const warm = useRef<number[] | null>(null);
+  const warmed = useRef(false);
+  const assets = useLanding((s) => s.assetsReady);
+
+  // Tải xong mô hình: chờ hai khung cho các lớp gắn bản clone vào cảnh, biên dịch shader (compileAsync) rồi
+  // vẽ thử các mốc WARM mỗi khung một mốc.
+  useEffect(() => {
+    if (!assets || warmed.current) return;
+    warmed.current = true;
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => {
+        gl.compileAsync(scene, camera)
+          .catch(() => undefined)
+          .then(() => {
+            warm.current = [...WARM];
+          });
+      });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [assets, gl, scene, camera]);
+
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(0.1, dtRaw);
+    live.w = size.width;
+    live.h = size.height;
+    const portrait = size.width / Math.max(1, size.height) < 0.8;
+    const st = useLanding.getState();
+    if (st.portrait !== portrait) useLanding.setState({ portrait });
+    const doc = document.documentElement;
+    live.uScroll = scrollProgress(window.scrollY, doc.scrollHeight, window.innerHeight);
+    if (warm.current?.length) {
+      live.u = warm.current.shift() as number;
+      if (!warm.current.length) {
+        warm.current = null;
+        live.u = live.uScroll;
+        ready();
+      }
+    } else if (live.flight) {
+      const f = live.flight;
+      const t = performance.now() / 1000 - f.t;
+      live.u = flightAt(f.from, f.to, t, f.dur);
+      if (t >= f.dur) live.flight = null;
+    } else {
+      live.u = stepProgress(live.u, live.uScroll, dt, st.reduced);
+    }
+    const frame = frameAt(trackFor(portrait), live.u, fr.current ?? undefined);
+    fr.current = frame;
+    const { d, frameH, alt } = applyCam(camera, frame, size.width, size.height, portrait);
+    live.dist = d;
+    live.frameH = frameH;
+    live.alt = alt;
+    live.camera = camera;
+    animAt(live.u, alt, anim.current);
+    const fog = scene.fog as { near: number; far: number } | null;
+    if (fog) {
+      fog.near = d + 1.6 * frameH + 150;
+      fog.far = d + 6 * frameH + 2500;
+    }
+    const f = focus.current;
+    f.x = frame.target.x;
+    f.y = frame.target.y;
+    f.z = frame.target.z;
+    // Nửa bề rộng vùng bóng theo khung hình, làm tròn theo bậc 1,25 lần để không co giãn liên tục.
+    const raw = clamp(frameH * 0.9 + Math.min(d, 4000) * 0.45, 9, 1500);
+    f.half = 1.25 ** Math.ceil(Math.log(raw) / Math.log(1.25));
+    const beat = beatAt(live.uScroll);
+    if (st.beat !== beat) useLanding.setState({ beat });
+    // Đang vẽ thử các mốc tiến độ (làm nóng shader): không cập nhật lớp chữ, kẻo chữ mọi nhịp chớp lên.
+    if (!warm.current) for (const l of live.listeners) l(dt);
+  }, -2);
+  return null;
+}
+
+function CampusLayer({
+  anim,
+  onError,
+}: {
+  anim: React.RefObject<Anim>;
+  onError: (e: unknown) => void;
+}) {
+  const root = useGlb("/models/campus-n.glb", onError, (scene) =>
+    scene.traverse((o: Object3D) => {
+      const m = o as Mesh;
+      if (!m.isMesh) return;
+      const ground = o.name.startsWith("ground_") && !/curb|bank|lawn/.test(o.name);
+      m.castShadow = !ground;
+      m.receiveShadow = true;
+    }),
+  );
+  const group = useRef<Group>(null);
+  const block = useRef<Object3D | null>(null);
+  useEffect(() => {
+    if (!root) return;
+    block.current = root.getObjectByName("campus_block") ?? null;
+    // Lưới mặt đất (sân, đường, vỉa hè, mặt bãi) để xe dò độ cao bánh: không gồm cây, đèn, mái che.
+    const ground: Mesh[] = [];
+    root.traverse((o) => {
+      const m = o as Mesh;
+      if (
+        m.isMesh &&
+        !(m as { isInstancedMesh?: boolean }).isInstancedMesh &&
+        /^ground_|_pad$|_edge$/.test(o.name)
+      )
+        ground.push(m);
+    });
+    groundMeshes.current = ground;
+    const flat = root.getObjectByName("campus_flat");
+    if (flat) flat.visible = false;
+  }, [root]);
+  useFrame(() => {
+    const a = anim.current;
+    if (!a || !group.current) return;
+    group.current.position.y = groundY(a, live.u);
+    if (block.current) {
+      block.current.scale.y = Math.max(0.001, a.rise);
+      block.current.visible = a.rise > 0.002;
+    }
+  });
+  return root ? (
+    <group ref={group}>
+      <primitive object={root} />
+    </group>
+  ) : null;
+}
+
+/** Lưới mặt đất của campus-n (CampusLayer ghi khi tải xong), để xe dò độ cao mặt đất dưới bánh. */
+const groundMeshes: { current: Mesh[] } = { current: [] };
+const ray = new Raycaster();
+const DOWN = new Vector3(0, -1, 0);
+const probe = new Vector3();
+/**
+ * Độ cao mặt đất campus tại (x, z) so với gốc nhóm campus: tia bắn xuống từ 1 m (dưới mái che bãi, trên mặt bãi
+ * nâng 0,15 m và bó vỉa). Không trúng thì null. Cập nhật ma trận các lưới trước khi dò: nhóm campus vừa dời theo
+ * cú chuyển 0 → 1 trong chính khung này mà ma trận thế giới chưa kịp tính lại.
+ */
+function groundAt(x: number, z: number, base: number): number | null {
+  for (const m of groundMeshes.current) m.updateWorldMatrix(true, false);
+  probe.set(x, base + 1, z);
+  ray.set(probe, DOWN);
+  ray.far = 2;
+  const hit = ray.intersectObjects(groundMeshes.current, false)[0];
+  return hit ? hit.point.y - base : null;
+}
+
+/** Chiếc N-05 chi tiết: đỗ ở Bãi giảng đường, chạy theo tuyến trong nhịp 3, rẽ vào một ô ở Bãi tòa N1. */
+function Hero({ anim, onError }: { anim: React.RefObject<Anim>; onError: (e: unknown) => void }) {
+  const root = useGlb("/models/scooter-n05.glb", onError, (r) => shadows(r));
+  const group = useRef<Group>(null);
+  const last = useRef({ x: Number.NaN, z: Number.NaN, h: 0 });
+  useFrame(() => {
+    const a = anim.current;
+    const g = group.current;
+    if (!a || !g) return;
+    const p = n05Pose(live.u);
+    const base = groundY(a, live.u);
+    // Mặt bãi nâng 0,15 m, mặt đường 0,08 m: dò lại khi xe đã nhích quá 5 cm.
+    const L = last.current;
+    // Chưa tải xong campus thì chưa nhớ kết quả (lần dò đầu trúng 0 sẽ bị giữ mãi khi xe đứng yên).
+    if (!(Math.abs(p.x - L.x) < 0.05 && Math.abs(p.z - L.z) < 0.05)) {
+      const h = groundMeshes.current.length ? groundAt(p.x, p.z, base) : null;
+      // Không trúng (campus chưa tải xong) thì chưa nhớ, lần sau dò lại.
+      L.h = h ?? 0;
+      L.x = h === null ? Number.NaN : p.x;
+      L.z = h === null ? Number.NaN : p.z;
+    }
+    g.position.set(p.x, base + L.h, p.z);
+    // Mô hình hướng +X (hướng 90°): quay quanh trục đứng để đầu xe theo hướng b.
+    g.rotation.y = ((90 - p.b) * Math.PI) / 180;
+    g.visible = a.rise > 0.55;
+  });
+  return root ? (
+    <group ref={group}>
+      <primitive object={root} />
+    </group>
+  ) : null;
+}
+
+/** Đàn xe đi theo mặt đất campus, chỉ hiện khi khối nhà đã mọc (không lơ lửng trong cú chuyển 0 → 1). */
+function FleetLayer({
+  anim,
+  children,
+}: {
+  anim: React.RefObject<Anim>;
+  children: React.ReactNode;
+}) {
+  const group = useRef<Group>(null);
+  useFrame(() => {
+    const a = anim.current;
+    const g = group.current;
+    if (!a || !g) return;
+    g.position.y = groundY(a, live.u);
+    g.visible = a.rise > 0.55;
+  });
+  return <group ref={group}>{children}</group>;
+}
+
+/** Nền ruộng của cảnh gần: đi theo mặt đất campus, mờ dần khi mặt nổi thành phố hiện. */
+function Fields({ anim }: { anim: React.RefObject<Anim> }) {
+  const mesh = useRef<Mesh>(null);
+  useFrame(() => {
+    const a = anim.current;
+    const m = mesh.current;
+    if (!a || !m) return;
+    m.position.y = groundY(a, live.u) - 0.05;
+    const mat = m.material as MeshStandardMaterial;
+    const o = 1 - a.reliefOn;
+    // Đổi transparent phải biên dịch lại shader (three gắn define OPAQUE theo cờ này), nên chỉ đổi khi cần.
+    const t = o < 0.999;
+    if (mat.transparent !== t) {
+      mat.transparent = t;
+      mat.needsUpdate = true;
+    }
+    mat.opacity = o;
+    mat.depthWrite = o > 0.5;
+    m.visible = o > 0.002;
+  });
+  return <FarFields meshRef={mesh} />;
+}
+
+/** Các cơ sở UEH khác và KTX (tài liệu bản đồ chim bay của người làm đồ án): chấm xám không tên. */
+const NETWORK_DOTS: Dot[] = UEH_NETWORK.map((p) => {
+  const s = geoToScene(p.lon, p.lat);
+  return { x: s.x, y: 2, z: s.z, type: p.kind, scale: 1.05 };
+});
+
+const ROUTE_EBIKE = routes.ebike.scene as XZ[];
+const ROUTE_BIKE = routes.bike.scene as XZ[];
+
+/** Vị trí tại phần `k` (0–1) của một đường gấp khúc. */
+function along(pts: XZ[], k: number): XZ {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++)
+    total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  let s = clamp(k) * total;
+  for (let i = 1; i < pts.length; i++) {
+    const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (s <= l) {
+      const t = l > 0 ? s / l : 0;
+      return [
+        pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t,
+        pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t,
+      ];
+    }
+    s -= l;
+  }
+  return pts[pts.length - 1];
+}
+
+// Tiến độ vẽ các dải tuyến (theo bản thử v4).
+const n05Draw = () => smooth(ramp(live.u, 0.313, 0.345));
+const n05Op = () => (live.u < 0.3 ? 0 : 1 - smooth(ramp(live.u, 0.63, 0.68)));
+const ebikeDraw = () => 1 - (1 - ramp(live.u, 0.8, 0.915)) ** 3.5;
+const bikeDraw = () => smooth(ramp(live.u, 0.862, 0.9));
+const cityOp = () => smooth(ramp(live.u, 0.79, 0.81));
+const dotsOp = () => smooth(ramp(live.u, 0.79, 0.82)) * (1 - smooth((live.alt - 600) / 900));
+const moverOp = () => smooth(ramp(live.u, 0.79, 0.82));
+const zoneOp = () => smooth(ramp(live.u, 0.858, 0.884));
+const networkOp = () => smooth(ramp(live.u, 0.87, 0.9));
+
+/** Bản dev: ?fx=nofleet,nohero,nocampus,norelief,nofields,nostrip tắt từng lớp để dò lỗi hình. */
+const FX = new Set(
+  import.meta.env.DEV
+    ? (new URLSearchParams(window.location.search).get("fx") ?? "").split(",")
+    : [],
+);
+
+/** Chừa trống quanh chỗ N-05 đứng ở hai bãi: đàn xe rút gọn không chen vào khung cận cảnh. */
+const CLEAR_M = 4;
+
+export function LandingScene({
+  fleet,
+  onReady,
+  onError,
+}: {
+  /** Số xe sẵn sàng ở Cơ sở N (API công khai). */
+  fleet: number;
+  onReady: () => void;
+  onError: (e: unknown) => void;
+}) {
+  const anim = useRef<Anim>(animAt(0, 1000));
+  const focus = useRef<Focus>({ x: 0, y: 0, z: 0, half: 300 });
+  // Tải trước mọi GLB của trang (loadModel có bộ nhớ đệm, các lớp dùng chung lời hứa đó).
+  useEffect(() => {
+    let alive = true;
+    Promise.all(LANDING_MODELS.map((u) => loadModel(u)))
+      .then(() => {
+        if (alive) useLanding.setState({ assetsReady: true });
+      })
+      .catch((e: unknown) => {
+        if (alive) onError(e);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [onError]);
+  const keepClear = useMemo<[number, number][]>(() => [N05_HOME, N05_ROUTE.at(N05_ROUTE.len)], []);
+  // Đàn xe Cơ sở N: cùng một danh sách chỗ đỗ cho xe 3D, chấm loại xe (nhịp 5) và chấm trên màn điện thoại
+  // (nhịp 0), để chấm trên màn đúng là xe trong cảnh.
+  const { fleetDots, mapDots } = useMemo(() => {
+    const TYPES = ["e_scooter", "e_bike", "bike"] as const;
+    const v = new Vector3();
+    const fleetDots: Dot[] = [];
+    const mapDots: MapDot[] = [];
+    for (const s of fleetSlots(fleet, keepClear, CLEAR_M)) {
+      v.setFromMatrixPosition(s.matrix);
+      fleetDots.push({ x: v.x, y: 2.2, z: v.z, type: TYPES[s.type] });
+      mapDots.push({ plan: sceneToPlan([v.x, v.z]), type: TYPES[s.type] });
+    }
+    return { fleetDots, mapDots };
+  }, [fleet, keepClear]);
+  const movers = useMemo<Dot[]>(
+    () => [
+      { x: ROUTE_EBIKE[0][0], y: 2.2, z: ROUTE_EBIKE[0][1], type: "e_bike", accent: true },
+      { x: ROUTE_BIKE[0][0], y: 2.2, z: ROUTE_BIKE[0][1], type: "bike", accent: true },
+    ],
+    [],
+  );
+  const moveDots = useCallback((pos: Float32Array) => {
+    const e = along(ROUTE_EBIKE, ebikeDraw());
+    const b = along(ROUTE_BIKE, bikeDraw());
+    pos[0] = e[0];
+    pos[2] = e[1];
+    pos[3] = b[0];
+    pos[5] = b[1];
+    return true;
+  }, []);
+  const failed = useCallback(
+    (e: unknown) => {
+      onError(e);
+    },
+    [onError],
+  );
+  const ready = useCallback(() => {
+    useLanding.setState({ ready: true });
+    onReady();
+  }, [onReady]);
+
+  return (
+    <Canvas
+      flat
+      shadows
+      dpr={[1, 1.5]}
+      gl={{ antialias: false, powerPreference: "high-performance" }}
+      camera={{ fov: 30, near: 0.1, far: 20_000, position: [0, 500, 500] }}
+      // Mất ngữ cảnh WebGL (điện thoại thiếu bộ nhớ, chuyển tab lâu): lùi về trang tĩnh thay vì để màn trống.
+      onCreated={({ gl }) =>
+        gl.domElement.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
+          onError(new Error("Mất ngữ cảnh WebGL"));
+        })
+      }
+      aria-hidden
+    >
+      <Rig anim={anim} focus={focus} ready={ready} />
+      <Daylight shadowFocus={focus} studio />
+      <Studio anim={anim} onError={failed} />
+      <GiantPhone anim={anim} dots={mapDots} onError={failed} />
+      {FX.has("nofields") ? null : <Fields anim={anim} />}
+      {FX.has("nocampus") ? null : <CampusLayer anim={anim} onError={failed} />}
+      {FX.has("norelief") ? null : <Relief anim={anim} onError={failed} />}
+      {FX.has("nohero") ? null : <Hero anim={anim} onError={failed} />}
+      {FX.has("nofleet") ? null : (
+        <FleetLayer anim={anim}>
+          <Fleet count={fleet} keepClear={keepClear} clearM={CLEAR_M} models={FLEET_MODELS} />
+        </FleetLayer>
+      )}
+      {FX.has("nostrip") ? null : (
+        <RouteStrip
+          points={N05_ROUTE.points}
+          y={0.14}
+          px={3}
+          minM={0.55}
+          progress={n05Draw}
+          opacity={n05Op}
+        />
+      )}
+      <RouteStrip
+        points={ROUTE_EBIKE}
+        y={1.2}
+        px={4}
+        minM={2}
+        progress={ebikeDraw}
+        opacity={cityOp}
+      />
+      <RouteStrip
+        points={ROUTE_BIKE}
+        y={1.2}
+        px={4}
+        minM={2}
+        progress={bikeDraw}
+        opacity={cityOp}
+      />
+      <ZoneOutline opacity={zoneOp} />
+      <TypeDots dots={fleetDots} opacity={dotsOp} />
+      <TypeDots dots={movers} opacity={moverOp} animate={moveDots} />
+      <TypeDots dots={NETWORK_DOTS} opacity={networkOp} />
+      <EffectComposer multisampling={0}>
+        {/* Bóng tiếp xúc màu nâu ấm (màu lam làm bóng studio ngả tím). */}
+        <N8AO
+          aoRadius={4}
+          distanceFalloff={1.2}
+          intensity={2.4}
+          color="#2a241e"
+          quality="medium"
+          halfRes
+        />
+        {/* Không dùng Bloom: một điểm ảnh NaN hoặc vô cực ở vài góc máy (khổ dọc u 0,655) làm Bloom loang đen cả
+            khung. Quầng sáng của điểm phát sáng không đáng rủi ro đó. */}
+        <Vignette offset={0.3} darkness={0.3} />
+        <SMAA />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      </EffectComposer>
+    </Canvas>
+  );
+}

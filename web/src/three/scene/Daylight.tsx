@@ -4,7 +4,7 @@
 // lấy từ chính vòm trời để kính và nước có trời mà phản chiếu, sương xa ngả ấm về phía mặt trời.
 // Không tải HDRI hay texture nào từ ngoài (AD-28: trình duyệt chỉ tải GLB của mình).
 import { Environment, Lightformer } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   BackSide,
@@ -24,6 +24,13 @@ export type DaylightProps = {
   extent?: number;
   fogNear?: number;
   fogFar?: number;
+  /**
+   * Bóng đổ bám máy (trang mở đầu): đọc mỗi khung tâm vùng bóng và nửa bề rộng (m). Vị trí đèn được snap theo
+   * texel của bản đồ bóng để viền bóng không nhấp nháy khi máy nhích. Không có thì vùng bóng cố định như cũ.
+   */
+  shadowFocus?: React.RefObject<{ x: number; y: number; z: number; half: number }>;
+  /** Thêm đèn tấm studio vào ánh môi trường (kính điện thoại, sơn xe phản chiếu tấm sáng như ảnh sản phẩm). */
+  studio?: boolean;
 };
 
 /** Hướng tới mặt trời trong hệ cảnh (x đông, y lên, z nam). */
@@ -133,6 +140,8 @@ export function Daylight({
   extent = 260,
   fogNear = 350,
   fogFar = 2600,
+  shadowFocus,
+  studio = false,
 }: DaylightProps) {
   const light = useRef<DirectionalLight>(null);
   const gl = useThree((s) => s.gl);
@@ -155,6 +164,44 @@ export function Daylight({
     c.far = 1600;
     c.updateProjectionMatrix();
   }, [gl, dir, focus, extent]);
+
+  // Bóng bám máy: tâm vùng bóng chiếu lên hai trục ngang của đèn, làm tròn theo cỡ texel.
+  const basis = useMemo(() => {
+    const f = dir.clone().normalize();
+    const r = new Vector3().crossVectors(f, new Vector3(0, 1, 0));
+    if (r.lengthSq() < 1e-6) r.set(1, 0, 0);
+    r.normalize();
+    const u = new Vector3().crossVectors(r, f).normalize();
+    return { f, r, u, tmp: new Vector3() };
+  }, [dir]);
+  useFrame(() => {
+    const l = light.current;
+    const s = shadowFocus?.current;
+    if (!l || !s) return;
+    const size = l.shadow.mapSize.x;
+    const half = s.half;
+    const texel = (2 * half) / size;
+    const { f, r, u, tmp } = basis;
+    tmp.set(s.x, s.y, s.z);
+    const fr = Math.round(tmp.dot(r) / texel) * texel;
+    const fu = Math.round(tmp.dot(u) / texel) * texel;
+    const ff = tmp.dot(f);
+    tmp.copy(r).multiplyScalar(fr).addScaledVector(u, fu).addScaledVector(f, ff);
+    const D = Math.max(900, half * 4);
+    l.target.position.copy(tmp);
+    l.target.updateMatrixWorld();
+    l.position.copy(tmp).addScaledVector(f, D);
+    const c = l.shadow.camera;
+    const depth = Math.max(300, half * 3);
+    if (c.right !== half || c.near !== D - depth) {
+      c.left = c.bottom = -half;
+      c.right = c.top = half;
+      c.near = Math.max(1, D - depth);
+      c.far = D + depth;
+      c.updateProjectionMatrix();
+    }
+    l.shadow.normalBias = texel * 1.5;
+  });
 
   return (
     <>
@@ -188,6 +235,35 @@ export function Daylight({
           <circleGeometry args={[60, 32]} />
           <meshBasicMaterial color="#7d8a64" />
         </mesh>
+        {studio ? (
+          <>
+            {/* Ba tấm sáng studio: tấm chính lớn phía trên, hai tấm dải hai bên (vệt sáng trên kính, sơn). */}
+            <Lightformer
+              form="rect"
+              intensity={2.4}
+              color="#fff6ea"
+              scale={[10, 4, 1]}
+              position={[0, 9, 2]}
+              target={[0, 0, 0]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.6}
+              color="#fdfdfc"
+              scale={[2, 9, 1]}
+              position={[-8, 3, -3]}
+              target={[0, 0, 0]}
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.2}
+              color="#e9f1ff"
+              scale={[2, 9, 1]}
+              position={[8, 3, -4]}
+              target={[0, 0, 0]}
+            />
+          </>
+        ) : null}
       </Environment>
     </>
   );

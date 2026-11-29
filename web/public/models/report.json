@@ -9,7 +9,7 @@
     "file": "scooter-n05.glb",
     "triangles": 59910,
     "drawn": 59910,
-    "kb": 1082.9
+    "kb": 1083.1
   },
   {
     "file": "scooter-lod.glb",
@@ -42,9 +42,39 @@
     "kb": 8.7
   },
   {
+    "file": "ebike-mid.glb",
+    "triangles": 7544,
+    "drawn": 7544,
+    "kb": 141.8
+  },
+  {
+    "file": "bike-mid.glb",
+    "triangles": 5795,
+    "drawn": 5795,
+    "kb": 93.3
+  },
+  {
     "file": "campus-n.glb",
-    "triangles": 82851,
-    "drawn": 928009,
-    "kb": 1811.9
+    "triangles": 92771,
+    "drawn": 948359,
+    "kb": 2090.5
+  },
+  {
+    "file": "phone.glb",
+    "triangles": 8590,
+    "drawn": 8590,
+    "kb": 222.8
+  },
+  {
+    "file": "studio.glb",
+    "triangles": 2560,
+    "drawn": 2560,
+    "kb": 23.4
+  },
+  {
+    "file": "relief-abn.glb",
+    "triangles": 58091,
+    "drawn": 58091,
+    "kb": 389.5
   }
 ]

@@ -502,6 +502,171 @@ export function glassPanes(
   });
 }
 
+/** Hệ số sáng tất định theo ô (i, j), trong khoảng 1 ± amp. */
+function cellTone(i: number, j: number, seed: number, amp: number): number {
+  let h =
+    (Math.imul(i + 1013, 73856093) ^ Math.imul(j + 7919, 19349663) ^ Math.imul(seed, 83492791)) >>>
+    0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return 1 + ((h / 2 ** 32) * 2 - 1) * amp;
+}
+
+/**
+ * Gạch lát hoa văn bát giác (lặp liền), như vỉa hè và quảng trường Cơ sở N: `cells` × `cells` viên bát giác
+ * màu `base` lệch sắc từng viên, viên vuông nhỏ màu `insert` ghép ở bốn góc, mạch `joint` mảnh; viền đá
+ * `border` dọc mép ảnh, nên khi lặp thành ô lát có khung đá xám. Màu nướng vào ảnh, vật liệu để trắng.
+ * Nhiễu lượng tử hóa vài mức cho PNG nén gọn.
+ */
+export function octagonPaver(
+  name: string,
+  o: {
+    base: string;
+    insert: string;
+    joint: string;
+    border: string;
+    cells: number;
+    /** Bề rộng viền đá mỗi mép, tính theo bề rộng ảnh. */
+    borderW: number;
+    seed: number;
+    size?: number;
+  },
+): Tex {
+  const size = o.size ?? 256;
+  const base = hexRgb(o.base);
+  const ins = hexRgb(o.insert);
+  const jnt = hexRgb(o.joint);
+  const brd = hexRgb(o.border);
+  const grain = valueNoise(o.seed + 5, 32);
+  const cut = 1 - (1 - 1 / (1 + Math.SQRT2)) / 2; // đường vát góc: dx + dy = cut
+  const jw = 0.03;
+  const sample = (u: number, v: number): [number, number, number] => {
+    const g = 0.95 + 0.1 * Math.round(grain(u, v) * 3) * 0.333;
+    const e = Math.min(u, 1 - u, v, 1 - v);
+    if (e < o.borderW) {
+      // Đá viền: hạt lốm đốm; mạch tối ở mép trong và giữa hai ô (mép ảnh).
+      const k = (e > o.borderW - 0.006 || e < 0.003 ? 0.78 : 1) * g;
+      return [brd[0] * k, brd[1] * k, brd[2] * k];
+    }
+    const span = 1 - 2 * o.borderW;
+    const x = ((u - o.borderW) / span) * o.cells;
+    const y = ((v - o.borderW) / span) * o.cells;
+    const i = Math.min(o.cells - 1, Math.floor(x));
+    const j = Math.min(o.cells - 1, Math.floor(y));
+    const dx = Math.abs(x - i - 0.5);
+    const dy = Math.abs(y - j - 0.5);
+    const toEdge = Math.min(0.5 - dx, 0.5 - dy, Math.abs(dx + dy - cut) / Math.SQRT2);
+    if (toEdge < jw) return [jnt[0] * g, jnt[1] * g, jnt[2] * g];
+    if (dx + dy > cut) {
+      // Viên vuông nhỏ ở góc: thuộc ô góc chung, lấy sắc theo góc đó.
+      const k =
+        cellTone(i + (x - i > 0.5 ? 1 : 0), j + (y - j > 0.5 ? 1 : 0), o.seed + 1, 0.05) * g;
+      return [ins[0] * k, ins[1] * k, ins[2] * k];
+    }
+    const k = cellTone(i, j, o.seed, 0.045) * g;
+    return [base[0] * k, base[1] * k, base[2] * k];
+  };
+  return makePng(name, size, size, (px, py) => {
+    let r = 0;
+    let gg = 0;
+    let b = 0;
+    for (let sy = 0; sy < 2; sy++)
+      for (let sx = 0; sx < 2; sx++) {
+        const c = sample((px + (sx + 0.5) / 2) / size, (py + (sy + 0.5) / 2) / size);
+        r += c[0];
+        gg += c[1];
+        b += c[2];
+      }
+    const q = (c: number) => Math.max(0, Math.min(255, Math.round(c / 4)));
+    return [q(r), q(gg), q(b), 255];
+  });
+}
+
+/**
+ * Pin mặt trời nhìn từ trên: `cols` × `rows` tấm, mỗi tấm xanh sẫm lệch sắc nhẹ, lưới ô pin mảnh, khung nhôm
+ * sáng quanh tấm. Màu nướng vào ảnh.
+ */
+export function solarPanels(name: string, o: { cols: number; rows: number; size?: number }): Tex {
+  const size = o.size ?? 128;
+  return makePng(name, size, size, (x, y) => {
+    const u = ((x + 0.5) / size) * o.cols;
+    const v = ((y + 0.5) / size) * o.rows;
+    const fu = u % 1;
+    const fv = v % 1;
+    if (Math.min(fu, 1 - fu) < 0.035 || Math.min(fv, 1 - fv) < 0.02) return [196, 202, 208, 255];
+    const k = cellTone(Math.floor(u), Math.floor(v), 41, 0.06);
+    // Ô pin: 6 × 10 ô mỗi tấm, đường chia sáng hơn nền một chút.
+    const cu = (fu * 6) % 1;
+    const cv = (fv * 10) % 1;
+    const line = Math.min(cu, 1 - cu) < 0.06 || Math.min(cv, 1 - cv) < 0.06 ? 1.35 : 1;
+    return [Math.round(34 * k * line), Math.round(52 * k * line), Math.round(86 * k * line), 255];
+  });
+}
+
+/**
+ * Thẻ chùm hoa (alpha cắt) cho bụi hoa: 9–12 chùm tròn, mỗi chùm nhiều bông năm cánh trắng ngà có nhụy sẫm
+ * hơn. Màu thật của từng bụi (đỏ cam, vàng, hồng sen) đi qua màu riêng của bản vẽ nhân vào.
+ */
+export function blossomCard(name: string, o: { seed: number; size?: number }): Tex {
+  const size = o.size ?? 128;
+  let st = o.seed >>> 0;
+  const rnd = () => {
+    st = (st * 1664525 + 1013904223) >>> 0;
+    return st / 2 ** 32;
+  };
+  type Bloom = { x: number; y: number; r: number; a: number; k: number };
+  const blooms: Bloom[] = [];
+  const clusters = 15 + Math.floor(rnd() * 4);
+  for (let c = 0; c < clusters; c++) {
+    const rr = 0.32 * Math.sqrt(rnd());
+    const t = rnd() * Math.PI * 2;
+    const cx = 0.5 + Math.cos(t) * rr;
+    const cy = 0.5 + Math.sin(t) * rr;
+    for (let i = 0; i < 11; i++) {
+      const d = 0.085 * Math.sqrt(rnd());
+      const a = rnd() * Math.PI * 2;
+      blooms.push({
+        x: cx + Math.cos(a) * d,
+        y: cy + Math.sin(a) * d,
+        r: 0.032 + rnd() * 0.02,
+        a: rnd() * Math.PI,
+        k: 0.78 + rnd() * 0.22,
+      });
+    }
+  }
+  const sample = (u: number, v: number): RGBA | null => {
+    for (let i = blooms.length - 1; i >= 0; i--) {
+      const b = blooms[i];
+      const dx = u - b.x;
+      const dy = v - b.y;
+      const d = Math.hypot(dx, dy) / b.r;
+      if (d > 1) continue;
+      // Năm cánh: bán kính cánh dao động theo góc.
+      const petal = 0.62 + 0.38 * Math.abs(Math.cos(((Math.atan2(dy, dx) + b.a) * 5) / 2));
+      if (d > petal) continue;
+      const k = b.k * (d < 0.22 ? 0.72 : 0.9 + 0.1 * (1 - d));
+      return [244 * k, 238 * k, 230 * k, 255];
+    }
+    return null;
+  };
+  return makePng(name, size, size, (x, y) => {
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let a = 0;
+    for (let sy = 0; sy < 2; sy++)
+      for (let sx = 0; sx < 2; sx++) {
+        const c = sample((x + (sx + 0.5) / 2) / size, (y + (sy + 0.5) / 2) / size);
+        if (!c) continue;
+        r += c[0];
+        g += c[1];
+        b += c[2];
+        a += 1;
+      }
+    if (!a) return [0, 0, 0, 0];
+    return [Math.round(r / a), Math.round(g / a), Math.round(b / a), Math.round((a / 4) * 255)];
+  });
+}
+
 /** Mặt nhà dân, chung cư nhìn từ xa: một ô là một cửa sổ của một tầng, tường sáng, kính sẫm. */
 export function windowWall(name: string, wall: string, glass: string, size = 128): Tex {
   const w = hexRgb(wall);

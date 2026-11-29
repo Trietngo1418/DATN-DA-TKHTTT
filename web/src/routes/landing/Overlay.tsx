@@ -1,0 +1,325 @@
+// Lớp chữ HTML đè trên cảnh 3D (story 14.4, AD-28): thanh trên (viên thuốc ở nhịp 0 và 6, thanh gọn ở các
+// nhịp giữa), tiêu đề và câu phụ đã duyệt của từng đoạn đứng yên, bộ đếm nhịp. Độ hiện của từng khối ghi thẳng
+// vào DOM mỗi khung (onFrame), không vẽ lại React; React chỉ vẽ lại khi đổi nhịp (bộ đếm, chấm tiến độ).
+// Khối chữ đang ẩn được gắn `inert` để không nhận Tab, không nhận chuột.
+import { useEffect, useRef } from "react";
+import { Link } from "react-router";
+import { Vector3 } from "three";
+import { Button } from "@/components/Button";
+import { DisplayText } from "@/components/DisplayText";
+import { Tag } from "@/components/Tag";
+import {
+  BEAT_NAMES,
+  BRAND,
+  CAMPUS_LABELS,
+  HOLD_TEXT,
+  NAV_TEXT as N,
+  vehiclesLeft,
+} from "@/copy/landing";
+import { CAMPUS_CENTERS } from "@/map/campuses";
+import { geoToScene } from "@/three/geo";
+import {
+  BEAT_COUNT,
+  counterLabel,
+  HOLDS,
+  type HoldId,
+  holdOpacity,
+  ramp,
+  smooth,
+} from "@/three/landing/beats";
+import { live, onFrame, useLanding } from "@/three/landing/store";
+
+/** Vị trí khối chữ theo khung 1600 × 900 (ngang) và 900 × 1600 (dọc), lấy từ bản thử v4 đã duyệt. */
+const POS: Partial<
+  Record<HoldId, { x: number; y: number; px: number; py: number; right?: boolean }>
+> = {
+  "0": { x: 60, y: 150, px: 56, py: 168 },
+  "1": { x: 60, y: 120, px: 56, py: 120 },
+  "2a": { x: 60, y: 120, px: 56, py: 120 },
+  "3": { x: 60, y: 96, px: 56, py: 120 },
+  "4": { x: 60, y: 120, px: 56, py: 120 },
+  "5b": { x: 60, y: 96, px: 56, py: 120 },
+  "6": { x: 60, y: 140, px: 56, py: 140 },
+};
+
+/** Tâm ba Cơ sở trong cảnh (m), để chiếu nhãn lên màn. */
+const CHIP_POS = Object.fromEntries(
+  (["A", "B", "N"] as const).map((k) => {
+    const p = geoToScene(...CAMPUS_CENTERS[k]);
+    return [k, [p.x, p.z] as [number, number]];
+  }),
+) as Record<"A" | "B" | "N", [number, number]>;
+
+/** Màn mờ từ mép: ảnh canvas nhỏ (128 × 4 hoặc 4 × 128) kéo giãn, màu nền giảm dần theo các mốc. */
+function scrimImage(dir: "l" | "r" | "t"): string {
+  if (typeof document === "undefined") return "";
+  const c = document.createElement("canvas");
+  const long = 128;
+  c.width = dir === "t" ? 4 : long;
+  c.height = dir === "t" ? long : 4;
+  const g = c.getContext("2d");
+  if (!g) return "";
+  const stops: [number, number][] =
+    dir === "l"
+      ? [
+          [0, 0.82],
+          [0.5, 0.52],
+          [1, 0],
+        ]
+      : dir === "r"
+        ? [
+            [0, 0],
+            [0.45, 0.5],
+            [1, 0.82],
+          ]
+        : [
+            [0, 0.86],
+            [0.55, 0.55],
+            [1, 0],
+          ];
+  const grad =
+    dir === "t" ? g.createLinearGradient(0, 0, 0, long) : g.createLinearGradient(0, 0, long, 0);
+  for (const [t, a] of stops) grad.addColorStop(t, `rgba(236,235,230,${a})`);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, c.width, c.height);
+  return `url(${c.toDataURL()})`;
+}
+
+export type OverlayActions = {
+  /** Bay liền một cú tới nhịp 6. */
+  toMap: () => void;
+  /** Cuộn tới nhịp b. */
+  toBeat: (b: number) => void;
+};
+
+export function Overlay({
+  vehicles,
+  actions,
+}: {
+  vehicles: number | null;
+  actions: OverlayActions;
+}) {
+  const beat = useLanding((s) => s.beat);
+  const portrait = useLanding((s) => s.portrait);
+  const root = useRef<HTMLDivElement>(null);
+  const scrims = useRef<{ l: string; r: string; t: string } | null>(null);
+  scrims.current ??= { l: scrimImage("l"), r: scrimImage("r"), t: scrimImage("t") };
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("is-portrait", portrait);
+    return () => document.documentElement.classList.remove("is-portrait");
+  }, [portrait]);
+
+  // Mỗi khung: độ hiện của từng khối chữ, thanh trên hai dạng.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const blocks = [...el.querySelectorAll<HTMLElement>("[data-hold]")];
+    const pill = el.querySelector<HTMLElement>("[data-bar='pill']");
+    const chips = [...el.querySelectorAll<HTMLElement>("[data-campus]")];
+    const v = new Vector3();
+    const compact = el.querySelector<HTMLElement>("[data-bar='compact']");
+    const state = new Map<HTMLElement, boolean>();
+    const show = (node: HTMLElement, o: number) => {
+      node.style.opacity = o.toFixed(3);
+      const on = o > 0.6;
+      node.style.visibility = o > 0.002 ? "visible" : "hidden";
+      if (state.get(node) !== on) {
+        state.set(node, on);
+        node.toggleAttribute("inert", !on);
+      }
+      return o;
+    };
+    return onFrame(() => {
+      const u = live.u;
+      for (const b of blocks) {
+        const o = show(b, holdOpacity(b.dataset.hold as HoldId, u));
+        b.style.setProperty("--rise", `${((1 - o) * 14).toFixed(1)}px`);
+      }
+      // Hai dạng thanh trên không chồng nhau: dạng này tắt hẳn rồi dạng kia mới hiện.
+      const p = Math.max(1 - smooth(ramp(u, 0.04, 0.09)), smooth(ramp(u, 0.94, 0.97)));
+      if (pill) show(pill, smooth(ramp(p, 0.5, 1)));
+      if (compact) show(compact, smooth(ramp(1 - p, 0.5, 1)));
+      // Nhãn ba Cơ sở: chiếu tâm Cơ sở lên màn, chỉ hiện ở tầm thành phố.
+      const cam = live.camera;
+      const co = smooth(ramp(u, 0.86, 0.9));
+      for (const chip of chips) {
+        const c = CHIP_POS[chip.dataset.campus as keyof typeof CHIP_POS];
+        if (!cam || co < 0.002 || !c) {
+          chip.style.visibility = "hidden";
+          continue;
+        }
+        v.set(c[0], 2, c[1]).project(cam);
+        const onScreen = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+        chip.style.visibility = onScreen ? "visible" : "hidden";
+        chip.style.opacity = co.toFixed(3);
+        chip.style.transform = `translate(${((v.x + 1) / 2) * live.w}px, ${((1 - v.y) / 2) * live.h}px)`;
+      }
+    });
+  }, []);
+
+  const s = scrims.current;
+  const block = (id: HoldId, children: React.ReactNode, scrim: "l" | "r" | null = "l") => {
+    const pos = POS[id];
+    if (!pos) return null;
+    const style = {
+      "--x": pos.x,
+      "--y": pos.y,
+      "--px": pos.px,
+      "--py": pos.py,
+    } as React.CSSProperties;
+    const img = portrait ? s.t : scrim === "r" ? s.r : s.l;
+    return (
+      <section
+        key={id}
+        data-hold={id}
+        className={pos.right ? "blk right" : "blk"}
+        aria-label={BEAT_NAMES[HOLDS.find((h) => h.id === id)?.beat ?? 0]}
+      >
+        {scrim ? (
+          <div aria-hidden className={`scrim ${scrim}`} style={{ backgroundImage: img }} />
+        ) : null}
+        <div className="col" style={style}>
+          {children}
+        </div>
+      </section>
+    );
+  };
+  const text = (id: HoldId) => HOLD_TEXT[id];
+
+  return (
+    <div ref={root}>
+      {/* Thanh trên dạng viên thuốc (nhịp 0 và 6). */}
+      <header data-bar="pill" className="bar">
+        <Link to="/" className="brand" aria-label={BRAND}>
+          <Mark />
+          <span className="label">{BRAND}</span>
+        </Link>
+        <nav className="pill" aria-label={N.navLabel}>
+          <button type="button" onClick={() => actions.toBeat(1)}>
+            {N.howTo}
+          </button>
+          <button type="button" onClick={actions.toMap}>
+            {N.map}
+          </button>
+          <button type="button" onClick={actions.toMap}>
+            {N.prices}
+          </button>
+          <button type="button" onClick={actions.toMap}>
+            {N.help}
+          </button>
+          <Link to="/app">{N.signUp}</Link>
+        </nav>
+        <Button asChild variant="ghost" className="bg-card md:min-h-12 md:px-6">
+          <Link to="/app">{N.signIn}</Link>
+        </Button>
+      </header>
+      {/* Thanh gọn (các nhịp giữa): tên dịch vụ, bảy chấm tiến độ, "Xem bản đồ xe". */}
+      <header data-bar="compact" className="bar">
+        <Link to="/" className="brand" aria-label={BRAND}>
+          <Mark />
+          <span className="label">{BRAND}</span>
+        </Link>
+        <div className="dots" role="img" aria-label={`${counterLabel(beat)} · ${BEAT_NAMES[beat]}`}>
+          {Array.from({ length: BEAT_COUNT }, (_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: bảy chấm cố định theo thứ tự nhịp
+            <i key={i} className={i <= beat ? "on" : undefined} />
+          ))}
+        </div>
+        <Button variant="ghost" className="bg-card" onClick={actions.toMap}>
+          {N.viewMap}
+        </Button>
+      </header>
+
+      {block(
+        "0",
+        <>
+          {vehicles !== null ? (
+            <Tag dot className="mb-6">
+              {vehiclesLeft(vehicles)}
+            </Tag>
+          ) : null}
+          <DisplayText as="h1" text={text("0").headline ?? ""} className="disp t0" />
+          <p className="sub">{text("0").lede}</p>
+          <div className="cta">
+            <Button className="md:min-h-12 md:px-6" onClick={actions.toMap}>
+              {N.viewMap}
+            </Button>
+            <Button asChild variant="ghost" className="bg-card md:min-h-12 md:px-6">
+              <Link to="/app">{N.signIn}</Link>
+            </Button>
+          </div>
+        </>,
+        null,
+      )}
+      {(["1", "2a", "3", "4", "5b"] as const).map((id) =>
+        block(
+          id,
+          <>
+            <DisplayText as="h2" text={text(id).headline ?? ""} className="disp tn" />
+            <p className="sub">{text(id).lede}</p>
+          </>,
+          "l",
+        ),
+      )}
+      {block(
+        "6",
+        <>
+          <DisplayText as="h2" text={text("6").headline ?? ""} className="disp t6" />
+          <div className="cta">
+            <Button asChild className="md:min-h-12 md:px-6">
+              <Link to="/app">{N.rentSignIn}</Link>
+            </Button>
+          </div>
+        </>,
+        null,
+      )}
+
+      {/* Nhãn ba Cơ sở ở tầm thành phố (vị trí đặt mỗi khung theo máy quay). */}
+      <div aria-hidden className="chips">
+        {(Object.keys(CAMPUS_LABELS) as (keyof typeof CAMPUS_LABELS)[]).map((k) => (
+          <span key={k} data-campus={k} className="chip">
+            <i />
+            {CAMPUS_LABELS[k]}
+          </span>
+        ))}
+      </div>
+
+      <nav className="rail" aria-label={N.progressLabel}>
+        <div className="bars">
+          {BEAT_NAMES.map((name, i) => (
+            <button
+              key={name}
+              type="button"
+              className={i < beat ? "done" : i === beat ? "on" : undefined}
+              aria-label={`${counterLabel(i)} · ${name}`}
+              aria-current={i === beat ? "step" : undefined}
+              onClick={() => actions.toBeat(i)}
+            />
+          ))}
+        </div>
+        <span className="count" aria-live="polite">
+          {counterLabel(beat)} · {BEAT_NAMES[beat]}
+        </span>
+      </nav>
+    </div>
+  );
+}
+
+function Mark() {
+  return (
+    <span className="mark" aria-hidden>
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+        <circle cx="6" cy="17" r="4" fill="none" stroke="#fdfdfc" strokeWidth="2.2" />
+        <circle cx="18" cy="17" r="4" fill="none" stroke="#fdfdfc" strokeWidth="2.2" />
+        <path
+          d="M6 17h8l3-11h-3"
+          stroke="#d1ffca"
+          strokeWidth="2.2"
+          fill="none"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
+}

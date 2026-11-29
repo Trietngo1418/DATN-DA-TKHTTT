@@ -1,0 +1,307 @@
+/* Trang mở đầu điện ảnh (Epic 14). Khung tham chiếu 1600 × 900 (khổ dọc 900 × 1600) như bản thử v4: mỗi khối
+   chữ đặt bằng --x/--y (ngang) và --px/--py (dọc) theo đơn vị khung. Màu chữ, phông, bo góc lấy token; riêng nền
+   studio (#e6e2da, trùng STUDIO_COLOR của cảnh) và màu màn mờ (màu nền pha alpha) là màu của cảnh 3D. */
+.landing {
+  --fx: calc(100vw / 1600);
+  --fy: calc(100vh / 900);
+  --fu: min(var(--fx), var(--fy));
+  --bg: var(--color-canvas);
+  position: relative;
+  background: #e6e2da;
+  color: var(--color-ink);
+}
+.landing .track {
+  height: 1500vh;
+}
+.landing .stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+.landing .veil {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: #e6e2da;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+.landing[data-ready="1"] .veil {
+  opacity: 0;
+}
+
+/* Khối chữ của từng đoạn đứng yên: độ hiện và độ nhích (--rise) ghi mỗi khung từ cảnh. */
+.landing .blk {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+/* Nhịp 0 hiện sẵn trước khi cảnh chạy khung đầu (mạng chậm vẫn đọc được chữ, bấm được nút). */
+.landing .blk[data-hold="0"],
+.landing .bar[data-bar="pill"] {
+  opacity: 1;
+  visibility: visible;
+}
+.landing .blk .col {
+  position: absolute;
+  left: calc(var(--x) * var(--fx));
+  top: calc(var(--y) * var(--fy));
+  max-width: calc(760 * var(--fx));
+  transform: translateY(var(--rise, 0px));
+  pointer-events: auto;
+}
+.landing .blk.right .col {
+  max-width: calc(620 * var(--fx));
+}
+/* Màn mờ màu nền từ mép (ảnh canvas nhỏ kéo giãn, không dùng gradient CSS cỡ lớn). */
+.landing .blk .scrim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52vw;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.landing .blk .scrim.l {
+  left: 0;
+}
+.landing .blk .scrim.r {
+  right: 0;
+}
+
+.landing .disp {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  /* Dấu tiếng Việt chồng hai tầng (Ộ, Ạ, Ữ): cao dòng dưới 1 thì dấu dòng dưới chạm dòng trên. */
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+.landing .t0 {
+  font-size: min(calc(167 * var(--fu)), 150px);
+  line-height: 1.02;
+}
+.landing .tn {
+  font-size: min(calc(120 * var(--fu)), 108px);
+}
+.landing .t6 {
+  font-size: min(calc(62 * var(--fu)), 56px);
+}
+.landing .sub {
+  margin-top: calc(28 * var(--fy));
+  max-width: 34ch;
+  font-size: clamp(16px, calc(22 * var(--fu)), 20px);
+  line-height: 1.45;
+  color: var(--color-ink-secondary);
+  /* Quầng sáng màu nền quanh nét chữ phụ (DESIGN: không khung, không kính mờ). */
+  text-shadow:
+    0 0 10px rgba(236, 235, 230, 0.95),
+    0 0 22px rgba(236, 235, 230, 0.8);
+}
+.landing .cta {
+  margin-top: calc(40 * var(--fy));
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Nhãn ba Cơ sở trên mặt nổi thành phố. */
+.landing .chips {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.landing .chip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -34px 0 0 -40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  box-shadow: 0 2px 10px rgba(13, 13, 12, 0.14);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  visibility: hidden;
+}
+.landing .chip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-vehicle-teal);
+}
+
+/* Thanh trên: viên thuốc ở nhịp 0 và 6, thanh gọn ở các nhịp giữa. */
+.landing .bar {
+  position: fixed;
+  z-index: 5;
+  top: 24px;
+  left: 32px;
+  right: 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  opacity: 0;
+  visibility: hidden;
+}
+.landing .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Tên dịch vụ trên chip trắng (mockup), không chìm vào tán cây hay mặt nổi. */
+  background: var(--color-card);
+  padding: 6px 14px 6px 6px;
+  border-radius: 14px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.landing .mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--color-ink);
+}
+.landing .pill {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--radius-nav);
+  background: var(--color-card);
+}
+.landing .pill a,
+.landing .pill button {
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink-secondary);
+  text-decoration: none;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.landing .pill a:hover,
+.landing .pill button:hover {
+  background: var(--color-mist);
+  color: var(--color-ink);
+}
+.landing .dots {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+}
+.landing .dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-line);
+}
+.landing .dots i.on {
+  background: var(--color-ink);
+}
+
+/* Bộ đếm nhịp: bảy vạch và nhãn mono ở góc dưới trái. */
+.landing .rail {
+  position: fixed;
+  z-index: 5;
+  left: 56px;
+  bottom: 36px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.landing .rail .bars {
+  display: flex;
+  gap: 6px;
+}
+.landing .rail .bars button {
+  width: 28px;
+  height: 24px;
+  padding: 10px 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.landing .rail .bars button::before {
+  content: "";
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-line);
+}
+.landing .rail .bars button.done::before,
+.landing .rail .bars button.on::before {
+  background: var(--color-ink);
+}
+.landing .rail .count {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--text-label-mono);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  text-shadow: 0 0 8px rgba(236, 235, 230, 0.9);
+}
+
+/* Khổ dọc: chữ ở mép trên, màn mờ từ mép trên; thanh trên gọn lại. */
+html.is-portrait .landing .blk .col {
+  left: calc(var(--px, 56) * 100vw / 900);
+  top: calc(var(--py, 96) * 100vh / 1600);
+  right: calc(var(--px, 56) * 100vw / 900);
+  max-width: none;
+}
+html.is-portrait .landing .blk .scrim {
+  top: 0;
+  bottom: auto;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 40vh;
+}
+html.is-portrait .landing .t0 {
+  font-size: 64px;
+}
+html.is-portrait .landing .tn {
+  font-size: 48px;
+}
+html.is-portrait .landing .t6 {
+  font-size: 40px;
+}
+html.is-portrait .landing .pill,
+html.is-portrait .landing .bar .label {
+  display: none;
+}
+html.is-portrait .landing .rail {
+  left: 16px;
+  bottom: 20px;
+}
+/* Khổ dọc: bảy chấm tiến độ đã có ở thanh trên; bộ đếm giữ một dòng. */
+html.is-portrait .landing .rail .bars {
+  display: none;
+}
+html.is-portrait .landing .bar {
+  top: 12px;
+  left: 16px;
+  right: 16px;
+}

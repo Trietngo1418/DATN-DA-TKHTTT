@@ -36,3 +36,21 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-dot-d-13-2-13-3-13-4-mo-hinh-xe-co-so-n.md`
   summary: 12 mục nên sửa của giám đốc thẩm mỹ đợt D: xe đạp điện (chắn bùn, giỏ, motor), xe đạp (yên, chắn bùn, màu đội xe), bóng lấm tấm, mảng be trùng cao độ, cổng và công viên (phông chữ, ô tô), mái che bãi tôn sóng, hàng rào và tay vịn, nhựa đường, đèn đĩa bạc, nội thất sau kính, người và xe, hậu kỳ ống kính.
   evidence: Chọn theo khung máy quay của trang mở đầu ở đợt E.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-e-14-2-14-3-14-4-dien-thoai-studio-mat-noi-may-quay.md`
+  summary: Bố cục nhịp 1 và nhịp 4 (đợt F): N-05 chi tiết phải là chủ thể giữa khung; hàng xe phía sau cách khoảng 8 m nên dùng mô hình chi tiết (bản rút gọn trông thô ở 2–5 m) và xếp hàng gọn; ở Bãi tòa N1 đàn xe rút gọn che ô đỗ.
+  evidence: Ảnh chụp đợt E ở u 0,16 và 0,72: đàn xe rút gọn chen sát máy, N-05 mảnh và tối ở 5 m. Đợt E đã chừa trống 4 m quanh chỗ N-05 đứng; thêm ebike.glb, bike.glb (≈ 1,1 MB) phải tính lại ngân sách 4 MiB.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-e-14-2-14-3-14-4-dien-thoai-studio-mat-noi-may-quay.md`
+  summary: Nhịp 2b (đợt F): khung máy phải thấy rõ tuyến vẽ dần trên mặt đường về Bãi tòa N1; hiện tuyến chỉ là vệt mảnh ở xa vì mắt máy sát bánh trước nhìn về đường bắc cách 17 m.
+  evidence: Ảnh u 0,33 đợt E; khóa 2b đổi từ v4 bằng planToScene nên điểm nhìn gần hơn 1,7 lần.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-e-14-2-14-3-14-4-dien-thoai-studio-mat-noi-may-quay.md`
+  summary: Tốc độ chuyến nhịp 3 (story 14.6): tuyến thật dài khoảng 0,3 km mà chuyến kéo khoảng 8 giây, tức nhanh hơn xe thật; AC 14.6 đòi "cuộn mạnh xe vẫn không nhanh hơn xe thật". Mắt máy đợt E cao 1,2 m (AC ghi 1,1 m) cần chỉnh theo ghi đông của mô hình CAD.
+  evidence: Trần tiến độ chuyến lấy đúng số của v4 (0,235/8 mỗi giây) đã duyệt; v4 dùng mặt bằng to hơn thật 1,7 lần.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-e-14-2-14-3-14-4-dien-thoai-studio-mat-noi-may-quay.md`
+  summary: Khổ dọc nhịp 0 (story 14.8): điện thoại khổng lồ bị tiêu đề và câu phụ che; EXPERIENCE ghi tên dịch vụ ở trên, điện thoại giữa và bớt nghiêng, hai nút xếp dọc ở đáy, câu phụ chuyển xuống nhịp 1.
+  evidence: Ảnh 390 × 844 u 0 đợt E. Đợt E chỉ có khóa máy dọc (pt của v4) và bộ đếm một dòng.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-e-14-2-14-3-14-4-dien-thoai-studio-mat-noi-may-quay.md`
+  summary: Tầm thành phố (đợt G): nhãn ba Cơ sở và ba Loại xe, chú giải "Scooter chạy trong vạch", khung cuối nhịp 6 trùng điểm ảnh với lớp MapLibre; nền Cơ sở A, B trên mặt nổi chỉ khoảng 12 điểm ảnh ở 5b nên cần nhãn hoặc ghim để nhận ra.
+  evidence: Ảnh u 0,9 và 1 đợt E: mặt nổi đọc ra đường, kênh, sông nhưng ba Cơ sở chưa nổi bật.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-e-14-2-14-3-14-4-dien-thoai-studio-mat-noi-may-quay.md`
+  summary: Mục "nên sửa" của giám đốc thẩm mỹ đợt E: phông studio lộ mép ở `/dev/dien-thoai`, màn chuyến vẽ tuyến rỗng hai viền, mái đỏ thuần của nhà thể thao (đổi `#b8735f`), chấm teal tối đi qua ACES, màn mờ nhịp 1 và 4 phủ rộng (độ đậm 0,92 tới 30% bề ngang), câu phụ nhịp 3 ở 390 đè tán cọ, cây gần máy lộ đa giác, ruộng xa như bàn cờ khi máy cao.
+  evidence: Review thẩm mỹ đợt E (Review Triage Log, dòng T-nên). Làm cùng đợt F theo khung máy.

@@ -17,7 +17,9 @@ import { geoToScene } from "@/three/geo";
 import { loadModel } from "@/three/models";
 import catalog from "../../../../tools/models/data/catalog-n.json";
 
-const TYPES = ["scooter-lod", "ebike-lod", "bike-lod"] as const;
+/** Bộ mô hình theo Loại xe (scooter điện, xe đạp điện, xe đạp): mặc định bản rút gọn. */
+const LOD_MODELS = ["scooter-lod", "ebike-lod", "bike-lod"] as const;
+export type FleetModels = readonly [string, string, string];
 const GAP = 1.5; // mét giữa hai xe trong hàng
 const ROW_SPACING = 2.2; // mét giữa hai hàng xe trong một bãi
 const DOCK_CLEAR = 1.1; // mét: bỏ ô xe nằm sát Dock sạc
@@ -48,7 +50,11 @@ function bays(): Bay[] {
  * thành hàng dọc trục bãi, trong chiều dài hàng của dữ liệu nạp, bắt đầu từ hai hàng giữa rồi thêm hàng
  * ra hai bên khi đông; bỏ ô sát Dock. Ba Loại xe xen kẽ.
  */
-export function fleetSlots(count: number): FleetSlot[] {
+export function fleetSlots(
+  count: number,
+  keepClear: [number, number][] = [],
+  clearM = 1.8,
+): FleetSlot[] {
   const list = bays();
   const out: FleetSlot[] = [];
   list.forEach((bay, b) => {
@@ -61,16 +67,25 @@ export function fleetSlots(count: number): FleetSlot[] {
       Math.floor(bay.length / GAP),
     );
     const gap = Math.max(1, Math.min(GAP, bay.length / cols));
-    const rows = 2 * Math.max(1, Math.ceil((perBay + 2 * bay.docks.length) / (2 * cols)));
-    const cand: { p: Vector3; key: number }[] = [];
-    for (let r = 0; r < rows; r++) {
-      const off = (r - (rows - 1) / 2) * ROW_SPACING;
-      for (let c = 0; c < cols; c++) {
-        const t = (c - (cols - 1) / 2) * gap;
-        const p = bay.center.clone().addScaledVector(bay.along, t).addScaledVector(bay.across, off);
-        if (bay.docks.some((d) => d.distanceTo(p) < DOCK_CLEAR)) continue;
-        cand.push({ p, key: Math.abs(off) * 100 + Math.abs(t) });
+    let rows = 2 * Math.max(1, Math.ceil((perBay + 2 * bay.docks.length) / (2 * cols)));
+    let cand: { p: Vector3; key: number }[] = [];
+    // Ô bị bỏ (sát Dock, vùng chừa trống) làm thiếu chỗ thì thêm hai hàng ra hai bên tới khi đủ xe.
+    for (let tries = 0; tries < 8; tries++, rows += 2) {
+      cand = [];
+      for (let r = 0; r < rows; r++) {
+        const off = (r - (rows - 1) / 2) * ROW_SPACING;
+        for (let c = 0; c < cols; c++) {
+          const t = (c - (cols - 1) / 2) * gap;
+          const p = bay.center
+            .clone()
+            .addScaledVector(bay.along, t)
+            .addScaledVector(bay.across, off);
+          if (bay.docks.some((d) => d.distanceTo(p) < DOCK_CLEAR)) continue;
+          if (keepClear.some(([x, z]) => Math.hypot(p.x - x, p.z - z) < clearM)) continue;
+          cand.push({ p, key: Math.abs(off) * 100 + Math.abs(t) });
+        }
       }
+      if (cand.length >= perBay) break;
     }
     cand.sort((u, v) => u.key - v.key);
     // Xe quay ngang bãi: đầu xe (+X của mô hình) vuông góc với trục bãi.
@@ -90,7 +105,7 @@ export function fleetSlots(count: number): FleetSlot[] {
           q.clone().multiply(turn).multiply(lean),
           new Vector3(1, 1, 1),
         ),
-        type: (k + b) % TYPES.length,
+        type: (k + b) % 3,
       });
     });
   });
@@ -99,12 +114,29 @@ export function fleetSlots(count: number): FleetSlot[] {
 
 type Batch = { geometry: BufferGeometry; material: Material | Material[]; local: Matrix4 };
 
-/** Đàn `count` xe dùng bản rút gọn, xen kẽ ba Loại xe. `onFps` nhận FPS trung bình sau 3 giây. */
-export function Fleet({ count, onFps }: { count: number; onFps?: (fps: number) => void }) {
+/**
+ * Đàn `count` xe dùng bản rút gọn, xen kẽ ba Loại xe. `onFps` nhận FPS trung bình sau 3 giây. `keepClear`: các
+ * điểm (x, z) phải chừa trống (trang mở đầu chừa chỗ chiếc N-05 chi tiết đứng trong Bãi giảng đường).
+ */
+export function Fleet({
+  count,
+  onFps,
+  keepClear,
+  clearM,
+  models = LOD_MODELS,
+}: {
+  count: number;
+  /** Tên GLB cho ba Loại xe (trang mở đầu dùng bản chi tiết vừa cho xe đạp điện, xe đạp). */
+  models?: FleetModels;
+  onFps?: (fps: number) => void;
+  keepClear?: [number, number][];
+  /** Bán kính chừa trống quanh mỗi điểm của `keepClear` (m). */
+  clearM?: number;
+}) {
   const [batches, setBatches] = useState<Batch[][] | null>(null);
   useEffect(() => {
     let alive = true;
-    Promise.all(TYPES.map((t) => loadModel(`/models/${t}.glb`)))
+    Promise.all(models.map((t) => loadModel(`/models/${t}.glb`)))
       .then((gltfs) => {
         if (!alive) return;
         setBatches(
@@ -124,15 +156,15 @@ export function Fleet({ count, onFps }: { count: number; onFps?: (fps: number) =
           }),
         );
       })
-      .catch((e: unknown) => console.error("Không tải được bản rút gọn của xe", e));
+      .catch((e: unknown) => console.error("Không tải được mô hình đàn xe", e));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [models]);
 
   const meshes = useMemo(() => {
     if (!batches) return [];
-    const slots = fleetSlots(count);
+    const slots = fleetSlots(count, keepClear, clearM);
     const out: InstancedMesh[] = [];
     batches.forEach((list, type) => {
       const mine = slots.filter((s) => s.type === type);
@@ -151,7 +183,7 @@ export function Fleet({ count, onFps }: { count: number; onFps?: (fps: number) =
       }
     });
     return out;
-  }, [batches, count]);
+  }, [batches, count, keepClear, clearM]);
 
   // InstancedMesh giữ bộ đệm instanceMatrix trên GPU: giải phóng khi đổi số xe hoặc rời trang (hình học và
   // vật liệu dùng chung với GLTF trong bộ nhớ đệm nên không giải phóng ở đây).

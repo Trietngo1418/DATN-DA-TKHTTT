@@ -44,23 +44,30 @@ test.describe("ba cây route tải lười", () => {
     });
   }
 
+  // Bản điện ảnh: "Xem bản đồ xe" là nút bay máy tới nhịp 6; trang tĩnh (không WebGL) là liên kết.
+  const primary = (page: Page) =>
+    page
+      .getByRole("button", { name: "Xem bản đồ xe" })
+      .or(page.getByRole("link", { name: "Xem bản đồ xe" }))
+      .first();
+
   test("đường dẫn lạ về trang mở đầu, html lang vi", async ({ page }) => {
     await page.goto("/apple");
     await expect(page.locator("html")).toHaveAttribute("lang", "vi");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("500");
-    await expect(page.getByRole("link", { name: "Xem bản đồ xe" })).toBeVisible();
+    await expect(primary(page)).toBeVisible();
   });
 
   test("trang dev không có trong bản build", async ({ page }) => {
     // Không có mô-đun nào của src/routes/dev trong manifest, và route không được đăng ký.
     expect(Object.keys(manifest).filter((k) => k.startsWith("src/routes/dev/"))).toEqual([]);
     await page.goto("/dev/linh-kien");
-    await expect(page.getByRole("link", { name: "Xem bản đồ xe" })).toBeVisible();
+    await expect(primary(page)).toBeVisible();
   });
 
   test("nút chính cao ít nhất 44px", async ({ page }) => {
     await page.goto("/");
-    const box = await page.getByRole("link", { name: "Xem bản đồ xe" }).boundingBox();
+    const box = await primary(page).boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
   });
 });

@@ -1,0 +1,700 @@
+// Màn hình điện thoại của trang mở đầu (story 14.2, DESIGN `phone-device`): texture canvas vẽ ở hệ số 3 so với
+// khung thiết kế 360 × 782 (tỉ lệ màn 69,1 × 150,1 mm), để chữ vẫn nét khi máy đẩy vào 24 mm.
+//   - "map": bản đồ của Khách ở nhịp 0. Vẽ từ chính các đa giác mặt bằng của mô hình campus-n (cùng hình
+//     học với dạng phẳng), đặt sao cho màn hình của điện thoại khổng lồ trùng đúng mặt bằng bên dưới.
+//   - "chrome": lớp giao diện trên bản đồ (giờ, "Xe gần bạn", thẻ N-05, nút "Đăng nhập"), mờ riêng.
+//   - "scan", "unlocked", "trip", "photo": màn của điện thoại cỡ thật ở nhịp 2a, 3, 4.
+// Phông phải nạp xong trước khi vẽ (trang chờ `document.fonts`).
+import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from "three";
+import { PHONE_TEXT as T } from "@/copy/landing";
+import {
+  BAYS,
+  BLOCKS,
+  FOOTBALL,
+  JUNCTION,
+  LAWNS,
+  MAP_GREENS,
+  N05_POLY,
+  PAL,
+  PAVED,
+  POOL,
+  ROADS,
+  TENNIS,
+  TERRACE,
+  type V2,
+  WATER,
+} from "../../../../tools/models/src/campus/plan";
+
+/** Khung thiết kế của màn (px CSS) và hệ số vẽ. */
+export const DESIGN_W = 360;
+export const DESIGN_H = 782;
+export const K = 3;
+
+/** Màn hình điện thoại khổng lồ phủ 320 điểm ảnh mặt bằng theo bề ngang, tâm ở (395, 290) như v4. */
+export const GIANT_SCREEN = { centre: [395, 290] as V2, planWidth: 320 };
+const PLAN_PER_PX = GIANT_SCREEN.planWidth / DESIGN_W;
+/** Điểm ảnh mặt bằng → px thiết kế của màn. */
+export function planToScreen([x, y]: V2): [number, number] {
+  return [
+    DESIGN_W / 2 + (x - GIANT_SCREEN.centre[0]) / PLAN_PER_PX,
+    DESIGN_H / 2 + (y - GIANT_SCREEN.centre[1]) / PLAN_PER_PX,
+  ];
+}
+
+const C = {
+  card: "#fdfdfc",
+  ink: "#0d0d0c",
+  ink2: "#444444",
+  ink3: "#5e5e5e",
+  line: "#c6c6c6",
+  mint: "#d1ffca",
+  teal: "#005f69",
+  canvas: "#e5e5e5",
+  mist: "#f3f3f2",
+};
+const FONT = {
+  body: '"Be Vietnam Pro", system-ui, sans-serif',
+  display: '"Barlow Condensed", "Arial Narrow", sans-serif',
+  mono: '"JetBrains Mono", ui-monospace, monospace',
+};
+
+export type DotType = "e_scooter" | "e_bike" | "bike";
+export type MapDot = { plan: V2; type: DotType };
+export type ScreenMode = "map" | "chrome" | "scan" | "unlocked" | "trip" | "photo";
+export type TripNumbers = { fare: string; clock: string; km: string };
+export const TRIP_EXAMPLE: TripNumbers = { fare: "2.900đ", clock: "01:12", km: "0,3 km" };
+
+type Ctx = CanvasRenderingContext2D;
+
+/** Hình chữ nhật bo góc; trình duyệt chưa có `roundRect` (Safari 15, Firefox trước 112) thì vẽ bằng arcTo. */
+function rr(g: Ctx, x: number, y: number, w: number, h: number, r: number): void {
+  g.beginPath();
+  roundRectPath(g, x, y, w, h, r);
+}
+function roundRectPath(g: Ctx, x: number, y: number, w: number, h: number, r: number): void {
+  if (typeof g.roundRect === "function") {
+    g.roundRect(x, y, w, h, r);
+    return;
+  }
+  const k = Math.min(r, w / 2, h / 2);
+  g.moveTo(x + k, y);
+  g.arcTo(x + w, y, x + w, y + h, k);
+  g.arcTo(x + w, y + h, x, y + h, k);
+  g.arcTo(x, y + h, x, y, k);
+  g.arcTo(x, y, x + w, y, k);
+  g.closePath();
+}
+
+function poly(g: Ctx, pts: V2[], close = true): void {
+  g.beginPath();
+  pts.forEach((p, i) => {
+    const [x, y] = planToScreen(p);
+    if (i) g.lineTo(x, y);
+    else g.moveTo(x, y);
+  });
+  if (close) g.closePath();
+}
+
+function dot(g: Ctx, x: number, y: number, type: DotType, r = 6.5): void {
+  g.lineWidth = 2.4;
+  g.strokeStyle = C.card;
+  g.fillStyle = type === "e_scooter" ? C.teal : type === "e_bike" ? C.ink : C.ink3;
+  g.beginPath();
+  if (type === "e_scooter") g.arc(x, y, r, 0, Math.PI * 2);
+  else if (type === "e_bike") {
+    g.moveTo(x, y - r * 1.15);
+    g.lineTo(x + r * 1.1, y + r * 0.8);
+    g.lineTo(x - r * 1.1, y + r * 0.8);
+    g.closePath();
+  } else roundRectPath(g, x - r * 0.9, y - r * 0.9, r * 1.8, r * 1.8, 2);
+  g.fill();
+  g.stroke();
+}
+
+/** Màu bản đồ của app (pha từ token như `mapFlavor` của bản đồ 2D), để màn điện thoại giống bản đồ thật. */
+const MAPC = {
+  base: "#dedcd6",
+  park: "#c3d1c3",
+  pitch: "#b5c9a8",
+  water: "#a9bfbd",
+  road: "#f6f5f1",
+  casing: "#cbc8c1",
+  building: "#cdcac3",
+  buildingEdge: "#b9b6af",
+  plaza: "#e7e3da",
+  tennis: "#c9a48f",
+  bay: "#f3f6f5",
+  bayEdge: "#7fa7a5",
+};
+
+/** Bãi xe chứa điểm (theo hình chữ nhật mặt bằng nới 6 điểm ảnh). */
+function bayOf([x, y]: V2): string | null {
+  for (const [name, r] of Object.entries(BAYS)) {
+    if (x >= r[0][0] - 6 && x <= r[1][0] + 6 && y >= r[0][1] - 6 && y <= r[2][1] + 6) return name;
+  }
+  return null;
+}
+
+/** Bản đồ của Khách: mặt bằng Cơ sở N theo màu bản đồ app, nhãn bãi kèm số xe, chấm xe, ghim N-05. */
+function drawMap(g: Ctx, dots: MapDot[]): void {
+  g.fillStyle = MAPC.base;
+  g.fillRect(0, 0, DESIGN_W, DESIGN_H);
+  const fill = (pts: V2[], color: string) => {
+    poly(g, pts);
+    g.fillStyle = color;
+    g.fill();
+  };
+  // Đại lộ phía nam (ngoài cổng): hai làn trắng, dải phân cách xanh.
+  fill(
+    [
+      [-200, 412],
+      [900, 412],
+      [900, 512],
+      [-200, 512],
+    ],
+    MAPC.road,
+  );
+  fill(
+    [
+      [-200, 452],
+      [900, 452],
+      [900, 472],
+      [-200, 472],
+    ],
+    MAPC.park,
+  );
+  for (const p of MAP_GREENS) fill(p, MAPC.park);
+  for (const p of LAWNS) fill(p, MAPC.park);
+  for (const p of WATER) fill(p, MAPC.water);
+  for (const p of PAVED) fill(p, MAPC.plaza);
+  fill(TERRACE, MAPC.plaza);
+  fill(POOL, MAPC.water);
+  fill(FOOTBALL, MAPC.pitch);
+  fill(TENNIS, MAPC.tennis);
+  // Đường: viền rồi mặt, bo đầu.
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  for (const pass of ["casing", "road"] as const) {
+    for (const r of ROADS) {
+      if (r.kind === "dirt") continue;
+      poly(g, r.pts, false);
+      g.strokeStyle = pass === "casing" ? MAPC.casing : MAPC.road;
+      g.lineWidth = r.w / PLAN_PER_PX + (pass === "casing" ? 2 : 0);
+      g.stroke();
+    }
+  }
+  fill(JUNCTION, MAPC.road);
+  // Nhà: bóng đổ nhẹ về đông nam rồi khối, viền mảnh.
+  g.save();
+  g.shadowColor = "rgba(40,36,30,0.18)";
+  g.shadowBlur = 6;
+  g.shadowOffsetX = 2;
+  g.shadowOffsetY = 3;
+  for (const b of BLOCKS) fill(b.pts, MAPC.building);
+  g.restore();
+  for (const b of BLOCKS) {
+    poly(g, b.pts);
+    g.strokeStyle = MAPC.buildingEdge;
+    g.lineWidth = 0.8;
+    g.stroke();
+  }
+  // Bãi xe: nền sáng viền teal nhạt.
+  for (const r of Object.values(BAYS)) {
+    poly(g, r);
+    g.fillStyle = MAPC.bay;
+    g.fill();
+    g.strokeStyle = MAPC.bayEdge;
+    g.lineWidth = 1.2;
+    g.stroke();
+  }
+  // Chấm xe (pin trên 20%), có bóng nhẹ cho nổi trên nền.
+  g.save();
+  g.shadowColor = "rgba(13,13,12,0.25)";
+  g.shadowBlur = 3;
+  g.shadowOffsetY = 1;
+  for (const d of dots) {
+    const [x, y] = planToScreen(d.plan);
+    dot(g, x, y, d.type, 6.5);
+  }
+  g.restore();
+  // Nhãn bãi: tên và số xe sẵn sàng, đặt phía trên bãi.
+  const counts = new Map<string, number>();
+  for (const d of dots) {
+    const b = bayOf(d.plan);
+    if (b) counts.set(b, (counts.get(b) ?? 0) + 1);
+  }
+  counts.set("Bãi giảng đường", (counts.get("Bãi giảng đường") ?? 0) + 1); // cộng N-05
+  g.font = `600 11px ${FONT.body}`;
+  g.textBaseline = "middle";
+  for (const [name, r] of Object.entries(BAYS)) {
+    const [cx] = planToScreen([(r[0][0] + r[1][0]) / 2, r[0][1]]);
+    const [, top] = planToScreen([0, r[0][1]]);
+    const n = counts.get(name) ?? 0;
+    const label = `${name} · ${n}`;
+    const w = g.measureText(label).width + 20;
+    const y = top - 18;
+    shadowCard(g, cx - w / 2, y - 11, w, 22, 11);
+    g.fillStyle = C.ink;
+    g.textAlign = "center";
+    g.fillText(label, cx, y + 0.5);
+  }
+  g.textAlign = "left";
+  // Ghim N-05: quầng bạc hà, hai vòng sóng, chấm teal lớn, nhãn mã xe.
+  const [hx, hy] = planToScreen(N05_POLY[0]);
+  const halo = g.createRadialGradient(hx, hy, 6, hx, hy, 34);
+  halo.addColorStop(0, "rgba(209,255,202,0.95)");
+  halo.addColorStop(0.6, "rgba(209,255,202,0.45)");
+  halo.addColorStop(1, "rgba(209,255,202,0)");
+  g.fillStyle = halo;
+  g.beginPath();
+  g.arc(hx, hy, 34, 0, Math.PI * 2);
+  g.fill();
+  for (const [r, a] of [
+    [20, 0.55],
+    [28, 0.3],
+  ] as const) {
+    g.beginPath();
+    g.arc(hx, hy, r, 0, Math.PI * 2);
+    g.strokeStyle = `rgba(0,95,105,${a})`;
+    g.lineWidth = 1.5;
+    g.stroke();
+  }
+  dot(g, hx, hy, "e_scooter", 10);
+  g.font = `600 11px ${FONT.mono}`;
+  const tag = "N-05";
+  const tw = g.measureText(tag).width + 14;
+  rr(g, hx - tw / 2, hy - 40, tw, 20, 10);
+  g.fillStyle = C.ink;
+  g.fill();
+  g.fillStyle = C.card;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(tag, hx, hy - 29.5);
+  g.textAlign = "left";
+  g.textBaseline = "alphabetic";
+}
+
+function statusBar(g: Ctx, dark: boolean): void {
+  const col = dark ? C.card : C.ink;
+  g.fillStyle = col;
+  g.font = `600 15px ${FONT.body}`;
+  g.textBaseline = "middle";
+  g.fillText(T.clock, 30, 26);
+  // Sóng, pin: hình đơn giản bên phải.
+  for (let i = 0; i < 4; i++) {
+    rr(g, 262 + i * 6, 30 - (4 + i * 2.6), 4, 4 + i * 2.6, 1);
+    g.fill();
+  }
+  rr(g, 294, 19, 26, 13, 4);
+  g.lineWidth = 1.4;
+  g.strokeStyle = col;
+  g.stroke();
+  rr(g, 296.5, 21.5, 17, 8, 2);
+  g.fill();
+  rr(g, 321.5, 23.5, 2, 4, 1);
+  g.fill();
+}
+
+function homeBar(g: Ctx, dark: boolean): void {
+  rr(g, DESIGN_W / 2 - 64, DESIGN_H - 14, 128, 5, 3);
+  g.fillStyle = dark ? "rgba(253,253,252,0.85)" : "rgba(13,13,12,0.85)";
+  g.fill();
+}
+
+function shadowCard(g: Ctx, x: number, y: number, w: number, h: number, r: number): void {
+  g.save();
+  g.shadowColor = "rgba(13,13,12,0.16)";
+  g.shadowBlur = 18;
+  g.shadowOffsetY = 4;
+  rr(g, x, y, w, h, r);
+  g.fillStyle = C.card;
+  g.fill();
+  g.restore();
+}
+
+/** Hình xe scooter nhỏ (nét trắng) cho ô biểu tượng trên thẻ xe. */
+function scooterGlyph(g: Ctx, x: number, y: number, s: number, color: string): void {
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s);
+  g.strokeStyle = color;
+  g.lineWidth = 2.2;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.beginPath();
+  g.arc(-7, 6, 3.4, 0, Math.PI * 2);
+  g.moveTo(10.4, 6);
+  g.arc(7, 6, 3.4, 0, Math.PI * 2);
+  g.moveTo(-7, 6);
+  g.lineTo(4, 6);
+  g.lineTo(7.5, -8);
+  g.lineTo(4, -8);
+  g.stroke();
+  g.restore();
+}
+
+/**
+ * Lớp giao diện trên bản đồ của Khách (không ảnh đại diện, chuông hay số dư; nút đáy "Đăng nhập"): thanh tiêu
+ * đề có biểu tượng dịch vụ, hàng lọc ba Loại xe, nút định vị, thẻ N-05 có thanh pin và quãng còn đi được.
+ */
+function drawChrome(g: Ctx): void {
+  g.clearRect(0, 0, DESIGN_W, DESIGN_H);
+  statusBar(g, false);
+  // Thanh tiêu đề.
+  shadowCard(g, 16, 50, DESIGN_W - 32, 48, 24);
+  rr(g, 24, 58, 32, 32, 10);
+  g.fillStyle = C.ink;
+  g.fill();
+  scooterGlyph(g, 40, 74, 0.72, C.mint);
+  g.fillStyle = C.ink;
+  g.font = `600 16px ${FONT.body}`;
+  g.textBaseline = "middle";
+  g.fillText(T.nearby, 66, 74.5);
+  g.fillStyle = C.ink3;
+  g.font = `500 12px ${FONT.body}`;
+  g.textAlign = "right";
+  g.fillText(T.campus, DESIGN_W - 32, 74.5);
+  g.textAlign = "left";
+  // Hàng lọc Loại xe: chip đầu tô mực (đang chọn), hai chip trắng; có chấm hình Loại xe.
+  const chips: [DotType, string][] = [
+    ["e_scooter", T.filters.e_scooter],
+    ["e_bike", T.filters.e_bike],
+    ["bike", T.filters.bike],
+  ];
+  g.font = `600 12px ${FONT.body}`;
+  let cx = 16;
+  chips.forEach(([type, label], i) => {
+    const w = g.measureText(label).width + 40;
+    if (i === 0) {
+      rr(g, cx, 108, w, 32, 16);
+      g.fillStyle = C.ink;
+      g.fill();
+    } else shadowCard(g, cx, 108, w, 32, 16);
+    dot(g, cx + 15, 124, type, 4.6);
+    g.fillStyle = i === 0 ? C.card : C.ink;
+    g.fillText(label, cx + 26, 124.5);
+    cx += w + 8;
+  });
+  // Nút định vị.
+  shadowCard(g, DESIGN_W - 60, 520, 44, 44, 22);
+  g.strokeStyle = C.ink;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(DESIGN_W - 38, 542, 7, 0, Math.PI * 2);
+  for (const [dx, dy] of [
+    [0, -12],
+    [0, 12],
+    [-12, 0],
+    [12, 0],
+  ]) {
+    g.moveTo(DESIGN_W - 38 + dx * 0.6, 542 + dy * 0.6);
+    g.lineTo(DESIGN_W - 38 + dx, 542 + dy);
+  }
+  g.stroke();
+  g.beginPath();
+  g.arc(DESIGN_W - 38, 542, 2.6, 0, Math.PI * 2);
+  g.fillStyle = C.ink;
+  g.fill();
+  // Thẻ xe.
+  shadowCard(g, 16, 578, DESIGN_W - 32, 184, 28);
+  rr(g, DESIGN_W / 2 - 18, 588, 36, 4, 2);
+  g.fillStyle = C.line;
+  g.fill();
+  rr(g, 32, 606, 48, 48, 14);
+  g.fillStyle = C.teal;
+  g.fill();
+  scooterGlyph(g, 56, 632, 1.1, C.card);
+  g.fillStyle = C.ink2;
+  g.font = `500 13px ${FONT.body}`;
+  g.fillText(T.cardTitle, 92, 620);
+  g.fillStyle = C.ink;
+  g.font = `700 19px ${FONT.body}`;
+  g.fillText(T.cardBody, 92, 643);
+  // Nhãn "Gần nhất" nền bạc hà.
+  g.font = `600 12px ${FONT.body}`;
+  const tw = g.measureText(T.nearest).width + 22;
+  rr(g, DESIGN_W - 32 - tw, 606, tw, 24, 12);
+  g.fillStyle = C.mint;
+  g.fill();
+  g.fillStyle = C.ink;
+  g.textAlign = "center";
+  g.fillText(T.nearest, DESIGN_W - 32 - tw / 2, 618.5);
+  g.textAlign = "left";
+  // Thanh pin 82% và quãng còn đi được.
+  rr(g, 32, 670, DESIGN_W - 64, 6, 3);
+  g.fillStyle = C.mist;
+  g.fill();
+  rr(g, 32, 670, (DESIGN_W - 64) * 0.82, 6, 3);
+  g.fillStyle = C.teal;
+  g.fill();
+  g.fillStyle = C.ink3;
+  g.font = `500 12px ${FONT.mono}`;
+  g.fillText(T.range.toUpperCase(), 32, 692);
+  // Nút "Đăng nhập".
+  rr(g, 32, 704, DESIGN_W - 64, 46, 23);
+  g.fillStyle = C.ink;
+  g.fill();
+  g.fillStyle = C.card;
+  g.font = `600 16px ${FONT.body}`;
+  g.textAlign = "center";
+  g.fillText(T.signIn, DESIGN_W / 2, 727.5);
+  g.textAlign = "left";
+  g.textBaseline = "alphabetic";
+  homeBar(g, false);
+}
+
+/** Ảnh máy ảnh mờ (nền cho màn quét và màn chụp): mảng tối có chuyển sắc nhẹ, không giả ảnh thật. */
+function cameraBackdrop(g: Ctx): void {
+  const bg = g.createLinearGradient(0, 0, 0, DESIGN_H);
+  bg.addColorStop(0, "#2a2c2d");
+  bg.addColorStop(0.55, "#3b3f40");
+  bg.addColorStop(1, "#1c1d1e");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, DESIGN_W, DESIGN_H);
+  const glow = g.createRadialGradient(DESIGN_W / 2, 380, 20, DESIGN_W / 2, 380, 260);
+  glow.addColorStop(0, "rgba(0,95,105,0.35)");
+  glow.addColorStop(1, "rgba(0,95,105,0)");
+  g.fillStyle = glow;
+  g.fillRect(0, 0, DESIGN_W, DESIGN_H);
+}
+
+function corners(
+  g: Ctx,
+  cx: number,
+  cy: number,
+  size: number,
+  color: string,
+  len = 34,
+  w = 5,
+): void {
+  const h = size / 2;
+  g.strokeStyle = color;
+  g.lineWidth = w;
+  g.lineCap = "round";
+  for (const [sx, sy] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ]) {
+    g.beginPath();
+    g.moveTo(cx + sx * h, cy + sy * (h - len));
+    g.lineTo(cx + sx * h, cy + sy * h);
+    g.lineTo(cx + sx * (h - len), cy + sy * h);
+    g.stroke();
+  }
+}
+
+function drawScan(g: Ctx, unlocked: boolean): void {
+  cameraBackdrop(g);
+  statusBar(g, true);
+  g.textAlign = "center";
+  g.fillStyle = C.card;
+  g.font = `600 22px ${FONT.body}`;
+  g.fillText(unlocked ? T.unlocked : T.scanTitle, DESIGN_W / 2, 118);
+  g.fillStyle = "rgba(253,253,252,0.72)";
+  g.font = `400 14px ${FONT.body}`;
+  g.fillText(unlocked ? T.unlockedSub : T.scanHint, DESIGN_W / 2, 146);
+  corners(g, DESIGN_W / 2, 380, 232, unlocked ? C.mint : C.card);
+  if (unlocked) {
+    g.beginPath();
+    g.arc(DESIGN_W / 2, 380, 46, 0, Math.PI * 2);
+    g.fillStyle = C.mint;
+    g.fill();
+    g.strokeStyle = C.ink;
+    g.lineWidth = 6;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.beginPath();
+    g.moveTo(DESIGN_W / 2 - 18, 381);
+    g.lineTo(DESIGN_W / 2 - 5, 394);
+    g.lineTo(DESIGN_W / 2 + 20, 367);
+    g.stroke();
+  } else {
+    rr(g, DESIGN_W / 2 - 92, 640, 184, 48, 24);
+    g.strokeStyle = "rgba(253,253,252,0.85)";
+    g.lineWidth = 1.6;
+    g.stroke();
+    g.fillStyle = C.card;
+    g.font = `600 15px ${FONT.body}`;
+    g.fillText(T.enterCode, DESIGN_W / 2, 665);
+  }
+  g.textAlign = "left";
+  homeBar(g, true);
+}
+
+function drawTrip(g: Ctx, n: TripNumbers): void {
+  g.fillStyle = PAL.floor;
+  g.fillRect(0, 0, DESIGN_W, DESIGN_H);
+  // Bản đồ nhỏ: tuyến N-05 từ Bãi giảng đường tới Bãi tòa N1, khung lấy theo bao của tuyến.
+  const xs = N05_POLY.map((p) => p[0]);
+  const ys = N05_POLY.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [
+    Math.min(...xs) - 30,
+    Math.max(...xs) + 30,
+    Math.min(...ys) - 40,
+    Math.max(...ys) + 40,
+  ];
+  const sc = Math.min(DESIGN_W / (x1 - x0), 430 / (y1 - y0));
+  const ox = (DESIGN_W - (x1 - x0) * sc) / 2;
+  const oy = 70;
+  const map = (p: V2): [number, number] => [ox + (p[0] - x0) * sc, oy + (p[1] - y0) * sc];
+  const fillP = (pts: V2[], color: string) => {
+    g.beginPath();
+    pts.forEach((p, i) => {
+      const [x, y] = map(p);
+      if (i) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    });
+    g.closePath();
+    g.fillStyle = color;
+    g.fill();
+  };
+  for (const p of MAP_GREENS) fillP(p, PAL.veg);
+  for (const p of WATER) fillP(p, PAL.water);
+  fillP(TERRACE, PAL.square);
+  for (const b of BLOCKS) fillP(b.pts, PAL.building);
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  for (const r of ROADS) {
+    g.beginPath();
+    r.pts.forEach((p, i) => {
+      const [x, y] = map(p);
+      if (i) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    });
+    g.strokeStyle = PAL.road;
+    g.lineWidth = r.w * sc;
+    g.stroke();
+  }
+  const route = () => {
+    g.beginPath();
+    N05_POLY.forEach((p, i) => {
+      const [x, y] = map(p);
+      if (i) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    });
+  };
+  route();
+  g.strokeStyle = C.teal;
+  g.lineWidth = 9;
+  g.stroke();
+  route();
+  g.strokeStyle = C.mint;
+  g.lineWidth = 5;
+  g.stroke();
+  const [ex, ey] = map(N05_POLY[N05_POLY.length - 1]);
+  g.beginPath();
+  g.arc(ex, ey, 8, 0, Math.PI * 2);
+  g.fillStyle = C.ink;
+  g.fill();
+  statusBar(g, false);
+  // Nhãn "Đúng tuyến".
+  g.font = `600 13px ${FONT.body}`;
+  const tw = g.measureText(T.onRoute).width + 28;
+  shadowCard(g, 16, 52, tw, 32, 16);
+  rr(g, 16, 52, tw, 32, 16);
+  g.fillStyle = C.mint;
+  g.fill();
+  g.fillStyle = C.ink;
+  g.fillText(T.onRoute, 30, 69);
+  // Thẻ chuyến.
+  shadowCard(g, 16, 512, DESIGN_W - 32, 246, 28);
+  g.fillStyle = C.ink2;
+  g.font = `500 13px ${FONT.body}`;
+  g.fillText(T.tripTitle, 36, 544);
+  g.fillText(T.toStation, 36, 728);
+  g.fillStyle = C.ink;
+  g.font = `600 84px ${FONT.display}`;
+  g.fillText(n.fare, 32, 606);
+  g.fillStyle = C.ink3;
+  g.font = `500 12px ${FONT.mono}`;
+  g.fillText(T.fareLabel.toUpperCase(), 36, 646);
+  g.fillStyle = C.ink;
+  g.font = `600 22px ${FONT.mono}`;
+  g.fillText(`${n.clock} · ${n.km}`, 36, 682);
+  homeBar(g, false);
+}
+
+function drawPhoto(g: Ctx): void {
+  cameraBackdrop(g);
+  // Vạch bãi (gợi ý mặt đất trong khung ngắm).
+  g.strokeStyle = "rgba(253,253,252,0.35)";
+  g.lineWidth = 3;
+  g.setLineDash([16, 12]);
+  g.beginPath();
+  g.moveTo(40, 560);
+  g.lineTo(320, 560);
+  g.moveTo(70, 470);
+  g.lineTo(290, 470);
+  g.stroke();
+  g.setLineDash([]);
+  statusBar(g, true);
+  g.textAlign = "center";
+  g.fillStyle = C.card;
+  g.font = `600 22px ${FONT.body}`;
+  g.fillText(T.photoTitle, DESIGN_W / 2, 118);
+  g.fillStyle = "rgba(253,253,252,0.72)";
+  g.font = `400 14px ${FONT.body}`;
+  g.fillText(T.photoHint, DESIGN_W / 2, 146);
+  corners(g, DESIGN_W / 2, 400, 268, C.card, 40, 5);
+  g.font = `600 13px ${FONT.body}`;
+  const tw = g.measureText(T.photoStation).width + 28;
+  rr(g, DESIGN_W / 2 - tw / 2, 584, tw, 30, 15);
+  g.fillStyle = C.mint;
+  g.fill();
+  g.fillStyle = C.ink;
+  g.fillText(T.photoStation, DESIGN_W / 2, 600);
+  g.beginPath();
+  g.arc(DESIGN_W / 2, 690, 34, 0, Math.PI * 2);
+  g.strokeStyle = C.card;
+  g.lineWidth = 4;
+  g.stroke();
+  g.beginPath();
+  g.arc(DESIGN_W / 2, 690, 27, 0, Math.PI * 2);
+  g.fillStyle = C.card;
+  g.fill();
+  g.textAlign = "left";
+  homeBar(g, true);
+}
+
+/** Một màn vẽ được (canvas + CanvasTexture), vẽ lại khi đổi chế độ hoặc dữ liệu. */
+export class PhoneScreen {
+  readonly canvas: HTMLCanvasElement;
+  readonly texture: CanvasTexture;
+  private readonly g: Ctx;
+  mode: ScreenMode | null = null;
+
+  constructor(anisotropy = 16) {
+    this.canvas = document.createElement("canvas");
+    this.canvas.width = DESIGN_W * K;
+    this.canvas.height = DESIGN_H * K;
+    const g = this.canvas.getContext("2d");
+    if (!g) throw new Error("Không tạo được canvas 2D cho màn điện thoại");
+    this.g = g;
+    this.texture = new CanvasTexture(this.canvas);
+    this.texture.colorSpace = SRGBColorSpace;
+    this.texture.anisotropy = anisotropy;
+    this.texture.minFilter = LinearMipmapLinearFilter;
+    this.texture.magFilter = LinearFilter;
+    this.texture.flipY = false;
+  }
+
+  draw(mode: ScreenMode, opts: { dots?: MapDot[]; trip?: TripNumbers } = {}): void {
+    const g = this.g;
+    g.setTransform(K, 0, 0, K, 0, 0);
+    g.textBaseline = "alphabetic";
+    g.textAlign = "left";
+    if (mode === "map") drawMap(g, opts.dots ?? []);
+    else if (mode === "chrome") drawChrome(g);
+    else if (mode === "scan" || mode === "unlocked") drawScan(g, mode === "unlocked");
+    else if (mode === "trip") drawTrip(g, opts.trip ?? TRIP_EXAMPLE);
+    else drawPhoto(g);
+    this.mode = mode;
+    this.texture.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.texture.dispose();
+  }
+}
