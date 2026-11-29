@@ -3,7 +3,8 @@
 // `tools/models` (import đúng tệp này, không chép lại công thức). Vì vậy tệp không import gì.
 //
 // Mặt phẳng tiếp tuyến cục bộ (ENU) trên ellipsoid WGS84: 1 đơn vị = 1 m, +X về đông, −Z về bắc,
-// +Y lên trời. Gốc là tâm diện tích ranh giới Cơ sở N (OSM way 1098298110, © OpenStreetMap, ODbL).
+// +Y lên trời. Gốc là tâm diện tích ranh giới Cơ sở N gốc trên OSM (way 1098298110, © OpenStreetMap,
+// ODbL), giữ cố định dù ranh giới trong dữ liệu nạp đã được bổ sung.
 // Trong phạm vi ba Cơ sở (≈ 10 km) khoảng cách trên mặt phẳng lệch khoảng cách geodesic dưới 1 cm.
 
 export const ORIGIN = { lon: 106.640577, lat: 10.706015 } as const;

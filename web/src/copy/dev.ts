@@ -4,7 +4,13 @@
 export const DEV_TEXT = {
   typographyTitle: "Mẫu chữ",
   componentsTitle: "Linh kiện",
-  nav: { typography: "Mẫu chữ", components: "Linh kiện", map: "Bản đồ", model: "Mô hình" },
+  nav: {
+    typography: "Mẫu chữ",
+    components: "Linh kiện",
+    map: "Bản đồ",
+    model: "Mô hình",
+    campus: "Cơ sở N",
+  },
   server: { label: "Máy chủ", ok: "đang hoạt động", checking: "đang kiểm tra" },
   sections: {
     display: "Lớp display",
@@ -70,9 +76,29 @@ export const DEV_TEXT = {
   model: {
     title: "Mô hình mẫu",
     section: "Đường ống sinh mô hình",
-    note: "Trụ chắn ở Bãi tòa N1, sinh bằng script lúc build và nén meshopt.",
+    note: "Mô hình sinh bằng script lúc build, nén meshopt, xem trong studio có nắng và bóng mềm.",
+    toggleLock: "Nhấc hoặc hạ khóa bánh",
+    toggleLight: "Đổi màu dải đèn",
     loading: "Đang tải mô hình",
     failed: "Không tải được mô hình",
     triangles: (n: string) => `${n} tam giác`,
+  },
+  campus: {
+    title: "Cảnh Cơ sở N",
+    section: "Cơ sở N",
+    note: "Cơ sở N lúc nắng chiều, dựng theo ảnh flycam và ảnh phối cảnh của trường.",
+    views: {
+      "toan-canh": "Toàn cảnh",
+      "quang-truong": "Quảng trường",
+      "giang-duong": "Giảng đường",
+      tuyen: "Ngang tầm mắt",
+    },
+    showFlat: "Xem dạng phẳng",
+    showBlock: "Xem dạng khối",
+    effectsOff: "Tắt hậu kỳ",
+    effectsOn: "Bật hậu kỳ",
+    ready: "Đã tải xong",
+    measuring: "Đang đo tốc độ khung hình",
+    fps: (n: number, fps: number) => `${n} xe, ${fps} khung hình mỗi giây`,
   },
 } as const;

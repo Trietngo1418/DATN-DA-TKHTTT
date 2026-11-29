@@ -46,13 +46,31 @@ def test_toa_do_bai_va_xe_tra_ve_khop_vi_tri_nap(run_db) -> None:
             return (await client.get("/api/v1/public/map")).json()
 
     body = run_db(body)
-    expected = data.offset(data.CAMPUS_CENTERS[CampusCode.N], -70, 10)
+    gd = next(x for x in data.STATIONS if x.name == "Bãi giảng đường")
+    expected = data.offset(data.CAMPUS_CENTERS[CampusCode.N], gd.x, gd.z)
     st = next(s for s in body["stations"] if s["name"] == "Bãi giảng đường")
     assert _meters((st["lon"], st["lat"]), expected) < 0.5
     # Xe của bãi nằm trong bán kính bãi (đúng thứ tự kinh độ, vĩ độ).
     for v in body["vehicles"]:
         if v["station_id"] == st["id"]:
             assert _meters((v["lon"], v["lat"]), (st["lon"], st["lat"])) <= st["radius_m"]
+    # Bãi dạng dải: xe đỗ đúng trên trục bãi (lệch ngang dưới 1 m), không rải ra cỏ hay vào nhà.
+    specs = {s.name: s for s in data.STATIONS if s.row_axis}
+    checked = 0
+    for station in body["stations"]:
+        spec = specs.get(station["name"])
+        if spec is None or spec.row_axis is None:
+            continue
+        ax, az = spec.row_axis
+        lat0 = math.radians(station["lat"])
+        for v in body["vehicles"]:
+            if v["station_id"] != station["id"]:
+                continue
+            east = math.radians(v["lon"] - station["lon"]) * math.cos(lat0) * 6_378_137
+            south = -math.radians(v["lat"] - station["lat"]) * 6_356_752
+            assert abs(east * -az + south * ax) < 1.0, (station["name"], v["code"])
+            checked += 1
+    assert checked > 0
 
 
 def test_bang_gia_cong_khai_doi_theo_ngay_hieu_luc(run_db) -> None:

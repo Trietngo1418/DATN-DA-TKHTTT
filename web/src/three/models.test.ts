@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Box3, Vector3 } from "three";
+import { Box3, type Object3D, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { SAMPLE_STATIONS } from "@/map/sample";
 import { geoToScene } from "./geo";
@@ -22,7 +22,12 @@ describe("nạp GLB sinh lúc build", () => {
     expect(countTriangles(gltf.scene)).toBe(row?.triangles);
     expect(gltf.parser.json.extensionsUsed).toContain("EXT_meshopt_compression");
 
-    const root = gltf.scene.children[0];
+    // Nút mang vị trí nằm dưới nút gốc của tệp (toGlb bọc mọi mô hình trong một nút tên tệp).
+    let root: Object3D | undefined;
+    gltf.scene.traverse((o) => {
+      if (!root && o.userData.geo) root = o;
+    });
+    if (!root) throw new Error("probe.glb thiếu nút mang extras geo");
     const geo = root.userData.geo as { lon: number; lat: number };
     const expected = geoToScene(geo.lon, geo.lat);
     expect(root.userData.scene.x).toBeCloseTo(expected.x, 3);

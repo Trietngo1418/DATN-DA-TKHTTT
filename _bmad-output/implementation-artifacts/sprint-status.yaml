@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-28-2026 17:13
-last_updated: 11-28-2026 23:17
+last_updated: 11-29-2026 16:30
 project: UEH E-Scooter Sharing
 project_key: NOKEY
 tracking_system: file-system
@@ -174,9 +174,9 @@ development_status:
 
   epic-13: in-progress
   13-1-đường-ống-sinh-mô-hình-3d-lúc-build: done
-  13-2-mô-hình-scooter-điện-n-05: backlog
-  13-3-mô-hình-xe-đạp-điện-và-xe-đạp: backlog
-  13-4-mô-hình-cơ-sở-n-bãi-xe-và-dock-sạc: backlog
+  13-2-mô-hình-scooter-điện-n-05: done
+  13-3-mô-hình-xe-đạp-điện-và-xe-đạp: done
+  13-4-mô-hình-cơ-sở-n-bãi-xe-và-dock-sạc: done
   13-5-cảnh-3d-giám-sát-với-xe-thời-gian-thực: backlog
   13-6-panel-xe-panel-bãi-và-cảnh-báo-trong-cảnh-3d: backlog
   13-7-điểm-nhấn-3d-trong-app-người-thuê: backlog

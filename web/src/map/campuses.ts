@@ -1,5 +1,6 @@
 // Ranh giới ba Cơ sở UEH, sinh từ OpenStreetMap ngày 17/11/2026 (© OpenStreetMap contributors, ODbL).
-// Way 263170654 (A), 418922109 (B), 1098298110 (N). Tâm là tâm diện tích của từng ranh giới.
+// Way 263170654 (A), 418922109 (B), 1098298110 (N). Tâm là tâm diện tích của ranh giới OSM gốc, giữ
+// cố định: ranh giới N đã bổ sung khu tòa N1 và quảng trường nhưng tâm (gốc của cảnh 3D) không đổi.
 export type LngLat = [number, number];
 
 export type CampusKey = "A" | "B" | "N";
@@ -30,11 +31,9 @@ export const CAMPUS_POLYGONS: Record<CampusKey, LngLat[]> = {
     [106.639496, 10.706156],
     [106.638995, 10.705771],
     [106.639227, 10.705479],
-    [106.639442, 10.705639],
-    [106.639568, 10.705472],
-    [106.639842, 10.70569],
-    [106.639861, 10.705667],
-    [106.640435, 10.704961],
+    // Bổ sung khu tòa N1, quảng trường (OSM chưa vẽ; đo trên ảnh flycam, khớp backend osm_data.py).
+    [106.640052, 10.704439],
+    [106.640543, 10.704826],
     [106.641016, 10.70539],
     [106.641012, 10.705813],
     [106.641092, 10.705819],

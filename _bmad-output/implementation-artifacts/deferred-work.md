@@ -18,3 +18,21 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-dot-c-3-1-4-1-du-lieu-nap-san-bang-gia-api-cong-khai.md`
   summary: Cách xoay `SIM_PROVISION_KEY` (băm lại khóa cho Xe giả lập đã có) và ghim giá trị mã thiết bị, mã QR tất định.
   evidence: Đổi khóa sau khi nạp thì Trình giả lập không xác thực được với Xe cũ; chưa có Trình giả lập hay in QR dùng các giá trị này (review đợt C). Làm ở Epic 3.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-d-13-2-13-3-13-4-mo-hinh-xe-co-so-n.md`
+  summary: Mục kiểm phép khớp mặt bằng Cơ sở N với OSM trong `tools/models/src/verify.ts` quá lỏng (chỉ 2 đỉnh đại lộ, không kiểm trục dọc đại lộ).
+  evidence: Chưa kiểm chứng. Đo lại phép khớp lệch X0 khoảng 12 m hoặc lệch vuông góc tới 19 m rồi tính lại số backend qua planToScene thì mọi mục vẫn đạt; cần lấy mẫu dọc đoạn đại lộ (tim hai làn gần py 440 và 497) và một mốc dọc đại lộ (giữa ranh giới OSM gần x 305).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-d-13-2-13-3-13-4-mo-hinh-xe-co-so-n.md`
+  summary: Tòa N1 thiếu trụ trắng sâu khung khoang giữa, mái đón công-xôn có nan và đèn âm, tường má bậc granite đen, chậu lớn và bụi hoa dày.
+  evidence: Giám đốc thẩm mỹ đợt D, mục phải sửa 5; người làm đồ án chọn để sang đợt E (29/11).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-d-13-2-13-3-13-4-mo-hinh-xe-co-so-n.md`
+  summary: Quảng trường thiếu bồn hoa hai bên thềm, dải bụi hoa đỏ cam mép nam, cây thật thay đĩa trên đảo hồ.
+  evidence: Giám đốc thẩm mỹ đợt D, mục phải sửa 6 (phần còn lại; chữ UEH giữ theo phối cảnh đã chốt).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-d-13-2-13-3-13-4-mo-hinh-xe-co-so-n.md`
+  summary: Gạch lát quảng trường và vỉa hè xám trắng gần cháy sáng; ảnh 360 là gạch be hồng hoa văn bát giác, viền đá xám.
+  evidence: Giám đốc thẩm mỹ đợt D, mục phải sửa 7.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-d-13-2-13-3-13-4-mo-hinh-xe-co-so-n.md`
+  summary: Mái giảng đường cần phủ gần kín pin mặt trời theo flycam; sân trong cần tường trắng có hành lang, nền cỏ, lối chữ thập, cây bàng.
+  evidence: Giám đốc thẩm mỹ đợt D, mục phải sửa 8.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-d-13-2-13-3-13-4-mo-hinh-xe-co-so-n.md`
+  summary: 12 mục nên sửa của giám đốc thẩm mỹ đợt D: xe đạp điện (chắn bùn, giỏ, motor), xe đạp (yên, chắn bùn, màu đội xe), bóng lấm tấm, mảng be trùng cao độ, cổng và công viên (phông chữ, ô tô), mái che bãi tôn sóng, hàng rào và tay vịn, nhựa đường, đèn đĩa bạc, nội thất sau kính, người và xe, hậu kỳ ống kính.
+  evidence: Chọn theo khung máy quay của trang mở đầu ở đợt E.

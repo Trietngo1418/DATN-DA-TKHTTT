@@ -19,8 +19,8 @@ import { fromManifold, toManifold } from "./csg.ts";
 import type { ModelSpec } from "./gltf.ts";
 import { token } from "./tokens.ts";
 
-/** Vị trí mẫu: Bãi tòa N1 trong Cơ sở N, trùng ghim mẫu ở web/src/map/sample.ts (x 60, z −55). */
-export const PROBE_SCENE = { x: 60, z: -55 } as const;
+/** Vị trí mẫu: Bãi tòa N1 trong Cơ sở N, trùng ghim mẫu ở web/src/map/sample.ts (x −70,6, z 89,8). */
+export const PROBE_SCENE = { x: -70.6, z: 89.8 } as const;
 export const PROBE_GEO = sceneToGeo(PROBE_SCENE.x, PROBE_SCENE.z);
 
 export function probeModel(): ModelSpec {
@@ -84,26 +84,42 @@ export function probeModel(): ModelSpec {
   const ink = { name: "ink-satin", color: token("ink"), roughness: 0.45, metalness: 0.2 };
   return {
     name: "probe",
-    extras: { geo: PROBE_GEO, scene: p },
-    parts: [
-      { name: "body", geometry: bodyCut, material: ink, matrix: place },
+    maxTriangles: 4000,
+    roots: [
       {
-        name: "band",
-        geometry: band,
-        material: { name: "mint-reflector", color: token("mint"), roughness: 0.3, metalness: 0 },
-        matrix: place,
-      },
-      {
-        name: "base",
-        geometry: base,
-        material: { name: "card-paint", color: token("card"), roughness: 0.6, metalness: 0 },
-        matrix: place,
-      },
-      {
-        name: "handle",
-        geometry: handle,
-        material: { name: "steel", color: token("ink-secondary"), roughness: 0.3, metalness: 0.9 },
-        matrix: place,
+        name: "probe",
+        extras: { geo: PROBE_GEO, scene: p },
+        parts: [
+          { name: "body", geometry: bodyCut, material: ink, matrix: place },
+          {
+            name: "band",
+            geometry: band,
+            material: {
+              name: "mint-reflector",
+              color: token("mint"),
+              roughness: 0.3,
+              metalness: 0,
+            },
+            matrix: place,
+          },
+          {
+            name: "base",
+            geometry: base,
+            material: { name: "card-paint", color: token("card"), roughness: 0.6, metalness: 0 },
+            matrix: place,
+          },
+          {
+            name: "handle",
+            geometry: handle,
+            material: {
+              name: "steel",
+              color: token("ink-secondary"),
+              roughness: 0.3,
+              metalness: 0.9,
+            },
+            matrix: place,
+          },
+        ],
       },
     ],
   };

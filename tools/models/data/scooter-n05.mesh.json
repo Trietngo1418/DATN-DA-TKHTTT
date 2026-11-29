@@ -1,0 +1,1261 @@
+{
+ "source": "mophongchuyendong.step",
+ "note": "Sinh bằng tools/models/step/export_mesh.py; đừng sửa tay.",
+ "tiltDeg": -1.93,
+ "parts": [
+  {
+   "name": "khop_duoi",
+   "path": "mophongchuyendong/mophongchuyendong(2)/duoi_xe_va_noi_phuoc/khop_duoi",
+   "positions": [
+    0,
+    2856
+   ],
+   "indices": [
+    34272,
+    7950
+   ],
+   "min": [
+    -0.47234,
+    0.08177,
+    -0.05788
+   ],
+   "max": [
+    -0.24501,
+    0.12918,
+    0.05788
+   ]
+  },
+  {
+   "name": "Khop_noi_phuoc",
+   "path": "mophongchuyendong/mophongchuyendong(2)/duoi_xe_va_noi_phuoc/Khop_noi_phuoc",
+   "positions": [
+    66072,
+    436
+   ],
+   "indices": [
+    71304,
+    1236
+   ],
+   "min": [
+    -0.3259,
+    0.08823,
+    -0.02
+   ],
+   "max": [
+    -0.30073,
+    0.1262,
+    0.02
+   ]
+  },
+  {
+   "name": "Component8.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/125 mm Bike Rear Shock Absorber/125 mm Bike Rear Shock Absorber.step/9657K569_Compression Spring.step/Component8.step",
+   "positions": [
+    76248,
+    933
+   ],
+   "indices": [
+    87444,
+    4530
+   ],
+   "min": [
+    -0.27185,
+    0.13281,
+    -0.02143
+   ],
+   "max": [
+    -0.23384,
+    0.17872,
+    0.02141
+   ]
+  },
+  {
+   "name": "Component9.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/125 mm Bike Rear Shock Absorber/125 mm Bike Rear Shock Absorber.step/9657K569_Compression Spring.step/Component9.step",
+   "positions": [
+    105564,
+    1260
+   ],
+   "indices": [
+    120684,
+    6276
+   ],
+   "min": [
+    -0.3089,
+    0.11075,
+    -0.02142
+   ],
+   "max": [
+    -0.26016,
+    0.16425,
+    0.0214
+   ]
+  },
+  {
+   "name": "Nut.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/125 mm Bike Rear Shock Absorber/125 mm Bike Rear Shock Absorber.step/Nut.step",
+   "positions": [
+    145788,
+    452
+   ],
+   "indices": [
+    151212,
+    1260
+   ],
+   "min": [
+    -0.27543,
+    0.13752,
+    -0.01316
+   ],
+   "max": [
+    -0.24747,
+    0.16597,
+    0.01316
+   ]
+  },
+  {
+   "name": "Main Body.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/125 mm Bike Rear Shock Absorber/125 mm Bike Rear Shock Absorber.step/Main Body.step",
+   "positions": [
+    156252,
+    2414
+   ],
+   "indices": [
+    185220,
+    8364
+   ],
+   "min": [
+    -0.27178,
+    0.13991,
+    -0.0125
+   ],
+   "max": [
+    -0.20156,
+    0.19898,
+    0.0125
+   ]
+  },
+  {
+   "name": "Bolt.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/125 mm Bike Rear Shock Absorber/125 mm Bike Rear Shock Absorber.step/Bolt.step",
+   "positions": [
+    218676,
+    518
+   ],
+   "indices": [
+    224892,
+    1860
+   ],
+   "min": [
+    -0.30732,
+    0.11657,
+    -0.00775
+   ],
+   "max": [
+    -0.24642,
+    0.16572,
+    0.00775
+   ]
+  },
+  {
+   "name": "Second Body.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/125 mm Bike Rear Shock Absorber/125 mm Bike Rear Shock Absorber.step/Second Body.step",
+   "positions": [
+    232332,
+    2362
+   ],
+   "indices": [
+    260676,
+    7812
+   ],
+   "min": [
+    -0.32248,
+    0.10462,
+    -0.012
+   ],
+   "max": [
+    -0.29101,
+    0.13352,
+    0.012
+   ]
+  },
+  {
+   "name": "Cap.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/125 mm Bike Rear Shock Absorber/125 mm Bike Rear Shock Absorber.step/Cap.step",
+   "positions": [
+    291924,
+    586
+   ],
+   "indices": [
+    298956,
+    2172
+   ],
+   "min": [
+    -0.31177,
+    0.10704,
+    -0.02128
+   ],
+   "max": [
+    -0.28381,
+    0.14341,
+    0.02128
+   ]
+  },
+  {
+   "name": "Adjust Nut.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/125 mm Bike Rear Shock Absorber/125 mm Bike Rear Shock Absorber.step/Adjust Nut.step",
+   "positions": [
+    307644,
+    1215
+   ],
+   "indices": [
+    322224,
+    3834
+   ],
+   "min": [
+    -0.25962,
+    0.1451,
+    -0.0225
+   ],
+   "max": [
+    -0.22788,
+    0.18477,
+    0.0225
+   ]
+  },
+  {
+   "name": "Drum brake-2.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Drum brake.step/Drum brake-2.step",
+   "positions": [
+    337560,
+    2266
+   ],
+   "indices": [
+    364752,
+    7464
+   ],
+   "min": [
+    -0.49148,
+    0.05246,
+    -0.03902
+   ],
+   "max": [
+    -0.39673,
+    0.1474,
+    -0.00602
+   ]
+  },
+  {
+   "name": "Drum brake-3.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Drum brake.step/Drum brake-3.step",
+   "positions": [
+    394608,
+    500
+   ],
+   "indices": [
+    400608,
+    1344
+   ],
+   "min": [
+    -0.4829,
+    0.05845,
+    -0.02002
+   ],
+   "max": [
+    -0.40527,
+    0.13883,
+    -0.00602
+   ]
+  },
+  {
+   "name": "22x7mm Bearing.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/22x7mm Bearing.step",
+   "positions": [
+    405984,
+    616
+   ],
+   "indices": [
+    413376,
+    1680
+   ],
+   "min": [
+    -0.45491,
+    0.08894,
+    0.02098
+   ],
+   "max": [
+    -0.4333,
+    0.11092,
+    0.02798
+   ]
+  },
+  {
+   "name": "22x7mm Bearing.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/22x7mm Bearing.step",
+   "positions": [
+    420096,
+    616
+   ],
+   "indices": [
+    427488,
+    1680
+   ],
+   "min": [
+    -0.45491,
+    0.08894,
+    -0.01202
+   ],
+   "max": [
+    -0.4333,
+    0.11092,
+    -0.00502
+   ]
+  },
+  {
+   "name": "M6x16mm Screw.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/M6x16mm Screw.step",
+   "positions": [
+    434208,
+    260
+   ],
+   "indices": [
+    437328,
+    672
+   ],
+   "min": [
+    -0.42634,
+    0.07372,
+    -0.00402
+   ],
+   "max": [
+    -0.41635,
+    0.08371,
+    0.01798
+   ]
+  },
+  {
+   "name": "M6x16mm Screw.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/M6x16mm Screw.step",
+   "positions": [
+    440016,
+    260
+   ],
+   "indices": [
+    443136,
+    672
+   ],
+   "min": [
+    -0.42789,
+    0.11769,
+    -0.00402
+   ],
+   "max": [
+    -0.41789,
+    0.12768,
+    0.01798
+   ]
+  },
+  {
+   "name": "M6x16mm Screw.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/M6x16mm Screw.step",
+   "positions": [
+    445824,
+    260
+   ],
+   "indices": [
+    448944,
+    672
+   ],
+   "min": [
+    -0.47031,
+    0.07217,
+    -0.00402
+   ],
+   "max": [
+    -0.46032,
+    0.08217,
+    0.01798
+   ]
+  },
+  {
+   "name": "M6x16mm Screw.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/M6x16mm Screw.step",
+   "positions": [
+    451632,
+    260
+   ],
+   "indices": [
+    454752,
+    672
+   ],
+   "min": [
+    -0.47186,
+    0.11615,
+    -0.00402
+   ],
+   "max": [
+    -0.46186,
+    0.12614,
+    0.01798
+   ]
+  },
+  {
+   "name": "Wheel assembly-4.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/Wheel assembly-4.step",
+   "positions": [
+    457440,
+    2404
+   ],
+   "indices": [
+    486288,
+    8028
+   ],
+   "min": [
+    -0.49847,
+    0.04546,
+    0.00123
+   ],
+   "max": [
+    -0.38973,
+    0.15439,
+    0.02798
+   ]
+  },
+  {
+   "name": "Wheel assembly-5.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/Wheel assembly-5.step",
+   "positions": [
+    518400,
+    2114
+   ],
+   "indices": [
+    543768,
+    6552
+   ],
+   "min": [
+    -0.49847,
+    0.04546,
+    -0.02052
+   ],
+   "max": [
+    -0.38973,
+    0.15439,
+    0.00123
+   ]
+  },
+  {
+   "name": "Off road tire.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Off road tire.step",
+   "positions": [
+    569976,
+    14663
+   ],
+   "indices": [
+    745932,
+    50298
+   ],
+   "min": [
+    -0.54399,
+    0.0,
+    -0.02377
+   ],
+   "max": [
+    -0.34425,
+    0.19986,
+    0.02623
+   ]
+  },
+  {
+   "name": "Drum brake-2.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Drum brake.step/Drum brake-2.step",
+   "positions": [
+    947124,
+    2266
+   ],
+   "indices": [
+    974316,
+    7464
+   ],
+   "min": [
+    0.38985,
+    0.05246,
+    0.00596
+   ],
+   "max": [
+    0.4846,
+    0.14741,
+    0.03896
+   ]
+  },
+  {
+   "name": "Drum brake-3.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Drum brake.step/Drum brake-3.step",
+   "positions": [
+    1004172,
+    500
+   ],
+   "indices": [
+    1010172,
+    1344
+   ],
+   "min": [
+    0.3984,
+    0.06103,
+    0.00596
+   ],
+   "max": [
+    0.47601,
+    0.14141,
+    0.01996
+   ]
+  },
+  {
+   "name": "22x7mm Bearing.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/22x7mm Bearing.step",
+   "positions": [
+    1015548,
+    616
+   ],
+   "indices": [
+    1022940,
+    1680
+   ],
+   "min": [
+    0.42642,
+    0.08894,
+    -0.02804
+   ],
+   "max": [
+    0.44802,
+    0.11093,
+    -0.02104
+   ]
+  },
+  {
+   "name": "22x7mm Bearing.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/22x7mm Bearing.step",
+   "positions": [
+    1029660,
+    616
+   ],
+   "indices": [
+    1037052,
+    1680
+   ],
+   "min": [
+    0.42642,
+    0.08894,
+    0.00496
+   ],
+   "max": [
+    0.44802,
+    0.11093,
+    0.01196
+   ]
+  },
+  {
+   "name": "M6x16mm Screw.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/M6x16mm Screw.step",
+   "positions": [
+    1043772,
+    260
+   ],
+   "indices": [
+    1046892,
+    672
+   ],
+   "min": [
+    0.45347,
+    0.11766,
+    -0.01804
+   ],
+   "max": [
+    0.46347,
+    0.12766,
+    0.00396
+   ]
+  },
+  {
+   "name": "M6x16mm Screw.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/M6x16mm Screw.step",
+   "positions": [
+    1049580,
+    260
+   ],
+   "indices": [
+    1052700,
+    672
+   ],
+   "min": [
+    0.45495,
+    0.07369,
+    -0.01804
+   ],
+   "max": [
+    0.46495,
+    0.08368,
+    0.00396
+   ]
+  },
+  {
+   "name": "M6x16mm Screw.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/M6x16mm Screw.step",
+   "positions": [
+    1055388,
+    260
+   ],
+   "indices": [
+    1058508,
+    672
+   ],
+   "min": [
+    0.4095,
+    0.11618,
+    -0.01804
+   ],
+   "max": [
+    0.41949,
+    0.12618,
+    0.00396
+   ]
+  },
+  {
+   "name": "M6x16mm Screw.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/M6x16mm Screw.step",
+   "positions": [
+    1061196,
+    260
+   ],
+   "indices": [
+    1064316,
+    672
+   ],
+   "min": [
+    0.41098,
+    0.07221,
+    -0.01804
+   ],
+   "max": [
+    0.42097,
+    0.0822,
+    0.00396
+   ]
+  },
+  {
+   "name": "Wheel assembly-4.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/Wheel assembly-4.step",
+   "positions": [
+    1067004,
+    2404
+   ],
+   "indices": [
+    1095852,
+    8028
+   ],
+   "min": [
+    0.38286,
+    0.04546,
+    -0.02804
+   ],
+   "max": [
+    0.49159,
+    0.1544,
+    -0.00129
+   ]
+  },
+  {
+   "name": "Wheel assembly-5.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Wheel assembly.step/Wheel assembly-5.step",
+   "positions": [
+    1127964,
+    2114
+   ],
+   "indices": [
+    1153332,
+    6552
+   ],
+   "min": [
+    0.38286,
+    0.04546,
+    -0.00129
+   ],
+   "max": [
+    0.49159,
+    0.1544,
+    0.02046
+   ]
+  },
+  {
+   "name": "Off road tire.step",
+   "path": "mophongchuyendong/mophongchuyendong(2)/200 x 50 scooter wheel drum brake/200 x 50 scooter wheel drum brake.step/Off road tire.step",
+   "positions": [
+    1179540,
+    14663
+   ],
+   "indices": [
+    1355496,
+    50298
+   ],
+   "min": [
+    0.33733,
+    0.0,
+    -0.02629
+   ],
+   "max": [
+    0.53704,
+    0.19987,
+    0.02371
+   ]
+  },
+  {
+   "name": "Khung_San_New1",
+   "path": "mophongchuyendong/mophongchuyendong(2)/Khung_San_New1",
+   "positions": [
+    1556688,
+    2755
+   ],
+   "indices": [
+    1589748,
+    10560
+   ],
+   "min": [
+    -0.30184,
+    0.0673,
+    -0.07534
+   ],
+   "max": [
+    0.40601,
+    0.36375,
+    0.07534
+   ]
+  },
+  {
+   "name": "khop_truoc",
+   "path": "mophongchuyendong/mophongchuyendong(2)/khop_truoc",
+   "positions": [
+    1631988,
+    1278
+   ],
+   "indices": [
+    1647324,
+    3504
+   ],
+   "min": [
+    0.36838,
+    0.06863,
+    -0.055
+   ],
+   "max": [
+    0.46419,
+    0.25213,
+    0.055
+   ]
+  },
+  {
+   "name": "khop_gap_duoi",
+   "path": "mophongchuyendong/mophongchuyendong(2)/khop_gap_duoi",
+   "positions": [
+    1661340,
+    1138
+   ],
+   "indices": [
+    1674996,
+    3414
+   ],
+   "min": [
+    0.30968,
+    0.34928,
+    -0.02492
+   ],
+   "max": [
+    0.38076,
+    0.38983,
+    0.02492
+   ]
+  },
+  {
+   "name": "Chot_lap_taynam",
+   "path": "mophongchuyendong/mophongchuyendong(2)/Chot_lap_taynam",
+   "positions": [
+    1688652,
+    384
+   ],
+   "indices": [
+    1693260,
+    1236
+   ],
+   "min": [
+    0.31101,
+    0.3723,
+    -0.01833
+   ],
+   "max": [
+    0.323,
+    0.38429,
+    0.02033
+   ]
+  },
+  {
+   "name": "chot_banh",
+   "path": "mophongchuyendong/mophongchuyendong(2)/chot_banh",
+   "positions": [
+    1698204,
+    132
+   ],
+   "indices": [
+    1699788,
+    372
+   ],
+   "min": [
+    -0.4541,
+    0.08993,
+    -0.05788
+   ],
+   "max": [
+    -0.43411,
+    0.10992,
+    0.05788
+   ]
+  },
+  {
+   "name": "chot_banh",
+   "path": "mophongchuyendong/mophongchuyendong(2)/chot_banh",
+   "positions": [
+    1701276,
+    132
+   ],
+   "indices": [
+    1702860,
+    372
+   ],
+   "min": [
+    0.42723,
+    0.08994,
+    -0.055
+   ],
+   "max": [
+    0.44722,
+    0.10993,
+    0.06076
+   ]
+  },
+  {
+   "name": "tay_lai_r1",
+   "path": "mophongchuyendong/tay_lai_r1",
+   "positions": [
+    1704348,
+    1846
+   ],
+   "indices": [
+    1726500,
+    5466
+   ],
+   "min": [
+    0.18369,
+    0.37097,
+    -0.2
+   ],
+   "max": [
+    0.37596,
+    1.00965,
+    0.2
+   ]
+  },
+  {
+   "name": "hop_mach_dk.step",
+   "path": "mophongchuyendong/hop_mach_dk.step",
+   "positions": [
+    1748364,
+    24
+   ],
+   "indices": [
+    1748652,
+    36
+   ],
+   "min": [
+    -0.32418,
+    0.22154,
+    -0.09966
+   ],
+   "max": [
+    -0.22087,
+    0.32485,
+    0.10034
+   ]
+  },
+  {
+   "name": "NAP_TRUOC.step",
+   "path": "mophongchuyendong/NAP_TRUOC.step",
+   "positions": [
+    1748796,
+    42
+   ],
+   "indices": [
+    1749300,
+    72
+   ],
+   "min": [
+    0.15034,
+    0.15245,
+    -0.07534
+   ],
+   "max": [
+    0.29581,
+    0.25294,
+    0.07466
+   ]
+  },
+  {
+   "name": "NAP_GIUA.step",
+   "path": "mophongchuyendong/NAP_GIUA.step",
+   "positions": [
+    1749588,
+    48
+   ],
+   "indices": [
+    1750164,
+    84
+   ],
+   "min": [
+    -0.1295,
+    0.12304,
+    -0.07834
+   ],
+   "max": [
+    0.15111,
+    0.15545,
+    0.07766
+   ]
+  },
+  {
+   "name": "NAP_DUOI.step",
+   "path": "mophongchuyendong/NAP_DUOI.step",
+   "positions": [
+    1750500,
+    60
+   ],
+   "indices": [
+    1751220,
+    108
+   ],
+   "min": [
+    -0.32081,
+    0.14192,
+    -0.07466
+   ],
+   "max": [
+    -0.09073,
+    0.22491,
+    0.07534
+   ]
+  },
+  {
+   "name": "E30561-L-O-0-W.step",
+   "path": "mophongchuyendong/E30561-L-O-0-W.step",
+   "positions": [
+    1751652,
+    1976
+   ],
+   "indices": [
+    1775364,
+    4932
+   ],
+   "min": [
+    -0.25729,
+    0.3115,
+    0.04134
+   ],
+   "max": [
+    -0.23803,
+    0.3264,
+    0.07894
+   ]
+  },
+  {
+   "name": "0__0 0,56-4.stp",
+   "path": "mophongchuyendong/0__0 0,56-4.stp",
+   "positions": [
+    1795092,
+    304
+   ],
+   "indices": [
+    1798740,
+    660
+   ],
+   "min": [
+    -0.26328,
+    0.3086,
+    0.02934
+   ],
+   "max": [
+    -0.23423,
+    0.32748,
+    0.09034
+   ]
+  },
+  {
+   "name": "Switch_Varsayilan",
+   "path": "mophongchuyendong/Switch Montaj_Varsayilan/Switch_Varsayilan",
+   "positions": [
+    1801380,
+    2154
+   ],
+   "indices": [
+    1827228,
+    5856
+   ],
+   "min": [
+    -0.28201,
+    0.24287,
+    -0.10166
+   ],
+   "max": [
+    -0.26057,
+    0.25842,
+    -0.08021
+   ]
+  },
+  {
+   "name": "Switch A次 Kapama_Varsayilan",
+   "path": "mophongchuyendong/Switch Montaj_Varsayilan/Switch A次 Kapama_Varsayilan",
+   "positions": [
+    1850652,
+    368
+   ],
+   "indices": [
+    1855068,
+    1032
+   ],
+   "min": [
+    -0.27965,
+    0.24537,
+    -0.10523
+   ],
+   "max": [
+    -0.26293,
+    0.25592,
+    -0.09386
+   ]
+  },
+  {
+   "name": "IEC320_C13.step",
+   "path": "mophongchuyendong/IEC320_C13.step",
+   "positions": [
+    1859196,
+    4260
+   ],
+   "indices": [
+    1910316,
+    10428
+   ],
+   "min": [
+    -0.27966,
+    0.28029,
+    -0.10466
+   ],
+   "max": [
+    -0.23518,
+    0.31415,
+    -0.07276
+   ]
+  },
+  {
+   "name": "mx grip",
+   "path": "mophongchuyendong/mx grip",
+   "positions": [
+    1952028,
+    1474
+   ],
+   "indices": [
+    1969716,
+    5532
+   ],
+   "min": [
+    0.16026,
+    0.95202,
+    0.0697
+   ],
+   "max": [
+    0.24111,
+    1.0333,
+    0.20686
+   ]
+  },
+  {
+   "name": "mx grip",
+   "path": "mophongchuyendong/mx grip",
+   "positions": [
+    1991844,
+    1474
+   ],
+   "indices": [
+    2009532,
+    5532
+   ],
+   "min": [
+    0.16017,
+    0.95202,
+    -0.20686
+   ],
+   "max": [
+    0.2412,
+    1.0333,
+    -0.0697
+   ]
+  },
+  {
+   "name": "Brake.step",
+   "path": "mophongchuyendong/Brake.step",
+   "positions": [
+    2031660,
+    9877
+   ],
+   "indices": [
+    2150184,
+    28782
+   ],
+   "min": [
+    0.18374,
+    0.95479,
+    -0.00025
+   ],
+   "max": [
+    0.31237,
+    1.00961,
+    0.13906
+   ]
+  },
+  {
+   "name": "????16.STEP",
+   "path": "mophongchuyendong/vdsvmsd.STEP/????16.STEP",
+   "positions": [
+    2265312,
+    18714
+   ],
+   "indices": [
+    2489880,
+    29850
+   ],
+   "min": [
+    0.16507,
+    0.9413,
+    0.03224
+   ],
+   "max": [
+    0.20682,
+    0.9597,
+    0.04948
+   ]
+  },
+  {
+   "name": "????17.STEP",
+   "path": "mophongchuyendong/vdsvmsd.STEP/????17.STEP",
+   "positions": [
+    2609280,
+    445
+   ],
+   "indices": [
+    2614620,
+    2142
+   ],
+   "min": [
+    0.1507,
+    0.93052,
+    0.03923
+   ],
+   "max": [
+    0.17165,
+    0.9515,
+    0.04243
+   ]
+  },
+  {
+   "name": "????16.STEP",
+   "path": "mophongchuyendong/vdsvmsd.STEP/????16.STEP",
+   "positions": [
+    2623188,
+    18714
+   ],
+   "indices": [
+    2847756,
+    29850
+   ],
+   "min": [
+    0.12365,
+    0.90831,
+    0.03197
+   ],
+   "max": [
+    0.15852,
+    0.93903,
+    0.04922
+   ]
+  },
+  {
+   "name": "????16.STEP",
+   "path": "mophongchuyendong/vdsvmsd.STEP/????16.STEP",
+   "positions": [
+    2967156,
+    18714
+   ],
+   "indices": [
+    3191724,
+    29850
+   ],
+   "min": [
+    0.11274,
+    0.93963,
+    0.03204
+   ],
+   "max": [
+    0.1565,
+    0.94435,
+    0.0493
+   ]
+  },
+  {
+   "name": "o_k.step",
+   "path": "mophongchuyendong/o_k.step",
+   "positions": [
+    3311124,
+    326
+   ],
+   "indices": [
+    3315036,
+    912
+   ],
+   "min": [
+    0.17892,
+    0.93196,
+    0.023
+   ],
+   "max": [
+    0.24179,
+    0.98801,
+    0.05348
+   ]
+  },
+  {
+   "name": "Part2",
+   "path": "mophongchuyendong/Part2",
+   "positions": [
+    3318684,
+    428
+   ],
+   "indices": [
+    3323820,
+    1164
+   ],
+   "min": [
+    0.17427,
+    0.93196,
+    0.023
+   ],
+   "max": [
+    0.24163,
+    1.01624,
+    0.05348
+   ]
+  }
+ ]
+}

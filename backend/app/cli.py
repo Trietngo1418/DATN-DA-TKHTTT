@@ -1,6 +1,7 @@
-"""Lệnh quản trị. Dùng: `uv run python -m app.cli export-openapi [--out PATH]`.
+"""Lệnh quản trị. Dùng: `uv run python -m app.cli export-openapi [--out PATH]`,
+`seed-catalog [--if-empty]`, `export-seed-geo [--campus N] [--out PATH]`.
 
-Các lệnh create-admin, seed-catalog, seed-history đến ở các story sau.
+Các lệnh create-admin, seed-history đến ở các story sau.
 """
 
 import argparse
@@ -8,11 +9,11 @@ import json
 import sys
 from pathlib import Path
 
+from app.core.enums import CampusCode
 
-def export_openapi(out: str | None) -> None:
-    from app.main import app
 
-    text = json.dumps(app.openapi(), ensure_ascii=False, indent=2) + "\n"
+def write_json(obj: object, out: str | None) -> None:
+    text = json.dumps(obj, ensure_ascii=False, indent=2) + "\n"
     if out:
         target = Path(out)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -23,6 +24,18 @@ def export_openapi(out: str | None) -> None:
         if reconfigure is not None:
             reconfigure(encoding="utf-8")
         sys.stdout.write(text)
+
+
+def export_openapi(out: str | None) -> None:
+    from app.main import app
+
+    write_json(app.openapi(), out)
+
+
+def export_seed_geo(campus: str, out: str | None) -> None:
+    from app.seed.geo_export import seed_geo
+
+    write_json(seed_geo(CampusCode(campus)), out)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -36,11 +49,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     seed.add_argument("--if-empty", action="store_true", help="bỏ qua nếu CSDL đã có dữ liệu")
 
+    geo = commands.add_parser(
+        "export-seed-geo", help="ghi ranh giới, Bãi xe, Dock sạc nạp sẵn của một Cơ sở ra JSON"
+    )
+    geo.add_argument("--campus", default="N", choices=[c.value for c in CampusCode])
+    geo.add_argument("--out", help="đường dẫn tệp đích; bỏ trống thì in ra stdout")
+
     args = parser.parse_args(argv)
     if args.command == "export-openapi":
         export_openapi(args.out)
     elif args.command == "seed-catalog":
         seed_catalog(if_empty=args.if_empty)
+    elif args.command == "export-seed-geo":
+        export_seed_geo(args.campus, args.out)
     return 0
 
 

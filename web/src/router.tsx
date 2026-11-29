@@ -31,6 +31,10 @@ if (import.meta.env.DEV) {
       path: "/dev/mo-hinh",
       lazy: () => import("./routes/dev/ModelDemo").then((m) => ({ Component: m.default })),
     },
+    {
+      path: "/dev/co-so-n",
+      lazy: () => import("./routes/dev/CampusDemo").then((m) => ({ Component: m.default })),
+    },
   );
 }
 

@@ -53,13 +53,11 @@ def catalog_seed() -> catalog.CatalogSeed:
     stations = []
     for spec in data.STATIONS:
         center = data.CAMPUS_CENTERS[spec.campus]
-        # Dock đặt ở mép bắc của bãi, cách nhau 6 m.
-        docks = [
-            place_inside(
-                spec.campus, (spec.x, spec.z), -3 * (spec.docks - 1) + 6 * i, -spec.radius_m + 4
-            )
-            for i in range(spec.docks)
-        ]
+        # Dock ở vị trí ghi trong dữ liệu; không ghi thì xếp ở mép bắc bãi, cách nhau 6 m.
+        offsets = spec.dock_offsets or tuple(
+            (-3 * (spec.docks - 1) + 6 * i, -spec.radius_m + 4) for i in range(spec.docks)
+        )
+        docks = [place_inside(spec.campus, (spec.x, spec.z), dx, dz) for dx, dz in offsets]
         stations.append(
             catalog.StationSeed(
                 campus=spec.campus,
@@ -101,12 +99,16 @@ async def vehicle_plan(session: AsyncSession) -> list[fleet.VehicleSeed]:
                 status, battery = data.STATUS_OVERRIDES[code]
                 if status is VehicleStatus.LOW_BATTERY and vt is VehicleType.BIKE:
                     raise ValueError(f"{code} là xe đạp, không thể đặt trạng thái pin yếu")
-            # Xe đỗ thành vòng trong bán kính bãi.
-            angle = 2 * math.pi * i / len(types)
-            r = spec.radius_m * 0.6
-            pos = place_inside(
-                spec.campus, (spec.x, spec.z), r * math.cos(angle), r * math.sin(angle)
-            )
+            if spec.row_axis:
+                # Bãi dạng dải: một hàng dọc trục bãi, cách đều.
+                t = (i + 0.5) / len(types) - 0.5
+                dx, dz = (spec.row_axis[0] * t * spec.row_len, spec.row_axis[1] * t * spec.row_len)
+            else:
+                # Xe đỗ thành vòng trong bán kính bãi.
+                angle = 2 * math.pi * i / len(types)
+                r = spec.radius_m * 0.6
+                dx, dz = r * math.cos(angle), r * math.sin(angle)
+            pos = place_inside(spec.campus, (spec.x, spec.z), dx, dz)
             plan.append(
                 fleet.VehicleSeed(
                     code=code,

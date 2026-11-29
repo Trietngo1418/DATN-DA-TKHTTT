@@ -2,6 +2,49 @@
   {
     "file": "probe.glb",
     "triangles": 2508,
-    "kb": 21.5
+    "drawn": 2508,
+    "kb": 21.7
+  },
+  {
+    "file": "scooter-n05.glb",
+    "triangles": 59910,
+    "drawn": 59910,
+    "kb": 1082.9
+  },
+  {
+    "file": "scooter-lod.glb",
+    "triangles": 1386,
+    "drawn": 1386,
+    "kb": 36.6
+  },
+  {
+    "file": "ebike.glb",
+    "triangles": 31728,
+    "drawn": 31728,
+    "kb": 621.6
+  },
+  {
+    "file": "ebike-lod.glb",
+    "triangles": 564,
+    "drawn": 564,
+    "kb": 10.5
+  },
+  {
+    "file": "bike.glb",
+    "triangles": 24680,
+    "drawn": 24680,
+    "kb": 513.2
+  },
+  {
+    "file": "bike-lod.glb",
+    "triangles": 540,
+    "drawn": 540,
+    "kb": 8.7
+  },
+  {
+    "file": "campus-n.glb",
+    "triangles": 82851,
+    "drawn": 928009,
+    "kb": 1811.9
   }
 ]

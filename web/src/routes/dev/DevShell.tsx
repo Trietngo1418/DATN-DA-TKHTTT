@@ -25,6 +25,9 @@ export function DevShell({ title, children }: { title: string; children: React.R
         <NavLink to="/dev/mo-hinh" className={link}>
           {T.nav.model}
         </NavLink>
+        <NavLink to="/dev/co-so-n" className={link}>
+          {T.nav.campus}
+        </NavLink>
       </nav>
       {children}
     </div>

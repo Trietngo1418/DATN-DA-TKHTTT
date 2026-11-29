@@ -1,5 +1,6 @@
 // Dữ liệu mẫu cho trang bản đồ thử (chỉ bản dev). Đặt theo mét quanh tâm Cơ sở N bằng
-// sceneToGeo, nên vị trí luôn khớp phép quy đổi chung. Xe đỗ dồn thành hàng ngay dưới ghim
+// sceneToGeo, nên vị trí luôn khớp phép quy đổi chung. Tâm bãi khớp dữ liệu nạp backend
+// (catalog_data.py); xe rời bãi đặt trên đường nội bộ. Xe đỗ dồn thành hàng ngay dưới ghim
 // của bãi, số xe sẵn sàng khớp số trên ghim. Dữ liệu thật đến từ API ở đợt C.
 import type { VehicleStatus, VehicleType } from "@/lib/vehicleDot";
 import { sceneToGeo } from "@/three/geo";
@@ -24,8 +25,8 @@ const BAYS: Bay[] = [
   {
     id: "s1",
     name: "Bãi giảng đường",
-    x: -70,
-    z: 10,
+    x: 4.4,
+    z: 29.2,
     capacity: 20,
     fleet: [
       ["e_scooter", "available"],
@@ -36,13 +37,13 @@ const BAYS: Bay[] = [
       ["bike", "low_battery"],
     ],
   },
-  // Bãi tòa N1 trùng vị trí trụ chắn mẫu trong tools/models/src/probe.ts (x 60, z −55).
-  { id: "s2", name: "Bãi tòa N1", x: 60, z: -55, capacity: 12, fleet: [] },
+  // Bãi tòa N1 trùng vị trí trụ chắn mẫu trong tools/models/src/probe.ts (x −70,6, z 89,8).
+  { id: "s2", name: "Bãi tòa N1", x: -70.6, z: 89.8, capacity: 16, fleet: [] },
   {
     id: "s3",
     name: "Bãi quảng trường",
-    x: 10,
-    z: 62,
+    x: -83.4,
+    z: 50.2,
     capacity: 16,
     fleet: [
       ["e_bike", "available"],
@@ -56,11 +57,11 @@ const BAYS: Bay[] = [
 
 /** Xe rời bãi: đang chạy, hỏng, mất kết nối, đã đặt giữ ngoài bãi. */
 const LOOSE: [VehicleType, VehicleStatus, number, number][] = [
-  ["e_scooter", "in_trip", 112, -20],
-  ["e_scooter", "in_trip", -140, 60],
-  ["e_bike", "maintenance", 34, -34],
-  ["bike", "offline", 0, -80],
-  ["e_scooter", "low_battery", 120, -10],
+  ["e_scooter", "in_trip", 24, 25],
+  ["e_scooter", "in_trip", -57, 25],
+  ["e_bike", "maintenance", -104, 34],
+  ["bike", "offline", -96, 86],
+  ["e_scooter", "low_battery", -86, 20],
 ];
 
 const ROW_GAP = 9; // mét giữa hai xe trong hàng

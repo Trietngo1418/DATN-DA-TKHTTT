@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ORIGIN } from "@/three/geo";
-import { CAMPUS_CENTERS, insideCampus } from "./campuses";
+import { geoToScene, ORIGIN, sceneDistance } from "@/three/geo";
+import catalog from "../../../tools/models/data/catalog-n.json";
+import { CAMPUS_CENTERS, CAMPUS_POLYGONS, insideCampus } from "./campuses";
 import { SAMPLE_STATIONS, SAMPLE_VEHICLES } from "./sample";
 import { buildStyle, mix, TILE_BOUNDS } from "./style";
 import { vehicleFeatures } from "./vehicles";
@@ -105,5 +106,29 @@ describe("chọn xe và ghim bãi", () => {
     }
     expect(fonts.size).toBeGreaterThan(0);
     for (const f of fonts) expect(glyphs.has(f), f).toBe(true);
+  });
+
+  // Ranh giới và tâm bãi phía web được chép tay; so với tệp backend xuất (export-seed-geo), là đúng
+  // những số được nạp vào CSDL và mô hình campus-n dùng.
+  it("ranh giới Cơ sở N trùng dữ liệu nạp của backend", () => {
+    const web = CAMPUS_POLYGONS.N;
+    const seed = catalog.boundary;
+    expect(web.length).toBe(seed.length);
+    web.forEach(([lon, lat], i) => {
+      expect(lon).toBeCloseTo(seed[i][0], 6);
+      expect(lat).toBeCloseTo(seed[i][1], 6);
+    });
+  });
+
+  it("ghim ba bãi mẫu lệch dưới 1 m so với dữ liệu nạp, cùng sức chứa", () => {
+    for (const st of catalog.stations) {
+      const pin = SAMPLE_STATIONS.find((s) => s.name === st.name);
+      expect(pin, st.name).toBeDefined();
+      if (!pin) continue;
+      const a = geoToScene(pin.position[0], pin.position[1]);
+      const b = geoToScene(st.center[0], st.center[1]);
+      expect(sceneDistance(a, b), st.name).toBeLessThan(1);
+      expect(pin.capacity, st.name).toBe(st.capacity);
+    }
   });
 });

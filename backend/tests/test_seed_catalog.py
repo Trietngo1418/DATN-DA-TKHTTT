@@ -104,13 +104,14 @@ def _distance_m(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 def test_bai_gan_nhat_va_trong_ban_kinh(run_db) -> None:
     n = data.CAMPUS_CENTERS[data.CampusCode.N]
-    giang_duong = data.offset(n, -70, 10)
-    toa_n1 = data.offset(n, 60, -55)
+    spec = {x.name: x for x in data.STATIONS if x.campus is data.CampusCode.N}
+    gd = spec["Bãi giảng đường"]
+    # Điểm dò cách tâm mỗi bãi 10 m về phía bắc.
     probes = [
-        (data.offset(n, -60, 10), "Bãi giảng đường", giang_duong),
-        (data.offset(n, 70, -40), "Bãi tòa N1", toa_n1),
-        (data.offset(n, 15, 55), "Bãi quảng trường", data.offset(n, 10, 62)),
+        (data.offset(n, x.x, x.z - 10), name, data.offset(n, x.x, x.z)) for name, x in spec.items()
     ]
+    near = data.offset(n, gd.x, gd.z - 10)  # cách 10 m, trong bán kính
+    far = data.offset(n, gd.x, gd.z - (gd.radius_m + 5))  # ngoài bán kính 5 m
 
     async def body(sm):
         await seed_all(sm, KEY)
@@ -119,8 +120,8 @@ def test_bai_gan_nhat_va_trong_ban_kinh(run_db) -> None:
             sid = (
                 await s.execute(select(Station.id).where(Station.name == "Bãi giảng đường"))
             ).scalar_one()
-            inside = await repo.within_station(s, sid, *data.offset(n, -60, 10))  # cách 10 m
-            outside = await repo.within_station(s, sid, *data.offset(n, -40, 10))  # cách 30 m
+            inside = await repo.within_station(s, sid, *near)
+            outside = await repo.within_station(s, sid, *far)
             return nearest, inside, outside
 
     nearest, inside, outside = run_db(body)

@@ -22,15 +22,23 @@ const pages = (
     "/dev/ban-do?che-do=quan-tri",
     "/dev/ban-do?chon=N-02",
     "/dev/mo-hinh",
+    "/dev/mo-hinh?m=ba-xe",
+    "/dev/co-so-n",
+    "/dev/co-so-n?dan-xe=50",
     "/",
   ]
 ).filter(Boolean);
 const origin = new URL(base).origin;
 const problems = [];
 // Chờ dấu hiệu vẽ xong của trang có canvas.
-const READY = { "/dev/ban-do": "data-map-idle", "/dev/mo-hinh": "data-model-ready" };
+const READY = {
+  "/dev/ban-do": "data-map-idle",
+  "/dev/mo-hinh": "data-model-ready",
+  "/dev/co-so-n": "data-model-ready",
+};
 const widths = [360, 1366];
-const browser = await chromium.launch();
+// Dùng GPU của máy (nếu có): cảnh Cơ sở N có hậu kỳ và bóng 4096 px, vẽ bằng CPU thì quá 20 giây mới xong.
+const browser = await chromium.launch({ args: ["--enable-gpu", "--ignore-gpu-blocklist"] });
 try {
   for (const w of widths) {
     const ctx = await browser.newContext({
