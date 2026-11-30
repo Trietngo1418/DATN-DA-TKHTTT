@@ -390,6 +390,10 @@
   display: inline-flex;
   align-items: center;
 }
+.landing .pill .on {
+  background: var(--color-mist);
+  color: var(--color-ink);
+}
 .landing .pill a:hover,
 .landing .pill button:hover {
   background: var(--color-mist);
@@ -477,4 +481,50 @@ html.is-portrait .landing .bar [data-slot="button"] {
 }
 html.is-portrait .landing .bar[data-bar="pill"] [data-slot="button"] {
   margin-left: auto;
+}
+
+/* Bệ trưng bày nhịp 0 (khổ ngang): khung 3D trong suốt giữa khối chữ và điện thoại, công tắc Loại xe và giá bên
+   dưới. Hiện cùng khối chữ nhịp 0 và mờ đi khi cuộn (đặt ngay sau khối 0, dùng cùng độ hiện). */
+.landing .showcase {
+  position: fixed;
+  z-index: 2;
+  left: 36vw;
+  top: 16vh;
+  width: 26vw;
+  height: 72vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.landing .showcase .stage3d {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+.landing .showcase .pick {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+.landing .showcase .price {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.landing .showcase .unlock {
+  font-size: var(--text-title-dialog);
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.landing .showcase .rate {
+  font-family: var(--font-mono);
+  font-size: var(--text-label-mono);
+  letter-spacing: -0.02em;
+  color: var(--color-ink-secondary);
 }

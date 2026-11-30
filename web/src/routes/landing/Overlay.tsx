@@ -36,6 +36,7 @@ import { PILLAR_H } from "@/three/landing/Landmarks";
 import { live, onFrame, useLanding } from "@/three/landing/store";
 import { batteryAmount, lowVehicleOpacity } from "@/three/landing/story";
 import { PhoneHud } from "./PhoneHud";
+import { Showcase } from "./Showcase";
 
 /** Vị trí khối chữ theo khung 1600 × 900 (ngang) và 900 × 1600 (dọc), lấy từ bản thử v4 đã duyệt. */
 const POS: Partial<
@@ -134,6 +135,7 @@ export function Overlay({
 }) {
   const beat = useLanding((s) => s.beat);
   const portrait = useLanding((s) => s.portrait);
+  const reduced = useLanding((s) => s.reduced);
   const root = useRef<HTMLDivElement>(null);
   const scrims = useRef<{ l: string; r: string; t: string } | null>(null);
   scrims.current ??= { l: scrimImage("l"), r: scrimImage("r"), t: scrimImage("t") };
@@ -176,8 +178,14 @@ export function Overlay({
       }
       // Hai dạng thanh trên không chồng nhau: dạng này tắt hẳn rồi dạng kia mới hiện.
       const p = Math.max(1 - smooth(ramp(u, 0.04, 0.09)), smooth(ramp(u, 0.94, 0.97)));
-      if (pill) show(pill, smooth(ramp(p, 0.5, 1)));
-      if (compact) show(compact, smooth(ramp(1 - p, 0.5, 1)));
+      // Khổ ngang: thanh điều hướng viên thuốc giữ suốt các cảnh (người làm đồ án yêu cầu 30/11, để thao tác
+      // tiện). Khổ dọc không đủ chỗ cho năm liên kết nên vẫn đổi sang thanh gọn ở các nhịp giữa.
+      // Bệ trưng bày nhịp 0 mờ cùng khối chữ nhịp 0 (khung chỉ gắn ở nhịp 0 nên tìm lại mỗi khung).
+      const showcase = el.querySelector<HTMLElement>(".showcase");
+      if (showcase) showcase.style.opacity = holdOpacity("0", u).toFixed(3);
+      const wide = live.w >= live.h;
+      if (pill) show(pill, wide ? 1 : smooth(ramp(p, 0.5, 1)));
+      if (compact) show(compact, wide ? 0 : smooth(ramp(1 - p, 0.5, 1)));
       // Nhãn ba Cơ sở: chiếu tâm Cơ sở lên màn, chỉ hiện ở tầm thành phố.
       const cam = live.camera;
       for (const chip of chips) {
@@ -285,10 +293,20 @@ export function Overlay({
           <span className="label">{BRAND}</span>
         </Link>
         <nav className="pill" aria-label={N.navLabel}>
-          <button type="button" onClick={() => actions.toBeat(1)}>
+          <button
+            type="button"
+            className={beat >= 1 && beat <= 5 ? "on" : undefined}
+            aria-current={beat >= 1 && beat <= 5 ? "true" : undefined}
+            onClick={() => actions.toBeat(1)}
+          >
             {N.howTo}
           </button>
-          <button type="button" onClick={actions.toMap}>
+          <button
+            type="button"
+            className={beat === 6 ? "on" : undefined}
+            aria-current={beat === 6 ? "true" : undefined}
+            onClick={actions.toMap}
+          >
             {N.map}
           </button>
           <button type="button" onClick={actions.toMap}>
@@ -340,6 +358,9 @@ export function Overlay({
         </>,
         null,
       )}
+      {beat === 0 && !portrait && board?.prices.length ? (
+        <Showcase prices={board.prices} reduced={reduced} />
+      ) : null}
       {(["1", "2a", "3", "4", "5b"] as const).map((id) =>
         block(
           id,

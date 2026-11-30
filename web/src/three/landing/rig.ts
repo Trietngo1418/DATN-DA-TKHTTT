@@ -292,9 +292,10 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
     t: P([395, 290], 0),
     b: sb(8),
     p: 80,
-    d: campusDistance(1900),
+    d: campusDistance(2100),
     f: 50,
-    s: [0.42, -0.03],
+    // Điện thoại dạt phải (khoảng 64–90% bề ngang) để chừa chỗ cho bệ trưng bày giữa khối chữ và máy.
+    s: [0.6, -0.03],
     // Khổ dọc: điện thoại xuống nửa dưới, dưới hai nút (không đè câu phụ).
     pt: { b: sb(5), d: campusDistance(2250), s: [0, -0.56] },
   },

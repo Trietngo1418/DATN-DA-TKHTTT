@@ -62,6 +62,14 @@ export const NAV_TEXT = {
   navLabel: "Điều hướng trang mở đầu",
 } as const;
 
+/** Bệ trưng bày nhịp 0: công tắc Loại xe và giá sinh viên (số lấy từ API công khai). */
+export const SHOWCASE_TEXT = {
+  pickLabel: "Chọn loại xe để xem",
+  unlock: "Mở khóa",
+  perMinute: "/phút",
+  perKm: "/km",
+} as const;
+
 /** Bảng nhịp 6: bãi Cơ sở N kèm số xe, giá sinh viên (số lấy từ API công khai). */
 export const BOARD_TEXT = {
   baysLabel: "Bãi ở Cơ sở N và số xe sẵn sàng",
