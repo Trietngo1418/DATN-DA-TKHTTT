@@ -220,7 +220,7 @@ describe("đường máy", () => {
   });
   it("khung dọc khác khung ngang ở các nhịp có bản dọc", () => {
     expect(evalVec(0.03, true)[6]).not.toBe(evalVec(0.03, false)[6]);
-    expect(evalVec(0.16, true)[6]).toBeCloseTo(Math.log(3.9));
+    expect(evalVec(0.16, true)[6]).toBeCloseTo(Math.log(4.2));
   });
   it("khoảng lùi tầm campus co theo tỉ lệ mặt bằng, tầm người giữ nguyên", () => {
     expect(campusDistance(5)).toBe(5);
