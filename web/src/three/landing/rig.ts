@@ -313,7 +313,7 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
   // 2a: nhìn chéo xuống nhãn QR từ trước bên phải, như người cầm điện thoại quét; nhãn ở giữa phải khung.
   "2a": {
     ...aim(qrEye(32, 0.7), 1.2, QR_LABEL, QR_H, 50, [0.18, 0]),
-    pt: aim(qrEye(28, 0.8), 1.25, QR_LABEL, QR_H, 40, [0, 0.1]),
+    pt: aim(qrEye(32, 0.75), 1.2, QR_LABEL, QR_H, 40, [0, 0.28]),
   },
   // 2b: lùi nửa bước, hạ sát bánh trước, kéo nét ra mặt đường nơi tuyến vẽ dần về Bãi tòa N1.
   "2b": {

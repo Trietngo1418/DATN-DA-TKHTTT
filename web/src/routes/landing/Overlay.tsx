@@ -209,7 +209,9 @@ export function Overlay({
         }
         const o = ba * (t.low ? (lowVehicleOpacity(u) - 0.22) / 0.78 : 1);
         v.set(t.x, t.y, t.z).project(cam);
-        const onScreen = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+        // Màn dọc: chữ chiếm khoảng 36% trên của khung; thẻ rơi vào đó thì ẩn cho khỏi đè câu phụ.
+        const underText = live.h > live.w && (1 - v.y) / 2 < 0.38;
+        const onScreen = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && !underText;
         chip.style.visibility = onScreen && o > 0.01 ? "visible" : "hidden";
         chip.style.opacity = o.toFixed(3);
         chip.style.transform = `translate(${((v.x + 1) / 2) * live.w}px, ${((1 - v.y) / 2) * live.h}px)`;
