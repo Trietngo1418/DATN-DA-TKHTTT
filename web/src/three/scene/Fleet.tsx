@@ -208,7 +208,7 @@ export function Fleet({
       }
     });
     return out;
-  }, [batches, count, keepClear, clearM]);
+  }, [batches, count, keepClear, clearM, quota]);
 
   // InstancedMesh giữ bộ đệm instanceMatrix trên GPU: giải phóng khi đổi số xe hoặc rời trang (hình học và
   // vật liệu dùng chung với GLTF trong bộ nhớ đệm nên không giải phóng ở đây).

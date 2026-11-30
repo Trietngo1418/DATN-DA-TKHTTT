@@ -103,9 +103,6 @@
   flex-direction: column;
   gap: 18px;
 }
-.landing .board .cta {
-  margin-top: 4px;
-}
 .landing .lede6 {
   font-size: var(--text-body-lg);
   line-height: 1.45;
@@ -224,6 +221,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+.landing .board .cta {
+  margin-top: 4px;
 }
 
 /* Nhãn ba Cơ sở trên đỉnh cột mốc: nhãn ngắn trên cảnh 3D nên dùng chữ display in hoa (DESIGN), viên thuốc

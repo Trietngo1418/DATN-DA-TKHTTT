@@ -296,7 +296,7 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
     f: 50,
     s: [0.42, -0.03],
     // Khổ dọc: điện thoại xuống nửa dưới, dưới hai nút (không đè câu phụ).
-    pt: { b: sb(5), d: campusDistance(1900), s: [0, -0.38] },
+    pt: { b: sb(5), d: campusDistance(2050), s: [0, -0.38] },
   },
   // 1: ngang tầm mắt ở Bãi giảng đường, nhìn dọc mặt bắc giảng đường; N-05 ba phần tư trước, mũi quay phải.
   "1": {
