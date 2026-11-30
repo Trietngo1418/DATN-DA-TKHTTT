@@ -78,7 +78,7 @@
   text-transform: uppercase;
   /* Dấu tiếng Việt chồng hai tầng (Ộ, Ạ, Ữ): cao dòng dưới 1 thì dấu dòng dưới chạm dòng trên. */
   line-height: 1.04;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.03em;
   color: var(--color-ink);
   text-wrap: balance;
 }
@@ -96,7 +96,7 @@
    xe thật (ghim P như bản đồ app), giá sinh viên, nút chính. Khổ dọc thành bảng trượt dưới đáy. */
 .landing .board {
   width: min(440px, calc(100vw - 64px));
-  padding: 28px;
+  padding: 24px;
   border-radius: var(--radius-3xl);
   background: var(--color-card);
   display: flex;
@@ -213,13 +213,6 @@
 }
 
 /* Nút "Đăng nhập" của thanh trên: nút viền trên thẻ trắng bo 16 (cùng dáng chip tên dịch vụ). */
-.landing .signin {
-  display: inline-flex;
-  padding: 6px;
-  border-radius: var(--radius-lg);
-  background: var(--color-card);
-}
-
 .landing .sub {
   text-wrap: pretty;
   margin-top: calc(28 * var(--fy));
@@ -357,10 +350,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  /* Tên dịch vụ trên chip trắng (mockup), không chìm vào tán cây hay mặt nổi. */
+  /* Tên dịch vụ trên viên thuốc trắng 48px (Nav Pill của Design), không chìm vào tán cây hay mặt nổi. */
   background: var(--color-card);
-  padding: 6px 14px 6px 6px;
-  border-radius: var(--radius-lg);
+  padding: 6px 20px 6px 6px;
+  border-radius: var(--radius-nav);
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 22px;
@@ -389,7 +382,7 @@
 .landing .pill button {
   padding: 10px 18px;
   border-radius: var(--radius-pill);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   color: var(--color-ink-secondary);
   text-decoration: none;
@@ -402,20 +395,15 @@
   background: var(--color-mist);
   color: var(--color-ink);
 }
-.landing .ctl {
+.landing .dots {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 12px;
-  /* Cùng dáng với chip tên dịch vụ bên trái (bo 16, đệm 6): nút viền bo 6 nằm gọn trong góc bo, không chọc ra
-     ngoài như khi khung là viên thuốc tròn hẳn. */
-  padding: 6px 6px 6px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--color-card);
-}
-.landing .dots {
-  display: flex;
   gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-nav);
+  background: var(--color-card);
 }
 .landing .dots i {
   width: 8px;
@@ -474,4 +462,19 @@ html.is-portrait .landing .bar {
   top: 12px;
   left: 16px;
   right: 16px;
+}
+/* Khổ dọc: tên dịch vụ chỉ còn biểu tượng (đệm đều); thanh gọn vừa 390 px (chấm sát hơn, nút đen cỡ vừa). */
+html.is-portrait .landing .brand {
+  padding: 6px;
+}
+html.is-portrait .landing .dots {
+  gap: 5px;
+  padding: 0 14px;
+}
+html.is-portrait .landing .bar [data-slot="button"] {
+  padding: 0 16px;
+  font-size: var(--text-button-md);
+}
+html.is-portrait .landing .bar[data-bar="pill"] [data-slot="button"] {
+  margin-left: auto;
 }

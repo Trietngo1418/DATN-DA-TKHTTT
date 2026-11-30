@@ -119,7 +119,7 @@ typography:
     lineHeight: '1.3'
     letterSpacing: -0.02em
 rounded:
-  xs: 6px
+  xs: 4px
   sm: 8px
   md: 12px
   lg: 16px
@@ -355,7 +355,7 @@ Khung điện thoại 3D và điện thoại trong màn mẫu là vật thể, n
 
 Góc bo lớn và có chủ ý, theo style gốc: phần tử càng lớn thì bo càng lớn, còn nút bấm bo nhỏ để trông như công cụ.
 
-- **Nút:** `{rounded.sm}` (8px) cho nút tô đầy, `{rounded.xs}` (6px) cho nút viền.
+- **Nút:** `{rounded.sm}` (8px) cho nút tô đầy, `{rounded.xs}` (4px) cho nút viền (theo Ghost Border Button của style gốc, chốt 30/11/2026).
 - **Mục trong thanh bên, ô nhập:** `{rounded.md}` (12px) và `{rounded.sm}`.
 - **Ảnh, khối gợi ý AI, bước hỏi lại:** `{rounded.lg}` (16px).
 - **Thẻ, bảng nổi, thẻ xe:** `{rounded.xl}` (24px). Hộp thoại trên điện thoại 22px; thông báo nổi 18px.
@@ -368,7 +368,7 @@ Góc bo lớn và có chủ ý, theo style gốc: phần tử càng lớn thì b
 Phần này ghi hình thức. Hành vi của cùng các linh kiện nằm ở `EXPERIENCE.md`, mục Component Patterns.
 
 - **Nút chính** (`button-primary`): nền mực, chữ trắng ngà, `{typography.button-lg}`, cao tối thiểu 44px. Mỗi màn hoặc mỗi khung chỉ có một nút tô đầy. **Nút phụ** (`button-ghost`) có viền 1,5px màu `{colors.ink-secondary}`. **Nút chữ** (`button-text`) là chữ gạch chân, dùng cho lối phụ như "Bỏ qua, chọn sau". **Nút nguy hiểm** (`button-danger`) nền `{colors.danger-strong}`, chỉ xuất hiện trong bước hỏi lại.
-- **Thanh điều hướng viên thuốc** (`nav-pill`): thẻ trắng bo 48px chứa các liên kết; nút "Đăng nhập" ở bên phải là nút viền, không tô đầy, để nhường nút chính của màn. Ở các nhịp giữa của trang mở đầu, thanh gọn là một viên thuốc trắng chứa bảy chấm tiến độ và nút viền "Xem bản đồ xe", để nút viền nền trong suốt nằm trên thẻ trắng chứ không nằm thẳng trên cảnh 3D (chốt 29/11/2026). Trang mở đầu không có thanh tiến trình ở góc dưới.
+- **Thanh điều hướng viên thuốc** (`nav-pill`): thẻ trắng bo 48px chứa các liên kết 16px/500 màu `{colors.ink-secondary}`; nút "Đăng nhập" ở bên phải là nút đen đặc bo 8px như "Schedule a Demo" của style gốc (người làm đồ án chốt 30/11/2026, thay quy định nút viền cũ). Tên dịch vụ nằm trên viên thuốc trắng 48px. Không lồng nút vào thẻ bo góc khác. Ở các nhịp giữa của trang mở đầu, thanh gọn gồm viên thuốc trắng 48px chứa bảy chấm tiến độ và nút đen đặc "Xem bản đồ xe" (chốt 30/11/2026). Trang mở đầu không có thanh tiến trình ở góc dưới.
 - **Nhãn bạc hà** (`tag-mint`): chữ mono in hoa trên nền bạc hà, bo tròn hẳn. Dùng cho một con số tốt hoặc một nhãn ngắn mỗi khung.
 - **Chip trạng thái** (`status-chip`): chữ mono 11px trên nền `{colors.mist}`, có chấm màu bên trái khi là trạng thái xe. Chip "Quá hạn" dùng nền đỏ nhạt và chữ `{colors.danger-strong}`.
 - **Huy hiệu số** (`badge-count`): số chưa đọc trên chuông và trong thanh bên, nền `{colors.danger-strong}`.

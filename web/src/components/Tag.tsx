@@ -9,7 +9,7 @@ export function Tag({ className, dot = false, children, ...props }: TagProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 rounded-tag bg-mint px-3 py-1.5 font-mono text-label-mono uppercase text-ink",
+        "inline-flex items-center gap-2 rounded-tag bg-mint px-4 py-2 font-mono text-label-mono uppercase text-ink",
         className,
       )}
       {...props}

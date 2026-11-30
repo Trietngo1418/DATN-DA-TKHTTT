@@ -299,11 +299,9 @@ export function Overlay({
           </button>
           <Link to="/app">{N.signUp}</Link>
         </nav>
-        <span className="signin">
-          <Button asChild variant="ghost" className="md:min-h-12 md:px-6">
-            <Link to="/app">{N.signIn}</Link>
-          </Button>
-        </span>
+        <Button asChild className="md:min-h-12 md:px-6">
+          <Link to="/app">{N.signIn}</Link>
+        </Button>
       </header>
       {/* Thanh gọn (các nhịp giữa): tên dịch vụ, bảy chấm tiến độ, "Xem bản đồ xe". */}
       <header data-bar="compact" className="bar">
@@ -311,23 +309,14 @@ export function Overlay({
           <Mark />
           <span className="label">{BRAND}</span>
         </Link>
-        {/* Viên thuốc trắng chứa bảy chấm tiến độ và nút viền "Xem bản đồ xe" (nút viền nền trong suốt nằm trên
-            thẻ trắng, không nằm thẳng trên cảnh 3D). */}
-        <div className="ctl">
-          <div
-            className="dots"
-            role="img"
-            aria-label={`${counterLabel(beat)} · ${BEAT_NAMES[beat]}`}
-          >
-            {Array.from({ length: BEAT_COUNT }, (_, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: bảy chấm cố định theo thứ tự nhịp
-              <i key={i} className={i <= beat ? "on" : undefined} />
-            ))}
-          </div>
-          <Button variant="ghost" onClick={actions.toMap}>
-            {N.viewMap}
-          </Button>
+        {/* Như thanh điều hướng của Design: viên thuốc trắng 48px (bảy chấm tiến độ) và nút đen đặc bo 8px. */}
+        <div className="dots" role="img" aria-label={`${counterLabel(beat)} · ${BEAT_NAMES[beat]}`}>
+          {Array.from({ length: BEAT_COUNT }, (_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: bảy chấm cố định theo thứ tự nhịp
+            <i key={i} className={i <= beat ? "on" : undefined} />
+          ))}
         </div>
+        <Button onClick={actions.toMap}>{N.viewMap}</Button>
       </header>
 
       {block(
