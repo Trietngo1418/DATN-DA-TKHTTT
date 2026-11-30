@@ -33,12 +33,14 @@ describe("lịch câu chuyện", () => {
   });
   it("màn điện thoại theo nhịp", () => {
     expect(phoneState(0.16, 0).mode).toBe("card");
-    expect(phoneState(0.245, 0).mode).toBe("scanTry");
+    expect(phoneState(0.245, 0).mode).toBe("scan");
     expect(phoneState(0.265, 0).mode).toBe("code");
     expect(phoneState(0.29, 0).mode).toBe("unlocked");
     expect(phoneState(0.33, 0).mode).toBe("estimate");
     expect(phoneState(0.5, 0.5).mode).toBe("trip");
-    expect(phoneState(0.72, 1).mode).toBe("photoLive");
+    expect(phoneState(0.72, 1).mode).toBe("photo");
+    expect(phoneState(0.72, 1).verified).toBe(true);
+    expect(phoneState(0.27, 0).typed).toBeGreaterThanOrEqual(2);
     expect(phoneState(0.75, 1).mode).toBe("ended");
     expect(phoneState(0.86, 1).mode).toBe("helmet");
   });

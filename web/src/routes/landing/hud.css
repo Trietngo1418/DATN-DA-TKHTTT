@@ -1,0 +1,659 @@
+/* Điện thoại nổi của trang mở đầu (PhoneHud.tsx). Khung máy theo màn mẫu `landing-desktop.html` (.phone): vỏ kim
+   loại bo 54, màn bo 43, đảo camera. Bên trong là giao diện app: màu, phông, bo góc lấy token DESIGN; thẻ phẳng,
+   không bóng. Kích thước tính theo px thiết kế của màn 360 × 782, cả khối được phóng bằng transform mỗi khung. */
+.hud {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  pointer-events: none;
+  visibility: hidden;
+  will-change: transform, opacity;
+  font-family: var(--font-body);
+  color: var(--color-ink);
+}
+.hud-phone {
+  width: 384px;
+  height: 806px;
+  padding: 12px;
+  /* Bóng của vật thể (khung máy), không phải bóng giao diện. */
+  filter: drop-shadow(0 22px 34px rgba(13, 13, 12, 0.3));
+}
+.hud-screen {
+  position: relative;
+  width: 360px;
+  height: 782px;
+  border-radius: 43px;
+  overflow: hidden;
+  background: var(--color-card);
+  transition: background-color 0.2s linear;
+}
+/* Vỏ máy là một vành quanh màn (không phủ nền sau màn, để màn chụp ảnh trong suốt được): thân tối, mép kim loại
+   sáng hơn một bậc. */
+.hud-phone::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 12px solid #1b1b1a;
+  border-radius: 54px;
+  outline: 1.5px solid #4a4a48;
+  outline-offset: -1.5px;
+  pointer-events: none;
+}
+.hud[data-mode="photo"] .hud-screen {
+  background: transparent;
+}
+.hud p {
+  margin: 0;
+}
+
+/* Mỗi màn một lớp; chỉ màn của chế độ hiện tại hiện. */
+.hud [data-s] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.22s linear;
+}
+.hud[data-mode="card"] [data-s="card"],
+.hud[data-mode="scan"] [data-s="scan"],
+.hud[data-mode="code"] [data-s="code"],
+.hud[data-mode="unlocked"] [data-s="unlocked"],
+.hud[data-mode="estimate"] [data-s="estimate"],
+.hud[data-mode="trip"] [data-s="trip"],
+.hud[data-mode="photo"] [data-s="photo"],
+.hud[data-mode="ended"] [data-s="ended"],
+.hud[data-mode="helmet"] [data-s="helmet"] {
+  opacity: 1;
+}
+
+/* Thanh trạng thái, đảo camera, vạch home. */
+.hud .status {
+  position: absolute;
+  top: 16px;
+  left: 30px;
+  right: 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.hud .batt {
+  width: 26px;
+  height: 13px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  padding: 1.5px;
+}
+.hud .batt i {
+  display: block;
+  width: 78%;
+  height: 100%;
+  border-radius: 1.5px;
+  background: currentColor;
+}
+.hud .island {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  width: 96px;
+  height: 28px;
+  margin-left: -48px;
+  border-radius: 20px;
+  background: #0b0b0b;
+}
+.hud .home {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  width: 128px;
+  height: 5px;
+  margin-left: -64px;
+  border-radius: 3px;
+  background: var(--color-ink);
+  opacity: 0.85;
+}
+.hud[data-dark="1"] .status,
+.hud[data-dark="1"] .home {
+  color: var(--color-card);
+}
+.hud[data-dark="1"] .home {
+  background: var(--color-card);
+}
+
+/* Chữ. */
+.hud .t-sub {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--color-ink-secondary);
+}
+.hud .t-label {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--color-ink-tertiary);
+}
+.hud .t-title {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.hud .t-title.centre {
+  text-align: center;
+}
+.hud .t-big,
+.hud .t-money {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 84px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.hud .t-big {
+  text-transform: uppercase;
+}
+.hud .t-strong {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.hud .t-strong.line {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-chart-grid);
+  font-size: 19px;
+}
+.hud .t-note {
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.hud .t-note.pre {
+  white-space: pre-line;
+}
+.hud .t-meter {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thẻ dưới (bảng nổi): trắng phẳng, bo 24. */
+.hud .sheet {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  padding: 26px 22px 30px;
+  border-radius: var(--radius-xl);
+  background: var(--color-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hud .sheet.tall {
+  padding-top: 30px;
+  gap: 14px;
+}
+.hud .sheet.flow {
+  position: static;
+  margin: 0 12px;
+  align-items: flex-start;
+}
+
+/* Nút: chính nền mực bo 8; nút viền trên nền tối bo 6. */
+.hud .btn {
+  display: block;
+  margin-top: 10px;
+  padding: 17px 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-ink);
+  color: var(--color-card);
+  font-size: 18px;
+  font-weight: 500;
+  text-align: center;
+}
+.hud .btn.ghost-dark {
+  position: absolute;
+  left: 70px;
+  right: 70px;
+  bottom: 86px;
+  border-radius: var(--radius-xs);
+  border: 1.5px solid var(--color-card);
+  background: transparent;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.hud[data-fail="1"] .btn.ghost-dark {
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+.hud .btn.when-ready {
+  background: var(--color-mist);
+  color: var(--color-ink-tertiary);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.hud[data-ready="1"] .btn.when-ready {
+  background: var(--color-ink);
+  color: var(--color-card);
+}
+
+/* Nhãn bạc hà: mono in hoa, bo tròn hẳn. */
+.hud .tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: var(--radius-tag);
+  background: var(--color-mint);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hud .tag.top {
+  position: absolute;
+  top: 58px;
+  left: 16px;
+}
+.hud .tag.dark {
+  background: rgba(13, 13, 12, 0.62);
+  color: var(--color-card);
+}
+.hud .tag svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Thẻ xe. */
+.hud .hud-mapimg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 360px;
+  height: 782px;
+}
+.hud .pin {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: var(--color-vehicle-teal);
+  border: 3px solid var(--color-card);
+  outline: 12px solid rgba(209, 255, 202, 0.7);
+}
+.hud .pin b {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: var(--radius-tag);
+  background: var(--color-ink);
+  color: var(--color-card);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.hud .bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-mist);
+}
+.hud .bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--color-vehicle-teal);
+}
+
+/* Bản đồ nhỏ của chuyến: nền màn là màu nền bản đồ, thẻ trắng nổi phía dưới. */
+.hud [data-s="estimate"],
+.hud [data-s="trip"] {
+  background: var(--color-map-base);
+}
+.hud .hud-map {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 360px;
+  height: 470px;
+  --k: 0;
+}
+.hud .hud-map path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hud .route-rest {
+  stroke: var(--color-ink-tertiary);
+  stroke-opacity: 0.35;
+  stroke-dasharray: 2 9;
+}
+.hud .route-edge,
+.hud .route-core {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--k));
+}
+.hud .route-edge {
+  stroke: var(--color-vehicle-teal);
+}
+.hud .route-core {
+  stroke: var(--color-mint);
+}
+.hud .route-end {
+  fill: var(--color-ink);
+  stroke: var(--color-card);
+}
+.hud .route-dot {
+  fill: var(--color-vehicle-teal);
+  stroke: var(--color-card);
+}
+
+/* Màn máy ảnh (quét QR, đội mũ, đã mở khóa): nền tối phẳng như màn mẫu app. */
+.hud .cam {
+  background: #2b2b2a;
+  color: var(--color-card);
+  text-align: center;
+}
+.hud .cam.dim {
+  background: #1f1f1e;
+  color: var(--color-ink);
+  text-align: left;
+}
+.hud .cam.centre {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.hud .cam-title {
+  padding-top: 84px;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--color-card);
+}
+.hud .cam.centre .cam-title {
+  padding-top: 14px;
+}
+.hud .cam-hint {
+  margin-top: 8px;
+  font-size: 17px;
+  color: rgba(253, 253, 252, 0.8);
+}
+.hud .when-fail,
+.hud[data-fail="1"] .when-try,
+.hud .when-ok,
+.hud[data-ok="1"] .when-try {
+  display: none;
+}
+.hud[data-fail="1"] .when-fail,
+.hud[data-ok="1"] .when-ok {
+  display: block;
+}
+
+/* Nhãn QR trên xe trong khung quét. */
+.hud .label {
+  position: absolute;
+  left: 50%;
+  top: 220px;
+  width: 196px;
+  margin-left: -98px;
+  padding: 16px 16px 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+.hud .qr {
+  display: block;
+  width: 164px;
+  height: 164px;
+  fill: var(--color-ink);
+}
+.hud .qr .scuff {
+  fill: none;
+  stroke: var(--color-card);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-opacity: 0.9;
+}
+.hud .label b {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+.hud .corners {
+  position: absolute;
+  inset: -22px;
+}
+.hud .corners i {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  border: 5px solid var(--color-card);
+  border-radius: 6px;
+  transition: border-color 0.2s;
+}
+.hud .corners i:nth-child(1) {
+  left: 0;
+  top: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+.hud .corners i:nth-child(2) {
+  right: 0;
+  top: 0;
+  border-left: 0;
+  border-bottom: 0;
+}
+.hud .corners i:nth-child(3) {
+  right: 0;
+  bottom: 0;
+  border-left: 0;
+  border-top: 0;
+}
+.hud .corners i:nth-child(4) {
+  left: 0;
+  bottom: 0;
+  border-right: 0;
+  border-top: 0;
+}
+.hud .sweep {
+  position: absolute;
+  left: -14px;
+  right: -14px;
+  top: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-mint);
+  animation: hud-sweep 1.5s ease-in-out infinite alternate;
+}
+.hud[data-fail="1"] .sweep {
+  display: none;
+}
+@keyframes hud-sweep {
+  from {
+    top: -10px;
+  }
+  to {
+    top: calc(100% + 6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud .sweep {
+    animation: none;
+    top: 50%;
+  }
+}
+
+/* Nhập mã xe. */
+.hud .boxes {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+.hud .boxes span {
+  flex: 1;
+  height: 88px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--color-mist);
+  border: 2px solid transparent;
+}
+.hud .boxes span[data-cur="1"] {
+  border-color: var(--color-ink);
+}
+.hud .boxes b {
+  font-family: var(--font-mono);
+  font-size: 46px;
+  font-weight: 400;
+  opacity: 0;
+}
+.hud .boxes span[data-on="1"] b {
+  opacity: 1;
+}
+
+/* Dấu kiểm bạc hà. */
+.hud .okmark {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--color-mint);
+}
+.hud .okmark svg {
+  width: 52px;
+  height: 52px;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Chụp ảnh trả xe: màn trong suốt, hai dải tối cho chữ và nút chụp. */
+.hud .finder .band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(13, 13, 12, 0.66);
+  text-align: center;
+}
+.hud .finder .band.top {
+  top: 0;
+  height: 176px;
+}
+.hud .finder .band.top .cam-title {
+  padding-top: 76px;
+}
+.hud .finder .band.bottom {
+  bottom: 0;
+  height: 150px;
+}
+.hud .finder .corners {
+  inset: 236px 44px 232px;
+}
+.hud[data-ok="1"] .finder .corners i {
+  border-color: var(--color-mint);
+}
+.hud .finder .station {
+  position: absolute;
+  top: 192px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.hud .finder .verified {
+  position: absolute;
+  bottom: 170px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  padding: 10px 16px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.hud[data-ok="1"] .finder .verified {
+  opacity: 1;
+}
+.hud .shutter {
+  display: block;
+  width: 68px;
+  height: 68px;
+  margin: 36px auto 0;
+  border-radius: 50%;
+  background: var(--color-card);
+  outline: 4px solid var(--color-card);
+  outline-offset: 5px;
+}
+.hud .shutter.abs {
+  position: absolute;
+  left: 50%;
+  bottom: 62px;
+  margin: 0 0 0 -34px;
+}
+
+/* Kết thúc chuyến. */
+.hud .done {
+  background: var(--color-canvas);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding-top: 92px;
+}
+.hud .done .sheet {
+  align-self: stretch;
+}
+
+/* Chụp ảnh đội mũ. */
+.hud .ring {
+  position: absolute;
+  left: 50%;
+  top: 222px;
+  width: 256px;
+  height: 256px;
+  margin-left: -128px;
+  border-radius: 50%;
+  border: 5px solid var(--color-mint);
+  display: grid;
+  place-items: center;
+}
+.hud .ring svg {
+  width: 170px;
+  height: 170px;
+  fill: none;
+  stroke: var(--color-card);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hud [data-s="helmet"] .tag {
+  position: absolute;
+  top: 510px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  padding: 9px 16px;
+}

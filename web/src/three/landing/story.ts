@@ -1,10 +1,9 @@
 // Lịch câu chuyện của trang mở đầu theo tiến độ cuộn (audit 30/11, người làm đồ án duyệt): màn điện thoại nổi
 // ở từng nhịp, lúc xe mở khóa và khóa lại (đèn sàn, chốt khóa bánh), số tiền của chuyến theo đúng công thức
 // backend. Hàm thuần, không DOM, có test.
-import { PHONE_TEXT as T } from "@/copy/landing";
 import { formatDistance, formatMoney } from "@/lib/format";
 import { clamp, ramp, smooth } from "./beats";
-import type { ScreenMode, TripNumbers } from "./screens";
+import type { TripNumbers } from "./screens";
 
 /** Bảng giá sinh viên của scooter điện (đồng): mở khóa, mỗi phút, mỗi km (seed `catalog_data.py`). */
 export const SCOOTER_TARIFF = { unlock: 2000, perMinute: 500, perKm: 1000 } as const;
@@ -50,6 +49,8 @@ export const TYPE: [number, number] = [0.258, 0.274];
 export const UNLOCK_AT = 0.278;
 /** Xe khóa ở Bãi tòa N1 (sau dấu "Đúng vị trí"): đèn về đỏ, chốt hạ, màn kết thúc chuyến. */
 export const LOCK_AT = 0.735;
+/** Bắt đầu chụp ảnh trả xe (xe đã vào ô ở Bãi tòa N1). */
+export const PHOTO_AT = 0.668;
 /** Lúc khung chụp khớp ô: dấu "Đúng vị trí" và ô sáng bạc hà. */
 export const VERIFY_AT = 0.703;
 
@@ -92,42 +93,51 @@ export function phoneAmount(u: number): number {
   return 0;
 }
 
+/** Các màn của điện thoại nổi (dựng bằng HTML ở `routes/landing/PhoneHud.tsx`). */
+export type HudMode =
+  | "card"
+  | "scan"
+  | "code"
+  | "unlocked"
+  | "estimate"
+  | "trip"
+  | "photo"
+  | "ended"
+  | "helmet";
+
 export type PhoneState = {
-  mode: ScreenMode;
-  /** Khóa để biết khi nào phải vẽ lại texture (đổi chế độ hoặc đổi số trên màn). */
-  key: string;
-  opts: { sweep?: number; typed?: number; k?: number; trip?: TripNumbers; verified?: boolean };
+  mode: HudMode;
+  /** Quét QR: đã quét xong mà không đọc được (nút "Nhập mã xe" sáng lên). */
+  scanFailed: boolean;
+  /** Nhập mã: số ký tự đã gõ (0–4). */
+  typed: number;
+  /** Phần tuyến đã vẽ (màn ước tính) hoặc đã đi (màn chuyến), 0–1. */
+  k: number;
+  /** Chụp ảnh trả xe: khung đã khớp ô ("Đúng vị trí"). */
+  verified: boolean;
 };
 
 /** Màn của điện thoại ở tiến độ u (`tripF` là phần chuyến N-05 đã đi, 0–1). */
 export function phoneState(u: number, tripF: number): PhoneState {
-  if (u < 0.215) return { mode: "card", key: "card", opts: {} };
-  if (u < SCAN[1] + 0.002) {
-    const sweep = ramp(u, SCAN[0], SCAN[1]);
-    // Vạch quét vẽ lại khoảng 40 bước mỗi lượt (đủ mượt, không vẽ lại mỗi khung).
-    const q = sweep >= 1 ? 1 : Math.floor(sweep * 80) / 80;
-    return { mode: "scanTry", key: `scan:${q}`, opts: { sweep: q } };
-  }
+  const st: PhoneState = { mode: "card", scanFailed: false, typed: 0, k: 0, verified: false };
+  if (u < 0.215) return st;
+  if (u < SCAN[1] + 0.002) return { ...st, mode: "scan", scanFailed: u >= SCAN[1] - 0.004 };
   if (u < UNLOCK_AT) {
-    const typed = Math.min(4, Math.floor(ramp(u, TYPE[0], TYPE[1]) * 4.999));
-    return { mode: "code", key: `code:${typed}`, opts: { typed } };
+    return {
+      ...st,
+      mode: "code",
+      typed: Math.min(4, Math.floor(ramp(u, TYPE[0], TYPE[1]) * 4.999)),
+    };
   }
-  if (u < 0.3) return { mode: "unlocked", key: "unlocked", opts: {} };
-  if (u < 0.39) {
-    const k = Math.floor(smooth(ramp(u, 0.306, 0.346)) * 60) / 60;
-    return { mode: "estimate", key: `est:${k}`, opts: { k } };
-  }
-  if (u < 0.665) {
-    const trip = tripNumbers(tripF);
-    return { mode: "trip", key: `trip:${trip.fare}|${trip.clock}|${trip.km}`, opts: { trip } };
-  }
-  if (u < LOCK_AT) {
-    const verified = u >= VERIFY_AT;
-    return { mode: "photoLive", key: `photo:${verified}`, opts: { verified } };
-  }
-  if (u < 0.82) return { mode: "ended", key: "ended", opts: {} };
-  return { mode: "helmet", key: "helmet", opts: {} };
+  if (u < 0.3) return { ...st, mode: "unlocked" };
+  if (u < 0.39) return { ...st, mode: "estimate", k: smooth(ramp(u, 0.306, 0.346)) };
+  if (u < PHOTO_AT) return { ...st, mode: "trip", k: clamp(tripF) };
+  if (u < LOCK_AT) return { ...st, mode: "photo", verified: u >= VERIFY_AT };
+  if (u < 0.82) return { ...st, mode: "ended" };
+  return { ...st, mode: "helmet" };
 }
 
-/** Chữ màn điện thoại dùng trong test (tránh test phụ thuộc bố cục canvas). */
-export const STORY_TEXT = { code: T.code } as const;
+/** Điện thoại dời tới trên chiếc xe vừa đỗ để chụp ảnh trả xe (0 ở chỗ thường, 1 ở trên xe). */
+export const photoShift = (u: number) =>
+  smooth(ramp(u, PHOTO_AT - 0.006, PHOTO_AT + 0.012)) *
+  (1 - smooth(ramp(u, LOCK_AT - 0.002, LOCK_AT + 0.014)));

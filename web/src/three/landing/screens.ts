@@ -17,7 +17,6 @@ import {
   N05_POLY,
   PAVED,
   POOL,
-  PX,
   ROADS,
   TENNIS,
   TERRACE,
@@ -61,20 +60,7 @@ const FONT = {
 
 export type DotType = "e_scooter" | "e_bike" | "bike";
 export type MapDot = { plan: V2; type: DotType };
-export type ScreenMode =
-  | "map"
-  | "chrome"
-  | "card"
-  | "scan"
-  | "scanTry"
-  | "code"
-  | "unlocked"
-  | "estimate"
-  | "trip"
-  | "photo"
-  | "photoLive"
-  | "ended"
-  | "helmet";
+export type ScreenMode = "map" | "chrome" | "scan" | "unlocked" | "trip" | "photo" | "photoLive";
 /** Số của màn chuyến: tiền, giờ, km, dòng cách tính, phần tuyến đã đi (0–1) cho bản đồ nhỏ. */
 export type TripNumbers = { fare: string; clock: string; km: string; formula?: string; k?: number };
 /** Giữa chuyến mẫu, đúng công thức backend (phút làm tròn lên): 01:12 và 0,3 km ra 3.300đ. */
@@ -268,7 +254,7 @@ function drawOverlay(g: Ctx, dots: MapDot[]): void {
 }
 
 /** Số xe sẵn sàng của từng bãi trên màn bản đồ: chấm xe trong bãi, cộng N-05 ở Bãi giảng đường. */
-export function bayCounts(dots: MapDot[]): Map<string, number> {
+function bayCounts(dots: MapDot[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const d of dots) {
     const b = bayOf(d.plan);
@@ -276,37 +262,6 @@ export function bayCounts(dots: MapDot[]): Map<string, number> {
   }
   counts.set("Bãi giảng đường", (counts.get("Bãi giảng đường") ?? 0) + 1); // cộng N-05
   return counts;
-}
-
-/** Bề rộng ghim P (px thiết kế) theo số chữ số của số xe. */
-export const bayPinWidth = (n: number) => 2 + 18 + 6 + String(n).length * 7.4 + 8;
-
-/** Tâm ghim P của một bãi trên màn bản đồ, đổi về điểm ảnh mặt bằng (để dựng ghim 3D đúng chỗ ghim phẳng). */
-export function bayPinPlan(name: keyof typeof BAYS, n: number): V2 {
-  const [left, top] = planToScreen(BAYS[name][0]);
-  const x = left + bayPinWidth(n) / 2;
-  const y = top - 28 + 11;
-  return [
-    GIANT_SCREEN.centre[0] + (x - DESIGN_W / 2) * PLAN_PER_PX,
-    GIANT_SCREEN.centre[1] + (y - DESIGN_H / 2) * PLAN_PER_PX,
-  ];
-}
-
-/** Mét của một px thiết kế trên màn điện thoại khổng lồ. */
-export const GIANT_M_PER_PX = PLAN_PER_PX * PX;
-
-/** Mặt trên của ghim P 3D: vẽ như ghim phẳng của bản đồ app, ở hệ số `k`. */
-export function drawBayPinFace(n: number, k = 8): HTMLCanvasElement {
-  const w = bayPinWidth(n);
-  const c = document.createElement("canvas");
-  c.width = Math.ceil(w * k);
-  c.height = 22 * k;
-  const g = c.getContext("2d");
-  if (g) {
-    g.setTransform(k, 0, 0, k, 0, 0);
-    bayPin(g, 0, 0, n);
-  }
-  return c;
 }
 
 /** Ghim N-05: quầng bạc hà, hai vòng sóng, chấm teal lớn, nhãn mã xe dưới ghim. */
@@ -728,194 +683,6 @@ function formulaLine(g: Ctx, text: string, x: number, y: number): void {
   });
 }
 
-/** Thẻ xe (NT-02): bản đồ thật phía trên có ghim N-05, thẻ dưới: pin cỡ lớn, quãng còn đi, giá, nút quét. */
-function drawCard(g: Ctx, base?: CanvasImageSource | null): void {
-  if (base) g.drawImage(base, 0, 0, DESIGN_W, DESIGN_H);
-  else drawPlanBase(g);
-  n05Pin(g);
-  statusBar(g, false);
-  flatCard(g, 12, 352, DESIGN_W - 24, 418, 24);
-  rr(g, DESIGN_W / 2 - 18, 362, 36, 4, 2);
-  g.fillStyle = C.line;
-  g.fill();
-  g.fillStyle = C.ink2;
-  g.font = `500 17px ${FONT.body}`;
-  g.fillText(T.cardTitle, 32, 404);
-  g.fillStyle = C.ink;
-  g.font = `700 76px ${FONT.display}`;
-  g.fillText(T.cardBattery, 30, 478);
-  rr(g, 32, 498, DESIGN_W - 64, 8, 4);
-  g.fillStyle = C.mist;
-  g.fill();
-  rr(g, 32, 498, (DESIGN_W - 64) * 0.82, 8, 4);
-  g.fillStyle = C.teal;
-  g.fill();
-  g.fillStyle = C.ink;
-  g.font = `600 22px ${FONT.body}`;
-  g.fillText(T.cardRange, 32, 544);
-  formulaLine(g, T.cardPrice, 32, 588);
-  rr(g, 28, 680, DESIGN_W - 56, 56, 8);
-  g.fillStyle = C.ink;
-  g.fill();
-  g.fillStyle = C.card;
-  g.font = `600 18px ${FONT.body}`;
-  g.textAlign = "center";
-  g.fillText(T.scanCta, DESIGN_W / 2, 714);
-  g.textAlign = "left";
-  homeBar(g, false);
-}
-
-/** Mã QR trầy trên nhãn xe (hình vẽ, không phải mã thật): ô vuông nhạt, vệt trầy, mã xe nét bên dưới. */
-function scuffedQr(g: Ctx, cx: number, cy: number, size: number): void {
-  const n = 21;
-  const cell = size / n;
-  const x0 = cx - size / 2;
-  const y0 = cy - size / 2;
-  rr(g, x0 - 14, y0 - 14, size + 28, size + 70, 10);
-  g.fillStyle = "rgba(253,253,252,0.9)";
-  g.fill();
-  let s = 7;
-  const rnd = () => {
-    s = (s * 16807) % 2147483647;
-    return s / 2147483647;
-  };
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < n; j++) {
-      const finder = (i < 7 && j < 7) || (i < 7 && j >= n - 7) || (i >= n - 7 && j < 7);
-      const on = finder
-        ? i % 6 === 0 || j % 6 === 0 || (i % 6 > 1 && i % 6 < 5 && j % 6 > 1 && j % 6 < 5)
-        : rnd() > 0.52;
-      if (!on) continue;
-      g.fillStyle = `rgba(13,13,12,${0.25 + rnd() * 0.3})`;
-      g.fillRect(x0 + j * cell, y0 + i * cell, cell, cell);
-    }
-  }
-  // Vệt trầy và vệt nước.
-  g.strokeStyle = "rgba(253,253,252,0.85)";
-  g.lineCap = "round";
-  for (const [ax, ay, bx, by, w] of [
-    [-0.45, -0.2, 0.4, 0.35, 7],
-    [-0.3, 0.3, 0.45, -0.1, 4],
-    [-0.1, -0.48, 0.2, 0.05, 5],
-  ]) {
-    g.lineWidth = w;
-    g.beginPath();
-    g.moveTo(cx + ax * size, cy + ay * size);
-    g.lineTo(cx + bx * size, cy + by * size);
-    g.stroke();
-  }
-  g.fillStyle = C.ink;
-  g.font = `700 30px ${FONT.mono}`;
-  g.textAlign = "center";
-  g.fillText(T.code, cx, y0 + size + 44);
-  g.textAlign = "left";
-}
-
-/** Quét QR (NT-06): khung bốn góc ôm mã trầy, vạch quét chạy; quét không được thì nút "Nhập mã xe" sáng. */
-function drawScanTry(g: Ctx, sweep: number): void {
-  cameraBackdrop(g);
-  statusBar(g, true);
-  g.textAlign = "center";
-  g.fillStyle = C.card;
-  g.font = `600 24px ${FONT.body}`;
-  g.fillText(T.scanTitle, DESIGN_W / 2, 112);
-  g.fillStyle = "rgba(253,253,252,0.78)";
-  g.font = `400 17px ${FONT.body}`;
-  const failed = sweep >= 1;
-  g.fillText(failed ? T.scanFail : T.scanHint, DESIGN_W / 2, 144);
-  g.textAlign = "left";
-  scuffedQr(g, DESIGN_W / 2, 350, 170);
-  corners(g, DESIGN_W / 2, 372, 250, C.card);
-  if (!failed) {
-    const y = 247 + ((sweep * 2) % 1) * 250;
-    const grad = g.createLinearGradient(0, y - 18, 0, y);
-    grad.addColorStop(0, "rgba(209,255,202,0)");
-    grad.addColorStop(1, "rgba(209,255,202,0.9)");
-    g.fillStyle = grad;
-    g.fillRect(DESIGN_W / 2 - 125, y - 18, 250, 18);
-  }
-  rr(g, DESIGN_W / 2 - 110, 620, 220, 54, 8);
-  if (failed) {
-    g.fillStyle = C.card;
-    g.fill();
-  } else {
-    g.strokeStyle = "rgba(253,253,252,0.85)";
-    g.lineWidth = 1.6;
-    g.stroke();
-  }
-  g.fillStyle = failed ? C.ink : C.card;
-  g.font = `600 18px ${FONT.body}`;
-  g.textAlign = "center";
-  g.fillText(T.enterCode, DESIGN_W / 2, 653);
-  g.textAlign = "left";
-  homeBar(g, true);
-}
-
-/** Nhập mã xe: khung ngắm mờ phía sau, thẻ dưới có ô mã chữ mono cỡ lớn, gõ dần "N-05". */
-function drawCodeEntry(g: Ctx, typed: number): void {
-  cameraBackdrop(g);
-  g.fillStyle = "rgba(13,13,12,0.45)";
-  g.fillRect(0, 0, DESIGN_W, DESIGN_H);
-  statusBar(g, true);
-  flatCard(g, 12, 300, DESIGN_W - 24, 470, 24);
-  g.fillStyle = C.ink;
-  g.font = `600 24px ${FONT.body}`;
-  g.fillText(T.enterCode, 32, 350);
-  g.fillStyle = C.ink2;
-  g.font = `400 17px ${FONT.body}`;
-  g.fillText(T.codeHint, 32, 380);
-  // Ô mã: bốn ký tự, ô đang gõ viền mực.
-  const chars = T.code.split("");
-  const bw = 68;
-  const gap = 10;
-  const x0 = (DESIGN_W - (bw * 4 + gap * 3)) / 2;
-  chars.forEach((ch, i) => {
-    const x = x0 + i * (bw + gap);
-    rr(g, x, 410, bw, 84, 12);
-    g.fillStyle = C.mist;
-    g.fill();
-    if (i === Math.min(typed, 3)) {
-      g.strokeStyle = C.ink;
-      g.lineWidth = 2;
-      g.stroke();
-    }
-    if (i < typed) {
-      g.fillStyle = C.ink;
-      g.font = `400 46px ${FONT.mono}`;
-      g.textAlign = "center";
-      g.fillText(ch, x + bw / 2, 468);
-      g.textAlign = "left";
-    }
-  });
-  const ready = typed >= chars.length;
-  rr(g, 28, 680, DESIGN_W - 56, 56, 8);
-  g.fillStyle = ready ? C.ink : C.mist;
-  g.fill();
-  g.fillStyle = ready ? C.card : C.ink3;
-  g.font = `600 18px ${FONT.body}`;
-  g.textAlign = "center";
-  g.fillText(T.unlockCta, DESIGN_W / 2, 714);
-  g.textAlign = "left";
-  homeBar(g, false);
-}
-
-/** Ước tính (NT-05): tuyến vẽ dần trên bản đồ nhỏ cùng lúc dải tuyến vẽ trên mặt đất, cước ước tính cỡ lớn. */
-function drawEstimate(g: Ctx, k: number): void {
-  miniRoute(g, k, 70, 360);
-  statusBar(g, false);
-  flatCard(g, 12, 470, DESIGN_W - 24, 300, 24);
-  g.fillStyle = C.ink3;
-  g.font = `400 14px ${FONT.mono}`;
-  g.fillText(T.estimateLabel.toUpperCase(), 32, 510);
-  g.fillStyle = C.ink;
-  g.font = `700 76px ${FONT.display}`;
-  g.fillText(T.estimateFare, 30, 584);
-  g.font = `600 22px ${FONT.body}`;
-  g.fillText(T.estimateTrip, 32, 624);
-  formulaLine(g, T.endFormula, 32, 660);
-  homeBar(g, false);
-}
-
 /** Chuyến đang chạy (NT-10): bản đồ tuyến thu gọn, "Đúng tuyến", cước tạm tính cỡ lớn, dòng cách tính, giờ và km. */
 function drawTrip(g: Ctx, n: TripNumbers): void {
   miniRoute(g, n.k ?? 1, 70, 360);
@@ -936,101 +703,6 @@ function drawTrip(g: Ctx, n: TripNumbers): void {
   g.font = `500 16px ${FONT.body}`;
   g.fillText(T.toStation, 32, 722);
   homeBar(g, false);
-}
-
-/** Kết thúc chuyến (NT-15 rút gọn): đã khóa, cước chốt, cách tính, bãi lấy → bãi trả, khớp số ước tính. */
-function drawEnded(g: Ctx): void {
-  g.fillStyle = C.canvas;
-  g.fillRect(0, 0, DESIGN_W, DESIGN_H);
-  statusBar(g, false);
-  g.beginPath();
-  g.arc(DESIGN_W / 2, 150, 38, 0, Math.PI * 2);
-  g.fillStyle = C.mint;
-  g.fill();
-  g.strokeStyle = C.ink;
-  g.lineWidth = 5;
-  g.lineCap = "round";
-  g.lineJoin = "round";
-  g.beginPath();
-  g.moveTo(DESIGN_W / 2 - 15, 151);
-  g.lineTo(DESIGN_W / 2 - 4, 162);
-  g.lineTo(DESIGN_W / 2 + 17, 140);
-  g.stroke();
-  g.textAlign = "center";
-  g.fillStyle = C.ink;
-  g.font = `600 26px ${FONT.body}`;
-  g.fillText(T.ended, DESIGN_W / 2, 230);
-  g.textAlign = "left";
-  flatCard(g, 12, 270, DESIGN_W - 24, 290, 24);
-  g.fillStyle = C.ink3;
-  g.font = `400 14px ${FONT.mono}`;
-  g.fillText(T.endLabel.toUpperCase(), 32, 310);
-  g.fillStyle = C.ink;
-  g.font = `700 76px ${FONT.display}`;
-  g.fillText(T.estimateFare, 30, 384);
-  formulaLine(g, T.endFormula, 32, 420);
-  mintTag(g, 32, 462, T.endMatch, 30, 13);
-  g.fillStyle = C.ink;
-  g.font = `600 18px ${FONT.body}`;
-  g.fillText(T.endRoute, 32, 524);
-  homeBar(g, false);
-}
-
-/** Chụp ảnh đội mũ (NT-08): khung tròn trên khung ngắm, hình mũ bảo hiểm nét phẳng (không vẽ người), "Đã thấy mũ". */
-function drawHelmet(g: Ctx): void {
-  cameraBackdrop(g);
-  statusBar(g, true);
-  g.textAlign = "center";
-  g.fillStyle = C.card;
-  g.font = `600 24px ${FONT.body}`;
-  g.fillText(T.helmetTitle, DESIGN_W / 2, 112);
-  g.fillStyle = "rgba(253,253,252,0.78)";
-  g.font = `400 17px ${FONT.body}`;
-  g.fillText(T.helmetHint, DESIGN_W / 2, 144);
-  g.textAlign = "left";
-  const cx = DESIGN_W / 2;
-  const cy = 360;
-  g.beginPath();
-  g.arc(cx, cy, 128, 0, Math.PI * 2);
-  g.strokeStyle = C.mint;
-  g.lineWidth = 5;
-  g.stroke();
-  // Mũ bảo hiểm: vòm, kính chắn, khe thông gió, quai.
-  g.strokeStyle = C.card;
-  g.lineWidth = 7;
-  g.lineCap = "round";
-  g.lineJoin = "round";
-  g.beginPath();
-  g.moveTo(cx - 78, cy + 30);
-  g.bezierCurveTo(cx - 80, cy - 70, cx + 80, cy - 70, cx + 78, cy + 30);
-  g.lineTo(cx - 78, cy + 30);
-  g.stroke();
-  g.lineWidth = 5;
-  g.beginPath();
-  g.moveTo(cx - 60, cy + 10);
-  g.lineTo(cx + 64, cy + 10);
-  g.moveTo(cx - 20, cy - 52);
-  g.lineTo(cx - 12, cy - 20);
-  g.moveTo(cx + 14, cy - 54);
-  g.lineTo(cx + 18, cy - 20);
-  g.moveTo(cx - 50, cy + 32);
-  g.quadraticCurveTo(cx - 40, cy + 74, cx, cy + 80);
-  g.stroke();
-  const tw = (() => {
-    g.font = `400 15px ${FONT.mono}`;
-    return g.measureText(T.helmetOk.toUpperCase()).width + 22;
-  })();
-  mintTag(g, cx - tw / 2, 530, T.helmetOk, 36, 15);
-  g.beginPath();
-  g.arc(cx, 690, 34, 0, Math.PI * 2);
-  g.strokeStyle = C.card;
-  g.lineWidth = 4;
-  g.stroke();
-  g.beginPath();
-  g.arc(cx, 690, 27, 0, Math.PI * 2);
-  g.fillStyle = C.card;
-  g.fill();
-  homeBar(g, true);
 }
 
 /**
@@ -1167,10 +839,6 @@ export class PhoneScreen {
       base?: CanvasImageSource | null;
       trip?: TripNumbers;
       verified?: boolean;
-      /** Màn quét: tiến độ vạch quét (≥ 1 là quét không được). Màn nhập mã: số ký tự đã gõ. Ước tính: phần tuyến. */
-      sweep?: number;
-      typed?: number;
-      k?: number;
     } = {},
   ): void {
     const g = this.g;
@@ -1182,12 +850,6 @@ export class PhoneScreen {
     else if (mode === "scan" || mode === "unlocked") drawScan(g, mode === "unlocked");
     else if (mode === "trip") drawTrip(g, opts.trip ?? TRIP_EXAMPLE);
     else if (mode === "photoLive") drawPhotoLive(g, opts.verified ?? false);
-    else if (mode === "card") drawCard(g, opts.base);
-    else if (mode === "scanTry") drawScanTry(g, opts.sweep ?? 0);
-    else if (mode === "code") drawCodeEntry(g, opts.typed ?? 0);
-    else if (mode === "estimate") drawEstimate(g, opts.k ?? 1);
-    else if (mode === "ended") drawEnded(g);
-    else if (mode === "helmet") drawHelmet(g);
     else drawPhoto(g);
     this.mode = mode;
     this.texture.needsUpdate = true;

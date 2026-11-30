@@ -25,13 +25,11 @@ import { FarFields } from "@/three/scene/FarFields";
 import { Fleet, fleetSlots, type KeepClear } from "@/three/scene/Fleet";
 import { sceneToPlan } from "../../../../tools/models/src/campus/plan";
 import { type Anim, animAt, k01 } from "./anim";
-import { BayPins } from "./BayPins";
+import { BayGlow } from "./BayGlow";
 import { beatAt, clamp, ramp, smooth } from "./beats";
-import { GpsTrail } from "./GpsTrail";
 import { Landmarks, Riders } from "./Landmarks";
 import { LeafLight } from "./LeafLight";
 import { GiantPhone } from "./Phone";
-import { PHONE_HUD_LAYER, PhoneHud } from "./PhoneHud";
 import { BIKE_ROUTE, EBIKE_ROUTE, fwd, N05_HOME, N05_HOME_BEARING, N05_ROUTE } from "./path";
 import { loadPhoneMap } from "./phoneMapView";
 import { flightAt, scrollProgress, stepProgress } from "./progress";
@@ -39,7 +37,7 @@ import { Relief } from "./Relief";
 import { RouteStrip } from "./RouteStrip";
 import { applyCam, bikeK, ebikeK, type Frame, frameAt, n05Pose, trackFor } from "./rig";
 import { floorY, Studio } from "./Studio";
-import { bayCounts, type MapDot } from "./screens";
+import type { MapDot } from "./screens";
 import { live, useLanding } from "./store";
 import { LOW_PCT, lockLift, lowVehicleOpacity, unlockedAt } from "./story";
 import { shadows, useGlb } from "./useGlb";
@@ -134,7 +132,6 @@ function Rig({
     live.frameH = frameH;
     live.alt = alt;
     live.camera = camera;
-    camera.layers.enable(PHONE_HUD_LAYER);
     animAt(live.u, alt, anim.current);
     const fog = scene.fog as { near: number; far: number } | null;
     if (fog) {
@@ -543,7 +540,6 @@ export function LandingScene({
       return { plan: sceneToPlan([v.x, v.z]), type: TYPES[slot.type] };
     });
   }, [fleet, keepClear, quota]);
-  const pinCounts = useMemo(() => bayCounts(mapDots), [mapDots]);
   const failed = useCallback(
     (e: unknown) => {
       onError(e);
@@ -576,12 +572,11 @@ export function LandingScene({
       <Studio anim={anim} onError={failed} />
       <LeafLight anim={anim} />
       <GiantPhone anim={anim} dots={mapDots} onError={failed} />
-      <BayPins counts={pinCounts} />
       {FX.has("nofields") ? null : <Fields anim={anim} />}
       {FX.has("nocampus") ? null : <CampusLayer anim={anim} onError={failed} />}
       {FX.has("norelief") ? null : <Relief anim={anim} onError={failed} />}
       {FX.has("nohero") ? null : <Hero anim={anim} onError={failed} />}
-      <PhoneHud groundY={() => groundY(anim.current, live.u)} />
+      <BayGlow />
       {FX.has("nofleet") ? null : (
         <FleetLayer anim={anim}>
           <Fleet
@@ -625,7 +620,6 @@ export function LandingScene({
         progress={bikeDraw}
         opacity={bikeOp}
       />
-      <GpsTrail />
       <ZoneOutline opacity={zoneOp} />
       <Landmarks />
       <Riders />
@@ -642,8 +636,10 @@ export function LandingScene({
         {/* Không dùng Bloom: một điểm ảnh NaN hoặc vô cực ở vài góc máy (khổ dọc u 0,655) làm Bloom loang đen cả
             khung. Quầng sáng của điểm phát sáng không đáng rủi ro đó. */}
         <Vignette offset={0.3} darkness={0.3} />
-        <SMAA />
+        {/* Tone mapping trước khử răng cưa: SMAA làm việc trên màu cuối (màn điện thoại nhịp 0 đưa vào giá trị HDR
+            lớn để giữ đúng màu giao diện, khử răng cưa trước tone mapping sẽ ăn mòn nét chữ). */}
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        <SMAA />
       </EffectComposer>
     </Canvas>
   );

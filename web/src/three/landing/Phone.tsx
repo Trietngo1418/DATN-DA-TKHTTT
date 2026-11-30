@@ -30,6 +30,7 @@ import {
   type ScreenMode,
   type TripNumbers,
 } from "./screens";
+import { keepUiColors } from "./uiColor";
 import { shadows, useGlb } from "./useGlb";
 
 export { GIANT_SCALE, GIANT_SCREEN_Y, GIANT_THICK, PHONE_SIZE } from "./giant";
@@ -111,13 +112,18 @@ export function GiantPhone({
   const screens = useMemo(() => ({ map: new PhoneScreen(16), chrome: new PhoneScreen(16) }), []);
   const mats = useMemo(
     () => ({
-      map: new MeshBasicMaterial({ map: screens.map.texture, transparent: true, fog: false }),
-      chrome: new MeshBasicMaterial({
-        map: screens.chrome.texture,
-        transparent: true,
-        depthWrite: false,
-        fog: false,
-      }),
+      // Màn giữ đúng màu giao diện sau tone mapping của cảnh (xem uiColor.ts).
+      map: keepUiColors(
+        new MeshBasicMaterial({ map: screens.map.texture, transparent: true, fog: false }),
+      ),
+      chrome: keepUiColors(
+        new MeshBasicMaterial({
+          map: screens.chrome.texture,
+          transparent: true,
+          depthWrite: false,
+          fog: false,
+        }),
+      ),
     }),
     [screens],
   );

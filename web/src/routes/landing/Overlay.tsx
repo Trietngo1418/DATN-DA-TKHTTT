@@ -35,6 +35,7 @@ import {
 import { PILLAR_H } from "@/three/landing/Landmarks";
 import { live, onFrame, useLanding } from "@/three/landing/store";
 import { batteryAmount, lowVehicleOpacity } from "@/three/landing/story";
+import { PhoneHud } from "./PhoneHud";
 
 /** Vị trí khối chữ theo khung 1600 × 900 (ngang) và 900 × 1600 (dọc), lấy từ bản thử v4 đã duyệt. */
 const POS: Partial<
@@ -411,6 +412,7 @@ export function Overlay({
         null,
       )}
 
+      <PhoneHud />
       {/* Thẻ pin trên từng scooter ở nhịp 1 (số và vị trí đặt mỗi khung từ cảnh). */}
       <div aria-hidden className="chips">
         {Array.from({ length: 8 }, (_, i) => (

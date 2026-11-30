@@ -2,6 +2,7 @@
 // trên. Cuộn là cuộn thật của trình duyệt (không chặn wheel, touch); máy quay đọc tiến độ cuộn. Máy không có
 // WebGL hoặc tải mô hình hỏng thì lùi về trang tĩnh.
 import "./landing.css";
+import "./hud.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePublicMap, usePublicTariffs } from "@/api/queries";
 import { LANDING_TEXT } from "@/copy/areas";

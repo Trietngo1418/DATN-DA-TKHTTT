@@ -391,8 +391,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 6px 6px 18px;
-  border-radius: var(--radius-nav);
+  /* Cùng dáng với chip tên dịch vụ bên trái (bo 16, đệm 6): nút viền bo 6 nằm gọn trong góc bo, không chọc ra
+     ngoài như khi khung là viên thuốc tròn hẳn. */
+  padding: 6px 6px 6px 16px;
+  border-radius: var(--radius-lg);
   background: var(--color-card);
 }
 .landing .dots {
