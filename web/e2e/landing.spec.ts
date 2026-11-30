@@ -37,9 +37,7 @@ test.describe("trang mở đầu: đường lùi", () => {
     });
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: HEADLINE })).toBeVisible();
-    await expect(
-      page.getByText("Xe đạp mở khóa 500đ, scooter điện 2.000đ."),
-    ).toBeVisible();
+    await expect(page.getByText("Xe đạp mở khóa 500đ, scooter điện 2.000đ.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Xem bản đồ xe" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Đăng nhập" })).toBeVisible();
     await expect(page.locator("canvas")).toHaveCount(0);
