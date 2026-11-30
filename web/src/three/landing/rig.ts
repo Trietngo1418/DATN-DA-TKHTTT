@@ -30,11 +30,9 @@ import {
   fwd,
   N05_HOME,
   N05_HOME_BEARING,
-  N05_HOME_PLAN,
   N05_PARK,
   N05_PARK_BEARING,
   N05_ROUTE,
-  planOffset,
   sceneBearing,
   sceneOf,
   type XZ,
@@ -176,25 +174,42 @@ export function n05Pose(u: number): { x: number; z: number; b: number; s: number
  * nửa trái; màn dọc thì xe ở giữa, thấp trong khung.
  */
 export const CHASE3 = { ahead: 2, h: 0.7, yaw: 28, pitch: 22, d: 6.3 };
+/**
+ * Góc máy theo phần chuyến đã đi (audit 30/11), để 22% độ dài cuộn không đứng một bố cục: đầu chuyến chéo phải
+ * như cũ; quãng giữa vòng ra gần sau lưng và nâng cao nhìn xuống, thấy khúc cua và vệt GPS lệch (không vòng sang
+ * trái: bên trái tuyến là dãy nhà, máy sẽ xuyên tường); cuối chuyến về phải khi tòa N1 và bãi vào khung.
+ */
+export function chase3Params(f: number) {
+  const a = smooth(ramp(f, 0.3, 0.42));
+  const b = smooth(ramp(f, 0.56, 0.68));
+  const mix = (p: number, q: number, r: number) => p + (q - p) * a + (r - q) * b;
+  return {
+    yaw: mix(CHASE3.yaw, 8, 20),
+    pitch: mix(CHASE3.pitch, 42, 26),
+    d: mix(CHASE3.d, 10, 7),
+    f: mix(35, 30, 35),
+  };
+}
 function chase3Vec(u: number, portrait: boolean): Vec {
   const P0 = n05Pose(u);
   const [fx, fz] = fwd(P0.b);
   const tx = P0.x + fx * CHASE3.ahead;
   const tz = P0.z + fz * CHASE3.ahead;
+  const c = chase3Params(P0.s / L);
   return portrait
-    ? [tx, CHASE3.h, tz, P0.b - 18, 24, 0, Math.log(7.4), Math.log(40), 0, -0.22]
-    : [
+    ? [
         tx,
         CHASE3.h,
         tz,
-        P0.b - CHASE3.yaw,
-        CHASE3.pitch,
+        P0.b - c.yaw * 0.65,
+        c.pitch + 2,
         0,
-        Math.log(CHASE3.d),
-        Math.log(35),
-        0.2,
-        -0.1,
-      ];
+        Math.log(c.d * 1.18),
+        Math.log(40),
+        0,
+        -0.22,
+      ]
+    : [tx, CHASE3.h, tz, P0.b - c.yaw, c.pitch, 0, Math.log(c.d), Math.log(c.f), 0.06, -0.1];
 }
 
 /* ---------- nhịp 5b: máy bay theo xe đạp điện ---------- */
@@ -224,7 +239,6 @@ function chaseVec(u: number, portrait: boolean): Vec {
 }
 
 /* ---------- mốc thật ---------- */
-const HOME_PLAN = N05_HOME_PLAN;
 /**
  * Nhãn QR của N-05 (đọc từ scooter-n05.glb, nút `qr_label`): mặt trước hộp mạch, lùi 0,22 m sau tâm xe, lệch phải
  * 4,5 cm, cao 0,27 m trên mặt bãi (mặt bãi 0,15 m), quay về phía đầu xe.
@@ -256,8 +270,21 @@ const CITY: XZ = [(CA[0] + CB[0]) * 0.42, (CA[1] + CB[1]) * 0.42];
 
 type HoldKey = Key | ((u: number, portrait: boolean) => Vec);
 
-// Bản dọc của 2b: mắt máy vẫn sát bánh trước, điểm nhìn dời gần hơn, tiêu cự rộng hơn.
-const EYE_2B = planOffset(HOME_PLAN, -0.7, 1.3);
+/**
+ * Nhịp 2b (audit 30/11): máy đứng sau xe theo hướng tuyến (từ chỗ xe tới điểm cách 8 m trên tuyến), lùi 2,6 m,
+ * lệch 0,7 m, cao 1,2 m trên mặt bãi; nhìn dọc tuyến, để dải tuyến vẽ dần trên mặt đất cùng lúc tuyến vẽ trên
+ * màn ước tính của điện thoại.
+ */
+const DIR_2B = (() => {
+  const [x, z] = N05_ROUTE.at(8);
+  const l = Math.hypot(x - N05_HOME[0], z - N05_HOME[1]) || 1;
+  return [(x - N05_HOME[0]) / l, (z - N05_HOME[1]) / l] as XZ;
+})();
+const EYE_2B: XZ = [
+  N05_HOME[0] - DIR_2B[0] * 2.6 - DIR_2B[1] * 0.7,
+  N05_HOME[1] - DIR_2B[1] * 2.6 + DIR_2B[0] * 0.7,
+];
+const LOOK_2B: XZ = [N05_HOME[0] + DIR_2B[0] * 7, N05_HOME[1] + DIR_2B[1] * 7];
 
 export const HOLD_KEYS: Record<HoldId, HoldKey> = {
   // 0: trên cao, gần như nhìn thẳng xuống màn hình điện thoại khổng lồ; điện thoại nghiêng −8° trong khung, lệch phải.
@@ -289,8 +316,8 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
   },
   // 2b: lùi nửa bước, hạ sát bánh trước, kéo nét ra mặt đường nơi tuyến vẽ dần về Bãi tòa N1.
   "2b": {
-    ...aim(EYE_2B, 0.45, sceneOf([353.3, 162]), 0, 26, [0.1, -0.02]),
-    pt: aim(EYE_2B, 0.45, sceneOf([349.6, 158.3]), 0, 18, [0, -0.36]),
+    ...aim(EYE_2B, 1.35, LOOK_2B, 0.3, 28, [0.1, 0.1]),
+    pt: aim(EYE_2B, 1.5, LOOK_2B, 0.3, 22, [0, 0.05]),
   },
   "3": chase3Vec,
   // 4: ngôi ba, cao khoảng 4 m sau lưng xe ở Bãi tòa N1, chúc 35°.

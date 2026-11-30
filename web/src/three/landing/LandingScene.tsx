@@ -26,6 +26,7 @@ import { Fleet, fleetSlots, type KeepClear } from "@/three/scene/Fleet";
 import { sceneToPlan } from "../../../../tools/models/src/campus/plan";
 import { type Anim, animAt, k01 } from "./anim";
 import { beatAt, clamp, ramp, smooth } from "./beats";
+import { GpsTrail } from "./GpsTrail";
 import { Landmarks, Riders } from "./Landmarks";
 import { GiantPhone } from "./Phone";
 import { PHONE_HUD_LAYER, PhoneHud } from "./PhoneHud";
@@ -354,6 +355,8 @@ function LowBatteryScooter({ matrix }: { matrix: Matrix4 }) {
   const group = useRef<Group>(null);
   useFrame(() => {
     const o = lowVehicleOpacity(live.u);
+    // Xe này chỉ có vai ở nhịp 1; máy sang nhịp 2a (cận nhãn QR) thì nó rời cảnh để các khung sau gọn.
+    if (group.current) group.current.visible = live.u < 0.232;
     for (const m of mats.current) {
       m.opacity = o;
       m.depthWrite = o > 0.99;
@@ -606,6 +609,7 @@ export function LandingScene({
         progress={bikeDraw}
         opacity={bikeOp}
       />
+      <GpsTrail />
       <ZoneOutline opacity={zoneOp} />
       <Landmarks />
       <Riders />

@@ -29,7 +29,8 @@ const clock = (s: number) => {
 export function tripNumbers(f: number): TripNumbers {
   const k = clamp(f);
   const s = k * SAMPLE_TRIP.seconds;
-  const m = k * SAMPLE_TRIP.meters;
+  // Quãng tính tiền nhảy theo bậc 100 m, cùng bậc với số km hiện trên màn (không ra số lẻ như 2.563đ).
+  const m = Math.floor((k * SAMPLE_TRIP.meters) / 100 + 1e-9) * 100;
   const c = fare(s, m);
   return {
     fare: formatMoney(c.total),
