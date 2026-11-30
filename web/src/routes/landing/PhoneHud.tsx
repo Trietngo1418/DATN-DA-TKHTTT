@@ -20,7 +20,7 @@ const FRAME_H = DESIGN_H + 24;
 /** Chỗ thường của máy (tâm, theo phần khung nhìn) và chiều cao máy theo phần chiều cao khung nhìn. */
 const PLACE = {
   landscape: { x: 0.8, y: 0.54, frac: 0.7 },
-  portrait: { x: 0.5, y: 0.76, frac: 0.44 },
+  portrait: { x: 0.5, y: 0.8, frac: 0.36 },
 } as const;
 
 /** Tuyến N-05 trên bản đồ màn (px thiết kế), độ dài cộng dồn và khung nhìn ôm tuyến theo tỉ lệ ô bản đồ. */

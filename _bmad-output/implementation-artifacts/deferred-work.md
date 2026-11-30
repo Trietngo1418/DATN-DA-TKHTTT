@@ -73,7 +73,7 @@
   summary: Khung máy nhịp 3: tránh bồn cỏ sau tiêu đề, nâng xe khỏi mép dưới ở 1440.
   evidence: Giám đốc thẩm mỹ T3, T11.
 - source_spec: `_bmad-output/implementation-artifacts/spec-dot-f-14-5-14-6-nhip-0-toi-4.md`
-  summary: Khổ dọc 390: màn mờ từ mép trên đậm hơn, xe trong khung nhịp 2b và 3, nhịp 0 nút Đăng nhập trong viên thuốc và đường nối nền studio.
+  summary: (Đã làm 30/11, trừ đường nối nền studio nhịp 0) Khổ dọc 390: màn mờ từ mép trên đậm hơn, xe trong khung nhịp 2b và 3, nhịp 0 nút Đăng nhập trong viên thuốc và đường nối nền studio.
   evidence: Giám đốc thẩm mỹ T9, T10, T17; làm ở story 14.8.
 - source_spec: `_bmad-output/implementation-artifacts/spec-dot-f-14-5-14-6-nhip-0-toi-4.md`
   summary: Màn điện thoại 3D nhịp 0: chữ phụ 7–8px khó đọc, mảnh nhãn đường ló ra trái thẻ, vòng sóng ghim N-05 thành lưỡi liềm.

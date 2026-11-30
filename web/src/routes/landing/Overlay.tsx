@@ -98,8 +98,8 @@ function scrimImage(dir: "l" | "r" | "t"): string {
             [1, 0.82],
           ]
         : [
-            [0, 0.86],
-            [0.55, 0.55],
+            [0, 0.94],
+            [0.62, 0.88],
             [1, 0],
           ];
   const grad =
@@ -299,9 +299,11 @@ export function Overlay({
           </button>
           <Link to="/app">{N.signUp}</Link>
         </nav>
-        <Button asChild variant="ghost" className="md:min-h-12 md:px-6">
-          <Link to="/app">{N.signIn}</Link>
-        </Button>
+        <span className="signin">
+          <Button asChild variant="ghost" className="md:min-h-12 md:px-6">
+            <Link to="/app">{N.signIn}</Link>
+          </Button>
+        </span>
       </header>
       {/* Thanh gọn (các nhịp giữa): tên dịch vụ, bảy chấm tiến độ, "Xem bản đồ xe". */}
       <header data-bar="compact" className="bar">

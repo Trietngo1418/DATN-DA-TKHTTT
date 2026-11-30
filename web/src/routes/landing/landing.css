@@ -212,7 +212,16 @@
   background: var(--color-ink-tertiary);
 }
 
+/* Nút "Đăng nhập" của thanh trên: nút viền trên thẻ trắng bo 16 (cùng dáng chip tên dịch vụ). */
+.landing .signin {
+  display: inline-flex;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+}
+
 .landing .sub {
+  text-wrap: pretty;
   margin-top: calc(28 * var(--fy));
   max-width: 34ch;
   font-size: clamp(16px, calc(22 * var(--fu)), 20px);
@@ -431,7 +440,7 @@ html.is-portrait .landing .blk .scrim {
   left: 0;
   right: 0;
   width: auto;
-  height: 40vh;
+  height: 60vh;
 }
 html.is-portrait .landing .t0 {
   font-size: 64px;

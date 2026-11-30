@@ -49,11 +49,12 @@ const READY = {
   "/dev/dien-thoai": "data-model-ready",
 };
 const isLanding = (p) => p === "/" || p.startsWith("/?");
+// SHOOT_ONLY=390 hoặc 1440: chỉ chụp một khổ của trang mở đầu.
 const sizes = landingMode
   ? [
       [1440, 900, 1],
       [390, 844, 2],
-    ]
+    ].filter(([w]) => !process.env.SHOOT_ONLY || String(w) === process.env.SHOOT_ONLY)
   : [
       [360, 900, 2],
       [1366, 900, 2],

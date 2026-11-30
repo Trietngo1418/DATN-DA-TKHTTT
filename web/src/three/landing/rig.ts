@@ -207,7 +207,7 @@ function chase3Vec(u: number, portrait: boolean): Vec {
         Math.log(c.d * 1.18),
         Math.log(40),
         0,
-        -0.22,
+        0.1,
       ]
     : [tx, CHASE3.h, tz, P0.b - c.yaw, c.pitch, 0, Math.log(c.d), Math.log(c.f), 0.06, -0.1];
 }
@@ -296,7 +296,7 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
     f: 50,
     s: [0.42, -0.03],
     // Khổ dọc: điện thoại xuống nửa dưới, dưới hai nút (không đè câu phụ).
-    pt: { b: sb(5), d: campusDistance(2050), s: [0, -0.38] },
+    pt: { b: sb(5), d: campusDistance(2250), s: [0, -0.56] },
   },
   // 1: ngang tầm mắt ở Bãi giảng đường, nhìn dọc mặt bắc giảng đường; N-05 ba phần tư trước, mũi quay phải.
   "1": {
@@ -312,12 +312,12 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
   // 2a: nhìn chéo xuống nhãn QR từ trước bên phải, như người cầm điện thoại quét; nhãn ở giữa phải khung.
   "2a": {
     ...aim(qrEye(32, 0.7), 1.2, QR_LABEL, QR_H, 50, [0.18, 0]),
-    pt: aim(qrEye(32, 0.75), 1.2, QR_LABEL, QR_H, 40, [0, 0.28]),
+    pt: aim(qrEye(32, 0.75), 1.2, QR_LABEL, QR_H, 40, [0, -0.02]),
   },
   // 2b: sau xe theo hướng tuyến, nhìn dọc tuyến nơi dải vẽ dần về Bãi tòa N1 (xem EYE_2B).
   "2b": {
     ...aim(EYE_2B, 1.35, LOOK_2B, 0.3, 28, [0.1, 0.1]),
-    pt: aim(EYE_2B, 1.5, LOOK_2B, 0.3, 22, [0, 0.05]),
+    pt: aim(EYE_2B, 1.75, N05_HOME, 0.5, 24, [0, 0.02]),
   },
   "3": chase3Vec,
   // 4: ngôi ba, cao khoảng 4 m sau lưng xe ở Bãi tòa N1, chúc 35°.
