@@ -349,9 +349,9 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
     t: At(CITY, 0),
     b: 360,
     p: 90,
-    d: 340_000,
+    d: 400_000,
     f: 600,
-    s: [0.36, -0.06],
+    s: [0.36, 0.14],
     pt: { d: 300_000, s: [0, 0.4] },
   },
 };

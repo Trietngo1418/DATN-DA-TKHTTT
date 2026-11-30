@@ -25,14 +25,14 @@ export function FilterChips({ options, value, onValueChange, label, className }:
           key={o.value}
           value={o.value}
           className={cn(
-            "group inline-flex min-h-touch cursor-pointer items-center gap-2 whitespace-nowrap rounded-pill bg-mist px-4",
+            "group inline-flex min-h-touch cursor-pointer items-center gap-2 whitespace-nowrap rounded-pill bg-mist px-3 sm:px-4",
             "text-button-md font-medium text-ink transition-colors hover:bg-line/50",
             "data-[state=on]:bg-ink data-[state=on]:text-card md:min-h-9",
           )}
         >
           {o.label}
           {o.count !== undefined ? (
-            <span className="font-mono text-label-mono-sm text-ink-tertiary num group-data-[state=on]:text-card/75">
+            <span className="sr-only font-mono text-label-mono-sm text-ink-tertiary num group-data-[state=on]:text-card/75 sm:not-sr-only">
               {o.count}
             </span>
           ) : null}

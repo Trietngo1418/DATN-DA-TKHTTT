@@ -78,3 +78,30 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-dot-f-14-5-14-6-nhip-0-toi-4.md`
   summary: Màn điện thoại 3D nhịp 0: chữ phụ 7–8px khó đọc, mảnh nhãn đường ló ra trái thẻ, vòng sóng ghim N-05 thành lưỡi liềm.
   evidence: Giám đốc thẩm mỹ T15, T16, T17.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-g-14-7-4-4-ha-canh-ban-do-xe-khach.md`
+  summary: Lớp bản đồ nhịp 6 báo lỗi nhỏ và nút thử lại khi API công khai lỗi.
+  evidence: Hiện hạ cánh vào bản đồ không có chấm xe, im lặng (Edge Case E11).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-g-14-7-4-4-ha-canh-ban-do-xe-khach.md`
+  summary: Chấm xe và thẻ xe dùng được bằng bàn phím, trình đọc màn hình: danh sách xe thay thế, Esc đóng thẻ, trả focus.
+  evidence: Chỉ mở thẻ được bằng chuột hoặc chạm canvas (Blind Hunter B14).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-g-14-7-4-4-ha-canh-ban-do-xe-khach.md`
+  summary: Màn đăng nhập thật bằng email trường thay trang đăng nhập tạm `/app/dang-nhap`; thống nhất cách trình với slide.
+  evidence: Trang tạm ghi 'sẽ có ở đây' có thể bị coi là yêu cầu chưa làm (B19).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-g-14-7-4-4-ha-canh-ban-do-xe-khach.md`
+  summary: Khổ dọc nhịp 6: bảng trượt 'Bãi nào còn xe' thu gọn khi chạm bản đồ để bấm được chấm ở Cơ sở N.
+  evidence: Cơ sở N nằm dưới bảng trượt ở 390 px (B8, E15).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-g-14-7-4-4-ha-canh-ban-do-xe-khach.md`
+  summary: Phần Người thuê của story 4.4 (số dư, nút quét, giữ xe) và deep link QR `/app/x/<qr_token>`.
+  evidence: Đợt G chỉ làm phần Khách theo kế hoạch trình 2/12.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-g-14-7-4-4-ha-canh-ban-do-xe-khach.md`
+  summary: Bản đồ `/app` thêm lớp nhà, sân của Cơ sở N từ mặt bằng mô hình (OSM chưa có nhà trong khuôn viên).
+  evidence: Khuôn viên trông trống trên bản đồ xe.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-g-14-7-4-4-ha-canh-ban-do-xe-khach.md`
+  summary: Lớp bản đồ nhịp 6 ẩn nhãn địa danh 'Khu phố …' để khung sạch như khung 3D.
+  evidence: Giám đốc thẩm mỹ T15.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-g-14-7-4-4-ha-canh-ban-do-xe-khach.md`
+  summary: Khổ dọc nhịp 5b: một phần ba trên trống, lộ mép mặt nổi A–B–N.
+  evidence: Giám đốc thẩm mỹ T17; làm ở 14.8.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-g-14-7-4-4-ha-canh-ban-do-xe-khach.md`
+  summary: Nhịp 5a: ghim P phẳng HTML kèm số xe thật trên ba bãi để kể 'nhiều xe ở các bãi'.
+  evidence: Giám đốc thẩm mỹ T19.

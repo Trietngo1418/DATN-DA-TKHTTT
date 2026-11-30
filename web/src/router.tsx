@@ -9,6 +9,10 @@ const admin = () => import("./routes/admin").then((m) => ({ Component: m.default
 
 export const routes: RouteObject[] = [
   { path: "/", lazy: landing },
+  {
+    path: "/app/dang-nhap",
+    lazy: () => import("./routes/app/SignInSoon").then((m) => ({ Component: m.default })),
+  },
   { path: "/app/*", lazy: app },
   { path: "/admin/*", lazy: admin },
 ];

@@ -137,7 +137,7 @@ export function Landmarks() {
     mats.main.opacity = o;
     mats.mainN.opacity = nPillarOp();
     mats.mainN.visible = mats.mainN.opacity > 0.002;
-    mats.ring.opacity = 0.55 * o;
+    mats.ring.opacity = 0.55 * Math.min(o, nPillarOp());
     mats.minor.opacity = 0.9 * o;
   });
   return (

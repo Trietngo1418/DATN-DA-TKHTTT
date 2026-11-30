@@ -70,6 +70,13 @@ export const SHOWCASE_TEXT = {
   perKm: "/km",
 } as const;
 
+/** Lớp bản đồ thật ở cuối nhịp 6. */
+export const MAP_REGION_TEXT = {
+  region: "Bản đồ xe ba Cơ sở",
+  zoomIn: "Phóng to",
+  zoomOut: "Thu nhỏ",
+} as const;
+
 /** Bảng nhịp 6: bãi Cơ sở N kèm số xe, giá sinh viên (số lấy từ API công khai). */
 export const BOARD_TEXT = {
   baysLabel: "Bãi ở Cơ sở N và số xe sẵn sàng",

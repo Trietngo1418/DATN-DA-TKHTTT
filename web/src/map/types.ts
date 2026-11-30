@@ -20,6 +20,8 @@ export type MapStation = {
   /** Số xe đang đỗ và sức chứa (ghim quản trị). */
   parked: number;
   capacity: number;
+  /** Bán kính bãi (m): ghim nhấc lên trên vòng xe của bãi. */
+  radiusM?: number;
   /** Bãi đang thiếu xe theo ngưỡng của vận hành; không truyền thì coi là thiếu khi không còn xe. */
   short?: boolean;
 };

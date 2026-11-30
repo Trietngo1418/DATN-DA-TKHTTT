@@ -31,9 +31,11 @@ export function usePublicTariffs() {
 }
 
 /** Xe sẵn sàng và Bãi xe cho Khách (trang mở đầu, bản đồ xe chưa đăng nhập). */
-export function usePublicMap() {
+export function usePublicMap(opts: { refetchMs?: number } = {}) {
   return useQuery({
     queryKey: queryKeys.publicMap,
     queryFn: () => unwrap(api.GET("/api/v1/public/map")),
+    // Bản đồ xe của Khách làm mới tối đa mỗi 10 giây (vị trí xe từ Trình giả lập).
+    refetchInterval: opts.refetchMs,
   });
 }

@@ -9,13 +9,6 @@ export const LANDING_TEXT = {
   signIn: "Đăng nhập",
 } as const;
 
-export const APP_TEXT = {
-  documentTitle: "Bản đồ xe · Xe hai bánh UEH",
-  headline: "Bản đồ xe",
-  note: "Bản đồ xe và bảng giá cho người chưa đăng nhập sẽ có ở đây.",
-  back: "Về trang mở đầu",
-} as const;
-
 export const ADMIN_TEXT = {
   documentTitle: "Quản trị đội xe · Xe hai bánh UEH",
   headline: "Đội xe",

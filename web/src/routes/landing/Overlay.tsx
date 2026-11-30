@@ -5,6 +5,7 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { Vector3 } from "three";
+import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
 import { DisplayText } from "@/components/DisplayText";
 import { Tag } from "@/components/Tag";
@@ -35,6 +36,7 @@ import {
 import { PILLAR_H } from "@/three/landing/Landmarks";
 import { live, onFrame, useLanding } from "@/three/landing/store";
 import { batteryAmount, lowVehicleOpacity } from "@/three/landing/story";
+import { LandingMap } from "./LandingMap";
 import { PhoneHud } from "./PhoneHud";
 import { Showcase } from "./Showcase";
 
@@ -64,7 +66,7 @@ const CHIP_IN: Record<string, readonly [number, number]> = {
 /** Khoảng hiện của thẻ thời gian: [hiện từ, hiện đủ, tắt từ, tắt hẳn]. */
 const RIDE_WINDOW = {
   scooter: [0.815, 0.83, 0.85, 0.862],
-  ebike: [0.858, 0.872, 0.926, 0.936],
+  ebike: [0.884, 0.896, 0.926, 0.936],
   bike: [0.93, 0.942, 0.95, 0.958],
 } as const;
 
@@ -198,7 +200,11 @@ export function Overlay({
           continue;
         }
         v.set(c[0], PILLAR_H + 26, c[1]).project(cam);
-        const onScreen = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+        const py = ((1 - v.y) / 2) * live.h;
+        // Không chui dưới thanh trên (đáy khoảng 100 px; nhãn vẽ phía trên điểm neo khoảng 44 px), khổ dọc không đè khối chữ (khoảng 40% trên); lớp bản đồ
+        // thật đã hiện (u ≥ 0,985) thì nhường cho ghim P và chấm xe.
+        const blocked = py < 150 || (live.h > live.w && py < live.h * 0.4) || u >= 0.985;
+        const onScreen = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && !blocked;
         chip.style.visibility = onScreen ? "visible" : "hidden";
         chip.style.opacity = cop.toFixed(3);
         chip.style.transform = `translate(${((v.x + 1) / 2) * live.w}px, ${((1 - v.y) / 2) * live.h}px)`;
@@ -289,7 +295,7 @@ export function Overlay({
       {/* Thanh trên dạng viên thuốc (nhịp 0 và 6). */}
       <header data-bar="pill" className="bar">
         <Link to="/" className="brand" aria-label={BRAND}>
-          <Mark />
+          <BrandMark />
           <span className="label">{BRAND}</span>
         </Link>
         <nav className="pill" aria-label={N.navLabel}>
@@ -324,7 +330,7 @@ export function Overlay({
       {/* Thanh gọn (các nhịp giữa): tên dịch vụ, bảy chấm tiến độ, "Xem bản đồ xe". */}
       <header data-bar="compact" className="bar">
         <Link to="/" className="brand" aria-label={BRAND}>
-          <Mark />
+          <BrandMark />
           <span className="label">{BRAND}</span>
         </Link>
         {/* Như thanh điều hướng của Design: viên thuốc trắng 48px (bảy chấm tiến độ) và nút đen đặc bo 8px. */}
@@ -406,8 +412,10 @@ export function Overlay({
                 {board.prices.map((p) => (
                   <tr key={p.type}>
                     <th scope="row">
-                      <i data-type={p.type} aria-hidden />
-                      {VEHICLE_TYPE_TEXT[p.type]}
+                      <span className="type">
+                        <i data-type={p.type} aria-hidden />
+                        {VEHICLE_TYPE_TEXT[p.type]}
+                      </span>
                     </th>
                     <td>{formatMoney(p.unlock)}</td>
                     <td>{formatMoney(p.perMinute)}</td>
@@ -419,7 +427,7 @@ export function Overlay({
           ) : null}
           <div className="cta">
             <Button asChild className="w-full md:min-h-12">
-              <Link to="/app">{N.rentSignIn}</Link>
+              <Link to="/app/dang-nhap">{N.rentSignIn}</Link>
             </Button>
           </div>
         </div>,
@@ -427,6 +435,7 @@ export function Overlay({
       )}
 
       <PhoneHud />
+      {beat >= 5 ? <LandingMap /> : null}
       {/* Thẻ pin trên từng scooter ở nhịp 1 (số và vị trí đặt mỗi khung từ cảnh). */}
       <div aria-hidden className="chips">
         {Array.from({ length: 8 }, (_, i) => (
@@ -459,23 +468,5 @@ export function Overlay({
         {counterLabel(beat)} · {BEAT_NAMES[beat]}
       </span>
     </div>
-  );
-}
-
-function Mark() {
-  return (
-    <span className="mark" aria-hidden>
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-        <circle cx="6" cy="17" r="4" fill="none" stroke="#fdfdfc" strokeWidth="2.2" />
-        <circle cx="18" cy="17" r="4" fill="none" stroke="#fdfdfc" strokeWidth="2.2" />
-        <path
-          d="M6 17h8l3-11h-3"
-          stroke="#d1ffca"
-          strokeWidth="2.2"
-          fill="none"
-          strokeLinecap="round"
-        />
-      </svg>
-    </span>
   );
 }

@@ -8,7 +8,13 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
 import type { DotMode } from "@/lib/vehicleDot";
-import { CAMPUS_CENTERS, CAMPUS_POLYGONS, type CampusKey, campusBounds } from "./campuses";
+import {
+  CAMPUS_CENTERS,
+  CAMPUS_POLYGONS,
+  type CampusKey,
+  campusBounds,
+  type LngLat,
+} from "./campuses";
 import { ensureMapRuntime } from "./protocol";
 import { stationPin } from "./stations";
 import { buildStyle, cssTokenColor, TILE_BOUNDS } from "./style";
@@ -32,6 +38,22 @@ type MapViewProps = {
   className?: string;
   /** Gọi khi nền, ảnh chấm và lớp đã sẵn sàng (dùng cho kiểm thử và chụp ảnh). */
   onReady?: (map: MapLibre) => void;
+  // Các tùy chọn dưới đây chỉ đọc lúc tạo bản đồ; muốn đổi thì dựng lại MapView (đổi `key`).
+  /** Hướng ban đầu (độ); mặc định 0 (bắc lên trên). */
+  initialBearing?: number;
+  /**
+   * Cuộn chuột để phóng to (mặc định bật). Trang mở đầu tắt: cuộn trang điều khiển máy quay, phóng bằng nút +/−.
+   */
+  scrollZoom?: boolean;
+  /** Độ phóng nhỏ nhất (mặc định 12) và giới hạn kéo trong vùng tệp nền (mặc định bật). */
+  minZoom?: number;
+  bounded?: boolean;
+  /** Kéo để dời bản đồ (mặc định bật). Trang mở đầu khổ dọc tắt: vuốt trên màn cảm ứng là cuộn trang. */
+  dragPan?: boolean;
+  /** Lớp vị trí của cụm nút +/− (mặc định góc trên phải); trang có thanh trên đè lên bản đồ thì dời xuống. */
+  controlsClassName?: string;
+  /** Tuyến giữa các Cơ sở (đường teal viền trắng như dải tuyến của phim), vẽ dưới chấm xe. */
+  routes?: readonly (readonly LngLat[])[];
 };
 
 const SRC_VEHICLES = "vehicles";
@@ -61,6 +83,13 @@ export function MapView({
   showCampuses = true,
   className,
   onReady,
+  initialBearing = 0,
+  scrollZoom = true,
+  minZoom = 12,
+  bounded = true,
+  dragPan = true,
+  routes,
+  controlsClassName = "top-3 right-3",
 }: MapViewProps) {
   const container = useRef<HTMLElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
@@ -93,8 +122,11 @@ export function MapView({
             },
           }),
       // Không cho kéo hay thu nhỏ ra khỏi vùng đã cắt của tệp nền (chỉ có nền trống ở ngoài).
-      maxBounds: TILE_BOUNDS,
-      minZoom: 12,
+      bearing: initialBearing,
+      ...(bounded ? { maxBounds: TILE_BOUNDS } : {}),
+      minZoom,
+      scrollZoom,
+      dragPan,
       maxZoom: 19,
       attributionControl: { compact: true },
       dragRotate: false,
@@ -102,6 +134,8 @@ export function MapView({
       maxPitch: 0,
     });
     map.touchZoomRotate.disableRotation();
+    // Tắt kéo (trang mở đầu khổ dọc: vuốt là cuộn trang) thì tắt luôn chụm hai ngón để khung không lệch khỏi phim.
+    if (!dragPan) map.touchZoomRotate.disable();
     mapRef.current = map;
 
     let alive = true;
@@ -135,6 +169,31 @@ export function MapView({
             "line-dasharray": [4, 3],
           },
         });
+      }
+      if (routes?.length) {
+        map.addSource("routes", {
+          type: "geojson",
+          data: {
+            type: "FeatureCollection",
+            features: routes.map((r) => ({
+              type: "Feature" as const,
+              properties: {},
+              geometry: { type: "LineString" as const, coordinates: r.map((p) => [p[0], p[1]]) },
+            })),
+          },
+        });
+        for (const [id, color, width] of [
+          ["route-casing", cssTokenColor("card"), 7],
+          ["route-line", cssTokenColor("vehicle-teal"), 4],
+        ] as const) {
+          map.addLayer({
+            id,
+            type: "line",
+            source: "routes",
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: { "line-color": color, "line-width": width },
+          });
+        }
       }
       map.addSource(SRC_VEHICLES, { type: "geojson", data: vehicleFeatures([], mode) });
       // Vùng bấm rộng 44px (trong suốt) để chạm chấm 24px trên điện thoại vẫn trúng.
@@ -243,11 +302,25 @@ export function MapView({
     if (!ready || !map) return;
     for (const m of markers.current) m.remove();
     markers.current = stations.map((s) =>
-      // Ghim nằm ngay trên cụm xe của bãi, không đè lên chấm.
       new Marker({ element: stationPin(s, mode), anchor: "bottom", offset: [0, -16] })
         .setLngLat(s.position)
         .addTo(map),
     );
+    // Ghim nằm ngay trên vòng xe của bãi, không đè lên chấm: nhấc theo bán kính bãi đổi ra px ở mức phóng hiện tại.
+    const lift = () => {
+      const mPerPx =
+        (40_075_016.686 * Math.cos((map.getCenter().lat * Math.PI) / 180)) /
+        (512 * 2 ** map.getZoom());
+      markers.current.forEach((m, i) => {
+        const r = stations[i]?.radiusM ?? 0;
+        m.setOffset([0, -(Math.min(120, r / mPerPx) + 14)]);
+      });
+    };
+    lift();
+    map.on("zoom", lift);
+    return () => {
+      map.off("zoom", lift);
+    };
   }, [ready, stations, mode]);
 
   const zoom = (delta: number) => {
@@ -261,7 +334,12 @@ export function MapView({
     <div className={cn("relative overflow-hidden rounded-2xl bg-map-base", className)}>
       {/* MapLibre đặt lớp maplibregl-map (position: relative), nên dùng h-full thay vì absolute. */}
       <section ref={container} aria-label={label} className="h-full w-full" />
-      <div className="absolute top-3 right-3 flex flex-col overflow-hidden rounded-lg bg-card">
+      <div
+        className={cn(
+          "absolute flex flex-col overflow-hidden rounded-lg bg-card",
+          controlsClassName,
+        )}
+      >
         <button
           type="button"
           onClick={() => zoom(1)}
