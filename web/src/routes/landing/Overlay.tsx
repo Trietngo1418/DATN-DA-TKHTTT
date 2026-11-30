@@ -371,8 +371,10 @@ export function Overlay({
                   <span className={b.available === 0 ? "pin zero" : "pin"}>
                     <b aria-hidden>P</b>
                     {b.available}
+                    <span className="sr-only"> {BOARD_TEXT.vehicles}</span>
                   </span>
                   <span>{b.name}</span>
+                  {b.available === 0 ? <span className="empty">{BOARD_TEXT.empty}</span> : null}
                 </li>
               ))}
             </ul>

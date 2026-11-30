@@ -245,9 +245,23 @@ function Hero({ anim, onError }: { anim: React.RefObject<Anim>; onError: (e: unk
       mesh.material = m;
       strips.push(m);
     });
-    scuffQr(root);
-    return { pin, strips, lit: null as boolean | null };
+    const qr = scuffQr(root);
+    return {
+      pin,
+      strips,
+      qr,
+      lit: null as boolean | null,
+      redIntensity: strips[0]?.emissiveIntensity ?? 1,
+    };
   }, [root]);
+  // Vật liệu và texture sao riêng cho xe này: dọn khi rời trang (GLTF gốc nằm trong bộ nhớ đệm, không đụng tới).
+  useEffect(
+    () => () => {
+      for (const m of lock?.strips ?? []) m.dispose();
+      lock?.qr?.dispose();
+    },
+    [lock],
+  );
   useFrame(() => {
     const a = anim.current;
     const g = group.current;
@@ -260,6 +274,8 @@ function Hero({ anim, onError }: { anim: React.RefObject<Anim>; onError: (e: unk
         for (const m of lock.strips) {
           m.color.copy(lit ? LIGHT_ON : LIGHT_OFF);
           m.emissive.copy(lit ? LIGHT_ON : LIGHT_OFF);
+          // Bạc hà ở cường độ gốc (3) cháy thành trắng: hạ xuống để thấy rõ đỏ đổi sang bạc hà.
+          m.emissiveIntensity = lit ? 1.1 : lock.redIntensity;
         }
       }
     }
@@ -291,7 +307,7 @@ function Hero({ anim, onError }: { anim: React.RefObject<Anim>; onError: (e: unk
  * Nhãn QR của N-05 trầy và bạc màu ở phần mã (nhịp 2a "Không quét được thì nhập mã"); dòng chữ mã xe phía dưới
  * vẫn nét. Ảnh nhãn 1024 × 1408 (`textures.ts`): mã QR chiếm khoảng 1000 px trên, chữ mã ở dưới.
  */
-function scuffQr(root: Object3D): void {
+function scuffQr(root: Object3D): { dispose: () => void } | null {
   let mesh: Mesh | null = null;
   root.getObjectByName("qr_label")?.traverse((o) => {
     if (!mesh && (o as Mesh).isMesh) mesh = o as Mesh;
@@ -301,12 +317,12 @@ function scuffQr(root: Object3D): void {
   const src = mat?.map?.image as
     | (CanvasImageSource & { width: number; height: number })
     | undefined;
-  if (!m || !mat?.map || !src?.width) return;
+  if (!m || !mat?.map || !src?.width) return null;
   const c = document.createElement("canvas");
   c.width = src.width;
   c.height = src.height;
   const g = c.getContext("2d");
-  if (!g) return;
+  if (!g) return null;
   g.drawImage(src, 0, 0);
   const sx = c.width / 1024;
   const sy = c.height / 1408;
@@ -338,6 +354,12 @@ function scuffQr(root: Object3D): void {
   const next = mat.clone();
   next.map = tex;
   m.material = next;
+  return {
+    dispose: () => {
+      tex.dispose();
+      next.dispose();
+    },
+  };
 }
 
 /** Scooter pin yếu ở Bãi giảng đường: mờ đi ở nhịp 1 (app ẩn xe dưới 20% khỏi bản đồ), hiện lại sau đó. */
@@ -354,6 +376,13 @@ function LowBatteryScooter({ matrix }: { matrix: Matrix4 }) {
       mats.current.push(m);
     });
   });
+  useEffect(
+    () => () => {
+      for (const m of mats.current) m.dispose();
+      mats.current = [];
+    },
+    [],
+  );
   const group = useRef<Group>(null);
   useFrame(() => {
     const o = lowVehicleOpacity(live.u);
@@ -592,8 +621,8 @@ export function LandingScene({
         <RouteStrip
           points={N05_ROUTE.points}
           y={0.14}
-          px={3}
-          minM={0.55}
+          px={2.5}
+          minM={0.32}
           progress={n05Draw}
           opacity={n05Op}
         />

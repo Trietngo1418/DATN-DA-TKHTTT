@@ -35,7 +35,11 @@ export function tripNumbers(f: number): TripNumbers {
     fare: formatMoney(c.total),
     clock: clock(s),
     km: km(m),
-    formula: `${formatMoney(SCOOTER_TARIFF.unlock)} mở khóa\n+ ${formatMoney(c.minuteFee)} (${c.minutes} phút) + ${formatMoney(c.distFee)} (${km(m)})`,
+    // Chưa đi phút nào, mét nào thì chỉ còn phí mở khóa (không ghi "+ 0đ (0 phút) + 0đ (0 km)").
+    formula:
+      c.minutes === 0 && m === 0
+        ? `${formatMoney(SCOOTER_TARIFF.unlock)} mở khóa`
+        : `${formatMoney(SCOOTER_TARIFF.unlock)} mở khóa\n+ ${formatMoney(c.minuteFee)} (${c.minutes} phút) + ${formatMoney(c.distFee)} (${km(m)})`,
     k,
   };
 }

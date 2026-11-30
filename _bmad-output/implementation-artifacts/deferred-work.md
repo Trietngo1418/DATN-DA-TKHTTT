@@ -54,3 +54,27 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-dot-e-14-2-14-3-14-4-dien-thoai-studio-mat-noi-may-quay.md`
   summary: Mục "nên sửa" của giám đốc thẩm mỹ đợt E: phông studio lộ mép ở `/dev/dien-thoai`, màn chuyến vẽ tuyến rỗng hai viền, mái đỏ thuần của nhà thể thao (đổi `#b8735f`), chấm teal tối đi qua ACES, màn mờ nhịp 1 và 4 phủ rộng (độ đậm 0,92 tới 30% bề ngang), câu phụ nhịp 3 ở 390 đè tán cọ, cây gần máy lộ đa giác, ruộng xa như bàn cờ khi máy cao.
   evidence: Review thẩm mỹ đợt E (Review Triage Log, dòng T-nên). Làm cùng đợt F theo khung máy.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-f-14-5-14-6-nhip-0-toi-4.md`
+  summary: Nối câu phụ nhịp 0, `SCOOTER_TARIFF` và chữ màn điện thoại với bảng giá API thay vì viết cứng.
+  evidence: Seed đổi giá thì bảng nhịp 6 đổi theo còn điện thoại và câu phụ giữ số cũ (Blind Hunter B3).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-f-14-5-14-6-nhip-0-toi-4.md`
+  summary: Bảng nhịp 6 cần dòng chờ và dòng báo không lấy được số khi API công khai chậm hoặc lỗi.
+  evidence: Hiện bảng ẩn hẳn, câu phụ vẫn nói số lấy từ hệ thống (B4).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-f-14-5-14-6-nhip-0-toi-4.md`
+  summary: Trang tĩnh dự phòng thêm bảng bãi và giá sinh viên như nhịp 6.
+  evidence: Máy không WebGL mất phần thông tin ra quyết định (B5).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-f-14-5-14-6-nhip-0-toi-4.md`
+  summary: Khớp bãi theo id thay tên, hợp nhất ba cách đếm số xe (bảng, đàn xe, nhãn nhịp 0), gắn thẻ pin theo từng xe thật.
+  evidence: Đổi tên bãi trong CSDL thì đàn xe về 0 im lặng; bảng và cảnh lệch 1 xe (B6, B7, B8).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-f-14-5-14-6-nhip-0-toi-4.md`
+  summary: Gom các mốc tiến độ rời rạc (phoneState, BayGlow, LowBatteryScooter) về `story.ts` gắn với `HOLDS`, thêm test cho `smoothRoute`, `chase3Params`, `photoShift`, `batteryAmount`.
+  evidence: Chỉnh một nhịp phải sửa nhiều tệp, test không bắt lệch (B12, B15).
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-f-14-5-14-6-nhip-0-toi-4.md`
+  summary: Khung máy nhịp 3: tránh bồn cỏ sau tiêu đề, nâng xe khỏi mép dưới ở 1440.
+  evidence: Giám đốc thẩm mỹ T3, T11.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-f-14-5-14-6-nhip-0-toi-4.md`
+  summary: Khổ dọc 390: màn mờ từ mép trên đậm hơn, xe trong khung nhịp 2b và 3, nhịp 0 nút Đăng nhập trong viên thuốc và đường nối nền studio.
+  evidence: Giám đốc thẩm mỹ T9, T10, T17; làm ở story 14.8.
+- source_spec: `_bmad-output/implementation-artifacts/spec-dot-f-14-5-14-6-nhip-0-toi-4.md`
+  summary: Màn điện thoại 3D nhịp 0: chữ phụ 7–8px khó đọc, mảnh nhãn đường ló ra trái thẻ, vòng sóng ghim N-05 thành lưỡi liềm.
+  evidence: Giám đốc thẩm mỹ T15, T16, T17.

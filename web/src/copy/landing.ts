@@ -27,7 +27,7 @@ export const HOLD_TEXT: Record<HoldId, HoldText> = {
     lede: "Xe điện dưới 20% pin không hiện trên bản đồ. Thẻ xe ghi sẵn pin và quãng còn đi được, như N-05: pin 82%, chừng 24 km.",
   },
   "2a": {
-    headline: "Không quét được thì nhập mã",
+    headline: "Không\u00a0quét\u00a0được thì\u00a0nhập\u00a0mã",
     lede: "Nhãn trầy hay dính nước thì gõ mã in ngay dưới QR, như N-05. Ví cần có từ 10.000đ mới mở khóa được.",
   },
   "2b": {},
@@ -70,6 +70,8 @@ export const BOARD_TEXT = {
   unlock: "Mở khóa",
   perMinute: "Mỗi phút",
   perKm: "Mỗi km",
+  vehicles: "xe sẵn sàng",
+  empty: "Hết xe",
 } as const;
 
 /** Ba tên cơ sở trên cảnh tầm thành phố (EXPERIENCE: chỉ giữ ba tên cơ sở). */
@@ -85,7 +87,7 @@ export const RIDE_CARDS = {
 /** Nhãn số xe nhịp 0, số lấy từ API công khai. */
 export const vehiclesLeft = (n: number) => `Còn ${n} xe ở Cơ sở N`;
 
-/** Chữ trên các màn điện thoại (texture vẽ trong cảnh 3D). */
+/** Chữ trên các màn điện thoại (điện thoại nổi HTML và màn bản đồ 3D của nhịp 0). */
 export const PHONE_TEXT = {
   clock: "16:30",
   nearby: "Xe gần bạn",
@@ -115,11 +117,14 @@ export const PHONE_TEXT = {
   estimateLabel: "Ước tính · Bãi tòa N1",
   estimateFare: "3.500đ",
   estimateTrip: "0,5 km · khoảng 2 phút",
+  estimateSkip: "Bỏ qua, chọn sau",
+  tripStart: "00:00 · 0 km",
   endFormula: "2.000đ mở khóa\n+ 1.000đ (2 phút) + 500đ (0,5 km)",
   ended: "Đã khóa xe",
   endLabel: "Cước chốt",
   endMatch: "Đúng số ước tính",
   endRoute: "Bãi giảng đường → Bãi tòa N1",
+  endDetail: "0,5 km theo đường app vẽ\n2 phút tính thật · Điểm lái 92",
   helmetTitle: "Chụp ảnh đội mũ",
   helmetHint: "Đưa cả mũ vào vòng tròn",
   helmetOk: "Đã thấy mũ",
@@ -127,7 +132,7 @@ export const PHONE_TEXT = {
   fareLabel: "Cước tạm tính", // copy-ok: chữ màn chuyến đã duyệt ở cổng 1
   toStation: "Tới Bãi tòa N1",
   photoTitle: "Chụp ảnh trả xe",
-  photoHint: "Thấy cả xe và vạch bãi",
+  photoHint: "Đưa cả xe vào khung",
   photoStation: "Bãi tòa N1",
   photoOk: "Đúng vị trí",
   photoAim: "Đưa cả xe vào khung",

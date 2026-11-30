@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PHONE_TEXT } from "@/copy/landing";
 import {
   fare,
   LOCK_AT,
@@ -20,6 +21,11 @@ describe("cước của chuyến mẫu theo pricing.py", () => {
   });
   it("vừa mở khóa chỉ có phí mở khóa", () => {
     expect(tripNumbers(0).fare).toBe("2.000đ");
+    expect(tripNumbers(0).formula).toBe("2.000đ mở khóa");
+  });
+  it("chữ viết sẵn trên màn ước tính và kết thúc khớp công thức", () => {
+    expect(tripNumbers(1).fare).toBe(PHONE_TEXT.estimateFare);
+    expect(tripNumbers(1).formula).toBe(PHONE_TEXT.endFormula);
   });
 });
 

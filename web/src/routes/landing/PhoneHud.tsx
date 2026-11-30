@@ -226,9 +226,11 @@ export function PhoneHud() {
         park.set(N05_PARK[0], 0.95, N05_PARK[1]).project(live.camera);
         const half = (FRAME_W * s) / 2 + 12;
         const tx = Math.min(live.w - half, Math.max(half, ((park.x + 1) / 2) * live.w));
+        // Khổ dọc: chữ chiếm khoảng 38% trên của khung; đỉnh máy luôn nằm dưới đó.
+        const topMin = (portrait ? live.h * 0.4 : 12) + (FRAME_H * s) / 2;
         const ty = Math.min(
           live.h - (FRAME_H * s) / 2 - 12,
-          Math.max((FRAME_H * s) / 2 + 12, ((1 - park.y) / 2) * live.h + 20 * s),
+          Math.max(topMin, ((1 - park.y) / 2) * live.h + 20 * s),
         );
         x += (tx - x) * shift;
         y += (ty - y) * shift;
@@ -236,7 +238,7 @@ export function PhoneHud() {
       y += (1 - k) * live.h * 0.5;
       el.style.visibility = "visible";
       el.style.opacity = Math.min(1, k * 1.6).toFixed(3);
-      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${s.toFixed(4)}) rotate(${(2.5 * (1 - shift)).toFixed(2)}deg)`;
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${s.toFixed(4)}) rotate(${(2.5 * (1 - k)).toFixed(2)}deg)`;
     });
   }, []);
 
@@ -256,7 +258,7 @@ export function PhoneHud() {
             <div className="sheet">
               <p className="t-sub">{T.cardTitle}</p>
               <p className="t-big">{T.cardBattery}</p>
-              <div className="bar">
+              <div className="hud-bar">
                 <i style={{ width: "82%" }} />
               </div>
               <p className="t-strong">{T.cardRange}</p>
@@ -279,7 +281,15 @@ export function PhoneHud() {
             <span className="btn ghost-dark">{T.enterCode}</span>
           </section>
 
-          <section data-s="code" className="cam dim">
+          <section data-s="code" className="cam">
+            <div className="behind" aria-hidden>
+              <p className="cam-title">{T.scanTitle}</p>
+              <div className="label">
+                <ScuffedQr />
+                <b>{T.code}</b>
+                <Corners />
+              </div>
+            </div>
             <div className="sheet tall">
               <p className="t-title">{T.enterCode}</p>
               <p className="t-note">{T.codeHint}</p>
@@ -312,6 +322,7 @@ export function PhoneHud() {
               <p className="t-money">{T.estimateFare}</p>
               <p className="t-strong">{T.estimateTrip}</p>
               <p className="t-note pre">{T.endFormula}</p>
+              <span className="link">{T.estimateSkip}</span>
             </div>
           </section>
 
@@ -328,7 +339,7 @@ export function PhoneHud() {
                 {T.endFormula}
               </p>
               <p className="t-meter" data-meter>
-                00:00 · 0 km
+                {T.tripStart}
               </p>
               <p className="t-sub">{T.toStation}</p>
             </div>
@@ -364,6 +375,7 @@ export function PhoneHud() {
               <p className="t-note pre">{T.endFormula}</p>
               <span className="tag">{T.endMatch}</span>
               <p className="t-strong line">{T.endRoute}</p>
+              <p className="t-note pre">{T.endDetail}</p>
             </div>
           </section>
 
@@ -382,7 +394,7 @@ export function PhoneHud() {
 
           <div className="status">
             <span>{T.clock}</span>
-            <span className="batt">
+            <span className="hud-batt">
               <i />
             </span>
           </div>

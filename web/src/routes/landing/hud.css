@@ -8,7 +8,6 @@
   z-index: 4;
   pointer-events: none;
   visibility: hidden;
-  will-change: transform, opacity;
   font-family: var(--font-body);
   color: var(--color-ink);
 }
@@ -16,8 +15,6 @@
   width: 384px;
   height: 806px;
   padding: 12px;
-  /* Bóng của vật thể (khung máy), không phải bóng giao diện. */
-  filter: drop-shadow(0 22px 34px rgba(13, 13, 12, 0.3));
 }
 .hud-screen {
   position: relative;
@@ -38,6 +35,8 @@
   border-radius: 54px;
   outline: 1.5px solid #4a4a48;
   outline-offset: -1.5px;
+  /* Bóng của vật thể (khung máy), không phải bóng giao diện. */
+  box-shadow: 0 22px 44px rgba(13, 13, 12, 0.28);
   pointer-events: none;
 }
 .hud[data-mode="photo"] .hud-screen {
@@ -79,14 +78,14 @@
   font-weight: 600;
   color: var(--color-ink);
 }
-.hud .batt {
+.hud .hud-batt {
   width: 26px;
   height: 13px;
   border: 1.5px solid currentColor;
   border-radius: 4px;
   padding: 1.5px;
 }
-.hud .batt i {
+.hud .hud-batt i {
   display: block;
   width: 78%;
   height: 100%;
@@ -130,10 +129,10 @@
 }
 .hud .t-label {
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 16px;
   letter-spacing: -0.02em;
   text-transform: uppercase;
-  color: var(--color-ink-tertiary);
+  color: var(--color-ink-secondary);
 }
 .hud .t-title {
   font-size: 26px;
@@ -166,7 +165,7 @@
   font-size: 19px;
 }
 .hud .t-note {
-  font-size: 15.5px;
+  font-size: 16.5px;
   font-weight: 500;
   line-height: 1.4;
   color: var(--color-ink-secondary);
@@ -255,7 +254,7 @@
   background: var(--color-mint);
   color: var(--color-ink);
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 16px;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -311,12 +310,12 @@
   font-weight: 400;
   white-space: nowrap;
 }
-.hud .bar {
+.hud .hud-bar {
   height: 8px;
   border-radius: 4px;
   background: var(--color-mist);
 }
-.hud .bar i {
+.hud .hud-bar i {
   display: block;
   height: 100%;
   border-radius: 4px;
@@ -573,7 +572,7 @@
   height: 150px;
 }
 .hud .finder .corners {
-  inset: 236px 44px 232px;
+  inset: 226px 26px 168px;
 }
 .hud[data-ok="1"] .finder .corners i {
   border-color: var(--color-mint);
@@ -586,7 +585,7 @@
 }
 .hud .finder .verified {
   position: absolute;
-  bottom: 170px;
+  bottom: 112px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 16px;
@@ -656,4 +655,34 @@
   transform: translateX(-50%);
   font-size: 16px;
   padding: 9px 16px;
+}
+
+/* Nút chữ (button-text): lối phụ gạch chân, như "Bỏ qua, chọn sau" ở màn ước tính. */
+.hud .link {
+  align-self: center;
+  margin-top: 2px;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Màn nhập mã: khung quét vẫn mờ phía sau tấm nhập (camera chưa tắt), như app-flow NT-06. */
+.hud .behind {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+}
+/* Kết thúc chuyến: một chỗ bạc hà (nhãn "Đúng số ước tính"); dấu kiểm nền mực. */
+.hud .done .okmark {
+  background: var(--color-ink);
+}
+.hud .done .okmark svg {
+  stroke: var(--color-card);
+}
+/* Thẻ trắng nằm trên màn máy ảnh (nhập mã): chữ mực, căn trái (màn máy ảnh đặt chữ trắng, căn giữa). */
+.hud .cam .sheet {
+  color: var(--color-ink);
+  text-align: left;
 }

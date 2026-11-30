@@ -149,6 +149,13 @@
 .landing .bays .pin.zero {
   color: var(--color-danger-strong);
 }
+.landing .bays .empty {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-label-mono-sm);
+  text-transform: uppercase;
+  color: var(--color-danger-strong);
+}
 .landing .prices {
   width: 100%;
   border-collapse: collapse;
@@ -282,8 +289,8 @@
   visibility: hidden;
 }
 .landing .batt.low {
-  background: var(--color-danger-strong);
-  color: var(--color-card);
+  color: var(--color-danger-strong);
+  box-shadow: inset 0 0 0 2px var(--color-danger-strong);
 }
 
 /* Thẻ thời gian cạnh xe (nhịp 5): bảng nổi trắng phẳng (bo 24, không bóng) có chấm Loại xe, đặt phía trên bên
@@ -414,7 +421,7 @@
 /* Khổ dọc: chữ ở mép trên, màn mờ từ mép trên; thanh trên gọn lại. */
 html.is-portrait .landing .blk .col {
   left: calc(var(--px, 56) * 100vw / 900);
-  top: calc(var(--py, 96) * 100vh / 1600);
+  top: calc(var(--py, 96) * 100vh / 1600 + 20px);
   right: calc(var(--px, 56) * 100vw / 900);
   max-width: none;
 }
@@ -442,6 +449,7 @@ html.is-portrait .landing .board {
   width: 100%;
   max-height: 64vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 20px 16px 24px;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   gap: 12px;

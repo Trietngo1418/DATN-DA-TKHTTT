@@ -58,7 +58,7 @@ export default function Landing() {
     return map.data.vehicles
       .filter((v) => v.station_id === bay && v.vehicle_type === "e_scooter" && v.code !== "N-05")
       .sort((a, b) => a.code.localeCompare(b.code))
-      .map((v) => v.battery_pct ?? 0);
+      .flatMap((v) => (v.battery_pct == null ? [] : [v.battery_pct]));
   }, [map.data]);
   // Bảng nhịp 6: bãi Cơ sở N kèm số xe thật và giá sinh viên đang hiệu lực (API công khai).
   const tariffs = usePublicTariffs();

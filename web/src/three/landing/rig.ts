@@ -309,13 +309,12 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
     s: [0.14, -0.36],
     pt: { d: 4.2, p: 12, f: 35, s: [0, 0.08] },
   },
-  // 2a: dolly vào hộp pin, 65 mm.
   // 2a: nhìn chéo xuống nhãn QR từ trước bên phải, như người cầm điện thoại quét; nhãn ở giữa phải khung.
   "2a": {
     ...aim(qrEye(32, 0.7), 1.2, QR_LABEL, QR_H, 50, [0.18, 0]),
     pt: aim(qrEye(32, 0.75), 1.2, QR_LABEL, QR_H, 40, [0, 0.28]),
   },
-  // 2b: lùi nửa bước, hạ sát bánh trước, kéo nét ra mặt đường nơi tuyến vẽ dần về Bãi tòa N1.
+  // 2b: sau xe theo hướng tuyến, nhìn dọc tuyến nơi dải vẽ dần về Bãi tòa N1 (xem EYE_2B).
   "2b": {
     ...aim(EYE_2B, 1.35, LOOK_2B, 0.3, 28, [0.1, 0.1]),
     pt: aim(EYE_2B, 1.5, LOOK_2B, 0.3, 22, [0, 0.05]),
@@ -389,7 +388,7 @@ export const MOVE_KEYS: Key[][] = [
       ...aim(qrEye(40, 2.4), 1.5, QR_LABEL, QR_H + 0.2, 42, [0.05, -0.04]),
     },
   ],
-  // 2a → 2b: lùi nửa bước, hạ thấp, kéo nét ra mặt đường.
+  // 2a → 2b: lùi khỏi nhãn QR ra sau lưng xe.
   [],
   // 2b → 3: từ sát bánh trước lùi lên sau lưng xe, chéo bên phải.
   [],
