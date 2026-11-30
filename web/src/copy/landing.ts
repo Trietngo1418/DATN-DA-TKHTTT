@@ -1,5 +1,5 @@
-// Chữ của trang mở đầu điện ảnh (Epic 14). Chữ đã duyệt ở cổng 1 ngày 28/11/2026 (EXPERIENCE.md,
-// epic-14-context); không tự viết lại. Thẻ nổi, số đếm theo cuộn và bảng của nhịp 6 làm ở đợt F–G.
+// Chữ của trang mở đầu điện ảnh (Epic 14). Bộ chữ người làm đồ án chốt ngày 30/11/2026 (các phương án ★ của
+// audit-landing-2026-11-30.md, cập nhật EXPERIENCE.md); không tự viết lại. Số tiền theo bảng giá sinh viên.
 import type { HoldId } from "@/three/landing/beats";
 import { LANDING_TEXT } from "./areas";
 import { VEHICLE_TYPE_TEXT } from "./vehicle";
@@ -23,28 +23,31 @@ export type HoldText = { headline?: string; lede?: string };
 export const HOLD_TEXT: Record<HoldId, HoldText> = {
   "0": { headline: LANDING_TEXT.headline, lede: LANDING_TEXT.lede },
   "1": {
-    headline: "Không thuê nhầm xe sắp hết pin.",
-    lede: "Xe điện dưới 20% pin không hiện trên bản đồ, kể cả khi đang đứng ngay trong bãi.",
+    headline: "Xe nào hiện cũng đi được",
+    lede: "Xe điện dưới 20% pin không hiện trên bản đồ. Thẻ xe ghi sẵn pin và quãng còn đi được, như N-05: pin 82%, chừng 24 km.",
   },
   "2a": {
-    headline: "Mã QR mờ vẫn mở được xe.",
-    lede: "Không quét được thì nhập mã in trên xe. Ví cần có từ 10.000đ mới mở khóa được.",
+    headline: "Không quét được thì nhập mã",
+    lede: "Nhãn trầy hay dính nước thì gõ mã in ngay dưới QR, như N-05. Ví cần có từ 10.000đ mới mở khóa được.",
   },
   "2b": {},
   "3": {
     headline: "Đi tới đâu biết tiền tới đó",
-    lede: "Đi theo đường app vẽ tới đúng bãi đã chọn thì km tính theo đường đó. GPS có nhảy giữa chừng cũng không cộng thêm km nào.",
+    lede: "Màn chuyến hiện số tiền cỡ lớn suốt đường đi. Đi đúng đường app vẽ tới bãi đã chọn thì GPS có nhảy cũng không cộng thêm km nào.",
   },
   "4": {
-    headline: "Trả ở bãi nào cũng được.",
-    lede: "Ảnh trả xe cần thấy xe dựng ngay ngắn trong bãi. Số tiền ngừng tăng từ lúc xe khóa.",
+    headline: "Khỏi dắt xe về bãi cũ",
+    lede: "Ba bãi của Cơ sở N đều nhận trả xe. Số tiền ngừng tăng từ lúc xe khóa: chuyến này chốt 3.500đ, đúng số app ước tính lúc đầu.",
   },
   "5a": {},
   "5b": {
-    headline: "Đi xe sang tận cơ sở B.",
-    lede: "Quãng này đi xe đạp điện, mở khóa phải kèm một ảnh bạn đang đội mũ bảo hiểm.",
+    headline: "Sang cơ sở B chừng 35 phút",
+    lede: "Scooter điện chỉ chạy trong khuôn viên, nên quãng ra đường lớn dùng xe đạp điện. Trước khi mở khóa, bạn chụp một ảnh đang đội mũ bảo hiểm.",
   },
-  "6": { headline: "Bãi nào còn xe" },
+  "6": {
+    headline: "Bãi nào còn xe",
+    lede: "Số xe ở từng bãi lấy từ hệ thống lúc bạn mở trang. Đăng nhập bằng email trường để thuê.",
+  },
 };
 
 export const NAV_TEXT = {
@@ -91,6 +94,25 @@ export const PHONE_TEXT = {
   unlocked: "Đã mở khóa",
   unlockedSub: "N-05 · Scooter điện",
   tripTitle: "Đang đi · N-05",
+  cardBattery: "Pin 82%",
+  cardRange: "Còn khoảng 24 km",
+  cardPrice: "2.000đ mở khóa · 500đ/phút · 1.000đ/km",
+  scanCta: "Quét để mở khóa",
+  scanFail: "Chưa đọc được mã",
+  code: "N-05",
+  codeHint: "Mã in ngay dưới QR trên xe",
+  unlockCta: "Mở khóa N-05",
+  estimateLabel: "Ước tính · Bãi tòa N1",
+  estimateFare: "3.500đ",
+  estimateTrip: "0,5 km · khoảng 2 phút",
+  endFormula: "2.000đ mở khóa\n+ 1.000đ (2 phút) + 500đ (0,5 km)",
+  ended: "Đã khóa xe",
+  endLabel: "Cước chốt",
+  endMatch: "Đúng số ước tính",
+  endRoute: "Bãi giảng đường → Bãi tòa N1",
+  helmetTitle: "Chụp ảnh đội mũ",
+  helmetHint: "Đưa cả mũ vào vòng tròn",
+  helmetOk: "Đã thấy mũ",
   onRoute: "Đúng tuyến",
   fareLabel: "Cước tạm tính", // copy-ok: chữ màn chuyến đã duyệt ở cổng 1
   toStation: "Tới Bãi tòa N1",

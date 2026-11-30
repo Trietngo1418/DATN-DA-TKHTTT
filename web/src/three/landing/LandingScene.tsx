@@ -6,6 +6,8 @@ import { EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from "@react-three/
 import { ToneMappingMode } from "postprocessing";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
+  CanvasTexture,
+  Color,
   type Group,
   type Mesh,
   type MeshStandardMaterial,
@@ -24,16 +26,17 @@ import { type Anim, animAt, k01 } from "./anim";
 import { beatAt, clamp, ramp, smooth } from "./beats";
 import { Landmarks, Riders } from "./Landmarks";
 import { GiantPhone } from "./Phone";
+import { PHONE_HUD_LAYER, PhoneHud } from "./PhoneHud";
 import { N05_HOME, N05_ROUTE, type XZ } from "./path";
 import { loadPhoneMap } from "./phoneMapView";
 import { flightAt, scrollProgress, stepProgress } from "./progress";
 import { Relief } from "./Relief";
-import { RETURN_PHOTO_LAYER, ReturnPhoto } from "./ReturnPhoto";
 import { RouteStrip } from "./RouteStrip";
 import { applyCam, bikeK, ebikeK, type Frame, frameAt, n05Pose, trackFor } from "./rig";
 import { floorY, Studio } from "./Studio";
 import type { MapDot } from "./screens";
 import { live, useLanding } from "./store";
+import { lockLift, unlockedAt } from "./story";
 import { shadows, useGlb } from "./useGlb";
 import { ZoneOutline } from "./ZoneOutline";
 
@@ -126,7 +129,7 @@ function Rig({
     live.frameH = frameH;
     live.alt = alt;
     live.camera = camera;
-    camera.layers.enable(RETURN_PHOTO_LAYER);
+    camera.layers.enable(PHONE_HUD_LAYER);
     animAt(live.u, alt, anim.current);
     const fog = scene.fog as { near: number; far: number } | null;
     if (fog) {
@@ -224,10 +227,37 @@ function Hero({ anim, onError }: { anim: React.RefObject<Anim>; onError: (e: unk
   const root = useGlb("/models/scooter-n05.glb", onError, (r) => shadows(r));
   const group = useRef<Group>(null);
   const last = useRef({ x: Number.NaN, z: Number.NaN, h: 0 });
+  // Đèn sàn và chốt khóa bánh diễn mở khóa (nhịp 2a) và khóa (nhịp 4). Vật liệu dải đèn sao riêng: GLTF dùng
+  // chung bộ nhớ đệm với trang dev.
+  const lock = useMemo(() => {
+    if (!root) return null;
+    const pin = root.getObjectByName("wheel_lock_pin") ?? null;
+    const strips: MeshStandardMaterial[] = [];
+    root.getObjectByName("light_strip")?.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      const m = (mesh.material as MeshStandardMaterial).clone();
+      mesh.material = m;
+      strips.push(m);
+    });
+    scuffQr(root);
+    return { pin, strips, lit: null as boolean | null };
+  }, [root]);
   useFrame(() => {
     const a = anim.current;
     const g = group.current;
     if (!a || !g) return;
+    if (lock) {
+      if (lock.pin) lock.pin.position.y = 0.03 * lockLift(live.u);
+      const lit = unlockedAt(live.u);
+      if (lock.lit !== lit) {
+        lock.lit = lit;
+        for (const m of lock.strips) {
+          m.color.copy(lit ? LIGHT_ON : LIGHT_OFF);
+          m.emissive.copy(lit ? LIGHT_ON : LIGHT_OFF);
+        }
+      }
+    }
     const p = n05Pose(live.u);
     const base = groundY(a, live.u);
     // Mặt bãi nâng 0,15 m, mặt đường 0,08 m: dò lại khi xe đã nhích quá 5 cm.
@@ -251,6 +281,63 @@ function Hero({ anim, onError }: { anim: React.RefObject<Anim>; onError: (e: unk
     </group>
   ) : null;
 }
+
+/**
+ * Nhãn QR của N-05 trầy và bạc màu ở phần mã (nhịp 2a "Không quét được thì nhập mã"); dòng chữ mã xe phía dưới
+ * vẫn nét. Ảnh nhãn 1024 × 1408 (`textures.ts`): mã QR chiếm khoảng 1000 px trên, chữ mã ở dưới.
+ */
+function scuffQr(root: Object3D): void {
+  let mesh: Mesh | null = null;
+  root.getObjectByName("qr_label")?.traverse((o) => {
+    if (!mesh && (o as Mesh).isMesh) mesh = o as Mesh;
+  });
+  const m = mesh as Mesh | null;
+  const mat = m?.material as MeshStandardMaterial | undefined;
+  const src = mat?.map?.image as
+    | (CanvasImageSource & { width: number; height: number })
+    | undefined;
+  if (!m || !mat?.map || !src?.width) return;
+  const c = document.createElement("canvas");
+  c.width = src.width;
+  c.height = src.height;
+  const g = c.getContext("2d");
+  if (!g) return;
+  g.drawImage(src, 0, 0);
+  const sx = c.width / 1024;
+  const sy = c.height / 1408;
+  // Bạc màu: phủ trắng mờ không đều trên vùng mã.
+  const fade = g.createRadialGradient(560 * sx, 470 * sy, 60 * sx, 520 * sx, 500 * sy, 620 * sx);
+  fade.addColorStop(0, "rgba(253,253,252,0.62)");
+  fade.addColorStop(1, "rgba(253,253,252,0.18)");
+  g.fillStyle = fade;
+  g.fillRect(40 * sx, 40 * sy, 944 * sx, 940 * sy);
+  // Vệt trầy và vệt nước khô.
+  g.strokeStyle = "rgba(253,253,252,0.92)";
+  g.lineCap = "round";
+  for (const [ax, ay, bx, by, w] of [
+    [120, 260, 900, 760, 46],
+    [200, 820, 860, 330, 28],
+    [430, 90, 610, 600, 34],
+    [90, 540, 520, 980, 22],
+  ]) {
+    g.lineWidth = w * sx;
+    g.beginPath();
+    g.moveTo(ax * sx, ay * sy);
+    g.quadraticCurveTo(((ax + bx) / 2 + 40) * sx, ((ay + by) / 2 - 30) * sy, bx * sx, by * sy);
+    g.stroke();
+  }
+  const tex = new CanvasTexture(c);
+  tex.flipY = mat.map.flipY;
+  tex.colorSpace = mat.map.colorSpace;
+  tex.anisotropy = 8;
+  const next = mat.clone();
+  next.map = tex;
+  m.material = next;
+}
+
+/** Màu dải đèn sàn: đỏ khi khóa, bạc hà khi mở (DESIGN: danger, mint). */
+const LIGHT_OFF = new Color("#e5484d");
+const LIGHT_ON = new Color("#d1ffca");
 
 /** Đàn xe đi theo mặt đất campus, chỉ hiện khi khối nhà đã mọc (không lơ lửng trong cú chuyển 0 → 1). */
 function FleetLayer({
@@ -392,7 +479,7 @@ export function LandingScene({
       {FX.has("nocampus") ? null : <CampusLayer anim={anim} onError={failed} />}
       {FX.has("norelief") ? null : <Relief anim={anim} onError={failed} />}
       {FX.has("nohero") ? null : <Hero anim={anim} onError={failed} />}
-      <ReturnPhoto groundY={() => groundY(anim.current, live.u)} />
+      <PhoneHud groundY={() => groundY(anim.current, live.u)} />
       {FX.has("nofleet") ? null : (
         <FleetLayer anim={anim}>
           <Fleet count={fleet} keepClear={keepClear} models={FLEET_MODELS} />

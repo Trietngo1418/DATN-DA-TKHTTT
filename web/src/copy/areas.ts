@@ -4,7 +4,7 @@
 export const LANDING_TEXT = {
   documentTitle: "Xe hai bánh UEH",
   headline: "Mở khóa từ 500đ",
-  lede: "Thuê scooter điện, xe đạp điện hay xe đạp ngay trong trường. Quét QR trên xe để đi, trả ở bãi gần lớp.",
+  lede: "Xe đạp mở khóa 500đ, scooter điện 2.000đ. Từ giảng đường sang tòa N1 đi scooter mất chừng 2 phút, hết 3.500đ.",
   primary: "Xem bản đồ xe",
   signIn: "Đăng nhập",
 } as const;

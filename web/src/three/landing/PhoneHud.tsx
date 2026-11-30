@@ -1,7 +1,8 @@
-// Nhịp 4 "Trả ở bãi nào cũng được" (story 14.6, theo yêu cầu người làm đồ án 29/11): điện thoại nổi trước máy
-// quay, màn hình là khung ngắm thật (một máy quay thứ hai vẽ cảnh 3D vào texture, nhắm đúng ô N-05 vừa đỗ), lớp
-// giao diện chụp phủ lên: khung bốn góc, "Bãi tòa N1", dấu "Đúng vị trí" khi xe đỗ ngay ngắn, nút chụp. Ô đỗ
-// sáng bạc hà cùng lúc. Chỉ vẽ khung ngắm khi điện thoại đang hiện (tốn một lần vẽ cảnh nhỏ mỗi khung).
+// Điện thoại nổi dùng chung cho cả phim (audit 30/11, người làm đồ án duyệt; thay `ReturnPhoto`): một chiếc điện
+// thoại cỡ thật đặt trong hệ máy quay, luôn ở cùng chỗ trên màn (góc phải ở khổ ngang, giữa đáy ở khổ dọc) và cùng
+// cỡ dù tiêu cự từng nhịp khác nhau. Màn đổi theo tiến độ (`story.ts`): thẻ xe, quét QR, nhập mã, đã mở khóa,
+// ước tính, chuyến đếm tiền, chụp ảnh trả xe (khung ngắm thật: máy quay thứ hai vẽ cảnh vào texture), kết thúc
+// chuyến, chụp ảnh đội mũ. Texture chỉ vẽ lại khi số hay chế độ trên màn đổi.
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
@@ -15,25 +16,22 @@ import {
   Vector3,
   WebGLRenderTarget,
 } from "three";
+import { PHONE } from "../../../../tools/models/src/phone/size";
 import { ramp, smooth } from "./beats";
 import { N1_SLOT_W, N05_PARK, N05_PARK_BEARING } from "./path";
+import { loadPhoneMap } from "./phoneMapView";
+import { TRIP_LEN, tripS } from "./rig";
 import { PhoneScreen } from "./screens";
 import { live } from "./store";
+import { LOCK_AT, phoneAmount, phoneState, VERIFY_AT } from "./story";
 import { shadows, useGlb } from "./useGlb";
 
-/** Khoảng hiện của điện thoại chụp: bay vào, giữ suốt nhịp 4, rời đi trước khi máy cẩu lên. */
-const IN: [number, number] = [0.672, 0.7];
-const OUT: [number, number] = [0.768, 0.79];
-/** Lúc khung chụp khớp ô: dấu "Đúng vị trí" và ô sáng bạc hà. */
-const VERIFY: [number, number] = [0.703, 0.718];
 /** Lớp riêng của điện thoại: máy quay khung ngắm không thấy chính chiếc điện thoại. */
 const PHONE_LAYER = 5;
+/** Khoảng điện thoại chụp ảnh trả xe (dùng khung ngắm thật). */
+const PHOTO: [number, number] = [0.665, LOCK_AT];
 
-export function photoAmount(u: number): number {
-  return smooth(ramp(u, IN[0], IN[1])) * (1 - smooth(ramp(u, OUT[0], OUT[1])));
-}
-
-/** Ô sáng bạc hà trên đúng ô trả xe. */
+/** Ô sáng bạc hà trên đúng ô trả xe, từ lúc khung chụp khớp tới khi máy cẩu lên. */
 function BayGlow() {
   const mesh = useRef<Mesh>(null);
   const material = useMemo(
@@ -52,7 +50,7 @@ function BayGlow() {
   const yaw = ((90 - N05_PARK_BEARING) * Math.PI) / 180;
   useFrame(() => {
     const u = live.u;
-    const o = smooth(ramp(u, VERIFY[0], VERIFY[1])) * (1 - smooth(ramp(u, OUT[0], OUT[1])));
+    const o = smooth(ramp(u, VERIFY_AT, VERIFY_AT + 0.015)) * (1 - smooth(ramp(u, 0.768, 0.79)));
     material.opacity = 0.55 * o;
     if (mesh.current) mesh.current.visible = o > 0.002;
   });
@@ -70,7 +68,13 @@ function BayGlow() {
   );
 }
 
-export function ReturnPhoto({ groundY }: { groundY: () => number }) {
+/** Chỗ điện thoại trên màn: tâm (NDC) và chiều cao thân máy theo phần chiều cao khung. */
+const PLACE = {
+  landscape: { x: 0.6, y: -0.06, frac: 0.6 },
+  portrait: { x: 0, y: -0.52, frac: 0.36 },
+} as const;
+
+export function PhoneHud({ groundY }: { groundY: () => number }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const root = useGlb("/models/phone.glb", undefined, (r) => {
@@ -88,7 +92,8 @@ export function ReturnPhoto({ groundY }: { groundY: () => number }) {
   }, []);
   const feedCam = useMemo(() => new PerspectiveCamera(46, 360 / 782, 0.2, 400), []);
   const overlay = useMemo(() => new PhoneScreen(8), []);
-  const verified = useRef<boolean | null>(null);
+  const drawn = useRef<string | null>(null);
+  const base = useRef<HTMLImageElement | null>(null);
   const mats = useMemo(
     () => ({
       feed: new MeshBasicMaterial({ map: target.texture, toneMapped: false }),
@@ -117,6 +122,19 @@ export function ReturnPhoto({ groundY }: { groundY: () => number }) {
       matrix: new Matrix4().copy(root.matrixWorld).invert().multiply(m.matrixWorld),
     };
   }, [root]);
+  const feedMesh = useRef<Mesh>(null);
+  useEffect(() => {
+    let alive = true;
+    loadPhoneMap().then((img) => {
+      if (alive) {
+        base.current = img;
+        drawn.current = null;
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   useEffect(
     () => () => {
       target.dispose();
@@ -138,25 +156,42 @@ export function ReturnPhoto({ groundY }: { groundY: () => number }) {
   useFrame(({ camera }) => {
     const g = group.current;
     if (!g) return;
-    const k = photoAmount(live.u);
+    const u = live.u;
+    const k = phoneAmount(u);
     g.visible = k > 0.002;
     if (!g.visible) return;
-    // Đặt điện thoại trong hệ máy quay: lệch phải, cách 0,5 m; bay lên từ dưới khung khi hiện.
-    camera.updateMatrixWorld();
-    local.set(0.15, -0.012 - (1 - k) * 0.4, -0.5).applyMatrix4(camera.matrixWorld);
+    const cam = camera as PerspectiveCamera;
+    cam.updateMatrixWorld();
+    // Đặt theo NDC: cỡ thân máy cố định theo phần chiều cao khung, bù tiêu cự và độ dịch khung của rig
+    // (rig ghi độ dịch vào e[8], e[9] của ma trận chiếu).
+    const e = cam.projectionMatrix.elements;
+    const p = cam.aspect < 1 ? PLACE.portrait : PLACE.landscape;
+    // Rig đổi mặt cắt gần theo độ cao máy (có khi quá 0,4 m): đẩy điện thoại ra sau mặt cắt và phóng to cùng tỉ lệ
+    // để cỡ trên màn không đổi.
+    const fit = (PHONE.h * e[5]) / (2 * p.frac);
+    const dist = Math.max(fit, cam.near * 1.4);
+    g.scale.setScalar(dist / fit);
+    const ny = p.y - (1 - k) * 1.3;
+    local
+      .set(((p.x + e[8]) * dist) / e[0], ((ny + e[9]) * dist) / e[5], -dist)
+      .applyMatrix4(cam.matrixWorld);
     g.position.copy(local);
-    q.copy(camera.quaternion).multiply(tilt);
+    q.copy(cam.quaternion).multiply(tilt);
     g.quaternion.copy(q);
-    // Lớp giao diện: đổi khi trạng thái "đúng vị trí" đổi.
-    const ok = live.u >= VERIFY[0];
-    if (verified.current !== ok) {
-      verified.current = ok;
-      overlay.draw("photoLive", { verified: ok });
+
+    // Màn: vẽ lại khi khóa đổi.
+    const st = phoneState(u, tripS(u) / TRIP_LEN);
+    if (drawn.current !== st.key) {
+      drawn.current = st.key;
+      overlay.draw(st.mode, { ...st.opts, base: base.current });
     }
+    const photo = u >= PHOTO[0] && u < PHOTO[1];
+    if (feedMesh.current) feedMesh.current.visible = photo;
+    if (!photo) return;
     // Khung ngắm: máy quay đứng ở chỗ điện thoại, nhìn xuống ô trả xe.
-    const base = groundY();
+    const y0 = groundY();
     feedCam.position.copy(local);
-    look.set(N05_PARK[0], base + 0.25, N05_PARK[1]);
+    look.set(N05_PARK[0], y0 + 0.25, N05_PARK[1]);
     feedCam.lookAt(look);
     feedCam.updateMatrixWorld();
     const prevTarget = gl.getRenderTarget();
@@ -175,6 +210,7 @@ export function ReturnPhoto({ groundY }: { groundY: () => number }) {
       <group ref={group} visible={false}>
         <primitive object={root} />
         <mesh
+          ref={feedMesh}
           geometry={screen.geometry}
           material={mats.feed}
           matrix={screen.matrix}
@@ -197,5 +233,5 @@ export function ReturnPhoto({ groundY }: { groundY: () => number }) {
   );
 }
 
-/** Máy quay chính phải thấy lớp của điện thoại chụp. */
-export const RETURN_PHOTO_LAYER = PHONE_LAYER;
+/** Máy quay chính phải thấy lớp của điện thoại nổi. */
+export const PHONE_HUD_LAYER = PHONE_LAYER;

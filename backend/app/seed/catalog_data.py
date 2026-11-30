@@ -155,8 +155,11 @@ SEED = 20261128
 
 # Vài Xe ở Cơ sở N có trạng thái khác để bản đồ quản trị có đủ màu ngay từ đầu.
 # Khai báo theo mã; bộ nạp kiểm Loại xe khớp (xe đạp không có pin nên không thể "pin yếu").
+# N-05 là xe chính của trang mở đầu (PRD UJ-2: pin 82%, chừng 24 km), nên phải sẵn sàng
+# và hiện trên bản đồ; chiếc pin yếu ở Bãi giảng đường là N-03 (mờ đi ở nhịp tìm xe).
 STATUS_OVERRIDES: dict[str, tuple[VehicleStatus, int]] = {
-    "N-05": (VehicleStatus.LOW_BATTERY, 14),
+    "N-03": (VehicleStatus.LOW_BATTERY, 14),
+    "N-05": (VehicleStatus.AVAILABLE, 82),
     "N-17": (VehicleStatus.LOW_BATTERY, 17),
     "N-23": (VehicleStatus.MAINTENANCE, 100),
 }

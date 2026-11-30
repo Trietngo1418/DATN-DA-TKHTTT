@@ -225,8 +225,21 @@ function chaseVec(u: number, portrait: boolean): Vec {
 
 /* ---------- mốc thật ---------- */
 const HOME_PLAN = N05_HOME_PLAN;
-/** Hộp pin: trước cổ lái, cách tâm xe khoảng 0,5 m theo hướng đầu xe, cao 0,84 m. */
-const BOX = planOffset(HOME_PLAN, -0.36, 0.36);
+/**
+ * Nhãn QR của N-05 (đọc từ scooter-n05.glb, nút `qr_label`): mặt trước hộp mạch, lùi 0,22 m sau tâm xe, lệch phải
+ * 4,5 cm, cao 0,27 m trên mặt bãi (mặt bãi 0,15 m), quay về phía đầu xe.
+ */
+const QR_LABEL: XZ = (() => {
+  const [fx, fz] = fwd(N05_HOME_BEARING);
+  const [rx, rz] = fwd(N05_HOME_BEARING + 90);
+  return [N05_HOME[0] - fx * 0.22 + rx * 0.045, N05_HOME[1] - fz * 0.22 + rz * 0.045];
+})();
+const QR_H = 0.15 + 0.274;
+/** Mắt máy nhịp 2a: trước nhãn, xoay 32° sang phải xe (cổ lái lùi về trái nhãn), cách 0,7 m, cao tầm ngực. */
+const qrEye = (yaw: number, m: number): XZ => {
+  const [x, z] = fwd(N05_HOME_BEARING + yaw);
+  return [QR_LABEL[0] + x * m, QR_LABEL[1] + z * m];
+};
 const PARK_B = N05_PARK_BEARING;
 
 const campus = (k: "A" | "B" | "N"): XZ => {
@@ -268,14 +281,10 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
     pt: { d: 3.9, p: 12, s: [0, 0] },
   },
   // 2a: dolly vào hộp pin, 65 mm.
+  // 2a: nhìn chéo xuống nhãn QR từ trước bên phải, như người cầm điện thoại quét; nhãn ở giữa phải khung.
   "2a": {
-    t: At(BOX, 0.84),
-    b: sb(45),
-    p: 3,
-    d: 1.55,
-    f: 65,
-    s: [-0.02, 0.08],
-    pt: { d: 2.3, s: [0, -0.12] },
+    ...aim(qrEye(32, 0.7), 1.2, QR_LABEL, QR_H, 50, [0.18, 0]),
+    pt: aim(qrEye(28, 0.8), 1.25, QR_LABEL, QR_H, 40, [0, 0.1]),
   },
   // 2b: lùi nửa bước, hạ sát bánh trước, kéo nét ra mặt đường nơi tuyến vẽ dần về Bãi tòa N1.
   "2b": {
@@ -344,16 +353,11 @@ export const MOVE_KEYS: Key[][] = [
       pt: { s: [0, -0.05] },
     },
   ],
-  // 1 → 2a: dolly thẳng vào hộp pin.
+  // 1 → 2a: tiến về phía trước bên phải xe, hạ dần xuống nhãn QR.
   [
     {
       tau: 0.5,
-      t: At(planOffset(HOME_PLAN, -0.41, 0.36), 0.8),
-      b: sb(70),
-      p: 7,
-      d: 3,
-      f: 48,
-      s: [-0.05, -0.12],
+      ...aim(qrEye(40, 2.4), 1.5, QR_LABEL, QR_H + 0.2, 42, [0.05, -0.04]),
     },
   ],
   // 2a → 2b: lùi nửa bước, hạ thấp, kéo nét ra mặt đường.

@@ -15,7 +15,7 @@ export interface Hold {
 export const HOLDS: readonly Hold[] = [
   { id: "0", a: 0, b: 0.06, beat: 0 },
   { id: "1", a: 0.13, b: 0.19, beat: 1 },
-  { id: "2a", a: 0.25, b: 0.29, beat: 2 },
+  { id: "2a", a: 0.24, b: 0.296, beat: 2 },
   { id: "2b", a: 0.31, b: 0.35, beat: 2 },
   { id: "3", a: 0.41, b: 0.63, beat: 3 },
   { id: "4", a: 0.68, b: 0.77, beat: 4 },

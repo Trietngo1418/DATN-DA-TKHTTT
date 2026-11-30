@@ -96,6 +96,6 @@ def test_so_xe_san_sang_dung_tung_bai(run_db) -> None:
     for st in body["stations"]:
         assert st["available"] == per_station.get(st["id"], 0), st["name"]
     by_name = {st["name"]: st["available"] for st in body["stations"]}
-    # Bãi giảng đường 14 xe trừ N-05 pin yếu; Bãi tòa N1 11 xe trừ N-17 pin yếu và N-23 bảo trì.
+    # Bãi giảng đường 14 xe trừ N-03 pin yếu; Bãi tòa N1 11 xe trừ N-17 pin yếu và N-23 bảo trì.
     assert by_name["Bãi giảng đường"] == 13
     assert by_name["Bãi tòa N1"] == 9
