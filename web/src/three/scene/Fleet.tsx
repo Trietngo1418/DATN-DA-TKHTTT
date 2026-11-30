@@ -30,6 +30,7 @@ export type FleetSlot = { matrix: Matrix4; type: number };
 export type KeepClear = readonly [number, number] | readonly [number, number, number];
 
 type Bay = {
+  name: string;
   center: Vector3;
   along: Vector3;
   across: Vector3;
@@ -49,6 +50,7 @@ function bays(): Bay[] {
     const [ax, az] = s.row_axis ?? [1, 0];
     const r = BAYS[s.name as keyof typeof BAYS];
     return {
+      name: s.name,
       center: new Vector3(c.x, 0, c.z),
       along: new Vector3(ax, 0, az),
       across: new Vector3(-az, 0, ax),
@@ -83,6 +85,8 @@ export function fleetSlots(
   count: number,
   keepClear: readonly KeepClear[] = [],
   clearM = 1.8,
+  /** Số xe tối đa của từng bãi theo tên (số sẵn sàng thật từ API); thiếu thì chia đều lần lượt. */
+  quota?: Readonly<Record<string, number>>,
 ): FleetSlot[] {
   const list = bays();
   const free = list.map((bay) =>
@@ -103,7 +107,7 @@ export function fleetSlots(
     left > 0 && idle < list.length;
     b = (b + 1) % list.length
   ) {
-    if (next[b] < free[b].length) {
+    if (next[b] < free[b].length && (!quota || next[b] < (quota[list[b].name] ?? 0))) {
       taken.push({ p: free[b][next[b]].p, b });
       next[b]++;
       left--;
@@ -141,9 +145,12 @@ export function Fleet({
   onFps,
   keepClear,
   clearM,
+  quota,
   models = LOD_MODELS,
 }: {
   count: number;
+  /** Số xe của từng bãi theo tên (trang mở đầu: số sẵn sàng thật từ API). */
+  quota?: Readonly<Record<string, number>>;
   /** Tên GLB cho ba Loại xe (trang mở đầu dùng bản chi tiết vừa cho xe đạp điện, xe đạp). */
   models?: FleetModels;
   onFps?: (fps: number) => void;
@@ -182,7 +189,7 @@ export function Fleet({
 
   const meshes = useMemo(() => {
     if (!batches) return [];
-    const slots = fleetSlots(count, keepClear, clearM);
+    const slots = fleetSlots(count, keepClear, clearM, quota);
     const out: InstancedMesh[] = [];
     batches.forEach((list, type) => {
       const mine = slots.filter((s) => s.type === type);

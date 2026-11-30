@@ -38,6 +38,18 @@ export default function Landing() {
 
   // Số xe sẵn sàng ở Cơ sở N (đếm theo Bãi thuộc N). Cảnh dựng đúng số xe đó ở các bãi.
   const vehicles = useMemo(() => (map.data ? availableAtCampus(map.data, "N") : null), [map.data]);
+  // Đàn xe 3D chia theo số xe sẵn sàng thật của từng bãi Cơ sở N (không kể N-05, xe chính dựng riêng), để cảnh,
+  // màn điện thoại, ghim nhịp 0 và bảng nhịp 6 cùng một số.
+  const quota = useMemo(() => {
+    if (!map.data) return null;
+    const out: Record<string, number> = {};
+    for (const s of map.data.stations.filter((st) => st.campus === "N")) {
+      out[s.name] = map.data.vehicles.filter(
+        (v) => v.station_id === s.id && v.code !== "N-05",
+      ).length;
+    }
+    return out;
+  }, [map.data]);
   // % pin các scooter sẵn sàng ở Bãi giảng đường (trừ N-05, xe chính có thẻ riêng), theo mã xe.
   const batteries = useMemo(() => {
     if (!map.data) return [];
@@ -126,7 +138,8 @@ export default function Landing() {
       <title>{LANDING_TEXT.documentTitle}</title>
       <div className="stage">
         <LandingScene
-          fleet={vehicles ?? 30}
+          fleet={quota ? Object.values(quota).reduce((a, b) => a + b, 0) : 30}
+          quota={quota}
           batteries={batteries}
           onReady={onReady}
           onError={onError}

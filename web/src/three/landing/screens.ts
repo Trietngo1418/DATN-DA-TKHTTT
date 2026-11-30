@@ -17,6 +17,7 @@ import {
   N05_POLY,
   PAVED,
   POOL,
+  PX,
   ROADS,
   TENNIS,
   TERRACE,
@@ -258,17 +259,54 @@ function drawOverlay(g: Ctx, dots: MapDot[]): void {
   }
   // Ghim bãi của người thuê (như `stationPin` của bản đồ app): ô mực chữ P và số xe sẵn sàng, đặt trên mép
   // trái của bãi (giữa mép trên là chỗ ghim N-05).
+  const counts = bayCounts(dots);
+  for (const [name, r] of Object.entries(BAYS)) {
+    const [left, top] = planToScreen(r[0]);
+    bayPin(g, left, top - 28, counts.get(name) ?? 0);
+  }
+  n05Pin(g);
+}
+
+/** Số xe sẵn sàng của từng bãi trên màn bản đồ: chấm xe trong bãi, cộng N-05 ở Bãi giảng đường. */
+export function bayCounts(dots: MapDot[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const d of dots) {
     const b = bayOf(d.plan);
     if (b) counts.set(b, (counts.get(b) ?? 0) + 1);
   }
   counts.set("Bãi giảng đường", (counts.get("Bãi giảng đường") ?? 0) + 1); // cộng N-05
-  for (const [name, r] of Object.entries(BAYS)) {
-    const [left, top] = planToScreen(r[0]);
-    bayPin(g, left, top - 28, counts.get(name) ?? 0);
+  return counts;
+}
+
+/** Bề rộng ghim P (px thiết kế) theo số chữ số của số xe. */
+export const bayPinWidth = (n: number) => 2 + 18 + 6 + String(n).length * 7.4 + 8;
+
+/** Tâm ghim P của một bãi trên màn bản đồ, đổi về điểm ảnh mặt bằng (để dựng ghim 3D đúng chỗ ghim phẳng). */
+export function bayPinPlan(name: keyof typeof BAYS, n: number): V2 {
+  const [left, top] = planToScreen(BAYS[name][0]);
+  const x = left + bayPinWidth(n) / 2;
+  const y = top - 28 + 11;
+  return [
+    GIANT_SCREEN.centre[0] + (x - DESIGN_W / 2) * PLAN_PER_PX,
+    GIANT_SCREEN.centre[1] + (y - DESIGN_H / 2) * PLAN_PER_PX,
+  ];
+}
+
+/** Mét của một px thiết kế trên màn điện thoại khổng lồ. */
+export const GIANT_M_PER_PX = PLAN_PER_PX * PX;
+
+/** Mặt trên của ghim P 3D: vẽ như ghim phẳng của bản đồ app, ở hệ số `k`. */
+export function drawBayPinFace(n: number, k = 8): HTMLCanvasElement {
+  const w = bayPinWidth(n);
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(w * k);
+  c.height = 22 * k;
+  const g = c.getContext("2d");
+  if (g) {
+    g.setTransform(k, 0, 0, k, 0, 0);
+    bayPin(g, 0, 0, n);
   }
-  n05Pin(g);
+  return c;
 }
 
 /** Ghim N-05: quầng bạc hà, hai vòng sóng, chấm teal lớn, nhãn mã xe dưới ghim. */

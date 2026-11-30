@@ -25,9 +25,11 @@ import { FarFields } from "@/three/scene/FarFields";
 import { Fleet, fleetSlots, type KeepClear } from "@/three/scene/Fleet";
 import { sceneToPlan } from "../../../../tools/models/src/campus/plan";
 import { type Anim, animAt, k01 } from "./anim";
+import { BayPins } from "./BayPins";
 import { beatAt, clamp, ramp, smooth } from "./beats";
 import { GpsTrail } from "./GpsTrail";
 import { Landmarks, Riders } from "./Landmarks";
+import { LeafLight } from "./LeafLight";
 import { GiantPhone } from "./Phone";
 import { PHONE_HUD_LAYER, PhoneHud } from "./PhoneHud";
 import { BIKE_ROUTE, EBIKE_ROUTE, fwd, N05_HOME, N05_HOME_BEARING, N05_ROUTE } from "./path";
@@ -37,7 +39,7 @@ import { Relief } from "./Relief";
 import { RouteStrip } from "./RouteStrip";
 import { applyCam, bikeK, ebikeK, type Frame, frameAt, n05Pose, trackFor } from "./rig";
 import { floorY, Studio } from "./Studio";
-import type { MapDot } from "./screens";
+import { bayCounts, type MapDot } from "./screens";
 import { live, useLanding } from "./store";
 import { LOW_PCT, lockLift, lowVehicleOpacity, unlockedAt } from "./story";
 import { shadows, useGlb } from "./useGlb";
@@ -194,6 +196,9 @@ function CampusLayer({
     const a = anim.current;
     if (!a || !group.current) return;
     group.current.position.y = groundY(a, live.u);
+    // Nhịp 0: màn điện thoại khổng lồ còn che kín thì ẩn campus (hồ và kênh trải ra ngoài mép màn, lộ thành vệt
+    // xanh trên sàn studio); màn bắt đầu mờ thì hiện lại cho cú chuyển 0 → 1.
+    group.current.visible = a.screenOp < 0.999 || a.rise > 0.002;
     if (block.current) {
       block.current.scale.y = Math.max(0.001, a.rise);
       block.current.visible = a.rise > 0.002;
@@ -440,12 +445,15 @@ const FX = new Set(
 
 export function LandingScene({
   fleet,
+  quota,
   batteries,
   onReady,
   onError,
 }: {
   /** Số xe sẵn sàng ở Cơ sở N (API công khai). */
   fleet: number;
+  /** Số xe đàn (không kể N-05) của từng bãi Cơ sở N theo tên, từ API công khai; null khi API chưa trả. */
+  quota: Readonly<Record<string, number>> | null;
   /** % pin các scooter sẵn sàng ở Bãi giảng đường (API công khai), cho thẻ pin nhịp 1. */
   batteries: number[];
   onReady: () => void;
@@ -478,7 +486,7 @@ export function LandingScene({
     ];
     const v = new Vector3();
     const nearScooters = (keep: KeepClear[]) =>
-      fleetSlots(fleet, keep)
+      fleetSlots(fleet, keep, undefined, quota ?? undefined)
         .filter((s) => s.type === 0)
         .map((s) => ({ s, p: v.setFromMatrixPosition(s.matrix).clone() }))
         .sort(
@@ -505,7 +513,7 @@ export function LandingScene({
         .slice(0, 2)
         .map((o) => o.p),
     };
-  }, [fleet]);
+  }, [fleet, quota]);
   useEffect(() => {
     const tags = tagSpots.map((p, i) => ({
       x: p.x,
@@ -530,11 +538,12 @@ export function LandingScene({
   const mapDots = useMemo(() => {
     const TYPES = ["e_scooter", "e_bike", "bike"] as const;
     const v = new Vector3();
-    return fleetSlots(fleet, keepClear).map((slot): MapDot => {
+    return fleetSlots(fleet, keepClear, undefined, quota ?? undefined).map((slot): MapDot => {
       v.setFromMatrixPosition(slot.matrix);
       return { plan: sceneToPlan([v.x, v.z]), type: TYPES[slot.type] };
     });
-  }, [fleet, keepClear]);
+  }, [fleet, keepClear, quota]);
+  const pinCounts = useMemo(() => bayCounts(mapDots), [mapDots]);
   const failed = useCallback(
     (e: unknown) => {
       onError(e);
@@ -565,7 +574,9 @@ export function LandingScene({
       <Rig anim={anim} focus={focus} ready={ready} />
       <Daylight shadowFocus={focus} studio />
       <Studio anim={anim} onError={failed} />
+      <LeafLight anim={anim} />
       <GiantPhone anim={anim} dots={mapDots} onError={failed} />
+      <BayPins counts={pinCounts} />
       {FX.has("nofields") ? null : <Fields anim={anim} />}
       {FX.has("nocampus") ? null : <CampusLayer anim={anim} onError={failed} />}
       {FX.has("norelief") ? null : <Relief anim={anim} onError={failed} />}
@@ -573,7 +584,12 @@ export function LandingScene({
       <PhoneHud groundY={() => groundY(anim.current, live.u)} />
       {FX.has("nofleet") ? null : (
         <FleetLayer anim={anim}>
-          <Fleet count={fleet} keepClear={keepClear} models={FLEET_MODELS} />
+          <Fleet
+            count={fleet}
+            keepClear={keepClear}
+            quota={quota ?? undefined}
+            models={FLEET_MODELS}
+          />
           {lowSlot ? <LowBatteryScooter matrix={lowSlot} /> : null}
         </FleetLayer>
       )}
