@@ -175,6 +175,63 @@ export const N05_PARK_BEARING = bearingOf(N1_ACROSS[0], N1_ACROSS[1]);
 
 /* ---------- tuyến giữa các Cơ sở (nhịp 5) ---------- */
 /** Xe đạp điện: Bãi quảng trường → cổng → đường lớn → Cơ sở B (đường thật trên PMTiles). */
-export const EBIKE_PATH = makePath(routes.ebike.scene as XZ[], 2);
+/**
+ * Tuyến giữa các Cơ sở làm mượt để vẽ ở tầm thành phố (người làm đồ án chê dải gãy, 30/11): tuyến tìm trên lưới
+ * đường có đoạn gập ngược và lắt léo vài mét (đường hai chiều, chỗ nối ô bản đồ). Rút gọn Douglas–Peucker theo
+ * `tol` mét, bỏ đỉnh gập quá 120°, rồi cắt góc Chaikin hai lượt. Xe trên tuyến và dải tuyến dùng chung kết quả
+ * này, nên đầu dải luôn ở đúng chỗ xe.
+ */
+export function smoothRoute(raw: XZ[], tol = 6): XZ[] {
+  const rdp = (pts: XZ[]): XZ[] => {
+    if (pts.length < 3) return pts;
+    const [a, b] = [pts[0], pts[pts.length - 1]];
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const len = Math.hypot(dx, dz) || 1;
+    let worst = 0;
+    let at = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const d = Math.abs((pts[i][0] - a[0]) * dz - (pts[i][1] - a[1]) * dx) / len;
+      if (d > worst) {
+        worst = d;
+        at = i;
+      }
+    }
+    if (worst <= tol) return [a, b];
+    return [...rdp(pts.slice(0, at + 1)).slice(0, -1), ...rdp(pts.slice(at))];
+  };
+  let pts = rdp(raw);
+  // Bỏ đỉnh gập ngược (góc quay > 120°) cho tới khi hết.
+  for (let changed = true; changed && pts.length > 2; ) {
+    changed = false;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [p, q, r] = [pts[i - 1], pts[i], pts[i + 1]];
+      const ux = q[0] - p[0];
+      const uz = q[1] - p[1];
+      const vx = r[0] - q[0];
+      const vz = r[1] - q[1];
+      const cos = (ux * vx + uz * vz) / ((Math.hypot(ux, uz) || 1) * (Math.hypot(vx, vz) || 1));
+      if (cos < -0.5) {
+        pts = [...pts.slice(0, i), ...pts.slice(i + 1)];
+        changed = true;
+        break;
+      }
+    }
+  }
+  for (let k = 0; k < 2; k++) {
+    const next: XZ[] = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [p, q] = [pts[i], pts[i + 1]];
+      next.push([p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25]);
+      next.push([p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]);
+    }
+    next.push(pts[pts.length - 1]);
+    pts = next;
+  }
+  return pts;
+}
+export const EBIKE_ROUTE = smoothRoute(routes.ebike.scene as XZ[]);
+export const BIKE_ROUTE = smoothRoute(routes.bike.scene as XZ[]);
+export const EBIKE_PATH = makePath(EBIKE_ROUTE, 2);
 /** Xe đạp: Cơ sở B → Cơ sở A. */
-export const BIKE_PATH = makePath(routes.bike.scene as XZ[], 2);
+export const BIKE_PATH = makePath(BIKE_ROUTE, 2);

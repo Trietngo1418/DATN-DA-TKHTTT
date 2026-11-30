@@ -3,13 +3,14 @@
 // WebGL hoặc tải mô hình hỏng thì lùi về trang tĩnh.
 import "./landing.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { usePublicMap } from "@/api/queries";
+import { usePublicMap, usePublicTariffs } from "@/api/queries";
 import { LANDING_TEXT } from "@/copy/areas";
 import { beatCentre } from "@/three/landing/beats";
 import { LandingScene } from "@/three/landing/LandingScene";
 import { flightDuration } from "@/three/landing/progress";
 import { live, useLanding } from "@/three/landing/store";
-import { availableAtCampus } from "./count";
+import { availableAtCampus, baysAt } from "./count";
+import type { Board } from "./Overlay";
 import { Overlay } from "./Overlay";
 import { StaticLanding } from "./StaticLanding";
 
@@ -37,6 +38,29 @@ export default function Landing() {
 
   // Số xe sẵn sàng ở Cơ sở N (đếm theo Bãi thuộc N). Cảnh dựng đúng số xe đó ở các bãi.
   const vehicles = useMemo(() => (map.data ? availableAtCampus(map.data, "N") : null), [map.data]);
+  // % pin các scooter sẵn sàng ở Bãi giảng đường (trừ N-05, xe chính có thẻ riêng), theo mã xe.
+  const batteries = useMemo(() => {
+    if (!map.data) return [];
+    const bay = map.data.stations.find((s) => s.name === "Bãi giảng đường")?.id;
+    return map.data.vehicles
+      .filter((v) => v.station_id === bay && v.vehicle_type === "e_scooter" && v.code !== "N-05")
+      .sort((a, b) => a.code.localeCompare(b.code))
+      .map((v) => v.battery_pct ?? 0);
+  }, [map.data]);
+  // Bảng nhịp 6: bãi Cơ sở N kèm số xe thật và giá sinh viên đang hiệu lực (API công khai).
+  const tariffs = usePublicTariffs();
+  const board = useMemo<Board | null>(() => {
+    if (!map.data) return null;
+    const order = ["e_scooter", "e_bike", "bike"] as const;
+    const items = tariffs.data?.items ?? [];
+    return {
+      bays: baysAt(map.data, "N"),
+      prices: order.flatMap((type) => {
+        const t = items.find((i) => i.renter_kind === "student" && i.vehicle_type === type);
+        return t ? [{ type, unlock: t.unlock_fee, perMinute: t.per_minute, perKm: t.per_km }] : [];
+      }),
+    };
+  }, [map.data, tariffs.data]);
 
   useEffect(() => {
     const prev = window.history.scrollRestoration;
@@ -101,10 +125,15 @@ export default function Landing() {
     <div className="landing" data-ready={ready ? "1" : "0"}>
       <title>{LANDING_TEXT.documentTitle}</title>
       <div className="stage">
-        <LandingScene fleet={vehicles ?? 30} onReady={onReady} onError={onError} />
+        <LandingScene
+          fleet={vehicles ?? 30}
+          batteries={batteries}
+          onReady={onReady}
+          onError={onError}
+        />
       </div>
       <div className="veil" aria-hidden />
-      <Overlay vehicles={vehicles} actions={actions} />
+      <Overlay vehicles={vehicles} board={board} actions={actions} />
       <div className="track" aria-hidden />
     </div>
   );

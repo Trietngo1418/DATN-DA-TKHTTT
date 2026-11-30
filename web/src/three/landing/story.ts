@@ -58,6 +58,23 @@ export const unlockedAt = (u: number) => u >= UNLOCK_AT && u < LOCK_AT;
 export const lockLift = (u: number) =>
   smooth(ramp(u, UNLOCK_AT, UNLOCK_AT + 0.006)) * (1 - smooth(ramp(u, LOCK_AT, LOCK_AT + 0.006)));
 
+/* ---------- nhịp 1: thẻ pin ---------- */
+/** Thẻ pin hiện quanh nhịp 1: [hiện từ, hiện đủ, tắt từ, tắt hẳn]. */
+export const BATTERY_WINDOW: [number, number, number, number] = [0.112, 0.13, 0.196, 0.212];
+/** Xe pin yếu mờ dần (app ẩn xe dưới 20% khỏi bản đồ) rồi hiện lại khi máy rời nhịp 1. */
+export const LOW_FADE: [number, number, number, number] = [0.142, 0.165, 0.205, 0.22];
+export const batteryAmount = (u: number) => {
+  const [a, b, c, d] = BATTERY_WINDOW;
+  return smooth(ramp(u, a, b)) * (1 - smooth(ramp(u, c, d)));
+};
+/** Độ hiện của xe pin yếu: 1 bình thường, xuống 0,22 trong lúc app ẩn nó. */
+export const lowVehicleOpacity = (u: number) => {
+  const [a, b, c, d] = LOW_FADE;
+  return 1 - 0.78 * smooth(ramp(u, a, b)) * (1 - smooth(ramp(u, c, d)));
+};
+/** % pin của xe pin yếu ở Bãi giảng đường (N-03 trong seed; API công khai không trả xe dưới 20%). */
+export const LOW_PCT = 14;
+
 /* ---------- điện thoại nổi ---------- */
 /** Các khoảng điện thoại nổi trong khung: [bay vào từ, vào đủ, bắt đầu rời, rời hẳn]. */
 const PHONE_WINDOWS: readonly [number, number, number, number][] = [

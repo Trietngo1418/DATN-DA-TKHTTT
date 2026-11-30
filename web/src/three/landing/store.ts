@@ -41,6 +41,8 @@ export const live = {
   alt: 1,
   /** Vị trí (x, z) hai xe trên tuyến giữa các Cơ sở (lớp chữ đặt thẻ thời gian cạnh xe). */
   riders: { ebike: null as [number, number] | null, bike: null as [number, number] | null },
+  /** Thẻ pin nhịp 1 (vị trí đầu thẻ trong cảnh, % pin, xe pin yếu): lớp chữ chiếu lên màn. */
+  battery: [] as { x: number; y: number; z: number; pct: number; low: boolean }[],
   /** Máy quay của cảnh (lớp chữ chiếu nhãn Cơ sở lên màn). */
   camera: null as PerspectiveCamera | null,
   /** Kích thước khung vẽ (px CSS). */

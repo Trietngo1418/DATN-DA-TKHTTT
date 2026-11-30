@@ -92,6 +92,122 @@
 .landing .t6 {
   font-size: min(calc(62 * var(--fu)), 56px);
 }
+/* Bảng nhịp 6 (màn mẫu landing-desktop khung 3/3): thẻ trắng phẳng bo 32, tiêu đề, câu phụ, bãi Cơ sở N kèm số
+   xe thật (ghim P như bản đồ app), giá sinh viên, nút chính. Khổ dọc thành bảng trượt dưới đáy. */
+.landing .board {
+  width: min(440px, calc(100vw - 64px));
+  padding: 28px;
+  border-radius: var(--radius-3xl);
+  background: var(--color-card);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.landing .board .cta {
+  margin-top: 4px;
+}
+.landing .lede6 {
+  font-size: var(--text-body-lg);
+  line-height: 1.45;
+  color: var(--color-ink-secondary);
+}
+.landing .bays {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.landing .bays li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-chart-grid);
+  font-size: var(--text-body-lg);
+  font-weight: 500;
+}
+.landing .bays .pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px 2px 2px;
+  border: 1.2px solid var(--color-ink);
+  border-radius: var(--radius-full);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 52px;
+}
+.landing .bays .pin b {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--color-ink);
+  color: var(--color-card);
+  font-size: 12px;
+}
+.landing .bays .pin.zero {
+  color: var(--color-danger-strong);
+}
+.landing .prices {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body-md);
+  font-variant-numeric: tabular-nums;
+}
+.landing .prices caption {
+  text-align: left;
+  padding-bottom: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--text-label-mono);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: var(--color-ink-tertiary);
+}
+.landing .prices th,
+.landing .prices td {
+  padding: 8px 0;
+  border-top: 1px solid var(--color-chart-grid);
+  text-align: right;
+  font-weight: 500;
+}
+.landing .prices thead th {
+  font-weight: 400;
+  color: var(--color-ink-tertiary);
+  font-size: var(--text-body-sm);
+}
+.landing .prices th[scope="row"],
+.landing .prices thead th:first-child {
+  text-align: left;
+}
+.landing .prices th[scope="row"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.landing .prices i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-vehicle-teal);
+}
+.landing .prices i[data-type="e_bike"] {
+  border-radius: 0;
+  background: none;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 10px solid var(--color-ink);
+}
+.landing .prices i[data-type="bike"] {
+  border-radius: 2px;
+  background: var(--color-ink-tertiary);
+}
+
 .landing .sub {
   margin-top: calc(28 * var(--fy));
   max-width: 34ch;
@@ -115,7 +231,8 @@
 .landing .chips {
   position: fixed;
   inset: 0;
-  z-index: 3;
+  /* Dưới khối chữ (bảng nhịp 6 che nhãn Cơ sở khi chồng nhau), trên cảnh 3D. */
+  z-index: 1;
   pointer-events: none;
 }
 .landing .chip {
@@ -143,6 +260,30 @@
   height: 8px;
   border-radius: 50%;
   background: var(--color-ink);
+}
+
+/* Thẻ pin nhịp 1: viên thuốc trắng phẳng, số pin chữ display; xe pin yếu nền đỏ đậm (DESIGN danger-strong). */
+.landing .batt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: -40px 0 0 -30px;
+  padding: 6px 12px;
+  min-width: 60px;
+  text-align: center;
+  border-radius: var(--radius-tag);
+  background: var(--color-card);
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+  visibility: hidden;
+}
+.landing .batt.low {
+  background: var(--color-danger-strong);
+  color: var(--color-card);
 }
 
 /* Thẻ thời gian cạnh xe (nhịp 5): bảng nổi trắng phẳng (bo 24, không bóng) có chấm Loại xe, đặt phía trên bên
@@ -288,6 +429,20 @@ html.is-portrait .landing .t0 {
 }
 html.is-portrait .landing .tn {
   font-size: 48px;
+}
+html.is-portrait .landing .blk[data-hold="6"] .col {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+html.is-portrait .landing .board {
+  width: 100%;
+  max-height: 64vh;
+  overflow-y: auto;
+  padding: 20px 16px 24px;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  gap: 12px;
 }
 html.is-portrait .landing .t6 {
   font-size: var(--text-display-xs);

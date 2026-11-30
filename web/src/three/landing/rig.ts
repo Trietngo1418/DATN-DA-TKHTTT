@@ -275,10 +275,11 @@ export const HOLD_KEYS: Record<HoldId, HoldKey> = {
     t: At(N05_HOME, 0.62),
     b: sb(100),
     p: 11,
-    d: 5.1,
-    f: 35,
-    s: [-0.08, -0.4],
-    pt: { d: 3.9, p: 12, s: [0, 0] },
+    d: 5.8,
+    f: 40,
+    // Hàng scooter mang thẻ pin nằm giữa khung: trái là cột chữ, phải là điện thoại thẻ xe.
+    s: [0.14, -0.36],
+    pt: { d: 4.2, p: 12, f: 35, s: [0, 0.08] },
   },
   // 2a: dolly vào hộp pin, 65 mm.
   // 2a: nhìn chéo xuống nhãn QR từ trước bên phải, như người cầm điện thoại quét; nhãn ở giữa phải khung.

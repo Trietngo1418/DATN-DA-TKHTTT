@@ -11,12 +11,22 @@ export const queryClient = new QueryClient({
 export const queryKeys = {
   health: ["health"] as const,
   publicMap: ["public", "map"] as const,
+  publicTariffs: ["public", "tariffs"] as const,
 };
 
 export function useHealth() {
   return useQuery({
     queryKey: queryKeys.health,
     queryFn: () => unwrap(api.GET("/api/v1/health")),
+  });
+}
+
+/** Bảng giá đang hiệu lực (công khai): mở khóa, mỗi phút, mỗi km theo Loại xe và loại người thuê. */
+export function usePublicTariffs() {
+  return useQuery({
+    queryKey: queryKeys.publicTariffs,
+    queryFn: () => unwrap(api.GET("/api/v1/public/tariffs")),
+    staleTime: 10 * 60_000,
   });
 }
 

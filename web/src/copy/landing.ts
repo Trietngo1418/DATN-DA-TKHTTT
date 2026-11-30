@@ -62,6 +62,16 @@ export const NAV_TEXT = {
   navLabel: "Điều hướng trang mở đầu",
 } as const;
 
+/** Bảng nhịp 6: bãi Cơ sở N kèm số xe, giá sinh viên (số lấy từ API công khai). */
+export const BOARD_TEXT = {
+  baysLabel: "Bãi ở Cơ sở N và số xe sẵn sàng",
+  pricesCaption: "Giá sinh viên",
+  type: "Loại xe",
+  unlock: "Mở khóa",
+  perMinute: "Mỗi phút",
+  perKm: "Mỗi km",
+} as const;
+
 /** Ba tên cơ sở trên cảnh tầm thành phố (EXPERIENCE: chỉ giữ ba tên cơ sở). */
 export const CAMPUS_LABELS = { A: "Cơ sở A", B: "Cơ sở B", N: "Cơ sở N" } as const;
 

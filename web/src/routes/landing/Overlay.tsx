@@ -8,8 +8,10 @@ import { Vector3 } from "three";
 import { Button } from "@/components/Button";
 import { DisplayText } from "@/components/DisplayText";
 import { Tag } from "@/components/Tag";
+import type { VehicleType } from "@/components/VehicleDot";
 import {
   BEAT_NAMES,
+  BOARD_TEXT,
   BRAND,
   CAMPUS_LABELS,
   HOLD_TEXT,
@@ -17,6 +19,8 @@ import {
   RIDE_CARDS,
   vehiclesLeft,
 } from "@/copy/landing";
+import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
+import { formatMoney } from "@/lib/format";
 import { CAMPUS_CENTERS } from "@/map/campuses";
 import { geoToScene } from "@/three/geo";
 import {
@@ -30,6 +34,7 @@ import {
 } from "@/three/landing/beats";
 import { PILLAR_H } from "@/three/landing/Landmarks";
 import { live, onFrame, useLanding } from "@/three/landing/store";
+import { batteryAmount, lowVehicleOpacity } from "@/three/landing/story";
 
 /** Vị trí khối chữ theo khung 1600 × 900 (ngang) và 900 × 1600 (dọc), lấy từ bản thử v4 đã duyệt. */
 const POS: Partial<
@@ -41,7 +46,7 @@ const POS: Partial<
   "3": { x: 60, y: 96, px: 56, py: 120 },
   "4": { x: 60, y: 120, px: 56, py: 120 },
   "5b": { x: 60, y: 96, px: 56, py: 120 },
-  "6": { x: 60, y: 140, px: 56, py: 140 },
+  "6": { x: 32, y: 112, px: 0, py: 0 },
 };
 
 /**
@@ -111,11 +116,19 @@ export type OverlayActions = {
   toBeat: (b: number) => void;
 };
 
+/** Dữ liệu bảng nhịp 6: bãi Cơ sở N kèm số xe sẵn sàng, giá sinh viên theo Loại xe (API công khai). */
+export type Board = {
+  bays: { name: string; available: number }[];
+  prices: { type: VehicleType; unlock: number; perMinute: number; perKm: number }[];
+};
+
 export function Overlay({
   vehicles,
+  board,
   actions,
 }: {
   vehicles: number | null;
+  board: Board | null;
   actions: OverlayActions;
 }) {
   const beat = useLanding((s) => s.beat);
@@ -137,6 +150,7 @@ export function Overlay({
     const pill = el.querySelector<HTMLElement>("[data-bar='pill']");
     const chips = [...el.querySelectorAll<HTMLElement>("[data-campus]")];
     const rides = [...el.querySelectorAll<HTMLElement>("[data-ride]")];
+    const batts = [...el.querySelectorAll<HTMLElement>("[data-batt]")];
     // Bề rộng thẻ thời gian (đo một lần mỗi cỡ màn, để không đo lại bố cục mỗi khung).
     const cardW = new Map<HTMLElement, number>();
     let lastW = 0;
@@ -180,6 +194,26 @@ export function Overlay({
         chip.style.opacity = cop.toFixed(3);
         chip.style.transform = `translate(${((v.x + 1) / 2) * live.w}px, ${((1 - v.y) / 2) * live.h}px)`;
       }
+      // Thẻ pin nhịp 1: số thật trên từng scooter; thẻ đỏ của xe pin yếu mờ cùng xe khi app ẩn nó.
+      const ba = batteryAmount(u);
+      batts.forEach((chip, i) => {
+        const t = live.battery[i];
+        if (!cam || !t || ba < 0.002) {
+          chip.style.visibility = "hidden";
+          return;
+        }
+        if (chip.dataset.pct !== String(t.pct)) {
+          chip.dataset.pct = String(t.pct);
+          chip.textContent = `${t.pct}%`;
+          chip.classList.toggle("low", t.low);
+        }
+        const o = ba * (t.low ? (lowVehicleOpacity(u) - 0.22) / 0.78 : 1);
+        v.set(t.x, t.y, t.z).project(cam);
+        const onScreen = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+        chip.style.visibility = onScreen && o > 0.01 ? "visible" : "hidden";
+        chip.style.opacity = o.toFixed(3);
+        chip.style.transform = `translate(${((v.x + 1) / 2) * live.w}px, ${((1 - v.y) / 2) * live.h}px)`;
+      });
       // Thẻ thời gian cạnh xe: scooter ở Cơ sở N (5a), xe đạp điện trên tuyến N → B, xe đạp trên tuyến B → A.
       if (live.w !== lastW) {
         cardW.clear();
@@ -324,17 +358,64 @@ export function Overlay({
       )}
       {block(
         "6",
-        <>
+        <div className="board">
           <DisplayText as="h2" text={text("6").headline ?? ""} className="disp t6" />
+          <p className="lede6">{text("6").lede}</p>
+          {board?.bays.length ? (
+            <ul className="bays" aria-label={BOARD_TEXT.baysLabel}>
+              {board.bays.map((b) => (
+                <li key={b.name}>
+                  <span className={b.available === 0 ? "pin zero" : "pin"}>
+                    <b aria-hidden>P</b>
+                    {b.available}
+                  </span>
+                  <span>{b.name}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {board?.prices.length ? (
+            <table className="prices">
+              <caption>{BOARD_TEXT.pricesCaption}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{BOARD_TEXT.type}</th>
+                  <th scope="col">{BOARD_TEXT.unlock}</th>
+                  <th scope="col">{BOARD_TEXT.perMinute}</th>
+                  <th scope="col">{BOARD_TEXT.perKm}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {board.prices.map((p) => (
+                  <tr key={p.type}>
+                    <th scope="row">
+                      <i data-type={p.type} aria-hidden />
+                      {VEHICLE_TYPE_TEXT[p.type]}
+                    </th>
+                    <td>{formatMoney(p.unlock)}</td>
+                    <td>{formatMoney(p.perMinute)}</td>
+                    <td>{formatMoney(p.perKm)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
           <div className="cta">
-            <Button asChild className="md:min-h-12 md:px-6">
+            <Button asChild className="w-full md:min-h-12">
               <Link to="/app">{N.rentSignIn}</Link>
             </Button>
           </div>
-        </>,
+        </div>,
         null,
       )}
 
+      {/* Thẻ pin trên từng scooter ở nhịp 1 (số và vị trí đặt mỗi khung từ cảnh). */}
+      <div aria-hidden className="chips">
+        {Array.from({ length: 8 }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: tám ô thẻ cố định, nội dung ghi mỗi khung
+          <span key={i} data-batt={i} className="batt" />
+        ))}
+      </div>
       {/* Thẻ thời gian cạnh xe ở nhịp 5 (vị trí đặt mỗi khung theo xe và máy quay). */}
       <div aria-hidden className="chips">
         {(Object.keys(RIDE_CARDS) as (keyof typeof RIDE_CARDS)[]).map((k) => (

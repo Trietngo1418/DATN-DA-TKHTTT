@@ -137,6 +137,7 @@ export function RouteStrip({
   opacity,
   core = "#d1ffca",
   edge = "#005f69",
+  overAlt = Number.POSITIVE_INFINITY,
 }: {
   points: XZ[];
   y?: number;
@@ -146,6 +147,8 @@ export function RouteStrip({
   opacity: () => number;
   core?: string;
   edge?: string;
+  /** Máy cao hơn mức này (m) thì dải vẽ đè lên nhà (nhìn từ trên cao, nhà cao tầng quanh A, B che đứt dải). */
+  overAlt?: number;
 }) {
   const geometry = useMemo(() => stripGeometry(points, y), [points, y]);
   const length = useMemo(() => {
@@ -174,7 +177,9 @@ export function RouteStrip({
     const o = opacity();
     mats.core.uniforms.uHalf.value = half;
     mats.edge.uniforms.uHalf.value = half * 1.7;
+    const over = live.alt > overAlt;
     for (const m of [mats.core, mats.edge]) {
+      m.depthTest = !over;
       m.uniforms.uProgress.value = p;
       m.uniforms.uOpacity.value = o;
       m.uniforms.uLength.value = length;

@@ -9,10 +9,13 @@ import {
   CanvasTexture,
   Color,
   type Group,
+  type Material,
+  Matrix4,
   type Mesh,
   type MeshStandardMaterial,
   type Object3D,
   type PerspectiveCamera,
+  Quaternion,
   Raycaster,
   Vector3,
 } from "three";
@@ -20,14 +23,13 @@ import { loadModel } from "@/three/models";
 import { Daylight } from "@/three/scene/Daylight";
 import { FarFields } from "@/three/scene/FarFields";
 import { Fleet, fleetSlots, type KeepClear } from "@/three/scene/Fleet";
-import routes from "../../../../tools/models/data/routes-abn.json";
 import { sceneToPlan } from "../../../../tools/models/src/campus/plan";
 import { type Anim, animAt, k01 } from "./anim";
 import { beatAt, clamp, ramp, smooth } from "./beats";
 import { Landmarks, Riders } from "./Landmarks";
 import { GiantPhone } from "./Phone";
 import { PHONE_HUD_LAYER, PhoneHud } from "./PhoneHud";
-import { N05_HOME, N05_ROUTE, type XZ } from "./path";
+import { BIKE_ROUTE, EBIKE_ROUTE, fwd, N05_HOME, N05_HOME_BEARING, N05_ROUTE } from "./path";
 import { loadPhoneMap } from "./phoneMapView";
 import { flightAt, scrollProgress, stepProgress } from "./progress";
 import { Relief } from "./Relief";
@@ -36,7 +38,7 @@ import { applyCam, bikeK, ebikeK, type Frame, frameAt, n05Pose, trackFor } from 
 import { floorY, Studio } from "./Studio";
 import type { MapDot } from "./screens";
 import { live, useLanding } from "./store";
-import { lockLift, unlockedAt } from "./story";
+import { LOW_PCT, lockLift, lowVehicleOpacity, unlockedAt } from "./story";
 import { shadows, useGlb } from "./useGlb";
 import { ZoneOutline } from "./ZoneOutline";
 
@@ -335,6 +337,39 @@ function scuffQr(root: Object3D): void {
   m.material = next;
 }
 
+/** Scooter pin yếu ở Bãi giảng đường: mờ đi ở nhịp 1 (app ẩn xe dưới 20% khỏi bản đồ), hiện lại sau đó. */
+function LowBatteryScooter({ matrix }: { matrix: Matrix4 }) {
+  const mats = useRef<Material[]>([]);
+  const root = useGlb("/models/scooter-lod.glb", undefined, (r) => {
+    shadows(r);
+    r.traverse((o) => {
+      const mesh = o as Mesh;
+      if (!mesh.isMesh) return;
+      const m = (mesh.material as Material).clone();
+      m.transparent = true;
+      mesh.material = m;
+      mats.current.push(m);
+    });
+  });
+  const group = useRef<Group>(null);
+  useFrame(() => {
+    const o = lowVehicleOpacity(live.u);
+    for (const m of mats.current) {
+      m.opacity = o;
+      m.depthWrite = o > 0.99;
+    }
+  });
+  // Gán khi mô hình đã tải (trước đó nhóm chưa gắn vào cảnh).
+  useEffect(() => {
+    if (root) group.current?.matrix.copy(matrix);
+  }, [matrix, root]);
+  return root ? (
+    <group ref={group} matrixAutoUpdate={false}>
+      <primitive object={root} />
+    </group>
+  ) : null;
+}
+
 /** Màu dải đèn sàn: đỏ khi khóa, bạc hà khi mở (DESIGN: danger, mint). */
 const LIGHT_OFF = new Color("#e5484d");
 const LIGHT_ON = new Color("#d1ffca");
@@ -381,8 +416,8 @@ function Fields({ anim }: { anim: React.RefObject<Anim> }) {
   return <FarFields meshRef={mesh} />;
 }
 
-const ROUTE_EBIKE = routes.ebike.scene as XZ[];
-const ROUTE_BIKE = routes.bike.scene as XZ[];
+const ROUTE_EBIKE = EBIKE_ROUTE;
+const ROUTE_BIKE = BIKE_ROUTE;
 
 // Tiến độ vẽ các dải tuyến (theo bản thử v4).
 const n05Draw = () => smooth(ramp(live.u, 0.313, 0.345));
@@ -402,11 +437,14 @@ const FX = new Set(
 
 export function LandingScene({
   fleet,
+  batteries,
   onReady,
   onError,
 }: {
   /** Số xe sẵn sàng ở Cơ sở N (API công khai). */
   fleet: number;
+  /** % pin các scooter sẵn sàng ở Bãi giảng đường (API công khai), cho thẻ pin nhịp 1. */
+  batteries: number[];
   onReady: () => void;
   onError: (e: unknown) => void;
 }) {
@@ -427,13 +465,63 @@ export function LandingScene({
     };
   }, [onError]);
   // Chừa chỗ N-05: quanh chỗ đỗ đầu ở Bãi giảng đường (cho khung nhịp 1 thoáng) và đúng ô trả xe ở Bãi tòa N1.
-  const keepClear = useMemo<KeepClear[]>(() => {
+  // Nhịp 1: một ô scooter gần N-05 để riêng cho chiếc pin yếu (mờ đi khi app ẩn nó), các scooter gần nhất mang
+  // thẻ pin với số thật từ API.
+  const { keepClear, lowSlot, tagSpots } = useMemo(() => {
     const park = N05_ROUTE.at(N05_ROUTE.len);
-    return [
+    const base: KeepClear[] = [
       [N05_HOME[0], N05_HOME[1], 2.6],
       [park[0], park[1], 0.6],
     ];
-  }, []);
+    const v = new Vector3();
+    const nearScooters = (keep: KeepClear[]) =>
+      fleetSlots(fleet, keep)
+        .filter((s) => s.type === 0)
+        .map((s) => ({ s, p: v.setFromMatrixPosition(s.matrix).clone() }))
+        .sort(
+          (a, b) =>
+            Math.hypot(a.p.x - N05_HOME[0], a.p.z - N05_HOME[1]) -
+            Math.hypot(b.p.x - N05_HOME[0], b.p.z - N05_HOME[1]),
+        )
+        .filter((o) => Math.hypot(o.p.x - N05_HOME[0], o.p.z - N05_HOME[1]) < 16);
+    // Xe pin yếu đỗ ngay ô bên phải N-05 (cùng hướng, phía máy nhịp 1 nhìn thấy), để cảnh nó mờ đi nằm ở tiền cảnh nhịp 1.
+    const [lx, lz] = fwd(N05_HOME_BEARING + 90);
+    const lowPos = new Vector3(N05_HOME[0] + lx * 1.1, 0.15, N05_HOME[1] + lz * 1.1);
+    const lowSlot = new Matrix4().compose(
+      lowPos,
+      new Quaternion().setFromAxisAngle(
+        new Vector3(0, 1, 0),
+        ((90 - N05_HOME_BEARING) * Math.PI) / 180,
+      ),
+      new Vector3(1, 1, 1),
+    );
+    return {
+      keepClear: base,
+      lowSlot,
+      tagSpots: nearScooters(base)
+        .slice(0, 2)
+        .map((o) => o.p),
+    };
+  }, [fleet]);
+  useEffect(() => {
+    const tags = tagSpots.map((p, i) => ({
+      x: p.x,
+      y: 1.45,
+      z: p.z,
+      pct: batteries[i % Math.max(1, batteries.length)] ?? 0,
+      low: false,
+    }));
+    if (batteries.length === 0) tags.length = 0;
+    tags.push({ x: N05_HOME[0], y: 1.15, z: N05_HOME[1], pct: 82, low: false });
+    if (lowSlot) {
+      const p = new Vector3().setFromMatrixPosition(lowSlot);
+      tags.push({ x: p.x, y: 1.12, z: p.z, pct: LOW_PCT, low: true });
+    }
+    live.battery = tags;
+    return () => {
+      live.battery = [];
+    };
+  }, [tagSpots, lowSlot, batteries]);
   // Đàn xe Cơ sở N: cùng một danh sách chỗ đỗ cho xe 3D và chấm trên màn điện thoại (nhịp 0), để chấm trên
   // màn đúng là xe trong cảnh.
   const mapDots = useMemo(() => {
@@ -483,6 +571,7 @@ export function LandingScene({
       {FX.has("nofleet") ? null : (
         <FleetLayer anim={anim}>
           <Fleet count={fleet} keepClear={keepClear} models={FLEET_MODELS} />
+          {lowSlot ? <LowBatteryScooter matrix={lowSlot} /> : null}
         </FleetLayer>
       )}
       {FX.has("nostrip") ? null : (
@@ -498,16 +587,22 @@ export function LandingScene({
       <RouteStrip
         points={ROUTE_EBIKE}
         y={1.2}
-        px={6}
-        minM={7}
+        px={5}
+        minM={6}
+        core="#005f69"
+        edge="#fdfdfc"
+        overAlt={700}
         progress={ebikeDraw}
         opacity={cityOp}
       />
       <RouteStrip
         points={ROUTE_BIKE}
         y={1.2}
-        px={6}
-        minM={7}
+        px={5}
+        minM={6}
+        core="#005f69"
+        edge="#fdfdfc"
+        overAlt={700}
         progress={bikeDraw}
         opacity={bikeOp}
       />
