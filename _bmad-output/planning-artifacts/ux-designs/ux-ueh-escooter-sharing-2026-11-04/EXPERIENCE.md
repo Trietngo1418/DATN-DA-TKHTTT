@@ -205,12 +205,12 @@ Tham chiếu: bảng phân cảnh `mockups/storyboard.html` (khung từng nhịp
 | 6 · Hạ cánh | 100% | Chúc dần tới thẳng đứng; khối nhà lún xuống thành mặt phẳng, chuyển sang chiếu song song (bản thử thu hẹp trường nhìn) rồi dừng hẳn | Trang kết ở việc người xem cần làm tiếp: xe còn ở đâu, giá bao nhiêu, đăng nhập để thuê | **Bãi nào còn xe**; bảng giá "giá ví dụ" cho ba loại xe; nút "Đăng nhập để thuê xe" (chờ cổng 1) |
 
 **Bản dựng 30/11 (audit `audit-landing-2026-11-30.md`, người làm đồ án duyệt làm hết danh sách).** Chữ trong bảng trên là chữ cũ; chữ đang dùng nằm ở mục Voice and Tone. Khác bảng trên:
-- Một điện thoại nổi dùng chung, cùng chỗ trên màn (góc phải khổ ngang, giữa đáy khổ dọc), không có tay, không giá kẹp. Màn đổi theo cuộn: thẻ xe (nhịp 1), quét QR trầy rồi nhập mã N-05 rồi đã mở khóa (2a), ước tính 3.500đ (2b), chuyến đếm tiền theo công thức backend (3), chụp ảnh trả xe rồi "Đã khóa xe · 3.500đ · Bãi giảng đường → Bãi tòa N1" (4), chụp ảnh đội mũ (5a → 5b).
-- Nhịp 0: ghim P nổi 3D với số xe thật, bóng lá cau trên sàn studio.
+- Một điện thoại nổi dùng chung, dựng bằng HTML đè trên cảnh (chữ nét, màu đúng token; bản vẽ lên texture 3D bị bạc màu và giật, bỏ 30/11), cùng chỗ trên màn (bên phải khổ ngang, giữa đáy khổ dọc), không có tay, không giá kẹp. Lúc chụp ảnh trả xe, máy dời tới trên chiếc xe và màn trong suốt làm khung ngắm. Màn đổi theo cuộn: thẻ xe (nhịp 1), quét QR trầy rồi nhập mã N-05 rồi đã mở khóa (2a), ước tính 3.500đ (2b), chuyến đếm tiền theo công thức backend (3), chụp ảnh trả xe rồi "Đã khóa xe · 3.500đ · Bãi giảng đường → Bãi tòa N1" (4), chụp ảnh đội mũ (5a → 5b).
+- Nhịp 0: bóng lá cau trên sàn studio; ghim P phẳng trên màn mang số xe thật (ghim P nổi 3D đã thử và bị bác 30/11); màn điện thoại 3D được bù tone mapping để ra đúng màu giao diện.
 - Nhịp 1: thẻ pin số thật trên các scooter; một chiếc pin yếu 14% cạnh N-05 mờ đi khi app ẩn nó.
 - Nhịp 2a: máy nhìn chéo xuống nhãn QR từ trước bên phải, 50 mm; nhãn trầy; đèn sàn đỏ sang bạc hà, chốt khóa bánh nhấc.
 - Nhịp 2b: máy sau xe nhìn dọc tuyến; dải tuyến vẽ trên mặt đất cùng lúc với tuyến trên màn ước tính.
-- Nhịp 3: ngôi thứ ba chéo sau (người làm đồ án chọn 29/11), đổi góc theo phần chuyến; vệt GPS đỏ lệch quanh tuyến.
+- Nhịp 3: ngôi thứ ba chéo sau (người làm đồ án chọn 29/11), đổi góc theo phần chuyến (vệt GPS đỏ lệch quanh tuyến đã thử và bị bác 30/11).
 - Nhịp 5b: máy bay theo xe đạp điện (chọn 29/11).
 - Nhịp 6: bảng nổi gồm ba bãi kèm số xe thật và giá sinh viên, khổ dọc thành bảng trượt.
 - Không có thanh tiến trình ở góc dưới (bỏ 29/11).
