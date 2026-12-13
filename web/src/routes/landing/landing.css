@@ -49,12 +49,14 @@
   position: absolute;
   left: calc(var(--x) * var(--fx));
   top: calc(var(--y) * var(--fy));
-  max-width: calc(760 * var(--fx));
+  /* Trần px cùng nhịp với trần cỡ chữ (.t0 150px, .tn 108px): màn rộng hơn 1600 mà cột vẫn nở thì tiêu đề
+     nhịp 0 dàn một dòng và đè lên bệ xe. */
+  max-width: min(calc(760 * var(--fx)), 760px);
   transform: translateY(var(--rise, 0px));
   pointer-events: auto;
 }
 .landing .blk.right .col {
-  max-width: calc(620 * var(--fx));
+  max-width: min(calc(620 * var(--fx)), 620px);
 }
 /* Màn mờ màu nền từ mép (ảnh canvas nhỏ kéo giãn, không dùng gradient CSS cỡ lớn). */
 .landing .blk .scrim {
