@@ -107,8 +107,8 @@ xe và Ảnh đội mũ chấm trên ảnh tổng hợp cho tới khi có ảnh 
 | Model AI, mức suy luận | Chưa gọi (chờ khóa API); cấu hình `AI_MODEL` claude-opus-5-5, `AI_EFFORT` low |
 | Phiên bản prompt từng tác vụ | `classify_damage_photo` v1, `check_return_photo` v1, `check_helmet_photo` v1, `triage_complaint` v2, `chat` v2 |
 | Luật sinh dữ liệu | `docs/du-lieu-lich-su-hoc-may.md` |
-| Commit của mã | `7400566` |
-| Lệnh | `uv run python -m app.ml.eval report --no-db` (12 giây). Chạy hai lần, số giống hệt |
-| Ghi `model_run` | Bảng này chạy với `--no-db`. Thử ghi trên CSDL nháp: đủ 5 dòng `eval:<mô hình>:seed20261214:2026-12-14`, MAPE dự báo 0,1777 |
+| Commit của mã | `7d03390` |
+| Lệnh | `uv run python -m app.ml.eval report --no-db` (18 giây). Chạy hai lần, số giống hệt |
+| Ghi `model_run` | Bảng này chạy với `--no-db`. Thử ghi trên CSDL nháp: đủ 5 dòng `eval:<mô hình>:seed20261214:2026-12-14`, MAPE dự báo 0,1777, độ phủ khoảng 80% tuần thử 0,8095 |
 
 Chỉ số nào trượt ngưỡng thì ghi lý do ngay dưới bảng và mở việc sửa, theo AC của story 15.4.
