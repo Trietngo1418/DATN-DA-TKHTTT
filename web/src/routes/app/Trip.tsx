@@ -3,13 +3,16 @@
 // Mọi con số là số server gửi (`GET /me/trips/current`): SSE `trips.trip_updated` tới thì hỏi lại,
 // mất SSE thì hỏi theo nhịp bản tin 10 giây; app không tự đếm giờ hay cộng km. Số cước không đặt
 // trong vùng aria-live để trình đọc màn hình không đọc lại mỗi 10 giây.
-// Laptop: bản đồ phủ cả màn, các khối chữ nằm trong thẻ trắng nổi bên trái (mockup app-desktop B).
+// Laptop: thanh bên trái, bản đồ trong khung bo lớn, các khối chữ trong thẻ trắng nổi bên trái
+// (mockup app-desktop B). Kết thúc chuyến cần chụp ảnh xe trong bãi nên laptop chỉ chỉ đường sang
+// điện thoại (story 4.18), nút kết thúc chỉ có dưới 1024px.
 // Bấm kết thúc: Xe chưa trong bãi (số server) thì hộp thoại NT-11, trong bãi thì sang màn chụp
 // Ảnh trả xe (story 9.5), màn đó gửi lệnh khóa. Nhãn điểm đến trên bản đồ là nút mở hộp chọn hoặc
 // đổi Bãi điểm đến (`PUT /me/trips/current/destination`, story 10.1 phần 10.2).
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { useSession } from "@/api/account";
 import { ApiError } from "@/api/client";
 import { usePublicMap } from "@/api/queries";
 import { useStreamEvents, useStreamStatus } from "@/api/stream";
@@ -19,9 +22,10 @@ import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
 import { MoneyFigure } from "@/components/MoneyFigure";
 import { errorText } from "@/copy/errors";
+import { CARD_TEXT } from "@/copy/map";
 import { TRIP_TEXT as T } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { formatDistance, formatMoney } from "@/lib/format";
+import { formatDistance, formatMoney, formatWalkDistance } from "@/lib/format";
 import {
   type CurrentTrip,
   destinationOptions,
@@ -29,6 +33,8 @@ import {
   fareBreakdown,
   formatTripClock,
   notHereBefore,
+  rangeShort,
+  remainingAlong,
   routeTag,
   tripPollMs,
 } from "@/lib/trip";
@@ -41,6 +47,7 @@ import { OfflineBanner } from "./AccountBar";
 import { RENTER_PATHS } from "./menu";
 import { NotHereDialog, type Stop } from "./NotHereDialog";
 import { APP_PATHS, damagePath, lockingPath, tripDonePath } from "./paths";
+import { RenterRail } from "./RenterRail";
 import { StationChips } from "./StationChips";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
@@ -143,6 +150,9 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
     : [];
   const route = trip.route && trip.route.length > 1 ? [trip.route as LngLat[]] : undefined;
   const tag = routeTag(trip);
+  // Story 11.3: còn đường tới điểm đến mà pin (theo mô hình) không đủ thì nhắc trả ở bãi gần hơn.
+  const left = trip.destination_name ? remainingAlong(route?.[0], position) : null;
+  const short = rangeShort(trip.range_m, left);
   const basis = distanceBasis(trip);
 
   const startEnd = () => {
@@ -169,17 +179,19 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   };
   const nearest = trip.station && !trip.station.inside ? trip.station : null;
 
+  const email = useSession().data?.email ?? "";
   const guideError = guide.error
     ? errorText(guide.error instanceof ApiError ? guide.error.code : null)
     : null;
 
   return (
-    <main className="flex min-h-dvh flex-col gap-5 bg-card px-gutter-mobile pt-[calc(1rem+var(--offline-gap,0px))] pb-4 lg:relative lg:block lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:p-0">
+    <main className="flex min-h-dvh flex-col gap-5 bg-card px-gutter-mobile pt-[calc(1rem+var(--offline-gap,0px))] pb-4 lg:relative lg:block lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:bg-canvas lg:p-0">
       <title>{T.documentTitle}</title>
+      <RenterRail />
       {/* Bản đồ: giữa các khối chữ trên điện thoại, phủ cả màn trên laptop. */}
       <section
         aria-label={T.map}
-        className="relative order-4 min-h-[220px] flex-1 overflow-hidden rounded-2xl lg:absolute lg:inset-0 lg:rounded-none"
+        className="relative order-4 min-h-[220px] flex-1 overflow-hidden rounded-2xl lg:absolute lg:top-4 lg:right-4 lg:bottom-4 lg:left-[280px]"
       >
         <MapView
           key={`${trip.destination_station_id ?? "-"}:${route?.[0]?.length ?? 0}`}
@@ -217,12 +229,12 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
       </section>
 
       {/* Thẻ chữ: trên điện thoại các khối xếp thẳng vào cột của màn (contents). */}
-      <div className="contents lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:z-10 lg:flex lg:w-[460px] lg:flex-col lg:gap-5 lg:overflow-y-auto lg:rounded-3xl lg:bg-card lg:p-card">
+      <div className="contents lg:absolute lg:top-8 lg:bottom-8 lg:left-[296px] lg:z-10 lg:flex lg:w-[460px] lg:flex-col lg:gap-5 lg:overflow-y-auto lg:rounded-3xl lg:bg-card lg:p-card">
         <header className="order-1 flex items-center gap-3">
           <Link
             to={APP_PATHS.map}
             aria-label={T.toMap}
-            className="inline-flex size-touch shrink-0 items-center justify-center rounded-full bg-mist text-ink"
+            className="inline-flex size-touch shrink-0 items-center justify-center rounded-full bg-mist text-ink lg:hidden"
           >
             <Icon name="back" size={18} />
           </Link>
@@ -281,6 +293,30 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
               {basis === "off_route" ? T.offRouteNote : T.changedNote}
             </p>
           ) : null}
+          {trip.battery_pct != null ? (
+            <p className="m-0 flex items-baseline justify-between gap-4 border-line border-t pt-3 text-body-md text-ink-secondary">
+              <span>{T.batteryLabel}</span>
+              <span className="font-semibold text-ink num">
+                {CARD_TEXT.batteryValue(
+                  trip.battery_pct,
+                  trip.range_m == null ? null : formatWalkDistance(trip.range_m),
+                )}
+              </span>
+            </p>
+          ) : null}
+          {short && trip.range_m != null && left != null && trip.destination_name ? (
+            <div
+              role="status"
+              className="flex flex-col gap-1 rounded-xl bg-yellow px-4 py-3 text-ink"
+            >
+              <p className="m-0 text-body-md font-semibold">
+                {T.shortTitle(trip.destination_name)}
+              </p>
+              <p className="m-0 text-pretty text-body-md">
+                {T.shortBody(formatWalkDistance(trip.range_m), formatDistance(left))}
+              </p>
+            </div>
+          ) : null}
           {trip.fare_warned ? (
             <div className="flex flex-col gap-1 rounded-xl bg-yellow px-4 py-3 text-ink">
               <p className="m-0 text-body-md font-semibold">{T.warnTitle}</p>
@@ -311,9 +347,15 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
               <Link to={RENTER_PATHS.help}>{T.help}</Link>
             </Button>
           </div>
-          <Button size="lg" className="w-full" onClick={startEnd}>
+          <Button size="lg" className="w-full lg:hidden" onClick={startEnd}>
             {T.end}
           </Button>
+          <div className="hidden flex-col gap-1 rounded-xl bg-mist p-4 lg:flex">
+            <p className="m-0 text-body-lg font-semibold text-ink">{T.endOnPhone}</p>
+            <p className="m-0 text-pretty text-body-md text-ink-secondary">
+              {T.endOnPhoneNote(`${window.location.host}${APP_PATHS.trip}`, email)}
+            </p>
+          </div>
           {guideError ? (
             <p role="alert" className="m-0 text-pretty text-body-md text-danger-strong">
               {guideError}

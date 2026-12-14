@@ -1,7 +1,8 @@
 // Màn Kết thúc chuyến (NT-15, story 4.14): Cước chốt cỡ lớn kèm dòng cách tính bằng tiền, km tính
 // theo đường app vẽ hay theo thực tế, thời gian, quãng đường, số dư mới; có Nợ cước thì hiện riêng
 // kèm lối nạp tiền. Chỗ Điểm lái giữ sẵn (story 10.5). Đánh giá 1 đến 5 sao (mỗi sao vùng chạm
-// 44px) và nhận xét tùy chọn; bỏ qua thì không lưu gì, "Xong" về bản đồ.
+// 44px) và nhận xét tùy chọn; bỏ qua thì không lưu gì, "Xong" về bản đồ. Đầu màn là xe 3D đã khóa
+// (điểm nhấn thứ ba của story 13.7).
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -19,8 +20,10 @@ import { cn } from "@/lib/utils";
 import { OfflineBanner } from "./AccountBar";
 import { DrivingScore } from "./DrivingScore";
 import { APP_PATHS, damagePath } from "./paths";
+import { RenterRail } from "./RenterRail";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
+import { Vehicle3D } from "./Vehicle3D";
 
 export default function TripDone() {
   const { tripId = "" } = useParams();
@@ -80,9 +83,12 @@ function Done({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare"]
   const w = wallet.data;
 
   return (
-    <main className="min-h-dvh bg-card px-gutter-mobile pt-[calc(1.5rem+var(--offline-gap,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-gutter-desktop md:pt-[calc(3rem+var(--offline-gap,0px))]">
+    <main className="min-h-dvh bg-card px-gutter-mobile pt-[calc(1.5rem+var(--offline-gap,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-gutter-desktop md:pt-[calc(3rem+var(--offline-gap,0px))] lg:bg-canvas lg:pt-[calc(2rem+var(--offline-gap,0px))] lg:pl-[296px]">
+      <RenterRail />
       <title>{T.documentTitle}</title>
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 lg:max-w-[640px] lg:rounded-3xl lg:bg-card lg:p-10">
+        {/* Điểm nhấn 3D thứ ba (story 13.7): xe đã khóa, dải đèn đỏ, chốt khóa hạ. */}
+        <Vehicle3D type={trip.vehicle_type} className="h-24 md:h-28" />
         <span className="inline-flex items-center gap-2 self-start rounded-pill bg-mint px-3 py-1.5 font-mono text-label-mono-sm uppercase text-ink">
           <Icon name="check" size={14} />
           {withCode(T.locked(trip.vehicle_code, trip.end_station_name), trip.vehicle_code)}

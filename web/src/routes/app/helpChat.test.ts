@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/api/client";
-import { historyOf, isBusyError, type Turn } from "./helpChat";
+import { historyOf, isBusyError, type Turn, vehicleCodeOf } from "./helpChat";
 
 let n = 0;
 const u = (text: string): Turn => ({ id: n++, role: "user", text });
@@ -27,5 +27,19 @@ describe("lượt cũ gửi kèm câu hỏi", () => {
     expect(isBusyError(new ApiError(502, undefined))).toBe(true);
     expect(isBusyError(new ApiError(429, undefined))).toBe(false);
     expect(isBusyError(new ApiError(422, undefined))).toBe(false);
+  });
+});
+
+describe("mã xe trong lượt trò chuyện", () => {
+  it("lấy mã trong câu trả lời trước, rồi tới câu hỏi, đưa về dạng in trên xe", () => {
+    expect(vehicleCodeOf("Bạn báo hỏng xe N-05 ở mục Báo hỏng.", "xe b-12 hỏng")).toBe("N-05");
+    expect(vehicleCodeOf("Bạn mở mục Báo hỏng.", "Xe b-7 bị hỏng phanh")).toBe("B-07");
+    expect(vehicleCodeOf("Xe A - 3 đang ở bãi.")).toBe("A-03");
+  });
+
+  it("tên bãi, mạng 4G hay chữ có gạch nối không phải mã xe", () => {
+    expect(vehicleCodeOf("Trả xe ở bãi N1 nhé.", "Mạng 4G yếu thì sao?")).toBeNull();
+    expect(vehicleCodeOf("Xe hai-bánh, mã QR-code")).toBeNull();
+    expect(vehicleCodeOf("Mã AN-05 không đúng dạng")).toBeNull();
   });
 });

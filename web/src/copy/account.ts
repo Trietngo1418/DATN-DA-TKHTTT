@@ -176,6 +176,17 @@ export const RENTER_MENU_TEXT = {
   notifications: "Thông báo",
 } as const;
 
+/** Thanh bên trái của app người thuê trên laptop (story 4.18): thay menu ảnh đại diện. */
+export const RAIL_TEXT = {
+  nav: "Điều hướng app người thuê",
+  home: "Về trang mở đầu",
+  map: "Bản đồ xe",
+  riding: "Đang đi",
+  profile: "Mở hồ sơ, đổi mật khẩu",
+  balance: (money: string) => `số dư ${money}`,
+  debt: (money: string) => `nợ ${money}`,
+} as const;
+
 export const SECTION_TEXT = {
   note: "Màn này đang được làm, các đợt sau sẽ có. Trong lúc chờ, bạn quay lại bản đồ xe để thuê xe.",
   back: "Về bản đồ xe",

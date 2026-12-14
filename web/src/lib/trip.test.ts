@@ -8,9 +8,12 @@ import {
   fareBreakdown,
   formatTripClock,
   guideStationId,
+  metersBetween,
   notHereBefore,
   notHereOf,
   parseScanned,
+  rangeShort,
+  remainingAlong,
   routeMinutes,
   routeTag,
   trackBounds,
@@ -231,5 +234,31 @@ describe("routeMinutes", () => {
     expect(routeMinutes(0)).toBe(1);
     expect(routeMinutes(61)).toBe(2);
     expect(routeMinutes(120)).toBe(2);
+  });
+});
+
+describe("nhắc pin theo quãng còn đi được (story 11.3)", () => {
+  it("chỉ nhắc khi đường dài hơn quãng còn đi được, thiếu số thì thôi", () => {
+    expect(rangeShort(4_000, 5_100)).toBe(true);
+    expect(rangeShort(4_000, 4_000)).toBe(false);
+    expect(rangeShort(null, 5_100)).toBe(false);
+    expect(rangeShort(4_000, undefined)).toBe(false);
+  });
+
+  it("đo mặt đất: 0,001° vĩ độ khoảng 111 m", () => {
+    expect(Math.round(metersBetween([106.7, 10.7], [106.7, 10.701]))).toBe(111);
+  });
+
+  it("đường còn lại tính từ đỉnh gần Xe nhất tới cuối tuyến", () => {
+    const line: [number, number][] = [
+      [106.7, 10.7],
+      [106.7, 10.701],
+      [106.7, 10.702],
+      [106.7, 10.703],
+    ];
+    expect(remainingAlong(line, [106.7, 10.7])).toBe(334);
+    expect(remainingAlong(line, [106.7, 10.702])).toBe(111);
+    expect(remainingAlong(line, null)).toBeNull();
+    expect(remainingAlong([[106.7, 10.7]], [106.7, 10.7])).toBeNull();
   });
 });

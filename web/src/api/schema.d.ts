@@ -2650,6 +2650,11 @@ export interface components {
             return_requested: boolean;
             /** Battery Pct */
             battery_pct: number | null;
+            /**
+             * Range M
+             * @description Quãng đường còn đi được (mét) theo mô hình học máy khi đã nạp (FR-45); xe đạp là null
+             */
+            range_m?: number | null;
             /** Lon */
             lon: number | null;
             /** Lat */

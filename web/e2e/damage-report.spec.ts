@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { stubRenter, tapCentre, vehicle } from "./renterStubs";
+import { isLaptop, stubRenter, tapCentre, vehicle } from "./renterStubs";
 
 // Story 7.1, 7.3 (NT-22, thẻ xe): thiếu loại lỗi hay ảnh thì báo tại chỗ, không gửi; đủ thì gửi form
 // multipart và sang mục vừa gửi. Xe có Báo hỏng nhẹ vẫn thuê được, thẻ xe hiện ghi chú.
@@ -91,7 +91,12 @@ test("xe có Báo hỏng nhẹ vẫn mở khóa được, thẻ xe hiện ghi ch
   await page.waitForSelector("html[data-map-idle]");
   await tapCentre(page);
   await expect(page.getByText("Xe có lỗi nhẹ đang chờ sửa: phanh. Xe vẫn đi được.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mở khóa N-05" })).toBeEnabled();
+  const card = page.getByRole("region", { name: "Thẻ xe N-05" });
+  await expect(
+    isLaptop(page)
+      ? card.getByRole("button", { name: "Mở khóa", exact: true })
+      : card.getByRole("button", { name: "Mở khóa N-05" }),
+  ).toBeEnabled();
   await page.getByRole("link", { name: "Báo hỏng xe này" }).click();
   await expect(page).toHaveURL(/\/app\/bao-hong\/N-05$/);
   await expect(page.getByRole("heading", { name: "Báo hỏng xe N-05" })).toBeVisible();

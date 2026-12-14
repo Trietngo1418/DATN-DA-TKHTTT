@@ -16,8 +16,14 @@ import { errorText } from "@/copy/errors";
 import { UNLOCK_TEXT } from "@/copy/renter";
 import { DESTINATION_TEXT as T } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { formatDistance, formatDuration } from "@/lib/format";
-import { destinationOptions, fareBreakdown, routeMinutes, trackBounds } from "@/lib/trip";
+import { formatDistance, formatDuration, formatWalkDistance } from "@/lib/format";
+import {
+  destinationOptions,
+  fareBreakdown,
+  rangeShort,
+  routeMinutes,
+  trackBounds,
+} from "@/lib/trip";
 import { normalizeVehicleCode } from "@/lib/unlock";
 import type { LngLat } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
@@ -186,6 +192,24 @@ function Chooser({ vehicle }: { vehicle: PublicVehicle }) {
               </p>
             ) : e?.route && e.fare ? (
               <>
+                {/* Nhắc pin lên đầu: đây là điều cần biết trước khi nhìn cước. */}
+                {rangeShort(vehicle.range_m, e.route.length_m) && vehicle.range_m != null ? (
+                  <div role="status" className="flex flex-col gap-1 rounded-xl bg-yellow px-4 py-3">
+                    <p className="m-0 text-body-md font-semibold text-ink">
+                      {T.short(e.station_name)}
+                    </p>
+                    <p className="m-0 text-pretty text-body-md text-ink">
+                      {withCode(
+                        T.shortNote(
+                          vehicle.code,
+                          formatWalkDistance(vehicle.range_m),
+                          formatDistance(e.route.length_m),
+                        ),
+                        vehicle.code,
+                      )}
+                    </p>
+                  </div>
+                ) : null}
                 <MoneyFigure
                   label={T.estimateTo(e.station_name)}
                   amount={e.fare.total}

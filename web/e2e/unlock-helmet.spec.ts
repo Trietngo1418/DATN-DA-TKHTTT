@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { stubRenter, tapCentre, vehicle } from "./renterStubs";
+import { stubRenter, tapCentre, unlockFromCard, vehicle } from "./renterStubs";
 
 // Story 9.4: xe đạp điện có thêm bước chụp Ảnh đội mũ nên được tới 4 lần chạm (EXPERIENCE.md).
 // Máy ảnh giả của Chromium cho màn chụp.
@@ -42,10 +42,7 @@ test("mở khóa N-07 (e_bike) từ bản đồ trong tối đa 4 lần chạm",
     });
   }).toPass({ timeout: 10_000 });
   taps += 1;
-  await page
-    .getByRole("region", { name: "Thẻ xe N-07" })
-    .getByRole("button", { name: "Mở khóa N-07" })
-    .click();
+  await unlockFromCard(page, "N-07");
   await expect(page).toHaveURL(/\/app\/mu\/N-07$/);
   // Chờ máy ảnh giả có khung hình (không phải một lần chạm).
   await page.waitForFunction(() => (document.querySelector("video")?.videoWidth ?? 0) > 0);

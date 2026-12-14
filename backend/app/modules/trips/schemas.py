@@ -159,6 +159,11 @@ class CurrentTripOut(BaseModel):
     fare_warned: bool = Field(description="Đã nhắc Cước tạm tính chạm 80% số dư")
     return_requested: bool
     battery_pct: int | None
+    range_m: int | None = Field(
+        default=None,
+        description="Quãng đường còn đi được (mét) theo mô hình học máy khi đã nạp (FR-45); xe đạp "
+        "là null",
+    )
     lon: float | None
     lat: float | None
     end_command_id: uuid.UUID | None = Field(description="Lệnh khóa đang chờ, nếu có")
