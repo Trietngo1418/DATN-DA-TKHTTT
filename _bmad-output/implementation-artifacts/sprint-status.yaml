@@ -147,9 +147,9 @@ development_status:
   epic-11: backlog
   11-1-dữ-liệu-lịch-sử-và-khung-học-máy: done  # gộp từ 11.1 + 11.2 (correct course 13/12/2026)
   11-3-dự-đoán-quãng-đường-còn-đi-được-và-phát-hiện-bất-thường: backlog  # gộp từ 11.3 + 11.4 (correct course 13/12/2026)
-  11-5-bảo-trì-dự-đoán-danh-sách-nguy-cơ-hỏng: backlog
-  11-6-dự-báo-lượt-thuê-theo-bãi-xe-và-khung-giờ: backlog
-  11-7-phân-cụm-nhóm-hành-vi-người-thuê: backlog
+  11-5-bảo-trì-dự-đoán-danh-sách-nguy-cơ-hỏng: in-progress  # backend xong 0e84098, chờ màn QT-08
+  11-6-dự-báo-lượt-thuê-theo-bãi-xe-và-khung-giờ: done
+  11-7-phân-cụm-nhóm-hành-vi-người-thuê: done
   epic-11-retrospective: optional
 
   epic-12: backlog
