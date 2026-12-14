@@ -1,9 +1,10 @@
 // Tab Vận hành (QT-22, QT-23; story 12.1 gộp 12.2), làm lại theo nghiên cứu KPI 14/12/2026
-// (`_bmad-output/planning-artifacts/research/kpi-dashboard-research-2026-12-14.md`). Màn trả lời theo
-// thứ tự câu hỏi của người vận hành: (1) có gì phải làm ngay, kể cả cao điểm sắp tới; (2) đội xe có
-// ổn không (ô có đơn vị, câu phụ viết thường); (3) bãi nào thiếu xe, bây giờ và cao điểm 7 ngày tới,
-// gộp một bảng; (4) nhu cầu theo giờ so với dự báo; (5) theo loại xe và thời gian xử lý. Mỗi khối mở
-// bằng một câu kết luận, ghi thẳng phần chênh. Không có doanh thu (NFR-09).
+// (`_bmad-output/planning-artifacts/research/kpi-dashboard-research-2026-12-14.md`) và góp ý thứ bậc
+// cùng ngày. Màn trả lời theo thứ tự câu hỏi của người vận hành: (1) khối đen đầu trang nói việc quan
+// trọng nhất bằng số lớn và câu kết luận, kèm chỗ lấy xe; (2) đội xe là danh sách số, dòng có vấn đề
+// nổi lên, dòng bằng 0 nhạt đi; (3) bãi nào thiếu xe, khung kế tiếp và cao điểm các ngày tới, chỉ tô ô
+// thiếu; (4) chuyến theo giờ; (5) theo loại xe và thời gian xử lý. Không nhãn nhỏ trên tiêu đề, không
+// chú thích chân khối. Không có doanh thu (NFR-09).
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
@@ -19,6 +20,8 @@ import { Headline } from "./Headline";
 import { useForecasts, useOperations, useReportFilters } from "./queries";
 import { ReportsFrame } from "./Reports";
 import {
+  donorAtPeak,
+  donorNow,
   forecastDeviation,
   hourlyForecast,
   hoursText,
@@ -84,27 +87,131 @@ function todoText(t: TodoItem): string {
   }
 }
 
-/** Việc "bây giờ" chấm đỏ, việc của ngày tới chấm vàng. */
+/** Việc "bây giờ" chấm đỏ, việc của ngày tới chấm cam. */
 const URGENT: ReadonlySet<TodoItem["kind"]> = new Set(["shortage", "unlock"]);
 
-function TodoStrip({ items }: { items: TodoItem[] }) {
+type HeroData = {
+  figure: string;
+  unit: string | null;
+  title: string;
+  line: string | null;
+  tone: "alert" | "warn" | "calm";
+};
+
+function heroOf(
+  t: TodoItem | undefined,
+  gaps: StationGap[],
+  forecasts: Forecasts["stations"],
+  availableOf: (id: string) => number,
+  daysAhead: number,
+): HeroData {
+  const donorLine = (d: { station: string; spare: number } | null) =>
+    d ? O.heroDonor(d.station, d.spare) : O.heroNoDonor;
+  if (!t)
+    return {
+      figure: O.heroCalm,
+      unit: null,
+      title: O.heroCalmLine(daysAhead),
+      line: null,
+      tone: "calm",
+    };
+  switch (t.kind) {
+    case "shortage": {
+      const g = t.gap;
+      return {
+        figure: formatNumber(-(g.gap ?? 0)),
+        unit: O.heroUnitVehicles,
+        title: O.heroShort(g.station.name, g.slot ? slotText(vnHourOf(g.slot.slot_start)) : O.dash),
+        line: donorLine(donorNow(gaps, g.station.station_id)),
+        tone: "alert",
+      };
+    }
+    case "upcoming":
+      return {
+        figure: formatNumber(t.item.gap),
+        unit: O.heroUnitVehicles,
+        // Không để "Thứ Ba 15/12" bị ngắt giữa chừng.
+        title: O.heroUpcoming(
+          t.item.station,
+          slotText(t.peakHour),
+          dayName(t.item.day).replaceAll(" ", "\u00a0"),
+        ),
+        line: donorLine(
+          donorAtPeak(forecasts, t.peakHour, availableOf, t.item.day, t.item.stationId),
+        ),
+        tone: "warn",
+      };
+    case "unlock":
+      return {
+        figure: formatNumber(t.vehicle.failed),
+        unit: O.heroUnitTimes,
+        title: O.heroUnlock(t.vehicle.code, t.vehicle.tries),
+        line: O.heroUnlockDo,
+        tone: "alert",
+      };
+    case "down": {
+      const l = t.longest;
+      return {
+        figure: `${t.count}/${t.total}`,
+        unit: O.heroUnitVehicles,
+        title: O.heroDown,
+        line: l
+          ? O.downNote(l.code, O.why(l.status), l.hours == null ? "" : hoursText(l.hours))
+          : null,
+        tone: "warn",
+      };
+    }
+    case "idle":
+      return {
+        figure: hoursText(t.vehicle.hours ?? 0),
+        unit: null,
+        title: O.heroIdle(t.vehicle.code, t.vehicle.station ?? O.dash),
+        line: O.heroIdleDo,
+        tone: "warn",
+      };
+  }
+}
+
+/** Khối đen đầu trang: việc quan trọng nhất to nhất, tối đa hai việc sau xếp bên dưới. */
+function Hero({ hero, rest }: { hero: HeroData; rest: TodoItem[] }) {
   return (
-    <Card className="shrink-0">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase">{O.todo}</span>
-        {items.length ? (
-          <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase">
-            {O.todoAside}
-          </span>
-        ) : null}
+    <section className="flex flex-col justify-center rounded-2xl bg-ink px-8 py-7 text-card">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-8">
+        <p className="m-0 whitespace-nowrap font-display-type text-display-lg uppercase leading-none num">
+          {hero.figure}
+          {hero.unit ? <span className="ml-3 text-display-sm">{hero.unit}</span> : null}
+        </p>
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          <h2 className="m-0 flex items-start gap-3 text-pretty font-semibold text-title-dialog">
+            {hero.tone === "calm" ? null : (
+              <span
+                aria-hidden
+                className={cn(
+                  "mt-2 size-3 shrink-0 rounded-full",
+                  hero.tone === "alert" ? "bg-danger" : "bg-warning",
+                )}
+              />
+            )}
+            {hero.title}
+          </h2>
+          {hero.line ? <p className="m-0 text-body-lg text-card/70">{hero.line}</p> : null}
+          {hero.tone === "calm" ? null : (
+            <Link
+              to={ADMIN_PATHS.fleetMap}
+              className="mt-3 inline-flex h-11 items-center whitespace-nowrap rounded-lg bg-card px-5 font-medium text-body-lg text-ink transition-colors hover:bg-mist"
+            >
+              {O.heroCta}
+            </Link>
+          )}
+        </div>
       </div>
-      {items.length ? (
-        <ol className="flex flex-col">
-          {items.map((t, i) => (
-            <li key={todoText(t)} className={i ? "border-line border-t" : undefined}>
+      {rest.length ? (
+        <ul className="m-0 mt-6 flex list-none flex-col gap-1 border-card/15 border-t p-0 pt-4">
+          {rest.map((t) => (
+            <li key={todoText(t)}>
               <Link
                 to={ADMIN_PATHS.fleetMap}
-                className="-mx-2 flex items-center gap-3 rounded-md px-2 py-2.5 text-body-lg text-ink hover:bg-mist"
+                className="-mx-3 flex items-center gap-3 rounded-lg px-3 py-2 text-body-lg text-card/85 hover:bg-card/10"
               >
                 <span
                   aria-hidden
@@ -114,71 +221,53 @@ function TodoStrip({ items }: { items: TodoItem[] }) {
                   )}
                 />
                 <span className="flex-1">{todoText(t)}</span>
-                <Icon name="chev" size={16} className="shrink-0 text-ink-tertiary" />
+                <Icon name="chev" size={16} className="shrink-0 text-card/50" />
               </Link>
             </li>
           ))}
-        </ol>
-      ) : (
-        <p className="text-body-lg text-ink">{O.todoNone}</p>
-      )}
-    </Card>
+        </ul>
+      ) : null}
+    </section>
   );
 }
 
-/** Ô số của khối Đội xe: số có đơn vị, câu phụ viết thường, chấm màu chỉ khi cần làm gì. */
-function StatTile({
+/** Một dòng của danh sách Đội xe: nhãn trái, số phải; dòng có vấn đề nổi, dòng bằng 0 nhạt. */
+function FleetRow({
   label,
   value,
-  unit,
-  note,
-  tone = "ok",
-  to,
+  detail,
+  tone,
 }: {
   label: string;
   value: string;
-  unit: string;
-  note: string;
-  tone?: "ok" | "warn" | "alert";
-  to?: string;
+  detail?: string | null;
+  tone: "alert" | "warn" | "ok" | "zero";
 }) {
-  const body = (
-    <>
-      <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase">{label}</span>
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-line border-t py-3 first:border-t-0 first:pt-0">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className={cn("text-body-lg", tone === "zero" ? "text-ink-tertiary" : "text-ink")}>
+          {label}
+        </span>
+        {detail ? <span className="text-body-md text-ink-secondary">{detail}</span> : null}
+      </div>
       <span
         className={cn(
-          "whitespace-nowrap font-display-type text-display-xs num",
-          tone === "alert" ? "text-danger-strong" : "text-ink",
+          "shrink-0 whitespace-nowrap font-display-type text-display-2xs num",
+          tone === "alert"
+            ? "text-danger-strong"
+            : tone === "zero"
+              ? "text-ink-tertiary"
+              : "text-ink",
         )}
       >
         {value}
-        <span className="text-title-dialog text-ink-tertiary">{unit}</span>
       </span>
-      <span className="flex items-start gap-1.5 text-body-sm text-ink-secondary">
-        {tone === "ok" ? null : (
-          <span
-            aria-hidden
-            className={cn(
-              "mt-1.5 size-2 shrink-0 rounded-full",
-              tone === "alert" ? "bg-danger" : "bg-warning",
-            )}
-          />
-        )}
-        {note}
-      </span>
-    </>
-  );
-  const base = "flex min-w-0 flex-col items-start gap-1 text-left";
-  return to ? (
-    <Link to={to} className={cn(base, "-m-2 rounded-md p-2 hover:bg-mist")}>
-      {body}
-    </Link>
-  ) : (
-    <div className={base}>{body}</div>
+    </div>
   );
 }
 
-function Tiles({ o }: { o: Operations }) {
+function FleetCard({ o }: { o: Operations }) {
   const nr = o.not_rentable;
   const longest = nr.longest;
   const idle = o.idle[0];
@@ -188,61 +277,44 @@ function Tiles({ o }: { o: Operations }) {
   const verdict =
     peakUse >= PEAK_SHORT ? O.verdictShort : peakUse < PEAK_SPARE ? O.verdictSpare : O.verdictOk;
   const downTone =
-    nr.count >= Math.max(2, Math.ceil(nr.total * 0.2))
-      ? "alert"
-      : nr.count >= Math.max(1, Math.ceil(nr.total * 0.1))
-        ? "warn"
-        : "ok";
+    nr.count === 0 ? "zero" : nr.count >= Math.max(2, Math.ceil(nr.total * 0.2)) ? "alert" : "warn";
   return (
-    <Card className="shrink-0">
-      <span className="mb-3 block font-mono text-label-mono-sm text-ink-tertiary uppercase">
-        {O.fleet}
-      </span>
-      <div className="grid grid-cols-4 gap-6">
-        <StatTile
-          label={O.down}
-          value={formatNumber(nr.count)}
-          unit={O.unitOf(nr.total)}
-          tone={downTone}
-          note={
-            longest
-              ? O.downNote(
-                  longest.code,
-                  O.why(longest.status),
-                  longest.hours == null ? "" : hoursText(longest.hours),
-                )
-              : O.downNoneNote
-          }
-          to={nr.count ? ADMIN_PATHS.fleetMap : undefined}
-        />
-        <StatTile
-          label={O.idle}
-          value={formatNumber(o.idle_count)}
-          unit={O.unit}
-          tone={o.idle_count ? "warn" : "ok"}
-          note={
-            idle
-              ? O.idleNote(idle.code, hoursText(idle.hours ?? 0), idle.station ?? O.dash)
-              : O.idleNoneNote
-          }
-          to={idle ? ADMIN_PATHS.fleetMap : undefined}
-        />
-        <StatTile
-          label={O.unlock}
-          value={formatNumber(o.unlock_failures.length)}
-          unit={O.unit}
-          tone={fail ? "alert" : "ok"}
-          note={fail ? O.unlockNote(fail.code, fail.failed, fail.tries) : O.unlockNoneNote}
-          to={fail ? ADMIN_PATHS.fleetMap : undefined}
-        />
-        <StatTile
-          label={O.busiest}
-          value={formatNumber(b.median_vehicles)}
-          unit={O.unitOf(b.fleet)}
-          tone={peakUse >= PEAK_SHORT ? "warn" : "ok"}
-          note={b.hour == null ? O.busiestNoneNote : O.busiestNote(verdict)}
-        />
-      </div>
+    <Card className="min-w-0">
+      <Headline>{O.fleet}</Headline>
+      <FleetRow
+        label={O.down}
+        value={`${nr.count}/${nr.total}`}
+        tone={downTone}
+        detail={
+          longest
+            ? O.downNote(
+                longest.code,
+                O.why(longest.status),
+                longest.hours == null ? "" : hoursText(longest.hours),
+              )
+            : null
+        }
+      />
+      <FleetRow
+        label={O.idle}
+        value={formatNumber(o.idle_count)}
+        tone={o.idle_count ? "warn" : "zero"}
+        detail={
+          idle ? O.idleNote(idle.code, hoursText(idle.hours ?? 0), idle.station ?? O.dash) : null
+        }
+      />
+      <FleetRow
+        label={O.unlock}
+        value={formatNumber(o.unlock_failures.length)}
+        tone={fail ? "alert" : "zero"}
+        detail={fail ? O.unlockNote(fail.code, fail.failed, fail.tries) : null}
+      />
+      <FleetRow
+        label={O.busiest}
+        value={`${b.median_vehicles}/${b.fleet}`}
+        tone={b.hour == null ? "zero" : "ok"}
+        detail={b.hour == null ? null : verdict}
+      />
     </Card>
   );
 }
@@ -335,7 +407,7 @@ function StationsTable({
   rows.sort((a, b) => b.nowShort - a.nowShort || b.worstPeak - a.worstPeak);
   return (
     <Card className="shrink-0">
-      <Headline label={O.stationsNoForecast}>{title}</Headline>
+      <Headline>{title}</Headline>
       <div className="overflow-x-auto">
         <table className={tableClass}>
           <thead>
@@ -387,9 +459,7 @@ function StationsTable({
                       <span className="text-ink-tertiary">{O.dash}</span>
                     ) : g.gap < 0 ? (
                       <span className="font-semibold text-danger-strong">{O.gapShort(-g.gap)}</span>
-                    ) : (
-                      <span className="text-ink-tertiary">{O.enough}</span>
-                    )}
+                    ) : null}
                   </td>
                   <td
                     className={cn(
@@ -409,7 +479,7 @@ function StationsTable({
                         p.gap > 0 ? "font-semibold text-danger-strong" : "text-ink-tertiary",
                       )}
                     >
-                      {p.gap > 0 ? O.gapShort(p.gap) : O.enough}
+                      {p.gap > 0 ? O.gapShort(p.gap) : null}
                     </td>
                   ))}
                 </tr>
@@ -418,7 +488,6 @@ function StationsTable({
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-help text-ink-tertiary">{O.stationsRule}</p>
     </Card>
   );
 }
@@ -431,7 +500,7 @@ function TypesCard({ o }: { o: Operations }) {
       : null;
   return (
     <Card className="min-w-0">
-      <Headline label={O.types} aside={O.typesAside}>
+      <Headline>
         {lowest
           ? O.typesLowest(
               VEHICLE_TYPE_TEXT[lowest.vehicle_type].toLowerCase(),
@@ -499,7 +568,7 @@ function HandlingCard({ o }: { o: Operations }) {
             .join(". ");
   return (
     <Card className="min-w-0">
-      <Headline label={O.handling}>{title}</Headline>
+      <Headline>{title}</Headline>
       {busiestKind ? (
         <p className="-mt-1 mb-2 text-body-md text-ink-secondary">
           {O.handlingLine(
@@ -605,6 +674,14 @@ export function Operations() {
   const upcoming =
     peakHour === null ? [] : upcomingShortages(fcStations, peakHour, availableOf, todayStr);
   const todo = todoItems(o, gaps, upcoming, peakHour);
+  const daysAhead =
+    peakHour === null
+      ? 0
+      : new Set(
+          slotsAtHour(fcStations[0]?.slots ?? [], peakHour)
+            .map((x) => vnDate(x.slot_start))
+            .filter((d) => d > todayStr),
+        ).size;
   const forecastLine =
     today && filters.type === null && fcStations.length
       ? hourlyForecast(fcStations, vnDate(now), filters.campus)
@@ -614,8 +691,13 @@ export function Operations() {
 
   return frame(
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2">
-      <TodoStrip items={todo} />
-      <Tiles o={o} />
+      <div className="grid shrink-0 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3">
+        <Hero
+          hero={heroOf(todo[0], gaps, fcStations, availableOf, daysAhead)}
+          rest={todo.slice(1)}
+        />
+        <FleetCard o={o} />
+      </div>
       <StationsTable
         gaps={gaps}
         forecasts={fcStations}
@@ -627,9 +709,7 @@ export function Operations() {
 
       <div className="grid shrink-0 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3">
         <Card>
-          <Headline label={O.hourly} aside={O.hourlyAside(days)}>
-            {hourlyTitle(o, forecastLine, nowHour)}
-          </Headline>
+          <Headline>{hourlyTitle(o, forecastLine, nowHour)}</Headline>
           <Legend
             items={[
               { label: O.actual, swatch: "solid" },
@@ -660,7 +740,7 @@ export function Operations() {
           </div>
           <div className="mt-1 flex items-center justify-between gap-3">
             <p className="text-help text-ink-tertiary">
-              {ev ? O.accuracy(pct(ev.mape), pct(ev.baseline_mape)) : null}
+              {ev && forecastLine ? O.accuracy(pct(ev.mape), pct(ev.baseline_mape)) : null}
             </p>
             <TableToggle
               open={showHourTable}

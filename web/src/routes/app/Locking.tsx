@@ -15,6 +15,7 @@ import { RENTER_PATHS } from "./menu";
 import { APP_PATHS, lockingPath, tripDonePath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
+import { useCommandStuck } from "./useCommandStuck";
 
 export default function Locking() {
   const { commandId = "" } = useParams();
@@ -24,6 +25,7 @@ export default function Locking() {
   const cmd = useTripEnd(commandId, streamOpen);
   const again = useEndTrip();
   const c = cmd.data;
+  const stuck = useCommandStuck(c?.deadline_at, c?.status === "pending");
 
   useStreamEvents((type, data) => {
     const d = (data ?? {}) as { id?: string };
@@ -103,7 +105,14 @@ export default function Locking() {
       documentTitle={T.documentTitle}
       tone="waiting"
       title={code ? withCode(T.pending(code), code) : T.pending("xe")}
-      note={T.pendingNote}
+      note={stuck ? T.stuck : T.pendingNote}
+      actions={
+        stuck ? (
+          <Button asChild variant="ghost" className="w-full">
+            <Link to={APP_PATHS.trip}>{T.toTrip}</Link>
+          </Button>
+        ) : null
+      }
     />
   );
 }

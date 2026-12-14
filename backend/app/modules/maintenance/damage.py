@@ -407,6 +407,13 @@ async def _notes(session: AsyncSession, codes: list[str]) -> dict[str, list[str]
     return {ids[vid]: kinds for vid, kinds in by_id.items()}
 
 
+async def _blocked(session: AsyncSession, codes: list[str]) -> set[str]:
+    rows = await session.execute(select(Vehicle.id, Vehicle.code).where(Vehicle.code.in_(codes)))
+    ids = {vid: code for vid, code in rows.all()}
+    return {ids[vid] for vid in await service.open_major_vehicles(session, list(ids))}
+
+
 cases.register_case_source("damage", _list_cases, _get_case)
 media_api.register_media_access(_media_owner)
 fleet.register_damage_notes(_notes)
+fleet.register_damage_block(_blocked)

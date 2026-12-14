@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { type CaseOut, useCases } from "@/api/support";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { DAMAGE_CATEGORY_TEXT } from "@/copy/damage";
 import { CASE_KIND_TEXT, CASE_STATE_TEXT, CASES_TEXT as T } from "@/copy/support";
 import { caseOpen, caseSlug, caseState, resultAmount } from "@/lib/cases";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,14 @@ export function CaseStatusTag({ c }: { c: Pick<CaseOut, "kind" | "status" | "res
   );
 }
 
+/** Báo hỏng không ghi mô tả thì dòng phụ hiện loại lỗi. */
+function caseCategoryText(c: CaseOut): string {
+  const cat = c.result.category;
+  return typeof cat === "string" && cat in DAMAGE_CATEGORY_TEXT
+    ? DAMAGE_CATEGORY_TEXT[cat as keyof typeof DAMAGE_CATEGORY_TEXT]
+    : "";
+}
+
 function CaseRow({ c }: { c: CaseOut }) {
   return (
     <li className="border-line border-t first:border-t-0">
@@ -58,7 +67,7 @@ function CaseRow({ c }: { c: CaseOut }) {
             ) : null}
           </p>
           <p className="m-0 line-clamp-2 text-pretty text-body-md text-ink-secondary">
-            {c.content}
+            {c.content || caseCategoryText(c)}
           </p>
           <span>
             <CaseStatusTag c={c} />

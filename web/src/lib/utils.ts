@@ -12,6 +12,7 @@ const twMerge = extendTailwindMerge({
         "display-md",
         "display-sm",
         "display-xs",
+        "display-2xs",
         "title-dialog",
         "body-lg",
         "body-md",

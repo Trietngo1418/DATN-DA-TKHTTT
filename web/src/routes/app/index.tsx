@@ -23,10 +23,12 @@ import { useCurrentTrip } from "@/api/trips";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
+import { Icon } from "@/components/Icon";
 import { errorText } from "@/copy/errors";
 import { BRAND } from "@/copy/landing";
 import { GUEST_MAP_TEXT as T } from "@/copy/map";
 import {
+  DAMAGE_CARD_TEXT,
   QR_UNAVAILABLE_TEXT,
   RENTER_MAP_TEXT as R,
   RESERVE_TEXT,
@@ -35,6 +37,7 @@ import {
 import { MAP_TRIP_TEXT } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { signInPath } from "@/lib/account";
+import { damageList } from "@/lib/damage";
 import { hasOpenDialog } from "@/lib/dialogStack";
 import { useOnline } from "@/lib/online";
 import { qrPath, qrTokenOf } from "@/lib/qr";
@@ -51,11 +54,14 @@ import {
 } from "@/map/publicData";
 import { VehicleCard } from "@/map/VehicleCard";
 import { AccountBar } from "./AccountBar";
-import { APP_PATHS, destinationPath } from "./paths";
+import { APP_PATHS, damagePath, destinationPath } from "./paths";
 import { BalanceCard, HeldPanel, useHoldCountdown } from "./RenterDock";
 import { useUnlockFlow } from "./UnlockDialogs";
 
 type Filter = VehicleType | "all";
+
+/** Chiều cao phần đầu trang đè lên bản đồ ở điện thoại (logo, chuông, bộ lọc Loại xe). */
+const TOP_CHROME_PX = 144;
 
 export default function VehicleMap() {
   const navigate = useNavigate();
@@ -114,8 +120,18 @@ export default function VehicleMap() {
   const qrVehicle = qrToken && qr.data && !selected ? qr.data : null;
   const info = fromMap ?? (qrVehicle ? toVehicleInfo(qrVehicle) : null);
   const heldThis = !!info && hold?.vehicle_code === info.code;
+  // Báo hỏng (story 7.3): lỗi nặng chưa xong thì xe vào bảo trì, thẻ mở từ QR nêu đúng lý do;
+  // lỗi nhẹ vẫn cho thuê, thẻ kèm ghi chú.
+  const raw = selected
+    ? map.data?.vehicles.find((v) => v.code === selected)
+    : (qrVehicle ?? undefined);
   const unavailable =
-    !fromMap && qrVehicle && !heldThis ? QR_UNAVAILABLE_TEXT[qrVehicle.status] : "";
+    !fromMap && qrVehicle && !heldThis
+      ? qrVehicle.damage_major
+        ? DAMAGE_CARD_TEXT.major
+        : QR_UNAVAILABLE_TEXT[qrVehicle.status]
+      : "";
+  const minorDamage = damageList(raw?.damage_notes, DAMAGE_CARD_TEXT.kinds);
   // Lỗi giữ xe chỉ thuộc về thẻ đang mở.
   const reserveError =
     reserve.error instanceof ApiError && reserve.variables === info?.code
@@ -138,6 +154,28 @@ export default function VehicleMap() {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open, qrToken, navigate]);
+
+  // Xe đang chọn trượt vào phần bản đồ còn thấy được: điện thoại thì lên trên thẻ xe ở đáy, laptop
+  // thì sang trái thẻ ở góc phải (link QR mở thẻ ngay, chấm xe không bị thẻ che).
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardBox, setCardBox] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!open || !el) return;
+    const measure = () => setCardBox({ w: el.offsetWidth, h: el.offsetHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open]);
+  const followAt = selected ? (all.find((v) => v.id === selected)?.position ?? null) : null;
+  const followOffset = useMemo<readonly [number, number] | undefined>(() => {
+    if (!cardBox) return undefined;
+    // Điện thoại: giữa khoảng trống giữa đầu trang (logo, bộ lọc, khoảng 144px) và mép trên thẻ.
+    return window.innerWidth < 768
+      ? [0, (TOP_CHROME_PX - cardBox.h) / 2]
+      : [-(cardBox.w + 32) / 2, 0];
+  }, [cardBox]);
 
   // Dấu cho kiểm thử và chụp ảnh: bản đồ đã vẽ xong và đã có dữ liệu xe (không sớm hơn). Rời trang thì gỡ.
   const [mapReady, setMapReady] = useState(false);
@@ -162,6 +200,8 @@ export default function VehicleMap() {
         stations={stations}
         selectedVehicleId={selected}
         onSelectVehicle={select}
+        follow={followAt}
+        followOffset={followOffset}
         controlsClassName="top-[calc(10rem+var(--offline-gap,0px))] right-4 md:top-[calc(6rem+var(--offline-gap,0px))] md:right-8"
         onReady={() => setMapReady(true)}
       />
@@ -199,7 +239,10 @@ export default function VehicleMap() {
         </div>
       </header>
       {info ? (
-        <div className="absolute inset-x-0 bottom-0 z-10 md:inset-x-auto md:right-8 md:bottom-8 md:w-[380px]">
+        <div
+          ref={cardRef}
+          className="absolute inset-x-0 bottom-0 z-10 md:inset-x-auto md:right-8 md:bottom-8 md:w-[380px]"
+        >
           <VehicleCard
             vehicle={info}
             price={prices[info.vehicleType]}
@@ -219,11 +262,26 @@ export default function VehicleMap() {
                 <p role="status" className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
                   {unavailable} {R.pickOther}
                 </p>
+              ) : minorDamage ? (
+                <p className="m-0 flex items-start gap-2 rounded-md bg-mist p-3 text-pretty text-body-md text-ink">
+                  <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
+                  <span>{DAMAGE_CARD_TEXT.minor(minorDamage)}</span>
+                </p>
               ) : null
             }
             signInTo={signInTo}
             actions={
-              renter && !unavailable ? (
+              renter && trip ? (
+                // Đang có chuyến: không giữ hay mở thêm xe, lối duy nhất là về chuyến đó.
+                <div className="flex flex-col gap-2">
+                  <Button asChild className="w-full">
+                    <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
+                  </Button>
+                  <Button asChild variant="text" className="self-center">
+                    <Link to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</Link>
+                  </Button>
+                </div>
+              ) : renter && !unavailable ? (
                 <div className="flex flex-col gap-2">
                   {heldThis && left !== null ? (
                     <p className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
@@ -257,6 +315,9 @@ export default function VehicleMap() {
                     onClick={() => unlock.check(info.code, info.batteryPct)}
                   >
                     {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(info.code)}
+                  </Button>
+                  <Button asChild variant="text" className="self-center">
+                    <Link to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</Link>
                   </Button>
                 </div>
               ) : renter ? (

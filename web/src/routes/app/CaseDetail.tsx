@@ -1,10 +1,11 @@
 // Một khiếu nại hoặc Báo hỏng của tôi (NT-23): nội dung đã gửi, trạng thái, kết quả (số tiền được
-// hoàn, lúc trả lời) và lối về Chi tiết chuyến. Mục của người khác: server trả 403. Vừa gửi khiếu
-// nại xong (state `sent`) thì một dòng xác nhận ở đầu.
+// hoàn, lúc trả lời; Báo hỏng thì loại lỗi, ảnh, lúc xong) và lối về Chi tiết chuyến. Mục của người
+// khác: server trả 403. Vừa gửi xong (state `sent`) thì một dòng xác nhận ở đầu.
 import { Link, useLocation, useParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { type CaseOut, useCase } from "@/api/support";
 import { Button } from "@/components/Button";
+import { DAMAGE_CATEGORY_TEXT } from "@/copy/damage";
 import { errorText } from "@/copy/errors";
 import { CASE_KIND_TEXT, CASE_TEXT as T } from "@/copy/support";
 import { caseKindOf, caseState, resultAmount } from "@/lib/cases";
@@ -62,7 +63,16 @@ function Detail({ c, title }: { c: CaseOut; title: string }) {
   const state = caseState(c.kind, c.status);
   const requested = resultAmount(c.result, "requested_amount");
   const refund = resultAmount(c.result, "refund_amount");
-  const decidedAt = typeof c.result.decided_at === "string" ? c.result.decided_at : null;
+  const decidedAt =
+    typeof c.result.decided_at === "string"
+      ? c.result.decided_at
+      : typeof c.result.closed_at === "string"
+        ? c.result.closed_at
+        : null;
+  const category = damageCategoryOf(c.result.category);
+  const photos = Array.isArray(c.result.photos)
+    ? c.result.photos.filter((u): u is string => typeof u === "string")
+    : [];
   const note =
     c.kind === "complaint"
       ? state === "accepted"
@@ -70,7 +80,9 @@ function Detail({ c, title }: { c: CaseOut; title: string }) {
         : state === "rejected"
           ? T.rejectedNote
           : T.pendingNote
-      : null;
+      : state === "resolved"
+        ? T.damageDoneNote
+        : T.damageOpenNote;
 
   return (
     <AppPage
@@ -82,7 +94,7 @@ function Detail({ c, title }: { c: CaseOut; title: string }) {
       <div className="flex flex-col gap-6">
         {sent ? (
           <p role="status" className="m-0 rounded-xl bg-mint px-4 py-3 text-body-md text-ink">
-            {T.sent}
+            {T.sent[c.kind]}
           </p>
         ) : null}
         <dl className="m-0 flex flex-col">
@@ -92,6 +104,7 @@ function Detail({ c, title }: { c: CaseOut; title: string }) {
               <CaseStatusTag c={c} />
             </dd>
           </div>
+          {category ? <Row label={T.category} value={DAMAGE_CATEGORY_TEXT[category]} /> : null}
           {requested !== null ? <Row label={T.requested} value={formatMoney(requested)} /> : null}
           {refund !== null ? <Row label={T.refund} value={formatMoney(refund)} strong /> : null}
           {decidedAt ? (
@@ -106,8 +119,33 @@ function Detail({ c, title }: { c: CaseOut; title: string }) {
           <h2 className="m-0 font-mono text-label-mono font-normal uppercase text-ink-tertiary">
             {T.content}
           </h2>
-          <p className="m-0 whitespace-pre-line text-pretty text-body-lg text-ink">{c.content}</p>
+          {c.content ? (
+            <p className="m-0 whitespace-pre-line text-pretty text-body-lg text-ink">{c.content}</p>
+          ) : (
+            <p className="m-0 text-body-md text-ink-tertiary">{T.noDescription}</p>
+          )}
         </section>
+        {photos.length > 0 ? (
+          <section className="flex flex-col gap-2">
+            <h2 className="m-0 font-mono text-label-mono font-normal uppercase text-ink-tertiary">
+              {T.photos}
+            </h2>
+            <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
+              {photos.map((url, i) => (
+                <li key={url} className="aspect-square overflow-hidden rounded-lg bg-mist">
+                  <a href={url} target="_blank" rel="noreferrer" className="block size-full">
+                    <img
+                      src={url}
+                      alt={T.photoAlt(i + 1)}
+                      loading="lazy"
+                      className="size-full object-cover"
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {c.trip_id ? (
           <Button asChild variant="ghost" className="self-start">
             <Link to={APP_PATHS.tripDetail(c.trip_id)}>{T.toTrip}</Link>
@@ -129,4 +167,10 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
       </dd>
     </div>
   );
+}
+
+const CATEGORIES = Object.keys(DAMAGE_CATEGORY_TEXT) as (keyof typeof DAMAGE_CATEGORY_TEXT)[];
+
+function damageCategoryOf(v: unknown): keyof typeof DAMAGE_CATEGORY_TEXT | null {
+  return CATEGORIES.find((c) => c === v) ?? null;
 }

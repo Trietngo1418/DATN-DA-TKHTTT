@@ -57,10 +57,17 @@ class PublicVehicleOut(BaseModel):
         default_factory=list,
         description="Loại lỗi của Báo hỏng nhẹ chưa xong: Xe vẫn thuê được, thẻ xe hiện ghi chú",
     )
+    damage_major: bool = Field(
+        default=False,
+        description="Còn Báo hỏng nặng chưa xong: Xe chưa cho thuê, thẻ xe nêu lý do",
+    )
 
 
 def public_vehicle_out(
-    v: VehicleRow, station_names: dict[str, str], notes: dict[str, list[str]] | None = None
+    v: VehicleRow,
+    station_names: dict[str, str],
+    notes: dict[str, list[str]] | None = None,
+    blocked: set[str] | None = None,
 ) -> PublicVehicleOut:
     """Khách chỉ thấy vị trí và bãi của Xe đang sẵn sàng. Xe đang chạy, đã đặt giữ, mất kết nối…
     không trả tọa độ, để không ai theo dấu được người đang thuê qua mã xe (mã đánh số liên tiếp)."""
@@ -77,6 +84,7 @@ def public_vehicle_out(
         station_id=sid,
         station_name=station_names.get(sid) if sid else None,
         damage_notes=[DamageCategory(k) for k in (notes or {}).get(v.code, [])],
+        damage_major=v.code in (blocked or set()),
     )
 
 

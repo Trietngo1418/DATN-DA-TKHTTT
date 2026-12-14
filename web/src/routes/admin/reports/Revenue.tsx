@@ -41,13 +41,13 @@ const REFUND_HIGH = 0.03;
 
 type RevenueData = NonNullable<ReturnType<typeof useRevenue>["data"]>;
 
-/** Câu kết luận cho tổng doanh thu: tăng, giảm bao nhiêu và vì khoản nào. */
-function totalSentence(r: RevenueData): string {
-  if (!r.prev_comparable) return R.noCompare(r.prev_days_with_trips);
+/** Câu kết luận cho tổng doanh thu (tăng, giảm bao nhiêu) và câu nói vì khoản nào. */
+function totalLines(r: RevenueData): { head: string; why: string | null } {
+  if (!r.prev_comparable) return { head: R.noCompare(r.prev_days_with_trips), why: null };
   const delta = change(r.total, r.previous_total);
-  if (delta === null || Math.abs(delta) < FLAT) return R.totalFlat;
+  if (delta === null || Math.abs(delta) < FLAT) return { head: R.totalFlat, why: null };
   const d = revenueDriver(r);
-  let why = "";
+  let why: string | null = null;
   if (d?.kind === "trips")
     why =
       d.amount > 0 ? R.whyMoreTrips(lower(d.vehicleType)) : R.whyFewerTrips(lower(d.vehicleType));
@@ -55,8 +55,7 @@ function totalSentence(r: RevenueData): string {
     why =
       d.amount > 0 ? R.whyHigherFare(lower(d.vehicleType)) : R.whyLowerFare(lower(d.vehicleType));
   else if (d?.kind === "refunds") why = d.amount > 0 ? R.whyFewerRefunds : R.whyMoreRefunds;
-  const f = delta > 0 ? R.totalUp : R.totalDown;
-  return f(pct(delta), why).replace(/, $/, "");
+  return { head: (delta > 0 ? R.totalUp : R.totalDown)(pct(delta)), why };
 }
 
 /** Câu so bình quân một xe mỗi ngày giữa loại thấp nhất và cao nhất. */
@@ -150,6 +149,7 @@ export function Revenue() {
     previous: d.previous_total,
   }));
   const refunds = refundLines(r, now.getTime());
+  const total = totalLines(r);
   const share = weekendShare(r.days);
   const best = r.days.reduce<(typeof r.days)[number] | null>(
     (a, d) => (a === null || d.total > a.total ? d : a),
@@ -175,25 +175,49 @@ export function Revenue() {
 
   return frame(
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2">
-      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] gap-3">
+      <div className="grid shrink-0 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-3">
+        <section className="flex flex-col justify-center rounded-2xl bg-ink px-8 py-7 text-card">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-8">
+            <p className="m-0 whitespace-nowrap font-display-type text-display-md uppercase leading-none num">
+              {formatMoneyShort(r.total)}
+            </p>
+            <div className="flex min-w-0 flex-col gap-2">
+              <h2 className="m-0 text-pretty font-semibold text-title-dialog">{total.head}</h2>
+              {total.why ? <p className="m-0 text-body-lg text-card/70">{total.why}</p> : null}
+            </div>
+          </div>
+          <div className="mt-6 flex items-center justify-between gap-6 border-card/15 border-t pt-4">
+            {refunds.length ? (
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {refunds.map((line) => (
+                  <li key={line} className="flex items-center gap-3 text-body-lg text-card/85">
+                    <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-warning" />
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="m-0 text-body-lg text-card/70">{R.refundsCalm}</p>
+            )}
+            {r.pending_complaints > 0 ? (
+              <Link
+                to={ADMIN_PATHS.money}
+                className="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-lg bg-card px-5 font-medium text-body-lg text-ink transition-colors hover:bg-mist"
+              >
+                {R.openComplaints}
+              </Link>
+            ) : null}
+          </div>
+        </section>
         <Card className="min-w-0">
-          <span className="mb-1 block font-mono text-label-mono-sm text-ink-tertiary uppercase">
-            {R.total}
-          </span>
-          <span className="block whitespace-nowrap font-display-type text-display-xs text-ink num">
-            {formatMoneyShort(r.total)}
-          </span>
-          <p className="mt-1 text-body-md text-ink-secondary">{totalSentence(r)}</p>
-        </Card>
-        <Card className="min-w-0">
-          <Headline label={R.perVehicle}>{perVehicleSentence(r) ?? R.perVehicle}</Headline>
-          <ul className="grid grid-cols-3 gap-4">
+          <Headline>{perVehicleSentence(r) ?? R.perVehicle}</Headline>
+          <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0">
             {r.by_type.map((t) => (
-              <li key={t.vehicle_type} className="flex min-w-0 flex-col gap-1">
-                <span className="whitespace-nowrap font-display-type text-title-dialog text-ink num">
+              <li key={t.vehicle_type} className="flex min-w-0 flex-col gap-1.5">
+                <span className="whitespace-nowrap font-display-type text-display-2xs text-ink num">
                   {formatMoney(t.per_vehicle_day)}
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-body-sm text-ink-secondary">
+                <span className="inline-flex items-center gap-1.5 text-body-md text-ink-secondary">
                   <span
                     aria-hidden
                     className="size-2.5 shrink-0 rounded-xs"
@@ -205,30 +229,10 @@ export function Revenue() {
             ))}
           </ul>
         </Card>
-        <Card className="min-w-0">
-          <Headline label={R.refundsLabel}>{refunds[0] ?? R.refundsCalm}</Headline>
-          {refunds.length > 1 ? (
-            <ul className="flex flex-col gap-1 text-body-md text-ink-secondary">
-              {refunds.slice(1).map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          ) : null}
-          {r.pending_complaints > 0 ? (
-            <Link
-              to={ADMIN_PATHS.money}
-              className="mt-2 inline-block text-help text-ink-secondary underline underline-offset-2 hover:text-ink"
-            >
-              {R.openComplaints}
-            </Link>
-          ) : null}
-        </Card>
       </div>
 
       <Card className="shrink-0">
-        <Headline label={R.byDay} aside={R.byDayAside}>
-          {dayTitle}
-        </Headline>
+        <Headline>{dayTitle}</Headline>
         <div className="flex items-center justify-between gap-3">
           <Legend
             items={[
@@ -298,7 +302,7 @@ export function Revenue() {
       </Card>
 
       <Card className="shrink-0">
-        <Headline label={R.byType}>{topShareSentence(r) ?? R.byType}</Headline>
+        <Headline>{topShareSentence(r) ?? R.byType}</Headline>
         <table className={tableClass}>
           <thead>
             <tr>

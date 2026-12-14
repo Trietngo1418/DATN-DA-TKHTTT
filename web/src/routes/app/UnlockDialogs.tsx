@@ -33,6 +33,7 @@ const WAY_OUT = {
   topup: { to: TOPUP_PATH, label: T.topup },
   debt: { to: "/app/vi", label: T.debt },
   help: { to: "/app/tro-giup", label: T.help },
+  trip: { to: "/app/chuyen", label: T.toTrip },
 } as const;
 
 /** Tiêu đề có mã xe: bọc mã trong `whitespace-nowrap` để "N-05" không gãy ở gạch nối. */

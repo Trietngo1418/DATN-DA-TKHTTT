@@ -333,6 +333,7 @@ Ba phông, mỗi phông một vai. Cả ba đều có đủ dấu tiếng Việt
 | `display-md` | 76px | Số tiền lớn: cước tạm tính, cước chốt, cước ước tính |
 | `display-sm` | 56px | Tiêu đề bảng lớn (bảng "Bãi nào còn xe"), số lớn trên thẻ |
 | `display-xs` | 44px | Số KPI trên web quản trị |
+| `display-2xs` | 32px | Số trong danh sách số của trang báo cáo (thêm 14/12/2026 để có bậc giữa 20px và 44px) |
 | `title-dialog` | 20px, 600 | Tiêu đề hộp thoại, tiêu đề thẻ |
 | `body-lg` | 16px | Câu phụ trang mở đầu, chữ thân app |
 | `body-md` | 14px | Chữ thân web quản trị, bảng |

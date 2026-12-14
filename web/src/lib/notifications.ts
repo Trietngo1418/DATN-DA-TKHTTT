@@ -2,7 +2,8 @@
 // Payload là JSON tự do: đọc từng trường có kiểm kiểu, thiếu trường thì câu không có số.
 import type { components } from "@/api/schema";
 import { NOTIFICATION_KIND_TEXT as K } from "@/copy/notifications";
-import { APP_PATHS } from "@/routes/app/paths";
+import { caseSlug } from "@/lib/cases";
+import { APP_PATHS, casePath } from "@/routes/app/paths";
 
 export type NotificationKind = components["schemas"]["NotificationKind"];
 
@@ -16,6 +17,10 @@ const str = (p: Payload, key: string) =>
   typeof p[key] === "string" && p[key] !== "" ? (p[key] as string) : undefined;
 const bool = (p: Payload, key: string) =>
   typeof p[key] === "boolean" ? (p[key] as boolean) : undefined;
+
+/** Mở thẳng phiếu (khiếu nại, báo hỏng) khi payload có mã; thiếu mã thì về danh sách Hỗ trợ. */
+const caseTo = (kind: "complaint" | "damage", id: string | undefined) =>
+  id ? casePath(caseSlug(kind), id) : APP_PATHS.support;
 
 export function notificationView(kind: NotificationKind, payload: Payload): NotificationView {
   const p = payload ?? {};
@@ -37,7 +42,7 @@ export function notificationView(kind: NotificationKind, payload: Payload): Noti
       return {
         title: K.damage_resolved.title(str(p, "code")),
         body: K.damage_resolved.body,
-        to: APP_PATHS.support,
+        to: caseTo("damage", str(p, "report_id")),
       };
     case "fare_80":
       return {
@@ -49,7 +54,7 @@ export function notificationView(kind: NotificationKind, payload: Payload): Noti
       return {
         title: K.complaint_result.title(bool(p, "accepted")),
         body: K.complaint_result.body(bool(p, "accepted"), num(p, "refund_amount")),
-        to: APP_PATHS.support,
+        to: caseTo("complaint", str(p, "complaint_id")),
       };
     case "return_requested":
       return {

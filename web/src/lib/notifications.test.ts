@@ -35,6 +35,16 @@ describe("notificationView", () => {
     expect(no.to).toBe("/app/ho-tro");
   });
 
+  it("kết quả khiếu nại và báo hỏng xong mở thẳng phiếu khi payload có mã", () => {
+    expect(notificationView("complaint_result", { complaint_id: "c-1", accepted: true }).to).toBe(
+      "/app/ho-tro/khieu-nai/c-1",
+    );
+    expect(notificationView("damage_resolved", { report_id: "d-9", code: "N-05" }).to).toBe(
+      "/app/ho-tro/bao-hong/d-9",
+    );
+    expect(notificationView("damage_resolved", { code: "N-05" }).to).toBe("/app/ho-tro");
+  });
+
   it("cước 80% và yêu cầu trả xe dẫn tới màn chuyến đang chạy", () => {
     const f = notificationView("fare_80", { code: "N-05", fare: 8000, balance: 10_000 });
     expect(f.body).toContain("tính 8.000đ, số dư 10.000đ");

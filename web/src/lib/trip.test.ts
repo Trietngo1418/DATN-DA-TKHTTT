@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  COMMAND_STUCK_GRACE_MS,
   commandPollMs,
+  commandStuckInMs,
   destinationOptions,
   distanceBasis,
   fareBreakdown,
@@ -46,6 +48,24 @@ describe("commandPollMs", () => {
   it("lệnh đã xong thì thôi hỏi", () => {
     expect(commandPollMs("succeeded", false)).toBe(false);
     expect(commandPollMs("failed", true)).toBe(false);
+  });
+});
+
+describe("commandStuckInMs", () => {
+  const deadline = "2026-12-14T10:00:30Z";
+  const at = (iso: string) => Date.parse(iso);
+
+  it("quá hạn lệnh thêm 10 giây mới coi là kẹt", () => {
+    expect(COMMAND_STUCK_GRACE_MS).toBe(10_000);
+    expect(commandStuckInMs(deadline, at("2026-12-14T10:00:00Z"))).toBe(40_000);
+    expect(commandStuckInMs(deadline, at("2026-12-14T10:00:39Z"))).toBe(1_000);
+    expect(commandStuckInMs(deadline, at("2026-12-14T10:00:40Z"))).toBe(0);
+    expect(commandStuckInMs(deadline, at("2026-12-14T10:01:00Z"))).toBeLessThan(0);
+  });
+
+  it("chưa có lệnh hay mốc hỏng thì không bao giờ kẹt", () => {
+    expect(commandStuckInMs(undefined, 0)).toBe(Number.POSITIVE_INFINITY);
+    expect(commandStuckInMs("không phải ngày", 0)).toBe(Number.POSITIVE_INFINITY);
   });
 });
 

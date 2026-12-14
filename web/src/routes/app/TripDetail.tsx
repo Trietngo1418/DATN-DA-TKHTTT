@@ -1,27 +1,30 @@
 // Chi tiết chuyến (NT-17, story 4.16 phần 4.17): lộ trình dựng từ bản tin của Xe vẽ trên bản đồ (chấm
 // xe ở điểm cuối), Cước tách khoản, km tính theo đường app vẽ hay theo thực tế, thời gian, quãng
-// đường, Bãi trả xe, đánh giá. Chỉ xem được Chuyến của mình: server trả 404 với Chuyến người khác.
-// Laptop hai cột: bản đồ lớn bên trái, Cước và các dòng bên phải.
-import { useMemo } from "react";
+// đường, Bãi trả xe, đánh giá, Điểm lái (story 10.4: các lần bị trừ điểm đánh số trên lộ trình).
+// Chỉ xem được Chuyến của mình: server trả 404 với Chuyến người khác. Laptop hai cột: bản đồ lớn và
+// Điểm lái bên trái, Cước và các dòng bên phải; điện thoại thì Điểm lái nằm sau Cước.
+import type { Map as MapLibre } from "maplibre-gl";
+import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { usePublicMap } from "@/api/queries";
 import { useCases } from "@/api/support";
-import { type TripOut, useTrip, useTripTrack } from "@/api/trips";
+import { type TripOut, useTrip, useTripDriving, useTripTrack } from "@/api/trips";
 import { Button } from "@/components/Button";
 import { MoneyFigure } from "@/components/MoneyFigure";
 import { TRIP_COMPLAINT_TEXT } from "@/copy/support";
 import { TRIP_DETAIL_TEXT as T, TRIP_DONE_TEXT } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { caseSlug } from "@/lib/cases";
-import { formatDistance } from "@/lib/format";
-import { fareBreakdown, formatTripClock, trackBounds, tripSeconds } from "@/lib/trip";
+import { formatDistance, formatDuration } from "@/lib/format";
+import { fareBreakdown, trackBounds } from "@/lib/trip";
 import { formatWhen } from "@/lib/when";
 import type { LngLat } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
 import { toMapStations } from "@/map/publicData";
 import type { MapVehicle } from "@/map/types";
 import { AppPage } from "./AppPage";
+import { DrivingScore, useDrivingMarkers } from "./DrivingScore";
 import { APP_PATHS, casePath, complaintPath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
 
@@ -79,7 +82,6 @@ export default function TripDetail() {
 
 function Detail({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare"]> }) {
   const km = formatDistance(fare.billed_m);
-  const seconds = tripSeconds(trip) ?? 0;
   return (
     <AppPage
       wide
@@ -88,9 +90,9 @@ function Detail({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare
       lede={`${formatWhen(trip.started_at)} · ${VEHICLE_TYPE_TEXT[trip.vehicle_type]}`}
       back={{ to: APP_PATHS.trips, label: T.back }}
     >
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-10">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-x-10">
         <Track trip={trip} />
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <MoneyFigure
             label={TRIP_DONE_TEXT.fare}
             amount={fare.total}
@@ -100,7 +102,7 @@ function Detail({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare
             {trip.billed_by_route ? TRIP_DONE_TEXT.byRoute(km) : TRIP_DONE_TEXT.byActual(km)}
           </p>
           <dl className="m-0 flex flex-col">
-            <Row label={T.time} value={formatTripClock(seconds)} />
+            <Row label={T.time} value={formatDuration(fare.minutes)} />
             <Row label={T.distance} value={formatDistance(trip.actual_m)} />
             {trip.end_station_name ? <Row label={T.station} value={trip.end_station_name} /> : null}
             <Row
@@ -111,6 +113,7 @@ function Detail({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare
           </dl>
           <ComplaintBlock tripId={trip.id} />
         </div>
+        <DrivingScore tripId={trip.id} className="lg:col-start-1 lg:row-start-2" />
       </div>
     </AppPage>
   );
@@ -118,6 +121,9 @@ function Detail({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare
 
 function Track({ trip }: { trip: TripOut }) {
   const track = useTripTrack(trip.id);
+  const driving = useTripDriving(trip.id);
+  const [map, setMap] = useState<MapLibre | null>(null);
+  useDrivingMarkers(map, driving.data?.events);
   const publicMap = usePublicMap({ refetchMs: 60_000 });
   const stations = useMemo(
     () => (publicMap.data ? toMapStations(publicMap.data) : []),
@@ -148,7 +154,7 @@ function Track({ trip }: { trip: TripOut }) {
   return (
     <section
       aria-label={T.map}
-      className="relative h-[300px] overflow-hidden rounded-2xl bg-mist lg:h-[520px]"
+      className="relative h-[300px] overflow-hidden rounded-2xl bg-mist lg:col-start-1 lg:row-start-1 lg:h-[520px]"
     >
       {bounds ? (
         <MapView
@@ -161,6 +167,7 @@ function Track({ trip }: { trip: TripOut }) {
           stations={stations}
           routes={line.length > 1 ? [line] : undefined}
           initialBounds={bounds}
+          onReady={setMap}
         />
       ) : null}
       {note ? (

@@ -29,7 +29,8 @@ describe("lý do từ chối mở khóa", () => {
     expect(renterWayOut(["HAS_DEBT"])).toBe("debt");
     expect(renterWayOut(["ACCOUNT_LOCKED", "HAS_DEBT"])).toBe("help");
     expect(renterWayOut(["ACCOUNT_LOCKED"])).toBe("help");
-    expect(renterWayOut(["HAS_ACTIVE_TRIP"])).toBeNull();
+    expect(renterWayOut(["HAS_ACTIVE_TRIP"])).toBe("trip");
+    expect(renterWayOut(["HAS_ACTIVE_TRIP", "BALANCE_LOW"])).toBe("trip");
     expect(renterWayOut([])).toBeNull();
   });
   it("mỗi lý do có một câu riêng, có số khi biết số", () => {
