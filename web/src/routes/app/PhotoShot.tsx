@@ -101,7 +101,7 @@ export function PhotoShot({
         </button>
         <span className="flex flex-1 justify-center">
           {chip ? (
-            <span className="rounded-pill bg-mint px-3 py-1.5 font-mono text-label-mono-sm uppercase text-ink">
+            <span className="rounded-pill bg-mint px-3 py-1.5 text-body-md font-medium text-ink">
               {chip}
             </span>
           ) : null}

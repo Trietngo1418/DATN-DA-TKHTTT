@@ -1,5 +1,6 @@
 // Danh sách xe bên trái bản đồ trên laptop (story 4.18): xe có chấm trên bản đồ, theo bộ lọc Loại xe,
-// gom theo Bãi (bãi đông xe lên trước, xe ngoài bãi cuối cùng), trong bãi xếp theo mã xe.
+// gom theo Bãi (bãi đông xe lên trước, xe ngoài bãi cuối cùng), trong bãi xếp theo mã xe. Ô tìm mã
+// lọc tiếp trên các nhóm đó.
 import type { components } from "@/api/schema";
 import type { VehicleType } from "@/lib/vehicleDot";
 
@@ -45,4 +46,28 @@ export function vehicleGroups(
       if (b.station === null) return -1;
       return b.rows.length - a.rows.length || byCode.compare(a.station, b.station);
     });
+}
+
+/** Mã xe bỏ gạch, khoảng trắng và hoa thường: "a01", "A 01", "A-01" như nhau. */
+function plainKey(s: string): string {
+  return s.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+/** Bỏ thêm số 0 đứng đầu phần số, để "A1" khớp "A-01". */
+function shortKey(s: string): string {
+  return plainKey(s).replace(/(^|[A-Z])0+(?=\d)/g, "$1");
+}
+
+/** Mã xe khớp chữ đang gõ trong ô tìm: khớp một đoạn liền (gõ "A-0" hay "a1" đều ra A-01), ô trống thì khớp hết. */
+export function matchesCode(code: string, query: string): boolean {
+  const q = plainKey(query);
+  return q === "" || plainKey(code).includes(q) || shortKey(code).includes(shortKey(query));
+}
+
+/** Giữ các xe có mã khớp ô tìm, bỏ nhóm không còn xe nào. */
+export function searchGroups(groups: readonly ListGroup[], query: string): ListGroup[] {
+  if (plainKey(query) === "") return [...groups];
+  return groups
+    .map((g) => ({ station: g.station, rows: g.rows.filter((r) => matchesCode(r.code, query)) }))
+    .filter((g) => g.rows.length > 0);
 }

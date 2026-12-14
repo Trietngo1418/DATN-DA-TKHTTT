@@ -77,9 +77,7 @@ export default function Topup() {
     >
       <form noValidate onSubmit={submit} className="flex flex-col gap-6">
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-          <legend className="mb-3 p-0 font-mono text-label-mono uppercase text-ink-tertiary">
-            {T.amountLabel}
-          </legend>
+          <legend className="mb-3 p-0 text-body-md font-semibold text-ink">{T.amountLabel}</legend>
           <FilterChips
             label={T.amountLabel}
             options={OPTIONS}

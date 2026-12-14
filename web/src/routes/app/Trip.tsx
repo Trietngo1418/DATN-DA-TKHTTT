@@ -238,9 +238,9 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
           >
             <Icon name="back" size={18} />
           </Link>
-          <p className="m-0 min-w-0 flex-1 truncate font-mono text-label-mono uppercase text-ink">
+          <p className="m-0 min-w-0 flex-1 truncate text-body-md font-semibold text-ink">
             {withCode(T.riding(trip.vehicle_code), trip.vehicle_code)}
-            <span className="hidden text-ink-tertiary sm:inline">
+            <span className="hidden font-normal text-ink-secondary sm:inline">
               {" · "}
               {VEHICLE_TYPE_TEXT[trip.vehicle_type]}
             </span>

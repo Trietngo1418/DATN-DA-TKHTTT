@@ -56,7 +56,7 @@ export function VehicleCard({
           <h2 className="font-display-type text-[28px] uppercase leading-[1.04] text-ink">
             {vehicle.code}
           </h2>
-          <p className="font-mono text-label-mono uppercase text-ink-tertiary">
+          <p className="m-0 text-body-md text-ink-secondary">
             {VEHICLE_TYPE_TEXT[vehicle.vehicleType]}
           </p>
         </div>

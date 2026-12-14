@@ -1,15 +1,16 @@
-// Bên trái bản đồ xe trên laptop (story 4.18, mockup app-desktop khung A): số xe sẵn sàng, bộ lọc
-// Loại xe, danh sách xe gom theo Bãi, đáy là lối mở khóa. Mở thẻ một xe thì cột thu thành dải hẹp
+// Bên trái bản đồ xe trên laptop (story 4.18, mockup app-desktop khung A): số xe sẵn sàng, ô tìm mã xe,
+// bộ lọc Loại xe, danh sách xe gom theo Bãi, đáy là lối mở khóa. Mở thẻ một xe thì cột thu thành dải hẹp
 // (mã xe đang xem và nút hiện lại danh sách) để bản đồ chiếm phần lớn màn.
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
 import { VehicleDot } from "@/components/VehicleDot";
 import { VEHICLE_LIST_TEXT as T, UNLOCK_TEXT as U } from "@/copy/renter";
 import { formatWalkDistance } from "@/lib/format";
 import { normalizeVehicleCode } from "@/lib/unlock";
 import { cn } from "@/lib/utils";
 import type { VehicleType } from "@/lib/vehicleDot";
-import type { ListGroup } from "@/lib/vehicleList";
+import { type ListGroup, searchGroups } from "@/lib/vehicleList";
 
 const PANEL = "absolute top-6 left-6 z-10 hidden w-[360px] rounded-2xl bg-card lg:flex";
 
@@ -26,6 +27,16 @@ export function VehicleListPanel({
   onSelect: (code: string) => void;
   footer: ReactNode;
 }) {
+  const searchId = useId();
+  const [query, setQuery] = useState("");
+  const q = query.trim();
+  const shown = searchGroups(groups, q);
+  // Enter trong ô tìm: còn đúng một xe khớp thì mở thẻ xe đó.
+  const pickOnly = (e: FormEvent) => {
+    e.preventDefault();
+    const only = shown.length === 1 && shown[0].rows.length === 1 ? shown[0].rows[0] : null;
+    if (only) onSelect(only.code);
+  };
   return (
     <section aria-label={T.list} className={cn(PANEL, "bottom-6 flex-col gap-4 p-5")}>
       <p className="m-0 flex items-baseline gap-2 text-ink">
@@ -34,12 +45,51 @@ export function VehicleListPanel({
         </span>
         <span className="text-body-lg">{T.ready}</span>
       </p>
+      <form noValidate onSubmit={pickOnly} className="relative">
+        <label htmlFor={searchId} className="sr-only">
+          {T.search}
+        </label>
+        <Icon
+          name="search"
+          size={18}
+          className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-tertiary"
+        />
+        <input
+          id={searchId}
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && query) {
+              e.stopPropagation();
+              setQuery("");
+            }
+          }}
+          placeholder={T.searchHint}
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={8}
+          className="min-h-touch w-full rounded-md border-[1.5px] border-line bg-card pr-12 pl-11 text-body-lg text-ink placeholder:text-ink-tertiary hover:border-ink-tertiary focus-visible:border-ink [&::-webkit-search-cancel-button]:hidden"
+        />
+        {query ? (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label={T.clearSearch}
+            className="absolute top-1/2 right-1 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-ink-secondary hover:bg-mist hover:text-ink"
+          >
+            <Icon name="x" size={18} />
+          </button>
+        ) : null}
+      </form>
       {filters}
       <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">
-        {groups.length === 0 ? (
-          <p className="m-0 text-body-md text-ink-secondary">{T.none}</p>
+        {shown.length === 0 ? (
+          <p role="status" className="m-0 text-body-md text-ink-secondary">
+            {q && groups.length > 0 ? T.noMatch(q.toUpperCase()) : T.none}
+          </p>
         ) : (
-          groups.map((g) => (
+          shown.map((g) => (
             <section key={g.station ?? "-"} aria-label={g.station ?? T.outside} className="mb-3">
               <h3 className="m-0 flex items-baseline justify-between gap-3 py-1.5 text-body-md font-semibold text-ink">
                 {g.station ?? T.outside}

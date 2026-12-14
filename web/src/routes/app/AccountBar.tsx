@@ -86,7 +86,7 @@ function RenterMenu({ user }: { user: ProfileOut }) {
               <div className="min-w-0">
                 <p className="m-0 truncate text-body-lg font-semibold text-ink">{name}</p>
                 {user.renter_kind ? (
-                  <p className="m-0 font-mono text-label-mono uppercase text-ink-tertiary">
+                  <p className="m-0 text-body-md text-ink-secondary">
                     {RENTER_KIND_TEXT[user.renter_kind]}
                   </p>
                 ) : null}

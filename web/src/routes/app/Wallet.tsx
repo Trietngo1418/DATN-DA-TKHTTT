@@ -103,10 +103,7 @@ function Transactions() {
 
   return (
     <section aria-labelledby="giao-dich">
-      <h2
-        id="giao-dich"
-        className="m-0 mb-2 font-mono text-label-mono font-normal uppercase text-ink-tertiary"
-      >
+      <h2 id="giao-dich" className="m-0 mb-2 text-body-md font-semibold text-ink">
         {T.txns}
       </h2>
       {txns.isPending ? (
