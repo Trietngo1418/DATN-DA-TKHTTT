@@ -118,6 +118,9 @@ export const ADMIN_ERROR_TEXT: Record<string, string> = {
   SCENARIO_NOT_APPLICABLE: "Xe đạp không có pin nên không chạy được kịch bản tụt pin.",
   MQTT_UNAVAILABLE:
     "Máy chủ chưa nối được kênh điều khiển xe, hãy kiểm tra dịch vụ MQTT rồi thử lại.",
+  BEHAVIOR_CLUSTER_STALE: "Vừa có lần chia nhóm mới, số liệu đã tải lại. Hãy đổi tên lại.",
+  BEHAVIOR_CLUSTER_NOT_FOUND: "Nhóm này không còn, số liệu đã tải lại.",
+  ML_RUN_IN_PROGRESS: "Đang có một lần chạy lại chưa xong, hãy chờ kết quả.",
 };
 
 export const CATALOG_TEXT = {
