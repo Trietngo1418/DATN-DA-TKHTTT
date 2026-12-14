@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from authutil import bearer, client_for, make_user
 
 from app.core import audit
@@ -11,6 +12,7 @@ LOGS = "/api/v1/staff/audit-logs"
 SETTINGS = "/api/v1/staff/settings"
 
 
+@pytest.mark.req("FR-38")
 def test_nhat_ky_loc_theo_nguoi_va_thoi_gian_phan_trang_khong_sua_xoa(run_db) -> None:
     async def body(sm):
         admin = await make_user(sm, "qtv@ueh.edu.vn", UserRole.ADMIN)
@@ -61,6 +63,7 @@ def test_nhat_ky_loc_theo_nguoi_va_thoi_gian_phan_trang_khong_sua_xoa(run_db) ->
     assert ops_get.status_code == 403
 
 
+@pytest.mark.req("FR-55")
 def test_cau_hinh_du_6_nhom_sua_ghi_nhat_ky_sai_o_khong_luu(run_db) -> None:
     async def body(sm):
         admin = await make_user(sm, "qtv@ueh.edu.vn", UserRole.ADMIN)

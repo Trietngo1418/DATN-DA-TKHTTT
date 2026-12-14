@@ -15,6 +15,8 @@ from app.modules.catalog import tariffs
 from app.modules.catalog.pricing import compute_fare, select_tariff
 from app.modules.catalog.schemas import TariffIn, TariffPatch
 
+pytestmark = pytest.mark.req("FR-35")
+
 # Trigger của bảng tariff so `effective_from` với giờ thật của CSDL, nên đồng hồ giả phải đứng
 # sau giờ thật: dòng "chưa hiệu lực" theo app cũng chưa hiệu lực theo CSDL.
 NOW = datetime(2030, 1, 1, tzinfo=UTC)

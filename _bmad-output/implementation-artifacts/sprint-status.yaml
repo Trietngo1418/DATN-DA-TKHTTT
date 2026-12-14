@@ -60,7 +60,7 @@ development_status:
   1-7-linh-kiện-cơ-bản-theo-design-md: done
   1-8-linh-kiện-lớp-nổi: done
   1-9-bộ-bọc-bản-đồ-maplibre-nền-pmtiles-tự-phục-vụ-và-phép-quy-đổ: done
-  1-10-khung-kiểm-thử-theo-cột-kiểm-chứng-và-bảng-truy-vết: in-progress
+  1-10-khung-kiểm-thử-theo-cột-kiểm-chứng-và-bảng-truy-vết: done
   1-11-https-công-khai-qua-tunnel-tên-miền-cố-định-và-sao-lưu-csdl: backlog  # gộp từ 1.11 + 1.12 (correct course 13/12/2026)
   epic-1-retrospective: optional
 
@@ -94,7 +94,7 @@ development_status:
   epic-4-retrospective: optional
 
   epic-5: backlog
-  5-1-vỏ-web-quản-trị-theo-vai-trò-và-bản-đồ-đội-xe-2d-thời-gian-t: backlog  # gộp từ 5.1 + 5.2 (correct course 13/12/2026)
+  5-1-vỏ-web-quản-trị-theo-vai-trò-và-bản-đồ-đội-xe-2d-thời-gian-t: in-progress  # gộp từ 5.1 + 5.2 (correct course 13/12/2026)
   5-3-panel-xe-lệnh-xe-từ-xa-và-chuyển-xe-vào-ra-bảo-trì: backlog  # gộp từ 5.3 + 5.4 (correct course 13/12/2026)
   5-5-cảnh-báo-tự-động-theo-ngưỡng-danh-sách-cảnh-báo-và-thông-báo: backlog  # gộp từ 5.5 + 5.6 (correct course 13/12/2026)
   5-7-hàng-việc-và-dải-số-giám-sát: backlog
@@ -105,7 +105,7 @@ development_status:
   epic-5-retrospective: optional
 
   epic-6: backlog
-  6-2-quản-lý-bãi-xe-vẽ-vùng-hoạt-động-và-vùng-cấm-đỗ: backlog  # gộp từ 6.2 + 6.7 (correct course 13/12/2026)
+  6-2-quản-lý-bãi-xe-vẽ-vùng-hoạt-động-và-vùng-cấm-đỗ: in-progress  # gộp từ 6.2 + 6.7 (correct course 13/12/2026)
   6-3-bảng-giá-có-ngày-hiệu-lực: in-progress
   # 6-3: API xong 14/12 ở phiên chính (catalog/tariffs.py, /staff/tariffs: QTV thêm, sửa, xóa dòng chưa hiệu lực, vận hành chỉ xem, 409 bất biến, nhật ký); màn QT-21 chờ vỏ quản trị 5-1.
   6-4-tài-khoản-nhân-viên: backlog

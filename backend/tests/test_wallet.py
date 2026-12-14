@@ -98,6 +98,7 @@ def test_so_tien_khong_duong_va_khoa_dung_lai_cho_loai_khac_bi_tu_choi(run_db) -
     assert run_db(body) == ["WALLET_AMOUNT_INVALID", "WALLET_KEY_CONFLICT"]
 
 
+@pytest.mark.req("FR-17")
 def test_api_vi_cua_toi_moi_nhat_truoc_phan_trang_50(run_db) -> None:
     async def body(sm):
         me = await make_user(sm, "sv@st.ueh.edu.vn")

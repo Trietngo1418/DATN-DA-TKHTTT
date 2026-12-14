@@ -15,6 +15,8 @@ from app.integrations.routing.fake import FakeRouting
 from app.integrations.routing.ors import OrsRouting
 from app.modules.discovery import service
 
+pytestmark = pytest.mark.req("FR-11")
+
 N1 = (106.70391, 10.73879)
 KTX = (106.70187, 10.73733)
 
