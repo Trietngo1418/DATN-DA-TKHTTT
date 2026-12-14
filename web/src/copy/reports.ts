@@ -47,9 +47,7 @@ const DOWN_WHY: Record<string, string> = {
 };
 
 export const OPS_TEXT = {
-  // Dải "Cần làm": tối đa 3 việc, xếp theo ảnh hưởng.
-  todo: "Cần làm",
-  todoAside: "xếp theo ảnh hưởng",
+  // Việc cần làm: tối đa 3 việc, xếp theo ảnh hưởng.
   todoShortage: (station: string, gap: number, slot: string, start: string) =>
     `${station} thiếu ${gap} xe cho khung ${slot} · đưa thêm xe trước ${start}`,
   todoUnlock: (code: string, failed: number, tries: number) =>
@@ -60,30 +58,39 @@ export const OPS_TEXT = {
     `${code} nằm yên ${dur} ở ${station} · ra xem xe còn ổn không`,
   todoUpcoming: (day: string, station: string, gap: number, slot: string) =>
     `${day}, ${station} cần thêm ${gap} xe cho khung ${slot}`,
-  todoNone: "Chưa có việc gấp. Các bãi đủ xe cho khung kế tiếp và cao điểm 7 ngày tới.",
+  // Khối đen đầu trang: việc quan trọng nhất, số lớn cạnh câu kết luận.
+  heroUnitVehicles: "xe",
+  heroUnitTimes: "lần",
+  heroShort: (station: string, slot: string) => `${station} thiếu xe cho khung ${slot}`,
+  heroUpcoming: (station: string, slot: string, day: string) =>
+    `${station} thiếu xe lúc ${slot}, ${day}`,
+  heroDonor: (station: string, n: number) => `Lấy từ ${station}, bãi này còn dư ${n} xe lúc đó.`,
+  heroNoDonor: "Lúc đó các bãi khác cũng không dư xe.",
+  heroUnlock: (code: string, tries: number) =>
+    `Xe ${code} mở khóa hỏng trong ${tries} lần thử, 24 giờ qua`,
+  heroUnlockDo: "Kiểm tra kết nối 4G của xe trước khi cho thuê tiếp.",
+  heroDown: "xe đang không cho thuê được",
+  heroIdle: (code: string, station: string) => `Xe ${code} nằm yên ở ${station}`,
+  heroIdleDo: "Ra xem xe còn ổn không.",
+  heroCalm: "Đủ xe",
+  heroCalmLine: (days: number) => `Các bãi đủ xe cho khung kế tiếp và cao điểm ${days} ngày tới.`,
+  heroCta: "Mở bản đồ đội xe",
   why: (status: string) => DOWN_WHY[status] ?? status,
-  // Bốn ô số.
+  // Danh sách Đội xe.
   fleet: "Đội xe",
   down: "Không cho thuê được",
   downNote: (code: string, why: string, dur: string) =>
     dur ? `Lâu nhất là ${code}, ${why} đã ${dur}` : `Lâu nhất là ${code}, ${why}`,
-  downNoneNote: "Mọi xe đang cho thuê được",
   idle: "Nằm yên quá 2 ngày",
   idleNote: (code: string, dur: string, station: string) =>
     `Lâu nhất là ${code}, nằm ${dur} ở ${station}`,
-  idleNoneNote: "Xe nào cũng có chuyến trong 2 ngày qua",
   unlock: "Mở khóa hỏng, 24 giờ qua",
   unlockNote: (code: string, failed: number, tries: number) =>
     `${code} hỏng ${failed} trong ${tries} lần, nên kiểm tra kết nối`,
-  unlockNoneNote: "Chưa xe nào mở khóa hỏng",
   busiest: "Xe chạy cùng lúc nhiều nhất",
-  busiestNote: (verdict: string) => verdict,
-  busiestNoneNote: "Kỳ này chưa có chuyến",
   verdictShort: "Gần hết xe lúc cao điểm, nên thêm xe",
   verdictOk: "Đội xe vừa đủ cho lúc đông nhất",
   verdictSpare: "Lúc đông nhất vẫn dư nhiều xe",
-  unitOf: (total: number) => `/${total} xe`,
-  unit: " xe",
   // Chuyến theo giờ.
   hourly: "Chuyến theo giờ",
   hourlyAside: (days: number) =>
@@ -114,13 +121,11 @@ export const OPS_TEXT = {
   stationsShort: (station: string, gap: number, slot: string) =>
     `${station} thiếu ${gap} xe cho khung ${slot}`,
   stationsOk: (slot: string) => `Mọi bãi đủ xe cho khung ${slot}`,
-  stationsNoForecast: "Bãi xe",
   stationsUpcoming: (station: string, n: number, days: number) =>
     `Khung kế tiếp đủ xe, nhưng ${station} thiếu xe lúc cao điểm ${n} trong ${days} ngày tới`,
   nowCol: "Đang sẵn sàng",
   nextCol: (slot: string) => `Khung ${slot}`,
   peakCol: (slot: string, days: number) => `Cao điểm ${slot}, ${days} ngày tới`,
-  enough: "đủ",
   noForecast: "Chưa có lần chạy dự báo",
   station: "Bãi",
   gapShort: (n: number) => `thiếu ${n}`,
@@ -128,20 +133,16 @@ export const OPS_TEXT = {
   addNow: (n: number) => `Thêm ${n} xe cho khung tới`,
   addBefore: (n: number, day: string) => `Thêm ${n} xe trước ${day}`,
   canRemove: "Có thể bớt xe",
-  stationsRule:
-    "Số thiếu là dự báo lượt thuê trừ số xe đang sẵn sàng. Gợi ý bớt xe khi bãi có gấp đôi số cần.",
   // Theo loại xe (kỳ từ 7 ngày).
   types: "Theo loại xe",
   typesLowest: (type: string, n: string) =>
     `Mỗi chiếc ${type} chạy ${n} chuyến một ngày, ít nhất trong ba loại`,
-  typesAside: "số chuyến một xe chạy mỗi ngày",
   type: "Loại xe",
   trips: "Chuyến",
   perVehicleDay: "Chuyến/xe/ngày",
   peakUse: "Dùng lúc cao điểm",
   noCompare: (days: number) => `Kỳ trước chỉ có chuyến trong ${days} ngày nên chưa so được.`,
   // Thời gian xử lý: một dòng, bảng mở khi cần.
-  handling: "Thời gian xử lý",
   handlingLine: (claim: string) => `Thường mất ${claim} để có người nhận việc.`,
   underMinute: "chưa tới 1 phút",
   handlingLate: (work: string, median: string, deadline: string) =>
@@ -179,23 +180,21 @@ const COMPLAINT_WHY: Record<string, string> = {
 };
 
 export const REVENUE_TEXT = {
-  total: "Doanh thu sau hoàn tiền",
-  totalUp: (pct: string, why: string) => `Tăng ${pct} so với kỳ trước, ${why}`,
-  totalDown: (pct: string, why: string) => `Giảm ${pct} so với kỳ trước, ${why}`,
+  totalUp: (pct: string) => `Tăng ${pct} so với kỳ trước`,
+  totalDown: (pct: string) => `Giảm ${pct} so với kỳ trước`,
   totalFlat: "Gần như bằng kỳ trước",
-  whyMoreTrips: (type: string) => `chủ yếu nhờ thêm chuyến ${type}`,
-  whyFewerTrips: (type: string) => `chủ yếu vì ít chuyến ${type} hơn`,
-  whyHigherFare: (type: string) => `chủ yếu nhờ mỗi chuyến ${type} thu được nhiều hơn`,
-  whyLowerFare: (type: string) => `chủ yếu vì mỗi chuyến ${type} thu được ít hơn`,
-  whyMoreRefunds: "chủ yếu vì hoàn tiền nhiều hơn",
-  whyFewerRefunds: "chủ yếu nhờ hoàn tiền ít hơn",
+  whyMoreTrips: (type: string) => `Chủ yếu nhờ thêm chuyến ${type}.`,
+  whyFewerTrips: (type: string) => `Chủ yếu vì ít chuyến ${type} hơn.`,
+  whyHigherFare: (type: string) => `Chủ yếu nhờ mỗi chuyến ${type} thu được nhiều hơn.`,
+  whyLowerFare: (type: string) => `Chủ yếu vì mỗi chuyến ${type} thu được ít hơn.`,
+  whyMoreRefunds: "Chủ yếu vì hoàn tiền nhiều hơn.",
+  whyFewerRefunds: "Chủ yếu nhờ hoàn tiền ít hơn.",
   noCompare: (days: number) => `Kỳ trước chỉ có chuyến trong ${days} ngày nên chưa so được.`,
   perVehicle: "Bình quân một xe mỗi ngày",
   perVehicleGap: (low: string, amount: string, high: string, pct: string) =>
     `Mỗi chiếc ${low} một ngày thu ${amount}, ít hơn ${high} ${pct}`,
   topShare: (type: string, pct: string) => `${type} mang về ${pct} doanh thu kỳ này`,
   perVehicleSame: "Tính trên mỗi chiếc, ba loại xe thu gần bằng nhau",
-  refundsLabel: "Hoàn tiền và khiếu nại",
   refundsCalm: "Kỳ này không hoàn tiền, không khiếu nại nào chờ xét.",
   pendingLine: (n: number, age: string) => `${n} khiếu nại chờ xét, lâu nhất đã chờ ${age}`,
   topReason: (why: string, n: number, total: number) =>

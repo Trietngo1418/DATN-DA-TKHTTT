@@ -234,6 +234,44 @@ export function upcomingShortages(
   return out.sort((a, b) => a.day.localeCompare(b.day) || b.gap - a.gap);
 }
 
+/** Bãi dư xe nhất cùng lúc với chỗ thiếu: gợi ý lấy xe từ đó. */
+export type Donor = { station: string; spare: number };
+
+/** Bãi cùng cơ sở dư nhiều xe nhất ở khung cao điểm của một ngày, trừ bãi đang thiếu. */
+export function donorAtPeak(
+  stations: readonly StationForecast[],
+  peakHour: number,
+  availableOf: (id: string) => number,
+  day: string,
+  excludeId: string,
+): Donor | null {
+  let best: Donor | null = null;
+  const campus = stations.find((st) => st.station_id === excludeId)?.campus;
+  for (const st of stations) {
+    if (st.station_id === excludeId || st.campus !== campus) continue;
+    const slot = slotsAtHour(st.slots, peakHour).find((s) => vnDate(s.slot_start) === day);
+    if (!slot) continue;
+    const spare = availableOf(st.station_id) - vehiclesNeeded(slot.predicted_rentals);
+    if (spare > 0 && (best === null || spare > best.spare)) best = { station: st.name, spare };
+  }
+  return best;
+}
+
+/** Bãi cùng cơ sở dư nhiều xe nhất cho khung kế tiếp, trừ bãi đang thiếu. */
+export function donorNow(gaps: readonly StationGap[], excludeId: string): Donor | null {
+  let best: Donor | null = null;
+  const campus = gaps.find((g) => g.station.station_id === excludeId)?.station.campus;
+  for (const g of gaps)
+    if (
+      g.station.station_id !== excludeId &&
+      g.station.campus === campus &&
+      g.gap !== null &&
+      g.gap > 0
+    )
+      if (best === null || g.gap > best.spare) best = { station: g.station.name, spare: g.gap };
+  return best;
+}
+
 export type TodoItem =
   | { kind: "shortage"; gap: StationGap }
   | { kind: "upcoming"; item: Upcoming; peakHour: number }
