@@ -1,4 +1,5 @@
 """Script đánh giá chạy bằng một lệnh, seed cố định (AD-22, AD-32).
 
 - `python -m app.ml.eval.llm --task <tên>`: bốn tính năng mô hình ngôn ngữ trên bộ mẫu gán nhãn.
+- `python -m app.ml.eval <mô hình|all>`: năm mô hình học máy trên lịch sử giả lập (`__main__.py`).
 """

@@ -3,7 +3,8 @@
 `create-admin --email E [--password P] [--role admin|operator] [--name TÊN]`, `seed-accounts`,
 `wallet-credit EMAIL SỐ_TIỀN LÝ_DO`.
 `stream-token --role admin [--user UUID]` (token thử của luồng SSE, tới story 2.1).
-`export-sim-routes [--out PATH]`.
+`export-sim-routes [--out PATH]`,
+`seed-history [--profile ml|report] [--seed N] [--end YYYY-MM-DD]`.
 
 Lệnh seed-history đến ở các story sau.
 """
@@ -102,6 +103,17 @@ def main(argv: list[str] | None = None) -> int:
         "export-sim-routes", help="ghi tuyến chạy của Xe ảo (simulator/sim/routes/routes.json)"
     )
     routes.add_argument("--out", help="đường dẫn tệp đích; bỏ trống thì in ra stdout")
+    history = commands.add_parser(
+        "seed-history",
+        help="sinh lịch sử Chuyến giả lập cho học máy và báo cáo vào các bảng hist_* (ghi đè)",
+    )
+    history.add_argument("--profile", choices=["ml", "report"], default="ml")
+    history.add_argument("--seed", type=int, default=None, help="mặc định 20261214")
+    history.add_argument(
+        "--end",
+        default=None,
+        help="ngày kết thúc YYYY-MM-DD (dữ liệu dừng trước 0 giờ ngày này); mặc định hôm nay",
+    )
 
     args = parser.parse_args(argv)
     if args.command == "create-admin":
@@ -121,6 +133,8 @@ def main(argv: list[str] | None = None) -> int:
         print_stream_token(args.role, args.user)
     elif args.command == "export-sim-routes":
         export_sim_routes(args.out)
+    elif args.command == "seed-history":
+        seed_history(args.profile, args.seed, args.end)
     return 0
 
 
@@ -267,6 +281,35 @@ def print_stream_token(role: str, user: str | None) -> None:
     from app.core.sse import sign_dev_token
 
     print(sign_dev_token(uuid.UUID(user) if user else uuid.uuid4(), role))
+
+
+def seed_history(profile: str, seed: int | None, end: str | None) -> None:
+    import asyncio
+    from datetime import date
+
+    from app.core.db import dispose_engine, get_sessionmaker
+    from app.seed.history import DEFAULT_SEED, generate
+    from app.seed.history_db import CatalogMissing, write_history
+
+    history = generate(
+        profile, DEFAULT_SEED if seed is None else seed, date.fromisoformat(end) if end else None
+    )
+
+    async def run() -> dict[str, int]:
+        try:
+            async with get_sessionmaker()() as session, session.begin():
+                return await write_history(session, history)
+        finally:
+            await dispose_engine()
+
+    try:
+        counts = asyncio.run(run())
+    except CatalogMissing as e:
+        print(f"seed-history: {e}", file=sys.stderr)
+        raise SystemExit(1) from e
+    span = f"{history.start:%d/%m/%Y} – {history.end:%d/%m/%Y}"
+    print(f"seed-history: hồ sơ {profile}, seed {history.seed}, {span}")
+    print("seed-history: đã ghi " + ", ".join(f"{k} {v}" for k, v in counts.items()))
 
 
 if __name__ == "__main__":

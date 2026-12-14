@@ -1,18 +1,28 @@
-"""Danh sách job định kỳ trên một `AsyncIOScheduler` (AD-23): `max_instances=1`, `coalesce=True`,
-job chạy lại cùng chu kỳ không đổi kết quả. Mỗi job tự mở một giao dịch và gọi service.
+"""Mọi việc định kỳ đăng ký ở đây (AD-23): một `AsyncIOScheduler` (APScheduler 3.11) trong tiến
+trình `api`, mỗi job `max_instances=1`, `coalesce=True`. Bật bằng `SCHEDULER_ENABLED` (compose
+bật cho api; kiểm thử và CLI không chạy job).
 
-Bật bằng `SCHEDULER_ENABLED` (compose bật cho api; kiểm thử và CLI không chạy job).
+Hai loại job:
+- Job nghiệp vụ theo chu kỳ giây (`interval_jobs`): mỗi job tự mở một giao dịch và gọi service.
+- Job học máy theo giờ cố định (`ml_jobs`): `run_id` theo chu kỳ (`ml.risk.run:2026-12-14`,
+  `ml.cluster.run:2026-W51`), chạy lại cùng chu kỳ chỉ ghi đè đúng dòng `model_run` và tệp mô hình
+  cũ. Giờ chạy lấy từ `.env` (`ML_DAILY_AT`, `ML_WEEKLY_DAY`). Mã học máy nạp chậm (scikit-learn).
 """
 
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from datetime import UTC
+from datetime import datetime
+from typing import Literal
+from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.interval import IntervalTrigger
 
-from app.core.config import get_settings
+from app.core import clock
+from app.core.config import Settings, get_settings
 from app.core.db import get_sessionmaker
 from app.modules.fleet import mqtt as fleet_mqtt
 from app.modules.fleet import status
@@ -20,13 +30,19 @@ from app.modules.simcontrol import service as simcontrol
 from app.modules.trips import service as trips
 
 log = logging.getLogger(__name__)
+TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+Cadence = Literal["daily", "weekly"]
 
 
 @dataclass(frozen=True, slots=True)
 class JobSpec:
     id: str
-    fn: Callable[[], Awaitable[object]]
-    seconds: float
+    func: Callable[[], Awaitable[object]]
+    trigger: IntervalTrigger | CronTrigger
+    misfire_grace_time: int = 30
+
+
+# --- Job nghiệp vụ ---------------------------------------------------------------------------
 
 
 async def fleet_status_scan() -> None:
@@ -53,34 +69,116 @@ async def sim_publish_fleet() -> None:
         await simcontrol.publish_fleet(get_sessionmaker())
 
 
-def jobs() -> list[JobSpec]:
-    st = get_settings()
+def interval_jobs(settings: Settings) -> list[JobSpec]:
+    def every(seconds: float) -> IntervalTrigger:
+        return IntervalTrigger(seconds=seconds, timezone=TZ)
+
     return [
-        JobSpec("fleet.status_scan", fleet_status_scan, st.status_scan_seconds),
-        JobSpec("reservations.expire", reservations_expire, st.reservation_expire_seconds),
-        JobSpec("sim.publish_fleet", sim_publish_fleet, 60),
+        JobSpec("fleet.status_scan", fleet_status_scan, every(settings.status_scan_seconds)),
+        JobSpec(
+            "reservations.expire", reservations_expire, every(settings.reservation_expire_seconds)
+        ),
+        JobSpec("sim.publish_fleet", sim_publish_fleet, every(60)),
     ]
 
 
-def build_scheduler() -> AsyncIOScheduler:
-    scheduler = AsyncIOScheduler(
-        timezone=UTC,
-        job_defaults={"max_instances": 1, "coalesce": True, "misfire_grace_time": 30},
-    )
-    for spec in jobs():
-        scheduler.add_job(spec.fn, "interval", seconds=spec.seconds, id=spec.id, name=spec.id)
+# --- Job học máy -----------------------------------------------------------------------------
+
+
+def cycle_run_id(job_id: str, cadence: Cadence, at: datetime) -> str:
+    """`run_id` của chu kỳ chứa `at` (theo giờ Việt Nam): ngày với job hằng ngày, tuần ISO với job
+    hằng tuần."""
+    local = at.astimezone(TZ)
+    if cadence == "weekly":
+        year, week, _ = local.isocalendar()
+        return f"{job_id}:{year}-W{week:02d}"
+    return f"{job_id}:{local:%Y-%m-%d}"
+
+
+def ml_job(name: str) -> Callable[[], Awaitable[object]]:
+    from app.ml.models import MODELS
+
+    spec = MODELS[name]
+
+    async def run() -> object:
+        from app.ml.runner import run_model
+
+        run_id = cycle_run_id(spec.job_id, spec.cadence, clock.now())
+        record = await run_model(
+            name, run_id=run_id, trigger="schedule", sessionmaker=get_sessionmaker()
+        )
+        log.info("ml_job_done", extra={"run_id": run_id, "status": record.status})
+        return record
+
+    run.__name__ = spec.job_id.replace(".", "_")
+    return run
+
+
+def ml_jobs(settings: Settings) -> list[JobSpec]:
+    from app.ml.models import MODELS
+
+    hour, minute = (int(x) for x in settings.ml_daily_at.split(":"))
+    out = []
+    for name, spec in MODELS.items():
+        if spec.cadence == "weekly":
+            trigger = CronTrigger(
+                day_of_week=settings.ml_weekly_day, hour=hour, minute=minute, timezone=TZ
+            )
+        else:
+            trigger = CronTrigger(hour=hour, minute=minute, timezone=TZ)
+        out.append(JobSpec(spec.job_id, ml_job(name), trigger, misfire_grace_time=3600))
+    return out
+
+
+# --- Lịch ------------------------------------------------------------------------------------
+
+
+def jobs(settings: Settings) -> list[JobSpec]:
+    return [*interval_jobs(settings), *ml_jobs(settings)]
+
+
+def build_scheduler(settings: Settings | None = None) -> AsyncIOScheduler:
+    settings = settings or get_settings()
+    scheduler = AsyncIOScheduler(timezone=TZ, job_defaults={"max_instances": 1, "coalesce": True})
+    for job in jobs(settings):
+        scheduler.add_job(
+            job.func,
+            job.trigger,
+            id=job.id,
+            name=job.id,
+            replace_existing=True,
+            max_instances=1,
+            coalesce=True,
+            misfire_grace_time=job.misfire_grace_time,
+        )
     return scheduler
+
+
+def start_scheduler(settings: Settings | None = None) -> AsyncIOScheduler | None:
+    """Khởi động lịch; `SCHEDULER_ENABLED=false` (mặc định) thì bỏ qua."""
+    settings = settings or get_settings()
+    if not settings.scheduler_enabled:
+        return None
+    scheduler = build_scheduler(settings)
+    scheduler.start()
+    log.info("scheduler started", extra={"jobs": [j.id for j in scheduler.get_jobs()]})
+    return scheduler
+
+
+def stop_scheduler(scheduler: AsyncIOScheduler | None) -> None:
+    if scheduler is None:
+        return
+    if scheduler.running:
+        scheduler.shutdown(wait=False)
+    from app.ml.runner import shutdown_executor
+
+    shutdown_executor()
 
 
 @asynccontextmanager
 async def run() -> AsyncIterator[AsyncIOScheduler | None]:
-    if not get_settings().scheduler_enabled:
-        yield None
-        return
-    scheduler = build_scheduler()
-    scheduler.start()
-    log.info("scheduler started", extra={"jobs": [j.id for j in scheduler.get_jobs()]})
+    scheduler = start_scheduler()
     try:
         yield scheduler
     finally:
-        scheduler.shutdown(wait=False)
+        stop_scheduler(scheduler)

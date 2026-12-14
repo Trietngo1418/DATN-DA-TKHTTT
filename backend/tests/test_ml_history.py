@@ -1,0 +1,111 @@
+"""Bộ sinh lịch sử cho học máy (story 11.1): tất định, đủ kiểu Người thuê, luật hao mòn và hỏng."""
+
+from datetime import date, timedelta
+
+import pandas as pd
+import pytest
+
+from app.core.enums import RenterKind, VehicleType
+from app.ml.data import frames_from_history
+from app.ml.models import risk
+from app.ml.models.base import split_point
+from app.modules.catalog.pricing import TariffRates, compute_fare
+from app.seed import catalog_data
+from app.seed.history import DEFAULT_SEED, History, generate
+
+END = date(2026, 12, 14)
+
+
+@pytest.fixture(scope="module")
+def ml() -> History:
+    return generate("ml", DEFAULT_SEED, END)
+
+
+def test_cung_seed_ra_cung_du_lieu(ml: History) -> None:
+    again = generate("ml", DEFAULT_SEED, END)
+    assert again.trips == ml.trips
+    assert again.events == ml.events
+    assert again.damages == ml.damages
+    assert again.renters == ml.renters
+    other = generate("ml", DEFAULT_SEED + 1, END)
+    assert other.trips != ml.trips
+
+
+def test_vai_nghin_chuyen_moc_thoi_gian_truoc_ngay_ket_thuc(ml: History) -> None:
+    assert 4000 <= len(ml.trips) <= 9000
+    for t in ml.trips:
+        assert ml.start <= t["started_at"] < t["ended_at"] < ml.end
+    assert all(e["ts"] < ml.end for e in ml.events)
+    assert all(d["reported_at"] < ml.end for d in ml.damages)
+    assert all(m["started_at"] < m["ended_at"] < ml.end for m in ml.maintenance)
+
+
+def test_pin_chi_xe_dien_va_cuoc_tinh_bang_ham_cuoc_duy_nhat(ml: History) -> None:
+    kinds = {r["id"]: r["renter_kind"] for r in ml.renters}
+    for t in ml.trips[:500]:
+        if t["vehicle_type"] == VehicleType.BIKE:
+            assert t["battery_start"] is None and t["battery_end"] is None
+        else:
+            assert 0 < t["battery_end"] <= t["battery_start"] <= 100
+        rates = TariffRates(
+            *catalog_data.TARIFFS[RenterKind(kinds[t["renter_id"]])][VehicleType(t["vehicle_type"])]
+        )
+        seconds = int((t["ended_at"] - t["started_at"]).total_seconds())
+        assert t["fare"] == compute_fare(rates, seconds, t["distance_m"]).total
+
+
+def test_pin_hao_theo_quang_duong(ml: History) -> None:
+    trips = pd.DataFrame(ml.trips)
+    e = trips[trips.vehicle_type == "e_bike"]
+    corr = e.distance_m.corr(e.battery_start - e.battery_end)
+    assert corr > 0.8
+
+
+def test_ba_kieu_gai_san_moi_kieu_tu_20_nguoi_va_3_chuyen_trong_30_ngay(ml: History) -> None:
+    renters = pd.DataFrame(ml.renters)
+    trips = pd.DataFrame(ml.trips)
+    last30 = trips[trips.started_at >= ml.end - timedelta(days=30)]
+    n30 = last30.groupby("renter_id").size()
+    for persona in ("inter_campus_peak", "short_on_campus", "weekend"):
+        ids = renters[renters.persona == persona].id
+        assert len(ids) >= 20
+        assert (ids.map(n30).fillna(0) >= 3).all(), persona
+    night = renters[renters.persona == "night_owl"].id
+    assert len(night) == 3
+    assert (night.map(n30).fillna(0) >= 3).all()
+
+
+def test_dung_10_tinh_huong_bat_thuong_o_tuan_cuoi(ml: History) -> None:
+    marked = [t for t in ml.trips if t["scenario"] is not None]
+    assert sorted(t["scenario"] for t in marked) == list(range(1, 11))
+    assert all(t["started_at"] >= ml.end - timedelta(days=7) for t in marked)
+    kinds = pd.Series([t["anomaly"] for t in marked]).value_counts().to_dict()
+    assert kinds == {"fall": 4, "odd_route": 3, "odd_battery_drain": 3}
+
+
+def test_bao_hong_tang_theo_km_va_do_xe(ml: History) -> None:
+    frames = frames_from_history(ml)
+    # Xe chạy nhiều km từ lần bảo trì gần nhất hỏng trong 7 ngày nhiều hơn hẳn Xe vừa bảo trì.
+    x, y = risk.training_set(frames, split_point(frames))
+    high_km = x.km_since_maintenance >= x.km_since_maintenance.quantile(0.75)
+    low_km = x.km_since_maintenance <= x.km_since_maintenance.quantile(0.25)
+    assert y[high_km].mean() > 2 * y[low_km].mean()
+    # Chuyến có đổ xe hay kèm Báo hỏng; Xe hay bị đổ (cả khi đỗ) có nhiều Báo hỏng.
+    events, trips, damages = frames.events, frames.trips, frames.damages
+    fell = trips.id.isin(events[(events.kind == "fall") & events.trip_id.notna()].trip_id)
+    broke = trips.id.isin(damages.trip_id.dropna())
+    assert broke[fell].mean() > 10 * broke[~fell].mean()
+    per_vehicle = pd.DataFrame(
+        {
+            "falls": events[events.kind == "fall"].groupby("vehicle_code").size(),
+            "damages": damages.groupby("vehicle_code").size(),
+        }
+    ).fillna(0)
+    assert per_vehicle.falls.corr(per_vehicle.damages) > 0.5
+
+
+def test_ho_so_bao_cao_khoang_mot_nghin_chuyen_khong_gai_bat_thuong() -> None:
+    report = generate("report", DEFAULT_SEED, END)
+    assert 700 <= len(report.trips) <= 2000
+    assert all(t["scenario"] is None for t in report.trips)
+    assert (report.end - report.start).days == 21
