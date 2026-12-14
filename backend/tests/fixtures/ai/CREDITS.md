@@ -10,6 +10,13 @@
 
 Khiếu nại và câu hỏi do người làm đồ án soạn, không lấy từ nguồn ngoài.
 
+## Ảnh tổng hợp (khi chưa có ảnh chụp)
+
+`app/ml/eval/synth_photos.py` vẽ 30 Ảnh đội mũ và 30 Ảnh trả xe bằng Pillow theo cột `mo_ta`,
+đúng tên tệp trong CSV, không tải ảnh nào từ mạng. Script đánh giá dùng bộ này khi chạy với
+`--synthetic`, ghi `params.dataset = "synthetic"` vào `model_run`. Đây là hình vẽ phẳng: số đo trên
+bộ này chỉ kiểm khung, chưa thay được ảnh chụp thật trong khuôn viên.
+
 ## Ảnh
 
 Ảnh đặt ở `images/<damage|return|helmet>/` đúng tên tệp trong tệp CSV. Tên tệp mang nhãn

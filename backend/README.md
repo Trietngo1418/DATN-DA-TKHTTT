@@ -222,3 +222,6 @@ nên màn hình chỉ đọc lần chạy thành công mới nhất và không t
 - Khiếu nại (story 9.9, FR-50): `app/modules/wallet/complaint_ai.py` nghe `wallet.complaint_submitted`,
   gọi `triage_complaint` với dữ liệu đúng Chuyến (kể cả Báo hỏng trong Chuyến) rồi ghi
   `ai_category`, `ai_summary` trong giao dịch riêng. AI lỗi thì giữ "chưa phân loại".
+- Đánh giá Ảnh đội mũ, Ảnh trả xe (story 9.4, 9.5; NFR-21): `uv run python -m app.ml.eval.llm --task
+  helmet --synthetic` (hoặc `return`) chấm 30 ảnh vẽ tổng hợp có nhãn, ghi `model_run`; dưới 70%
+  thì thoát mã 3. Không có khóa AI thì `FakeLlm` chấm theo tên tệp (chỉ kiểm khung).
