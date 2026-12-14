@@ -79,6 +79,14 @@ class ComplaintCategory(StrEnum):
     UNCLASSIFIED = "unclassified"
 
 
+class ComplaintStatus(StrEnum):
+    """Trạng thái khiếu nại (D12): chờ xử lý, đã chấp nhận, đã từ chối."""
+
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+
+
 class AlertKind(StrEnum):
     LOW_BATTERY = "low_battery"
     OFFLINE = "offline"
@@ -105,6 +113,15 @@ class NotificationKind(StrEnum):
     FARE_80 = "fare_80"
     COMPLAINT_RESULT = "complaint_result"
     RETURN_REQUESTED = "return_requested"
+
+
+class ViolationStatus(StrEnum):
+    """Cờ vi phạm của Chuyến (FR-47): xét từ Ảnh trả xe và Ảnh đội mũ."""
+
+    NONE = "none"
+    PENDING = "pending"
+    CONFIRMED = "confirmed"
+    DISMISSED = "dismissed"
 
 
 class DrivingEventKind(StrEnum):

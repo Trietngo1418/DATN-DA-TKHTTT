@@ -15,10 +15,10 @@ const OPERATOR = new Set([
   "driving_score.view",
   "reports.ops",
   "forecast.view",
-  "simulator.control",
 ]);
 const ADMIN = new Set([
   ...OPERATOR,
+  "simulator.control",
   "trips.fare",
   "wallet.manage",
   "complaint.decide",

@@ -1,14 +1,26 @@
-"""Bảng của trips: `reservation` (D11). Bảng `trip` đến ở story 4.8."""
+"""Bảng của trips: `reservation` (D11), `trip` (D6)."""
 
 import uuid
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Text, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    Text,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
-from app.core.enums import ReservationStatus, check_sql
+from app.core.enums import ReservationStatus, ViolationStatus, check_sql
 
 
 class Reservation(Base):
@@ -50,3 +62,80 @@ class Reservation(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Trip(Base):
+    """Chuyến (D6). Chỉ tạo trong callback xác nhận của lệnh mở chuyến (AD-9); đang mở khi
+    `ended_at` trống. Km, Cước là số nguyên (mét, đồng)."""
+
+    __tablename__ = "trip"
+    __table_args__ = (
+        CheckConstraint(check_sql("violation_status", ViolationStatus), name="ck_trip_violation"),
+        CheckConstraint("actual_m >= 0", name="ck_trip_actual_m"),
+        CheckConstraint("rating IS NULL OR rating BETWEEN 1 AND 5", name="ck_trip_rating"),
+        # AD-8: mỗi Xe và mỗi Người thuê tối đa một Chuyến đang mở.
+        Index(
+            "uq_trip_vehicle_open",
+            "vehicle_id",
+            unique=True,
+            postgresql_where=text("ended_at IS NULL"),
+        ),
+        Index(
+            "uq_trip_renter_open",
+            "renter_id",
+            unique=True,
+            postgresql_where=text("ended_at IS NULL"),
+        ),
+        Index("ix_trip_renter_started", "renter_id", "started_at"),
+        Index("ix_trip_started", "started_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    renter_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user_account.id"), nullable=False
+    )
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("vehicle.id"), nullable=False
+    )
+    tariff_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tariff.id"), nullable=False
+    )
+    unlock_command_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("vehicle_command.id"), unique=True
+    )
+    lock_command_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("vehicle_command.id"), unique=True
+    )
+    helmet_check_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fare_warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    return_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    destination_station_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("station.id")
+    )
+    end_station_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("station.id")
+    )
+    suggested_route_m: Mapped[int | None] = mapped_column(Integer)
+    actual_m: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    off_route: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    # Điểm bản tin gần nhất đã cộng vào `actual_m` (AD-11).
+    last_lon: Mapped[float | None] = mapped_column(Float)
+    last_lat: Mapped[float | None] = mapped_column(Float)
+    last_fix_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    billed_m: Mapped[int | None] = mapped_column(Integer)
+    billed_minutes: Mapped[int | None] = mapped_column(Integer)
+    fare: Mapped[int | None] = mapped_column(BigInteger)
+    driving_score: Mapped[int | None] = mapped_column(Integer)
+    score_weights: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    rating: Mapped[int | None] = mapped_column(Integer)
+    comment: Mapped[str | None] = mapped_column(Text)
+    violation_status: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'none'")
+    )
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    is_seed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))

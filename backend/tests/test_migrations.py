@@ -118,6 +118,8 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
         "maintenance_period",
         "auth_token",
         "notification",
+        "trip",
+        "complaint",
         "hist_renter",
         "hist_vehicle",
         "hist_trip",

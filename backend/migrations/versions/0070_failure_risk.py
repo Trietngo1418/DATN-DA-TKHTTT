@@ -3,7 +3,7 @@
 Dải 0070–0079 của nhóm "Nền AI và học máy".
 
 Revision ID: 0070
-Revises: 0016
+Revises: 0030
 Create Date: 2026-12-15
 """
 
@@ -14,7 +14,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0070"
-down_revision: str | None = "0016"
+down_revision: str | None = "0030"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -45,9 +45,7 @@ def upgrade() -> None:
         sa.Column("acked_at", sa.DateTime(timezone=True)),
         sa.Column("late_ack_at", sa.DateTime(timezone=True)),
         sa.CheckConstraint(check_sql("kind", CommandKind), name="ck_vehicle_command_kind"),
-        sa.CheckConstraint(
-            check_sql("purpose", CommandPurpose), name="ck_vehicle_command_purpose"
-        ),
+        sa.CheckConstraint(check_sql("purpose", CommandPurpose), name="ck_vehicle_command_purpose"),
         sa.CheckConstraint(check_sql("status", CommandStatus), name="ck_vehicle_command_status"),
         sa.CheckConstraint("deadline_at > sent_at", name="ck_vehicle_command_deadline"),
     )
@@ -64,9 +62,7 @@ def upgrade() -> None:
         ["deadline_at"],
         postgresql_where=sa.text("status = 'pending'"),
     )
-    op.create_index(
-        "ix_vehicle_command_vehicle_sent", "vehicle_command", ["vehicle_id", "sent_at"]
-    )
+    op.create_index("ix_vehicle_command_vehicle_sent", "vehicle_command", ["vehicle_id", "sent_at"])
 
 
 def downgrade() -> None:

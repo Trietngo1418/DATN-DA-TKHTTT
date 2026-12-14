@@ -72,6 +72,42 @@ class NotificationCreated(SsePayload):
     unread: int
 
 
+@sse_event("trips.trip_started")
+class TripStarted(SsePayload):
+    """Xe đã xác nhận mở: Chuyến bắt đầu. `id` là mã Chuyến."""
+
+    vehicle_code: str
+    command_id: uuid.UUID
+
+
+@sse_event("trips.unlock_failed")
+@sse_event("trips.lock_failed")
+class TripCommandFailed(SsePayload):
+    """Lệnh mở hoặc khóa của Chuyến không thành (quá 30 giây). `id` là mã lệnh."""
+
+    vehicle_code: str
+    trip_id: uuid.UUID | None = None
+
+
+@sse_event("trips.trip_updated")
+class TripProgress(SsePayload):
+    """Số đang chạy của Chuyến sau mỗi bản tin (AD-11). `id` là mã Chuyến."""
+
+    seconds: int
+    actual_m: int
+    fare: int
+
+
+@sse_event("trips.trip_ended")
+class TripEnded(SsePayload):
+    """Xe đã khóa, Chuyến đóng và đã trừ Cước. `id` là mã Chuyến."""
+
+    vehicle_code: str
+    fare: int
+    billed_m: int
+    billed_minutes: int
+
+
 # --- OpenAPI ---------------------------------------------------------------------------------
 
 
