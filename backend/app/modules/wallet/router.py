@@ -8,13 +8,19 @@ from fastapi.responses import RedirectResponse
 
 from app.core.config import get_settings
 from app.core.deps import SessionDep
-from app.core.enums import PaymentOrderStatus, WalletTxnKind
+from app.core.enums import ComplaintCategory, ComplaintStatus, PaymentOrderStatus, WalletTxnKind
 from app.core.errors import AppError
 from app.core.permissions import CurrentUser, Perm, require
 from app.integrations import vnpay
-from app.modules.wallet import payments, service
-from app.modules.wallet.models import PaymentOrder, WalletTxn
+from app.modules.wallet import complaints, payments, service
+from app.modules.wallet.models import Complaint, PaymentOrder, WalletTxn
 from app.modules.wallet.schemas import (
+    ComplaintCategoryIn,
+    ComplaintDecisionIn,
+    ComplaintIn,
+    ComplaintOut,
+    FareBreakdownOut,
+    StaffComplaintOut,
     TopupIn,
     TopupOut,
     VnpayIpnOut,
@@ -189,4 +195,131 @@ async def renter_transactions(
     rows, total = await service.my_transactions(session, renter_id, page=page, page_size=page_size)
     return WalletTxnPage(
         items=[txn_out(t) for t in rows], total=total, page=page, page_size=page_size
+    )
+
+
+# --- Khiếu nại (story 8.4) -------------------------------------------------------------------
+
+Complainant = Annotated[CurrentUser, Depends(require(Perm.COMPLAINT_SUBMIT))]
+Decider = Annotated[CurrentUser, Depends(require(Perm.COMPLAINT_DECIDE))]
+
+
+def _complaint_out(c: Complaint) -> ComplaintOut:
+    return ComplaintOut(
+        id=c.id,
+        trip_id=c.trip_id,
+        content=c.content,
+        requested_amount=c.requested_amount,
+        status=c.status,
+        refund_amount=c.refund_amount,
+        created_at=c.created_at,
+        decided_at=c.decided_at,
+    )
+
+
+def _staff_complaint(v: complaints.StaffComplaint) -> StaffComplaintOut:
+    c, f = v.complaint, v.fare
+    return StaffComplaintOut(
+        id=c.id,
+        trip_id=c.trip_id,
+        renter_id=c.renter_id,
+        renter_email=v.renter_email,
+        vehicle_code=v.vehicle_code,
+        content=c.content,
+        requested_amount=c.requested_amount,
+        ai_category=c.ai_category,
+        ai_summary=c.ai_summary,
+        category=c.category,
+        status=c.status,
+        refund_amount=c.refund_amount,
+        decided_by=c.decided_by,
+        decided_at=c.decided_at,
+        internal_note=c.internal_note,
+        created_at=c.created_at,
+        trip_started_at=v.trip.started_at,
+        trip_ended_at=v.trip.ended_at,
+        actual_m=v.trip.actual_m,
+        fare=FareBreakdownOut(
+            unlock_fee=f.unlock_fee,
+            minutes=f.minutes,
+            minute_fee=f.minute_fee,
+            billed_m=f.billed_m,
+            distance_fee=f.distance_fee,
+            total=f.total,
+        )
+        if f
+        else None,
+        refunded_for_trip=v.refunded,
+        track=v.track,
+    )
+
+
+@me.post(
+    "/complaints",
+    response_model=ComplaintOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Khiếu nại Cước một Chuyến đã đi",
+)
+async def submit_complaint(
+    body: ComplaintIn, session: SessionDep, user: Complainant
+) -> ComplaintOut:
+    return _complaint_out(
+        await complaints.submit(session, user, body.trip_id, body.content, body.amount)
+    )
+
+
+@staff.get(
+    "/complaints",
+    response_model=list[StaffComplaintOut],
+    summary="Khiếu nại, mới nhất trước; lọc theo trạng thái và loại",
+)
+async def list_complaints(
+    session: SessionDep,
+    _: Decider,
+    status_: Annotated[ComplaintStatus | None, Query(alias="status")] = None,
+    category: ComplaintCategory | None = None,
+) -> list[StaffComplaintOut]:
+    rows = await complaints.staff_list(session, status=status_, category=category)
+    return [_staff_complaint(v) for v in rows]
+
+
+@staff.get(
+    "/complaints/{complaint_id}",
+    response_model=StaffComplaintOut,
+    summary="Chi tiết khiếu nại: Cước tách khoản, lộ trình Chuyến",
+)
+async def complaint_detail(
+    complaint_id: uuid.UUID, session: SessionDep, _: Decider
+) -> StaffComplaintOut:
+    return _staff_complaint(await complaints.staff_detail(session, complaint_id))
+
+
+@staff.patch(
+    "/complaints/{complaint_id}", response_model=StaffComplaintOut, summary="Sửa loại khiếu nại"
+)
+async def recategorize_complaint(
+    complaint_id: uuid.UUID, body: ComplaintCategoryIn, session: SessionDep, user: Decider
+) -> StaffComplaintOut:
+    return _staff_complaint(
+        await complaints.recategorize(session, user, complaint_id, body.category)
+    )
+
+
+@staff.post(
+    "/complaints/{complaint_id}/decision",
+    response_model=StaffComplaintOut,
+    summary="Chấp nhận (hoàn tiền) hoặc từ chối khiếu nại",
+)
+async def decide_complaint(
+    complaint_id: uuid.UUID, body: ComplaintDecisionIn, session: SessionDep, user: Decider
+) -> StaffComplaintOut:
+    return _staff_complaint(
+        await complaints.decide(
+            session,
+            user,
+            complaint_id,
+            accept=body.accept,
+            refund_amount=body.refund_amount,
+            internal_note=body.internal_note,
+        )
     )

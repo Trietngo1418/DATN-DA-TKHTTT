@@ -416,6 +416,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khiếu nại Cước một Chuyến đã đi */
+        post: operations["submit_complaint_api_v1_me_complaints_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/reservations": {
         parameters: {
             query?: never;
@@ -638,6 +655,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khiếu nại và Báo hỏng của tôi, mới nhất trước */
+        get: operations["my_cases_api_v1_me_cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/cases/{kind}/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một khiếu nại hoặc Báo hỏng của tôi */
+        get: operations["my_case_api_v1_me_cases__kind___case_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/vnpay/ipn": {
         parameters: {
             query?: never;
@@ -683,6 +734,58 @@ export interface paths {
         get: operations["renter_transactions_api_v1_staff_renters__renter_id__transactions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khiếu nại, mới nhất trước; lọc theo trạng thái và loại */
+        get: operations["list_complaints_api_v1_staff_complaints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/complaints/{complaint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết khiếu nại: Cước tách khoản, lộ trình Chuyến */
+        get: operations["complaint_detail_api_v1_staff_complaints__complaint_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa loại khiếu nại */
+        patch: operations["recategorize_complaint_api_v1_staff_complaints__complaint_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/staff/complaints/{complaint_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chấp nhận (hoàn tiền) hoặc từ chối khiếu nại */
+        post: operations["decide_complaint_api_v1_staff_complaints__complaint_id__decision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -841,6 +944,42 @@ export interface components {
          * @enum {string}
          */
         CampusCode: "A" | "B" | "N";
+        /**
+         * CaseOut
+         * @description Một khiếu nại hoặc Báo hỏng của chính Người thuê (FR-54). Không có trường AI hay nội bộ.
+         */
+        CaseOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "complaint" | "damage";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Status
+             * @description Mã trạng thái theo loại; app ánh xạ sang chữ
+             */
+            status: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Content */
+            content: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            };
+            /** Trip Id */
+            trip_id: string | null;
+        };
         /** ChangePasswordIn */
         ChangePasswordIn: {
             /** Current Password */
@@ -938,6 +1077,78 @@ export interface components {
          * @enum {string}
          */
         CommandStatus: "pending" | "succeeded" | "failed";
+        /**
+         * ComplaintCategory
+         * @enum {string}
+         */
+        ComplaintCategory: "gps_route" | "wrong_time" | "broken_mid_trip" | "cannot_end" | "double_charge" | "other" | "unclassified";
+        /** ComplaintCategoryIn */
+        ComplaintCategoryIn: {
+            category: components["schemas"]["ComplaintCategory"];
+        };
+        /** ComplaintDecisionIn */
+        ComplaintDecisionIn: {
+            /** Accept */
+            accept: boolean;
+            /**
+             * Refund Amount
+             * @default 0
+             */
+            refund_amount: number;
+            /** Internal Note */
+            internal_note?: string | null;
+        };
+        /** ComplaintIn */
+        ComplaintIn: {
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Content */
+            content: string;
+            /**
+             * Amount
+             * @description Số tiền mong hoàn (đồng), không vượt Cước của Chuyến
+             */
+            amount: number;
+        };
+        /**
+         * ComplaintOut
+         * @description Khiếu nại cho Người thuê xem: không có loại, tóm tắt AI hay ghi chú nội bộ (AD-21).
+         */
+        ComplaintOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Content */
+            content: string;
+            /** Requested Amount */
+            requested_amount: number;
+            status: components["schemas"]["ComplaintStatus"];
+            /** Refund Amount */
+            refund_amount: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+        };
+        /**
+         * ComplaintStatus
+         * @description Trạng thái khiếu nại (D12): chờ xử lý, đã chấp nhận, đã từ chối.
+         * @enum {string}
+         */
+        ComplaintStatus: "pending" | "accepted" | "rejected";
         /** CurrentTripOut */
         CurrentTripOut: {
             /**
@@ -984,6 +1195,21 @@ export interface components {
         EmailIn: {
             /** Email */
             email: string;
+        };
+        /** FareBreakdownOut */
+        FareBreakdownOut: {
+            /** Unlock Fee */
+            unlock_fee: number;
+            /** Minutes */
+            minutes: number;
+            /** Minute Fee */
+            minute_fee: number;
+            /** Billed M */
+            billed_m: number;
+            /** Distance Fee */
+            distance_fee: number;
+            /** Total */
+            total: number;
         };
         /**
          * FareOut
@@ -1444,6 +1670,73 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** StaffComplaintOut */
+        StaffComplaintOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /** Renter Email */
+            renter_email: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Content */
+            content: string;
+            /** Requested Amount */
+            requested_amount: number;
+            ai_category: components["schemas"]["ComplaintCategory"];
+            /** Ai Summary */
+            ai_summary: string | null;
+            category: components["schemas"]["ComplaintCategory"];
+            status: components["schemas"]["ComplaintStatus"];
+            /** Refund Amount */
+            refund_amount: number | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Internal Note */
+            internal_note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Trip Started At
+             * Format: date-time
+             */
+            trip_started_at: string;
+            /** Trip Ended At */
+            trip_ended_at: string | null;
+            /** Actual M */
+            actual_m: number;
+            fare: components["schemas"]["FareBreakdownOut"] | null;
+            /**
+             * Refunded For Trip
+             * @description Tổng đã hoàn cho Chuyến này (mọi lần)
+             */
+            refunded_for_trip: number;
+            /**
+             * Track
+             * @description Lộ trình [lon, lat] theo thời gian (chỉ ở chi tiết)
+             */
+            track?: [
+                number,
+                number
+            ][];
+        };
         /** StaffVehicleOut */
         StaffVehicleOut: {
             /** Id */
@@ -1846,11 +2139,6 @@ export interface components {
          * @enum {string}
          */
         DamageSeverity: "minor" | "major";
-        /**
-         * ComplaintCategory
-         * @enum {string}
-         */
-        ComplaintCategory: "gps_route" | "wrong_time" | "broken_mid_trip" | "cannot_end" | "double_charge" | "other" | "unclassified";
         /**
          * AlertKind
          * @enum {string}
@@ -3089,6 +3377,48 @@ export interface operations {
             };
         };
     };
+    submit_complaint_api_v1_me_complaints_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     create_reservation_api_v1_me_reservations_post: {
         parameters: {
             query?: never;
@@ -3605,6 +3935,76 @@ export interface operations {
             };
         };
     };
+    my_cases_api_v1_me_cases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_case_api_v1_me_cases__kind___case_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "complaint" | "damage";
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     vnpay_ipn_api_v1_payments_vnpay_ipn_get: {
         parameters: {
             query?: never;
@@ -3699,6 +4099,175 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WalletTxnPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_complaints_api_v1_staff_complaints_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ComplaintStatus"] | null;
+                category?: components["schemas"]["ComplaintCategory"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffComplaintOut"][];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    complaint_detail_api_v1_staff_complaints__complaint_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffComplaintOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    recategorize_complaint_api_v1_staff_complaints__complaint_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintCategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffComplaintOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    decide_complaint_api_v1_staff_complaints__complaint_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffComplaintOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

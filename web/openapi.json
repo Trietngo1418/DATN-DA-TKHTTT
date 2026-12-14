@@ -1429,6 +1429,62 @@
         }
       }
     },
+    "/api/v1/me/complaints": {
+      "post": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Khiếu nại Cước một Chuyến đã đi",
+        "operationId": "submit_complaint_api_v1_me_complaints_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplaintIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplaintOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/reservations": {
       "post": {
         "tags": [
@@ -2146,6 +2202,117 @@
         }
       }
     },
+    "/api/v1/me/cases": {
+      "get": {
+        "tags": [
+          "support"
+        ],
+        "summary": "Khiếu nại và Báo hỏng của tôi, mới nhất trước",
+        "operationId": "my_cases_api_v1_me_cases_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CaseOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Cases Api V1 Me Cases Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/cases/{kind}/{case_id}": {
+      "get": {
+        "tags": [
+          "support"
+        ],
+        "summary": "Một khiếu nại hoặc Báo hỏng của tôi",
+        "operationId": "my_case_api_v1_me_cases__kind___case_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "complaint",
+                "damage"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Case Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payments/vnpay/ipn": {
       "get": {
         "tags": [
@@ -2299,6 +2466,282 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WalletTxnPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/complaints": {
+      "get": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Khiếu nại, mới nhất trước; lọc theo trạng thái và loại",
+        "operationId": "list_complaints_api_v1_staff_complaints_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ComplaintStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ComplaintCategory"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaffComplaintOut"
+                  },
+                  "title": "Response List Complaints Api V1 Staff Complaints Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/complaints/{complaint_id}": {
+      "get": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Chi tiết khiếu nại: Cước tách khoản, lộ trình Chuyến",
+        "operationId": "complaint_detail_api_v1_staff_complaints__complaint_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "complaint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Complaint Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffComplaintOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Sửa loại khiếu nại",
+        "operationId": "recategorize_complaint_api_v1_staff_complaints__complaint_id__patch",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "complaint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Complaint Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplaintCategoryIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffComplaintOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/complaints/{complaint_id}/decision": {
+      "post": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Chấp nhận (hoàn tiền) hoặc từ chối khiếu nại",
+        "operationId": "decide_complaint_api_v1_staff_complaints__complaint_id__decision_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "complaint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Complaint Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplaintDecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffComplaintOut"
                 }
               }
             }
@@ -2873,6 +3316,71 @@
         ],
         "title": "CampusCode"
       },
+      "CaseOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "complaint",
+              "damage"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "Mã trạng thái theo loại; app ánh xạ sang chữ"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "result": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Result"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "created_at",
+          "status",
+          "vehicle_code",
+          "content",
+          "result",
+          "trip_id"
+        ],
+        "title": "CaseOut",
+        "description": "Một khiếu nại hoặc Báo hỏng của chính Người thuê (FR-54). Không có trường AI hay nội bộ."
+      },
       "ChangePasswordIn": {
         "properties": {
           "current_password": {
@@ -3061,6 +3569,166 @@
         ],
         "title": "CommandStatus"
       },
+      "ComplaintCategory": {
+        "type": "string",
+        "enum": [
+          "gps_route",
+          "wrong_time",
+          "broken_mid_trip",
+          "cannot_end",
+          "double_charge",
+          "other",
+          "unclassified"
+        ],
+        "title": "ComplaintCategory"
+      },
+      "ComplaintCategoryIn": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/ComplaintCategory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category"
+        ],
+        "title": "ComplaintCategoryIn"
+      },
+      "ComplaintDecisionIn": {
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "title": "Accept"
+          },
+          "refund_amount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Refund Amount",
+            "default": 0
+          },
+          "internal_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accept"
+        ],
+        "title": "ComplaintDecisionIn"
+      },
+      "ComplaintIn": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Content"
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Amount",
+            "description": "Số tiền mong hoàn (đồng), không vượt Cước của Chuyến"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trip_id",
+          "content",
+          "amount"
+        ],
+        "title": "ComplaintIn"
+      },
+      "ComplaintOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "requested_amount": {
+            "type": "integer",
+            "title": "Requested Amount"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ComplaintStatus"
+          },
+          "refund_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Amount"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trip_id",
+          "content",
+          "requested_amount",
+          "status",
+          "refund_amount",
+          "created_at",
+          "decided_at"
+        ],
+        "title": "ComplaintOut",
+        "description": "Khiếu nại cho Người thuê xem: không có loại, tóm tắt AI hay ghi chú nội bộ (AD-21)."
+      },
+      "ComplaintStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "accepted",
+          "rejected"
+        ],
+        "title": "ComplaintStatus",
+        "description": "Trạng thái khiếu nại (D12): chờ xử lý, đã chấp nhận, đã từ chối."
+      },
       "CurrentTripOut": {
         "properties": {
           "id": {
@@ -3184,6 +3852,44 @@
           "email"
         ],
         "title": "EmailIn"
+      },
+      "FareBreakdownOut": {
+        "properties": {
+          "unlock_fee": {
+            "type": "integer",
+            "title": "Unlock Fee"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "minute_fee": {
+            "type": "integer",
+            "title": "Minute Fee"
+          },
+          "billed_m": {
+            "type": "integer",
+            "title": "Billed M"
+          },
+          "distance_fee": {
+            "type": "integer",
+            "title": "Distance Fee"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unlock_fee",
+          "minutes",
+          "minute_fee",
+          "billed_m",
+          "distance_fee",
+          "total"
+        ],
+        "title": "FareBreakdownOut"
       },
       "FareOut": {
         "properties": {
@@ -4239,6 +4945,191 @@
         ],
         "title": "SimStatusOut"
       },
+      "StaffComplaintOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "renter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Renter Id"
+          },
+          "renter_email": {
+            "type": "string",
+            "title": "Renter Email"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "requested_amount": {
+            "type": "integer",
+            "title": "Requested Amount"
+          },
+          "ai_category": {
+            "$ref": "#/components/schemas/ComplaintCategory"
+          },
+          "ai_summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Summary"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ComplaintCategory"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ComplaintStatus"
+          },
+          "refund_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refund Amount"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "internal_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "trip_started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Trip Started At"
+          },
+          "trip_ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Ended At"
+          },
+          "actual_m": {
+            "type": "integer",
+            "title": "Actual M"
+          },
+          "fare": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FareBreakdownOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refunded_for_trip": {
+            "type": "integer",
+            "title": "Refunded For Trip",
+            "description": "Tổng đã hoàn cho Chuyến này (mọi lần)"
+          },
+          "track": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Track",
+            "description": "Lộ trình [lon, lat] theo thời gian (chỉ ở chi tiết)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "trip_id",
+          "renter_id",
+          "renter_email",
+          "vehicle_code",
+          "content",
+          "requested_amount",
+          "ai_category",
+          "ai_summary",
+          "category",
+          "status",
+          "refund_amount",
+          "decided_by",
+          "decided_at",
+          "internal_note",
+          "created_at",
+          "trip_started_at",
+          "trip_ended_at",
+          "actual_m",
+          "fare",
+          "refunded_for_trip"
+        ],
+        "title": "StaffComplaintOut"
+      },
       "StaffVehicleOut": {
         "properties": {
           "id": {
@@ -5180,19 +6071,6 @@
           "major"
         ],
         "title": "DamageSeverity"
-      },
-      "ComplaintCategory": {
-        "type": "string",
-        "enum": [
-          "gps_route",
-          "wrong_time",
-          "broken_mid_trip",
-          "cannot_end",
-          "double_charge",
-          "other",
-          "unclassified"
-        ],
-        "title": "ComplaintCategory"
       },
       "AlertKind": {
         "type": "string",

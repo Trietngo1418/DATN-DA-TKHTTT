@@ -79,6 +79,14 @@ class ComplaintCategory(StrEnum):
     UNCLASSIFIED = "unclassified"
 
 
+class ComplaintStatus(StrEnum):
+    """Trạng thái khiếu nại (D12): chờ xử lý, đã chấp nhận, đã từ chối."""
+
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+
+
 class AlertKind(StrEnum):
     LOW_BATTERY = "low_battery"
     OFFLINE = "offline"

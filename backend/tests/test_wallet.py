@@ -57,7 +57,7 @@ def test_tru_cuoc_vuot_so_du_thi_so_du_ve_0_phan_thieu_thanh_no(run_db) -> None:
         u = await make_user(sm, "sv@st.ueh.edu.vn")
         await _apply(sm, u.id, TOPUP, 2_000, "vnp:T3")
         trip = uuid.uuid4()
-        t = await _apply(sm, u.id, CHARGE, 3_500, f"trip:{trip}", trip_id=trip)
+        t = await _apply(sm, u.id, CHARGE, 3_500, f"trip:{trip}")
         return t
 
     t = run_db(body)
