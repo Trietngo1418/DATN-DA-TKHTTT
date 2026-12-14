@@ -998,3 +998,55 @@ export const SIM_TEXT = {
   loading: "Đang tải",
   noVehicles: "Chưa có xe giả lập nào, hãy thêm xe ở danh sách xe.",
 } as const;
+
+/** Dải số và hàng việc nổi trên bản đồ đội xe (story 5.7, K1, K2, K3). Số trong ngưỡng không tô màu;
+ *  dòng đỏ, vàng nói phần chênh và việc cần làm. */
+export const MONITOR_TEXT = {
+  strip: (campus: string) => `${campus} lúc này`,
+  calm: "Chưa có việc gì cần làm ngay.",
+  // K1 Xe dùng được
+  short: (gap: number, usable: number, total: number, need: number) =>
+    `Thiếu ${gap} xe dùng được (${usable}/${total}, cần ${need})`,
+  cause: {
+    low_battery: (n: number) => `${n} xe pin yếu cần sạc`,
+    maintenance: (n: number) => `${n} xe đang bảo trì`,
+    offline: (n: number) => `${n} xe mất kết nối`,
+  },
+  usableOk: (usable: number, total: number) => `${usable}/${total} xe dùng được`,
+  // K2 Bãi hết xe
+  emptyLate: (station: string, span: string) => `${station} hết xe ${span} · chuyển xe tới ngay`,
+  emptySoon: (station: string, span: string, left: string) =>
+    `${station} hết xe ${span} · chuyển xe tới trong ${left}`,
+  emptyOk: (station: string, span: string | null) =>
+    span ? `${station} hết xe ${span}` : `${station} đang hết xe`,
+  emptyMore: (n: number) => `thêm ${n} bãi khác hết xe`,
+  noEmpty: "không bãi nào hết xe",
+  // Việc quá hạn
+  overdueOne: (what: string, span: string) => `${what} quá hạn ${span} · xử lý ngay`,
+  overdueMany: (n: number, what: string, span: string) =>
+    `${n} việc quá hạn · trễ nhất ${what}, quá ${span}`,
+  noOverdue: "không việc nào quá hạn",
+  overdueElsewhere: (campus: string, n: number) => `${campus} có ${n} việc quá hạn · mở để xem`,
+  elsewhere: (station: string, campus: string) => `${station} (${campus})`,
+  // Hàng việc
+  queueTitle: "Hàng việc",
+  queue: (n: number) => `Hàng việc · ${n}`,
+  collapse: "Thu gọn hàng việc",
+  expand: "Mở hàng việc",
+  emptyQueue: (campus: string) => `Không có việc nào chờ ở ${campus}.`,
+  loadError: "Chưa tải được hàng việc, bạn thử lại sau ít giây nhé.",
+  loading: "Đang tải hàng việc",
+  otherCampus: (campus: string, n: number) => `${campus} · ${n} việc`,
+  allAlerts: "Mở danh sách cảnh báo",
+  wait: (span: string) => `chờ ${span}`,
+  claimIn: (span: string) => `nhận trong ${span}`,
+  left: (span: string) => `còn ${span}`,
+  late: (span: string) => `quá hạn ${span}`,
+  damage: (code: string, severity: string) => `${code} báo hỏng ${severity}`,
+  photo: (code: string) => `Ảnh trả xe ${code} chờ xét`,
+  chip: { overdue: "Quá hạn", fresh: "Mới", working: "Đang xử lý", review: "Chờ xét" },
+  // Thời lượng: dưới 1 giờ theo phút, dưới 2 ngày theo giờ, còn lại theo ngày.
+  minutes: (n: number) => `${n} phút`,
+  hours: (h: number, m: number) => (m === 0 ? `${h} giờ` : `${h} giờ ${m}`),
+  days: (n: number) => `${n} ngày`,
+} as const;

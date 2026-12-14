@@ -230,6 +230,10 @@ async def seed_trips(
             if roll < 0.04
             else ViolationStatus.NONE
         )
+        # Cờ chờ xét có hạn 24 giờ (K3): cờ cũ hơn ngày cuối của kỳ coi như đã có người xét, để hàng
+        # việc chỉ còn vài cờ gần đây thay vì hàng chục cờ quá hạn cả tháng.
+        if violation is ViolationStatus.PENDING and started < end_day - timedelta(days=1):
+            violation = ViolationStatus.CONFIRMED if roll < 0.01 else ViolationStatus.DISMISSED
         topup = rng.choice(_TOPUPS)
         plan.append(
             {
