@@ -46,6 +46,7 @@ def models_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path
     get_settings.cache_clear()
 
 
+@pytest.mark.req("FR-49")
 def test_chay_lai_chi_quan_tri_vien_ket_qua_du_xe_va_khong_tu_doi_trang_thai(
     run_db, history: History, models_dir: Path
 ) -> None:

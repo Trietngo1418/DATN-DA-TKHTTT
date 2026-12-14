@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+import pytest
 from conftest import KTX, T0, cmd, make_vehicle
 
 from sim import geo
@@ -14,6 +15,7 @@ def run(v, start, seconds: int) -> list[tuple[int, dict]]:
     return out
 
 
+@pytest.mark.req("FR-39")
 def test_khoi_dong_khoa_va_gui_ngay_roi_do_yen_5_phut_mot_lan() -> None:
     v = make_vehicle()
     sent = run(v, T0, 900)
@@ -28,6 +30,7 @@ def test_ho_so_demo_rut_chu_ky_do_yen() -> None:
     assert [s for s, _ in run(v, T0, 180)] == [0, 60, 120, 180]
 
 
+@pytest.mark.req("FR-39")
 def test_dang_mo_khoa_gui_10_giay_mot_lan_ke_ca_khi_dung_yen() -> None:
     v = make_vehicle(auto_ride=False)
     v.step(T0)
@@ -39,6 +42,7 @@ def test_dang_mo_khoa_gui_10_giay_mot_lan_ke_ca_khi_dung_yen() -> None:
     assert all(p["lock"] == "unlocked" for _, p in sent)
 
 
+@pytest.mark.req("FR-39")
 def test_xe_dap_thuong_khong_gui_pin_xe_dien_co_pin() -> None:
     bike = make_vehicle("bike", battery=None).step(T0)[0]
     scooter = make_vehicle("e_scooter", battery=64).step(T0)[0]

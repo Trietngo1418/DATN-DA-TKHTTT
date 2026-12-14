@@ -3,6 +3,7 @@
 import re
 from datetime import timedelta
 
+import pytest
 from authutil import PASSWORD, client_for
 from sqlalchemy import select
 
@@ -39,6 +40,7 @@ async def _users(sm) -> list[UserAccount]:
         return list((await s.execute(select(UserAccount).order_by(UserAccount.email))).scalars())
 
 
+@pytest.mark.req("FR-01")
 def test_gmail_bi_tu_choi_khong_tao_tai_khoan(run_db, outbox) -> None:
     async def body(sm):
         async with client_for(sm) as c:
@@ -51,6 +53,7 @@ def test_gmail_bi_tu_choi_khong_tao_tai_khoan(run_db, outbox) -> None:
     assert users == [] and outbox.sent == []
 
 
+@pytest.mark.req("FR-01", "NFR-12")
 def test_email_truong_tao_tai_khoan_chua_kich_hoat_dung_loai(run_db, outbox) -> None:
     async def body(sm):
         async with client_for(sm) as c:
@@ -81,6 +84,7 @@ def test_email_truong_tao_tai_khoan_chua_kich_hoat_dung_loai(run_db, outbox) -> 
     assert all(code not in o.code_hash for o in otps)
 
 
+@pytest.mark.req("FR-01", "NFR-05")
 def test_chua_dong_y_dieu_khoan_hoac_vi_tri_va_email_da_dang_ky(run_db, outbox) -> None:
     async def body(sm):
         async with client_for(sm) as c:
@@ -107,6 +111,7 @@ def test_chua_dong_y_dieu_khoan_hoac_vi_tri_va_email_da_dang_ky(run_db, outbox) 
     assert [u.email for u in users] == ["a@st.ueh.edu.vn"]
 
 
+@pytest.mark.req("FR-02")
 def test_ma_dung_thi_kich_hoat_va_dang_nhap_luon(run_db, outbox, fake_clock) -> None:
     async def body(sm):
         async with client_for(sm) as c:
@@ -130,6 +135,7 @@ def test_ma_dung_thi_kich_hoat_va_dang_nhap_luon(run_db, outbox, fake_clock) -> 
     assert users[0].status == "active" and users[0].activated_at == fake_clock()
 
 
+@pytest.mark.req("FR-02")
 def test_ma_sai_ma_het_han_va_gui_lai_ma(run_db, outbox, fake_clock) -> None:
     async def body(sm):
         out = {}
@@ -166,6 +172,7 @@ def test_ma_sai_ma_het_han_va_gui_lai_ma(run_db, outbox, fake_clock) -> None:
     assert out["active"].json()["error"]["code"] == "ALREADY_ACTIVATED"
 
 
+@pytest.mark.req("FR-02")
 def test_sai_5_lan_thi_ma_het_hieu_luc(run_db, outbox) -> None:
     async def body(sm):
         async with client_for(sm) as c:
@@ -186,6 +193,7 @@ def test_sai_5_lan_thi_ma_het_hieu_luc(run_db, outbox) -> None:
     assert after.json()["error"]["code"] == "OTP_EXPIRED"
 
 
+@pytest.mark.req("FR-02")
 def test_han_otp_doc_tu_cau_hinh(run_db, outbox, fake_clock) -> None:
     async def body(sm):
         async with sm() as s, s.begin():

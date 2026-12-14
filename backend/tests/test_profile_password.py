@@ -1,5 +1,6 @@
 """Story 2.6 (phần 2.7): hồ sơ cá nhân và đổi mật khẩu (FR-05, UC05)."""
 
+import pytest
 from authutil import PASSWORD, bearer, client_for, make_user
 
 from app.core.enums import UserRole
@@ -11,6 +12,7 @@ LOGIN = "/api/v1/auth/login"
 NEW_PASSWORD = "mat-khau-moi-2"
 
 
+@pytest.mark.req("FR-05")
 def test_nguoi_thue_sua_ho_ten_so_dien_thoai_email_va_loai_khong_doi(run_db) -> None:
     async def body(sm):
         user = await make_user(sm, "sv@st.ueh.edu.vn")
@@ -45,6 +47,7 @@ def test_nguoi_thue_sua_ho_ten_so_dien_thoai_email_va_loai_khong_doi(run_db) -> 
     assert (cleared.json()["full_name"], cleared.json()["phone"]) == (None, None)
 
 
+@pytest.mark.req("FR-05")
 def test_nhan_vien_sua_ho_so_bi_403(run_db) -> None:
     async def body(sm):
         op = await make_user(sm, "vh@ueh.edu.vn", UserRole.OPERATOR)
@@ -56,6 +59,7 @@ def test_nhan_vien_sua_ho_so_bi_403(run_db) -> None:
     assert r.json()["error"]["code"] == "FORBIDDEN"
 
 
+@pytest.mark.req("FR-05")
 def test_doi_mat_khau_phien_khac_thoat_phien_nay_duoc_cap_lai(run_db) -> None:
     async def body(sm):
         await make_user(sm, "sv@st.ueh.edu.vn")
@@ -98,6 +102,7 @@ def test_doi_mat_khau_phien_khac_thoat_phien_nay_duoc_cap_lai(run_db) -> None:
     assert out["new_pw"].status_code == 200
 
 
+@pytest.mark.req("FR-05")
 def test_nhan_vien_doi_mat_khau_bang_token(run_db) -> None:
     async def body(sm):
         op = await make_user(sm, "vh@ueh.edu.vn", UserRole.OPERATOR)

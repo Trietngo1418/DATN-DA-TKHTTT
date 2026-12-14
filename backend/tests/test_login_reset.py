@@ -5,6 +5,7 @@ import re
 from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
 
+import pytest
 from authutil import PASSWORD, bearer, client_for, make_user
 from sqlalchemy import select
 
@@ -37,6 +38,7 @@ async def _user(sm, email: str) -> UserAccount:
         return (await s.execute(select(UserAccount).where(UserAccount.email == email))).scalar_one()
 
 
+@pytest.mark.req("FR-03")
 def test_sai_mat_khau_khong_lo_email_co_ton_tai(run_db) -> None:
     async def body(sm):
         await make_user(sm, "sv@st.ueh.edu.vn")
@@ -52,6 +54,7 @@ def test_sai_mat_khau_khong_lo_email_co_ton_tai(run_db) -> None:
     assert wrong.json()["error"]["code"] == "INVALID_CREDENTIALS"
 
 
+@pytest.mark.req("FR-03")
 def test_dang_nhap_dung_tra_vai_tro_va_dat_cookie(run_db) -> None:
     async def body(sm):
         await make_user(sm, "sv@st.ueh.edu.vn")
@@ -75,6 +78,7 @@ def test_dang_nhap_dung_tra_vai_tro_va_dat_cookie(run_db) -> None:
     assert "password_hash" not in sv.text
 
 
+@pytest.mark.req("NFR-06")
 def test_sai_5_lan_thi_khoa_15_phut_ke_ca_mat_khau_dung(run_db, fake_clock) -> None:
     async def body(sm):
         await make_user(sm, "sv@st.ueh.edu.vn")
@@ -102,6 +106,7 @@ def test_sai_5_lan_thi_khoa_15_phut_ke_ca_mat_khau_dung(run_db, fake_clock) -> N
     assert (user.failed_logins, user.login_locked_until) == (0, None)
 
 
+@pytest.mark.req("NFR-06")
 def test_bo_dem_ve_0_sau_lan_dung_va_thoi_gian_khoa_doc_cau_hinh(run_db, fake_clock) -> None:
     async def body(sm):
         await make_user(sm, "sv@st.ueh.edu.vn")
@@ -128,6 +133,7 @@ def test_bo_dem_ve_0_sau_lan_dung_va_thoi_gian_khoa_doc_cau_hinh(run_db, fake_cl
     assert open_again.status_code == 200
 
 
+@pytest.mark.req("FR-02", "FR-03")
 def test_chua_kich_hoat_thi_bao_ma_rieng_sau_khi_dung_mat_khau(run_db) -> None:
     async def body(sm):
         await make_user(sm, "sv@st.ueh.edu.vn", status=AccountStatus.PENDING)
@@ -144,6 +150,7 @@ def test_chua_kich_hoat_thi_bao_ma_rieng_sau_khi_dung_mat_khau(run_db) -> None:
     assert wrong.json()["error"]["code"] == "INVALID_CREDENTIALS"
 
 
+@pytest.mark.req("FR-03")
 def test_dang_xuat_xoa_cookie_roi_trang_can_dang_nhap_tra_401(run_db) -> None:
     async def body(sm):
         await make_user(sm, "sv@st.ueh.edu.vn")
@@ -162,6 +169,7 @@ def test_dang_xuat_xoa_cookie_roi_trang_can_dang_nhap_tra_401(run_db) -> None:
     assert after.status_code == 401
 
 
+@pytest.mark.req("FR-04")
 def test_quen_mat_khau_dat_lai_bang_link(run_db, outbox, fake_clock) -> None:
     async def body(sm):
         user = await make_user(sm, "sv@st.ueh.edu.vn")
@@ -201,6 +209,7 @@ def test_quen_mat_khau_dat_lai_bang_link(run_db, outbox, fake_clock) -> None:
     assert user.token_version == 1
 
 
+@pytest.mark.req("FR-04")
 def test_link_het_han_gui_lai_va_link_moi_thay_link_cu(run_db, outbox, fake_clock) -> None:
     async def body(sm):
         await make_user(sm, "sv@st.ueh.edu.vn")
@@ -230,6 +239,7 @@ def test_link_het_han_gui_lai_va_link_moi_thay_link_cu(run_db, outbox, fake_cloc
     assert out["replaced"].json()["error"]["code"] == "RESET_LINK_INVALID"
 
 
+@pytest.mark.req("FR-04")
 def test_nhan_vien_tao_bang_cli_dat_lai_mat_khau_roi_dang_nhap(run_db, outbox) -> None:
     async def body(sm):
         await make_user(sm, "vh@ueh.edu.vn", UserRole.OPERATOR)

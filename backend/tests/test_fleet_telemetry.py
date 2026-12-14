@@ -6,6 +6,7 @@ Gọi đúng bộ xử lý mà cầu nối MQTT dùng (`telemetry_handler`) vớ
 import logging
 from datetime import timedelta
 
+import pytest
 from fleetutil import KEY, collect_events, telemetry, vehicle
 from sqlalchemy import func, select
 
@@ -18,6 +19,7 @@ from app.seed.catalog import seed_all
 TYPES = {"N-05": "e_scooter", "N-07": "e_bike", "N-08": "bike"}
 
 
+@pytest.mark.req("FR-39")
 def test_ban_tin_ca_ba_loai_xe_luu_du_truong(run_db, fake_clock) -> None:
     async def body(sm):
         await seed_all(sm, KEY)

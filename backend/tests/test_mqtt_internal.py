@@ -48,6 +48,7 @@ def _auth(clientid: str, username: str, password: str):
     return ("/internal/mqtt/auth", body, HDR)
 
 
+@pytest.mark.req("NFR-14")
 def test_xac_thuc_dung_ma_va_khoa_moi_duoc_vao(run_db) -> None:
     rs = _call(
         run_db,
@@ -82,6 +83,7 @@ def test_khong_co_hay_sai_token_noi_bo_bi_tu_choi(run_db) -> None:
     assert rs[0].json()["error"]["code"] == "UNAUTHENTICATED"
 
 
+@pytest.mark.req("NFR-14")
 def test_acl_thiet_bi_chi_cham_chu_de_cua_minh(run_db) -> None:
     def reqs(a, b):
         A, B = a.device_code, b.device_code

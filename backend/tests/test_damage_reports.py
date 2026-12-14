@@ -96,6 +96,7 @@ async def _vstatus(sm, code: str) -> str:
 
 
 @pytest.mark.req("FR-19", "NFR-24")
+@pytest.mark.req("FR-54")
 def test_gui_bao_hong_kem_anh_chi_chu_phieu_va_nhan_vien_xem_anh(run_db, now_clock, store) -> None:
     async def body(sm):
         await seed_all(sm, KEY)
@@ -416,6 +417,7 @@ def _ts(s: str) -> datetime:
 
 
 @pytest.mark.req("FR-19", "NFR-20")
+@pytest.mark.req("FR-54")
 def test_nguoi_thue_van_thay_loai_minh_chon_sau_khi_ai_va_nhan_vien_doi_loai(
     run_db, now_clock, store
 ) -> None:
