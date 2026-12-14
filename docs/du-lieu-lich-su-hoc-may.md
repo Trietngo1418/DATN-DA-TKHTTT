@@ -78,21 +78,23 @@ tuyến) hoặc hao pin bất thường (gấp 2,5–3,5 lần). Tuần cuối c
 ## Kết quả đánh giá
 
 `uv run python -m app.ml.eval all --no-db`: seed dữ liệu 20261214, hết ngày 14/12/2026, tập kiểm
-thử là 7 ngày cuối.
+thử là 7 ngày cuối (Nguy cơ hỏng chấm cuốn chiếu ở 7 mốc 0 giờ, từ 01/12 tới 07/12).
 
 | Mô hình | Chỉ số | Mô hình | Mốc đơn giản | Mục tiêu |
 | --- | --- | --- | --- | --- |
 | Quãng đường còn đi được | sai số trung bình | 6,1% | 29,5% (hao danh định) | ≤ 20% |
 | Bất thường | tình huống bắt được | 10/10 | 4/10 (nghiêng ≥ 60°) | ≥ 8/10 |
-| Nguy cơ hỏng | Xe hỏng thật trong 10 Xe đầu | 6 | 4 (sau mỗi 174 km) | ≥ 5, hơn mốc |
+| Nguy cơ hỏng | Xe hỏng thật trong 10 Xe đầu, trung bình 7 mốc | 5,71 | 4,14 (sau mỗi 175 km) | ≥ 5, hơn mốc |
 | Dự báo lượt thuê | MAPE, ô có ≥ 5 lượt | 17,8% | 22,2% (cùng khung tuần trước) | ≤ 30%, hơn mốc |
 | Nhóm hành vi | người cùng kiểu nằm chung nhóm | 100% | | ≥ 80% |
 
-Mô hình bất thường báo nhầm 0,8% Chuyến bình thường. Tỉ lệ nền của Nguy cơ hỏng là 30%: chọn bừa
-10 Xe thì trúng 3. Kiểu 3 người tách thành nhóm riêng, dưới 5 người nên gộp vào "Khác".
+Mô hình bất thường báo nhầm 0,8% Chuyến bình thường. Tỉ lệ nền của Nguy cơ hỏng là 28%: chọn bừa
+10 Xe thì trúng 2,8. Kiểu 3 người tách thành nhóm riêng, dưới 5 người nên gộp vào "Khác".
 
-Thử thêm 9 tổ hợp seed và ngày kết thúc. Bốn mô hình đạt cả 9 lần. Nguy cơ hỏng đạt 6/9: ba lần
-còn lại mô hình bằng hoặc kém luật N km một Xe. Story 11.5 cần thêm cách chấm ổn định hơn.
+Thử thêm 9 tổ hợp seed và ngày kết thúc. Bốn mô hình đạt cả 9 lần. Nguy cơ hỏng ở bản đầu (chấm một
+mốc, hồi quy logistic thường) chỉ đạt 6/9. Story 11.5 đổi hai chỗ: chấm trung bình 7 mốc liên tiếp,
+và hồi quy logistic với hệ số không âm (thêm km, thêm lần đổ không bao giờ làm Nguy cơ giảm). Trên
+12 tổ hợp (4 seed × 3 ngày kết thúc) bản mới đạt 12/12, trung bình 6,36 Xe so với luật N km 5,14.
 
 ## Rủi ro: mô hình học lại đúng luật gài sẵn
 

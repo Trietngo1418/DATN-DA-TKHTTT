@@ -67,6 +67,8 @@ class Fitted:
     artifact: dict[str, Any]
     params: dict[str, Any] = field(default_factory=dict)
     summary: dict[str, Any] = field(default_factory=dict)
+    # Kết quả để ghi bảng màn hình đọc (D15–D17), kiểu Python thuần (gửi qua tiến trình).
+    outputs: Any = None
 
 
 def split_point(frames: HistoryFrames) -> pd.Timestamp:

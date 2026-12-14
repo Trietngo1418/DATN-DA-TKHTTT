@@ -188,3 +188,15 @@ hành vi). Mọi mô hình đọc lịch sử qua `app/ml/data.py`; mỗi lần 
 uv run python -m app.ml.eval all --no-db       # range | anomaly | risk | forecast | cluster | all
 uv run python -m app.ml.eval risk --source db  # chấm trên dữ liệu hist_* đang có, ghi model_run
 ```
+
+### Kết quả cho màn hình và nút "Chạy lại" (Epic 11)
+
+Lần chạy thành công ghi bảng kết quả trong cùng giao dịch với dòng `model_run` (`app/ml/results.py`),
+nên màn hình chỉ đọc lần chạy thành công mới nhất và không thấy danh sách dở dang.
+
+- Nguy cơ hỏng (story 11.5, bảng `failure_risk`): `GET /api/v1/staff/failure-risk` (quyền
+  `forecast.view`) trả mọi Xe xếp giảm dần, 1–3 yếu tố kèm mã (tên đặc trưng ở `app/ml/factors.py`),
+  chữ và giá trị. Hệ thống không tự chuyển Xe sang bảo trì.
+- `POST /api/v1/staff/failure-risk/runs` chạy lại ngay (`trigger=manual`, chỉ Quản trị viên vì cần
+  thêm `settings.manage`), trả 202 kèm `run_id`; bấm lần hai khi chưa xong trả 409
+  `ML_RUN_IN_PROGRESS`. Theo dõi bằng `GET /api/v1/staff/ml/runs/{run_id}`.

@@ -658,6 +658,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/failure-risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nguy cơ hỏng trong 7 ngày của mọi Xe, xếp giảm dần (lần chạy thành công mới nhất) */
+        get: operations["failure_risk_api_v1_staff_failure_risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/failure-risk/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy lại mô hình Nguy cơ hỏng ngay (chỉ Quản trị viên); theo dõi bằng run_id */
+        post: operations["rerun_failure_risk_api_v1_staff_failure_risk_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/ml/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái một lần chạy mô hình */
+        get: operations["ml_run_api_v1_staff_ml_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -782,6 +833,56 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** FailureRiskItemOut */
+        FailureRiskItemOut: {
+            /** Vehicle Id */
+            vehicle_id: string;
+            /**
+             * Code
+             * @example N-12
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** @description Trạng thái hiện tại; hệ thống không tự đổi */
+            status: components["schemas"]["VehicleStatus"];
+            campus: components["schemas"]["CampusCode"];
+            /** Battery Pct */
+            battery_pct: number;
+            /** Rank */
+            rank: number;
+            /**
+             * Risk
+             * @description Xác suất có Báo hỏng trong 7 ngày tới
+             */
+            risk: number;
+            /**
+             * Factors
+             * @description 1–3 yếu tố đóng góp lớn nhất
+             */
+            factors: components["schemas"]["RiskFactorOut"][];
+        };
+        /** FailureRiskListOut */
+        FailureRiskListOut: {
+            /**
+             * Run Id
+             * @description Lần chạy thành công mới nhất; null khi chưa chạy
+             */
+            run_id: string | null;
+            /** Trigger */
+            trigger: ("schedule" | "manual" | "cli") | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Data End */
+            data_end: string | null;
+            evaluation: components["schemas"]["RiskEvaluationOut"] | null;
+            /**
+             * Running Run Id
+             * @description Lần chạy lại đang chạy, nếu có
+             */
+            running_run_id: string | null;
+            /** Items */
+            items: components["schemas"]["FailureRiskItemOut"][];
+        };
         /** FleetSnapshotOut */
         FleetSnapshotOut: {
             /**
@@ -833,6 +934,42 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** ModelRunOut */
+        ModelRunOut: {
+            /** Run Id */
+            run_id: string;
+            /** Model */
+            model: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "succeeded" | "failed";
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "schedule" | "manual" | "cli";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Error
+             * @description Lý do khi `failed`
+             */
+            error: string | null;
+            /**
+             * Data End
+             * @description Lịch sử dùng để học kết thúc lúc này
+             */
+            data_end: string | null;
         };
         /**
          * NotificationKind
@@ -1068,6 +1205,69 @@ export interface components {
             ttl_minutes: number;
             /** Email Sent */
             email_sent: boolean;
+        };
+        /** RiskEvaluationOut */
+        RiskEvaluationOut: {
+            /**
+             * Top10 Hits
+             * @description Xe hỏng thật trong 10 Xe đầu (trung bình các mốc)
+             */
+            top10_hits: number;
+            /**
+             * Baseline Hits
+             * @description Như trên, luật kiểm tra sau mỗi N km
+             */
+            baseline_hits: number;
+            /**
+             * Base Rate
+             * @description Tỉ lệ Xe có Báo hỏng trong 7 ngày
+             */
+            base_rate: number;
+            /** Passed */
+            passed: boolean;
+        };
+        /** RiskFactorOut */
+        RiskFactorOut: {
+            /**
+             * Code
+             * @description Tên đặc trưng ở `app/ml/features.py`
+             * @example falls
+             */
+            code: string;
+            /**
+             * Label
+             * @example Số lần đổ xe
+             */
+            label: string;
+            /**
+             * Value
+             * @description Giá trị đặc trưng lúc chấm
+             * @example 4
+             */
+            value: number;
+            /**
+             * Unit
+             * @example lần
+             */
+            unit: string;
+        };
+        /** RunStartedOut */
+        RunStartedOut: {
+            /**
+             * Run Id
+             * @example ml.risk.run:manual:20261214T083000-a1b2c3
+             */
+            run_id: string;
+            /**
+             * Model
+             * @example risk
+             */
+            model: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "succeeded" | "failed";
         };
         /**
          * Scenario
@@ -3248,6 +3448,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimStatusOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    failure_risk_api_v1_staff_failure_risk_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailureRiskListOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    rerun_failure_risk_api_v1_staff_failure_risk_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunStartedOut"];
+                };
+            };
+            /** @description Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    ml_run_api_v1_staff_ml_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelRunOut"];
+                };
+            };
+            /** @description Không có lần chạy này (ML_RUN_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Lỗi */
