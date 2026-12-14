@@ -437,6 +437,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một ảnh riêng tư: chủ ảnh, Nhân viên vận hành, Quản trị viên */
+        get: operations["get_media_api_v1_media__key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/wallet": {
         parameters: {
             query?: never;
@@ -983,6 +1000,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách Cảnh báo, lọc theo trạng thái, loại, Xe; mới nhất trước */
+        get: operations["list_alerts_api_v1_staff_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/alerts/{alert_id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhận việc: mới → đang xử lý; người khác đã nhận thì 409 ALERT_TAKEN */
+        post: operations["claim_alert_api_v1_staff_alerts__alert_id__claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/alerts/{alert_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đã xử lý: chỉ người đã nhận việc; chưa nhận thì 409 ALERT_NOT_CLAIMED */
+        post: operations["resolve_alert_api_v1_staff_alerts__alert_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stream": {
         parameters: {
             query?: never;
@@ -1075,6 +1143,96 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AlertKind
+         * @enum {string}
+         */
+        AlertKind: "low_battery" | "offline" | "moving_without_trip" | "out_of_zone" | "fall" | "odd_route" | "odd_battery_drain";
+        /** AlertOut */
+        AlertOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /**
+             * Vehicle Code
+             * @example N-05
+             */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            kind: components["schemas"]["AlertKind"];
+            source: components["schemas"]["AlertSource"];
+            severity: components["schemas"]["AlertSeverity"];
+            status: components["schemas"]["AlertStatus"];
+            /** Assignee Id */
+            assignee_id: string | null;
+            /**
+             * Assignee Name
+             * @description Họ tên người nhận việc, chưa có thì email
+             */
+            assignee_name: string | null;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Claimed At */
+            claimed_at: string | null;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Last Seen At
+             * Format: date-time
+             * @description Lần gần nhất điều kiện còn được phát hiện
+             */
+            last_seen_at: string;
+            /**
+             * Cleared At
+             * @description Lúc điều kiện của luật ngưỡng hết; Cảnh báo vẫn chờ nhân viên đóng
+             */
+            cleared_at: string | null;
+            /**
+             * Detail
+             * @description Số liệu lúc phát hiện gần nhất
+             */
+            detail: {
+                [key: string]: unknown;
+            };
+        };
+        /** AlertPage */
+        AlertPage: {
+            /** Items */
+            items: components["schemas"]["AlertOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /**
+         * AlertSeverity
+         * @enum {string}
+         */
+        AlertSeverity: "low" | "medium" | "high";
+        /**
+         * AlertSource
+         * @description Nguồn Cảnh báo (D14, AD-10): luật ngưỡng (FR-27, FR-30) hay học máy (FR-44).
+         * @enum {string}
+         */
+        AlertSource: "threshold" | "ml";
+        /**
+         * AlertStatus
+         * @description Trạng thái Cảnh báo (D14, FR-27): mới → đang xử lý → đã xử lý.
+         * @enum {string}
+         */
+        AlertStatus: "new" | "in_progress" | "resolved";
         /** AuditActorOut */
         AuditActorOut: {
             /** Id */
@@ -2703,11 +2861,6 @@ export interface components {
          */
         DamageSeverity: "minor" | "major";
         /**
-         * AlertKind
-         * @enum {string}
-         */
-        AlertKind: "low_battery" | "offline" | "moving_without_trip" | "out_of_zone" | "fall" | "odd_route" | "odd_battery_drain";
-        /**
          * UnlockRefusal
          * @enum {string}
          */
@@ -2729,9 +2882,42 @@ export interface components {
         ReservationStatus: "active" | "used" | "expired" | "cancelled";
         /**
          * LockState
+         * @description Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.
          * @enum {string}
          */
         LockState: "locked" | "unlocked";
+        /**
+         * AlertEvent
+         * @description Cảnh báo mới, hoặc đổi trạng thái, người nhận việc, điều kiện đã hết (nhân viên). `id` là
+         *     mã Cảnh báo. Lần phát hiện lặp lại chỉ cập nhật `last_seen_at`, không phát sự kiện.
+         */
+        AlertEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Code */
+            code: string;
+            kind: components["schemas"]["AlertKind"];
+            source: components["schemas"]["AlertSource"];
+            severity: components["schemas"]["AlertSeverity"];
+            status: components["schemas"]["AlertStatus"];
+            /** Assignee Id */
+            assignee_id: string | null;
+            /** Cleared */
+            cleared: boolean;
+        };
         /**
          * NotificationCreated
          * @description Thông báo mới cho đúng Người thuê nhận. `id` là mã thông báo, `unread` là số chưa đọc.
@@ -2860,15 +3046,103 @@ export interface components {
             command_id: string;
         };
         /**
+         * VehicleCommandResult
+         * @description Kết quả Lệnh xe (nhân viên; Người thuê nhận lệnh mở, đóng Chuyến của mình). `id` là mã
+         *     Lệnh xe; giao diện ngừng vòng chờ khi nhận sự kiện này (AD-8).
+         */
+        VehicleCommandResult: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Code */
+            code: string;
+            kind: components["schemas"]["CommandKind"];
+            purpose: components["schemas"]["CommandPurpose"];
+            status: components["schemas"]["CommandStatus"];
+        };
+        /**
+         * VehicleStatusChanged
+         * @description Trạng thái xe đổi (nhân viên). `id` là mã Xe.
+         */
+        VehicleStatusChanged: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Code */
+            code: string;
+            status: components["schemas"]["VehicleStatus"];
+            prev_status: components["schemas"]["VehicleStatus"] | null;
+        };
+        /**
+         * VehicleTelemetry
+         * @description Bản tin mới của một Xe (nhân viên). `id` là mã Xe (uuid), `at` là lúc server nhận.
+         */
+        VehicleTelemetry: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Code */
+            code: string;
+            status: components["schemas"]["VehicleStatus"];
+            /**
+             * Device Ts
+             * Format: date-time
+             */
+            device_ts: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Speed Kmh */
+            speed_kmh: number;
+            lock: components["schemas"]["LockState"];
+            /** Battery Pct */
+            battery_pct: number | null;
+            /** Events */
+            events: components["schemas"]["DrivingEventKind"][];
+        };
+        /**
          * SseEventName
          * @enum {string}
          */
-        SseEventName: "stream.connected" | "support.notification_created" | "trips.lock_failed" | "trips.trip_ended" | "trips.trip_started" | "trips.trip_updated" | "trips.unlock_failed";
+        SseEventName: "fleet.alert_changed" | "fleet.alert_opened" | "fleet.command_failed" | "fleet.command_succeeded" | "fleet.telemetry_received" | "fleet.vehicle_status_changed" | "stream.connected" | "support.notification_created" | "trips.lock_failed" | "trips.trip_ended" | "trips.trip_started" | "trips.trip_updated" | "trips.unlock_failed";
         /**
          * SseEventMap
          * @description Tên sự kiện SSE → schema của `data`.
          */
         SseEventMap: {
+            "fleet.alert_changed": components["schemas"]["AlertEvent"];
+            "fleet.alert_opened": components["schemas"]["AlertEvent"];
+            "fleet.command_failed": components["schemas"]["VehicleCommandResult"];
+            "fleet.command_succeeded": components["schemas"]["VehicleCommandResult"];
+            "fleet.telemetry_received": components["schemas"]["VehicleTelemetry"];
+            "fleet.vehicle_status_changed": components["schemas"]["VehicleStatusChanged"];
             "stream.connected": components["schemas"]["StreamConnected"];
             "support.notification_created": components["schemas"]["NotificationCreated"];
             "trips.lock_failed": components["schemas"]["TripCommandFailed"];
@@ -4106,6 +4380,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditLogOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_media_api_v1_media__key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ảnh JPEG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
                 };
             };
             /** @description Dữ liệu sai kiểu */
@@ -5417,6 +5731,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OperationsOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_alerts_api_v1_staff_alerts_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["AlertStatus"][] | null;
+                kind?: components["schemas"]["AlertKind"][] | null;
+                vehicle_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    claim_alert_api_v1_staff_alerts__alert_id__claim_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    resolve_alert_api_v1_staff_alerts__alert_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

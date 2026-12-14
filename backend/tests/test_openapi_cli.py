@@ -43,6 +43,8 @@ def test_moi_endpoint_co_response_model_va_tag() -> None:
                 or resp.get("content", {}).get("text/event-stream", {}).get("itemSchema")
                 # Tệp xuất Excel (FR-37) khai schema nhị phân.
                 or resp.get("content", {}).get(XLSX, {}).get("schema")
+                # Ảnh riêng tư (AD-24): GET /media/<khóa> trả JPEG nhị phân.
+                or resp.get("content", {}).get("image/jpeg", {}).get("schema")
             )
             for code, resp in op["responses"].items()
         )

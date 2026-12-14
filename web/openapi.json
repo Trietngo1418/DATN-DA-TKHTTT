@@ -1697,6 +1697,64 @@
         }
       }
     },
+    "/api/v1/media/{key}": {
+      "get": {
+        "tags": [
+          "media"
+        ],
+        "summary": "Một ảnh riêng tư: chủ ảnh, Nhân viên vận hành, Quản trị viên",
+        "operationId": "get_media_api_v1_media__key__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ảnh JPEG",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/wallet": {
       "get": {
         "tags": [
@@ -3687,6 +3745,248 @@
         }
       }
     },
+    "/api/v1/staff/alerts": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Danh sách Cảnh báo, lọc theo trạng thái, loại, Xe; mới nhất trước",
+        "operationId": "list_alerts_api_v1_staff_alerts_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlertStatus"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AlertKind"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "vehicle_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/alerts/{alert_id}/claim": {
+      "post": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Nhận việc: mới → đang xử lý; người khác đã nhận thì 409 ALERT_TAKEN",
+        "operationId": "claim_alert_api_v1_staff_alerts__alert_id__claim_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/alerts/{alert_id}/resolve": {
+      "post": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Đã xử lý: chỉ người đã nhận việc; chưa nhận thì 409 ALERT_NOT_CLAIMED",
+        "operationId": "resolve_alert_api_v1_staff_alerts__alert_id__resolve_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stream": {
       "get": {
         "tags": [
@@ -3702,6 +4002,120 @@
               "text/event-stream": {
                 "itemSchema": {
                   "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "fleet.alert_changed"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/AlertEvent"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "fleet.alert_opened"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/AlertEvent"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "fleet.command_failed"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/VehicleCommandResult"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "fleet.command_succeeded"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/VehicleCommandResult"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "fleet.telemetry_received"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/VehicleTelemetry"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "fleet.vehicle_status_changed"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/VehicleStatusChanged"
+                          }
+                        }
+                      }
+                    },
                     {
                       "type": "object",
                       "required": [
@@ -4079,6 +4493,212 @@
   },
   "components": {
     "schemas": {
+      "AlertKind": {
+        "enum": [
+          "low_battery",
+          "offline",
+          "moving_without_trip",
+          "out_of_zone",
+          "fall",
+          "odd_route",
+          "odd_battery_drain"
+        ],
+        "title": "AlertKind",
+        "type": "string"
+      },
+      "AlertOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AlertKind"
+          },
+          "source": {
+            "$ref": "#/components/schemas/AlertSource"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/AlertSeverity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AlertStatus"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name",
+            "description": "Họ tên người nhận việc, chưa có thì email"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "claimed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed At"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen At",
+            "description": "Lần gần nhất điều kiện còn được phát hiện"
+          },
+          "cleared_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cleared At",
+            "description": "Lúc điều kiện của luật ngưỡng hết; Cảnh báo vẫn chờ nhân viên đóng"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Detail",
+            "description": "Số liệu lúc phát hiện gần nhất"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "vehicle_code",
+          "vehicle_type",
+          "kind",
+          "source",
+          "severity",
+          "status",
+          "assignee_id",
+          "assignee_name",
+          "opened_at",
+          "claimed_at",
+          "resolved_at",
+          "last_seen_at",
+          "cleared_at",
+          "detail"
+        ],
+        "title": "AlertOut"
+      },
+      "AlertPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "AlertPage"
+      },
+      "AlertSeverity": {
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "AlertSeverity",
+        "type": "string"
+      },
+      "AlertSource": {
+        "description": "Nguồn Cảnh báo (D14, AD-10): luật ngưỡng (FR-27, FR-30) hay học máy (FR-44).",
+        "enum": [
+          "threshold",
+          "ml"
+        ],
+        "title": "AlertSource",
+        "type": "string"
+      },
+      "AlertStatus": {
+        "description": "Trạng thái Cảnh báo (D14, FR-27): mới → đang xử lý → đã xử lý.",
+        "enum": [
+          "new",
+          "in_progress",
+          "resolved"
+        ],
+        "title": "AlertStatus",
+        "type": "string"
+      },
       "AuditActorOut": {
         "properties": {
           "id": {
@@ -4346,14 +4966,14 @@
         "title": "CommandIn"
       },
       "CommandKind": {
-        "type": "string",
+        "description": "Lệnh xe (D13, AD-8): khóa, mở, còi.",
         "enum": [
           "lock",
           "unlock",
           "beep"
         ],
         "title": "CommandKind",
-        "description": "Lệnh xe (D13, AD-8): khóa, mở, còi."
+        "type": "string"
       },
       "CommandOut": {
         "properties": {
@@ -4437,7 +5057,7 @@
         "description": "Lệnh xe (AD-8). Giao diện chờ `fleet.command_succeeded`/`failed` qua SSE, mất SSE thì hỏi\nlại `GET /staff/commands/{id}` mỗi giây; không tự đếm 30 giây."
       },
       "CommandPurpose": {
-        "type": "string",
+        "description": "Mục đích Lệnh xe (AD-8): mở chuyến, đóng chuyến, từ xa (nhân viên), bù trừ (server).",
         "enum": [
           "trip_start",
           "trip_end",
@@ -4445,7 +5065,7 @@
           "compensate"
         ],
         "title": "CommandPurpose",
-        "description": "Mục đích Lệnh xe (AD-8): mở chuyến, đóng chuyến, từ xa (nhân viên), bù trừ (server)."
+        "type": "string"
       },
       "CommandStateOut": {
         "properties": {
@@ -4493,13 +5113,13 @@
         "description": "Lệnh mở hoặc khóa của Chuyến. App chờ sự kiện SSE; mất SSE thì hỏi lại mỗi giây."
       },
       "CommandStatus": {
-        "type": "string",
         "enum": [
           "pending",
           "succeeded",
           "failed"
         ],
-        "title": "CommandStatus"
+        "title": "CommandStatus",
+        "type": "string"
       },
       "ComplaintCategory": {
         "type": "string",
@@ -7464,7 +8084,6 @@
         "description": "Vai trò của một tài khoản (PRD §2.4). Khách (chưa có token) không có giá trị ở đây."
       },
       "VehicleStatus": {
-        "type": "string",
         "enum": [
           "available",
           "reserved",
@@ -7473,7 +8092,8 @@
           "maintenance",
           "offline"
         ],
-        "title": "VehicleStatus"
+        "title": "VehicleStatus",
+        "type": "string"
       },
       "VehicleType": {
         "type": "string",
@@ -7927,19 +8547,6 @@
         ],
         "title": "DamageSeverity"
       },
-      "AlertKind": {
-        "type": "string",
-        "enum": [
-          "low_battery",
-          "offline",
-          "moving_without_trip",
-          "out_of_zone",
-          "fall",
-          "odd_route",
-          "odd_battery_drain"
-        ],
-        "title": "AlertKind"
-      },
       "UnlockRefusal": {
         "type": "string",
         "enum": [
@@ -7963,14 +8570,14 @@
         "title": "ViolationStatus"
       },
       "DrivingEventKind": {
-        "type": "string",
         "enum": [
           "hard_brake",
           "hard_accel",
           "fall",
           "overspeed"
         ],
-        "title": "DrivingEventKind"
+        "title": "DrivingEventKind",
+        "type": "string"
       },
       "ReservationStatus": {
         "type": "string",
@@ -7983,12 +8590,79 @@
         "title": "ReservationStatus"
       },
       "LockState": {
-        "type": "string",
+        "description": "Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.",
         "enum": [
           "locked",
           "unlocked"
         ],
-        "title": "LockState"
+        "title": "LockState",
+        "type": "string"
+      },
+      "AlertEvent": {
+        "description": "Cảnh báo mới, hoặc đổi trạng thái, người nhận việc, điều kiện đã hết (nhân viên). `id` là\nmã Cảnh báo. Lần phát hiện lặp lại chỉ cập nhật `last_seen_at`, không phát sự kiện.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AlertKind"
+          },
+          "source": {
+            "$ref": "#/components/schemas/AlertSource"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/AlertSeverity"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AlertStatus"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "cleared": {
+            "title": "Cleared",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "vehicle_id",
+          "code",
+          "kind",
+          "source",
+          "severity",
+          "status",
+          "assignee_id",
+          "cleared"
+        ],
+        "title": "AlertEvent",
+        "type": "object"
       },
       "NotificationCreated": {
         "description": "Thông báo mới cho đúng Người thuê nhận. `id` là mã thông báo, `unread` là số chưa đọc.",
@@ -8189,9 +8863,175 @@
         "title": "TripStarted",
         "type": "object"
       },
+      "VehicleCommandResult": {
+        "description": "Kết quả Lệnh xe (nhân viên; Người thuê nhận lệnh mở, đóng Chuyến của mình). `id` là mã\nLệnh xe; giao diện ngừng vòng chờ khi nhận sự kiện này (AD-8).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CommandKind"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/CommandPurpose"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CommandStatus"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "vehicle_id",
+          "code",
+          "kind",
+          "purpose",
+          "status"
+        ],
+        "title": "VehicleCommandResult",
+        "type": "object"
+      },
+      "VehicleStatusChanged": {
+        "description": "Trạng thái xe đổi (nhân viên). `id` là mã Xe.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "prev_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "code",
+          "status",
+          "prev_status"
+        ],
+        "title": "VehicleStatusChanged",
+        "type": "object"
+      },
+      "VehicleTelemetry": {
+        "description": "Bản tin mới của một Xe (nhân viên). `id` là mã Xe (uuid), `at` là lúc server nhận.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "device_ts": {
+            "format": "date-time",
+            "title": "Device Ts",
+            "type": "string"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "speed_kmh": {
+            "title": "Speed Kmh",
+            "type": "number"
+          },
+          "lock": {
+            "$ref": "#/components/schemas/LockState"
+          },
+          "battery_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Pct"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/DrivingEventKind"
+            },
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "code",
+          "status",
+          "device_ts",
+          "lat",
+          "lon",
+          "speed_kmh",
+          "lock",
+          "battery_pct",
+          "events"
+        ],
+        "title": "VehicleTelemetry",
+        "type": "object"
+      },
       "SseEventName": {
         "type": "string",
         "enum": [
+          "fleet.alert_changed",
+          "fleet.alert_opened",
+          "fleet.command_failed",
+          "fleet.command_succeeded",
+          "fleet.telemetry_received",
+          "fleet.vehicle_status_changed",
           "stream.connected",
           "support.notification_created",
           "trips.lock_failed",
@@ -8207,6 +9047,24 @@
         "title": "SseEventMap",
         "description": "Tên sự kiện SSE → schema của `data`.",
         "properties": {
+          "fleet.alert_changed": {
+            "$ref": "#/components/schemas/AlertEvent"
+          },
+          "fleet.alert_opened": {
+            "$ref": "#/components/schemas/AlertEvent"
+          },
+          "fleet.command_failed": {
+            "$ref": "#/components/schemas/VehicleCommandResult"
+          },
+          "fleet.command_succeeded": {
+            "$ref": "#/components/schemas/VehicleCommandResult"
+          },
+          "fleet.telemetry_received": {
+            "$ref": "#/components/schemas/VehicleTelemetry"
+          },
+          "fleet.vehicle_status_changed": {
+            "$ref": "#/components/schemas/VehicleStatusChanged"
+          },
           "stream.connected": {
             "$ref": "#/components/schemas/StreamConnected"
           },
@@ -8230,6 +9088,12 @@
           }
         },
         "required": [
+          "fleet.alert_changed",
+          "fleet.alert_opened",
+          "fleet.command_failed",
+          "fleet.command_succeeded",
+          "fleet.telemetry_received",
+          "fleet.vehicle_status_changed",
           "stream.connected",
           "support.notification_created",
           "trips.lock_failed",

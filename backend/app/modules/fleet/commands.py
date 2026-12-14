@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.enums import CommandKind, CommandPurpose, CommandStatus, LockState
 from app.core.errors import AppError
+from app.core.sse_events import VehicleCommandResult
 from app.integrations import mqtt as mqtt_port
 from app.modules.fleet import device, events, repo, status
 from app.modules.fleet.models import Vehicle, VehicleCommand
@@ -186,16 +187,20 @@ async def _settled(
     )
     events.emit(
         session,
-        name,
-        {
-            "id": str(command_id),
-            "vehicle_id": str(vehicle_id),
-            "code": code,
-            "kind": kind,
-            "purpose": purpose,
-            "status": result.value,
-            "at": at.isoformat(),
-        },
+        events.Event(
+            name,
+            VehicleCommandResult(
+                id=command_id,
+                at=at,
+                vehicle_id=vehicle_id,
+                code=code or "",
+                kind=r.kind,
+                purpose=r.purpose,
+                status=result,
+            ),
+            staff=True,
+            renter_id=requested_by if purpose in events.RENTER_PURPOSES else None,
+        ),
     )
 
 
