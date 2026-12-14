@@ -1,6 +1,8 @@
 """Bộ sinh lịch sử cho học máy (story 11.1): tất định, đủ kiểu Người thuê, luật hao mòn và hỏng."""
 
+import hashlib
 from datetime import date, timedelta
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import pytest
@@ -11,9 +13,10 @@ from app.ml.models import risk
 from app.ml.models.base import split_point
 from app.modules.catalog.pricing import TariffRates, compute_fare
 from app.seed import catalog_data
-from app.seed.history import DEFAULT_SEED, History, generate
+from app.seed.history import DEFAULT_SEED, RUSH_RENTERS, RUSH_STATION, History, generate
 
 END = date(2026, 12, 14)
+TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 @pytest.fixture(scope="module")
@@ -109,3 +112,44 @@ def test_ho_so_bao_cao_khoang_mot_nghin_chuyen_khong_gai_bat_thuong() -> None:
     assert 700 <= len(report.trips) <= 2000
     assert all(t["scenario"] is None for t in report.trips)
     assert (report.end - report.start).days == 21
+
+
+def _fingerprint(h: History) -> str:
+    m = hashlib.sha256()
+    for name in ("renters", "trips", "events", "damages", "maintenance"):
+        for row in getattr(h, name):
+            m.update(repr(sorted(row.items())).encode())
+    m.update(repr(sorted(h.vehicles_added.items())).encode())
+    return m.hexdigest()[:16]
+
+
+def test_luong_so_chinh_khong_doi_khi_them_kich_ban(ml: History) -> None:
+    """Kịch bản demo, dữ liệu phụ (B0, C1, C3) chạy luồng số riêng: bộ mặc định giữ nguyên."""
+    assert (len(ml.trips), _fingerprint(ml)) == (6049, "af46a7253f70aeca")
+    report = generate("report", DEFAULT_SEED, END)
+    assert (len(report.trips), _fingerprint(report)) == (1091, "2c4bbf470e2e3193")
+
+
+def test_kich_ban_demo_tan_lop_o_toa_n1_chi_ngay_thuong(ml: History) -> None:
+    demo = generate("ml", DEFAULT_SEED, END, demo=True)
+    added = {r["id"] for r in demo.renters} - {r["id"] for r in ml.renters}
+    assert len(added) == RUSH_RENTERS
+    assert demo.renters[: len(ml.renters)] == ml.renters
+    rush = [t for t in demo.trips if t["renter_id"] in added]
+    assert rush and all(t["start_station"] == RUSH_STATION for t in rush)
+    local = [t["started_at"].astimezone(TZ) for t in rush]
+    assert all(at.weekday() < 5 and 15 <= at.hour <= 17 for at in local)
+
+    # Cao điểm 16–17 giờ ngày thường ở N1 đông hơn hẳn bộ thường: nhóm tan lớp lấy gần hết Xe.
+    def peak(h: History) -> float:
+        days = {t["started_at"].astimezone(TZ).date() for t in h.trips}
+        weekdays = sum(d.weekday() < 5 for d in days)
+        n = sum(
+            t["start_station"] == RUSH_STATION
+            and t["started_at"].astimezone(TZ).weekday() < 5
+            and t["started_at"].astimezone(TZ).hour == 16
+            for t in h.trips
+        )
+        return n / weekdays
+
+    assert peak(demo) > peak(ml) + 3

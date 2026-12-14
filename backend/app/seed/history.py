@@ -202,12 +202,25 @@ class _Request:
     origin: str = field(compare=False)
     dest: str = field(compare=False)
     leisure_m: float | None = field(compare=False, default=None)
+    # Chỉ lấy Xe đang đỗ ở đúng bãi đi (kịch bản demo "Bãi tòa N1 hết xe").
+    strict: bool = field(compare=False, default=False)
+
+
+# Kịch bản demo (cờ `demo`, mặc định tắt): ngày thường, lớp ở tòa N1 tan khoảng 16–17 giờ, một nhóm
+# sinh viên lấy Xe ngay tại Bãi tòa N1 về ký túc xá, quảng trường. Bãi chỉ có 10 Xe nên hết xe; ai
+# tới sau không có Xe thì lượt thuê bị mất. Mọi ngẫu nhiên của kịch bản lấy từ luồng số riêng
+# `default_rng([seed, 2])`; tắt cờ thì dữ liệu y hệt bản trước.
+RUSH_STATION = "Bãi tòa N1"
+RUSH_RENTERS = 14
+RUSH_P = 0.9
+RUSH_HOURS = (16.0, 16.9)
 
 
 class Generator:
-    def __init__(self, profile: Profile, seed: int, end: date) -> None:
+    def __init__(self, profile: Profile, seed: int, end: date, *, demo: bool = False) -> None:
         self.profile = profile
         self.seed = seed
+        self.demo = demo
         self.rng = np.random.default_rng(seed)
         self.end = datetime.combine(end, datetime.min.time(), TZ)
         self.start = self.end - timedelta(days=profile.days)
@@ -230,6 +243,9 @@ class Generator:
         self.vehicles = self._vehicles()
         self.renters = self._renters()
         self.scenarios = self._scenarios() if profile.scenarios else []
+        self.demo_rng = np.random.default_rng([seed, 2])
+        if demo:
+            self._rush_renters()
 
     def _id(self, kind: str) -> uuid.UUID:
         n = self.counters.get(kind, 0) + 1
@@ -341,6 +357,38 @@ class Generator:
                 )
         return renters
 
+    def _rush_renters(self) -> None:
+        """Nhóm "tan lớp ở tòa N1" của kịch bản demo; chỉ dùng luồng số `demo_rng`."""
+        rng = self.demo_rng
+        for _ in range(RUSH_RENTERS):
+            rid = self._id("renter")
+            code = f"HR-{len(self.renters) + 1:04d}"
+            home = "Bãi ký túc xá" if rng.random() < 0.7 else "Bãi quảng trường"
+            self.renters.append(
+                Renter(
+                    id=rid,
+                    code=code,
+                    kind=RenterKind.STUDENT,
+                    persona="n1_rush",
+                    home_campus=N,
+                    home=home,
+                    dest=RUSH_STATION,
+                    prefs=[(EB, 0.4), (ET, 0.4), (BK, 0.2)],
+                    times=[float(rng.uniform(*RUSH_HOURS))],
+                    aggressiveness=float(rng.lognormal(0.0, 0.45)),
+                )
+            )
+            # Bảng `hist_renter` chỉ nhận năm kiểu gài sẵn; nhóm này là đi ngắn trong khuôn viên.
+            self.history.renters.append(
+                {
+                    "id": rid,
+                    "code": code,
+                    "renter_kind": RenterKind.STUDENT.value,
+                    "persona": "short_on_campus",
+                    "home_campus": N.value,
+                }
+            )
+
     def _scenarios(self) -> list[tuple[datetime, str, int]]:
         """10 mốc trong tuần cuối, mỗi mốc gắn vào Chuyến hợp lệ đầu tiên sau đó."""
         last_week = self.end - timedelta(days=7)
@@ -362,6 +410,12 @@ class Generator:
             return day + timedelta(hours=hour + float(self.rng.normal(0, jitter_h)))
 
         for i, r in enumerate(self.renters):
+            if r.persona == "n1_rush":
+                # Luồng số riêng: không rút gì từ `self.rng` cho nhóm này.
+                if not weekend and self.demo_rng.random() < RUSH_P:
+                    t = r.times[0] + float(self.demo_rng.normal(0, 0.1))
+                    reqs.append(_Request(day + timedelta(hours=t), i, r.dest, r.home, strict=True))
+                continue
             if r.persona == "inter_campus_peak":
                 if not weekend:
                     if self.rng.random() < 0.88:
@@ -414,10 +468,21 @@ class Generator:
         day = self.start
         while day < self.end:
             for req in self._requests(day):
-                self._trip(req)
+                if req.strict:
+                    self._strict_trip(req)
+                else:
+                    self._trip(req)
             self._night(day)
             day += timedelta(days=1)
         return self.history
+
+    def _strict_trip(self, req: _Request) -> None:
+        """Chuyến của kịch bản demo: mọi lần rút số trong Chuyến lấy từ `demo_rng`."""
+        main, self.rng = self.rng, self.demo_rng
+        try:
+            self._trip(req)
+        finally:
+            self.rng = main
 
     # ----- một Chuyến -----
 
@@ -436,6 +501,8 @@ class Generator:
                     continue
                 if self.stations[v.station].campus != origin.campus:
                     continue
+                if req.strict and v.station != req.origin:
+                    continue
                 if v.battery is not None and v.battery < MIN_BATTERY + need_km * DRAIN_PER_KM[vt]:
                     continue
                 weight = (3.0 if v.station == req.origin else 1.0) * (2.0 if v.abuse else 1.0)
@@ -453,7 +520,7 @@ class Generator:
             return  # hết xe phù hợp: lượt thuê bị mất
         scenario: tuple[datetime, str, int] | None = None
         # Tình huống hao pin bất thường chỉ gắn vào Xe điện; xe đạp thường thì để Chuyến sau.
-        due = self.scenarios and req.at >= self.scenarios[0][0]
+        due = self.scenarios and not req.strict and req.at >= self.scenarios[0][0]
         if due and not (self.scenarios[0][1] == "odd_battery_drain" and v.battery is None):
             scenario = self.scenarios.pop(0)
         kind = scenario[1] if scenario else None
@@ -647,8 +714,11 @@ def default_end() -> date:
     return clock.now().astimezone(TZ).date()
 
 
-def generate(profile: str = "ml", seed: int = DEFAULT_SEED, end: date | None = None) -> History:
-    return Generator(PROFILES[profile], seed, end or default_end()).run()
+def generate(
+    profile: str = "ml", seed: int = DEFAULT_SEED, end: date | None = None, *, demo: bool = False
+) -> History:
+    """`demo` bật kịch bản "Bãi tòa N1 hết xe 16–17 giờ ngày thường" (luồng số riêng)."""
+    return Generator(PROFILES[profile], seed, end or default_end(), demo=demo).run()
 
 
 def to_utc(at: datetime) -> datetime:

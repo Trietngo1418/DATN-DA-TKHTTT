@@ -4,10 +4,8 @@
 `wallet-credit EMAIL SỐ_TIỀN LÝ_DO`.
 `stream-token --role admin [--user UUID]` (token thử của luồng SSE, tới story 2.1).
 `export-sim-routes [--out PATH]`,
-`seed-history [--profile ml|report] [--seed N] [--end YYYY-MM-DD]`,
-`seed-trips [--count 1000] [--seed N] [--days 45] [--end YYYY-MM-DD]`.
-
-Lệnh seed-history đến ở các story sau.
+`seed-history [--profile ml|report] [--seed N] [--end YYYY-MM-DD] [--demo]`,
+`seed-trips [--seed N] [--days 63] [--end YYYY-MM-DD] [--demo] [--reset]`.
 """
 
 import argparse
@@ -115,16 +113,22 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="ngày kết thúc YYYY-MM-DD (dữ liệu dừng trước 0 giờ ngày này); mặc định hôm nay",
     )
+    history.add_argument(
+        "--demo",
+        action="store_true",
+        help="thêm kịch bản Bãi tòa N1 hết xe 16–17 giờ ngày thường (luồng số riêng)",
+    )
     trips = commands.add_parser(
         "seed-trips",
-        help="sinh Chuyến mẫu (is_seed) qua compute_fare và wallet.apply_txn; chạy lại không trùng",
+        help="Chuyến mẫu (is_seed) từ trình sinh lịch sử, kèm tuần vận hành; chạy lại không đổi",
     )
-    trips.add_argument("--count", type=int, default=1000)
-    trips.add_argument("--seed", type=int, default=None, help="mặc định 20261215")
-    trips.add_argument("--days", type=int, default=45, help="trải trên bao nhiêu ngày")
+    trips.add_argument("--seed", type=int, default=None, help="mặc định 20261214, như seed-history")
+    trips.add_argument("--days", type=int, default=None, help="số ngày gần nhất; mặc định 63")
     trips.add_argument(
         "--end", default=None, help="Chuyến kết thúc trước 0 giờ ngày YYYY-MM-DD; mặc định hôm nay"
     )
+    trips.add_argument("--demo", action="store_true", help="như seed-history --demo")
+    trips.add_argument("--reset", action="store_true", help="xóa mọi dữ liệu mẫu cũ rồi ghi lại")
 
     args = parser.parse_args(argv)
     if args.command == "create-admin":
@@ -145,9 +149,9 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "export-sim-routes":
         export_sim_routes(args.out)
     elif args.command == "seed-history":
-        seed_history(args.profile, args.seed, args.end)
+        seed_history(args.profile, args.seed, args.end, args.demo)
     elif args.command == "seed-trips":
-        return seed_trips(args.count, args.seed, args.days, args.end)
+        return seed_trips(args.seed, args.days, args.end, demo=args.demo, reset=args.reset)
     return 0
 
 
@@ -296,7 +300,7 @@ def print_stream_token(role: str, user: str | None) -> None:
     print(sign_dev_token(uuid.UUID(user) if user else uuid.uuid4(), role))
 
 
-def seed_history(profile: str, seed: int | None, end: str | None) -> None:
+def seed_history(profile: str, seed: int | None, end: str | None, demo: bool = False) -> None:
     import asyncio
     from datetime import date
 
@@ -305,7 +309,10 @@ def seed_history(profile: str, seed: int | None, end: str | None) -> None:
     from app.seed.history_db import CatalogMissing, write_history
 
     history = generate(
-        profile, DEFAULT_SEED if seed is None else seed, date.fromisoformat(end) if end else None
+        profile,
+        DEFAULT_SEED if seed is None else seed,
+        date.fromisoformat(end) if end else None,
+        demo=demo,
     )
 
     async def run() -> dict[str, int]:
@@ -321,42 +328,66 @@ def seed_history(profile: str, seed: int | None, end: str | None) -> None:
         print(f"seed-history: {e}", file=sys.stderr)
         raise SystemExit(1) from e
     span = f"{history.start:%d/%m/%Y} – {history.end:%d/%m/%Y}"
-    print(f"seed-history: hồ sơ {profile}, seed {history.seed}, {span}")
+    print(
+        f"seed-history: hồ sơ {profile}, seed {history.seed}, {span}" + (", demo" if demo else "")
+    )
     print("seed-history: đã ghi " + ", ".join(f"{k} {v}" for k, v in counts.items()))
 
 
-def seed_trips(count: int, seed: int | None, days: int, end: str | None) -> int:
-    """Story 5.9: Chuyến mẫu cho danh sách, báo cáo, hiệu năng. Chạy ngoài tiến trình api."""
+def seed_trips(
+    seed: int | None, days: int | None, end: str | None, *, demo: bool, reset: bool
+) -> int:
+    """Story 5.9, B0: Chuyến mẫu từ trình sinh lịch sử, kèm tuần vận hành. Chạy ngoài api."""
     import asyncio
     from datetime import date
 
+    from app.core import clock
     from app.core.db import dispose_engine, get_sessionmaker
     from app.seed import trips
 
-    async def run() -> dict[str, int]:
+    seed = trips.DEFAULT_SEED if seed is None else seed
+    try:
+        end_day = date.fromisoformat(end) if end else clock.now().astimezone(trips.TZ).date()
+    except ValueError as e:
+        print(f"seed-trips: --end {e}", file=sys.stderr)
+        return 1
+
+    async def run() -> tuple[dict[str, int], bool]:
         try:
             async with get_sessionmaker()() as session, session.begin():
                 out = await trips.seed_trips(
                     session,
-                    count=count,
-                    seed=trips.DEFAULT_SEED if seed is None else seed,
-                    end=date.fromisoformat(end) if end else None,
-                    days=days,
+                    seed=seed,
+                    end=end_day,
+                    days=trips.DEFAULT_DAYS if days is None else days,
+                    demo=demo,
+                    reset=reset,
                 )
                 out["seed_total"] = await trips.count_seed_trips(session)
-                return out
+                same = await trips.history_matches(session, seed=seed, end=end_day, demo=demo)
+                return out, same
         finally:
             await dispose_engine()
 
     try:
-        counts = asyncio.run(run())
-    except trips.CatalogMissing as e:
+        counts, same = asyncio.run(run())
+    except (trips.CatalogMissing, trips.SeedConflict, ValueError) as e:
         print(f"seed-trips: {e}", file=sys.stderr)
         return 1
-    print(
-        f"seed-trips: thêm {counts['trips']} Chuyến, bỏ qua {counts['skipped']} đã có, "
-        f"{counts['telemetry']} bản tin; tổng Chuyến mẫu {counts['seed_total']}"
-    )
+    if counts["trips"] == 0:
+        print(f"seed-trips: đã có {counts['skipped']} Chuyến mẫu của lần chạy này, không đổi gì")
+    else:
+        extra = ", ".join(
+            f"{k} {v}" for k, v in counts.items() if k not in ("trips", "skipped", "seed_total")
+        )
+        print(f"seed-trips: thêm {counts['trips']} Chuyến mẫu; {extra}")
+    if not same:
+        flag = " --demo" if demo else ""
+        print(
+            f"seed-trips: hist_* chưa cùng lần sinh; chạy seed-history --seed {seed} "
+            f"--end {end_day.isoformat()}{flag} để báo cáo và mô hình dùng cùng dữ liệu",
+            file=sys.stderr,
+        )
     return 0
 
 

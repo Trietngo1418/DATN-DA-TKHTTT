@@ -1,33 +1,45 @@
-"""1.000 Chuyến mẫu đi qua đúng hàm Cước và sổ cái Ví (story 5.9, NFR-11, AD-30).
+"""Chuyến mẫu và một tuần vận hành, lấy từ trình sinh lịch sử (story 5.9; B0, 14/12/2026).
 
-`uv run python -m app.cli seed-trips --count 1000` sinh Chuyến đã kết thúc trước 0 giờ ngày `end`
-(mặc định hôm nay, giờ Việt Nam), trải trên `days` ngày, giờ cao điểm dày hơn, ba Loại xe, hai loại
-Người thuê. Mỗi Chuyến:
+`uv run python -m app.cli seed-trips [--demo] [--seed N] [--end YYYY-MM-DD] [--days 63] [--reset]`
 
-- chọn Bảng giá bằng `select_tariff`, tính Cước bằng `compute_fare`, trừ Ví bằng `wallet.apply_txn`
-  khóa `trip:<id>` như luồng thật (ví thiếu thì nạp trước, khóa `seed:topup:<id>`); đồng hồ giả đặt
-  đúng lúc kết thúc Chuyến cho từng lời gọi, nên giờ giao dịch khớp giờ Chuyến;
-- đi theo tuyến của Xe ảo (`sim_routes`), ghi bản tin dọc tuyến để màn chi tiết vẽ được lộ trình;
-- có cờ `is_seed`. Không gọi `support.notify`, không phát sự kiện: không sinh Cảnh báo, thông báo.
+Chuyến lấy từ `history.generate("ml", seed, end)`, đúng trình sinh của `hist_*` (`seed-history`),
+nên bảng `trip`, báo cáo, mô hình dự báo kể cùng một câu chuyện: cùng nhịp giờ, cùng Người thuê,
+cùng Xe. Chạy `seed-history` và `seed-trips` với cùng `--seed`, `--end`, `--demo`. Mỗi Chuyến:
 
-Mã Chuyến và mọi lựa chọn lấy từ `random.Random(seed)`: chạy lại với cùng seed và cùng `end` ra
-cùng dữ liệu; Chuyến đã có thì bỏ qua (không ghi đè, không trừ tiền lần hai). Không có SQL thô.
+- chọn Bảng giá có hiệu lực lúc bắt đầu, tính Cước bằng `compute_fare`, trừ Ví bằng
+  `wallet.apply_txn` khóa `trip:<id>` lúc trả xe như luồng thật (ví thiếu thì nạp lúc mở khóa,
+  khóa `seed:topup:<id>`); đồng hồ giả đặt đúng lúc của từng lời gọi;
+- Sự kiện lái của trình sinh ghi vào `driving_event`, rồi tính Điểm lái bằng trọng số hiện hành
+  và chép trọng số lên Chuyến, như hook đóng Chuyến (`trips.scoring.on_trip_end`);
+- bản tin dọc tuyến của Xe ảo (`sim_routes`), pin giảm từ mức đầu tới mức cuối của Chuyến;
+- cờ `is_seed`. Không gọi `support.notify`, không phát sự kiện: không sinh Cảnh báo, thông báo.
+
+Phần vận hành quanh các Chuyến (lịch sử trạng thái, bảo trì, Báo hỏng, lệnh xe, Đặt giữ, tình
+huống gài sẵn, khiếu nại) ở `ops_week`. Khiếu nại đã quyết hoàn tiền qua `wallet.apply_txn` khóa
+`complaint:<id>` như `complaints.decide`, xếp theo thời gian cùng các lần trừ Cước. Mọi dòng mẫu
+có khóa `5eed5eed…` (`marks`), riêng `trip` có thêm `is_seed`.
+
+Chạy lại cùng seed, `end`, `demo` không đổi gì. Đã có dữ liệu mẫu của lần chạy khác thì báo lỗi;
+`--reset` xóa toàn bộ dữ liệu mẫu (kể cả của lệnh cũ trước B0) rồi ghi lại. Không có SQL thô.
 """
 
-import math
+import heapq
 import random
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from geoalchemy2 import WKTElement
-from sqlalchemy import func, insert, select
+from sqlalchemy import and_, delete, exists, func, insert, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.enums import (
+    ComplaintStatus,
+    DrivingEventKind,
+    DrivingEventSource,
     LockState,
     RenterKind,
     UserRole,
@@ -37,320 +49,607 @@ from app.core.enums import (
 )
 from app.modules.accounts import repo as accounts_repo
 from app.modules.accounts import service as accounts
-from app.modules.catalog import service as catalog
-from app.modules.catalog.pricing import compute_fare, select_tariff
-from app.modules.fleet.models import Telemetry, Vehicle
-from app.modules.trips.models import Trip
+from app.modules.catalog.models import Station, Tariff
+from app.modules.catalog.pricing import compute_fare
+from app.modules.fleet import driving
+from app.modules.fleet.models import (
+    DrivingEvent,
+    MaintenancePeriod,
+    Telemetry,
+    Vehicle,
+    VehicleCommand,
+    VehicleStatusHistory,
+)
+from app.modules.maintenance.models import DamageReport, DamageReportChange
+from app.modules.trips.models import Reservation, Trip, TripPhoto
 from app.modules.wallet import service as wallet
+from app.modules.wallet.models import Complaint, Wallet, WalletTxn
+from app.seed import history as hist
+from app.seed import ops_week
+from app.seed.accounts import SAMPLE_ACCOUNTS, SAMPLE_PASSWORD
+from app.seed.history_db import CatalogMissing, _Tariffs
+from app.seed.marks import is_seed_id, seed_uuid
 from app.seed.sim_routes import length_m, sim_routes
 
 TZ = ZoneInfo("Asia/Ho_Chi_Minh")
-DEFAULT_SEED = 20261215
-DEFAULT_COUNT = 1000
-DEFAULT_DAYS = 45
+PROFILE = "ml"
+DEFAULT_SEED = hist.DEFAULT_SEED
+DEFAULT_DAYS = hist.PROFILES[PROFILE].days
+MIN_DAYS = 2
+MAX_LAG = timedelta(days=3)  # `--end` cũ nhất so với lúc chạy
 
-# Người thuê mẫu: 30 sinh viên, 10 giảng viên, nhân viên (loại suy ra từ đuôi email).
 _FAMILY = ["Nguyễn", "Trần", "Lê", "Phạm", "Hoàng", "Huỳnh", "Phan", "Võ", "Đặng", "Bùi"]
 _MIDDLE = ["Thị", "Văn", "Minh", "Ngọc", "Gia", "Thanh", "Quốc", "Bảo", "Hữu", "Khánh"]
 _GIVEN = ["An", "Bình", "Chi", "Dũng", "Giang", "Hải", "Khoa", "Linh", "My", "Nam", "Phúc",
           "Quyên", "Sơn", "Tâm", "Uyên", "Vy", "Yến", "Trâm", "Nhi", "Đạt"]  # fmt: skip
-STUDENTS = 30
-STAFF = 10
-
-# Số Chuyến theo giờ trong ngày (6 giờ tới 21 giờ): dày lúc vào học, trưa và tan học.
-_HOUR_WEIGHT = {6: 4, 7: 12, 8: 6, 9: 4, 10: 4, 11: 8, 12: 9, 13: 5, 14: 4, 15: 5,
-                16: 9, 17: 11, 18: 6, 19: 4, 20: 3, 21: 2}  # fmt: skip
-# Tốc độ trung bình (km/h) theo Loại xe.
-_SPEED = {VehicleType.E_SCOOTER: (9.0, 16.0), VehicleType.E_BIKE: (12.0, 20.0),
-          VehicleType.BIKE: (8.0, 14.0)}  # fmt: skip
 _TOPUPS = (50_000, 100_000, 200_000)
-_COMMENTS = (
-    "Xe chạy êm, phanh ăn.",
-    "Pin còn nhiều, đi thoải mái.",
-    "Yên hơi lỏng, nhờ kiểm tra giúp.",
-    "Khóa xe hơi lâu mới nhận.",
-    "Bãi đông, khó tìm chỗ đỗ.",
-)
 # Khoảng cách giữa hai bản tin mẫu dọc tuyến (mét), và số bản tin tối đa của một Chuyến.
 _FIX_EVERY_M = 25.0
 _MAX_FIXES = 60
+_CHUNK = 2000
 
 Coord = tuple[float, float]
 
 
-class CatalogMissing(RuntimeError):
-    pass
+class SeedConflict(RuntimeError):
+    """CSDL đã có dữ liệu mẫu của lần chạy khác (seed, ngày kết thúc, kịch bản khác)."""
+
+
+# ---------- Tuyến cho bản tin ----------
 
 
 @dataclass(frozen=True, slots=True)
-class _Vehicle:
-    id: uuid.UUID
-    code: str
-    vehicle_type: VehicleType
-    campus: str
-
-
-@dataclass(frozen=True, slots=True)
-class _Route:
-    start: str
-    end: str
+class _Edge:
+    to: str
     types: frozenset[str]
-    campus: str
     points: list[Coord]
-    length_m: float
+    length: float
 
 
-def _uuid(rng: random.Random) -> uuid.UUID:
-    return uuid.UUID(int=rng.getrandbits(128), version=4)
-
-
-def _routes() -> list[_Route]:
-    out = []
+def _graph() -> dict[str, list[_Edge]]:
+    g: dict[str, list[_Edge]] = {}
     for r in sim_routes()["routes"]:
-        # Vòng 12 m quanh bãi của Cơ sở A, B quá ngắn để làm Chuyến mẫu.
-        if r["from"] == r["to"]:
-            continue
         pts = [(float(x), float(y)) for x, y in r["points"]]
-        out.append(
-            _Route(r["from"], r["to"], frozenset(r["types"]), r["campus"], pts, length_m(pts))
+        g.setdefault(r["from"], []).append(
+            _Edge(r["to"], frozenset(r["types"]), pts, length_m(pts))
         )
-    return out
+    return g
 
 
-def _resample(points: list[Coord], total: float) -> list[Coord]:
-    """Điểm cách đều dọc tuyến (gồm hai đầu), tối đa `_MAX_FIXES` điểm."""
-    n = max(2, min(_MAX_FIXES, int(total // _FIX_EVERY_M) + 1))
-    targets = [total * i / (n - 1) for i in range(n)]
+class _Paths:
+    """Tuyến vẽ bản tin giữa hai bãi: nối các tuyến của Xe ảo, đường ngắn nhất theo Loại xe."""
+
+    def __init__(self) -> None:
+        self.g = _graph()
+        self.cache: dict[tuple[str, str, str], list[Coord]] = {}
+
+    def _shortest(self, a: str, b: str, vt: str) -> list[Coord] | None:
+        heap: list[tuple[float, int, str, list[Coord]]] = [(0.0, 0, a, [])]
+        seen: set[str] = set()
+        n = 0
+        while heap:
+            dist, _, node, pts = heapq.heappop(heap)
+            if node == b and pts:
+                return pts
+            if node in seen:
+                continue
+            seen.add(node)
+            for e in self.g.get(node, []):
+                if vt in e.types and e.to != node:
+                    n += 1
+                    heapq.heappush(heap, (dist + e.length, n, e.to, pts + e.points))
+        return None
+
+    def path(self, a: str, b: str, vt: str) -> list[Coord]:
+        k = (a, b, vt)
+        if k not in self.cache:
+            pts: list[Coord] | None
+            if a != b:
+                pts = self._shortest(a, b, vt)
+            else:
+                loop = [e for e in self.g.get(a, []) if e.to == a and vt in e.types]
+                if loop:
+                    pts = loop[0].points
+                else:  # vòng trong Cơ sở N: sang bãi gần nhất rồi về
+                    out = min(
+                        (e for e in self.g.get(a, []) if vt in e.types and e.to != a),
+                        key=lambda e: e.length,
+                    )
+                    back = self._shortest(out.to, a, vt) or list(reversed(out.points))
+                    pts = out.points + back
+            self.cache[k] = pts or []
+        return self.cache[k]
+
+
+def _resample(points: list[Coord], n: int) -> list[Coord]:
+    """`n` điểm cách đều dọc tuyến (gồm hai đầu)."""
+    seg = [length_m([points[i], points[i + 1]]) for i in range(len(points) - 1)]
+    total = sum(seg)
     out: list[Coord] = []
-    walked = 0.0
-    seg = 0
-    seg_len = [length_m([points[i], points[i + 1]]) for i in range(len(points) - 1)]
-    for t in targets:
-        while seg < len(seg_len) - 1 and walked + seg_len[seg] < t:
-            walked += seg_len[seg]
-            seg += 1
-        a, b = points[seg], points[seg + 1]
-        f = 0.0 if seg_len[seg] == 0 else min(1.0, max(0.0, (t - walked) / seg_len[seg]))
+    walked, j = 0.0, 0
+    for i in range(n):
+        t = total * i / (n - 1)
+        while j < len(seg) - 1 and walked + seg[j] < t:
+            walked += seg[j]
+            j += 1
+        a, b = points[j], points[j + 1]
+        f = 0.0 if seg[j] == 0 else min(1.0, max(0.0, (t - walked) / seg[j]))
         out.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f))
     return out
 
 
-async def _renters(session: AsyncSession) -> list[tuple[uuid.UUID, RenterKind]]:
-    """Người thuê mẫu (tạo nếu thiếu, không mật khẩu nên không đăng nhập được)."""
-    out = []
-    rng = random.Random(DEFAULT_SEED)
-    plan = [(f"sv.mau{i:02d}@st.ueh.edu.vn", RenterKind.STUDENT) for i in range(1, STUDENTS + 1)]
-    plan += [(f"gv.mau{i:02d}@ueh.edu.vn", RenterKind.STAFF) for i in range(1, STAFF + 1)]
-    for email, kind in plan:
-        name = f"{rng.choice(_FAMILY)} {rng.choice(_MIDDLE)} {rng.choice(_GIVEN)}"
+def _point(lon: float, lat: float) -> WKTElement:
+    return WKTElement(f"POINT({lon} {lat})", srid=4326)
+
+
+# ---------- Người thuê ----------
+
+
+def _email(code: str, kind: str) -> str:
+    domain = "st.ueh.edu.vn" if kind == RenterKind.STUDENT.value else "ueh.edu.vn"
+    return f"{code.lower().replace('-', '')}.mau@{domain}"
+
+
+async def _users(session: AsyncSession, h: hist.History) -> dict[uuid.UUID, uuid.UUID]:
+    """Một tài khoản mẫu (không mật khẩu, không đăng nhập được) cho mỗi Người thuê của lịch sử,
+    đăng ký vài ngày trước Chuyến đầu tiên của người đó."""
+    first: dict[uuid.UUID, Any] = {}
+    for t in h.trips:
+        first.setdefault(t["renter_id"], t["started_at"])
+    out = {}
+    for r in h.renters:
+        email = _email(r["code"], r["renter_kind"])
+        pick = random.Random(r["code"])
+        name = f"{pick.choice(_FAMILY)} {pick.choice(_MIDDLE)} {pick.choice(_GIVEN)}"
+        joined = first.get(r["id"], h.start) - timedelta(days=pick.uniform(1, 14))
         user = await accounts_repo.get_by_email(session, email)
         if user is None:
             user = await accounts.create_account(
                 session, email=email, password=None, role=UserRole.RENTER, full_name=name
             )
-        out.append((user.id, kind))
+        if user.created_at > joined:  # cả tài khoản mẫu của lần chạy trước
+            user.created_at = user.activated_at = joined
+        out[r["id"]] = user.id
     return out
 
 
-async def _vehicles(session: AsyncSession) -> list[_Vehicle]:
-    campuses = await catalog.campus_codes(session)
-    rows = await session.execute(
-        select(Vehicle.id, Vehicle.code, Vehicle.vehicle_type, Vehicle.campus_id).order_by(
-            Vehicle.code
+async def _staff(session: AsyncSession, role: UserRole = UserRole.OPERATOR) -> uuid.UUID:
+    """Nhân viên mẫu theo vai trò (tạo tài khoản mẫu nếu thiếu): nhân viên vận hành nhận việc, xét
+    cờ; Quản trị viên quyết khiếu nại."""
+    sample = next(a for a in SAMPLE_ACCOUNTS if a.role is role)
+    user = await accounts_repo.get_by_email(session, sample.email)
+    if user is None:
+        user = await accounts.create_account(
+            session,
+            email=sample.email,
+            password=SAMPLE_PASSWORD,
+            role=sample.role,
+            full_name=sample.full_name,
+        )
+    return user.id
+
+
+# ---------- Xóa dữ liệu mẫu ----------
+
+
+async def wipe(session: AsyncSession) -> int:
+    """Xóa mọi dữ liệu mẫu: Chuyến `is_seed` và thứ gắn vào, các dòng có khóa `5eed5eed…`.
+
+    Ví của người có giao dịch bị xóa tính lại từ các giao dịch còn lại."""
+    seed_trips = select(Trip.id).where(Trip.is_seed)
+    n = (await session.execute(select(func.count()).select_from(Trip).where(Trip.is_seed))).scalar()
+    complaints = select(Complaint.id).where(Complaint.trip_id.in_(seed_trips))
+    touched = set(
+        (
+            await session.execute(
+                select(WalletTxn.user_id).where(
+                    or_(
+                        WalletTxn.trip_id.in_(seed_trips),
+                        WalletTxn.complaint_id.in_(complaints),
+                        WalletTxn.idempotency_key.like("seed:%"),
+                    )
+                )
+            )
+        ).scalars()
+    )
+    await session.execute(
+        delete(WalletTxn).where(
+            or_(
+                WalletTxn.trip_id.in_(seed_trips),
+                WalletTxn.complaint_id.in_(complaints),
+                WalletTxn.idempotency_key.like("seed:%"),
+            )
         )
     )
-    return [_Vehicle(i, c, VehicleType(t), campuses[cid]) for i, c, t, cid in rows.all()]
+    await session.execute(delete(Complaint).where(Complaint.trip_id.in_(seed_trips)))
+    await session.execute(delete(TripPhoto).where(TripPhoto.trip_id.in_(seed_trips)))
+    await session.execute(
+        delete(DrivingEvent).where(
+            or_(DrivingEvent.trip_id.in_(seed_trips), is_seed_id(DrivingEvent.id))
+        )
+    )
+    seed_reports = select(DamageReport.id).where(is_seed_id(DamageReport.id))
+    await session.execute(
+        delete(DamageReportChange).where(DamageReportChange.report_id.in_(seed_reports))
+    )
+    await session.execute(delete(DamageReport).where(is_seed_id(DamageReport.id)))
+    await session.execute(
+        update(DamageReport).where(DamageReport.trip_id.in_(seed_trips)).values(trip_id=None)
+    )
+    for model in (MaintenancePeriod, VehicleCommand, Reservation, VehicleStatusHistory):
+        await session.execute(delete(model).where(is_seed_id(model.id)))
+    # Bản tin mẫu: khóa mẫu; hoặc của lệnh cũ trước B0 (Chuyến mẫu khóa ngẫu nhiên): trong cửa sổ
+    # Chuyến đó và đúng dấu của lệnh cũ (gia tốc 0, 0, 9,81; giờ thiết bị bằng giờ nhận), để không
+    # xóa bản tin thật của Xe ảo hay thiết bị.
+    await session.execute(
+        delete(Telemetry).where(
+            or_(
+                is_seed_id(Telemetry.id),
+                and_(
+                    Telemetry.accel_x == 0.0,
+                    Telemetry.accel_y == 0.0,
+                    Telemetry.accel_z == 9.81,
+                    Telemetry.device_ts == Telemetry.received_at,
+                    exists().where(
+                        and_(
+                            Trip.is_seed,
+                            ~is_seed_id(Trip.id),
+                            Trip.vehicle_id == Telemetry.vehicle_id,
+                            Telemetry.received_at >= Trip.started_at,
+                            Telemetry.received_at <= Trip.ended_at,
+                        )
+                    ),
+                ),
+            )
+        )
+    )
+    await session.execute(delete(Trip).where(Trip.is_seed))
+    for user_id in touched:
+        sums = (
+            await session.execute(
+                select(
+                    func.coalesce(func.sum(WalletTxn.balance_delta), 0),
+                    func.coalesce(func.sum(WalletTxn.debt_delta), 0),
+                ).where(WalletTxn.user_id == user_id)
+            )
+        ).one()
+        await session.execute(
+            update(Wallet).where(Wallet.user_id == user_id).values(balance=sums[0], debt=sums[1])
+        )
+    return int(n or 0)
 
 
-def _start_time(rng: random.Random, start: datetime, days: int) -> datetime:
-    """Giờ bắt đầu theo trọng số giờ; ngày thường gấp đôi cuối tuần."""
-    while True:
-        day = start + timedelta(days=rng.randrange(days))
-        if day.weekday() >= 5 and rng.random() < 0.5:
-            continue
-        hour = rng.choices(list(_HOUR_WEIGHT), weights=list(_HOUR_WEIGHT.values()))[0]
-        return day.replace(hour=hour, minute=rng.randrange(60), second=rng.randrange(60))
+# ---------- Ghi Chuyến ----------
+
+
+def run_key(seed: int, end: date, demo: bool) -> str:
+    """Khóa của một lần chạy: cố định id mẫu và luồng số của `ops_week`."""
+    return f"{seed}:{end.isoformat()}:{'demo' if demo else 'plain'}"
 
 
 async def seed_trips(
     session: AsyncSession,
     *,
-    count: int = DEFAULT_COUNT,
     seed: int = DEFAULT_SEED,
     end: date | None = None,
     days: int = DEFAULT_DAYS,
+    demo: bool = False,
+    reset: bool = False,
 ) -> dict[str, int]:
-    """Sinh Chuyến mẫu trong giao dịch của người gọi. Trả số Chuyến thêm mới, bỏ qua, bản tin."""
-    vehicles = await _vehicles(session)
-    station_rows = await catalog.stations(session)
-    stations = {s.name: s.id for s in station_rows}
-    station_campus = {s.name: s.campus_code for s in station_rows}
-    if not vehicles or not stations:
-        raise CatalogMissing("chưa có Xe, Bãi xe; chạy seed-catalog trước")
-    routes = _routes()
-    renters = await _renters(session)
-    by_vehicle: dict[uuid.UUID, list[_Route]] = {}
-    for v in vehicles:
-        # Tuyến cho Loại xe này, xuất phát từ một Bãi cùng Cơ sở với Xe.
-        ok = [
-            r
-            for r in routes
-            if v.vehicle_type.value in r.types and station_campus.get(r.start) == v.campus
-        ]
-        if ok:
-            by_vehicle[v.id] = ok
-    usable = [v for v in vehicles if v.id in by_vehicle]
-
-    rng = random.Random(seed)
-    end_day = datetime.combine(end or clock.now().astimezone(TZ).date(), datetime.min.time(), TZ)
-    start_day = end_day - timedelta(days=days)
-
-    # Rút mọi lựa chọn trước, theo thứ tự cố định, rồi xếp theo giờ: cùng seed ra cùng dữ liệu.
-    plan: list[dict[str, Any]] = []
-    for _ in range(count):
-        trip_id = _uuid(rng)
-        v = rng.choice(usable)
-        route = rng.choice(by_vehicle[v.id])
-        renter_id, kind = rng.choice(renters)
-        started = _start_time(rng, start_day, days)
-        lo, hi = _SPEED[v.vehicle_type]
-        speed = rng.uniform(lo, hi)
-        # Thêm thời gian dừng đèn, dắt xe: 30 giây tới 4 phút.
-        seconds = int(route.length_m / (speed / 3.6)) + rng.randint(30, 240)
-        rated = rng.random() < 0.55
-        rating = rng.choices([5, 4, 3, 2], weights=[50, 30, 14, 6])[0] if rated else None
-        comment = rng.choice(_COMMENTS) if rated and rng.random() < 0.35 else None
-        roll = rng.random()
-        violation = (
-            ViolationStatus.PENDING
-            if roll < 0.02
-            else ViolationStatus.CONFIRMED
-            if roll < 0.03
-            else ViolationStatus.DISMISSED
-            if roll < 0.04
-            else ViolationStatus.NONE
+    """Sinh Chuyến mẫu và tuần vận hành trong giao dịch của người gọi. Trả số dòng đã ghi."""
+    now = clock.now()
+    end = end or now.astimezone(TZ).date()
+    if days < MIN_DAYS:
+        raise ValueError(f"--days phải từ {MIN_DAYS}")
+    h = hist.generate(PROFILE, seed, end, demo=demo)
+    if not h.end <= now <= h.end + MAX_LAG:
+        raise ValueError(
+            "ngày kết thúc phải là hôm nay hoặc vài ngày trước: tuần vận hành tính quanh lúc chạy"
         )
-        # Cờ chờ xét có hạn 24 giờ (K3): cờ cũ hơn ngày cuối của kỳ coi như đã có người xét, để hàng
-        # việc chỉ còn vài cờ gần đây thay vì hàng chục cờ quá hạn cả tháng.
-        if violation is ViolationStatus.PENDING and started < end_day - timedelta(days=1):
-            violation = ViolationStatus.CONFIRMED if roll < 0.01 else ViolationStatus.DISMISSED
-        topup = rng.choice(_TOPUPS)
-        plan.append(
-            {
-                "id": trip_id,
-                "vehicle": v,
-                "route": route,
-                "renter_id": renter_id,
-                "kind": kind,
-                "started": started.astimezone(UTC),
-                "seconds": seconds,
-                "rating": rating,
-                "comment": comment,
-                "violation": violation,
-                "topup": topup,
-            }
-        )
-    plan.sort(key=lambda p: (p["started"], p["id"]))
-
-    ids = [p["id"] for p in plan]
-    existing = set((await session.execute(select(Trip.id).where(Trip.id.in_(ids)))).scalars().all())
-    added = fixes = 0
-    try:
-        for p in plan:
-            if p["id"] in existing:
-                continue
-            v: _Vehicle = p["vehicle"]
-            route: _Route = p["route"]
-            started: datetime = p["started"]
-            ended = started + timedelta(seconds=p["seconds"])
-            tariff = await select_tariff(session, p["kind"], v.vehicle_type, started)
-            billed_m = round(route.length_m)
-            fare = compute_fare(tariff, p["seconds"], billed_m)
-            session.add(
-                Trip(
-                    id=p["id"],
-                    renter_id=p["renter_id"],
-                    vehicle_id=v.id,
-                    tariff_id=tariff.id,
-                    started_at=started,
-                    ended_at=ended,
-                    destination_station_id=stations.get(route.end),
-                    end_station_id=stations.get(route.end),
-                    actual_m=billed_m,
-                    billed_m=billed_m,
-                    billed_minutes=fare.minutes,
-                    fare=fare.total,
-                    rating=p["rating"],
-                    comment=p["comment"],
-                    violation_status=p["violation"].value,
-                    is_seed=True,
-                )
+    key = run_key(seed, end, demo)
+    window_start = max(h.start, h.end - timedelta(days=days))
+    # Xe đang bảo trì thật (không phải dữ liệu mẫu) không được chọn cho tình huống gài sẵn.
+    in_repair = frozenset(
+        (
+            await session.execute(
+                select(Vehicle.code)
+                .join(MaintenancePeriod, MaintenancePeriod.vehicle_id == Vehicle.id)
+                .where(MaintenancePeriod.ended_at.is_(None), ~is_seed_id(MaintenancePeriod.id))
             )
-            await session.flush()
-            fixes += await _telemetry(session, v, route, started, p["seconds"])
-            clock.set_clock(clock.FakeClock(ended))
-            balance = await wallet.balance_of(session, p["renter_id"])
-            if balance.balance < fare.total:
-                await wallet.apply_txn(
-                    session,
-                    p["renter_id"],
-                    WalletTxnKind.TOPUP,
-                    p["topup"] + fare.total,
-                    f"seed:topup:{p['id']}",
-                    reason="Nạp mẫu",
-                )
-            if fare.total > 0:
-                await wallet.apply_txn(
-                    session,
-                    p["renter_id"],
-                    WalletTxnKind.TRIP_CHARGE,
-                    fare.total,
-                    f"trip:{p['id']}",
-                    trip_id=p["id"],
-                )
-            added += 1
-    finally:
-        # Lệnh chạy ngoài tiến trình api: trả về đồng hồ hệ thống.
-        clock.reset_clock()
-    return {"trips": added, "skipped": len(existing), "telemetry": fixes}
+        ).scalars()
+    )
+    plan = ops_week.plan(h, window_start, now, key, exclude=in_repair)
+    trip_ids = {t["id"]: seed_uuid("trip", f"{key}:{t['id']}") for t in plan.trips}
 
+    out: dict[str, int] = {"wiped": 0}
+    if reset:
+        out["wiped"] = await wipe(session)
+    have = (
+        await session.execute(select(func.count()).select_from(Trip).where(Trip.is_seed))
+    ).scalar()
+    if have:
+        first = next(iter(trip_ids.values()), None)
+        if first is not None and await session.get(Trip, first) is not None:
+            return {**out, "trips": 0, "skipped": int(have)}
+        raise SeedConflict("CSDL đã có Chuyến mẫu của lần chạy khác; chạy lại với --reset để thay")
 
-async def _telemetry(
-    session: AsyncSession, v: _Vehicle, route: _Route, started: datetime, seconds: int
-) -> int:
-    pts = _resample(route.points, route.length_m)
-    electric = v.vehicle_type is not VehicleType.BIKE
-    step = seconds / (len(pts) - 1)
-    speed = route.length_m / max(seconds, 1) * 3.6
-    rows = []
-    for i, (lon, lat) in enumerate(pts):
-        at = started + timedelta(seconds=step * i)
-        moving = 0 < i < len(pts) - 1
+    vehicles = {
+        code: (vid, VehicleType(vt))
+        for vid, code, vt in (
+            await session.execute(select(Vehicle.id, Vehicle.code, Vehicle.vehicle_type))
+        ).all()
+    }
+    stations = {n: sid for sid, n in (await session.execute(select(Station.id, Station.name)))}
+    need = {t["vehicle_code"] for t in plan.trips} | set(ops_week.fleet_specs())
+    if missing := sorted(need - set(vehicles)):
+        raise CatalogMissing(f"Thiếu Xe {missing[0]}; chạy seed-catalog trước")
+    tariffs = list((await session.execute(select(Tariff))).scalars())
+    if not tariffs or not stations:
+        raise CatalogMissing("chưa có Bãi xe, Bảng giá; chạy seed-catalog trước")
+    by_tariff = {t.id: t for t in tariffs}
+    pick_tariff = _Tariffs(tariffs)
+    users = await _users(session, h)
+    staff = await _staff(session)
+    admin = await _staff(session, UserRole.ADMIN)
+    weights = await driving.current_weights(session)
+    limits = {vt.value: await driving.speed_limit(session, vt.value) for vt in VehicleType}
+    kinds = {r["id"]: r["renter_kind"] for r in h.renters}
+    events_of: dict[uuid.UUID, list[dict[str, Any]]] = {}
+    for e in h.events:
+        if e["trip_id"] is not None:
+            events_of.setdefault(e["trip_id"], []).append(e)
+    for t in plan.trips:  # Chuyến hôm nay chép từ tuần trước: Sự kiện lái dời theo
+        if "copy_of" in t:
+            events_of[t["id"]] = [
+                {**e, "ts": e["ts"] + ops_week.REPLAY_LAG} for e in events_of.get(t["copy_of"], [])
+            ]
+
+    paths = _Paths()
+    rows: list[dict[str, Any]] = []
+    fixes: list[dict[str, Any]] = []
+    events: list[dict[str, Any]] = []
+    for t in plan.trips:
+        tid = trip_ids[t["id"]]
+        vid, vt = vehicles[t["vehicle_code"]]
+        started, ended = t["started_at"].astimezone(UTC), t["ended_at"].astimezone(UTC)
+        seconds = int((ended - started).total_seconds())
+        tariff = by_tariff[pick_tariff.at(kinds[t["renter_id"]], vt.value, started)]
+        fare = compute_fare(tariff, seconds, t["distance_m"])
+        pts = paths.path(t["start_station"], t["end_station"], vt.value)
+        n = max(2, min(_MAX_FIXES, int(t["distance_m"] // _FIX_EVERY_M) + 1))
+        track = _resample(pts, n) if len(pts) >= 2 else []
+        counts = {k.value: 0 for k in DrivingEventKind}
+        for i, e in enumerate(sorted(events_of.get(t["id"], []), key=lambda e: e["ts"])):
+            counts[e["kind"]] += 1
+            at = e["ts"].astimezone(UTC)
+            f = (at - started).total_seconds() / max(seconds, 1)
+            lon, lat = track[min(len(track) - 1, int(f * len(track)))] if track else (0.0, 0.0)
+            over = e["kind"] == DrivingEventKind.OVERSPEED.value
+            events.append(
+                {
+                    "id": seed_uuid("event", f"{key}:{t['id']}:{i}"),
+                    "vehicle_id": vid,
+                    "trip_id": tid,
+                    "kind": e["kind"],
+                    "source": (
+                        DrivingEventSource.SERVER if over else DrivingEventSource.DEVICE
+                    ).value,
+                    "ts": at,
+                    "received_at": at + timedelta(seconds=1),
+                    "location": _point(lon, lat),
+                    "speed_kmh": limits[vt.value] + 4.0 if over else None,
+                    "limit_kmh": limits[vt.value] if over else None,
+                }
+            )
+        status, reviewed = plan.violations.get(t["id"], (ViolationStatus.NONE, None))
+        rating, comment = plan.ratings.get(t["id"], (None, None))
+        end_station = stations.get(t["end_station"])
         rows.append(
             {
-                "vehicle_id": v.id,
-                "device_ts": at,
-                # Nhận ngay lúc gửi: lộ trình lọc theo giờ nhận trong khoảng của Chuyến.
-                "received_at": at,
-                "location": WKTElement(f"POINT({lon} {lat})", srid=4326),
-                "speed_kmh": round(speed, 1) if moving else 0.0,
-                "lock_state": LockState.UNLOCKED.value,
-                "accel_x": 0.0,
-                "accel_y": 0.0,
-                "accel_z": 9.81,
-                "tilt_deg": round(2 + 3 * math.sin(i), 1),
-                # Pin mẫu giảm dần theo quãng đường, xe đạp không có pin.
-                "battery_pct": max(20, 90 - int(route.length_m * i / len(pts) / 400))
-                if electric
-                else None,
-                "events": [],
+                "id": tid,
+                "renter_id": users[t["renter_id"]],
+                "vehicle_id": vid,
+                "tariff_id": tariff.id,
+                "started_at": started,
+                "ended_at": ended,
+                "destination_station_id": end_station,
+                "end_station_id": end_station,
+                "actual_m": t["distance_m"],
+                "billed_m": t["distance_m"],
+                "billed_minutes": fare.minutes,
+                "fare": fare.total,
+                "driving_score": driving.compute_score(counts, weights),
+                "score_weights": weights,
+                "rating": rating,
+                "comment": comment,
+                "violation_status": status.value,
+                "reviewed_by": staff if reviewed else None,
+                "reviewed_at": reviewed,
+                "is_seed": True,
             }
         )
-    await session.execute(insert(Telemetry), rows)
-    return len(rows)
+        b0, b1 = t["battery_start"], t["battery_end"]
+        for i, (lon, lat) in enumerate(track):
+            at = started + timedelta(seconds=seconds * i / (len(track) - 1))
+            moving = 0 < i < len(track) - 1
+            fixes.append(
+                {
+                    "id": seed_uuid("telemetry", f"{key}:{t['id']}:{i}"),
+                    "vehicle_id": vid,
+                    "device_ts": at,
+                    "received_at": at,
+                    "location": _point(lon, lat),
+                    "speed_kmh": round(t["distance_m"] / max(seconds, 1) * 3.6, 1)
+                    if moving
+                    else 0.0,
+                    "lock_state": LockState.UNLOCKED.value,
+                    "accel_x": 0.0,
+                    "accel_y": 0.0,
+                    "accel_z": 9.81,
+                    "tilt_deg": 4.0,
+                    "battery_pct": None
+                    if b0 is None
+                    else round(b0 + (b1 - b0) * i / (len(track) - 1)),
+                    "events": [],
+                }
+            )
+    for i in range(0, len(rows), _CHUNK):
+        await session.execute(insert(Trip), rows[i : i + _CHUNK])
+    for i in range(0, len(events), _CHUNK):
+        await session.execute(insert(DrivingEvent), events[i : i + _CHUNK])
+    for i in range(0, len(fixes), _CHUNK):
+        await session.execute(insert(Telemetry), fixes[i : i + _CHUNK])
+    complaints, refunds = _complaints(plan, rows, trip_ids, users, admin, key)
+    if complaints:
+        await session.execute(insert(Complaint), complaints)
+    await _charge(session, rows, refunds, seed)
+    out.update(
+        trips=len(rows),
+        skipped=0,
+        telemetry=len(fixes),
+        driving_event=len(events),
+        removed_for_scenarios=plan.removed,
+        complaint=len(complaints),
+    )
+    vehicle_ids = {code: vid for code, (vid, _) in vehicles.items()}
+    out.update(
+        await ops_week.write(
+            session,
+            plan,
+            key=key,
+            vehicles=vehicle_ids,
+            users=users,
+            trip_ids=trip_ids,
+            staff=staff,
+        )
+    )
+    return out
+
+
+def _thousand(x: float) -> int:
+    return max(1000, int(round(x / 1000)) * 1000)
+
+
+def _complaints(
+    plan: ops_week.OpsPlan,
+    rows: list[dict[str, Any]],
+    trip_ids: dict[uuid.UUID, uuid.UUID],
+    users: dict[uuid.UUID, uuid.UUID],
+    admin: uuid.UUID,
+    key: str,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Dòng `complaint` và các lần hoàn tiền (chưa ghi sổ cái) từ kế hoạch khiếu nại."""
+    fares = {r["id"]: r["fare"] for r in rows}
+    out, refunds = [], []
+    for c in plan.complaints:
+        tid = trip_ids[c.trip]
+        fare = fares[tid]
+        if fare <= 0:
+            continue
+        requested = min(fare, _thousand(fare * c.requested_share))
+        refund = None
+        if c.refund_share is not None:
+            refund = min(requested, _thousand(requested * c.refund_share)) if c.refund_share else 0
+        cid = seed_uuid("complaint", f"{key}:{c.key}")
+        decided = c.status is not ComplaintStatus.PENDING
+        out.append(
+            {
+                "id": cid,
+                "trip_id": tid,
+                "renter_id": users[c.renter],
+                "content": c.content,
+                "requested_amount": requested,
+                "ai_category": c.category.value,
+                "ai_summary": c.summary,
+                "category": c.category.value,
+                "status": c.status.value,
+                "refund_amount": refund,
+                "decided_by": admin if decided else None,
+                "decided_at": c.decided,
+                "created_at": c.created,
+            }
+        )
+        if refund:
+            refunds.append(
+                {
+                    "at": c.decided,
+                    "user": users[c.renter],
+                    "amount": refund,
+                    "complaint": cid,
+                    "trip": tid,
+                    "actor": admin,
+                }
+            )
+    return out, refunds
+
+
+async def _charge(
+    session: AsyncSession,
+    rows: list[dict[str, Any]],
+    refunds: list[dict[str, Any]],
+    seed: int,
+) -> None:
+    """Ghi sổ cái Ví như luồng thật, theo thứ tự thời gian, đồng hồ giả đặt đúng lúc từng lời gọi:
+    lúc mở khóa, ví thiếu Cước thì Người thuê nạp trước; lúc trả xe trừ Cước; lúc Quản trị viên
+    quyết khiếu nại thì hoàn tiền. Cùng thời điểm: trừ Cước của Chuyến trước rồi mới nạp."""
+    rng = random.Random(f"topup:{seed}")
+    steps = [(r["ended_at"], 0, str(r["id"]), r) for r in rows]
+    steps += [(f["at"], 1, str(f["complaint"]), f) for f in refunds]
+    steps += [(r["started_at"], 2, str(r["id"]), r) for r in rows if r["fare"] > 0]
+    prev = clock._now
+    try:
+        for at, kind, _, r in sorted(steps, key=lambda s: s[:3]):
+            clock.set_clock(clock.FakeClock(at))
+            if kind == 0 and r["fare"] > 0:
+                await wallet.apply_txn(
+                    session,
+                    r["renter_id"],
+                    WalletTxnKind.TRIP_CHARGE,
+                    r["fare"],
+                    f"trip:{r['id']}",
+                    trip_id=r["id"],
+                )
+            elif kind == 1:
+                await wallet.apply_txn(
+                    session,
+                    r["user"],
+                    WalletTxnKind.REFUND,
+                    r["amount"],
+                    f"complaint:{r['complaint']}",
+                    reason="Hoàn tiền khiếu nại",
+                    actor_id=r["actor"],
+                    trip_id=r["trip"],
+                    complaint_id=r["complaint"],
+                )
+            elif kind == 2:
+                balance = await wallet.balance_of(session, r["renter_id"])
+                if balance.balance < r["fare"]:
+                    await wallet.apply_txn(
+                        session,
+                        r["renter_id"],
+                        WalletTxnKind.TOPUP,
+                        rng.choice(_TOPUPS) + r["fare"],
+                        f"seed:topup:{r['id']}",
+                        reason="Nạp mẫu",
+                    )
+    finally:
+        clock.set_clock(prev)
 
 
 async def count_seed_trips(session: AsyncSession) -> int:
     return (
         await session.execute(select(func.count()).select_from(Trip).where(Trip.is_seed))
     ).scalar_one()
+
+
+async def history_matches(session: AsyncSession, *, seed: int, end: date, demo: bool) -> bool:
+    """`hist_trip` có phải từ cùng lần sinh không (so số Chuyến và id Chuyến đầu)."""
+    from app.ml.history_models import HistTrip
+
+    h = hist.generate(PROFILE, seed, end, demo=demo)
+    n = (await session.execute(select(func.count()).select_from(HistTrip))).scalar()
+    return (
+        n == len(h.trips)
+        and bool(h.trips)
+        and (await session.get(HistTrip, h.trips[0]["id"])) is not None
+    )
