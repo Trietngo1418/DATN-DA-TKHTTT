@@ -1,6 +1,6 @@
 // QT-14 Hồ sơ người thuê (story 5.11; FR-31, FR-10, AD-16, AD-17): thông tin tài khoản, khóa hoặc mở
 // tài khoản (chỉ Quản trị viên, hỏi lại tại chỗ trước khi khóa), lịch sử Chuyến (nhân viên không thấy
-// cột Cước), số vi phạm đã xác nhận, chỗ cho Điểm lái (story 10.6), khối Ví và giao dịch (story 8.1,
+// cột Cước), số vi phạm đã xác nhận, thẻ Điểm lái (story 10.4), khối Ví và giao dịch (story 8.1,
 // chỉ Quản trị viên).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
@@ -13,6 +13,7 @@ import { SHELL_TEXT, RENTER_TEXT as T, TARIFF_TEXT } from "@/copy/admin";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { adminErrorText } from "../forms";
+import { RenterDrivingCard } from "../driving/DrivingCards";
 import { ADMIN_PATHS } from "../nav";
 import { AdminToolbar, usePerms } from "../shell";
 import { TripHistory } from "../trips/TripHistory";
@@ -60,7 +61,7 @@ export function RenterProfile() {
                 {T.violationCount(renter.data.confirmed_violations)}
               </p>
             </Card>
-            <Placeholder title={T.drivingScore} />
+            <RenterDrivingCard renterId={renter.data.id} />
           </div>
           <div
             className={cn(
@@ -166,14 +167,5 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
       <dt className="text-body-sm text-ink-secondary">{label}</dt>
       <dd className="m-0 min-w-0 truncate text-right text-body-md text-ink num">{children}</dd>
     </div>
-  );
-}
-
-function Placeholder({ title }: { title: string }) {
-  return (
-    <Card>
-      <CardTitle>{title}</CardTitle>
-      <p className="text-body-md text-ink-tertiary">{T.notYet}</p>
-    </Card>
   );
 }

@@ -97,10 +97,21 @@ export function usePanelStream(vehicleId: string) {
   useEffect(
     () =>
       adminStream.subscribe(
-        ["fleet.command_succeeded", "fleet.command_failed", "fleet.vehicle_status_changed"],
+        [
+          "fleet.command_succeeded",
+          "fleet.command_failed",
+          "fleet.vehicle_status_changed",
+          "maintenance.damage_report_created",
+          "maintenance.damage_report_changed",
+        ],
         (type, d) => {
           if (type === "fleet.vehicle_status_changed") {
             if (field(d, "id") === vehicleId)
+              qc.invalidateQueries({ queryKey: panelKeys.panel(vehicleId) });
+            return;
+          }
+          if (type.startsWith("maintenance.")) {
+            if (field(d, "vehicle_id") === vehicleId)
               qc.invalidateQueries({ queryKey: panelKeys.panel(vehicleId) });
             return;
           }

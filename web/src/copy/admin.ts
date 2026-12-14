@@ -589,8 +589,6 @@ export const RENTER_TEXT = {
   },
   violations: "Vi phạm đã xác nhận",
   violationCount: (n: number) => (n === 0 ? "Không có" : `${n} chuyến`),
-  drivingScore: "Điểm lái trung bình",
-  notYet: "Chưa có",
 } as const;
 
 /** QT-16 Giao dịch, QT-15 Điều chỉnh số dư thủ công (story 8.1). */
@@ -864,9 +862,6 @@ export const TRIP_TEXT = {
   photoDeleted: "Ảnh đã xóa theo hạn lưu.",
   aiNote: "Kết quả AI chỉ để tham khảo.",
   verdict: { pass: "AI chấm đạt", fail: "AI chấm chưa đạt", error: "AI chưa chấm được" },
-  driving: "Cách lái và điểm lái",
-  drivingScore: (n: number) => `Điểm lái ${n}/100`,
-  noDriving: "Chưa có",
 } as const;
 
 /** QT-27 Tài khoản nhân viên (story 6.4). */

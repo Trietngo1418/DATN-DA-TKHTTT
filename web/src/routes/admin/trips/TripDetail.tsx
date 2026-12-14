@@ -2,7 +2,7 @@
 // và nhận xét, Bãi đích và Bãi trả. Màn chỉ để xem dữ liệu Chuyến; Quản trị viên thấy thêm Cước, cách
 // tính, số đã trừ ví và đã hoàn (API bỏ hẳn các trường này với Nhân viên vận hành).
 // Khối ảnh và Cờ vi phạm là phần giao diện xét cờ của story 9.5: Ảnh trả xe, Ảnh đội mũ kèm kết quả AI
-// (chỉ để tham khảo), nút "Xác nhận vi phạm" và "Bỏ cờ" khi cờ đang chờ xét. Sự kiện lái chờ story 10.6.
+// (chỉ để tham khảo), nút "Xác nhận vi phạm" và "Bỏ cờ" khi cờ đang chờ xét. Thẻ Điểm lái của story 10.4 tự tải.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { adminErrorText } from "../forms";
 import { fareParts } from "../money/complaintData";
 import { TrackMap } from "../money/TrackMap";
+import { TripDrivingCard } from "../driving/DrivingCards";
 import { ADMIN_PATHS } from "../nav";
 import { AdminToolbar, usePerms } from "../shell";
 import { Card, CardTitle } from "../ui";
@@ -76,14 +77,7 @@ export function TripDetail() {
             <RatingCard t={trip.data} />
             <ViolationCard t={trip.data} canReview={perms.has("violation.review")} />
             {trip.data.fare !== undefined ? <FareCard t={trip.data} /> : null}
-            <Card>
-              <CardTitle>{T.driving}</CardTitle>
-              <p className="text-body-md text-ink-tertiary">
-                {trip.data.driving_score == null
-                  ? T.noDriving
-                  : T.drivingScore(trip.data.driving_score)}
-              </p>
-            </Card>
+            <TripDrivingCard tripId={trip.data.id} />
           </div>
         </div>
       )}

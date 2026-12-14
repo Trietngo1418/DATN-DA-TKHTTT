@@ -54,3 +54,53 @@ Người thuê báo hỏng một Xe với loại lỗi, mô tả và 1–3 ảnh
 - Xóa ảnh theo hạn lưu (`media.retention`): job dùng `integrations.media.delete_media(key)`.
 - Màn NT-22, NT-02, NT-12, QT-09, QT-10: agent người thuê và agent quản trị. Mã lỗi mới cần chữ tiếng Việt: `DAMAGE_PHOTO_REQUIRED`, `DAMAGE_TOO_MANY_PHOTOS`, `DAMAGE_REPORT_NOT_FOUND`, `DAMAGE_REPORT_CLOSED`, `DAMAGE_REPORT_TAKEN`, `DAMAGE_REPORT_NOT_CLAIMED`, `DAMAGE_STATUS_BACKWARD`, `DAMAGE_SEVERITY_REQUIRED`, `MEDIA_INVALID`, `MEDIA_TOO_LARGE`; lý do mở khóa `MAJOR_DAMAGE_OPEN`.
 - Spine (AD-33) chưa liệt kê `DamageStatus`, bảng `damage_report_change`, cột `claimed_at`, `internal_note`: cần ghi bổ sung.
+
+---
+
+# Phần giao diện quản trị: màn Báo hỏng QT-09, QT-10
+
+Theo `mockups/admin-desktop.html` màn 2.
+
+## Intent
+
+Nhân viên mở `/admin/bao-hong`, thấy phiếu chưa xong, quá hạn hoặc đã xong. Chọn một phiếu thì xem ảnh, mô tả, xe, người báo, hạn, rồi nhận việc, đặt loại lỗi và mức, chuyển trạng thái, ghi chú nội bộ, đóng phiếu. Lịch sử phiếu ghi ai làm gì lúc nào.
+
+## Tasks
+
+- [x] `routes/admin/damage/DamageReports.tsx`: toolbar "Chưa xong · N | Quá hạn · N | Đã xong"; bảng Phiếu, Xe, Loại · mức, Tuổi / hạn, Trạng thái; chi tiết: ảnh (chọn ảnh nhỏ, mở ảnh lớn), mô tả, xe, ở đâu, người báo, trạng thái xe, hạn, người xử lý; gợi ý AI khi có `ai_category`; loại lỗi, mức, bậc trạng thái chỉ đi tới, ghi chú nội bộ, nút chính; lịch sử.
+- [x] `damageData.ts` (thuần, có test): bộ lọc URL, mã phiếu ngắn, quá hạn, tuổi phút/giờ/ngày, việc tiếp theo, thân PATCH chỉ trường đổi, đọc lịch sử.
+- [x] `queries.ts`: phiếu chưa xong (tối đa 200, đếm quá hạn ở máy), phiếu đã xong phân trang 50, chi tiết, PATCH; SSE `maintenance.damage_report_created`/`_changed` qua `adminStream`.
+- [x] `routes/admin/index.tsx`: một dòng route thay `Pending`. `adminStream.ts`: thêm hai tên sự kiện. Panel xe nghe thêm hai sự kiện này cho đúng xe.
+- [x] `copy/damage.ts`: `DAMAGE_TEXT`.
+
+## Quyết định
+
+- Mã phiếu hiện "#BH-" và 4 ký tự cuối của id (id ngẫu nhiên, không có số thứ tự).
+- Cột thứ ba là "Loại · mức" theo dữ liệu thật; gợi ý AI chỉ hiện ở chi tiết khi story 9.3 điền `ai_*`.
+- "Xác nhận và nhận việc" gửi một PATCH: `claim`, loại và mức vừa chọn, chuyển "mới" sang "đang xử lý".
+- Đã nhận thì nút là "Lưu thay đổi"; chọn "Đã xong" thì nút thành "Đóng phiếu". Chưa có mức thì báo tại ô, không gửi.
+- Người khác giữ phiếu hoặc phiếu đã đóng: chi tiết chỉ đọc.
+- Chưa chọn phiếu thì mở phiếu đầu danh sách; `?phieu=` mở thẳng phiếu (link "Mở phiếu" ở panel xe), kể cả phiếu không nằm trong bộ lọc.
+- Dưới 1400px chi tiết một cột, phần xử lý ngay dưới ảnh, khối nút dính đáy thẻ; từ 1400px hai cột như mockup.
+- Phiếu quá hạn lên đầu "Chưa xong" (hạn sớm nhất trước), chip "Quá hạn" có dấu cảnh báo.
+- Chưa có mức thì chọn sẵn mức AI gợi ý (khi story 9.3 có dữ liệu).
+- Bấm nút chính thì ghim `?phieu=` lên URL: đóng phiếu xong chi tiết ở lại, không nhảy sang phiếu kế.
+- Bậc trạng thái dựng trên Radix ToggleGroup (phím mũi tên, vai radio), bậc đã qua bị tắt.
+
+## AC
+
+- Danh sách đúng bộ lọc; số trên nút lọc khớp; phiếu quá hạn có chữ đỏ "quá hạn …".
+- Nhận việc, đặt mức nặng (kèm câu hậu quả), lưu ghi chú, đóng phiếu: chi tiết và lịch sử cập nhật; lỗi backend hiện bằng chữ tiếng Việt.
+- Đóng phiếu chưa có mức: câu "Chọn mức độ trước khi đóng phiếu." tại ô Mức độ.
+- Rỗng, lỗi tải, đang tải đều có trạng thái riêng.
+
+## Verification
+
+- `cd web && npx tsc -b && npx vitest run && npx biome check src && npm run lint:copy`.
+- Chụp 1366x768 và 1440x900; dữ liệu phiếu và ảnh giả bằng `page.route` (CSDL xem thử chưa có phiếu, không ghi vào).
+
+## Hoãn
+
+- Số phiếu chưa nhận trên mục "Báo hỏng" của thanh bên: vỏ quản trị là tệp chung.
+- Lọc theo mức, theo xe trên màn (API có sẵn `severity`, `vehicle_id`).
+
