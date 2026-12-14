@@ -9,6 +9,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -86,6 +87,19 @@ class Settings(BaseSettings):
     # Giờ chạy job học máy hằng ngày (giờ Việt Nam) và thứ chạy job hằng tuần (ml.cluster.run).
     ml_daily_at: str = "02:00"
     ml_weekly_day: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "mon"
+
+    @field_validator("public_base_url")
+    @classmethod
+    def _base_url(cls, value: str) -> str:
+        """Gốc của mọi URL tuyệt đối (QR, link thư, return URL VNPay; AD-29): chỉ scheme và host,
+        bỏ dấu "/" cuối, để nối đường dẫn không sinh "//"."""
+        v = value.strip().rstrip("/")
+        u = urlsplit(v)
+        if u.scheme not in ("http", "https") or not u.netloc or u.path or u.query or u.fragment:
+            raise ValueError(
+                "PUBLIC_BASE_URL phải là gốc URL không có đường dẫn, ví dụ https://ten.ngrok-free.app"
+            )
+        return v
 
     @field_validator("ml_daily_at")
     @classmethod

@@ -24,6 +24,9 @@ export const PROXY_RULES = {
 const pwa = VitePWA({
   injectRegister: false,
   registerType: "autoUpdate",
+  // Manifest tải kèm cookie: qua tunnel ngrok miễn phí, cookie "đã qua trang cảnh báo" mới tới
+  // được, không thì trình duyệt nhận trang HTML thay cho manifest (story 1.11).
+  useCredentials: true,
   scope: "/app/",
   manifest: {
     id: "/app/",

@@ -125,6 +125,24 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # HTTPS công khai ở tên miền cố định qua ngrok (story 1.11; NFR-13, AD-29), trỏ vào web.
+  # Tắt mặc định. Bật: đặt COMPOSE_PROFILES=tunnel, TUNNEL_TOKEN, TUNNEL_DOMAIN và
+  # PUBLIC_BASE_URL=https://<TUNNEL_DOMAIN> trong .env rồi `docker compose up -d` (docs/tunnel.md).
+  tunnel:
+    image: ngrok/ngrok:3.39.13-alpine
+    profiles: ["tunnel"]
+    entrypoint: ["/bin/sh", "/opt/ueh/tunnel.sh"]
+    init: true
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+      TUNNEL_DOMAIN: ${TUNNEL_DOMAIN:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+    volumes:
+      - ./infra/tunnel:/opt/ueh:ro
+    depends_on:
+      - web
+    restart: unless-stopped
+
 volumes:
   db-data:
   emqx-data:
