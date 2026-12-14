@@ -1,17 +1,54 @@
-import { Link } from "react-router";
-import { Button } from "@/components/Button";
-import { ADMIN_TEXT as T } from "@/copy/areas";
+// Web quản trị (`/admin/*`, AD-25): vỏ theo vai trò và các màn con. Route con khai bằng <Routes> lồng
+// trong gói tải lười của khu, nên `router.tsx` không phải đổi khi thêm màn.
+import type { ReactNode } from "react";
+import { Navigate, Route, Routes } from "react-router";
+import { NAV_TEXT as N } from "@/copy/admin";
+import { FleetMap } from "./fleet/FleetMap";
+import { ADMIN_PATHS, type Perm } from "./nav";
+import { Pending } from "./Pending";
+import { AdminShell, RequirePerms } from "./shell";
 
-// Khung tạm của khu, chỉ để route và gói riêng có thật. Màn nghiệp vụ đến ở các epic sau.
-export default function Area() {
+function gate(perms: readonly Perm[], screen: ReactNode) {
+  return <RequirePerms perms={perms}>{screen}</RequirePerms>;
+}
+
+export default function AdminArea() {
   return (
-    <main className="mx-auto max-w-[1440px] px-gutter-mobile py-section md:px-gutter-desktop">
-      <title>{T.documentTitle}</title>
-      <h1 className="font-display-type text-display-sm uppercase text-ink">{T.headline}</h1>
-      <p className="mt-4 max-w-[34rem] text-pretty text-body-lg text-ink-secondary">{T.note}</p>
-      <Button asChild variant="ghost" className="mt-10">
-        <Link to="/">{T.back}</Link>
-      </Button>
-    </main>
+    <Routes>
+      <Route element={<AdminShell />}>
+        <Route index element={gate(["fleet.view"], <FleetMap />)} />
+        <Route path="canh-bao" element={gate(["alert.handle"], <Pending title={N.alerts} />)} />
+        <Route path="xe" element={gate(["vehicles.view"], <Pending title={N.vehicles} />)} />
+        <Route
+          path="nguy-co-hong"
+          element={gate(["forecast.view"], <Pending title={N.failureRisk} />)}
+        />
+        <Route path="bao-hong" element={gate(["damage.handle"], <Pending title={N.damage} />)} />
+        <Route path="chuyen" element={gate(["trips.view"], <Pending title={N.trips} />)} />
+        <Route path="nguoi-thue" element={gate(["renters.view"], <Pending title={N.renters} />)} />
+        <Route path="bao-cao" element={gate(["reports.ops"], <Pending title={N.reports} />)} />
+        <Route
+          path="tien"
+          element={gate(["complaint.decide", "wallet.manage"], <Pending title={N.money} />)}
+        />
+        <Route path="danh-muc">
+          <Route index element={<Navigate to={ADMIN_PATHS.stations} replace />} />
+          <Route path="*" element={gate(["fleet.view"], <Pending title={N.catalog} />)} />
+        </Route>
+        <Route path="tai-khoan">
+          <Route index element={<Navigate to={ADMIN_PATHS.auditLog} replace />} />
+          <Route path="*" element={gate(["audit.view"], <Pending title={N.people} />)} />
+        </Route>
+        <Route
+          path="cau-hinh"
+          element={gate(["settings.manage"], <Pending title={N.settings} />)}
+        />
+        <Route
+          path="gia-lap"
+          element={gate(["simulator.control", "settings.manage"], <Pending title={N.simulator} />)}
+        />
+        <Route path="*" element={<Navigate to={ADMIN_PATHS.fleetMap} replace />} />
+      </Route>
+    </Routes>
   );
 }

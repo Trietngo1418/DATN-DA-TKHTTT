@@ -24,10 +24,12 @@ export type AdminRailProps = {
   brand: React.ReactNode;
   groups: RailGroup[];
   user: { initials: string; name: string; role: string };
+  /** Lối của ô người dùng (đổi mật khẩu, đăng xuất), xếp dưới tên trong cùng ô. */
+  userActions?: React.ReactNode;
   className?: string;
 };
 
-export function AdminRail({ brand, groups, user, className }: AdminRailProps) {
+export function AdminRail({ brand, groups, user, userActions, className }: AdminRailProps) {
   return (
     <aside
       className={cn(
@@ -65,17 +67,20 @@ export function AdminRail({ brand, groups, user, className }: AdminRailProps) {
           </div>
         ))}
       </nav>
-      <div className="mt-auto flex items-center gap-2.5 rounded-toast bg-mist p-3">
-        <span
-          aria-hidden
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-ink font-semibold text-body-sm text-card"
-        >
-          {user.initials}
-        </span>
-        <span className="flex min-w-0 flex-col">
-          <b className="truncate text-body-sm font-semibold">{user.name}</b>
-          <span className="font-mono text-label-mono-sm text-ink-tertiary">{user.role}</span>
-        </span>
+      <div className="mt-auto flex flex-col gap-2 rounded-toast bg-mist p-3">
+        <div className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-ink font-semibold text-body-sm text-card"
+          >
+            {user.initials}
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <b className="truncate text-body-sm font-semibold">{user.name}</b>
+            <span className="font-mono text-label-mono-sm text-ink-tertiary">{user.role}</span>
+          </span>
+        </div>
+        {userActions}
       </div>
     </aside>
   );
