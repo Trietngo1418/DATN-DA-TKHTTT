@@ -11,6 +11,8 @@ function slot(startUtc: string, predicted: number) {
     slot_start: startUtc,
     slot_end: end,
     predicted_rentals: predicted,
+    predicted_low: Math.max(0, predicted - 2),
+    predicted_high: predicted + 2,
     suggestion: "keep" as const,
     suggestion_label: "",
   };

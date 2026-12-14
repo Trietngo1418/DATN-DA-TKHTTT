@@ -4,6 +4,7 @@ import {
   change,
   forecastDeviation,
   hourlyForecast,
+  hourlyForecastBand,
   hoursText,
   peakSlotHour,
   periodRange,
@@ -26,6 +27,8 @@ const slot = (day: string, h: number, n: number, suggestion = "keep") => ({
   slot_start: `${day}T${String(h).padStart(2, "0")}:00:00+07:00`,
   slot_end: `${day}T${String(h + 3).padStart(2, "0")}:00:00+07:00`,
   predicted_rentals: n,
+  predicted_low: Math.max(0, n - 2),
+  predicted_high: n + 2,
   suggestion,
   suggestion_label: suggestion,
 });
@@ -106,6 +109,18 @@ describe("dự báo", () => {
     expect(all[17]).toBeCloseTo(6);
     expect(all[18]).toBeNull();
     expect(hourlyForecast(stations, "2026-12-14", "N")[15]).toBeCloseTo(4);
+  });
+
+  it("khoảng 80% cộng nửa bề rộng các bãi theo căn tổng bình phương", () => {
+    const band = hourlyForecastBand(stations, "2026-12-14", null);
+    expect(band.low[5]).toBeNull();
+    expect(band.high[5]).toBeNull();
+    // 15h: hai bãi, mỗi bãi lệch 2 lượt trên khung 3 giờ => căn(2) * 2/3 mỗi giờ.
+    expect(band.low[15]).toBeCloseTo(6 - (Math.SQRT2 * 2) / 3);
+    expect(band.high[15]).toBeCloseTo(6 + (Math.SQRT2 * 2) / 3);
+    expect(band.low[6]).toBeCloseTo(1 / 3);
+    const zero = hourlyForecastBand([station("N", [slot("2026-12-14", 9, 0)])], "2026-12-14", null);
+    expect(zero.low[9]).toBe(0);
   });
 
   it("khung cao điểm là khung có tổng dự báo cao nhất ngày đầu", () => {

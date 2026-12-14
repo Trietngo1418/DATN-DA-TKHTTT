@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  chancePct,
   checkText,
   codesText,
   factorsText,
@@ -28,11 +27,6 @@ function item(over: Partial<RiskItem> = {}): RiskItem {
 }
 
 describe("màn xe dễ hỏng", () => {
-  it("khả năng hỏng làm tròn phần trăm nguyên, không 0% hay 100%", () => {
-    expect(chancePct(0.983)).toBe("98%");
-    expect(chancePct(0.999)).toBe("99%");
-    expect(chancePct(0.001)).toBe("1%");
-  });
 
   it("yếu tố viết bằng lời thường kèm đơn vị, không lộ mã", () => {
     expect(factorsText(item())).toBe("báo hỏng 10 lần trong 90 ngày, đổ 3 lần");
@@ -70,7 +64,7 @@ describe("màn xe dễ hỏng", () => {
   it("độ tin: số xe trúng làm tròn", () => {
     expect(
       trustNumbers({ top10_hits: 5.71, baseline_hits: 4.14, base_rate: 0.28, passed: true }),
-    ).toEqual({ hits: 6, base: 4 });
+    ).toEqual({ hits: 5.7, base: 4.1, random: 2.8 });
     expect(trustNumbers(null)).toBeNull();
   });
 });

@@ -120,7 +120,16 @@ def test_hoi_quy_he_so_khong_am_khop_scikit_learn_khi_khong_cham_can(tmp_path) -
     ref = LogisticRegression(C=1.0, class_weight="balanced", max_iter=2000).fit(x, y)
     assert ours.converged_
     np.testing.assert_allclose(ours.coef_, ref.coef_, atol=1e-3)
-    np.testing.assert_allclose(ours.intercept_, ref.intercept_, atol=1e-3)
+    # Hệ số chặn = của bản cân lớp + log-odds tỉ lệ nền: điểm quay về thang của dữ liệu, thứ hạng
+    # giữ nguyên.
+    np.testing.assert_allclose(ours.intercept_ - ours.prior_shift_, ref.intercept_, atol=1e-3)
+    assert ours.prior_shift_ == pytest.approx(np.log(y.mean() / (1 - y.mean())))
+    p = ours.predict_proba(x)[:, 1]
+    assert abs(p.mean() - y.mean()) < 0.03 < abs(ref.predict_proba(x)[:, 1].mean() - y.mean())
+    unshifted = ours.decision_function(x) - ours.prior_shift_
+    np.testing.assert_array_equal(
+        np.argsort(p, kind="stable"), np.argsort(unshifted, kind="stable")
+    )
     # Đặc trưng làm giảm nguy cơ thì hệ số bị chặn ở 0, không âm.
     flipped = risk.NonNegativeLogit().fit(np.column_stack([x, -x[:, 0]]), y)
     assert flipped.coef_.min() >= 0 and flipped.coef_[0, 3] == 0

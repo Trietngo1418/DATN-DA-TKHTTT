@@ -10,7 +10,7 @@ Khóa Xe là `vehicle_code` (mã in trên xe), khóa Bãi xe là tên bãi, khó
 thời điểm là `datetime` có múi giờ (UTC khi đọc từ CSDL).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING
 from zoneinfo import ZoneInfo
@@ -48,6 +48,15 @@ TRIP_COLUMNS = [
 ]
 
 
+LOST_COLUMNS = ["at", "renter_id", "persona", "start_station", "end_station"]
+
+
+def _no_lost() -> pd.DataFrame:
+    return pd.DataFrame({c: pd.Series(dtype="object") for c in LOST_COLUMNS}).astype(
+        {"at": "datetime64[ns, UTC]"}
+    )
+
+
 @dataclass
 class HistoryFrames:
     start: datetime
@@ -60,6 +69,9 @@ class HistoryFrames:
     renters: pd.DataFrame  # renter_id, code, renter_kind, persona, home_campus
     # Lúc chạy job (runner đặt). Dự báo bắt đầu từ ngày này nếu lịch sử đã cũ hơn.
     as_of: datetime | None = None
+    # Lượt thuê bị mất vì hết xe (C1). Chỉ trình sinh trong bộ nhớ biết; đọc từ CSDL thì rỗng
+    # (hệ thống thật chưa ghi "mở bản đồ mà không có xe").
+    lost: pd.DataFrame = field(default_factory=_no_lost)
 
     def until(self, at: datetime) -> "HistoryFrames":
         """Chỉ phần đã xảy ra trước `at` (đặc trưng tại một thời điểm, không nhìn trước)."""
@@ -72,6 +84,7 @@ class HistoryFrames:
             maintenance=self.maintenance[self.maintenance.started_at <= at],
             vehicles=self.vehicles,
             renters=self.renters,
+            lost=self.lost[self.lost["at"] <= at],
         )
 
 
@@ -119,8 +132,18 @@ def frames_from_history(history: "History") -> HistoryFrames:
     vehicles["added_at"] = pd.to_datetime(vehicles["added_at"], utc=True)
     renters = pd.DataFrame(history.renters).rename(columns={"id": "renter_id"})
     renters["renter_id"] = renters["renter_id"].astype(str)
+    lost = _frame(history.lost, LOST_COLUMNS, ["at"])
+    lost["renter_id"] = lost["renter_id"].astype(str)
     return HistoryFrames(
-        history.start, history.end, trips, events, damages, maintenance, vehicles, renters
+        history.start,
+        history.end,
+        trips,
+        events,
+        damages,
+        maintenance,
+        vehicles,
+        renters,
+        lost=lost,
     )
 
 

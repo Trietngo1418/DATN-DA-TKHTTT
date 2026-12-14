@@ -47,8 +47,8 @@ theo xác suất.
 Người thuê chỉ có mã (`HR-0001`...) và kiểu. Không có tên, email hay số điện thoại.
 
 **Chọn Xe.** Người thuê lấy Xe ở cùng Cơ sở, ưu tiên Xe ở đúng bãi. Xe điện phải còn đủ pin cho
-quãng đường và dư 25%. Hết Xe phù hợp thì lượt thuê mất. Đêm nào Xe cũng được đưa về bãi nhà; Xe
-điện dưới 70% được sạc đầy.
+quãng đường và dư 25%. Hết Xe phù hợp thì lượt thuê mất; lượt mất được ghi lại (`History.lost`) để
+đo nhu cầu thật. Đêm nào Xe cũng được đưa về bãi nhà; Xe điện dưới 70% được sạc đầy.
 
 **Pin.** % pin tụt = km × mức hao danh định (scooter điện 4%/km, xe đạp điện 2,5%/km) × hệ số riêng
 của Xe (0,85–1,2) × hao mòn (tăng 0,04% mỗi km đã chạy) × cách lái (mỗi lần tăng tốc gấp hay quá
@@ -75,6 +75,38 @@ ngày. Ra bảo trì thì bộ đếm về 0 và pin đầy.
 tuyến) hoặc hao pin bất thường (gấp 2,5–3,5 lần). Tuần cuối có đúng 10 tình huống gài sẵn (cột
 `scenario` 1–10): 4 đổ xe, 3 lộ trình lạ, 3 hao pin bất thường. Đây là bộ chấm FR-44.
 
+## Mô hình khái niệm của trình sinh
+
+Bảng này tách điều trình sinh giả định với điều nó cố ý làm đơn giản. Giả định là điều tin là gần
+đúng nhưng chưa có dữ liệu thật để kiểm. Đơn giản hóa là điều biết là khác thực tế, chấp nhận để
+mô hình gọn.
+
+**Mục tiêu.** Sinh lịch sử (9 tuần với hồ sơ `ml`, 3 tuần với `report`) đủ giống vận hành ở ba Cơ sở để huấn luyện và chấm năm mô hình
+học máy, và để thử luật gợi ý thêm/bớt xe. Không dùng để ước lượng nhu cầu thật của UEH.
+
+**Đầu vào.** Danh mục đã nạp: 6 Bãi xe, 50 Xe, Bảng giá. Seed, ngày kết thúc, hồ sơ (`ml`, `report`).
+Các cờ phụ: `demo` (N1 tan lớp), `rain_p` (ngày mưa).
+
+**Đầu ra.** Chuyến, lượt thuê bị mất vì hết xe, sự kiện lái, Báo hỏng, kỳ bảo trì, Người thuê.
+
+| Thành phần | Trình sinh làm gì | Loại | Đã kiểm |
+| --- | --- | --- | --- |
+| Lượt thuê đến | Mỗi người theo lịch riêng, mỗi ngày đi với xác suất 0,75–0,88; người lẻ tẻ theo Poisson | Đơn giản hóa | Kiểm đầu vào: số lượt mỗi ô dao động ít hơn Poisson, phương sai chỉ khoảng 0,2 lần trung bình (trung vị các ô bận); dữ liệu thật thường ngược lại |
+| Giờ đến | Người có lịch: giờ trong lịch cộng nhiễu chuẩn 5–18 phút. Người lẻ tẻ, vòng dạo: giờ đều trong 7–21 giờ hoặc 8:30–19:30 | Giả định | Kiểm đầu vào: 95% lượt buổi sáng đến trong 6:30–7:40, không rải đều khung 6–9 giờ |
+| Lịch tuần | Tuần nào cũng như tuần nào; không lễ, mùa thi, mưa | Đơn giản hóa | Cờ `rain_p` thêm ngày mưa để đo độ nhạy: khi một nửa số ngày là ngày mưa, MAPE tăng từ 16% lên 31% |
+| Chọn Xe | Lấy Xe ở mọi bãi cùng Cơ sở, ưu tiên gấp 3 Xe ở đúng bãi | Đơn giản hóa | Đo trên 10 seed: 42–46% Chuyến dùng Xe đang đỗ ở bãi khác, tức người thuê sang bãi khác mà không tốn gì |
+| Điều xe đêm | Mọi Xe về bãi nhà mỗi đêm | Đơn giản hóa | Chưa thử được chính sách điều xe theo bãi; cần thêm cờ chỉ lấy Xe ở đúng bãi (chưa làm) |
+| Hết xe | Lượt thuê bị mất, người thuê không chờ, không đổi giờ | Đơn giản hóa | Lượt mất được ghi đủ: 3,98% yêu cầu ở seed 20261214 |
+| Pin, hao mòn | Công thức ở mục Luật sinh | Giả định | Chưa kiểm với dữ liệu thật; mô hình Quãng đường còn đi được chỉ tìm lại được luật gài sẵn |
+| Hỏng | Nguy cơ theo km, đổ xe, phanh gấp, độ dễ hỏng ẩn | Giả định | Chưa kiểm với dữ liệu thật; mô hình Nguy cơ hỏng chỉ tìm lại được luật gài sẵn |
+| Người thuê | 5 kiểu gài sẵn, mỗi người một kiểu | Đơn giản hóa | Chưa kiểm với dữ liệu thật; Nhóm hành vi tách đúng 100%, dễ hơn dữ liệu thật vì người thật hay trộn nhiều kiểu |
+
+**Việc chưa làm.**
+- Một buổi 15 phút cho 3–5 sinh viên Cơ sở N xem bản đồ nhiệt bãi × khung giờ một tuần, hỏi chỗ nào
+  lạ. Đây là cách kiểm tính hợp lý bề ngoài khi chưa có dữ liệu thật.
+- Phép thử Turing, tức trộn báo cáo sinh với báo cáo thật để người vận hành đoán, chưa làm được vì
+  chưa có báo cáo thật.
+
 ## Kết quả đánh giá
 
 `uv run python -m app.ml.eval all --no-db`: seed dữ liệu 20261214, hết ngày 14/12/2026, tập kiểm
@@ -96,6 +128,21 @@ mốc, hồi quy logistic thường) chỉ đạt 6/9. Story 11.5 đổi hai ch�
 và hồi quy logistic với hệ số không âm (thêm km, thêm lần đổ không bao giờ làm Nguy cơ giảm). Trên
 12 tổ hợp (4 seed × 3 ngày kết thúc) bản mới đạt 12/12, trung bình 6,36 Xe so với luật N km 5,14.
 
+Dự báo lượt thuê có thêm năm phép kiểm. Kết quả ghi ở `_bmad-output/implementation-artifacts/`.
+
+- Kiểm thử cuốn chiếu, 10 seed × 3 tuần (`python -m app.ml.eval.backtest forecast`). Mô hình sai ít
+  hơn mốc 2,8 điểm MAPE, khoảng tin cậy 95% từ 2,2 đến 3,5 điểm, thắng mốc 27/30 tuần.
+- Khoảng dự báo 80%, cùng lệnh trên: phủ 96,6% số ô. Khoảng rộng hơn mức cần vì số lượt dao động
+  ít hơn Poisson.
+- Nhu cầu bị mất, trong `python -m app.ml.eval forecast`: 3,98% yêu cầu không có xe. Riêng Bãi cổng
+  chính B lúc 6–9 giờ mất 43%.
+- Kiểm luật gợi ý thêm/bớt xe (`python -m app.ml.eval.rule_check`). Luật hôm nay chỉ gợi ý thêm xe
+  đúng chỗ cho 12/241 lượt mất trên 10 seed. Nếu dự báo học từ nhu cầu thật thì con số này là
+  153/241.
+- Thẩm định đầu vào (`python -m app.ml.eval.input_check --sensitivity`). Kết luận "mô hình thắng
+  mốc" vẫn đúng khi thêm ngày mưa. Kết luận "MAPE ≤ 30%" thì không bền: có ngày mưa thì MAPE lên sát
+  30% (27,8% và 31,2%, khoảng tin cậy của cả hai chứa 30%).
+
 ## Rủi ro: mô hình học lại đúng luật gài sẵn
 
 Dữ liệu sinh từ luật, nên mô hình tốt nghĩa là mô hình tìm lại được luật đó. Nó không chứng minh mô
@@ -107,7 +154,8 @@ hình sẽ tốt trên dữ liệu thật. Cụ thể:
   thường thật thường mờ hơn.
 - Nhóm hành vi tách rõ vì mỗi kiểu được gài một lịch riêng, khác hẳn nhau. Người thật hay trộn nhiều
   kiểu.
-- Dự báo học lịch tuần đều đặn, không có ngày lễ, mùa thi hay mưa.
+- Dự báo học lịch tuần đều đặn, không có ngày lễ, mùa thi hay mưa. Khi một nửa số ngày là ngày mưa,
+  MAPE tăng từ 16% lên 31% (xem mục Mô hình khái niệm).
 
 Vì vậy số trong bảng chỉ cho biết khung học máy chạy đúng và mô hình đủ khả năng học. Trên dữ liệu
 thật cần chấm lại bằng cùng lệnh `--source db`.

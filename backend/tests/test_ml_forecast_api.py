@@ -1,5 +1,6 @@
 """Story 11.6: bảng demand_forecast (D16) và `GET /staff/forecasts` kèm gợi ý thêm, bớt Xe."""
 
+import math
 import uuid
 from collections.abc import Iterator
 from datetime import date, datetime, timedelta
@@ -145,6 +146,8 @@ def test_job_du_bao_ghi_bang_va_api_tra_goi_y(
     assert body["run_id"] == RUN_ID and body["evaluation"]["passed"] is True
     assert body["evaluation"]["mape"] <= 0.30
     assert body["evaluation"]["mape"] < body["evaluation"]["baseline_mape"]
+    ev = body["evaluation"]
+    assert 0.8 <= ev["interval_nominal"] <= 1 and 0 < ev["interval_coverage"] <= 1
     assert body["forecast_start"] == "2026-12-23"
     stations = body["stations"]
     with_slots = [s for s in stations if s["slots"]]
@@ -163,6 +166,9 @@ def test_job_du_bao_ghi_bang_va_api_tra_goi_y(
             end = datetime.fromisoformat(slot["slot_end"])
             assert end - datetime.fromisoformat(slot["slot_start"]) == timedelta(hours=3)
             assert slot["suggestion"] == suggest(slot["predicted_rentals"], st["available"])
+            # Khoảng 80% (C4) chứa số lượt làm tròn, như luật gợi ý dùng.
+            rounded = math.floor(slot["predicted_rentals"] + 0.5)
+            assert 0 <= slot["predicted_low"] <= rounded <= slot["predicted_high"]
             assert slot["suggestion_label"] in {"Thêm xe", "Bớt xe", "Giữ"}
     picked = only.json()["stations"]
     assert [s["station_id"] for s in picked] == [str(one)] and len(picked[0]["slots"]) == 42

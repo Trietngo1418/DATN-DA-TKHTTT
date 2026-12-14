@@ -13,7 +13,7 @@ import { errorText } from "@/copy/errors";
 import { RISK_TEXT as T } from "@/copy/risk";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { MAINTENANCE_BLOCK_TEXT } from "@/copy/vehiclePanel";
-import { formatDate, formatTime } from "@/lib/format";
+import { formatDate, formatDecimal, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { blockReasons } from "../fleet/panelData";
 import { HeroBlock, heroButtonClass, NumberRow } from "../hero";
@@ -22,14 +22,7 @@ import { Headline } from "../reports/Headline";
 import { AdminToolbar, usePerms } from "../shell";
 import { Card, PillSelect, tableClass, tdClass, thClass } from "../ui";
 import { mlKeys, useEnterMaintenance, useFailureRisk, useRerun } from "./queries";
-import {
-  chancePct,
-  checkText,
-  factorsText,
-  focusItems,
-  type RiskItem,
-  trustNumbers,
-} from "./riskData";
+import { checkText, factorsText, focusItems, type RiskItem, trustNumbers } from "./riskData";
 
 const CAMPUSES = ["N", "A", "B"] as const;
 type CampusFilter = (typeof CAMPUSES)[number] | "all";
@@ -173,7 +166,7 @@ export function FailureRisk() {
                 <HeroBlock
                   className="col-span-8"
                   figure={focus[0].code}
-                  title={T.heroTitle(chancePct(focus[0].risk))}
+                  title={T.heroTitle}
                   line={T.heroDo(factorsText(focus[0]), checkText(focus[0]))}
                   tone="alert"
                   action={heroAction(focus[0])}
@@ -193,10 +186,21 @@ export function FailureRisk() {
                 </Headline>
                 {trust ? (
                   <>
-                    <NumberRow label={T.trustModel} value={T.trustOf(trust.hits)} tone="ok" dense />
+                    <NumberRow
+                      label={T.trustModel}
+                      value={T.trustOf(formatDecimal(trust.hits))}
+                      tone="ok"
+                      dense
+                    />
                     <NumberRow
                       label={T.trustBase}
-                      value={T.trustOf(trust.base)}
+                      value={T.trustOf(formatDecimal(trust.base))}
+                      tone="zero"
+                      dense
+                    />
+                    <NumberRow
+                      label={T.trustRandom}
+                      value={T.trustOf(formatDecimal(trust.random))}
                       tone="zero"
                       dense
                     />
@@ -227,7 +231,6 @@ export function FailureRisk() {
                     <tr>
                       <th className={cn(thClass, "w-16 text-right")}>{T.col.rank}</th>
                       <th className={thClass}>{T.col.vehicle}</th>
-                      <th className={cn(thClass, "text-right")}>{T.col.chance}</th>
                       <th className={thClass}>{T.col.factors}</th>
                       <th className={cn(thClass, "text-right")}>
                         <span className="sr-only">
@@ -265,7 +268,6 @@ export function FailureRisk() {
                             {VEHICLE_TYPE_TEXT[i.vehicle_type]}
                           </span>
                         </td>
-                        <td className={cn(tdClass, "text-right num")}>{chancePct(i.risk)}</td>
                         <td className={cn(tdClass, "text-ink-secondary")}>{cap(factorsText(i))}</td>
                         <td className={cn(tdClass, "whitespace-nowrap text-right")}>
                           {/* Chỉ ghi trạng thái khác thường, đặt cạnh nút; "Sẵn sàng" để trống. */}

@@ -40,11 +40,9 @@ export const RISK_TEXT = {
   rerunning: "Đang chạy lại",
   rerunFailed: "Lần chạy lại chưa xong nên danh sách vẫn là kết quả cũ.",
   // Khối đen đầu trang
-  heroTitle: (pct: string) => `Dễ hỏng nhất, ${pct} khả năng có báo hỏng trong 7 ngày tới`,
+  heroTitle: "Đứng đầu danh sách dễ có báo hỏng trong 7 ngày tới",
   heroDo: (factors: string, check: string) =>
     `${factors.charAt(0).toUpperCase()}${factors.slice(1)}. Nên ${check} trước khi cho thuê.`,
-  heroRow: (code: string, pct: string, check: string, factors: string) =>
-    `${code}, ${pct}: ${check} vì ${factors}`,
   calmFigure: "0",
   calmUnit: "xe",
   calm: "Các xe dễ hỏng nhất đều đang bảo trì",
@@ -55,17 +53,17 @@ export const RISK_TEXT = {
   trustNone: "Chưa có lần kiểm độ trúng nào",
   trustModel: "Xe hỏng thật trong 10 xe đầu",
   trustBase: "Nếu xếp theo số km",
-  trustOf: (n: number) => `${n}/10`,
+  trustRandom: "Nếu chọn ngẫu nhiên",
+  trustOf: (n: string) => `${n}/10`,
   reference: "Kết quả AI chỉ để tham khảo. Hệ thống không tự chuyển xe vào bảo trì.",
   // Bảng
-  allTitle: (count: number) => `${count} xe, khả năng hỏng cao trước`,
+  allTitle: (count: number) => `${count} xe, dễ hỏng nhất ở trên`,
   campus: "Cơ sở",
   allCampuses: "Tất cả cơ sở",
   campusName: (c: string) => `Cơ sở ${c}`,
   col: {
     rank: "Hạng",
     vehicle: "Xe",
-    chance: "Khả năng hỏng",
     factors: "Vì sao",
     status: "Trạng thái",
     action: "Việc",
