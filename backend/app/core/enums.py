@@ -34,6 +34,22 @@ class RenterKind(StrEnum):
     STAFF = "staff"
 
 
+class UserRole(StrEnum):
+    """Vai trò của một tài khoản (PRD §2.4). Khách (chưa có token) không có giá trị ở đây."""
+
+    RENTER = "renter"
+    OPERATOR = "operator"
+    ADMIN = "admin"
+
+
+class AccountStatus(StrEnum):
+    """Trạng thái tài khoản (D1): chờ kích hoạt, hoạt động, vô hiệu."""
+
+    PENDING = "pending"
+    ACTIVE = "active"
+    DISABLED = "disabled"
+
+
 class ZoneKind(StrEnum):
     OPERATING = "operating"
     NO_PARKING = "no_parking"

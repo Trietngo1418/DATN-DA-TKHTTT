@@ -149,6 +149,42 @@
           }
         }
       }
+    },
+    "/api/v1/me/permissions": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Vai trò và tập quyền của người gọi",
+        "operationId": "my_permissions_api_v1_me_permissions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionsOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -175,6 +211,72 @@
           "status"
         ],
         "title": "HealthOut"
+      },
+      "Perm": {
+        "type": "string",
+        "enum": [
+          "account.self",
+          "profile.edit",
+          "rent",
+          "wallet.own",
+          "trips.own",
+          "damage.report",
+          "complaint.submit",
+          "support.track",
+          "chatbot",
+          "fleet.view",
+          "fleet.command",
+          "alert.handle",
+          "damage.handle",
+          "trips.view",
+          "violation.review",
+          "vehicles.view",
+          "renters.view",
+          "driving_score.view",
+          "reports.ops",
+          "forecast.view",
+          "simulator.control",
+          "trips.fare",
+          "wallet.manage",
+          "complaint.decide",
+          "catalog.manage",
+          "renters.lock",
+          "staff.manage",
+          "tariff.manage",
+          "reports.revenue",
+          "behavior.view",
+          "audit.view",
+          "settings.manage"
+        ],
+        "title": "Perm",
+        "description": "Quyền theo từng dòng của ma trận PRD §2.4."
+      },
+      "PermissionsOut": {
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "permissions": {
+            "items": {
+              "$ref": "#/components/schemas/Perm"
+            },
+            "type": "array",
+            "title": "Permissions",
+            "examples": [
+              [
+                "account.self",
+                "fleet.view"
+              ]
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "permissions"
+        ],
+        "title": "PermissionsOut",
+        "description": "Tập quyền của người gọi để frontend ẩn menu (AD-16)."
       },
       "PublicMapOut": {
         "properties": {
@@ -404,6 +506,16 @@
         ],
         "title": "TariffOut"
       },
+      "UserRole": {
+        "type": "string",
+        "enum": [
+          "renter",
+          "operator",
+          "admin"
+        ],
+        "title": "UserRole",
+        "description": "Vai trò của một tài khoản (PRD §2.4). Khách (chưa có token) không có giá trị ở đây."
+      },
       "VehicleStatus": {
         "type": "string",
         "enum": [
@@ -463,6 +575,13 @@
         ],
         "title": "ErrorOut",
         "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "JWT trong trường `access_token` của POST /api/v1/auth/login",
+        "scheme": "bearer"
       }
     }
   }

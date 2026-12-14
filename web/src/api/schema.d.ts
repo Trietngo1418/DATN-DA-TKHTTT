@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vai trò và tập quyền của người gọi */
+        get: operations["my_permissions_api_v1_me_permissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -88,6 +105,27 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /**
+         * Perm
+         * @description Quyền theo từng dòng của ma trận PRD §2.4.
+         * @enum {string}
+         */
+        Perm: "account.self" | "profile.edit" | "rent" | "wallet.own" | "trips.own" | "damage.report" | "complaint.submit" | "support.track" | "chatbot" | "fleet.view" | "fleet.command" | "alert.handle" | "damage.handle" | "trips.view" | "violation.review" | "vehicles.view" | "renters.view" | "driving_score.view" | "reports.ops" | "forecast.view" | "simulator.control" | "trips.fare" | "wallet.manage" | "complaint.decide" | "catalog.manage" | "renters.lock" | "staff.manage" | "tariff.manage" | "reports.revenue" | "behavior.view" | "audit.view" | "settings.manage";
+        /**
+         * PermissionsOut
+         * @description Tập quyền của người gọi để frontend ẩn menu (AD-16).
+         */
+        PermissionsOut: {
+            role: components["schemas"]["UserRole"];
+            /**
+             * Permissions
+             * @example [
+             *       "account.self",
+             *       "fleet.view"
+             *     ]
+             */
+            permissions: components["schemas"]["Perm"][];
         };
         /**
          * PublicMapOut
@@ -183,6 +221,12 @@ export interface components {
              */
             effective_from: string;
         };
+        /**
+         * UserRole
+         * @description Vai trò của một tài khoản (PRD §2.4). Khách (chưa có token) không có giá trị ở đây.
+         * @enum {string}
+         */
+        UserRole: "renter" | "operator" | "admin";
         /**
          * VehicleStatus
          * @enum {string}
@@ -337,6 +381,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_permissions_api_v1_me_permissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionsOut"];
                 };
             };
             /** @description Lỗi */
