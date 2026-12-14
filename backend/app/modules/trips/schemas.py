@@ -227,3 +227,52 @@ class AdminTripPage(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+# --- Chi tiết Chuyến bên quản trị (story 5.9 phần 5.10, FR-53, FR-15; AD-16) ----------------
+# `TripDetailStaff` không có trường Cước, tiền hoàn (bỏ hẳn, không null); `TripDetailAdmin` có.
+
+
+class StaffTripDetail(BaseModel):
+    id: uuid.UUID
+    is_seed: bool
+    renter_id: uuid.UUID
+    renter_email: str
+    renter_name: str | None
+    renter_kind: RenterKind | None
+    vehicle_id: uuid.UUID
+    vehicle_code: str
+    vehicle_type: VehicleType
+    started_at: datetime
+    ended_at: datetime | None = Field(description="Trống khi Chuyến đang chạy")
+    actual_m: int = Field(description="Quãng đường thực tế (mét)")
+    billed_m: int | None = Field(description="Quãng đường tính cước (mét)")
+    billed_minutes: int | None
+    billed_by_route: bool
+    off_route: bool
+    destination_station: str | None = Field(description="Bãi điểm đến đã chọn")
+    end_station: str | None = Field(description="Bãi trả xe; trống khi trả ngoài bãi")
+    rating: int | None
+    comment: str | None
+    violation_status: ViolationStatus
+    reviewed_at: datetime | None
+    driving_score: int | None = Field(description="Điểm lái (story 10.6); trống tới khi có")
+    track: list[list[float]] = Field(
+        description="Lộ trình [kinh độ, vĩ độ] theo thứ tự bản tin; trống khi chưa có bản tin"
+    )
+
+
+class TripFareOut(BaseModel):
+    unlock_fee: int
+    minutes: int
+    minute_fee: int
+    billed_m: int
+    distance_fee: int
+    total: int
+
+
+class AdminTripDetail(StaffTripDetail):
+    fare: int | None = Field(description="Cước (đồng); trống khi Chuyến chưa kết thúc")
+    fare_breakdown: TripFareOut | None
+    charged: int = Field(description="Tổng giao dịch trừ cước của Chuyến trong Ví")
+    refunded: int = Field(description="Tổng đã hoàn cho Chuyến (khiếu nại, hoàn thủ công)")

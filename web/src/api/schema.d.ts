@@ -849,6 +849,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/trips/{trip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết một Chuyến: lộ trình, thời gian, quãng đường, đánh giá, Cờ vi phạm
+         * @description Quản trị viên nhận thêm Cước, cách tính, tổng trừ cước và tổng đã hoàn; Nhân viên vận hành không có các trường này (bỏ hẳn, không null).
+         */
+        get: operations["get_trip_api_v1_staff_trips__trip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notifications": {
         parameters: {
             query?: never;
@@ -1393,6 +1413,103 @@ export interface components {
          * @enum {string}
          */
         AccountStatus: "pending" | "active" | "disabled";
+        /** AdminTripDetail */
+        AdminTripDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Seed */
+            is_seed: boolean;
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /** Renter Email */
+            renter_email: string;
+            /** Renter Name */
+            renter_name: string | null;
+            renter_kind: components["schemas"]["RenterKind"] | null;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * @description Trống khi Chuyến đang chạy
+             */
+            ended_at: string | null;
+            /**
+             * Actual M
+             * @description Quãng đường thực tế (mét)
+             */
+            actual_m: number;
+            /**
+             * Billed M
+             * @description Quãng đường tính cước (mét)
+             */
+            billed_m: number | null;
+            /** Billed Minutes */
+            billed_minutes: number | null;
+            /** Billed By Route */
+            billed_by_route: boolean;
+            /** Off Route */
+            off_route: boolean;
+            /**
+             * Destination Station
+             * @description Bãi điểm đến đã chọn
+             */
+            destination_station: string | null;
+            /**
+             * End Station
+             * @description Bãi trả xe; trống khi trả ngoài bãi
+             */
+            end_station: string | null;
+            /** Rating */
+            rating: number | null;
+            /** Comment */
+            comment: string | null;
+            violation_status: components["schemas"]["ViolationStatus"];
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /**
+             * Driving Score
+             * @description Điểm lái (story 10.6); trống tới khi có
+             */
+            driving_score: number | null;
+            /**
+             * Track
+             * @description Lộ trình [kinh độ, vĩ độ] theo thứ tự bản tin; trống khi chưa có bản tin
+             */
+            track: number[][];
+            /**
+             * Fare
+             * @description Cước (đồng); trống khi Chuyến chưa kết thúc
+             */
+            fare: number | null;
+            fare_breakdown: components["schemas"]["TripFareOut"] | null;
+            /**
+             * Charged
+             * @description Tổng giao dịch trừ cước của Chuyến trong Ví
+             */
+            charged: number;
+            /**
+             * Refunded
+             * @description Tổng đã hoàn cho Chuyến (khiếu nại, hoàn thủ công)
+             */
+            refunded: number;
+        };
         /** AdminTripPage */
         AdminTripPage: {
             /** Items */
@@ -2766,6 +2883,87 @@ export interface components {
                 number
             ][];
         };
+        /** StaffTripDetail */
+        StaffTripDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Seed */
+            is_seed: boolean;
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /** Renter Email */
+            renter_email: string;
+            /** Renter Name */
+            renter_name: string | null;
+            renter_kind: components["schemas"]["RenterKind"] | null;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * @description Trống khi Chuyến đang chạy
+             */
+            ended_at: string | null;
+            /**
+             * Actual M
+             * @description Quãng đường thực tế (mét)
+             */
+            actual_m: number;
+            /**
+             * Billed M
+             * @description Quãng đường tính cước (mét)
+             */
+            billed_m: number | null;
+            /** Billed Minutes */
+            billed_minutes: number | null;
+            /** Billed By Route */
+            billed_by_route: boolean;
+            /** Off Route */
+            off_route: boolean;
+            /**
+             * Destination Station
+             * @description Bãi điểm đến đã chọn
+             */
+            destination_station: string | null;
+            /**
+             * End Station
+             * @description Bãi trả xe; trống khi trả ngoài bãi
+             */
+            end_station: string | null;
+            /** Rating */
+            rating: number | null;
+            /** Comment */
+            comment: string | null;
+            violation_status: components["schemas"]["ViolationStatus"];
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /**
+             * Driving Score
+             * @description Điểm lái (story 10.6); trống tới khi có
+             */
+            driving_score: number | null;
+            /**
+             * Track
+             * @description Lộ trình [kinh độ, vĩ độ] theo thứ tự bản tin; trống khi chưa có bản tin
+             */
+            track: number[][];
+        };
         /** StaffTripPage */
         StaffTripPage: {
             /** Items */
@@ -3124,6 +3322,21 @@ export interface components {
             balance?: number | null;
             /** Debt */
             debt?: number | null;
+        };
+        /** TripFareOut */
+        TripFareOut: {
+            /** Unlock Fee */
+            unlock_fee: number;
+            /** Minutes */
+            minutes: number;
+            /** Minute Fee */
+            minute_fee: number;
+            /** Billed M */
+            billed_m: number;
+            /** Distance Fee */
+            distance_fee: number;
+            /** Total */
+            total: number;
         };
         /** TripOut */
         TripOut: {
@@ -6186,6 +6399,8 @@ export interface operations {
                 violation_status?: components["schemas"]["ViolationStatus"] | null;
                 from?: string | null;
                 to?: string | null;
+                /** @description Email Người thuê hoặc mã xe */
+                q?: string | null;
                 page?: number;
                 page_size?: number;
             };
@@ -6202,6 +6417,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminTripPage"] | components["schemas"]["StaffTripPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_trip_api_v1_staff_trips__trip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTripDetail"] | components["schemas"]["StaffTripDetail"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

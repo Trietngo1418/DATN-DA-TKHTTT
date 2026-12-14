@@ -134,3 +134,29 @@ export function PillSelect<V extends string>({
     </label>
   );
 }
+
+/** Ô lọc của màn danh sách: `PillSelect` có mục "Mọi …" đầu tiên, viền mực khi đang lọc. */
+export function FilterSelect({
+  label,
+  value,
+  all,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  all: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (v: string) => void;
+}) {
+  return (
+    <span className={cn("rounded-pill", value ? "ring-1 ring-ink" : "ring-1 ring-line")}>
+      <PillSelect
+        label={label}
+        value={value}
+        onChange={onChange}
+        options={[{ value: "", label: all }, ...options]}
+      />
+    </span>
+  );
+}

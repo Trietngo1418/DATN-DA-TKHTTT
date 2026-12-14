@@ -1,8 +1,9 @@
-// Lịch sử Chuyến có phân trang, dùng chung cho Hồ sơ người thuê (QT-14) và Chi tiết xe (QT-07).
+// Lịch sử Chuyến có phân trang, dùng chung cho Hồ sơ người thuê (QT-14) và Chi tiết xe (QT-07);
+// bấm một dòng mở Chi tiết chuyến (QT-12).
 // Nhân viên vận hành không có cột Cước (API bỏ hẳn trường `fare`).
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
 import { RENTER_TEXT as T } from "@/copy/admin";
@@ -12,6 +13,7 @@ import { adminErrorText } from "../forms";
 import { ADMIN_PATHS } from "../nav";
 import { pageCount, type StaffTrip, TRIP_PAGE_SIZE, tripMinutes } from "../renters/renterData";
 import { Card, CardTitle, tableClass, tdClass, thClass } from "../ui";
+import { tripPath } from "./tripData";
 
 type Props = {
   filter: { renter_id?: string; vehicle_id?: string };
@@ -24,6 +26,7 @@ type Props = {
 
 export function TripHistory({ filter, withFare, show, title = T.trips, empty }: Props) {
   const [page, setPage] = useState(1);
+  const navigate = useNavigate();
   const trips = useQuery({
     queryKey: ["staff", "trips", { ...filter, page }],
     queryFn: () =>
@@ -67,9 +70,19 @@ export function TripHistory({ filter, withFare, show, title = T.trips, empty }: 
               {items.map((t) => {
                 const minutes = tripMinutes(t);
                 return (
-                  <tr key={t.id}>
+                  <tr
+                    key={t.id}
+                    className="cursor-pointer hover:bg-mist"
+                    onClick={() => navigate(tripPath(t.id))}
+                  >
                     <td className={cn(tdClass, "whitespace-nowrap num")}>
-                      {formatDate(t.started_at)} {formatTime(t.started_at)}
+                      <Link
+                        to={tripPath(t.id)}
+                        className="text-ink no-underline hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {formatDate(t.started_at)} {formatTime(t.started_at)}
+                      </Link>
                     </td>
                     {show === "vehicle" ? (
                       <td className={cn(tdClass, "font-mono text-label-mono")}>{t.vehicle_code}</td>
@@ -78,6 +91,7 @@ export function TripHistory({ filter, withFare, show, title = T.trips, empty }: 
                         <Link
                           to={`${ADMIN_PATHS.renters}/${t.renter_id}`}
                           className="text-ink no-underline hover:underline"
+                          onClick={(e) => e.stopPropagation()}
                         >
                           {t.renter_email}
                         </Link>

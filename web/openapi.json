@@ -3124,6 +3124,25 @@
             }
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Email Người thuê hoặc mã xe",
+              "title": "Q"
+            },
+            "description": "Email Người thuê hoặc mã xe"
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -3162,6 +3181,73 @@
                     }
                   ],
                   "title": "Response List Trips Api V1 Staff Trips Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/trips/{trip_id}": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Chi tiết một Chuyến: lộ trình, thời gian, quãng đường, đánh giá, Cờ vi phạm",
+        "description": "Quản trị viên nhận thêm Cước, cách tính, tổng trừ cước và tổng đã hoàn; Nhân viên vận hành không có các trường này (bỏ hẳn, không null).",
+        "operationId": "get_trip_api_v1_staff_trips__trip_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AdminTripDetail"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StaffTripDetail"
+                    }
+                  ],
+                  "title": "Response Get Trip Api V1 Staff Trips  Trip Id  Get"
                 }
               }
             }
@@ -5762,6 +5848,263 @@
         ],
         "title": "AccountStatus",
         "description": "Trạng thái tài khoản (D1): chờ kích hoạt, hoạt động, vô hiệu."
+      },
+      "AdminTripDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "is_seed": {
+            "type": "boolean",
+            "title": "Is Seed"
+          },
+          "renter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Renter Id"
+          },
+          "renter_email": {
+            "type": "string",
+            "title": "Renter Email"
+          },
+          "renter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renter Name"
+          },
+          "renter_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenterKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At",
+            "description": "Trống khi Chuyến đang chạy"
+          },
+          "actual_m": {
+            "type": "integer",
+            "title": "Actual M",
+            "description": "Quãng đường thực tế (mét)"
+          },
+          "billed_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed M",
+            "description": "Quãng đường tính cước (mét)"
+          },
+          "billed_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed Minutes"
+          },
+          "billed_by_route": {
+            "type": "boolean",
+            "title": "Billed By Route"
+          },
+          "off_route": {
+            "type": "boolean",
+            "title": "Off Route"
+          },
+          "destination_station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Station",
+            "description": "Bãi điểm đến đã chọn"
+          },
+          "end_station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Station",
+            "description": "Bãi trả xe; trống khi trả ngoài bãi"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "violation_status": {
+            "$ref": "#/components/schemas/ViolationStatus"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "driving_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving Score",
+            "description": "Điểm lái (story 10.6); trống tới khi có"
+          },
+          "track": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Track",
+            "description": "Lộ trình [kinh độ, vĩ độ] theo thứ tự bản tin; trống khi chưa có bản tin"
+          },
+          "fare": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fare",
+            "description": "Cước (đồng); trống khi Chuyến chưa kết thúc"
+          },
+          "fare_breakdown": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TripFareOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "charged": {
+            "type": "integer",
+            "title": "Charged",
+            "description": "Tổng giao dịch trừ cước của Chuyến trong Ví"
+          },
+          "refunded": {
+            "type": "integer",
+            "title": "Refunded",
+            "description": "Tổng đã hoàn cho Chuyến (khiếu nại, hoàn thủ công)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "is_seed",
+          "renter_id",
+          "renter_email",
+          "renter_name",
+          "renter_kind",
+          "vehicle_id",
+          "vehicle_code",
+          "vehicle_type",
+          "started_at",
+          "ended_at",
+          "actual_m",
+          "billed_m",
+          "billed_minutes",
+          "billed_by_route",
+          "off_route",
+          "destination_station",
+          "end_station",
+          "rating",
+          "comment",
+          "violation_status",
+          "reviewed_at",
+          "driving_score",
+          "track",
+          "fare",
+          "fare_breakdown",
+          "charged",
+          "refunded"
+        ],
+        "title": "AdminTripDetail"
       },
       "AdminTripPage": {
         "properties": {
@@ -8941,6 +9284,227 @@
         ],
         "title": "StaffComplaintOut"
       },
+      "StaffTripDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "is_seed": {
+            "type": "boolean",
+            "title": "Is Seed"
+          },
+          "renter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Renter Id"
+          },
+          "renter_email": {
+            "type": "string",
+            "title": "Renter Email"
+          },
+          "renter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renter Name"
+          },
+          "renter_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenterKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At",
+            "description": "Trống khi Chuyến đang chạy"
+          },
+          "actual_m": {
+            "type": "integer",
+            "title": "Actual M",
+            "description": "Quãng đường thực tế (mét)"
+          },
+          "billed_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed M",
+            "description": "Quãng đường tính cước (mét)"
+          },
+          "billed_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billed Minutes"
+          },
+          "billed_by_route": {
+            "type": "boolean",
+            "title": "Billed By Route"
+          },
+          "off_route": {
+            "type": "boolean",
+            "title": "Off Route"
+          },
+          "destination_station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Station",
+            "description": "Bãi điểm đến đã chọn"
+          },
+          "end_station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Station",
+            "description": "Bãi trả xe; trống khi trả ngoài bãi"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "violation_status": {
+            "$ref": "#/components/schemas/ViolationStatus"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "driving_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving Score",
+            "description": "Điểm lái (story 10.6); trống tới khi có"
+          },
+          "track": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Track",
+            "description": "Lộ trình [kinh độ, vĩ độ] theo thứ tự bản tin; trống khi chưa có bản tin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "is_seed",
+          "renter_id",
+          "renter_email",
+          "renter_name",
+          "renter_kind",
+          "vehicle_id",
+          "vehicle_code",
+          "vehicle_type",
+          "started_at",
+          "ended_at",
+          "actual_m",
+          "billed_m",
+          "billed_minutes",
+          "billed_by_route",
+          "off_route",
+          "destination_station",
+          "end_station",
+          "rating",
+          "comment",
+          "violation_status",
+          "reviewed_at",
+          "driving_score",
+          "track"
+        ],
+        "title": "StaffTripDetail"
+      },
       "StaffTripPage": {
         "properties": {
           "items": {
@@ -9827,6 +10391,44 @@
           "created_at"
         ],
         "title": "TopupOut"
+      },
+      "TripFareOut": {
+        "properties": {
+          "unlock_fee": {
+            "type": "integer",
+            "title": "Unlock Fee"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "minute_fee": {
+            "type": "integer",
+            "title": "Minute Fee"
+          },
+          "billed_m": {
+            "type": "integer",
+            "title": "Billed M"
+          },
+          "distance_fee": {
+            "type": "integer",
+            "title": "Distance Fee"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unlock_fee",
+          "minutes",
+          "minute_fee",
+          "billed_m",
+          "distance_fee",
+          "total"
+        ],
+        "title": "TripFareOut"
       },
       "TripOut": {
         "properties": {

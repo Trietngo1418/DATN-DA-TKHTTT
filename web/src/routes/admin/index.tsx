@@ -15,6 +15,8 @@ import { RenterProfile } from "./renters/RenterProfile";
 import { Renters } from "./renters/Renters";
 import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
+import { TripDetail } from "./trips/TripDetail";
+import { Trips } from "./trips/Trips";
 import { VehicleDetail } from "./vehicles/VehicleDetail";
 import { Vehicles } from "./vehicles/Vehicles";
 
@@ -37,7 +39,10 @@ export default function AdminArea() {
           element={gate(["forecast.view"], <Pending title={N.failureRisk} />)}
         />
         <Route path="bao-hong" element={gate(["damage.handle"], <Pending title={N.damage} />)} />
-        <Route path="chuyen" element={gate(["trips.view"], <Pending title={N.trips} />)} />
+        <Route path="chuyen">
+          <Route index element={gate(["trips.view"], <Trips />)} />
+          <Route path=":id" element={gate(["trips.view"], <TripDetail />)} />
+        </Route>
         <Route path="nguoi-thue">
           <Route index element={gate(["renters.view"], <Renters />)} />
           <Route path=":id" element={gate(["renters.view"], <RenterProfile />)} />

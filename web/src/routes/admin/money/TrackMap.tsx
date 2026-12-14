@@ -91,7 +91,12 @@ export function TrackMap({ track, label, zoomInLabel, zoomOutLabel, className, o
     if (track.length > 0) {
       const b = new LngLatBounds([track[0][0], track[0][1]], [track[0][0], track[0][1]]);
       for (const p of track) b.extend([p[0], p[1]]);
-      map.fitBounds(b, { padding: 56, maxZoom: 17, duration: 0 });
+      // Lề phải rộng hơn để điểm đầu, điểm cuối không nằm dưới nút phóng to, thu nhỏ.
+      map.fitBounds(b, {
+        padding: { top: 56, bottom: 56, left: 56, right: 96 },
+        maxZoom: 17,
+        duration: 0,
+      });
     }
     onIdle?.();
   }, [map, track, onIdle]);

@@ -12,7 +12,7 @@ import { SHELL_TEXT, VEHICLES_TEXT as T } from "@/copy/admin";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { cn } from "@/lib/utils";
 import { AdminToolbar, usePerms } from "../shell";
-import { Card, inputClass, PillSelect, tableClass, tdClass, thClass } from "../ui";
+import { Card, FilterSelect, inputClass, tableClass, tdClass, thClass } from "../ui";
 import { useStations, vehiclePath } from "./hooks";
 import { VehicleDialog } from "./VehicleDialog";
 import {
@@ -249,30 +249,5 @@ export function Vehicles() {
         />
       ) : null}
     </>
-  );
-}
-
-function FilterSelect({
-  label,
-  value,
-  all,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  all: string;
-  options: readonly { value: string; label: string }[];
-  onChange: (v: string) => void;
-}) {
-  return (
-    <span className={cn("rounded-pill", value ? "ring-1 ring-ink" : "ring-1 ring-line")}>
-      <PillSelect
-        label={label}
-        value={value}
-        onChange={onChange}
-        options={[{ value: "", label: all }, ...options]}
-      />
-    </span>
   );
 }

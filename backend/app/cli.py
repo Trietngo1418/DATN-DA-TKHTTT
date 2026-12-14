@@ -4,7 +4,8 @@
 `wallet-credit EMAIL SỐ_TIỀN LÝ_DO`.
 `stream-token --role admin [--user UUID]` (token thử của luồng SSE, tới story 2.1).
 `export-sim-routes [--out PATH]`,
-`seed-history [--profile ml|report] [--seed N] [--end YYYY-MM-DD]`.
+`seed-history [--profile ml|report] [--seed N] [--end YYYY-MM-DD]`,
+`seed-trips [--count 1000] [--seed N] [--days 45] [--end YYYY-MM-DD]`.
 
 Lệnh seed-history đến ở các story sau.
 """
@@ -114,6 +115,16 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="ngày kết thúc YYYY-MM-DD (dữ liệu dừng trước 0 giờ ngày này); mặc định hôm nay",
     )
+    trips = commands.add_parser(
+        "seed-trips",
+        help="sinh Chuyến mẫu (is_seed) qua compute_fare và wallet.apply_txn; chạy lại không trùng",
+    )
+    trips.add_argument("--count", type=int, default=1000)
+    trips.add_argument("--seed", type=int, default=None, help="mặc định 20261215")
+    trips.add_argument("--days", type=int, default=45, help="trải trên bao nhiêu ngày")
+    trips.add_argument(
+        "--end", default=None, help="Chuyến kết thúc trước 0 giờ ngày YYYY-MM-DD; mặc định hôm nay"
+    )
 
     args = parser.parse_args(argv)
     if args.command == "create-admin":
@@ -135,6 +146,8 @@ def main(argv: list[str] | None = None) -> int:
         export_sim_routes(args.out)
     elif args.command == "seed-history":
         seed_history(args.profile, args.seed, args.end)
+    elif args.command == "seed-trips":
+        return seed_trips(args.count, args.seed, args.days, args.end)
     return 0
 
 
@@ -310,6 +323,41 @@ def seed_history(profile: str, seed: int | None, end: str | None) -> None:
     span = f"{history.start:%d/%m/%Y} – {history.end:%d/%m/%Y}"
     print(f"seed-history: hồ sơ {profile}, seed {history.seed}, {span}")
     print("seed-history: đã ghi " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+
+
+def seed_trips(count: int, seed: int | None, days: int, end: str | None) -> int:
+    """Story 5.9: Chuyến mẫu cho danh sách, báo cáo, hiệu năng. Chạy ngoài tiến trình api."""
+    import asyncio
+    from datetime import date
+
+    from app.core.db import dispose_engine, get_sessionmaker
+    from app.seed import trips
+
+    async def run() -> dict[str, int]:
+        try:
+            async with get_sessionmaker()() as session, session.begin():
+                out = await trips.seed_trips(
+                    session,
+                    count=count,
+                    seed=trips.DEFAULT_SEED if seed is None else seed,
+                    end=date.fromisoformat(end) if end else None,
+                    days=days,
+                )
+                out["seed_total"] = await trips.count_seed_trips(session)
+                return out
+        finally:
+            await dispose_engine()
+
+    try:
+        counts = asyncio.run(run())
+    except trips.CatalogMissing as e:
+        print(f"seed-trips: {e}", file=sys.stderr)
+        return 1
+    print(
+        f"seed-trips: thêm {counts['trips']} Chuyến, bỏ qua {counts['skipped']} đã có, "
+        f"{counts['telemetry']} bản tin; tổng Chuyến mẫu {counts['seed_total']}"
+    )
+    return 0
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import ColumnElement, func, select, update
+from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.enums import ReservationStatus
@@ -109,6 +109,8 @@ class StaffTripFilter:
     violation_status: str | None = None
     start: datetime | None = None
     end: datetime | None = None
+    # Tìm theo email Người thuê hoặc mã xe (không phân biệt hoa thường).
+    q: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +123,17 @@ class StaffTripRow:
 
 
 def _staff_where(f: StaffTripFilter) -> list[ColumnElement[bool]]:
+    from app.modules.accounts.models import UserAccount
+
     where: list[ColumnElement[bool]] = []
+    if f.q:
+        q = f.q.strip()
+        where.append(
+            or_(
+                UserAccount.email.icontains(q, autoescape=True),
+                Vehicle.code.icontains(q, autoescape=True),
+            )
+        )
     if f.renter_id is not None:
         where.append(Trip.renter_id == f.renter_id)
     if f.vehicle_id is not None:
@@ -144,7 +156,12 @@ async def staff_trips(
     from app.modules.accounts.models import UserAccount
 
     where = _staff_where(f)
-    counted = select(Trip.id).join(Vehicle, Vehicle.id == Trip.vehicle_id).where(*where)
+    counted = (
+        select(Trip.id)
+        .join(Vehicle, Vehicle.id == Trip.vehicle_id)
+        .join(UserAccount, UserAccount.id == Trip.renter_id)
+        .where(*where)
+    )
     total = (
         await session.execute(select(func.count()).select_from(counted.subquery()))
     ).scalar_one()
