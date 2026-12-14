@@ -75,6 +75,17 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/TopupResult").then((m) => ({ Component: m.default })),
   },
+  // Quét QR hoặc nhập mã xe, Đang mở khóa (story 4.8).
+  {
+    path: "/app/quet",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Scan").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/mo-khoa/:commandId",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Unlocking").then((m) => ({ Component: m.default })),
+  },
   // Thông báo trong app (story 4.10).
   {
     path: "/app/thong-bao",

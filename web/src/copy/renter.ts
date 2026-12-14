@@ -83,9 +83,6 @@ export const UNLOCK_TEXT = {
   help: "Hỏi trợ giúp",
   otherVehicle: "Chọn xe khác",
   later: "Để sau",
-  passTitle: (code: string) => `${code} đủ điều kiện mở khóa`,
-  passNote: "Số dư và xe đều đạt. Bước mở khóa xe sẽ có ở bản cập nhật tới.",
-  helmet: "Xe đạp điện cần ảnh đội mũ bảo hiểm trước khi mở khóa.",
   close: "Đóng",
   failedTitle: (code: string) => `Chưa thuê được ${code}`,
 } as const;

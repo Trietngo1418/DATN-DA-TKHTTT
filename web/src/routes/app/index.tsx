@@ -4,7 +4,8 @@
 // AccountBar. Khách (story 4.4): thẻ xe có nút "Đăng nhập để thuê xe". Người thuê (story 4.5): giá theo
 // loại của mình, thẻ số dư có lối nạp tiền ở đáy. Link QR trên xe `/app/x/<qr_token>` mở bản đồ với
 // thẻ của đúng xe đó (xe không còn cho thuê thì thẻ nói lý do). Story 4.6: thẻ xe có "Giữ xe 10 phút"
-// và "Mở khóa N-05"; đáy có panel Xe đang giữ và nút lớn "Quét để mở khóa" (nhập mã in trên xe).
+// và "Mở khóa N-05"; đáy có panel Xe đang giữ và nút lớn "Quét để mở khóa". Story 4.8: nút lớn mở màn
+// quét (mất mạng thì khóa kèm lý do); đang có Chuyến mở thì nút đưa về màn Chuyến.
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -18,6 +19,7 @@ import {
   useReserve,
   useVehicleByQr,
 } from "@/api/renter";
+import { useCurrentTrip } from "@/api/trips";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
@@ -30,9 +32,11 @@ import {
   RESERVE_TEXT,
   UNLOCK_TEXT,
 } from "@/copy/renter";
+import { MAP_TRIP_TEXT } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { signInPath } from "@/lib/account";
 import { hasOpenDialog } from "@/lib/dialogStack";
+import { useOnline } from "@/lib/online";
 import { qrPath, qrTokenOf } from "@/lib/qr";
 import { formatCountdown } from "@/lib/reservation";
 import type { VehicleType } from "@/lib/vehicleDot";
@@ -47,6 +51,7 @@ import {
 } from "@/map/publicData";
 import { VehicleCard } from "@/map/VehicleCard";
 import { AccountBar } from "./AccountBar";
+import { APP_PATHS } from "./paths";
 import { BalanceCard, HeldPanel, useHoldCountdown } from "./RenterDock";
 import { useUnlockFlow } from "./UnlockDialogs";
 
@@ -102,6 +107,8 @@ export default function VehicleMap() {
   const cancel = useCancelReservation(qc);
   const left = useHoldCountdown(hold, held.dataUpdatedAt, () => refreshReservation(qc));
   const unlock = useUnlockFlow({ enabled: !!renter, onPickOther: close });
+  const trip = useCurrentTrip(!!renter).data ?? null;
+  const online = useOnline();
 
   const fromMap = selected && map.data ? vehicleInfo(map.data, selected) : null;
   const qrVehicle = qrToken && qr.data && !selected ? qr.data : null;
@@ -241,7 +248,7 @@ export default function VehicleMap() {
                     )}
                     <Button
                       className="flex-1 px-3"
-                      disabled={unlock.pending}
+                      disabled={unlock.pending || !online}
                       onClick={() => unlock.check(info.code, info.batteryPct)}
                     >
                       {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(info.code)}
@@ -314,17 +321,36 @@ export default function VehicleMap() {
                 />
               ) : null}
               <BalanceCard />
-              <Button
-                className="w-full"
-                disabled={unlock.pending}
-                onClick={() => (hold ? unlock.check(hold.vehicle_code) : unlock.enterCode())}
-              >
-                {unlock.pending
-                  ? UNLOCK_TEXT.checking
-                  : hold
-                    ? UNLOCK_TEXT.unlock(hold.vehicle_code)
-                    : UNLOCK_TEXT.scan}
-              </Button>
+              {trip ? (
+                <Button asChild className="w-full">
+                  <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
+                </Button>
+              ) : (
+                <>
+                  {online ? null : (
+                    <p
+                      id="mat-mang"
+                      className="m-0 rounded-xl bg-card px-4 py-2 text-body-md text-ink"
+                    >
+                      {MAP_TRIP_TEXT.offline}
+                    </p>
+                  )}
+                  <Button
+                    className="w-full"
+                    disabled={unlock.pending || !online}
+                    aria-describedby={online ? undefined : "mat-mang"}
+                    onClick={() =>
+                      hold ? unlock.check(hold.vehicle_code) : navigate(APP_PATHS.scan)
+                    }
+                  >
+                    {unlock.pending
+                      ? UNLOCK_TEXT.checking
+                      : hold
+                        ? UNLOCK_TEXT.unlock(hold.vehicle_code)
+                        : UNLOCK_TEXT.scan}
+                  </Button>
+                </>
+              )}
             </div>
           ) : null}
         </div>

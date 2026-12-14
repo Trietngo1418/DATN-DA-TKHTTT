@@ -1,0 +1,124 @@
+// Hook TanStack Query cho luồng thuê xe của Người thuê (story 4.8 đến 4.16): lệnh mở khóa, Chuyến
+// đang chạy, lệnh khóa khi kết thúc, lịch sử Chuyến và đánh giá. Lệnh xe đang chờ thì hỏi lại theo
+// `commandPollMs` (dày khi mất SSE); SSE tới thì màn tự làm mới ngay.
+import { type QueryClient, useMutation, useQuery } from "@tanstack/react-query";
+import { type CommandStatus, commandPollMs, type UnlockTarget } from "@/lib/trip";
+import { ApiError, api, unwrap } from "./client";
+import { renterKeys } from "./renter";
+import type { components } from "./schema";
+
+export type CommandStateOut = components["schemas"]["CommandStateOut"];
+export type CurrentTripOut = components["schemas"]["CurrentTripOut"];
+export type TripOut = components["schemas"]["TripOut"];
+
+export const TRIP_PAGE_SIZE = 20;
+
+export const tripKeys = {
+  unlock: (id: string) => ["me", "unlock", id] as const,
+  end: (id: string) => ["me", "trip-end", id] as const,
+  current: ["me", "trip", "current"] as const,
+  list: (page: number) => ["me", "trips", page] as const,
+  one: (id: string) => ["me", "trips", "one", id] as const,
+};
+
+/** Gửi lệnh mở khóa; server kiểm lại điều kiện (409 `UNLOCK_REFUSED` kèm lý do). */
+export function useStartUnlock() {
+  return useMutation({
+    mutationFn: (body: UnlockTarget & { destination_station_id?: string | null }) =>
+      unwrap(api.POST("/api/v1/me/unlocks", { body })),
+  });
+}
+
+/** Trạng thái lệnh mở khóa; `trip_id` có khi xe đã xác nhận mở. */
+export function useUnlockCommand(id: string, streamOpen: boolean) {
+  return useQuery({
+    queryKey: tripKeys.unlock(id),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/me/unlocks/{command_id}", { params: { path: { command_id: id } } })),
+    refetchInterval: (q) => commandPollMs(q.state.data?.status as CommandStatus, streamOpen),
+    retry: false,
+  });
+}
+
+/** Chuyến đang mở của tôi; không có thì `null` (API trả 404 `TRIP_NOT_FOUND`). */
+export function useCurrentTrip(enabled = true, refetchMs: number | false = false) {
+  return useQuery({
+    queryKey: tripKeys.current,
+    queryFn: async (): Promise<CurrentTripOut | null> => {
+      try {
+        // openapi-typescript sinh `route` của lời đáp là number[][] (mất kiểu cặp kinh độ, vĩ độ).
+        return (await unwrap(api.GET("/api/v1/me/trips/current"))) as CurrentTripOut;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return null;
+        throw err;
+      }
+    },
+    enabled,
+    refetchInterval: refetchMs,
+    staleTime: 0,
+  });
+}
+
+/** Bấm "Kết thúc chuyến": server kiểm vị trí Xe (có thể mất tới 15 giây) rồi gửi lệnh khóa. */
+export function useEndTrip() {
+  return useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/me/trips/current/end")),
+  });
+}
+
+/** Trạng thái lệnh khóa của lần kết thúc chuyến. */
+export function useTripEnd(id: string, streamOpen: boolean) {
+  return useQuery({
+    queryKey: tripKeys.end(id),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/me/trip-ends/{command_id}", { params: { path: { command_id: id } } }),
+      ),
+    refetchInterval: (q) => commandPollMs(q.state.data?.status as CommandStatus, streamOpen),
+    retry: false,
+  });
+}
+
+/** Chuyến đã đóng thì Ví và lịch sử đổi: làm mới cả hai. */
+export function refreshAfterTrip(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: tripKeys.current });
+  qc.invalidateQueries({ queryKey: ["me", "trips"] });
+  qc.invalidateQueries({ queryKey: renterKeys.wallet });
+}
+
+/** Lịch sử Chuyến, mới nhất trước, theo trang. */
+export function useTrips(page: number) {
+  return useQuery({
+    queryKey: tripKeys.list(page),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/me/trips", { params: { query: { page, page_size: TRIP_PAGE_SIZE } } }),
+      ),
+    placeholderData: (prev) => prev,
+    staleTime: 10_000,
+  });
+}
+
+/** Một Chuyến của tôi (màn kết thúc chuyến, chi tiết chuyến). */
+export function useTrip(id: string) {
+  return useQuery({
+    queryKey: tripKeys.one(id),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/me/trips/{trip_id}", { params: { path: { trip_id: id } } })),
+    retry: false,
+  });
+}
+
+/** Đánh giá sao (1 đến 5) và lời nhắn tùy chọn cho Chuyến đã kết thúc. */
+export function useRateTrip(qc: QueryClient, id: string) {
+  return useMutation({
+    mutationFn: (body: { rating: number; comment?: string | null }) =>
+      unwrap(
+        api.POST("/api/v1/me/trips/{trip_id}/rating", { params: { path: { trip_id: id } }, body }),
+      ),
+    onSuccess: (trip) => {
+      qc.setQueryData(tripKeys.one(id), trip);
+      qc.invalidateQueries({ queryKey: ["me", "trips"] });
+    },
+  });
+}
