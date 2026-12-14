@@ -25,21 +25,21 @@
   },
   {
     "file": "ebike-lod.glb",
-    "triangles": 976,
-    "drawn": 976,
-    "kb": 13.5
+    "triangles": 1036,
+    "drawn": 1036,
+    "kb": 14.3
   },
   {
     "file": "bike.glb",
-    "triangles": 37264,
-    "drawn": 37264,
-    "kb": 466.9
+    "triangles": 39216,
+    "drawn": 39216,
+    "kb": 455.5
   },
   {
     "file": "bike-lod.glb",
-    "triangles": 1202,
-    "drawn": 1202,
-    "kb": 18.9
+    "triangles": 1274,
+    "drawn": 1274,
+    "kb": 19.9
   },
   {
     "file": "ebike-mid.glb",
@@ -49,9 +49,9 @@
   },
   {
     "file": "bike-mid.glb",
-    "triangles": 8572,
-    "drawn": 8572,
-    "kb": 143.3
+    "triangles": 8873,
+    "drawn": 8873,
+    "kb": 145.5
   },
   {
     "file": "campus-n.glb",

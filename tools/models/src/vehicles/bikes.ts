@@ -35,6 +35,7 @@ import {
   rod,
   roundedBox,
   tire,
+  tr,
   tube,
 } from "../lib/shapes.ts";
 import { heroCode } from "./codes.ts";
@@ -78,6 +79,12 @@ const screen: PbrMaterial = {
   name: "bike-screen",
   color: "#10151a",
   roughness: 0.15,
+  metalness: 0,
+};
+const tireWall: PbrMaterial = {
+  name: "bike-tire-wall",
+  color: "#2e2f31",
+  roughness: 0.9,
   metalness: 0,
 };
 const holeBlack: PbrMaterial = {
@@ -162,6 +169,8 @@ function wheel(name: string, c: Vector3, rear: boolean): SceneNode {
   const hubR = rear ? 0.05 : 0.04;
   const parts: Part[] = [
     { name: `${name}_tire`, geometry: tire(R, TW, 96), material: M.tire },
+    // Thành lốp đặc lấp khe giữa vành và lốp (soát 14.10: hở 1 cm nhìn xuyên được); xám than để lỗ đen còn thấy.
+    { name: `${name}_wall`, geometry: hoop(R - 0.014, 0.043, 0.014, 96), material: tireWall },
     { name: `${name}_holes`, geometry: honeycomb(), material: holeBlack },
     { name: `${name}_rim`, geometry: hoop(R - 0.026, 0.028, 0.032, 96), material: rimWhite },
     {
@@ -302,9 +311,27 @@ function basket(x0: number, x1: number, y0: number, y1: number, w: number): Buff
 
 /** Yên rộng bọc đen nhám: thân sau rộng, mũi hẹp. */
 function saddle(c: Vector3): BufferGeometry {
+  // Một khối vuốt liền (đuôi rộng, mũi thon) trên tấm đế; tọa độ theo tâm yên c.
+  const dx = c.x + 0.235;
+  const dy = c.y - 0.835;
   return merge([
-    roundedBox(0.17, 0.062, 0.21, 0.07, 0.026).translate(c.x - 0.03, c.y, 0),
-    roundedBox(0.15, 0.05, 0.1, 0.04, 0.02).translate(c.x + 0.07, c.y - 0.004, 0),
+    loft(
+      [
+        v(-0.34 + dx, 0.838 + dy),
+        v(-0.25 + dx, 0.842 + dy),
+        v(-0.16 + dx, 0.835 + dy),
+        v(-0.1 + dx, 0.825 + dy),
+      ],
+      ramp([
+        [0, 0.026, 0.1],
+        [0.4, 0.03, 0.105],
+        [0.75, 0.026, 0.055],
+        [1, 0.02, 0.035],
+      ]),
+      24,
+      20,
+      2.6,
+    ),
     roundedBox(0.2, 0.02, 0.15, 0.05, 0.008).translate(c.x, c.y - 0.04, 0),
   ]);
 }
@@ -580,10 +607,9 @@ export async function bikeModel(code = heroCode("bike")): Promise<ModelSpec> {
     }),
   ]);
   const lockAt = along(0.44, 0.06);
-  const lockBody = roundedBox(0.052, 0.085, 0.056, 0.012, 0.005, 2).rotateZ(-0.23);
-  const lockPin = rod(v(0, -0.03, 0), v(0, 0.03, 0), 0.0055, 16)
-    .rotateZ(-0.23)
-    .translate(-0.012, -0.05, 0);
+  // Nút khóa nghiêng theo giá khóa (−0,23 rad): chốt nhấc theo trục Y của nút là đúng trục của chốt.
+  const lockBody = roundedBox(0.052, 0.085, 0.056, 0.012, 0.005, 2);
+  const lockPin = rod(v(0, -0.03, 0), v(0, 0.03, 0), 0.0055, 16).translate(0, -0.05, 0);
 
   // Chữ UEH trắng trên tấm ốp sau, hai bên.
   const panelZ = 0.05;
@@ -671,7 +697,7 @@ export async function bikeModel(code = heroCode("bike")): Promise<ModelSpec> {
         { name: "qr_label", parts: [{ name: "qr_label_mesh", geometry: qrDecal, material: qr }] },
         {
           name: "wheel_lock",
-          matrix: at(lockAt.x, lockAt.y, 0),
+          matrix: tr(lockAt.x, lockAt.y, 0, 0, 0, -0.23),
           parts: [{ name: "lock_body", geometry: lockBody, material: blackMatte }],
           children: [
             {
@@ -684,6 +710,28 @@ export async function bikeModel(code = heroCode("bike")): Promise<ModelSpec> {
     },
   ];
   return { name: "bike", roots, maxTriangles: 45_000, extras: { code, wheelRadius: R } };
+}
+
+/** Giỏ hở miệng cho bản rút gọn: đáy và bốn thành mỏng (hộp đặc nhìn như thùng giấy). */
+export function openBasket(
+  x0: number,
+  x1: number,
+  y0: number,
+  y1: number,
+  w: number,
+): BufferGeometry {
+  const t = 0.006;
+  const L = x1 - x0;
+  const H = y1 - y0;
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  return merge([
+    new BoxGeometry(L, t, w).translate(cx, y0, 0),
+    new BoxGeometry(t, H, w).translate(x0, cy, 0),
+    new BoxGeometry(t, H, w).translate(x1, cy, 0),
+    new BoxGeometry(L, H, t).translate(cx, cy, w / 2),
+    new BoxGeometry(L, H, t).translate(cx, cy, -w / 2),
+  ]);
 }
 
 /** Bản rút gọn (đàn xe ở xa): bánh, chắn bùn, tấm ốp teal, khung, giỏ, yên theo đúng dáng bản đầy đủ. */
@@ -717,17 +765,22 @@ export function bikeLodModel(): ModelSpec {
     ),
     new BoxGeometry(0.038, 0.56, 0.038).rotateZ(0.23).translate(-0.143, 0.535, 0),
     new BoxGeometry(0.04, 0.17, 0.045).rotateZ(0.32).translate(0.38, 0.775, 0),
-    new BoxGeometry(0.03, 0.42, 0.11).rotateZ(0.32).translate(0.475, 0.5, 0),
+    ...[1, -1].map((z) =>
+      new BoxGeometry(0.024, 0.42, 0.024).rotateZ(0.32).translate(0.475, 0.5, 0.064 * z),
+    ),
     new BoxGeometry(0.47, 0.022, 0.12).rotateZ(-0.075).translate(-0.31, 0.288, 0),
     new BoxGeometry(0.5, 0.02, 0.1).rotateZ(0.85).translate(-0.37, 0.52, 0),
     cylinderZ(0.118, 0.03, 10).translate(BB.x, BB.y, 0.066),
   ]);
   const black = merge([
-    new BoxGeometry(0.295, 0.21, 0.36).translate(0.5925, 0.865, 0),
+    openBasket(0.445, 0.74, 0.76, 0.97, 0.36),
     new BoxGeometry(0.075, 0.12, 0.13).translate(0.4, 0.93, 0),
     new BoxGeometry(0.24, 0.06, 0.2).translate(-0.24, 0.84, 0),
   ]);
-  const bar = new BoxGeometry(0.04, 0.025, 0.6).translate(0.29, 0.985, 0);
+  const bar = merge([
+    new BoxGeometry(0.04, 0.025, 0.6).translate(0.29, 0.985, 0),
+    new BoxGeometry(0.03, 0.14, 0.03).translate(0.35, 0.92, 0),
+  ]);
   return {
     name: "bike-lod",
     maxTriangles: 1500,

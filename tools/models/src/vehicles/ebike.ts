@@ -41,6 +41,7 @@ import {
   tire,
   tube,
 } from "../lib/shapes.ts";
+import { openBasket } from "./bikes.ts";
 import { heroCode } from "./codes.ts";
 
 const S = 0.00159;
@@ -698,6 +699,8 @@ export function ebikeLod(): ModelSpec {
       0,
     ),
     loft([Q(802, 590), Q(796, 395)], () => [0.05, 0.06], 2, 6, 2.4),
+    // Cổ yên nối cột yên lên đáy yên (soát 14.10: yên bản rút gọn lơ lửng 11,5 cm).
+    new BoxGeometry(0.06, 0.125, 0.06).translate(Q(796, 0).x, 0.686, 0),
     loft([Q(800, 448), Q(980, 437), Q(1098, 446)], () => [0.054, 0.088], 4, 6, 2.4),
     loft(
       arc(REAR, (t) => 0.258 + 0.022 * t * t, 26, 170, 7),
@@ -731,11 +734,7 @@ export function ebikeLod(): ModelSpec {
             geometry: merge([
               disc(FRONT, 0.1),
               disc(REAR, 0.12),
-              new BoxGeometry(Q(165, 0).x - Q(392, 0).x, Q(0, 318).y - Q(0, 430).y, 0.34).translate(
-                (Q(165, 0).x + Q(392, 0).x) / 2,
-                (Q(0, 318).y + Q(0, 430).y) / 2,
-                0,
-              ),
+              openBasket(Q(392, 0).x, Q(165, 0).x, Q(0, 430).y, Q(0, 318).y, 0.34),
               new BoxGeometry(0.04, 0.025, 0.72).translate(Q(530, 0).x, Q(0, 72).y, 0),
               // Cổ ghi đông nối đỉnh cổ lái lên thanh ghi đông (không thì thanh lơ lửng).
               new BoxGeometry(0.03, Q(0, 72).y - Q(0, 160).y + 0.02, 0.03).translate(

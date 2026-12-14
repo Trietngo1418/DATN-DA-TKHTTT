@@ -2,7 +2,7 @@
 title: 'Story 14.10: Nâng cấp mô hình xe đạp điện kiểu Việt Nam và xe đạp'
 type: 'feature'
 created: '2026-12-14'
-status: 'in-progress'
+status: 'done'
 baseline_commit: 'dd2a305434dd4b23bc174e71ee0daec84de4c32e'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -73,6 +73,13 @@ context:
 ## Spec Change Log
 
 ## Review Triage Log
+
+- 14/12, một lượt review gộp (mã + thẩm mỹ), CHƯA ĐẠT với hai lỗi chặn, đã sửa:
+  - Lốp xe đạp hở khe 1 cm giữa vành và lốp: thêm `wheel_*_wall` (thành lốp xám than).
+  - Yên bản rút gọn xe đạp điện lơ lửng 11,5 cm: thêm cổ yên.
+- Sửa thêm: phuộc bản rút gọn tách hai càng, cổ ghi đông, giỏ hở miệng (`openBasket`) ở cả hai bản rút gọn, yên xe đạp một khối vuốt, nút khóa nghiêng trong ma trận nút để chốt nhấc đúng trục.
+- Để lại, chờ người làm đồ án quyết: khe lốp 2,1 cm của xe đạp điện thừa hưởng từ bản thử đã duyệt.
+- Ngân sách sát: bike 39.216/45.000 tam giác, bike-mid 145,5/150 KB, tổng tải trang mở đầu 4.001/4.096 KB.
 
 ## Verification
 

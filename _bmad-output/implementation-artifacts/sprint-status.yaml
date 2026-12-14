@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-28-2026 17:13
-last_updated: 2026-12-14 17:00
+last_updated: 2026-12-14 19:00
 project: UEH E-Scooter Sharing
 project_key: NOKEY
 tracking_system: file-system
@@ -41,34 +41,42 @@ story_location: _bmad-output/implementation-artifacts
 #   Bước kế: bmad-ux (kịch bản mới, bản thử từng cảnh). Build sau đó xen kẽ: một đơn vị Epic 14 rồi một đơn vị luồng chính; 3-7 làm trước.
 # 13/12/2026 tối: bmad-ux xong (cổng a, b). Đợt build trang mở đầu làm liền một mạch theo kickoff-landing-epic-14.md:
 #   tạm bỏ nhịp xen kẽ G1 cho đợt này (3-7 rồi 14-9 → 14-16); luồng chính trở lại xen kẽ sau khi trang / mới thay xong.
+# 14/12/2026: thầy chốt hạn nộp 23/12/2026. Người làm đồ án chốt: dừng Epic 14 sau 14.10 (trang / cũ giữ để nộp,
+#   14.11–14.16 làm sau cùng nếu còn thời gian); 3–4 agent opus song song trên worktree, phiên chính gộp; mỗi FR đủ chạy
+#   và kiểm chứng được, một lượt review; commit cục bộ sau mỗi story, không push. Hướng dẫn: build-parallel-brief.md.
+#   Lịch: đợt 1 (14–15/12) 2-1,2-2,2-4,2-6 | 1-5,1-8,1-10 | 3-2,3-4,3-5 | 9-1,11-1
+#         đợt 2 (15–17/12) 4-2,4-5,4-6,4-8 | 4-10,4-12,4-14,4-16,4-18 | 5-1,5-3,5-5,5-7 | 6-2,6-3,6-4,6-5
+#         đợt 3 (17–19/12) 5-8,5-9,5-11,5-12 | 7-1,7-3,8-1,8-2,8-4,8-6 | 10-1,10-3,10-4 | 9-3,9-4,9-5
+#         đợt 4 (19–21/12) 9-8,9-9 | 11-3,11-5,11-6,11-7 | 12-1,12-3,12-5 | 13-5,13-7
+#         21–22/12 1-11, 15-1, 15-3, kiểm hồi quy, kịch bản demo; 22–23/12 dự phòng, Epic 14 nếu còn giờ.
 development_status:
   epic-1: in-progress
   1-1-khung-repo-và-docker-compose-một-lệnh: done
   1-2-spike-geoalchemy2-asyncpg-và-scikit-learn-pandas: done
   1-3-lõi-backend-cấu-hình-đồng-hồ-lỗi-chuẩn-alembic-và-swagger: done
   1-4-nhật-ký-thao-tác-chỉ-thêm-và-sổ-cấu-hình-có-kiểu: done
-  1-5-bộ-mã-dùng-chung-bus-sự-kiện-sau-commit-và-luồng-sse: backlog
+  1-5-bộ-mã-dùng-chung-bus-sự-kiện-sau-commit-và-luồng-sse: in-progress
   1-6-khung-frontend-ba-cây-route-token-phông-chữ-tiếng-việt-và-ki: done
   1-7-linh-kiện-cơ-bản-theo-design-md: done
-  1-8-linh-kiện-lớp-nổi: backlog
+  1-8-linh-kiện-lớp-nổi: in-progress
   1-9-bộ-bọc-bản-đồ-maplibre-nền-pmtiles-tự-phục-vụ-và-phép-quy-đổ: done
-  1-10-khung-kiểm-thử-theo-cột-kiểm-chứng-và-bảng-truy-vết: backlog
+  1-10-khung-kiểm-thử-theo-cột-kiểm-chứng-và-bảng-truy-vết: in-progress
   1-11-https-công-khai-qua-tunnel-tên-miền-cố-định-và-sao-lưu-csdl: backlog  # gộp từ 1.11 + 1.12 (correct course 13/12/2026)
   epic-1-retrospective: optional
 
   epic-2: backlog
-  2-1-phiên-đăng-nhập-jwt-và-ma-trận-quyền-ở-api: backlog
-  2-2-đăng-ký-bằng-email-trường-và-kích-hoạt-bằng-mã-otp: backlog  # gộp từ 2.2 + 2.3 (correct course 13/12/2026)
-  2-4-đăng-nhập-đăng-xuất-rẽ-theo-vai-trò-khóa-đăng-nhập-tạm-thời: backlog  # gộp từ 2.4 + 2.5 (correct course 13/12/2026)
-  2-6-vỏ-app-người-thuê-pwa-hồ-sơ-cá-nhân-và-đổi-mật-khẩu: backlog  # gộp từ 2.6 + 2.7 (correct course 13/12/2026)
+  2-1-phiên-đăng-nhập-jwt-và-ma-trận-quyền-ở-api: in-progress
+  2-2-đăng-ký-bằng-email-trường-và-kích-hoạt-bằng-mã-otp: in-progress  # gộp từ 2.2 + 2.3 (correct course 13/12/2026)
+  2-4-đăng-nhập-đăng-xuất-rẽ-theo-vai-trò-khóa-đăng-nhập-tạm-thời: in-progress  # gộp từ 2.4 + 2.5 (correct course 13/12/2026)
+  2-6-vỏ-app-người-thuê-pwa-hồ-sơ-cá-nhân-và-đổi-mật-khẩu: in-progress  # gộp từ 2.6 + 2.7 (correct course 13/12/2026)
   epic-2-retrospective: optional
 
   epic-3: in-progress
   3-1-danh-mục-nạp-sẵn-cơ-sở-bãi-xe-dock-sạc-vùng-và-50-xe: done
-  3-2-emqx-xác-thực-mã-thiết-bị-nhận-bản-tin-và-suy-ra-trạng-thái: backlog  # gộp từ 3.2 + 3.3 (correct course 13/12/2026)
-  3-4-trình-giả-lập-50-xe-gửi-bản-tin-đúng-chu-kỳ: backlog
-  3-5-lệnh-xe-có-hạn-30-giây-và-kịch-bản-trình-giả-lập-điều-khiển: backlog  # gộp từ 3.5 + 3.6 (correct course 13/12/2026)
-  3-7-bãi-ký-túc-xá-và-ranh-cơ-sở-n-mở-rộng-về-phía-nam: review  # mới, correct course 13/12/2026
+  3-2-emqx-xác-thực-mã-thiết-bị-nhận-bản-tin-và-suy-ra-trạng-thái: in-progress  # gộp từ 3.2 + 3.3 (correct course 13/12/2026)
+  3-4-trình-giả-lập-50-xe-gửi-bản-tin-đúng-chu-kỳ: in-progress
+  3-5-lệnh-xe-có-hạn-30-giây-và-kịch-bản-trình-giả-lập-điều-khiển: in-progress  # gộp từ 3.5 + 3.6 (correct course 13/12/2026)
+  3-7-bãi-ký-túc-xá-và-ranh-cơ-sở-n-mở-rộng-về-phía-nam: done  # mới, correct course 13/12/2026
   epic-3-retrospective: optional
 
   epic-4: in-progress
@@ -116,7 +124,7 @@ development_status:
   epic-8-retrospective: optional
 
   epic-9: backlog
-  9-1-cổng-ai-dùng-chung-đo-độ-trễ-thật-và-bộ-đánh-giá: backlog  # gộp từ 9.1 + 9.2 (correct course 13/12/2026)
+  9-1-cổng-ai-dùng-chung-đo-độ-trễ-thật-và-bộ-đánh-giá: in-progress  # gộp từ 9.1 + 9.2 (correct course 13/12/2026)
   9-3-ai-phân-loại-ảnh-báo-hỏng: backlog
   9-4-ảnh-đội-mũ-trước-khi-mở-khóa-xe-đạp-điện: backlog
   9-5-ảnh-trả-xe-cờ-vi-phạm-xét-cờ-hạn-lưu-và-quyền-xem-ảnh: backlog  # gộp từ 9.5 + 9.6 + 9.7 (correct course 13/12/2026)
@@ -131,7 +139,7 @@ development_status:
   epic-10-retrospective: optional
 
   epic-11: backlog
-  11-1-dữ-liệu-lịch-sử-và-khung-học-máy: backlog  # gộp từ 11.1 + 11.2 (correct course 13/12/2026)
+  11-1-dữ-liệu-lịch-sử-và-khung-học-máy: in-progress  # gộp từ 11.1 + 11.2 (correct course 13/12/2026)
   11-3-dự-đoán-quãng-đường-còn-đi-được-và-phát-hiện-bất-thường: backlog  # gộp từ 11.3 + 11.4 (correct course 13/12/2026)
   11-5-bảo-trì-dự-đoán-danh-sách-nguy-cơ-hỏng: backlog
   11-6-dự-báo-lượt-thuê-theo-bãi-xe-và-khung-giờ: backlog
@@ -160,8 +168,8 @@ development_status:
   14-5-nhịp-0-tới-2b-mở-trang-tìm-xe-mở-khóa-điểm-đến: done
   14-6-nhịp-3-và-4-đang-đi-và-trả-xe: done
   14-7-nhịp-5a-tới-6-toàn-cảnh-ba-loại-xe-và-hạ-cánh-vào-bản-đồ-thậ: done  # đóng do thay thế, correct course 13/12/2026; asset dùng lại ở 14.15
-  14-9-mô-hình-ký-túc-xá-green-living-hub-rạch-cầu-và-đường-nội-bộ: review  # mới, correct course 13/12/2026
-  14-10-nâng-cấp-mô-hình-xe-đạp-điện-kiểu-việt-nam-và-xe-đạp: in-progress  # mới, correct course 13/12/2026
+  14-9-mô-hình-ký-túc-xá-green-living-hub-rạch-cầu-và-đường-nội-bộ: done  # mới, correct course 13/12/2026
+  14-10-nâng-cấp-mô-hình-xe-đạp-điện-kiểu-việt-nam-và-xe-đạp: done  # mới, correct course 13/12/2026
   14-11-nền-kỹ-thuật-cho-cảnh-dày-ánh-sáng-vật-thể-lặp-chuyển-động: backlog  # mới, correct course 13/12/2026
   14-12-máy-quay-theo-chương-và-khung-kịch-bản-mới: backlog  # mới, correct course 13/12/2026
   14-13-chương-ký-túc-xá-buổi-sáng-ở-green-living-hub-tìm-xe-và-mở: backlog  # mới, correct course 13/12/2026
