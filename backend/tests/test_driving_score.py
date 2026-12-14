@@ -176,6 +176,21 @@ def test_qua_toc_do_moi_lan_vuot_mot_su_kien_chep_gioi_han(run_db, now_clock) ->
     run_db(body)
 
 
+@pytest.mark.req("FR-52")
+def test_su_kien_thiet_bi_va_qua_toc_do_cung_mot_ban_tin(run_db, now_clock) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        v = await _v(sm, "N-05")  # giới hạn 15 km/h
+        raw = telemetry(clock.now(), speed=28.0, lock="unlocked", events_=[_ev("hard_brake")])
+        await _send(sm, v, raw)
+        got = {e.kind: e for e in await _events(sm, v.id)}
+        assert set(got) == {"hard_brake", "overspeed"}
+        assert (got["overspeed"].speed_kmh, got["overspeed"].limit_kmh) == (28.0, 15)
+        assert got["hard_brake"].limit_kmh is None
+
+    run_db(body)
+
+
 # --- 10.5: Điểm lái khi Chuyến đóng -------------------------------------------------------------
 
 
@@ -272,7 +287,8 @@ def test_quyen_xem_diem_lai_va_trung_binh_10_chuyen(run_db, now_clock, rec) -> N
             assert sorted(e["kind"] for e in d["events"]) == ["fall", "hard_accel"]
 
             r = (await c.get(f"/api/v1/staff/renters/{a.id}/driving-score", headers=ho)).json()
-            assert r["average"] == round((92 + 100 + 75) / 3, 1)
+            r_avg = round((92 + 100 + 75) / 3, 1)
+            assert r["average"] == r_avg
             assert [(t["trip_id"], t["driving_score"]) for t in r["trips"]] == [
                 (str(done[2]), 75),
                 (str(done[1]), 100),
@@ -280,6 +296,12 @@ def test_quyen_xem_diem_lai_va_trung_binh_10_chuyen(run_db, now_clock, rec) -> N
             ]
             r = await c.get(f"/api/v1/staff/renters/{op.id}/driving-score", headers=ho)
             assert r.status_code == 404
+            # Người thuê xem trung bình của chính mình; danh sách Chuyến có Điểm lái từng Chuyến.
+            mine = (await c.get("/api/v1/me/driving-score", headers=ha)).json()
+            assert mine["average"] == r_avg and len(mine["trips"]) == 3
+            assert (await c.get("/api/v1/me/driving-score", headers=hb)).json()["average"] is None
+            items = (await c.get("/api/v1/me/trips", headers=ha)).json()["items"]
+            assert [t["driving_score"] for t in items] == [75, 100, 92]
         async with sm() as s:
             locked = (await s.get(type(a), a.id)).status
         # Không tự Khóa tài khoản theo Điểm lái.

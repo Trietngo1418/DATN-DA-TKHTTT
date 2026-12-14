@@ -182,6 +182,9 @@ class TripOut(BaseModel):
     off_route: bool
     rating: int | None
     comment: str | None
+    driving_score: int | None = Field(
+        default=None, description="Điểm lái (0–100), có khi Chuyến đã đóng; chi tiết ở `/driving`"
+    )
 
 
 class TripTrackOut(BaseModel):

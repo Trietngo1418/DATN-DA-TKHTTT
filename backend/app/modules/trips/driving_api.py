@@ -3,6 +3,8 @@ QT-12, QT-14).
 
 - `GET /me/trips/{id}/driving`: Người thuê xem Điểm lái, từng Sự kiện lái (loại, thời điểm, vị
   trí, điểm bị trừ) của Chuyến của mình; Chuyến của người khác 403.
+- `GET /me/driving-score`: điểm trung bình 10 Chuyến gần nhất của chính mình (tóm tắt ở Lịch sử
+  chuyến, hồ sơ).
 - `GET /staff/trips/{id}/driving`, `GET /staff/renters/{id}/driving-score` (quyền
   `driving_score.view`): Sự kiện lái trong chi tiết Chuyến bên quản trị, điểm trung bình 10 Chuyến
   gần nhất trong hồ sơ Người thuê.
@@ -99,6 +101,28 @@ async def my_trip_driving(trip_id: uuid.UUID, session: SessionDep, user: Owner) 
     return _out(await scoring.my_trip_driving(session, user.id, trip_id))
 
 
+@me.get(
+    "/driving-score",
+    response_model=RenterDrivingScoreOut,
+    summary="Điểm lái trung bình 10 Chuyến gần nhất của mình",
+)
+async def my_driving_score(session: SessionDep, user: Owner) -> RenterDrivingScoreOut:
+    return _average(user.id, *await scoring.renter_average(session, user.id))
+
+
+def _average(
+    renter_id: uuid.UUID, average: float | None, trips: list[scoring.ScoredTrip]
+) -> RenterDrivingScoreOut:
+    return RenterDrivingScoreOut(
+        renter_id=renter_id,
+        average=average,
+        trips=[
+            ScoredTripOut(trip_id=t.trip_id, ended_at=t.ended_at, driving_score=t.driving_score)
+            for t in trips
+        ],
+    )
+
+
 @staff.get(
     "/trips/{trip_id}/driving",
     response_model=TripDrivingOut,
@@ -116,12 +140,4 @@ async def trip_driving(trip_id: uuid.UUID, session: SessionDep, _: ScoreViewer) 
 async def renter_driving_score(
     renter_id: uuid.UUID, session: SessionDep, _: ScoreViewer
 ) -> RenterDrivingScoreOut:
-    average, trips = await scoring.renter_average(session, renter_id)
-    return RenterDrivingScoreOut(
-        renter_id=renter_id,
-        average=average,
-        trips=[
-            ScoredTripOut(trip_id=t.trip_id, ended_at=t.ended_at, driving_score=t.driving_score)
-            for t in trips
-        ],
-    )
+    return _average(renter_id, *await scoring.renter_average(session, renter_id))

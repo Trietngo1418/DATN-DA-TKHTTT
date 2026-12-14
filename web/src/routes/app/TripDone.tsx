@@ -17,6 +17,7 @@ import { formatDistance, formatMoney } from "@/lib/format";
 import { fareBreakdown, formatTripClock } from "@/lib/trip";
 import { cn } from "@/lib/utils";
 import { OfflineBanner } from "./AccountBar";
+import { DrivingScore } from "./DrivingScore";
 import { APP_PATHS, damagePath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
@@ -118,8 +119,9 @@ function Done({
               </Button>
             </div>
           ) : null}
-          <Row label={T.score} value={T.scorePending} muted />
         </dl>
+
+        <DrivingScore tripId={trip.id} detailTo={APP_PATHS.tripDetail(trip.id)} />
 
         <Rating trip={trip} />
 
@@ -137,17 +139,7 @@ function Done({
   );
 }
 
-function Row({
-  label,
-  value,
-  strong,
-  muted,
-}: {
-  label: string;
-  value: string;
-  strong?: boolean;
-  muted?: boolean;
-}) {
+function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-line border-t py-3">
       <dt className="text-body-md text-ink-secondary">{label}</dt>
@@ -155,7 +147,6 @@ function Row({
         className={cn(
           "m-0 text-right num",
           strong ? "text-body-lg font-semibold text-ink" : "text-body-md text-ink",
-          muted && "text-ink-tertiary",
         )}
       >
         {value}

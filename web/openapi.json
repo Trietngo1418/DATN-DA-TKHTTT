@@ -4998,6 +4998,42 @@
         }
       }
     },
+    "/api/v1/me/driving-score": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Điểm lái trung bình 10 Chuyến gần nhất của mình",
+        "operationId": "my_driving_score_api_v1_me_driving_score_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenterDrivingScoreOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/staff/trips/{trip_id}/driving": {
       "get": {
         "tags": [
@@ -12009,6 +12045,18 @@
               }
             ],
             "title": "Comment"
+          },
+          "driving_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving Score",
+            "description": "Điểm lái (0–100), có khi Chuyến đã đóng; chi tiết ở `/driving`"
           }
         },
         "type": "object",

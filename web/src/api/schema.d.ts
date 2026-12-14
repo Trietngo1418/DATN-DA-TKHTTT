@@ -1307,6 +1307,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/driving-score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Điểm lái trung bình 10 Chuyến gần nhất của mình */
+        get: operations["my_driving_score_api_v1_me_driving_score_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/trips/{trip_id}/driving": {
         parameters: {
             query?: never;
@@ -4098,6 +4115,11 @@ export interface components {
             rating: number | null;
             /** Comment */
             comment: string | null;
+            /**
+             * Driving Score
+             * @description Điểm lái (0–100), có khi Chuyến đã đóng; chi tiết ở `/driving`
+             */
+            driving_score?: number | null;
         };
         /** TripPage */
         TripPage: {
@@ -8206,6 +8228,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_driving_score_api_v1_me_driving_score_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenterDrivingScoreOut"];
                 };
             };
             /** @description Lỗi */

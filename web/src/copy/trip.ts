@@ -132,8 +132,6 @@ export const TRIP_DONE_TEXT = {
   debt: "Nợ cước",
   debtNote: "Số dư không đủ nên phần thiếu thành nợ cước. Nạp tiền thì app trả nợ trước.",
   topup: "Nạp tiền",
-  score: "Điểm lái",
-  scorePending: "Chưa có cho chuyến này",
   rate: "Đánh giá chuyến",
   rateHint: "Chấm sao giúp đội vận hành biết xe và dịch vụ thế nào. Bỏ qua cũng được.",
   star: (n: number) => `${n} sao`,
@@ -235,6 +233,42 @@ export const TRIP_DETAIL_TEXT = {
   missing: "Không tìm thấy chuyến này",
   running: "Chuyến này chưa kết thúc",
   toTrip: "Về chuyến đang đi",
+} as const;
+
+/** Điểm lái (NT-15, NT-17, lịch sử, hồ sơ): điểm, từng lần trừ điểm, điểm trung bình. */
+export const DRIVING_TEXT = {
+  title: "Điểm lái",
+  outOf: "/100",
+  scoreLabel: (n: number) => `${n} trên 100 điểm`,
+  pending: "Chưa có cho chuyến này",
+  loading: "Đang tải điểm lái.",
+  error: "Chưa tải được điểm lái, bạn thử lại sau nhé.",
+  rule: "Mỗi chuyến bắt đầu từ 100 điểm, điểm lái không làm đổi cước.",
+  clean: "Chuyến này không có lần phanh gấp, tăng tốc gấp, quá tốc độ hay đổ xe nào.",
+  list: "Các lần bị trừ điểm",
+  /** Tên loại viết hoa đầu cho dòng danh sách. */
+  kind: {
+    hard_brake: "Phanh gấp",
+    hard_accel: "Tăng tốc gấp",
+    fall: "Đổ xe",
+    overspeed: "Quá tốc độ",
+  },
+  /** Tên loại viết thường để ghép câu tóm tắt "2 phanh gấp, 1 tăng tốc gấp". */
+  count: {
+    hard_brake: "phanh gấp",
+    hard_accel: "tăng tốc gấp",
+    fall: "đổ xe",
+    overspeed: "quá tốc độ",
+  },
+  overspeed: (speed: string, limit: number) => `${speed} km/h, giới hạn ${limit} km/h`,
+  points: (n: number) => `−${n}`,
+  pointsLabel: (n: number) => `trừ ${n} điểm`,
+  marker: (i: number, kind: string, time: string) => `Lần ${i}: ${kind} lúc ${time}`,
+  onMap: "Số trên lộ trình khớp với danh sách.",
+  toDetail: "Xem trên lộ trình",
+  average: "Điểm lái trung bình",
+  averageOf: (n: number) => `${n} chuyến gần nhất`,
+  inRow: (n: number) => `điểm lái ${n}`,
 } as const;
 
 /** Chọn điểm đến trước khi mở khóa (NT-05, tùy chọn): tuyến app vẽ và Cước ước tính. */

@@ -23,6 +23,9 @@ export const tripKeys = {
   list: (page: number) => ["me", "trips", page] as const,
   one: (id: string) => ["me", "trips", "one", id] as const,
   track: (id: string) => ["me", "trips", "track", id] as const,
+  // Dưới ["me", "trips"]: đóng Chuyến làm mới luôn Điểm lái và điểm trung bình.
+  driving: (id: string) => ["me", "trips", "driving", id] as const,
+  score: ["me", "trips", "driving-score"] as const,
 };
 
 /** Gửi lệnh mở khóa; server kiểm lại điều kiện (409 `UNLOCK_REFUSED` kèm lý do). */
@@ -150,6 +153,30 @@ export function useTripTrack(id: string, enabled = true) {
       unwrap(api.GET("/api/v1/me/trips/{trip_id}/track", { params: { path: { trip_id: id } } })),
     enabled,
     retry: false,
+    staleTime: 60_000,
+  });
+}
+
+export type TripDrivingOut = components["schemas"]["TripDrivingOut"];
+
+/** Điểm lái và từng lần trừ điểm (loại, giờ, vị trí, điểm bị trừ) của một Chuyến của mình. */
+export function useTripDriving(id: string, enabled = true) {
+  return useQuery({
+    queryKey: tripKeys.driving(id),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/me/trips/{trip_id}/driving", { params: { path: { trip_id: id } } })),
+    enabled,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+/** Điểm lái trung bình 10 Chuyến gần nhất của mình (null khi chưa có Chuyến nào có điểm). */
+export function useMyDrivingScore(enabled = true) {
+  return useQuery({
+    queryKey: tripKeys.score,
+    queryFn: () => unwrap(api.GET("/api/v1/me/driving-score")),
+    enabled,
     staleTime: 60_000,
   });
 }

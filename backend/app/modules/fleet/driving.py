@@ -66,6 +66,8 @@ async def record(
     now: datetime,
 ) -> int:
     """Lưu Sự kiện lái của một bản tin trong giao dịch nhận bản tin. Trả số dòng mới."""
+    # Mọi dòng cùng bộ khóa: INSERT nhiều dòng lấy cột theo dòng đầu, dòng quá tốc độ đi chung bản
+    # tin với sự kiện thiết bị sẽ mất `speed_kmh`, `limit_kmh` nếu dòng thiết bị thiếu hai khóa này.
     rows = [
         {
             "vehicle_id": v.id,
@@ -74,6 +76,8 @@ async def record(
             "ts": e.ts,
             "received_at": now,
             "location": _point(e.lon, e.lat),
+            "speed_kmh": None,
+            "limit_kmh": None,
         }
         for e in device_events
     ]
