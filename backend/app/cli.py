@@ -3,6 +3,7 @@
 `create-admin --email E [--password P] [--role admin|operator] [--name TÊN]`, `seed-accounts`,
 `wallet-credit EMAIL SỐ_TIỀN LÝ_DO`.
 `stream-token --role admin [--user UUID]` (token thử của luồng SSE, tới story 2.1).
+`export-sim-routes [--out PATH]`.
 
 Lệnh seed-history đến ở các story sau.
 """
@@ -39,6 +40,12 @@ def export_seed_geo(campus: str, out: str | None) -> None:
     from app.seed.geo_export import seed_geo
 
     write_json(seed_geo(CampusCode(campus)), out)
+
+
+def export_sim_routes(out: str | None) -> None:
+    from app.seed.sim_routes import sim_routes
+
+    write_json(sim_routes(), out)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -91,6 +98,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     token.add_argument("--role", default="admin", choices=["renter", "operator", "admin"])
     token.add_argument("--user", help="uuid người dùng; bỏ trống thì sinh ngẫu nhiên")
+    routes = commands.add_parser(
+        "export-sim-routes", help="ghi tuyến chạy của Xe ảo (simulator/sim/routes/routes.json)"
+    )
+    routes.add_argument("--out", help="đường dẫn tệp đích; bỏ trống thì in ra stdout")
 
     args = parser.parse_args(argv)
     if args.command == "create-admin":
@@ -108,6 +119,8 @@ def main(argv: list[str] | None = None) -> int:
         return wallet_credit(args.email, args.amount, args.reason)
     elif args.command == "stream-token":
         print_stream_token(args.role, args.user)
+    elif args.command == "export-sim-routes":
+        export_sim_routes(args.out)
     return 0
 
 

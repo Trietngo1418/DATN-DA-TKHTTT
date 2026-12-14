@@ -98,3 +98,29 @@ Backend coi Xe mất kết nối khi không nghe quá mốc cấu hình FR-55: X
 ```
 
 Sau khi thực hiện, thiết bị gửi thêm một bản tin `telemetry` ngay (lệnh còi dùng để lấy vị trí mới khi trả xe). Backend giữ hạn 30 giây của lệnh (AD-8); chi tiết xử lý ở story 3.5.
+
+## Điều khiển Trình giả lập (AD-30)
+
+Trình giả lập (`simulator/`) là tiến trình riêng, không import mã backend, không chạm CSDL. Mỗi Xe ảo là một client MQTT với Mã thiết bị thật và khóa tự tính bằng HMAC, nói đúng hợp đồng ở trên. Client điều khiển `ueh-sim` (tài khoản `sim`) chỉ nghe `sim/control/#` và báo `sim/status`; chỉ backend được publish vào `sim/control/#`.
+
+### `sim/control/fleet`: danh sách Xe ảo
+
+Backend phát (QoS 1, giữ lại) khi nối broker, mỗi phút (job `sim.publish_fleet`) và sau commit của giao dịch gọi `fleet.service.catalog_changed` (thêm, sửa, xóa Xe):
+
+```json
+{ "v": 1, "at": "2026-12-14T09:59:34Z", "vehicles": [
+  { "code": "N-01", "device_code": "dev-0123456789ab", "vehicle_type": "e_scooter", "lat": 10.7040, "lon": 106.6412, "battery_pct": 54 }
+] }
+```
+
+Tin không chứa khóa. Trình giả lập nối Xe mới trong danh sách (giãn 50 ms mỗi client), ngắt Xe không còn trong danh sách; Xe đã chạy giữ nguyên trạng thái khi danh sách phát lại. Vị trí, pin chỉ là điểm xuất phát lúc Xe ảo khởi động.
+
+### `sim/status`: Trình giả lập báo sống
+
+Mỗi 10 giây: `{ "v": 1, "at": "…", "vehicles": 50, "connected": 50, "moving": 3 }`.
+
+### Hành vi Xe ảo
+
+- Khởi động lại: khóa, đứng yên, gửi một bản tin ngay; chu kỳ như bảng FR-39.
+- Mở khóa: sau 5 giây Xe tự chạy theo một tuyến lưu sẵn (`simulator/sim/routes/routes.json`, sinh bằng `uv run python -m app.cli export-sim-routes --out ../simulator/sim/routes/routes.json`) xuất phát cách Xe dưới 80 m: scooter điện khoảng 13 km/h, xe đạp điện 17 km/h, xe đạp 12 km/h. Xe điện hao pin theo quãng đường (4 và 2,5 %/km). Không gọi dịch vụ tìm đường.
+- Khóa: dừng ngay. Hết tuyến: dừng ở Bãi xe đích, vẫn mở khóa tới khi có lệnh khóa.

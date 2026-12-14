@@ -1,0 +1,221 @@
+"""Một Xe ảo: trạng thái và hành vi, không biết gì về MQTT (kiểm thử bằng thời gian truyền vào).
+
+- Khởi động: khóa, đứng yên, gửi một bản tin ngay.
+- Chu kỳ (FR-39): đang mở khóa hoặc chuyển động gửi 10 giây một lần, đỗ yên 5 phút; gửi ngay khi
+  có sự kiện, khi bắt đầu chuyển động lúc đang khóa và sau mỗi lệnh.
+- Đang có tuyến thì đi dọc tuyến với tốc độ theo Loại xe; Xe điện hao pin theo quãng đường.
+- Xe đạp thường không có pin nên không gửi `battery_pct`.
+"""
+
+import random
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
+
+from sim import contract
+from sim.geo import Coord
+from sim.routes import Route, RouteBook
+
+G = 9.81
+MOVING_KMH = 2.0
+# Tốc độ chạy thường (km/h), dưới giới hạn mặc định FR-55 (scooter điện 15, xe đạp điện 25).
+CRUISE_KMH = {"e_scooter": 13.0, "e_bike": 17.0, "bike": 12.0}
+# Trần tốc độ khi chạy thường, để dao động ngẫu nhiên không thành vượt tốc độ giả.
+MAX_KMH = {"e_scooter": 14.0, "e_bike": 22.0, "bike": 18.0}
+# Hao pin theo quãng đường (%/km): tầm xa đầy pin 25 km và 40 km (fleet.schemas.FULL_RANGE_M).
+DRAIN_PCT_PER_KM = {"e_scooter": 4.0, "e_bike": 2.5}
+PARKED_TILT_DEG = 6.0
+FALLEN_TILT_DEG = 85.0
+ACK_MEMORY = 64
+
+
+@dataclass
+class Ride:
+    route: Route
+    cruise_kmh: float
+    pos_m: float = 0.0
+
+
+class VirtualVehicle:
+    def __init__(
+        self,
+        *,
+        code: str,
+        device_code: str,
+        vehicle_type: str,
+        position: Coord,
+        battery_pct: float | None,
+        moving_interval_s: float,
+        parked_interval_s: float,
+        rng: random.Random,
+        routes: RouteBook | None = None,
+        auto_ride: bool = True,
+        ride_delay_s: float = 5.0,
+    ) -> None:
+        self.code = code
+        self.device_code = device_code
+        self.vehicle_type = vehicle_type
+        self.position = position
+        self.battery: float | None = (
+            None if vehicle_type == "bike" else float(100 if battery_pct is None else battery_pct)
+        )
+        self.moving_interval = timedelta(seconds=moving_interval_s)
+        self.parked_interval = timedelta(seconds=parked_interval_s)
+        self.rng = rng
+        self.routes = routes
+        self.auto_ride = auto_ride
+        self.ride_delay = timedelta(seconds=ride_delay_s)
+
+        self.lock = "locked"
+        self.speed_kmh = 0.0
+        self.heading = 0.0
+        self.tilt_deg = PARKED_TILT_DEG
+        self.accel = (0.0, 0.0, G)
+        self.fallen = False
+        self.ride: Ride | None = None
+        self.ride_at: datetime | None = None
+        self.events: list[dict[str, Any]] = []
+        # Khởi động lại: gửi một bản tin ngay.
+        self.send_now = True
+        self.next_send: datetime | None = None
+        self.last_step: datetime | None = None
+        self.acks: dict[str, dict[str, Any]] = {}
+
+    # --- trạng thái ---
+
+    @property
+    def electric(self) -> bool:
+        return self.battery is not None
+
+    @property
+    def moving(self) -> bool:
+        return self.speed_kmh > MOVING_KMH
+
+    @property
+    def running(self) -> bool:
+        """ "Đang chạy" theo FR-39: đang mở khóa hoặc đang chuyển động."""
+        return self.lock == "unlocked" or self.moving
+
+    def interval(self) -> timedelta:
+        return self.moving_interval if self.running else self.parked_interval
+
+    # --- vòng thời gian ---
+
+    def step(self, now: datetime, *, can_send: bool = True) -> list[dict[str, Any]]:
+        """Tiến thời gian tới `now`; trả các bản tin cần gửi (0 hoặc 1).
+
+        `can_send=False` (Xe đang mất kết nối): vẫn di chuyển, giữ lại việc cần gửi tới khi nối.
+        """
+        dt = (now - self.last_step).total_seconds() if self.last_step else 0.0
+        self.last_step = now
+        was_moving = self.moving
+        if self.ride_at is not None and now >= self.ride_at:
+            self.ride_at = None
+            self.start_auto_ride()
+        self._advance(max(dt, 0.0))
+        if not was_moving and self.moving and self.lock == "locked":
+            # Bắt đầu chuyển động lúc đang khóa: gửi ngay (AD-6), không chờ chu kỳ 5 phút.
+            self.send_now = True
+        if not can_send:
+            return []
+        if self.next_send is not None and self.running and self.next_send > now + self.interval():
+            self.next_send = now + self.interval()
+        if self.send_now or self.events or self.next_send is None or now >= self.next_send:
+            payload = self.telemetry(now)
+            self.events = []
+            self.send_now = False
+            self.next_send = now + self.interval()
+            return [payload]
+        return []
+
+    def _advance(self, dt: float) -> None:
+        r = self.ride
+        if r is not None and self.electric and (self.battery or 0) <= 0:
+            self.stop()
+            r = None
+        if r is None or dt <= 0:
+            if r is None:
+                self.speed_kmh = 0.0
+                self.accel = (0.0, round(self.rng.gauss(0, 0.05), 3), G)
+                self.tilt_deg = FALLEN_TILT_DEG if self.fallen else PARKED_TILT_DEG
+            return
+        remaining = r.route.length_m - r.pos_m
+        target = r.cruise_kmh if remaining > 15 else max(3.0, r.cruise_kmh * remaining / 15)
+        cap = max(MAX_KMH[self.vehicle_type], r.cruise_kmh)
+        new = min(cap, max(0.0, target + self.rng.uniform(-1.2, 1.2)))
+        ax = max(-3.0, min(3.0, (new - self.speed_kmh) / 3.6 / dt))
+        dist = (self.speed_kmh + new) / 2 / 3.6 * dt
+        r.pos_m += dist
+        self.position, self.heading = r.route.at(r.pos_m)
+        self.speed_kmh = new
+        self.accel = (round(ax, 3), round(self.rng.gauss(0, 0.3), 3), G)
+        self.tilt_deg = abs(self.rng.gauss(0, 2.5))
+        if self.electric:
+            drain = DRAIN_PCT_PER_KM[self.vehicle_type] * dist / 1000
+            self.battery = max(0.0, (self.battery or 0) - drain)
+        if r.pos_m >= r.route.length_m:
+            self.stop()
+
+    # --- hành vi ---
+
+    def start_ride(self, route: Route, cruise_kmh: float | None = None) -> None:
+        base = cruise_kmh or CRUISE_KMH[self.vehicle_type]
+        self.fallen = False
+        self.ride = Ride(route.from_here(self.position), base * self.rng.uniform(0.9, 1.1))
+
+    def start_auto_ride(self) -> bool:
+        if self.routes is None or self.lock != "unlocked":
+            return False
+        route = self.routes.pick(self.position, self.vehicle_type, self.rng)
+        if route is None:
+            return False
+        self.start_ride(route)
+        return True
+
+    def stop(self) -> None:
+        self.ride = None
+        self.speed_kmh = 0.0
+
+    def handle_cmd(self, raw: bytes, now: datetime) -> dict[str, Any] | None:
+        """Thực hiện `cmd`; trả `ack` cần gửi. Lệnh quá hạn hay sai định dạng thì bỏ (None).
+
+        Lệnh nhận lại (QoS 1 gửi trùng) trả đúng `ack` cũ, không làm lại.
+        """
+        cmd = contract.parse_cmd(raw)
+        if cmd is None:
+            return None
+        if cmd.cmd_id in self.acks:
+            return self.acks[cmd.cmd_id]
+        if cmd.expires_at <= now:
+            return None
+        if cmd.kind == "lock":
+            self.lock = "locked"
+            self.ride_at = None
+            self.stop()
+        elif cmd.kind == "unlock":
+            self.lock = "unlocked"
+            if self.auto_ride and self.ride is None:
+                self.ride_at = now + self.ride_delay
+        ack = contract.ack_payload(cmd.cmd_id, self.lock, now)
+        self.acks[cmd.cmd_id] = ack
+        while len(self.acks) > ACK_MEMORY:
+            self.acks.pop(next(iter(self.acks)))
+        # Sau mỗi lệnh gửi một bản tin mới (lệnh còi dùng để lấy vị trí mới khi trả xe).
+        self.send_now = True
+        return ack
+
+    def telemetry(self, now: datetime) -> dict[str, Any]:
+        p: dict[str, Any] = {
+            "v": contract.VERSION,
+            "ts": contract.iso(now),
+            "lat": round(self.position[1], 7),
+            "lon": round(self.position[0], 7),
+            "speed_kmh": round(self.speed_kmh, 1),
+            "lock": self.lock,
+            "accel": {"x": self.accel[0], "y": self.accel[1], "z": self.accel[2]},
+            "tilt_deg": round(self.tilt_deg, 1),
+            "events": list(self.events),
+        }
+        if self.electric:
+            p["battery_pct"] = int(round(self.battery or 0))
+        return p

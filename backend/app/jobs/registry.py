@@ -16,6 +16,7 @@ from app.core.config import get_settings
 from app.core.db import get_sessionmaker
 from app.modules.fleet import mqtt as fleet_mqtt
 from app.modules.fleet import status
+from app.modules.simcontrol import service as simcontrol
 from app.modules.trips import service as trips
 
 log = logging.getLogger(__name__)
@@ -45,11 +46,19 @@ async def reservations_expire() -> None:
         log.info("reservations expired", extra={"count": expired})
 
 
+async def sim_publish_fleet() -> None:
+    # Làm mới tin giữ lại `sim/control/fleet`: Xe thêm lúc chạy (kể cả qua lệnh CLI) cũng tới
+    # Trình giả lập trong tối đa một phút.
+    if fleet_mqtt.connected():
+        await simcontrol.publish_fleet(get_sessionmaker())
+
+
 def jobs() -> list[JobSpec]:
     st = get_settings()
     return [
         JobSpec("fleet.status_scan", fleet_status_scan, st.status_scan_seconds),
         JobSpec("reservations.expire", reservations_expire, st.reservation_expire_seconds),
+        JobSpec("sim.publish_fleet", sim_publish_fleet, 60),
     ]
 
 
