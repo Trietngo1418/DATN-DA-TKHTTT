@@ -35,14 +35,14 @@ export type CaseState =
   | "rejected"
   | "new"
   | "in_progress"
-  | "done"
+  | "resolved"
   | "other";
 
 /** Mã trạng thái theo loại thành nhóm để hiện chữ; mã lạ (loại mới ở server) thành "other". */
 export function caseState(kind: string, status: string): CaseState {
   const known: Record<string, readonly CaseState[]> = {
     complaint: ["pending", "accepted", "rejected"],
-    damage: ["new", "in_progress", "done"],
+    damage: ["new", "in_progress", "resolved"],
   };
   return (known[kind] ?? []).includes(status as CaseState) ? (status as CaseState) : "other";
 }

@@ -96,7 +96,7 @@ export function DialogReason({
 }) {
   return (
     <li className="flex items-start gap-3 border-line border-t py-3 text-body-md first:border-t-0 first:pt-0">
-      <Icon name={icon} size={18} className="mt-0.5 text-danger-strong" />
+      <Icon name={icon} size={18} className="mt-0.5 shrink-0 text-danger-strong" />
       <span>{children}</span>
     </li>
   );

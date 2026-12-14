@@ -885,6 +885,9 @@ def test_anh_tra_xe_ba_lan_khong_dat_van_khoa_duoc_gan_co_cho_xet(
         async with client_for(sm) as c:
             await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
             await _ack_last(sm, rec, v)
+            # Bản tin cũ quá 60 giây: không đoán vị trí, báo LOCATION_STALE.
+            now_clock.advance(timedelta(minutes=2))
+            r["stale"] = await c.post(RETURN, files=_file("xe.jpg"), headers=hu)
             now_clock.advance(timedelta(seconds=20))
             await _ping(sm, v, *FAR)
             r["outside"] = await c.post(RETURN, files=_file("xe.jpg"), headers=hu)
@@ -923,6 +926,8 @@ def test_anh_tra_xe_ba_lan_khong_dat_van_khoa_duoc_gan_co_cho_xet(
         return r, n_confirmed
 
     r, n_confirmed = run_db(body)
+    assert r["stale"].status_code == 409
+    assert r["stale"].json()["error"]["code"] == "LOCATION_STALE"
     out = r["outside"].json()["error"]
     assert out["code"] == "OUTSIDE_STATION" and out["details"]["distance_m"] > 100
     assert out["details"]["station_name"]

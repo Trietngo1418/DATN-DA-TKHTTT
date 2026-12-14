@@ -1,7 +1,7 @@
 // Chọn một Bãi xe bằng các nút tròn dạng radio (màn Chọn điểm đến NT-05, hộp chọn điểm đến giữa
-// chuyến). Mỗi nút cao tối thiểu 44px; bàn phím đi bằng phím mũi tên như radio thường.
+// chuyến; màn Báo hỏng dùng lại cho loại lỗi). Mỗi nút cao tối thiểu 44px; bàn phím đi bằng phím
+// mũi tên như radio thường.
 import { useId } from "react";
-import type { StationOption } from "@/lib/trip";
 import { cn } from "@/lib/utils";
 
 export function StationChips({
@@ -12,7 +12,7 @@ export function StationChips({
   disabled,
 }: {
   legend: string;
-  options: readonly StationOption[];
+  options: readonly { id: string; name: string }[];
   value: string | null;
   onChange: (id: string) => void;
   disabled?: boolean;

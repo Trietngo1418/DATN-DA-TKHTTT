@@ -32,6 +32,8 @@ describe("caseState", () => {
   it("mã của khiếu nại và Báo hỏng giữ nguyên, mã lạ thành other", () => {
     expect(caseState("complaint", "accepted")).toBe("accepted");
     expect(caseState("damage", "in_progress")).toBe("in_progress");
+    expect(caseState("damage", "resolved")).toBe("resolved");
+    expect(caseState("damage", "done")).toBe("other");
     expect(caseState("damage", "accepted")).toBe("other");
     expect(caseState("complaint", "archived")).toBe("other");
   });
@@ -40,7 +42,7 @@ describe("caseState", () => {
     expect(caseOpen("pending")).toBe(true);
     expect(caseOpen("in_progress")).toBe(true);
     expect(caseOpen("accepted")).toBe(false);
-    expect(caseOpen("done")).toBe(false);
+    expect(caseOpen("resolved")).toBe(false);
   });
 });
 

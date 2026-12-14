@@ -27,7 +27,6 @@ from app.integrations import media
 from app.integrations.ai import get_llm
 from app.integrations.ai.port import Photo
 from app.integrations.ai.port import PhotoVerdict as AiVerdict
-from app.modules.fleet import positions
 from app.modules.trips import repo, service
 from app.modules.trips.models import HelmetCheck, Trip, TripPhoto
 from app.modules.wallet.models import Complaint
@@ -173,8 +172,11 @@ async def return_photo(session: AsyncSession, user: CurrentUser, file: UploadFil
         trip = await repo.open_trip_for_renter(session, user.id)
         if trip is None:
             raise rides.no_open_trip()
-        fix = await positions.last_fix(session, trip.vehicle_id)
-        spot = await rides.station_spot(session, fix.lon, fix.lat) if fix else None
+        # Vị trí cũ quá 60 giây (hoặc chưa có) thì không biết Xe đang ở đâu: app mời thử lại.
+        fix = await rides._fresh_fix(session, trip.vehicle_id)
+        if fix is None:
+            raise AppError("LOCATION_STALE", "no fresh vehicle position", status_code=409)
+        spot = await rides.station_spot(session, fix.lon, fix.lat)
         if spot is None or not spot.inside:
             # Cùng chi tiết với lỗi của bước kết thúc: app chỉ Bãi gần nhất và khoảng cách.
             details: dict[str, object] = {}

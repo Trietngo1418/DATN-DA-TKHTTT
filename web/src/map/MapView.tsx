@@ -66,6 +66,11 @@ type MapViewProps = {
   /** Giữ điểm này ở giữa khung (màn Chuyến đang chạy: vị trí Xe); đổi giá trị thì bản đồ trượt theo. */
   follow?: LngLat | null;
   /**
+   * Lệch tâm (px, [x, y]) khi trượt tới `follow`, để điểm không nằm dưới thẻ đè lên bản đồ: thẻ xe ở
+   * đáy màn điện thoại thì [0, −nửa chiều cao thẻ]. Không có thì giữ đúng giữa khung.
+   */
+  followOffset?: readonly [number, number];
+  /**
    * Khung đầu đặt vừa hình chữ nhật [tây nam, đông bắc] này thay cho Cơ sở (màn Chi tiết chuyến: lộ
    * trình). Chỉ đọc lúc tạo bản đồ; bỏ qua khi có `initialView`.
    */
@@ -109,6 +114,7 @@ export function MapView({
   fitCampus,
   noWebglExtra,
   follow,
+  followOffset,
   initialBounds,
 }: MapViewProps) {
   // Không có WebGL 2 thì MapLibre ném lỗi lúc tạo bản đồ và làm sập cả trang: hiện câu báo thay bản đồ.
@@ -312,12 +318,18 @@ export function MapView({
   // Bám theo một điểm (vị trí Xe trong Chuyến): trượt tới khi điểm đổi.
   const followLon = follow?.[0];
   const followLat = follow?.[1];
+  const offsetX = followOffset?.[0] ?? 0;
+  const offsetY = followOffset?.[1] ?? 0;
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || followLon === undefined || followLat === undefined) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    map.easeTo({ center: [followLon, followLat], duration: reduce ? 0 : 600 });
-  }, [ready, followLon, followLat]);
+    map.easeTo({
+      center: [followLon, followLat],
+      duration: reduce ? 0 : 600,
+      ...(offsetX || offsetY ? { offset: [offsetX, offsetY] as [number, number] } : {}),
+    });
+  }, [ready, followLon, followLat, offsetX, offsetY]);
 
   // Chấm xe.
   useEffect(() => {

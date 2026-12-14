@@ -148,13 +148,19 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/CaseDetail").then((m) => ({ Component: m.default })),
   },
+  // Báo hỏng xe (story 7.1): mở từ thẻ xe, Chuyến đang chạy, Chuyến vừa trả.
+  {
+    path: "/app/bao-hong/:code",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/DamageReport").then((m) => ({ Component: m.default })),
+  },
   // Thông báo trong app (story 4.10).
   {
     path: "/app/thong-bao",
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/Notifications").then((m) => ({ Component: m.default })),
   },
-  // Trợ giúp (chatbot, NT-24; story 9.8).
+  // Trợ giúp (NT-24): trợ lý của story 9.8 và số gọi đội vận hành.
   {
     path: "/app/tro-giup",
     loader: requireRole("renter"),

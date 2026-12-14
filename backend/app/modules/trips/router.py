@@ -138,6 +138,7 @@ def _trip(d: rides.TripDetail) -> TripOut:
         off_route=t.off_route,
         rating=t.rating,
         comment=t.comment,
+        driving_score=t.driving_score,
     )
 
 

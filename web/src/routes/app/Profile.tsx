@@ -5,15 +5,19 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 import { type ProfileOut, useSession, useUpdateProfile } from "@/api/account";
 import { ApiError } from "@/api/client";
+import { useMyDrivingScore } from "@/api/trips";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { RENTER_KIND_TEXT, SECTION_TEXT, PROFILE_TEXT as T } from "@/copy/account";
 import { errorText } from "@/copy/errors";
+import { DRIVING_TEXT } from "@/copy/trip";
+import { formatAverage } from "@/lib/driving";
 import { FormAlert, FormNote } from "@/routes/account/AccountLayout";
 import { AppPage } from "./AppPage";
 
 function ProfileForm({ user }: { user: ProfileOut }) {
   const update = useUpdateProfile(useQueryClient());
+  const score = useMyDrivingScore(user.role === "renter").data;
   const [fullName, setFullName] = useState(user.full_name ?? "");
   const [phone, setPhone] = useState(user.phone ?? "");
 
@@ -44,6 +48,19 @@ function ProfileForm({ user }: { user: ProfileOut }) {
           <div>
             <dt className="text-body-md text-ink-secondary">{T.kind}</dt>
             <dd className="m-0 text-body-lg text-ink">{RENTER_KIND_TEXT[user.renter_kind]}</dd>
+          </div>
+        ) : null}
+        {score && score.average != null ? (
+          <div>
+            <dt className="text-body-md text-ink-secondary">{DRIVING_TEXT.average}</dt>
+            <dd className="m-0 text-body-lg text-ink num">
+              {formatAverage(score.average)}
+              {DRIVING_TEXT.outOf}
+              <span className="text-body-md text-ink-secondary">
+                {" · "}
+                {DRIVING_TEXT.averageOf(score.trips.length)}
+              </span>
+            </dd>
           </div>
         ) : null}
         <p className="m-0 text-body-md text-ink-tertiary">{T.readOnly}</p>

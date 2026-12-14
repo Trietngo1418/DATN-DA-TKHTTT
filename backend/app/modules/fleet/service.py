@@ -154,6 +154,26 @@ async def damage_notes(session: AsyncSession, codes: list[str]) -> dict[str, lis
     return out
 
 
+# Xe còn Báo hỏng nặng chưa xong (FR-26): thẻ xe mở từ QR hay mã xe nêu đúng lý do chưa cho thuê.
+BlockSource = Callable[[AsyncSession, list[str]], Awaitable[set[str]]]
+_block_sources: list[BlockSource] = []
+
+
+def register_damage_block(fn: BlockSource) -> None:
+    """`fn(session, mã xe)` trả tập mã xe còn Báo hỏng nặng chưa xong."""
+    if fn not in _block_sources:
+        _block_sources.append(fn)
+
+
+async def damage_blocked(session: AsyncSession, codes: list[str]) -> set[str]:
+    out: set[str] = set()
+    if not codes:
+        return out
+    for fn in _block_sources:
+        out |= await fn(session, codes)
+    return out
+
+
 async def public_vehicles(session: AsyncSession) -> list[repo.VehicleRow]:
     return await repo.list_vehicles(session, status=VehicleStatus.AVAILABLE, located=True)
 

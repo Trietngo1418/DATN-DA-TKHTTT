@@ -1,19 +1,26 @@
-// Màn Trợ giúp (chatbot, NT-24; story 9.8). Người thuê hỏi, server lấy số liệu của chính người đó
-// rồi gọi dịch vụ AI. Câu trả lời có thể kèm một lối mở màn. AI lỗi, quá hạn hay mất mạng thì báo
-// tạm bận, có nút hỏi lại. Cuộc trò chuyện chỉ nằm trong bộ nhớ của màn, rời màn là mất.
+// Màn Trợ giúp (NT-24; story 9.8 và lối gọi đội vận hành của review app người thuê). Đang có chuyến
+// thì lối "Về chuyến đang đi" lên đầu. Giữa màn là trợ lý: người thuê hỏi, server lấy số liệu của
+// chính người đó rồi gọi dịch vụ AI; câu trả lời có thể kèm một lối mở màn; AI lỗi, quá hạn hay mất
+// mạng thì báo tạm bận, có nút hỏi lại; rời màn là mất cuộc trò chuyện. Dưới cùng là số đội vận
+// hành gọi được bằng một chạm.
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { type ChatLink, useChat } from "@/api/chat";
 import { ApiError } from "@/api/client";
+import { useCurrentTrip } from "@/api/trips";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { SECTION_TEXT } from "@/copy/account";
 import { errorText } from "@/copy/errors";
 import { HELP_LINK_TEXT as L, HELP_TEXT as T } from "@/copy/help";
+import { HELP_TEXT as S } from "@/copy/support";
+import { HELP_HOTLINE } from "@/lib/hotline";
 import { FormAlert } from "@/routes/account/AccountLayout";
 import { AppPage } from "./AppPage";
 import { historyOf, isBusyError, lastAnswer, type Turn } from "./helpChat";
 import { RENTER_PATHS } from "./menu";
+import { APP_PATHS } from "./paths";
+import { withCode } from "./UnlockDialogs";
 
 const MAX_LENGTH = 500;
 
@@ -68,6 +75,7 @@ function Bubble({ turn, onRetry }: { turn: Turn; onRetry?: () => void }) {
 }
 
 export default function Help() {
+  const trip = useCurrentTrip().data;
   const chat = useChat();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
@@ -148,6 +156,17 @@ export default function Help() {
       back={{ to: "/app", label: SECTION_TEXT.back }}
     >
       <div className="flex flex-col gap-6">
+        {trip ? (
+          <section className="-mx-4 flex flex-col gap-3 rounded-xl bg-mint p-4">
+            <p className="m-0 text-body-lg font-semibold text-ink">
+              {withCode(S.tripOpen(trip.vehicle_code), trip.vehicle_code)}
+            </p>
+            <p className="-mt-2 m-0 text-body-md text-ink-secondary">{S.tripNote}</p>
+            <Button asChild className="w-full">
+              <Link to={APP_PATHS.trip}>{S.toTrip}</Link>
+            </Button>
+          </section>
+        ) : null}
         <p className="sr-only" role="status" aria-live="polite">
           {announce}
         </p>
@@ -219,6 +238,25 @@ export default function Help() {
           </Button>
         </form>
         <p className="m-0 text-body-md text-ink-tertiary">{T.scope}</p>
+        <section
+          aria-labelledby="tro-giup-goi"
+          className="flex flex-col gap-3 border-line border-t pt-6"
+        >
+          <h2
+            id="tro-giup-goi"
+            className="m-0 font-mono text-label-mono uppercase text-ink-tertiary"
+          >
+            {S.hotline}
+          </h2>
+          <p className="m-0 font-display-type text-display-xs uppercase leading-none text-ink num">
+            {HELP_HOTLINE.label}
+          </p>
+          <Button asChild variant="ghost" className="w-full">
+            <a href={`tel:${HELP_HOTLINE.tel}`} aria-label={S.callLabel(HELP_HOTLINE.label)}>
+              {S.call}
+            </a>
+          </Button>
+        </section>
       </div>
     </AppPage>
   );

@@ -13,11 +13,12 @@ import { Icon } from "@/components/Icon";
 import { MoneyFigure } from "@/components/MoneyFigure";
 import { errorText } from "@/copy/errors";
 import { TRIP_DONE_TEXT as T } from "@/copy/trip";
-import { formatDistance, formatMoney } from "@/lib/format";
-import { fareBreakdown, formatTripClock } from "@/lib/trip";
+import { formatDistance, formatDuration, formatMoney } from "@/lib/format";
+import { fareBreakdown } from "@/lib/trip";
 import { cn } from "@/lib/utils";
 import { OfflineBanner } from "./AccountBar";
-import { APP_PATHS } from "./paths";
+import { DrivingScore } from "./DrivingScore";
+import { APP_PATHS, damagePath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
 
@@ -70,20 +71,11 @@ export default function TripDone() {
       />
     );
   }
-  return <Done trip={t} fare={t.fare} endedAt={t.ended_at} />;
+  return <Done trip={t} fare={t.fare} />;
 }
 
-function Done({
-  trip,
-  fare,
-  endedAt,
-}: {
-  trip: TripOut;
-  fare: NonNullable<TripOut["fare"]>;
-  endedAt: string;
-}) {
+function Done({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare"]> }) {
   const wallet = useWallet();
-  const seconds = (new Date(endedAt).getTime() - new Date(trip.started_at).getTime()) / 1000;
   const km = formatDistance(fare.billed_m);
   const w = wallet.data;
 
@@ -101,7 +93,7 @@ function Done({
         </p>
 
         <dl className="m-0 flex flex-col">
-          <Row label={T.time} value={formatTripClock(seconds)} />
+          <Row label={T.time} value={formatDuration(fare.minutes)} />
           <Row label={T.distance} value={formatDistance(trip.actual_m)} />
           {w ? <Row label={T.balance} value={formatMoney(w.balance)} strong /> : null}
           {w && w.debt > 0 ? (
@@ -118,31 +110,27 @@ function Done({
               </Button>
             </div>
           ) : null}
-          <Row label={T.score} value={T.scorePending} muted />
         </dl>
+
+        <DrivingScore tripId={trip.id} detailTo={APP_PATHS.tripDetail(trip.id)} />
 
         <Rating trip={trip} />
 
-        <Button asChild size="lg" className="w-full">
-          <Link to={APP_PATHS.map}>{T.done}</Link>
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button asChild size="lg" className="w-full">
+            <Link to={APP_PATHS.map}>{T.done}</Link>
+          </Button>
+          <Button asChild variant="text" className="self-center">
+            <Link to={damagePath(trip.vehicle_code, trip.id)}>{T.report}</Link>
+          </Button>
+        </div>
       </div>
       <OfflineBanner />
     </main>
   );
 }
 
-function Row({
-  label,
-  value,
-  strong,
-  muted,
-}: {
-  label: string;
-  value: string;
-  strong?: boolean;
-  muted?: boolean;
-}) {
+function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-line border-t py-3">
       <dt className="text-body-md text-ink-secondary">{label}</dt>
@@ -150,7 +138,6 @@ function Row({
         className={cn(
           "m-0 text-right num",
           strong ? "text-body-lg font-semibold text-ink" : "text-body-md text-ink",
-          muted && "text-ink-tertiary",
         )}
       >
         {value}

@@ -24,6 +24,22 @@ export const RENTER_MAP_TEXT = {
   closeNote: "Đóng",
 } as const;
 
+/** Báo hỏng trên thẻ xe (story 7.3): lỗi nặng chặn thuê và nêu lý do, lỗi nhẹ vẫn cho thuê kèm ghi chú. */
+export const DAMAGE_CARD_TEXT = {
+  major: "Xe này đang chờ sửa một lỗi nặng nên chưa cho thuê.",
+  minor: (list: string) => `Xe có lỗi nhẹ đang chờ sửa: ${list}. Xe vẫn đi được.`,
+  report: "Báo hỏng xe này",
+  /** Tên loại lỗi viết thường để ghép vào câu ghi chú. */
+  kinds: {
+    tire: "lốp",
+    brake: "phanh",
+    handlebar: "tay lái",
+    chain_pedal: "xích hoặc bàn đạp",
+    broken: "gãy vỡ",
+    other: "lỗi khác",
+  },
+} as const;
+
 /** Lý do xe mở từ link QR chưa thuê được (xe không còn trên bản đồ người thuê). */
 export const QR_UNAVAILABLE_TEXT: Record<VehicleStatus, string> = {
   available: "",
@@ -82,6 +98,7 @@ export const UNLOCK_TEXT = {
   topup: "Nạp tiền",
   debt: "Xem nợ cước",
   help: "Hỏi trợ giúp",
+  toTrip: "Về chuyến đang đi",
   otherVehicle: "Chọn xe khác",
   later: "Để sau",
   close: "Đóng",
