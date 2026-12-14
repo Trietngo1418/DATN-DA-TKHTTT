@@ -2168,6 +2168,14 @@
         ],
         "title": "DrivingEventKind"
       },
+      "LockState": {
+        "type": "string",
+        "enum": [
+          "locked",
+          "unlocked"
+        ],
+        "title": "LockState"
+      },
       "StreamConnected": {
         "description": "Gửi ngay khi luồng mở. `id` là mã kết nối. Client nhận được thì tải lại dữ liệu đang xem.",
         "properties": {

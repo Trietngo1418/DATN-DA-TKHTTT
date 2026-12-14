@@ -4,6 +4,7 @@ Giá trị lấy từ biến môi trường, rồi tới tệp `.env` ở gốc 
 Trong compose, `env_file: .env` đã nạp sẵn nên tệp không cần có trong container.
 """
 
+import hmac
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -71,6 +72,23 @@ class Settings(BaseSettings):
     def _lower_ai(cls, value: object) -> object:
         return value.strip().lower() if isinstance(value, str) else value
 
+    # Thiết bị IoT (story 3.2, AD-6). Mặc định tắt để kiểm thử và lệnh CLI không nối broker;
+    # compose bật cho dịch vụ api.
+    mqtt_enabled: bool = False
+    # Tài khoản dịch vụ của backend trong CSDL tích hợp của EMQX (bootstrap ở infra/emqx).
+    mqtt_backend_username: str = "backend"
+    mqtt_backend_password: str | None = None
+    # Cổng nội bộ chỉ EMQX gọi (xác thực, ACL thiết bị); 0 là tắt. Caddy không proxy cổng này.
+    internal_port: int = 0
+    # Token bí mật EMQX gửi trong header X-Internal-Token khi gọi /internal/mqtt/*.
+    internal_api_token: str | None = None
+    # Lịch chạy trong tiến trình (AD-23): quét mất kết nối, hết hạn Lệnh xe...
+    scheduler_enabled: bool = False
+    # Ngưỡng pin yếu của Xe điện (%, AD-7); không thuộc danh sách cấu hình FR-55.
+    low_battery_pct: int = 20
+    # Chu kỳ quét Xe quá mốc mất kết nối (giây).
+    status_scan_seconds: int = 10
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_level(cls, value: object) -> object:
@@ -90,6 +108,13 @@ class Settings(BaseSettings):
                 'python -c "import secrets; print(secrets.token_hex(32))"'
             )
         return self.sim_provision_key
+
+    def internal_token_ok(self, presented: str | None) -> bool:
+        """So token của EMQX với `INTERNAL_API_TOKEN` (so thời gian hằng). Chưa đặt thì từ chối."""
+        expected = self.internal_api_token or ""
+        if len(expected) < 32 or presented is None:
+            return False
+        return hmac.compare_digest(expected.encode(), presented.encode())
 
     def require_database_url(self) -> str:
         if not self.database_url:

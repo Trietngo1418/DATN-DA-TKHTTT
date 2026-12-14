@@ -124,6 +124,13 @@ class WalletTxnKind(StrEnum):
     MANUAL_REFUND = "manual_refund"
 
 
+class LockState(StrEnum):
+    """Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`."""
+
+    LOCKED = "locked"
+    UNLOCKED = "unlocked"
+
+
 def shared_enums() -> list[type[StrEnum]]:
     """Mọi bộ mã khai trong tệp này, theo thứ tự khai báo."""
     return [

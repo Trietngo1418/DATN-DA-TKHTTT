@@ -812,6 +812,11 @@ export interface components {
          */
         DrivingEventKind: "hard_brake" | "hard_accel" | "fall" | "overspeed";
         /**
+         * LockState
+         * @enum {string}
+         */
+        LockState: "locked" | "unlocked";
+        /**
          * StreamConnected
          * @description Gửi ngay khi luồng mở. `id` là mã kết nối. Client nhận được thì tải lại dữ liệu đang xem.
          */

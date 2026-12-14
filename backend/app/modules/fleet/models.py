@@ -1,18 +1,35 @@
-"""Bảng do fleet sở hữu (AD-2). Đợt C mới có `vehicle` (D2)."""
+"""Bảng do fleet sở hữu (AD-2): `vehicle`, `vehicle_status_history`, `maintenance_period` (D2),
+`telemetry` (D4)."""
 
 import uuid
 from datetime import datetime
 from typing import Any
 
 from geoalchemy2 import Geography
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, Text, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    Text,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
-from app.core.enums import VehicleStatus, VehicleType, check_sql
+from app.core.enums import LockState, VehicleStatus, VehicleType, check_sql
 
 DEVICE_CODE_SQL = "device_code ~ '^dev-[a-z0-9]{12}$'"
+
+
+def _uuid_pk() -> Mapped[uuid.UUID]:
+    return mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
 
 
 class Vehicle(Base):
@@ -22,11 +39,12 @@ class Vehicle(Base):
         CheckConstraint(check_sql("status", VehicleStatus), name="ck_vehicle_status"),
         CheckConstraint("battery_pct BETWEEN 0 AND 100", name="ck_vehicle_battery"),
         CheckConstraint(DEVICE_CODE_SQL, name="ck_vehicle_device_code"),
+        CheckConstraint(
+            check_sql("lock_state", LockState, nullable=True), name="ck_vehicle_lock_state"
+        ),
     )
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
-    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
     # Mã xe in trên thân, ví dụ "N-05".
     code: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     vehicle_type: Mapped[str] = mapped_column(Text, nullable=False)
@@ -41,12 +59,99 @@ class Vehicle(Base):
     is_simulated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
     )
+    # Chỉ `fleet.status.recompute_status` ghi cột này (AD-7); riêng bộ nạp đặt giá trị ban đầu.
     status: Mapped[str] = mapped_column(Text, nullable=False)
     battery_pct: Mapped[int] = mapped_column(Integer, nullable=False)
     last_location: Mapped[Any | None] = mapped_column(
         Geography(geometry_type="POINT", srid=4326, spatial_index=True)
     )
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Trạng thái khóa và tốc độ trong bản tin gần nhất (story 3.2).
+    lock_state: Mapped[str | None] = mapped_column(Text)
+    speed_kmh: Mapped[float | None] = mapped_column(Float)
     added_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
+
+
+class Telemetry(Base):
+    """Bản tin thiết bị (D4), một dòng mỗi bản tin hợp lệ."""
+
+    __tablename__ = "telemetry"
+    __table_args__ = (
+        CheckConstraint(check_sql("lock_state", LockState), name="ck_telemetry_lock_state"),
+        CheckConstraint(
+            "battery_pct IS NULL OR battery_pct BETWEEN 0 AND 100", name="ck_telemetry_battery"
+        ),
+        CheckConstraint("speed_kmh >= 0", name="ck_telemetry_speed"),
+        Index("ix_telemetry_vehicle_ts", "vehicle_id", "device_ts"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vehicle.id"), nullable=False)
+    # Giờ thiết bị ghi trong bản tin và giờ server nhận.
+    device_ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    location: Mapped[Any] = mapped_column(
+        Geography(geometry_type="POINT", srid=4326, spatial_index=False), nullable=False
+    )
+    speed_kmh: Mapped[float] = mapped_column(Float, nullable=False)
+    lock_state: Mapped[str] = mapped_column(Text, nullable=False)
+    # Gia tốc ba trục (m/s²) và góc nghiêng (độ).
+    accel_x: Mapped[float] = mapped_column(Float, nullable=False)
+    accel_y: Mapped[float] = mapped_column(Float, nullable=False)
+    accel_z: Mapped[float] = mapped_column(Float, nullable=False)
+    tilt_deg: Mapped[float] = mapped_column(Float, nullable=False)
+    # Chỉ Xe điện có pin; xe đạp luôn NULL.
+    battery_pct: Mapped[int | None] = mapped_column(Integer)
+    # Sự kiện thiết bị tự phát hiện (phanh gấp, tăng tốc gấp, đổ xe) đúng như trong bản tin.
+    # Bảng `driving_event` (story 10.4) đọc từ đây; bản tin không bao giờ mất sự kiện.
+    events: Mapped[list[Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'[]'::jsonb")
+    )
+
+
+class VehicleStatusHistory(Base):
+    """Mỗi lần Trạng thái xe đổi một dòng (AD-7)."""
+
+    __tablename__ = "vehicle_status_history"
+    __table_args__ = (
+        CheckConstraint(check_sql("status", VehicleStatus), name="ck_status_history_status"),
+        CheckConstraint(
+            check_sql("prev_status", VehicleStatus, nullable=True),
+            name="ck_status_history_prev",
+        ),
+        Index("ix_status_history_vehicle_at", "vehicle_id", "changed_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vehicle.id"), nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    prev_status: Mapped[str | None] = mapped_column(Text)
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class MaintenancePeriod(Base):
+    """Một lần Xe vào bảo trì (D2): sự kiện gốc của trạng thái bảo trì. `ended_at` NULL là đang
+    bảo trì. Story 5.4 thêm API vào, ra bảo trì."""
+
+    __tablename__ = "maintenance_period"
+    __table_args__ = (
+        Index(
+            "uq_maintenance_open",
+            "vehicle_id",
+            unique=True,
+            postgresql_where=text("ended_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("vehicle.id"), nullable=False, index=True
+    )
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # FK tới user_account thêm khi gộp Epic 2; NULL là hệ thống (bộ nạp).
+    started_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    ended_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    note: Mapped[str | None] = mapped_column(Text)

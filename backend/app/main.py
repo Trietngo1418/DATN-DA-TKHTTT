@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.openapi.utils import get_openapi
 from pydantic import BaseModel
 
+from app import internal
 from app.core.audit_api import staff as audit_staff
 from app.core.config import get_settings
 from app.core.db import dispose_engine
@@ -18,11 +19,13 @@ from app.core.permissions import CurrentUser, Perm, require
 from app.core.sse import StreamPrincipal, build_stream_router
 from app.core.sse import hub as sse_hub
 from app.core.sse_events import install_openapi as install_sse_openapi
+from app.jobs import registry as job_registry
 from app.modules.accounts.router import auth as accounts_auth
 from app.modules.accounts.router import me as accounts_me
 from app.modules.catalog.router import public as catalog_public
 from app.modules.catalog.router import staff as catalog_staff
 from app.modules.discovery.router import public as discovery_public
+from app.modules.fleet import mqtt as fleet_mqtt
 from app.modules.fleet.router import public as fleet_public
 from app.modules.wallet.router import me as wallet_me
 
@@ -105,7 +108,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # MQTT, scheduler, SSE hub khởi động ở đây từ các story sau (AD-1).
     sse_hub.start()
     try:
-        yield
+        # Cổng nội bộ cho EMQX, bộ nhận MQTT, lịch chạy (story 3.2); mỗi phần tự bỏ qua khi tắt.
+        async with internal.serve(), fleet_mqtt.run(), job_registry.run():
+            yield
     finally:
         sse_hub.close()
         # Engine gắn với event loop; đóng pool khi app tắt để loop sau (TestClient mới) tạo lại.

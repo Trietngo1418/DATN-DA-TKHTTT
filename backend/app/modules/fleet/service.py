@@ -76,7 +76,21 @@ async def seed_vehicles(session: AsyncSession, provision_key: str, plan: list[Ve
         )
         added += 1
     await session.flush()
+    await _open_seed_maintenance(session)
     return added
+
+
+# Xe nạp ở trạng thái bảo trì cần sự kiện gốc tương ứng, để `recompute_status` giữ bảo trì (AD-7).
+_OPEN_SEED_MAINTENANCE = text(
+    "INSERT INTO maintenance_period (vehicle_id, started_at, note) "
+    "SELECT v.id, now(), 'nạp sẵn' FROM vehicle v WHERE v.status = 'maintenance' "
+    "AND NOT EXISTS (SELECT 1 FROM maintenance_period m "
+    "WHERE m.vehicle_id = v.id AND m.ended_at IS NULL)"
+)
+
+
+async def _open_seed_maintenance(session: AsyncSession) -> None:
+    await session.execute(_OPEN_SEED_MAINTENANCE)
 
 
 async def sync_vehicles(session: AsyncSession, plan: list[VehicleSeed]) -> int:
@@ -98,6 +112,7 @@ async def sync_vehicles(session: AsyncSession, plan: list[VehicleSeed]) -> int:
             },
         )
         changed += int(res.rowcount or 0)
+    await _open_seed_maintenance(session)
     return changed
 
 
