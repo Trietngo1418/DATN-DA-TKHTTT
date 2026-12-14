@@ -11,6 +11,8 @@ import { FleetMap } from "./fleet/FleetMap";
 import { ADMIN_PATHS, type Perm } from "./nav";
 import { Pending } from "./Pending";
 import { AuditLog } from "./people/AuditLog";
+import { Operations } from "./reports/Operations";
+import { Revenue } from "./reports/Revenue";
 import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
 
@@ -32,7 +34,15 @@ export default function AdminArea() {
         <Route path="bao-hong" element={gate(["damage.handle"], <Pending title={N.damage} />)} />
         <Route path="chuyen" element={gate(["trips.view"], <Pending title={N.trips} />)} />
         <Route path="nguoi-thue" element={gate(["renters.view"], <Pending title={N.renters} />)} />
-        <Route path="bao-cao" element={gate(["reports.ops"], <Pending title={N.reports} />)} />
+        <Route path="bao-cao">
+          <Route index element={gate(["reports.ops"], <Operations />)} />
+          <Route path="doanh-thu" element={gate(["reports.revenue"], <Revenue />)} />
+          <Route
+            path="nhom-hanh-vi"
+            element={gate(["behavior.view"], <Pending title={N.reports} />)}
+          />
+          <Route path="*" element={<Navigate to={ADMIN_PATHS.reports} replace />} />
+        </Route>
         <Route
           path="tien"
           element={gate(["complaint.decide", "wallet.manage"], <Pending title={N.money} />)}

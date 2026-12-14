@@ -16,6 +16,8 @@ export const ADMIN_PATHS = {
   trips: "/admin/chuyen",
   renters: "/admin/nguoi-thue",
   reports: "/admin/bao-cao",
+  reportsRevenue: "/admin/bao-cao/doanh-thu",
+  reportsBehavior: "/admin/bao-cao/nhom-hanh-vi",
   money: "/admin/tien",
   catalog: "/admin/danh-muc",
   stations: "/admin/danh-muc/bai-xe",
