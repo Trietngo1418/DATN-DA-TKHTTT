@@ -1,19 +1,32 @@
 // Truy vấn của web quản trị. Đặt riêng khỏi `@/api/queries` để các khu dựng song song không đụng nhau;
 // vẫn bọc client sinh từ OpenAPI và dùng chung `queryClient`.
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { api, unwrap } from "@/api/client";
 import type { components } from "@/api/schema";
+import { openStream } from "@/lib/sse";
+import {
+  applyStatus,
+  applyTelemetry,
+  type FleetSnapshot,
+  type VehicleStatusEvent,
+  type VehicleTelemetryEvent,
+} from "./fleet/fleetData";
 
 export type UserRole = components["schemas"]["UserRole"];
 
 export const adminKeys = {
   permissions: ["me", "permissions"] as const,
-  profile: ["me", "profile"] as const,
   fleet: ["staff", "fleet"] as const,
 };
 
-/** Hỏi lại ảnh chụp đội xe mỗi 5 giây: chấm đổi màu, di chuyển trong ≤ 10 giây (NFR-07). */
+/** Không có luồng SSE thì hỏi lại ảnh chụp đội xe mỗi 5 giây: chấm đổi trong ≤ 10 giây (NFR-07). */
 export const FLEET_POLL_MS = 5_000;
+/** Luồng SSE đang mở: vẫn tải lại ảnh chụp thưa để số đỗ ở bãi và Xe mới khớp (AD-19). */
+export const FLEET_LIVE_POLL_MS = 30_000;
+/** Trạng thái Xe đổi thì tải lại ảnh chụp (số đỗ ở bãi), gộp nhiều sự kiện trong khoảng này. */
+const STATUS_REFRESH_MS = 2_000;
+const FLEET_EVENTS = ["fleet.telemetry_received", "fleet.vehicle_status_changed"] as const;
 
 /** Vai trò và tập quyền của người đang đăng nhập (AD-16). */
 export function usePermissions() {
@@ -24,41 +37,46 @@ export function usePermissions() {
   });
 }
 
-export type Profile = { email: string; full_name: string | null };
-
-/** Họ tên và email cho ô người dùng. `GET /me/profile` thuộc story 2.6: chưa có thì trả null,
- *  ô người dùng hiện tên vai trò. Gọi thẳng fetch vì đường dẫn chưa có trong OpenAPI của nhánh này. */
-export function useProfile() {
-  return useQuery({
-    queryKey: adminKeys.profile,
-    queryFn: async (): Promise<Profile | null> => {
-      const res = await fetch("/api/v1/me/profile", { credentials: "same-origin" });
-      if (!res.ok) return null;
-      const body = (await res.json()) as Partial<Profile>;
-      return typeof body.email === "string"
-        ? { email: body.email, full_name: body.full_name ?? null }
-        : null;
-    },
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
-}
-
-/** Ảnh chụp toàn đội xe (mọi trạng thái) và Bãi xe kèm số đang đỗ. */
-export function useFleet() {
+/** Ảnh chụp toàn đội xe (mọi trạng thái) và Bãi xe kèm số đang đỗ. `live`: luồng SSE đang mở. */
+export function useFleet(live = false) {
   return useQuery({
     queryKey: adminKeys.fleet,
     queryFn: () => unwrap(api.GET("/api/v1/staff/fleet")),
-    refetchInterval: FLEET_POLL_MS,
+    refetchInterval: live ? FLEET_LIVE_POLL_MS : FLEET_POLL_MS,
     staleTime: 0,
   });
 }
 
-/** Đăng xuất: API đăng xuất của story 2.4 xóa cookie phiên. Lỗi mạng vẫn coi như đã rời phiên. */
-export async function signOut(): Promise<void> {
-  try {
-    await fetch("/api/v1/auth/logout", { method: "POST", credentials: "same-origin" }); // copy-ok: đường dẫn API
-  } catch {
-    // Không chặn người dùng rời phiên khi mạng lỗi.
-  }
+/** Nghe bản tin và trạng thái Xe qua `GET /api/v1/stream` (cookie phiên), vá thẳng vào cache ảnh
+ *  chụp đội xe. Trả `true` khi luồng đang mở; rớt luồng thì `useFleet` tự về hỏi lại 5 giây. */
+export function useFleetStream(): boolean {
+  const qc = useQueryClient();
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    let refresh: ReturnType<typeof setTimeout> | null = null;
+    const patch = (fn: (d: FleetSnapshot) => FleetSnapshot) =>
+      qc.setQueryData<FleetSnapshot>(adminKeys.fleet, (d) => (d ? fn(d) : d));
+    const stream = openStream({
+      url: "/api/v1/stream",
+      events: FLEET_EVENTS,
+      onStatus: (s) => setLive(s === "open"),
+      onEvent: (type, data) => {
+        if (typeof data !== "object" || data === null) return;
+        if (type === "fleet.telemetry_received") {
+          patch((d) => applyTelemetry(d, data as VehicleTelemetryEvent));
+        } else if (type === "fleet.vehicle_status_changed") {
+          patch((d) => applyStatus(d, data as VehicleStatusEvent));
+          refresh ??= setTimeout(() => {
+            refresh = null;
+            qc.invalidateQueries({ queryKey: adminKeys.fleet });
+          }, STATUS_REFRESH_MS);
+        }
+      },
+    });
+    return () => {
+      stream.close();
+      if (refresh) clearTimeout(refresh);
+    };
+  }, [qc]);
+  return live;
 }

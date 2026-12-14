@@ -25,11 +25,21 @@ Nhân viên vận hành và Quản trị viên vào `/admin` thấy thanh bên c
 | Đổi trạng thái hoặc vị trí xe thì chấm đổi trong ≤ 10 giây | Hỏi lại mỗi 5 giây; test ghi độ trễ lần hỏi kế tiếp (`test_doi_trang_thai_va_vi_tri_hien_ngay_o_lan_hoi_ke_tiep`) |
 | Chọn "Scooter điện" và Cơ sở N thì chỉ còn scooter điện của Cơ sở N | `fleetData.test.ts` |
 
+## Đợt 3 (nối đăng nhập)
+
+- [x] Ô người dùng đọc phiên chung `sessionQuery` (`@/api/account`, `GET /me/profile` có kiểu), bỏ fetch thường và khóa cache trùng.
+- [x] "Đăng xuất" dùng `useLogout` chung (`POST /auth/logout`, xóa cache) rồi về `/app/dang-nhap`; nút khóa khi đang gửi.
+- [x] 401: loader `requireStaff` của router chặn trước khi tải gói; trong phiên, truy vấn nào gặp 401 thì `useSignInOn401` chuyển `/app/dang-nhap?next=<màn đang mở>`.
+
+## SSE đội xe (sau khi gộp 5323f6b)
+
+- [x] `core/sse_events.py` đã có `fleet.telemetry_received`, `fleet.vehicle_status_changed`. `useFleetStream` (routes/admin/queries.ts) mở `openStream("/api/v1/stream")` bằng cookie phiên, vá thẳng cache ảnh chụp (`applyTelemetry`, `applyStatus` trong fleetData.ts, có test); đổi trạng thái thì tải lại ảnh chụp sau 2 giây (số đỗ ở bãi).
+- [x] Luồng mở: hỏi lại thưa 30 giây, thanh công cụ ghi "Trực tiếp · giờ"; luồng rớt: về hỏi lại 5 giây, ghi "Làm mới 5 giây · giờ".
+- [x] Chạy thật: giữ một xe bằng API Người thuê, chú thích trạng thái trên bản đồ đổi sau khoảng 10 ms (không chờ lần hỏi lại).
+
 ## Hoãn
 
-- **SSE vị trí và trạng thái xe**: chưa có sự kiện fleet trong `core/sse_events.py` (story 3.2 đang làm). Khi gộp: khai `fleet.telemetry_received`, `fleet.vehicle_status_changed` là sự kiện SSE cho nhân viên, rồi trong `FleetMap` mở `openStream` nghe hai tên đó và gọi `queryClient.invalidateQueries({ queryKey: adminKeys.fleet })`; giữ hỏi lại 10 giây khi luồng đứt quá 15 giây (AD-19).
+- (Đã nối sau khi gộp 5323f6b, xem mục SSE bên trên.)
 - **Cảnh 3D**: công tắc có, chọn "Cảnh 3D" hiện câu chờ và nút về 2D (cảnh giám sát thuộc epic 13).
 - **Chuông** chưa có số (Cảnh báo ở story 5.5); dải KPI, hàng việc (5.7), panel lệnh xe (5.3) chưa có.
-- **Ô người dùng** đọc `GET /me/profile` (story 2.6) bằng fetch thường; chưa có thì hiện tên vai trò. "Đăng xuất" gọi `POST /auth/logout` (story 2.4) rồi về `/app/dang-nhap`. "Đổi mật khẩu" trỏ `/app/doi-mat-khau` (hằng `CHANGE_PASSWORD_PATH` trong `routes/admin/nav.ts`), đổi theo route thật của story 2.6 khi gộp.
-- **Trình giả lập**: ma trận API cho cả operator quyền `simulator.control`, trái PRD §4.12 và AC 5.12; mục menu đòi thêm `settings.manage`. Phiên chính nên bỏ `SIMULATOR_CONTROL` khỏi `_OPERATOR` nếu đồng ý.
 - Review thẩm mỹ gộp ở phiên chính.

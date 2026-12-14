@@ -38,6 +38,9 @@ export const ERROR_TEXT = {
   NAME_TOO_LONG: "Họ tên dài quá 100 ký tự, bạn rút gọn lại nhé.",
   WRONG_PASSWORD: "Mật khẩu hiện tại chưa đúng.",
   PASSWORD_UNCHANGED: "Mật khẩu mới cần khác mật khẩu hiện tại.",
+  // Tài khoản bị Quản trị viên khóa (FR-31): không giữ xe, không mở khóa được.
+  ACCOUNT_LOCKED:
+    "Tài khoản đang bị khóa nên chưa thuê xe được. Bạn liên hệ phòng quản lý xe để hỏi thêm.",
   // Cảnh báo
   ALERT_NOT_FOUND: "Cảnh báo này không còn trong danh sách.",
   ALERT_TAKEN: "Việc này đã có người khác nhận.",

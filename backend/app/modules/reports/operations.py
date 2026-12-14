@@ -26,12 +26,13 @@
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from statistics import median
 
 from sqlalchemy import and_, case, func, literal, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import clock
 from app.core.enums import (
     AlertKind,
     CampusCode,
@@ -557,7 +558,7 @@ async def _unlock_failures(session: AsyncSession, f: Filters, now: datetime) -> 
 async def operations(
     session: AsyncSession, p: Period, f: Filters, now: datetime | None = None
 ) -> Operations:
-    now = now or datetime.now(UTC)
+    now = now or clock.now()
     by_hour = await _hourly(session, p, f)
     last_week = Period(p.start - timedelta(days=7), p.end - timedelta(days=7))
     by_hour_prev = await _hourly(session, last_week, f)

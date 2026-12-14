@@ -863,6 +863,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mọi Chuyến, mới bắt đầu trước; lọc thời gian, Xe, Loại xe, Người thuê, Cờ vi phạm
+         * @description Quản trị viên nhận thêm `fare` ở từng dòng; Nhân viên vận hành không có.
+         */
+        get: operations["list_trips_api_v1_staff_trips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/trips/{trip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chi tiết một Chuyến: lộ trình, thời gian, quãng đường, đánh giá, Cờ vi phạm
+         * @description Quản trị viên nhận thêm Cước, cách tính, tổng trừ cước và tổng đã hoàn; Nhân viên vận hành không có các trường này (bỏ hẳn, không null).
+         */
+        get: operations["get_trip_api_v1_staff_trips__trip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notifications": {
         parameters: {
             query?: never;
@@ -1204,6 +1244,203 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/renters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tìm Người thuê theo tên hoặc email, mới đăng ký trước */
+        get: operations["list_renters_api_v1_staff_renters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/renters/{renter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hồ sơ một Người thuê */
+        get: operations["get_renter_api_v1_staff_renters__renter_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/renters/{renter_id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khóa tài khoản: không giữ xe, không mở khóa được; vẫn đăng nhập, trả xe đang đi */
+        post: operations["lock_renter_api_v1_staff_renters__renter_id__lock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/renters/{renter_id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mở khóa tài khoản: thuê lại được */
+        post: operations["unlock_renter_api_v1_staff_renters__renter_id__unlock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách Xe lọc theo Loại xe, trạng thái, pin, Cơ sở, Bãi xe; phân trang */
+        get: operations["list_vehicles_api_v1_staff_vehicles_get"];
+        put?: never;
+        /** Thêm Xe: sinh mã QR, Mã thiết bị và khóa bí mật (Xe thật thấy khóa đúng một lần) */
+        post: operations["create_vehicle_api_v1_staff_vehicles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/vehicles/{vehicle_id}/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hồ sơ Xe cho màn chi tiết: Mã thiết bị, link QR, trạng thái, bản tin gần nhất */
+        get: operations["get_vehicle_api_v1_staff_vehicles__vehicle_id__info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/vehicles/{vehicle_id}/qr.svg": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhãn QR của Xe (PUBLIC_BASE_URL/app/x/<qr_token>) để tải về hoặc in */
+        get: operations["vehicle_qr_api_v1_staff_vehicles__vehicle_id__qr_svg_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/vehicles/{vehicle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Panel xe: trạng thái, Chuyến, bản tin gần nhất, lệnh chờ, bảo trì, Cảnh báo, Báo hỏng */
+        get: operations["vehicle_panel_api_v1_staff_vehicles__vehicle_id__get"];
+        put?: never;
+        post?: never;
+        /** Xóa Xe chưa từng có Chuyến; trả lại Xe vừa xóa */
+        delete: operations["delete_vehicle_api_v1_staff_vehicles__vehicle_id__delete"];
+        options?: never;
+        head?: never;
+        /** Sửa mã xe, Loại xe, Bãi xe; Xe đang có Chuyến thì bị chặn */
+        patch: operations["update_vehicle_api_v1_staff_vehicles__vehicle_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/staff/staff-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mọi tài khoản nhân viên: hoạt động, chờ đặt mật khẩu, vô hiệu */
+        get: operations["list_staff_api_v1_staff_staff_accounts_get"];
+        put?: never;
+        /**
+         * Tạo tài khoản nhân viên và gửi thư mời đặt mật khẩu
+         * @description Email đã có: 409 `EMAIL_TAKEN` tại ô `email`. Link đặt mật khẩu dùng một lần, hết hạn sau 72 giờ, mở màn Đặt mật khẩu mới.
+         */
+        post: operations["create_staff_api_v1_staff_staff_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/staff-accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Đổi họ tên, vai trò, vô hiệu hóa hoặc bật lại tài khoản nhân viên
+         * @description Đổi vai trò hay vô hiệu hóa thì phiên đang mở của người đó bị đăng xuất. Tự đổi vai trò, tự vô hiệu chính mình: 409 `STAFF_SELF_CHANGE`.
+         */
+        patch: operations["update_staff_api_v1_staff_staff_accounts__account_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/staff/staff-accounts/{account_id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi lại thư mời đặt mật khẩu (tài khoản còn chờ) */
+        post: operations["resend_invite_api_v1_staff_staff_accounts__account_id__invite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/damage-reports": {
         parameters: {
             query?: never;
@@ -1254,23 +1491,6 @@ export interface paths {
         head?: never;
         /** Nhận việc, sửa loại lỗi, mức, trạng thái, ghi chú; mức nặng đưa Xe vào bảo trì */
         patch: operations["patch_damage_report_api_v1_staff_damage_reports__report_id__patch"];
-        trace?: never;
-    };
-    "/api/v1/staff/vehicles/{vehicle_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Panel xe: trạng thái, Chuyến, bản tin gần nhất, lệnh chờ, bảo trì, Cảnh báo, Báo hỏng */
-        get: operations["vehicle_panel_api_v1_staff_vehicles__vehicle_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/staff/vehicles/{vehicle_id}/maintenance": {
@@ -1429,6 +1649,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/sim/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tuyến lưu sẵn của Xe ảo (tham số `route` của kịch bản chạy theo tuyến) */
+        get: operations["sim_route_list_api_v1_staff_sim_routes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/failure-risk": {
         parameters: {
             query?: never;
@@ -1569,6 +1806,161 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccountStatus
+         * @description Trạng thái tài khoản (D1): chờ kích hoạt, hoạt động, vô hiệu.
+         * @enum {string}
+         */
+        AccountStatus: "pending" | "active" | "disabled";
+        /** AdminTripDetail */
+        AdminTripDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Seed */
+            is_seed: boolean;
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /** Renter Email */
+            renter_email: string;
+            /** Renter Name */
+            renter_name: string | null;
+            renter_kind: components["schemas"]["RenterKind"] | null;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * @description Trống khi Chuyến đang chạy
+             */
+            ended_at: string | null;
+            /**
+             * Actual M
+             * @description Quãng đường thực tế (mét)
+             */
+            actual_m: number;
+            /**
+             * Billed M
+             * @description Quãng đường tính cước (mét)
+             */
+            billed_m: number | null;
+            /** Billed Minutes */
+            billed_minutes: number | null;
+            /** Billed By Route */
+            billed_by_route: boolean;
+            /** Off Route */
+            off_route: boolean;
+            /**
+             * Destination Station
+             * @description Bãi điểm đến đã chọn
+             */
+            destination_station: string | null;
+            /**
+             * End Station
+             * @description Bãi trả xe; trống khi trả ngoài bãi
+             */
+            end_station: string | null;
+            /** Rating */
+            rating: number | null;
+            /** Comment */
+            comment: string | null;
+            violation_status: components["schemas"]["ViolationStatus"];
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /**
+             * Driving Score
+             * @description Điểm lái (story 10.6); trống tới khi có
+             */
+            driving_score: number | null;
+            /**
+             * Track
+             * @description Lộ trình [kinh độ, vĩ độ] theo thứ tự bản tin; trống khi chưa có bản tin
+             */
+            track: number[][];
+            /**
+             * Fare
+             * @description Cước (đồng); trống khi Chuyến chưa kết thúc
+             */
+            fare: number | null;
+            fare_breakdown: components["schemas"]["TripFareOut"] | null;
+            /**
+             * Charged
+             * @description Tổng giao dịch trừ cước của Chuyến trong Ví
+             */
+            charged: number;
+            /**
+             * Refunded
+             * @description Tổng đã hoàn cho Chuyến (khiếu nại, hoàn thủ công)
+             */
+            refunded: number;
+        };
+        /** AdminTripPage */
+        AdminTripPage: {
+            /** Items */
+            items: components["schemas"]["AdminTripRow"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** AdminTripRow */
+        AdminTripRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /** Renter Email */
+            renter_email: string;
+            renter_kind: components["schemas"]["RenterKind"] | null;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * @description Trống khi Chuyến đang chạy
+             */
+            ended_at: string | null;
+            /** Actual M */
+            actual_m: number;
+            /** Rating */
+            rating: number | null;
+            violation_status: components["schemas"]["ViolationStatus"];
+            /** Is Seed */
+            is_seed: boolean;
+            /**
+             * Fare
+             * @description Cước (đồng); trống khi Chuyến chưa kết thúc
+             */
+            fare: number | null;
+        };
         /**
          * AlertKind
          * @enum {string}
@@ -3264,6 +3656,41 @@ export interface components {
              */
             allow_location: boolean;
         };
+        /**
+         * RenterDetailOut
+         * @description Hồ sơ người thuê (QT-14). Lịch sử Chuyến lấy ở `GET /staff/trips?renter_id=`.
+         */
+        RenterDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string | null;
+            /** Phone */
+            phone: string | null;
+            renter_kind: components["schemas"]["RenterKind"];
+            status: components["schemas"]["AccountStatus"];
+            /** Account Locked */
+            account_locked: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Activated At */
+            activated_at: string | null;
+            /** Consented At */
+            consented_at: string | null;
+            /**
+             * Confirmed Violations
+             * @description Số Chuyến có Cờ vi phạm đã xác nhận
+             */
+            confirmed_violations: number;
+        };
         /** RenterDrivingScoreOut */
         RenterDrivingScoreOut: {
             /**
@@ -3287,6 +3714,43 @@ export interface components {
          * @enum {string}
          */
         RenterKind: "student" | "staff";
+        /** RenterPage */
+        RenterPage: {
+            /** Items */
+            items: components["schemas"]["RenterRowOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /**
+         * RenterRowOut
+         * @description Một Người thuê trong danh sách tra cứu (QT-13).
+         */
+        RenterRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string | null;
+            /** Phone */
+            phone: string | null;
+            renter_kind: components["schemas"]["RenterKind"];
+            status: components["schemas"]["AccountStatus"];
+            /** Account Locked */
+            account_locked: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** ReservationIn */
         ReservationIn: {
             /** Vehicle Code */
@@ -3703,6 +4167,35 @@ export interface components {
             /** Groups */
             groups: components["schemas"]["SettingGroupOut"][];
         };
+        /** SimRouteOut */
+        SimRouteOut: {
+            /**
+             * Name
+             * @example n-n1-n2
+             */
+            name: string;
+            /**
+             * Campus
+             * @description Mã Cơ sở; `*` là tuyến liên cơ sở
+             */
+            campus: string;
+            /** From Station */
+            from_station: string;
+            /**
+             * From Campus
+             * @description Cơ sở của Bãi xuất phát
+             */
+            from_campus: string;
+            /** To Station */
+            to_station: string;
+            /**
+             * Types
+             * @description Loại xe được chạy tuyến này
+             */
+            types: string[];
+            /** Length M */
+            length_m: number;
+        };
         /** SimStatusOut */
         SimStatusOut: {
             /**
@@ -3733,6 +4226,59 @@ export interface components {
             active: {
                 [key: string]: string[];
             };
+        };
+        /** StaffAccountIn */
+        StaffAccountIn: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name?: string | null;
+            /**
+             * Role
+             * @default operator
+             * @enum {string}
+             */
+            role: "operator" | "admin";
+        };
+        /** StaffAccountOut */
+        StaffAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "operator" | "admin";
+            /** @description `pending`: chưa đặt mật khẩu; `active`; `disabled`: bị vô hiệu */
+            status: components["schemas"]["AccountStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Activated At */
+            activated_at: string | null;
+            /**
+             * Invite Expires At
+             * @description Hạn link đặt mật khẩu còn dùng được; null khi không chờ hoặc link đã hết hạn
+             */
+            invite_expires_at: string | null;
+        };
+        /** StaffAccountPatch */
+        StaffAccountPatch: {
+            /** Full Name */
+            full_name?: string | null;
+            /** Role */
+            role?: ("operator" | "admin") | null;
+            /** Status */
+            status?: ("active" | "disabled") | null;
         };
         /** StaffComplaintOut */
         StaffComplaintOut: {
@@ -3800,6 +4346,170 @@ export interface components {
                 number,
                 number
             ][];
+        };
+        /** StaffInvitedOut */
+        StaffInvitedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "operator" | "admin";
+            /** @description `pending`: chưa đặt mật khẩu; `active`; `disabled`: bị vô hiệu */
+            status: components["schemas"]["AccountStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Activated At */
+            activated_at: string | null;
+            /**
+             * Invite Expires At
+             * @description Hạn link đặt mật khẩu còn dùng được; null khi không chờ hoặc link đã hết hạn
+             */
+            invite_expires_at: string | null;
+            /**
+             * Email Sent
+             * @description Thư mời đã giao cho máy chủ thư hay chưa
+             */
+            email_sent: boolean;
+        };
+        /** StaffTripDetail */
+        StaffTripDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Seed */
+            is_seed: boolean;
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /** Renter Email */
+            renter_email: string;
+            /** Renter Name */
+            renter_name: string | null;
+            renter_kind: components["schemas"]["RenterKind"] | null;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * @description Trống khi Chuyến đang chạy
+             */
+            ended_at: string | null;
+            /**
+             * Actual M
+             * @description Quãng đường thực tế (mét)
+             */
+            actual_m: number;
+            /**
+             * Billed M
+             * @description Quãng đường tính cước (mét)
+             */
+            billed_m: number | null;
+            /** Billed Minutes */
+            billed_minutes: number | null;
+            /** Billed By Route */
+            billed_by_route: boolean;
+            /** Off Route */
+            off_route: boolean;
+            /**
+             * Destination Station
+             * @description Bãi điểm đến đã chọn
+             */
+            destination_station: string | null;
+            /**
+             * End Station
+             * @description Bãi trả xe; trống khi trả ngoài bãi
+             */
+            end_station: string | null;
+            /** Rating */
+            rating: number | null;
+            /** Comment */
+            comment: string | null;
+            violation_status: components["schemas"]["ViolationStatus"];
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /**
+             * Driving Score
+             * @description Điểm lái (story 10.6); trống tới khi có
+             */
+            driving_score: number | null;
+            /**
+             * Track
+             * @description Lộ trình [kinh độ, vĩ độ] theo thứ tự bản tin; trống khi chưa có bản tin
+             */
+            track: number[][];
+        };
+        /** StaffTripPage */
+        StaffTripPage: {
+            /** Items */
+            items: components["schemas"]["StaffTripRow"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** StaffTripRow */
+        StaffTripRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /** Renter Email */
+            renter_email: string;
+            renter_kind: components["schemas"]["RenterKind"] | null;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * @description Trống khi Chuyến đang chạy
+             */
+            ended_at: string | null;
+            /** Actual M */
+            actual_m: number;
+            /** Rating */
+            rating: number | null;
+            violation_status: components["schemas"]["ViolationStatus"];
+            /** Is Seed */
+            is_seed: boolean;
         };
         /** StaffVehicleOut */
         StaffVehicleOut: {
@@ -4085,6 +4795,33 @@ export interface components {
             /** Effective From */
             effective_from?: string | null;
         };
+        /**
+         * TelemetryOut
+         * @description Bản tin gần nhất của Xe.
+         */
+        TelemetryOut: {
+            /**
+             * Device Ts
+             * Format: date-time
+             */
+            device_ts: string;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /** Speed Kmh */
+            speed_kmh: number;
+            lock_state: components["schemas"]["LockState"];
+            /** Battery Pct */
+            battery_pct: number | null;
+            /** Tilt Deg */
+            tilt_deg: number;
+        };
         /** TokenIn */
         TokenIn: {
             /** Token */
@@ -4156,6 +4893,21 @@ export interface components {
              * @description Theo thời gian, để đánh dấu trên lộ trình
              */
             events: components["schemas"]["DrivingEventOut"][];
+        };
+        /** TripFareOut */
+        TripFareOut: {
+            /** Unlock Fee */
+            unlock_fee: number;
+            /** Minutes */
+            minutes: number;
+            /** Minute Fee */
+            minute_fee: number;
+            /** Billed M */
+            billed_m: number;
+            /** Distance Fee */
+            distance_fee: number;
+            /** Total */
+            total: number;
         };
         /** TripOut */
         TripOut: {
@@ -4314,6 +5066,117 @@ export interface components {
          * @enum {string}
          */
         UserRole: "renter" | "operator" | "admin";
+        /** VehicleCreatedOut */
+        VehicleCreatedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Code
+             * @example N-05
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            status: components["schemas"]["VehicleStatus"];
+            /**
+             * Battery Pct
+             * @description Xe đạp luôn 100, giao diện không hiện pin
+             */
+            battery_pct: number;
+            campus: components["schemas"]["CampusCode"];
+            /** Station Id */
+            station_id: string | null;
+            /** Station Name */
+            station_name: string | null;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /**
+             * Device Code
+             * @example dev-a1b2c3d4e5f6
+             */
+            device_code: string;
+            /**
+             * Qr Url
+             * @description Đường dẫn in trên nhãn QR: PUBLIC_BASE_URL/app/x/<qr_token>
+             */
+            qr_url: string;
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            lock_state: components["schemas"]["LockState"] | null;
+            /** In Maintenance */
+            in_maintenance: boolean;
+            /**
+             * In Trip
+             * @description Xe đang có Chuyến: sửa, xóa bị chặn
+             */
+            in_trip: boolean;
+            telemetry: components["schemas"]["TelemetryOut"] | null;
+            /**
+             * Device Secret
+             * @description Khóa bí mật thiết bị, chỉ trả cho Xe thật, đúng một lần. Xe giả lập là null (Trình giả lập tự suy ra khóa từ SIM_PROVISION_KEY).
+             */
+            device_secret: string | null;
+        };
+        /** VehicleDetailOut */
+        VehicleDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Code
+             * @example N-05
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            status: components["schemas"]["VehicleStatus"];
+            /**
+             * Battery Pct
+             * @description Xe đạp luôn 100, giao diện không hiện pin
+             */
+            battery_pct: number;
+            campus: components["schemas"]["CampusCode"];
+            /** Station Id */
+            station_id: string | null;
+            /** Station Name */
+            station_name: string | null;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /**
+             * Device Code
+             * @example dev-a1b2c3d4e5f6
+             */
+            device_code: string;
+            /**
+             * Qr Url
+             * @description Đường dẫn in trên nhãn QR: PUBLIC_BASE_URL/app/x/<qr_token>
+             */
+            qr_url: string;
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            lock_state: components["schemas"]["LockState"] | null;
+            /** In Maintenance */
+            in_maintenance: boolean;
+            /**
+             * In Trip
+             * @description Xe đang có Chuyến: sửa, xóa bị chặn
+             */
+            in_trip: boolean;
+            telemetry: components["schemas"]["TelemetryOut"] | null;
+        };
         /** VehicleFlagOut */
         VehicleFlagOut: {
             /** Code */
@@ -4337,6 +5200,36 @@ export interface components {
              * @description Lần thử mở khóa trong 24 giờ
              */
             tries: number;
+        };
+        /** VehicleIn */
+        VehicleIn: {
+            /**
+             * Code
+             * @example N-21
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Station Id
+             * Format: uuid
+             */
+            station_id: string;
+            /**
+             * Is Simulated
+             * @default false
+             */
+            is_simulated: boolean;
+        };
+        /** VehiclePage */
+        VehiclePage: {
+            /** Items */
+            items: components["schemas"]["VehicleRowOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
         };
         /** VehiclePanelOut */
         VehiclePanelOut: {
@@ -4398,6 +5291,43 @@ export interface components {
              * @description Báo hỏng chưa xong, nặng trước rồi mới nhất trước
              */
             damage_reports: components["schemas"]["PanelDamageOut"][];
+        };
+        /** VehiclePatch */
+        VehiclePatch: {
+            /** Code */
+            code?: string | null;
+            vehicle_type?: components["schemas"]["VehicleType"] | null;
+            /** Station Id */
+            station_id?: string | null;
+        };
+        /** VehicleRowOut */
+        VehicleRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Code
+             * @example N-05
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            status: components["schemas"]["VehicleStatus"];
+            /**
+             * Battery Pct
+             * @description Xe đạp luôn 100, giao diện không hiện pin
+             */
+            battery_pct: number;
+            campus: components["schemas"]["CampusCode"];
+            /** Station Id */
+            station_id: string | null;
+            /** Station Name */
+            station_name: string | null;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /** Last Seen At */
+            last_seen_at: string | null;
         };
         /**
          * VehicleStatus
@@ -4658,11 +5588,6 @@ export interface components {
         ErrorOut: {
             error: components["schemas"]["ErrorBody"];
         };
-        /**
-         * AccountStatus
-         * @enum {string}
-         */
-        AccountStatus: "pending" | "active" | "disabled";
         /**
          * UnlockRefusal
          * @enum {string}
@@ -7230,6 +8155,95 @@ export interface operations {
             };
         };
     };
+    list_trips_api_v1_staff_trips_get: {
+        parameters: {
+            query?: {
+                renter_id?: string | null;
+                vehicle_id?: string | null;
+                vehicle_type?: components["schemas"]["VehicleType"] | null;
+                violation_status?: components["schemas"]["ViolationStatus"] | null;
+                from?: string | null;
+                to?: string | null;
+                /** @description Email Người thuê hoặc mã xe */
+                q?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTripPage"] | components["schemas"]["StaffTripPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_trip_api_v1_staff_trips__trip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTripDetail"] | components["schemas"]["StaffTripDetail"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     my_notifications_api_v1_me_notifications_get: {
         parameters: {
             query?: never;
@@ -8039,6 +9053,625 @@ export interface operations {
             };
         };
     };
+    list_renters_api_v1_staff_renters_get: {
+        parameters: {
+            query?: {
+                /** @description Một phần họ tên hoặc email */
+                q?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenterPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_renter_api_v1_staff_renters__renter_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                renter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenterDetailOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    lock_renter_api_v1_staff_renters__renter_id__lock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                renter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenterDetailOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unlock_renter_api_v1_staff_renters__renter_id__unlock_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                renter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenterDetailOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_vehicles_api_v1_staff_vehicles_get: {
+        parameters: {
+            query?: {
+                vehicle_type?: components["schemas"]["VehicleType"] | null;
+                status?: components["schemas"]["VehicleStatus"] | null;
+                /** @description Pin từ (%) */
+                battery_gte?: number | null;
+                /** @description Pin dưới (%); lọc pin thì bỏ xe đạp */
+                battery_lt?: number | null;
+                campus?: components["schemas"]["CampusCode"] | null;
+                station_id?: string | null;
+                /** @description Tìm theo mã xe */
+                q?: string | null;
+                /** @description Chỉ xe giả lập (true) hay chỉ xe thật (false) */
+                simulated?: boolean | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_vehicle_api_v1_staff_vehicles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleCreatedOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_vehicle_api_v1_staff_vehicles__vehicle_id__info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetailOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    vehicle_qr_api_v1_staff_vehicles__vehicle_id__qr_svg_get: {
+        parameters: {
+            query?: {
+                download?: boolean;
+            };
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mã QR dạng SVG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/svg+xml": string;
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    vehicle_panel_api_v1_staff_vehicles__vehicle_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePanelOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_vehicle_api_v1_staff_vehicles__vehicle_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetailOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    update_vehicle_api_v1_staff_vehicles__vehicle_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehiclePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleDetailOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_staff_api_v1_staff_staff_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccountOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_staff_api_v1_staff_staff_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInvitedOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    update_staff_api_v1_staff_staff_accounts__account_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAccountPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccountOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    resend_invite_api_v1_staff_staff_accounts__account_id__invite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInvitedOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     create_damage_report_api_v1_me_damage_reports_post: {
         parameters: {
             query?: never;
@@ -8189,46 +9822,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DamageReportDetailOut"];
-                };
-            };
-            /** @description Dữ liệu sai kiểu */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-            /** @description Lỗi */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOut"];
-                };
-            };
-        };
-    };
-    vehicle_panel_api_v1_staff_vehicles__vehicle_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                vehicle_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VehiclePanelOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */
@@ -8586,6 +10179,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimStatusOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    sim_route_list_api_v1_staff_sim_routes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimRouteOut"][];
                 };
             };
             /** @description Lỗi */

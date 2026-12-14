@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyStatus,
+  applyTelemetry,
   campusVehicles,
   type FleetSnapshot,
   formatClock,
@@ -94,5 +96,58 @@ describe("bản đồ đội xe (FR-22)", () => {
 
   it("giờ làm mới theo giờ Việt Nam, có giây", () => {
     expect(formatClock(new Date("2026-12-14T00:42:10Z"))).toBe("07:42:10");
+  });
+});
+
+describe("vá ảnh chụp bằng sự kiện SSE", () => {
+  it("bản tin dời chấm, đổi trạng thái, pin và giờ bản tin của đúng một Xe", () => {
+    const next = applyTelemetry(SNAP, {
+      id: "id-N-01",
+      at: "2026-12-14T00:00:05Z",
+      code: "N-01",
+      status: "in_trip",
+      device_ts: "2026-12-14T00:00:04Z",
+      lat: 10.71,
+      lon: 106.65,
+      speed_kmh: 14,
+      lock: "unlocked",
+      battery_pct: 61,
+      events: [],
+    });
+    const n01 = next.vehicles.find((x) => x.code === "N-01");
+    expect(n01).toMatchObject({ lat: 10.71, lon: 106.65, status: "in_trip", battery_pct: 61 });
+    expect(n01?.last_seen_at).toBe("2026-12-14T00:00:05Z");
+    expect(next.vehicles.find((x) => x.code === "N-02")).toBe(SNAP.vehicles[1]);
+    expect(SNAP.vehicles[0].status).toBe("available");
+  });
+
+  it("xe đạp (pin null) giữ số pin cũ; Xe lạ thì giữ nguyên ảnh chụp", () => {
+    const e = {
+      id: "id-N-04",
+      at: "2026-12-14T00:00:05Z",
+      code: "N-04",
+      status: "maintenance" as const,
+      device_ts: "2026-12-14T00:00:04Z",
+      lat: 10.7,
+      lon: 106.6,
+      speed_kmh: 0,
+      lock: "locked" as const,
+      battery_pct: null,
+      events: [],
+    };
+    expect(applyTelemetry(SNAP, e).vehicles[3].battery_pct).toBe(80);
+    expect(applyTelemetry(SNAP, { ...e, id: "khong-co" })).toBe(SNAP);
+  });
+
+  it("đổi trạng thái chỉ đổi màu chấm của Xe đó", () => {
+    const next = applyStatus(SNAP, {
+      id: "id-N-02",
+      at: "2026-12-14T00:00:05Z",
+      code: "N-02",
+      status: "available",
+      prev_status: "offline",
+    });
+    expect(next.vehicles[1].status).toBe("available");
+    expect(statusCounts(next.vehicles).offline).toBe(0);
   });
 });

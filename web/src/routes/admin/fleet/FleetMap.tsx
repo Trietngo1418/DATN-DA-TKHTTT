@@ -21,7 +21,7 @@ import { MapView } from "@/map/MapView";
 import { alertWhat, latestByVehicle } from "../alerts/alertData";
 import { useAlertToasts, useOpenAlerts } from "../alerts/queries";
 import { ADMIN_PATHS } from "../nav";
-import { FLEET_POLL_MS, useFleet } from "../queries";
+import { FLEET_POLL_MS, useFleet, useFleetStream } from "../queries";
 import { AdminToolbar } from "../shell";
 import {
   CAMPUS_ORDER,
@@ -33,8 +33,10 @@ import {
   toMapVehicles,
   typeCounts,
 } from "./fleetData";
+import { MonitorStrip } from "./MonitorStrip";
 import { StationPanel } from "./StationPanel";
 import { VehiclePanel } from "./VehiclePanel";
+import { WorkQueue } from "./WorkQueue";
 
 // Cảnh 3D tải lười: bản đồ 2D không kéo theo three.js và các mô hình.
 const FleetScene = lazy(() => import("./FleetScene"));
@@ -102,7 +104,8 @@ function SceneNote({ children }: { children: React.ReactNode }) {
 }
 
 export function FleetMap() {
-  const fleet = useFleet();
+  const live = useFleetStream();
+  const fleet = useFleet(live);
   const webgl = useMemo(hasWebGL, []);
   const [view, setView] = useState<View>("2d");
   const [campus, setCampus] = useState<CampusKey>("N");
@@ -152,14 +155,21 @@ export function FleetMap() {
   useEffect(() => {
     if (view !== "3d") setFly(null);
   }, [view]);
-  // Bấm thông báo nổi Cảnh báo mới: mở panel đúng Xe, đổi Cơ sở và bỏ lọc Loại xe nếu đang che Xe đó.
-  useAlertToasts((e) => {
-    const v = fleet.data?.vehicles.find((x) => x.id === e.vehicle_id);
+  // Mở panel đúng Xe (thông báo nổi Cảnh báo mới, hàng việc, dải số): đổi Cơ sở và bỏ lọc Loại xe nếu
+  // đang che Xe đó; ở cảnh 3D thì bay tới Xe.
+  const focusVehicle = (id: string) => {
+    const v = fleet.data?.vehicles.find((x) => x.id === id);
     if (v && v.campus !== campus) setCampus(v.campus);
     if (v && type !== "all" && v.vehicle_type !== type) setType("all");
-    setSelected(e.vehicle_id);
-    if (view === "3d") setFly((f) => ({ vehicleId: e.vehicle_id, seq: (f?.seq ?? 0) + 1 }));
-  }, view === "3d");
+    setSelected(id);
+    if (view === "3d") setFly((f) => ({ vehicleId: id, seq: (f?.seq ?? 0) + 1 }));
+  };
+  useAlertToasts((e) => focusVehicle(e.vehicle_id), view === "3d");
+  const pickCampus = (c: CampusKey) => {
+    setCampus(c);
+    setSelected(null);
+    setStationId(null);
+  };
   const byType = useMemo(() => typeCounts(inCampus), [inCampus]);
   const byStatus = useMemo(() => statusCounts(shown), [shown]);
   const picked = selected ? shown.find((v) => v.id === selected) : undefined;
@@ -187,7 +197,9 @@ export function FleetMap() {
       <AdminToolbar
         status={
           fleet.dataUpdatedAt
-            ? TB.refreshed(FLEET_POLL_MS / 1000, formatClock(fleet.dataUpdatedAt))
+            ? live
+              ? TB.live(formatClock(fleet.dataUpdatedAt))
+              : TB.refreshed(FLEET_POLL_MS / 1000, formatClock(fleet.dataUpdatedAt))
             : null
         }
       >
@@ -304,7 +316,31 @@ export function FleetMap() {
           ) : null}
           <Legend counts={byStatus} />
         </div>
-        <ToastViewport className="absolute top-3 left-1/2 -translate-x-1/2" />
+        {/* Dải số góc trên trái (khối "Trước cao điểm" xếp tiếp bên dưới), hàng việc góc trên phải; nổi
+            trên cả bản đồ 2D và cảnh 3D. */}
+        <div className="pointer-events-none absolute top-3 left-3 z-20 flex w-[380px] max-w-[calc(100%-24px)] flex-col gap-2">
+          <MonitorStrip
+            campus={campus}
+            vehicles={fleet.data?.vehicles ?? []}
+            onPickVehicle={focusVehicle}
+            onPickStation={(id, c) => {
+              if (c !== campus) setCampus(c);
+              onSelectStation(id);
+            }}
+            onPickCampus={pickCampus}
+          />
+        </div>
+        {picked || pickedStationRow ? null : (
+          <div className="pointer-events-none absolute top-3 right-3 bottom-36 z-20 flex flex-col items-end">
+            <WorkQueue
+              campus={campus}
+              vehicles={fleet.data?.vehicles ?? []}
+              onPickVehicle={focusVehicle}
+              onPickCampus={pickCampus}
+            />
+          </div>
+        )}
+        <ToastViewport className="absolute top-3 left-1/2 z-30 -translate-x-1/2" />
         {/* Chừa chỗ cho nút phóng to, thu nhỏ ở góc dưới phải: panel dài thì cuộn bên trong. */}
         {picked ? (
           <div className="pointer-events-none absolute top-3 right-3 bottom-36 flex flex-col items-end">

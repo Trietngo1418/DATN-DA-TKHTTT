@@ -5,6 +5,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect } from "react";
 import { Link, Navigate, Outlet, useNavigate } from "react-router";
+import { useLogout, useSession } from "@/api/account";
 import { ApiError } from "@/api/client";
 import { AdminRail } from "@/components/AdminRail";
 import { BadgeCount } from "@/components/BadgeCount";
@@ -25,7 +26,7 @@ import {
   navFor,
   type Perm,
 } from "./nav";
-import { signOut, usePermissions, useProfile } from "./queries";
+import { usePermissions } from "./queries";
 
 const PermsContext = createContext<ReadonlySet<string>>(new Set());
 
@@ -64,8 +65,9 @@ function useSignInOn401() {
 export function AdminShell() {
   useSignInOn401();
   const session = usePermissions();
-  const profile = useProfile();
+  const profile = useSession();
   const qc = useQueryClient();
+  const logout = useLogout(qc);
   const navigate = useNavigate();
   // Luồng Cảnh báo và số Cảnh báo mới: chạy ở vỏ để chuông, mục Cảnh báo đúng trên mọi màn.
   const watchAlerts = !!session.data?.permissions.includes("alert.handle");
@@ -104,11 +106,9 @@ export function AdminShell() {
   const email = profile.data?.email ?? "";
   const name = profile.data?.full_name || email.split("@")[0] || roleLabel;
 
-  const leave = async () => {
-    await signOut();
-    qc.clear();
-    navigate(LOGIN_PATH, { replace: true });
-  };
+  // Đăng xuất xóa cookie phiên và bỏ hết cache; lỗi mạng vẫn rời phiên về màn đăng nhập.
+  const leave = () =>
+    logout.mutate(undefined, { onSettled: () => navigate(LOGIN_PATH, { replace: true }) });
 
   return (
     <PermsContext.Provider value={perms}>
@@ -151,6 +151,7 @@ export function AdminShell() {
               </span>
               <button
                 type="button"
+                disabled={logout.isPending}
                 onClick={leave}
                 className="cursor-pointer rounded-xs px-1 py-1 text-help text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
               >

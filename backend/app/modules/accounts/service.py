@@ -432,7 +432,10 @@ async def reset_password(session: AsyncSession, *, token: str, password: str) ->
         user.token_version += 1
         user.failed_logins = 0
         user.login_locked_until = None
-        if row.purpose == "set_password" and user.status == AccountStatus.PENDING:
+        # Nhân viên chờ đặt mật khẩu mà dùng "Quên mật khẩu" (thư mời hết hạn) cũng được kích hoạt:
+        # link trong thư đã chứng minh họ giữ email đó. Người thuê chờ kích hoạt vẫn đi qua OTP.
+        staff = user.role != UserRole.RENTER.value
+        if user.status == AccountStatus.PENDING and (row.purpose == "set_password" or staff):
             user.status = AccountStatus.ACTIVE.value
             user.activated_at = now
     return user

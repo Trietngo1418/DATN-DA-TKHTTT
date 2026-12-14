@@ -3,6 +3,7 @@
 import type * as React from "react";
 import { useId } from "react";
 import { NavLink } from "react-router";
+import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: React.ComponentProps<"section">) {
@@ -101,5 +102,62 @@ export function PillTabs({
         </NavLink>
       ))}
     </nav>
+  );
+}
+
+/** Ô chọn dạng viên thuốc trên thanh công cụ (lọc loại, chọn Cơ sở): nền card, mũi tên bên phải. */
+export function PillSelect<V extends string>({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: V;
+  onChange: (v: V) => void;
+  options: readonly { value: V; label: string }[];
+}) {
+  return (
+    <label className="relative inline-flex min-h-11 items-center rounded-pill bg-card pr-9 pl-4 text-button-md font-medium text-ink hover:bg-mist">
+      <span className="sr-only">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as V)}
+        className="cursor-pointer appearance-none bg-transparent py-2 outline-none"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <Icon name="down" size={16} className="pointer-events-none absolute right-3.5" />
+    </label>
+  );
+}
+
+/** Ô lọc của màn danh sách: `PillSelect` có mục "Mọi …" đầu tiên, viền mực khi đang lọc. */
+export function FilterSelect({
+  label,
+  value,
+  all,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  all: string;
+  options: readonly { value: string; label: string }[];
+  onChange: (v: string) => void;
+}) {
+  return (
+    <span className={cn("rounded-pill", value ? "ring-1 ring-ink" : "ring-1 ring-line")}>
+      <PillSelect
+        label={label}
+        value={value}
+        onChange={onChange}
+        options={[{ value: "", label: all }, ...options]}
+      />
+    </span>
   );
 }

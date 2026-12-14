@@ -45,6 +45,8 @@ def test_moi_endpoint_co_response_model_va_tag() -> None:
                 or resp.get("content", {}).get(XLSX, {}).get("schema")
                 # Ảnh riêng tư (AD-24): GET /media/<khóa> trả JPEG nhị phân.
                 or resp.get("content", {}).get("image/jpeg", {}).get("schema")
+                # Nhãn QR của Xe (FR-28): SVG tải về hoặc in.
+                or resp.get("content", {}).get("image/svg+xml", {}).get("schema")
             )
             for code, resp in op["responses"].items()
         )

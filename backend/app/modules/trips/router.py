@@ -2,16 +2,23 @@
 mở khóa `/me/unlocks`, Chuyến `/me/trips`."""
 
 import uuid
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from pydantic import AwareDatetime
 
 from app.core.deps import SessionDep
+from app.core.enums import VehicleType, ViolationStatus
+from app.core.errors import AppError
 from app.core.media_api import media_url
 from app.core.permissions import CurrentUser, Perm, require
 from app.modules.catalog.pricing import Fare
-from app.modules.trips import photos, rides, service
+from app.modules.trips import photos, repo, rides, service, staff_detail
 from app.modules.trips.schemas import (
+    AdminTripDetail,
+    AdminTripPage,
+    AdminTripRow,
     CommandStateOut,
     CurrentTripOut,
     DestinationIn,
@@ -24,7 +31,11 @@ from app.modules.trips.schemas import (
     RouteEstimateIn,
     RouteEstimateOut,
     RouteOut,
+    StaffTripDetail,
+    StaffTripPage,
+    StaffTripRow,
     StationSpotOut,
+    TripFareOut,
     TripOut,
     TripPage,
     TripPhotoOut,
@@ -370,3 +381,152 @@ async def trip_photos(trip_id: uuid.UUID, session: SessionDep, _: TripViewer) ->
         )
         for p in rows
     ]
+
+
+# --- Danh sách Chuyến bên quản trị (story 5.9, 5.11; FR-53, AD-16) -------------------------
+# Nhân viên vận hành không thấy Cước: trả `StaffTripPage` (không có trường `fare`, không null).
+
+STAFF_PAGE_SIZE = 20
+STAFF_PAGE_MAX = 50
+
+
+def _staff_row(r: repo.StaffTripRow) -> StaffTripRow:
+    t = r.trip
+    return StaffTripRow(
+        id=t.id,
+        renter_id=t.renter_id,
+        renter_email=r.renter_email,
+        renter_kind=r.renter_kind,
+        vehicle_code=r.vehicle_code,
+        vehicle_type=r.vehicle_type,
+        started_at=t.started_at,
+        ended_at=t.ended_at,
+        actual_m=t.actual_m,
+        rating=t.rating,
+        violation_status=t.violation_status,
+        is_seed=t.is_seed,
+    )
+
+
+def _admin_row(r: repo.StaffTripRow) -> AdminTripRow:
+    return AdminTripRow(**_staff_row(r).model_dump(), fare=r.trip.fare)
+
+
+def _check_range(start: datetime | None, end: datetime | None) -> None:
+    if start is not None and end is not None and end <= start:
+        raise AppError(
+            "VALIDATION_FAILED",
+            "`to` must be after `from`",
+            status_code=422,
+            details={"fields": [{"loc": ["query", "to"], "type": "range_inverted"}]},
+        )
+
+
+@staff.get(
+    "/trips",
+    response_model=AdminTripPage | StaffTripPage,
+    summary="Mọi Chuyến, mới bắt đầu trước; lọc thời gian, Xe, Loại xe, Người thuê, Cờ vi phạm",
+    description="Quản trị viên nhận thêm `fare` ở từng dòng; Nhân viên vận hành không có.",
+)
+async def list_trips(
+    session: SessionDep,
+    user: TripViewer,
+    renter_id: uuid.UUID | None = None,
+    vehicle_id: uuid.UUID | None = None,
+    vehicle_type: VehicleType | None = None,
+    violation_status: ViolationStatus | None = None,
+    start: Annotated[AwareDatetime | None, Query(alias="from")] = None,
+    end: Annotated[AwareDatetime | None, Query(alias="to")] = None,
+    q: Annotated[
+        str | None, Query(max_length=100, description="Email Người thuê hoặc mã xe")
+    ] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=STAFF_PAGE_MAX)] = STAFF_PAGE_SIZE,
+) -> AdminTripPage | StaffTripPage:
+    _check_range(start, end)
+    f = repo.StaffTripFilter(
+        renter_id=renter_id,
+        vehicle_id=vehicle_id,
+        vehicle_type=vehicle_type.value if vehicle_type else None,
+        violation_status=violation_status.value if violation_status else None,
+        start=start,
+        end=end,
+        q=q or None,
+    )
+    async with session.begin():
+        rows, total = await repo.staff_trips(
+            session, f, offset=(page - 1) * page_size, limit=page_size
+        )
+    if user.has(Perm.TRIPS_FARE):
+        return AdminTripPage(
+            items=[_admin_row(r) for r in rows],
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
+    return StaffTripPage(
+        items=[_staff_row(r) for r in rows],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@staff.get(
+    "/trips/{trip_id}",
+    response_model=AdminTripDetail | StaffTripDetail,
+    summary="Chi tiết một Chuyến: lộ trình, thời gian, quãng đường, đánh giá, Cờ vi phạm",
+    description="Quản trị viên nhận thêm Cước, cách tính, tổng trừ cước và tổng đã hoàn; "
+    "Nhân viên vận hành không có các trường này (bỏ hẳn, không null).",
+)
+async def get_trip(
+    trip_id: uuid.UUID, session: SessionDep, user: TripViewer
+) -> AdminTripDetail | StaffTripDetail:
+    async with session.begin():
+        d = await staff_detail.trip_detail(session, trip_id)
+    t = d.trip
+    base = StaffTripDetail(
+        id=t.id,
+        is_seed=t.is_seed,
+        renter_id=t.renter_id,
+        renter_email=d.renter_email,
+        renter_name=d.renter_name,
+        renter_kind=d.renter_kind,
+        vehicle_id=t.vehicle_id,
+        vehicle_code=d.vehicle_code,
+        vehicle_type=d.vehicle_type,
+        started_at=t.started_at,
+        ended_at=t.ended_at,
+        actual_m=t.actual_m,
+        billed_m=t.billed_m,
+        billed_minutes=t.billed_minutes,
+        billed_by_route=t.billed_by_route,
+        off_route=t.off_route,
+        destination_station=d.destination_station,
+        end_station=d.end_station,
+        rating=t.rating,
+        comment=t.comment,
+        violation_status=t.violation_status,
+        reviewed_at=t.reviewed_at,
+        driving_score=t.driving_score,
+        track=[[lon, lat] for lon, lat in d.track],
+    )
+    if not user.has(Perm.TRIPS_FARE):
+        return base
+    f = d.fare
+    return AdminTripDetail(
+        **base.model_dump(),
+        fare=t.fare,
+        fare_breakdown=TripFareOut(
+            unlock_fee=f.unlock_fee,
+            minutes=f.minutes,
+            minute_fee=f.minute_fee,
+            billed_m=f.billed_m,
+            distance_fee=f.distance_fee,
+            total=f.total,
+        )
+        if f
+        else None,
+        charged=d.charged,
+        refunded=d.refunded,
+    )
