@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     smtp_port: int = 1025
     # Khóa suy ra khóa bí mật của Xe giả lập: HMAC(SIM_PROVISION_KEY, mã thiết bị) (AD-6).
     sim_provision_key: str | None = None
+    # Khóa ký token thử của luồng SSE, chỉ dùng tới khi story 2.1 gắn đăng nhập thật.
+    stream_dev_key: str | None = None
 
     @field_validator("log_level", mode="before")
     @classmethod

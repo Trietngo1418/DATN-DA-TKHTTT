@@ -1,5 +1,6 @@
 """Lệnh quản trị. Dùng: `uv run python -m app.cli export-openapi [--out PATH]`,
-`seed-catalog [--if-empty | --sync]`, `export-seed-geo [--campus N] [--out PATH]`.
+`seed-catalog [--if-empty | --sync]`, `export-seed-geo [--campus N] [--out PATH]`,
+`stream-token --role admin [--user UUID]` (token thử của luồng SSE, tới story 2.1).
 
 Các lệnh create-admin, seed-history đến ở các story sau.
 """
@@ -64,6 +65,12 @@ def main(argv: list[str] | None = None) -> int:
     geo.add_argument("--campus", default="N", choices=[c.value for c in CampusCode])
     geo.add_argument("--out", help="đường dẫn tệp đích; bỏ trống thì in ra stdout")
 
+    token = commands.add_parser(
+        "stream-token", help="in token thử cho GET /api/v1/stream (ký bằng STREAM_DEV_KEY)"
+    )
+    token.add_argument("--role", default="admin", choices=["renter", "operator", "admin"])
+    token.add_argument("--user", help="uuid người dùng; bỏ trống thì sinh ngẫu nhiên")
+
     args = parser.parse_args(argv)
     if args.command == "export-openapi":
         export_openapi(args.out)
@@ -71,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
         seed_catalog(if_empty=args.if_empty, sync=args.sync)
     elif args.command == "export-seed-geo":
         export_seed_geo(args.campus, args.out)
+    elif args.command == "stream-token":
+        print_stream_token(args.role, args.user)
     return 0
 
 
@@ -105,6 +114,14 @@ def seed_catalog(*, if_empty: bool, sync: bool = False) -> None:
                 "seed-catalog: đã đổi "
                 + ", ".join(f"{k[:-4]} {v}" for k, v in added.items() if k.endswith("_doi"))
             )
+
+
+def print_stream_token(role: str, user: str | None) -> None:
+    import uuid
+
+    from app.core.sse import sign_dev_token
+
+    print(sign_dev_token(uuid.UUID(user) if user else uuid.uuid4(), role))
 
 
 if __name__ == "__main__":

@@ -149,6 +149,58 @@
           }
         }
       }
+    },
+    "/api/v1/stream": {
+      "get": {
+        "tags": [
+          "stream"
+        ],
+        "summary": "Luồng sự kiện đẩy (SSE) của phiên đăng nhập",
+        "description": "Mở đúng một luồng mỗi phiên. Mỗi sự kiện có `event` là tên trong `SseEventName`, `data` là JSON theo `SseEventMap`. Sự kiện đầu luôn là `stream.connected`.",
+        "operationId": "stream_api_v1_stream_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "stream.connected"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/StreamConnected"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -463,6 +515,135 @@
         ],
         "title": "ErrorOut",
         "type": "object"
+      },
+      "ZoneKind": {
+        "type": "string",
+        "enum": [
+          "operating",
+          "no_parking"
+        ],
+        "title": "ZoneKind"
+      },
+      "DamageCategory": {
+        "type": "string",
+        "enum": [
+          "tire",
+          "brake",
+          "handlebar",
+          "chain_pedal",
+          "broken",
+          "other"
+        ],
+        "title": "DamageCategory"
+      },
+      "DamageSeverity": {
+        "type": "string",
+        "enum": [
+          "minor",
+          "major"
+        ],
+        "title": "DamageSeverity"
+      },
+      "ComplaintCategory": {
+        "type": "string",
+        "enum": [
+          "gps_route",
+          "wrong_time",
+          "broken_mid_trip",
+          "cannot_end",
+          "double_charge",
+          "other",
+          "unclassified"
+        ],
+        "title": "ComplaintCategory"
+      },
+      "AlertKind": {
+        "type": "string",
+        "enum": [
+          "low_battery",
+          "offline",
+          "moving_without_trip",
+          "out_of_zone",
+          "fall",
+          "odd_route",
+          "odd_battery_drain"
+        ],
+        "title": "AlertKind"
+      },
+      "UnlockRefusal": {
+        "type": "string",
+        "enum": [
+          "BALANCE_LOW",
+          "HAS_DEBT",
+          "BATTERY_LOW",
+          "MAJOR_DAMAGE_OPEN",
+          "HAS_ACTIVE_TRIP",
+          "ACCOUNT_LOCKED"
+        ],
+        "title": "UnlockRefusal"
+      },
+      "NotificationKind": {
+        "type": "string",
+        "enum": [
+          "trip_ended",
+          "balance_low",
+          "damage_resolved",
+          "fare_80",
+          "complaint_result",
+          "return_requested"
+        ],
+        "title": "NotificationKind"
+      },
+      "DrivingEventKind": {
+        "type": "string",
+        "enum": [
+          "hard_brake",
+          "hard_accel",
+          "fall",
+          "overspeed"
+        ],
+        "title": "DrivingEventKind"
+      },
+      "StreamConnected": {
+        "description": "Gửi ngay khi luồng mở. `id` là mã kết nối. Client nhận được thì tải lại dữ liệu đang xem.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at"
+        ],
+        "title": "StreamConnected",
+        "type": "object"
+      },
+      "SseEventName": {
+        "type": "string",
+        "enum": [
+          "stream.connected"
+        ],
+        "title": "SseEventName"
+      },
+      "SseEventMap": {
+        "type": "object",
+        "title": "SseEventMap",
+        "description": "Tên sự kiện SSE → schema của `data`.",
+        "properties": {
+          "stream.connected": {
+            "$ref": "#/components/schemas/StreamConnected"
+          }
+        },
+        "required": [
+          "stream.connected"
+        ]
       }
     }
   }

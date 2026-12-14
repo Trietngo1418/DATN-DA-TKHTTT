@@ -10,8 +10,12 @@ from pydantic import BaseModel
 
 from app.core.config import get_settings
 from app.core.db import dispose_engine
+from app.core.enums import enum_schemas
 from app.core.errors import ErrorOut, install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
+from app.core.sse import build_stream_router
+from app.core.sse import hub as sse_hub
+from app.core.sse_events import install_openapi as install_sse_openapi
 from app.modules.catalog.router import public as catalog_public
 from app.modules.discovery.router import public as discovery_public
 from app.modules.fleet.router import public as fleet_public
@@ -70,6 +74,10 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
     schemas.pop("HTTPValidationError", None)
     schemas.pop("ValidationError", None)
     schemas.update(_error_schemas())
+    # Mọi bộ mã AD-33 và schema sự kiện SSE (AD-19), kể cả khi chưa endpoint nào dùng.
+    for name, enum_schema in enum_schemas().items():
+        schemas.setdefault(name, enum_schema)
+    install_sse_openapi(spec)
     app.openapi_schema = spec
     return spec
 
@@ -77,9 +85,11 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # MQTT, scheduler, SSE hub khởi động ở đây từ các story sau (AD-1).
+    sse_hub.start()
     try:
         yield
     finally:
+        sse_hub.close()
         # Engine gắn với event loop; đóng pool khi app tắt để loop sau (TestClient mới) tạo lại.
         await dispose_engine()
 
@@ -93,6 +103,8 @@ def create_app() -> FastAPI:
     # API công khai cho Khách (không token): bản đồ, Bảng giá, Xe theo mã.
     for router in (discovery_public, catalog_public, fleet_public):
         app.include_router(router, prefix="/api/v1")
+    # Luồng SSE. Story 2.1: truyền principal= dependency lấy từ current_user (xem core/sse.py).
+    app.include_router(build_stream_router(), prefix="/api/v1")
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app
 

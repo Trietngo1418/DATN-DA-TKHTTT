@@ -72,6 +72,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Luồng sự kiện đẩy (SSE) của phiên đăng nhập
+         * @description Mở đúng một luồng mỗi phiên. Mỗi sự kiện có `event` là tên trong `SseEventName`, `data` là JSON theo `SseEventMap`. Sự kiện đầu luôn là `stream.connected`.
+         */
+        get: operations["stream_api_v1_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -214,6 +234,74 @@ export interface components {
         ErrorOut: {
             error: components["schemas"]["ErrorBody"];
         };
+        /**
+         * ZoneKind
+         * @enum {string}
+         */
+        ZoneKind: "operating" | "no_parking";
+        /**
+         * DamageCategory
+         * @enum {string}
+         */
+        DamageCategory: "tire" | "brake" | "handlebar" | "chain_pedal" | "broken" | "other";
+        /**
+         * DamageSeverity
+         * @enum {string}
+         */
+        DamageSeverity: "minor" | "major";
+        /**
+         * ComplaintCategory
+         * @enum {string}
+         */
+        ComplaintCategory: "gps_route" | "wrong_time" | "broken_mid_trip" | "cannot_end" | "double_charge" | "other" | "unclassified";
+        /**
+         * AlertKind
+         * @enum {string}
+         */
+        AlertKind: "low_battery" | "offline" | "moving_without_trip" | "out_of_zone" | "fall" | "odd_route" | "odd_battery_drain";
+        /**
+         * UnlockRefusal
+         * @enum {string}
+         */
+        UnlockRefusal: "BALANCE_LOW" | "HAS_DEBT" | "BATTERY_LOW" | "MAJOR_DAMAGE_OPEN" | "HAS_ACTIVE_TRIP" | "ACCOUNT_LOCKED";
+        /**
+         * NotificationKind
+         * @enum {string}
+         */
+        NotificationKind: "trip_ended" | "balance_low" | "damage_resolved" | "fare_80" | "complaint_result" | "return_requested";
+        /**
+         * DrivingEventKind
+         * @enum {string}
+         */
+        DrivingEventKind: "hard_brake" | "hard_accel" | "fall" | "overspeed";
+        /**
+         * StreamConnected
+         * @description Gửi ngay khi luồng mở. `id` là mã kết nối. Client nhận được thì tải lại dữ liệu đang xem.
+         */
+        StreamConnected: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
+        /**
+         * SseEventName
+         * @enum {string}
+         */
+        SseEventName: "stream.connected";
+        /**
+         * SseEventMap
+         * @description Tên sự kiện SSE → schema của `data`.
+         */
+        SseEventMap: {
+            "stream.connected": components["schemas"]["StreamConnected"];
+        };
     };
     responses: never;
     parameters: never;
@@ -337,6 +425,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    stream_api_v1_stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
                 };
             };
             /** @description Lỗi */
