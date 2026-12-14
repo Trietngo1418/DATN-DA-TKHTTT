@@ -80,6 +80,9 @@ class Settings(BaseSettings):
     scheduler_enabled: bool = False
     # Học máy (AD-22): tệp mô hình ở <ML_MODELS_DIR>/<mô hình>/<run_id>.joblib (volume compose).
     ml_models_dir: Path = Path("models")
+    # Ảnh tải lên (AD-24): thư mục của adapter cục bộ (compose: volume `media`), cỡ tối đa mỗi ảnh.
+    media_dir: Path = Path("media")
+    media_max_upload_bytes: int = 10_000_000
     # Giờ chạy job học máy hằng ngày (giờ Việt Nam) và thứ chạy job hằng tuần (ml.cluster.run).
     ml_daily_at: str = "02:00"
     ml_weekly_day: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "mon"

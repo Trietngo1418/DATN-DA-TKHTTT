@@ -40,6 +40,8 @@ def test_moi_endpoint_co_response_model_va_tag() -> None:
                 resp.get("content", {}).get("application/json", {}).get("schema")
                 # Luồng SSE (AD-19): mỗi sự kiện mô tả bằng itemSchema.
                 or resp.get("content", {}).get("text/event-stream", {}).get("itemSchema")
+                # Ảnh riêng tư (AD-24): GET /media/<khóa> trả JPEG nhị phân.
+                or resp.get("content", {}).get("image/jpeg", {}).get("schema")
             )
             for code, resp in op["responses"].items()
         )

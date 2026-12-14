@@ -16,6 +16,7 @@ from app.core.db import dispose_engine
 from app.core.enums import enum_schemas
 from app.core.errors import ErrorOut, install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
+from app.core.media_api import router as media_router
 from app.core.permissions import CurrentUser, Perm, require
 from app.core.sse import StreamPrincipal, build_stream_router
 from app.core.sse import hub as sse_hub
@@ -139,6 +140,7 @@ def create_app() -> FastAPI:
     app.include_router(accounts_me, prefix="/api/v1")
     app.include_router(catalog_staff, prefix="/api/v1")
     app.include_router(audit_staff, prefix="/api/v1")
+    app.include_router(media_router, prefix="/api/v1")
     app.include_router(wallet_me, prefix="/api/v1")
     app.include_router(trips_me, prefix="/api/v1")
     app.include_router(support_me, prefix="/api/v1")
