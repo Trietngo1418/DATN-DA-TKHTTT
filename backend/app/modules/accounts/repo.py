@@ -74,3 +74,15 @@ async def get_token(
     if for_update:
         stmt = stmt.with_for_update()
     return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def names_by_id(session: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """Tên hiển thị (họ tên, chưa có thì email) của nhiều tài khoản, cho danh sách bên quản trị."""
+    if not ids:
+        return {}
+    rows = await session.execute(
+        select(UserAccount.id, UserAccount.full_name, UserAccount.email).where(
+            UserAccount.id.in_(ids)
+        )
+    )
+    return {uid: name or email for uid, name, email in rows.all()}

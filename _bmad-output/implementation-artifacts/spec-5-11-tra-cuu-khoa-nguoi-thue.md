@@ -7,10 +7,10 @@ Nhân viên tìm một Người thuê theo tên hoặc email, mở hồ sơ đ�
 ## Tasks
 
 - [x] Backend `accounts/staff_api.py`: `GET /staff/renters` (q theo họ tên hoặc email, không phân biệt hoa thường, ký tự `%`/`_` được thoát; 20 dòng, tối đa 50), `GET /staff/renters/{id}` (404 `RENTER_NOT_FOUND` với id nhân viên), `POST /staff/renters/{id}/lock`, `/unlock` (quyền `renters.lock`, ghi nhật ký `renter.lock`/`renter.unlock` cùng giao dịch, khóa lại khi đã khóa không ghi thêm).
-- [x] Backend `trips/staff_api.py`: `GET /staff/trips` lọc `renter_id`, `vehicle_type`, `violation_status`, `from`, `to`, phân trang 20/50. Quản trị viên nhận `AdminTripPage` có `fare`; Nhân viên vận hành nhận `StaffTripPage`, không có trường `fare` (AD-16). File riêng, không đụng `trips/router.py`, `rides.py`.
+- [x] Backend `trips/router.py` (router `staff` chung, sau khi gộp 5323f6b): `GET /staff/trips` lọc `renter_id`, `vehicle_type`, `violation_status`, `from`, `to`, phân trang 20/50. Quản trị viên nhận `AdminTripPage` có `fare`; Nhân viên vận hành nhận `StaffTripPage`, không có trường `fare` (AD-16). Không đụng `rides.py`.
 - [x] FR-31 "không giữ xe": `trips/service.create_reservation` trả 403 `ACCOUNT_LOCKED` khi tài khoản bị khóa (mở khóa xe đã chặn sẵn ở FR-10).
 - [x] Màn QT-13 `/admin/nguoi-thue`: ô tìm (gõ xong 300 ms), bảng họ tên, email, loại, điện thoại, trạng thái (Đã khóa tô đỏ), ngày đăng ký; không thấy thì "Không tìm thấy người thuê nào khớp …"; phân trang; từ khóa và trang trên URL.
-- [x] Màn QT-14 `/admin/nguoi-thue/:id`: thẻ tài khoản, nút "Khóa tài khoản" hỏi lại tại chỗ (`InlineConfirm` nói hậu quả), "Mở khóa tài khoản"; chỗ cho "Vi phạm đã xác nhận" và "Điểm lái trung bình" (hiện "Chưa có"); lịch sử Chuyến (cột Cước chỉ Quản trị viên).
+- [x] Màn QT-14 `/admin/nguoi-thue/:id`: thẻ tài khoản, nút "Khóa tài khoản" hỏi lại tại chỗ (`InlineConfirm` nói hậu quả), "Mở khóa tài khoản"; số "Vi phạm đã xác nhận" (`photos.confirmed_violations`, trường `confirmed_violations` của hồ sơ), chỗ cho "Điểm lái trung bình" (hiện "Chưa có"); lịch sử Chuyến (cột Cước chỉ Quản trị viên).
 - [x] Story 8.1 phần giao diện: khối "Ví và giao dịch" (số dư, nợ cước, bảng giao dịch phân trang) và hộp thoại "Điều chỉnh số dư thủ công" (Nạp/Hoàn thủ công, số tiền, lý do bắt buộc báo tại ô; khóa `manual:<uuid>` sinh khi mở hộp thoại, đổi loại thì sinh khóa mới). Chỉ hiện với quyền `wallet.manage`.
 
 ## Acceptance Criteria
@@ -33,5 +33,5 @@ Nhân viên tìm một Người thuê theo tên hoặc email, mở hồ sơ đ�
 
 - "Kết thúc được Chuyến đang chạy" khi bị khóa: luồng trả xe (`rides.py`) không đọc `account_locked`, nên không bị chặn; chưa có test trọn luồng vì cần lệnh xe qua MQTT.
 - Bấm một dòng lịch sử Chuyến mở chi tiết Chuyến: làm ở story 5.9 (màn QT-12).
-- Khối vi phạm đã xác nhận và Điểm lái trung bình: điền ở story 9.6, 10.6.
+- Điểm lái trung bình: điền ở story 10.6.
 - Review thẩm mỹ gộp ở phiên chính.

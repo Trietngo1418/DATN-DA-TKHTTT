@@ -102,6 +102,7 @@ def test_tim_theo_ten_hoac_email_phan_trang_khong_thay_thi_rong(run_db) -> None:
     assert as_renter.status_code == 403
     d = detail.json()
     assert d["renter_kind"] == "student" and d["account_locked"] is False and "activated_at" in d
+    assert d["confirmed_violations"] == 0
     assert "password_hash" not in detail.text
     assert staff_id.status_code == 404 and staff_id.json()["error"]["code"] == "RENTER_NOT_FOUND"
     assert missing.status_code == 404

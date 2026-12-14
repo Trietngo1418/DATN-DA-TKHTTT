@@ -126,7 +126,7 @@ def test_ack_thanh_cong_mot_lan_ack_trung_bi_bo(run_db, fake_clock, rec) -> None
                     "kind": "unlock",
                     "purpose": "remote",
                     "status": "succeeded",
-                    "at": clock.now().isoformat(),
+                    "at": clock.now().isoformat().replace("+00:00", "Z"),
                 },
             )
         ]
@@ -348,3 +348,54 @@ def test_su_kien_khong_chay_khi_nha_hay_lui_savepoint(run_db) -> None:
         assert got == ["outer", "inner"]
 
     run_db(body)
+
+
+def test_ket_qua_lenh_toi_sse_nhan_vien_va_nguoi_thue_cua_lenh_chuyen(
+    run_db, fake_clock, rec
+) -> None:
+    got: list[events.Event] = []
+    off = events.subscribe(
+        "fleet.*", lambda e: got.append(e) if e.name.startswith("fleet.command_") else None
+    )
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        renter = uuid.uuid4()
+        for code, purpose in (("N-05", CommandPurpose.TRIP_START), ("N-06", CommandPurpose.REMOTE)):
+            v = await vehicle(sm, code)
+            async with sm() as s, s.begin():
+                c = await commands.send_command(
+                    s, v.id, CommandKind.UNLOCK, purpose, requested_by=renter
+                )
+            await ack_handler(sm)(device.ack_topic(v.device_code), ack(str(c.id), clock.now()))
+
+    try:
+        run_db(body)
+    finally:
+        off()
+    trip, remote = got
+    assert trip.staff and trip.to_sse and trip.renter_id is not None
+    assert remote.staff and remote.renter_id is None
+    assert trip.data.purpose == "trip_start" and remote.data.code == "N-06"
+
+
+def test_bus_chung_khong_phat_khi_nha_savepoint(run_db) -> None:
+    from app.core import events as bus
+
+    seen: list[str] = []
+    off = bus.subscribe("fleet.catalog_changed", lambda e: seen.append(e.name))
+
+    async def body(sm):
+        async with sm() as s, s.begin():
+            events.emit(
+                s, events.Event("fleet.catalog_changed", events.CatalogChanged(at=clock.now()))
+            )
+            async with s.begin_nested():
+                pass
+            assert seen == []
+        assert seen == ["fleet.catalog_changed"]
+
+    try:
+        run_db(body)
+    finally:
+        off()

@@ -545,6 +545,7 @@ export const RENTER_TEXT = {
     dismissed: "Đã bỏ",
   },
   violations: "Vi phạm đã xác nhận",
+  violationCount: (n: number) => (n === 0 ? "Không có" : `${n} chuyến`),
   drivingScore: "Điểm lái trung bình",
   notYet: "Chưa có",
 } as const;

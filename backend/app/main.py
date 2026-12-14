@@ -16,6 +16,7 @@ from app.core.db import dispose_engine
 from app.core.enums import enum_schemas
 from app.core.errors import ErrorOut, install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
+from app.core.media_api import router as media_router
 from app.core.permissions import CurrentUser, Perm, require
 from app.core.sse import StreamPrincipal, build_stream_router
 from app.core.sse import hub as sse_hub
@@ -27,13 +28,15 @@ from app.modules.accounts.staff_api import staff as renters_staff
 from app.modules.catalog.router import public as catalog_public
 from app.modules.catalog.router import staff as catalog_staff
 from app.modules.discovery.router import public as discovery_public
+from app.modules.fleet.alerts_api import staff as fleet_alerts_staff
 from app.modules.fleet.router import public as fleet_public
 from app.modules.fleet.router import staff as fleet_commands_staff
 from app.modules.fleet.staff_api import staff as fleet_staff
+from app.modules.reports.router import staff as reports_staff
 from app.modules.simcontrol.router import staff as simcontrol_staff
 from app.modules.support.router import me as support_me
 from app.modules.trips.router import me as trips_me
-from app.modules.trips.staff_api import staff as trips_staff
+from app.modules.trips.router import staff as trips_staff
 from app.modules.wallet.router import me as wallet_me
 from app.modules.wallet.router import pay as wallet_pay
 from app.modules.wallet.router import staff as wallet_staff
@@ -140,14 +143,17 @@ def create_app() -> FastAPI:
     app.include_router(accounts_me, prefix="/api/v1")
     app.include_router(catalog_staff, prefix="/api/v1")
     app.include_router(audit_staff, prefix="/api/v1")
+    app.include_router(media_router, prefix="/api/v1")
     app.include_router(wallet_me, prefix="/api/v1")
     app.include_router(trips_me, prefix="/api/v1")
+    app.include_router(trips_staff, prefix="/api/v1")
     app.include_router(support_me, prefix="/api/v1")
     app.include_router(wallet_pay, prefix="/api/v1")
     app.include_router(wallet_staff, prefix="/api/v1")
     app.include_router(fleet_staff, prefix="/api/v1")
+    app.include_router(reports_staff, prefix="/api/v1")
+    app.include_router(fleet_alerts_staff, prefix="/api/v1")
     app.include_router(renters_staff, prefix="/api/v1")
-    app.include_router(trips_staff, prefix="/api/v1")
     # Luồng SSE theo phiên đăng nhập (AD-19, AD-16).
     app.include_router(build_stream_router(principal=_stream_principal), prefix="/api/v1")
     # API nhân viên của Lệnh xe và Trình giả lập (story 3.5).

@@ -1,6 +1,6 @@
 // QT-14 Hồ sơ người thuê (story 5.11; FR-31, FR-10, AD-16, AD-17): thông tin tài khoản, khóa hoặc mở
 // tài khoản (chỉ Quản trị viên, hỏi lại tại chỗ trước khi khóa), lịch sử Chuyến (nhân viên không thấy
-// cột Cước), chỗ cho vi phạm đã xác nhận và Điểm lái (story 9.6, 10.6), khối Ví và giao dịch (story 8.1,
+// cột Cước), số vi phạm đã xác nhận, chỗ cho Điểm lái (story 10.6), khối Ví và giao dịch (story 8.1,
 // chỉ Quản trị viên).
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
@@ -61,7 +61,12 @@ export function RenterProfile() {
         <div className="grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)] gap-3">
           <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
             <AccountCard r={renter.data} canLock={perms.has("renters.lock")} />
-            <Placeholder title={T.violations} />
+            <Card>
+              <CardTitle>{T.violations}</CardTitle>
+              <p className="font-display-type text-display-xs text-ink num">
+                {T.violationCount(renter.data.confirmed_violations)}
+              </p>
+            </Card>
             <Placeholder title={T.drivingScore} />
           </div>
           <div

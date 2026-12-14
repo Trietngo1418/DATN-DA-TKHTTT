@@ -44,9 +44,14 @@ def _row(u: UserAccount) -> RenterRowOut:
     )
 
 
-def _detail(u: UserAccount) -> RenterDetailOut:
+async def _detail(session: AsyncSession, u: UserAccount) -> RenterDetailOut:
+    from app.modules.trips import photos
+
     return RenterDetailOut(
-        **_row(u).model_dump(), activated_at=u.activated_at, consented_at=u.consented_at
+        **_row(u).model_dump(),
+        activated_at=u.activated_at,
+        consented_at=u.consented_at,
+        confirmed_violations=await photos.confirmed_violations(session, u.id),
     )
 
 
@@ -100,7 +105,7 @@ async def list_renters(
 @staff.get("/renters/{renter_id}", response_model=RenterDetailOut, summary="Hồ sơ một Người thuê")
 async def get_renter(renter_id: uuid.UUID, session: SessionDep, _: Viewer) -> RenterDetailOut:
     async with session.begin():
-        return _detail(await _renter(session, renter_id))
+        return await _detail(session, await _renter(session, renter_id))
 
 
 async def _set_locked(
@@ -120,7 +125,7 @@ async def _set_locked(
                 {"account_locked": not locked},
                 {"account_locked": locked},
             )
-        return _detail(u)
+        return await _detail(session, u)
 
 
 @staff.post(

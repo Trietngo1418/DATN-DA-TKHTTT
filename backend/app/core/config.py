@@ -80,6 +80,9 @@ class Settings(BaseSettings):
     scheduler_enabled: bool = False
     # Học máy (AD-22): tệp mô hình ở <ML_MODELS_DIR>/<mô hình>/<run_id>.joblib (volume compose).
     ml_models_dir: Path = Path("models")
+    # Ảnh tải lên (AD-24): thư mục của adapter cục bộ (compose: volume `media`), cỡ tối đa mỗi ảnh.
+    media_dir: Path = Path("media")
+    media_max_upload_bytes: int = 10_000_000
     # Giờ chạy job học máy hằng ngày (giờ Việt Nam) và thứ chạy job hằng tuần (ml.cluster.run).
     ml_daily_at: str = "02:00"
     ml_weekly_day: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "mon"
@@ -112,6 +115,8 @@ class Settings(BaseSettings):
     low_battery_pct: int = 20
     # Chu kỳ quét Xe quá mốc mất kết nối (giây).
     status_scan_seconds: int = 10
+    # Job `alerts.scan`: pin yếu, mất kết nối, bước học máy (AD-10, spine: 1 phút).
+    alerts_scan_seconds: int = 60
     # Job hủy Đặt giữ quá hạn (FR-08, mục job của spine: 15 giây).
     reservation_expire_seconds: int = 15
     # FR-10: số dư tối thiểu để mở khóa (đồng). Ngoài danh sách FR-55 nên nằm ở .env.

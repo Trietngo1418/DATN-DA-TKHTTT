@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-28-2026 17:13
-last_updated: 2026-12-14 21:00
+last_updated: 2026-12-14
 project: UEH E-Scooter Sharing
 project_key: NOKEY
 tracking_system: file-system
@@ -86,9 +86,9 @@ development_status:
   4-5-bản-đồ-xe-cho-người-thuê-link-qr-trên-xe-và-màn-bảng-giá: backlog  # gộp phần Người thuê + link QR của 4.4 với 4.5 (correct course 13/12/2026)
   4-6-đặt-giữ-xe-10-phút-và-kiểm-tra-điều-kiện-mở-khóa: in-progress  # gộp từ 4.6 + 4.7 (correct course 13/12/2026)
   # 4-6: backend xong 14/12 ở phiên chính (reservation 0027, job reservations.expire 15 giây, /me/reservations, /me/unlock-checks đủ 5 lý do); panel Xe đang giữ và hộp thoại từ chối làm cùng 4-5/4-8.
-  4-8-quét-qr-hoặc-nhập-mã-xe-mở-khóa-và-bắt-đầu-chuyến: backlog  # gộp từ 4.8 + 4.9 (correct course 13/12/2026)
+  4-8-quét-qr-hoặc-nhập-mã-xe-mở-khóa-và-bắt-đầu-chuyến: in-progress  # gộp từ 4.8 + 4.9 (correct course 13/12/2026)
   4-10-thông-báo-trong-app-chuông-màn-chuyến-đang-chạy-và-nhắc-80: backlog  # gộp từ 4.10 + 4.11 (correct course 13/12/2026)
-  4-12-kiểm-vị-trí-trả-xe-khóa-xe-tính-cước-và-trừ-ví-đúng-một-lần: backlog  # gộp từ 4.12 + 4.13 (correct course 13/12/2026)
+  4-12-kiểm-vị-trí-trả-xe-khóa-xe-tính-cước-và-trừ-ví-đúng-một-lần: in-progress  # gộp từ 4.12 + 4.13 (correct course 13/12/2026)
   4-14-màn-kết-thúc-chuyến-và-đánh-giá-chuyến: backlog  # gộp từ 4.14 + 4.15 (correct course 13/12/2026)
   4-16-màn-ví-lịch-sử-chuyến-và-xem-lại-lộ-trình: backlog  # gộp từ 4.16 + 4.17 (correct course 13/12/2026)
   4-18-app-người-thuê-trên-laptop: backlog
@@ -106,11 +106,11 @@ development_status:
   epic-5-retrospective: optional
 
   epic-6: backlog
-  6-2-quản-lý-bãi-xe-vẽ-vùng-hoạt-động-và-vùng-cấm-đỗ: in-progress  # gộp từ 6.2 + 6.7 (correct course 13/12/2026)
-  6-3-bảng-giá-có-ngày-hiệu-lực: in-progress
+  6-2-quản-lý-bãi-xe-vẽ-vùng-hoạt-động-và-vùng-cấm-đỗ: done  # gộp từ 6.2 + 6.7 (correct course 13/12/2026)
+  6-3-bảng-giá-có-ngày-hiệu-lực: done
   # 6-3: API xong 14/12 ở phiên chính (catalog/tariffs.py, /staff/tariffs: QTV thêm, sửa, xóa dòng chưa hiệu lực, vận hành chỉ xem, 409 bất biến, nhật ký); màn QT-21 chờ vỏ quản trị 5-1.
   6-4-tài-khoản-nhân-viên: backlog
-  6-5-nhật-ký-thao-tác-và-màn-cấu-hình-hệ-thống: in-progress  # gộp từ 6.5 + 6.6 (correct course 13/12/2026)
+  6-5-nhật-ký-thao-tác-và-màn-cấu-hình-hệ-thống: done  # gộp từ 6.5 + 6.6 (correct course 13/12/2026)
   # 6-5: API xong 14/12 ở phiên chính (/staff/audit-logs chỉ đọc, lọc, 50 dòng/trang, PUT/DELETE 405; /staff/settings 6 nhóm, sai ô không lưu, nhật ký); màn QT-28, QT-29 chờ 5-1; kiểm Đặt giữ 2 phút ở 4-6.
   epic-6-retrospective: optional
 
@@ -124,8 +124,8 @@ development_status:
   # 8-1: API xong 14/12 ở phiên chính (/staff/renters/<id>/wallet-adjustments, /transactions); hộp thoại và khối Giao dịch chờ hồ sơ người thuê 5-11.
   8-2-nạp-tiền-vnpay-sandbox-trọn-luồng-đơn-nạp-ipn-màn-nạp-và-kết: in-progress  # gộp từ 8.2 + 8.3 (correct course 13/12/2026)
   # 8-2: backend xong 14/12 ở phiên chính (payment_order 0028, ký HMAC-SHA512, IPN đúng một lần, return không cộng tiền, cổng giả khi chưa có khóa sandbox); màn NT-20, NT-21 chờ vỏ app 2-6; demo thật cần tunnel 1-11 và khóa sandbox.
-  8-4-gửi-khiếu-nại-cước-duyệt-khiếu-nại-và-hoàn-tiền: backlog  # gộp từ 8.4 + 8.5 (correct course 13/12/2026)
-  8-6-người-thuê-theo-dõi-khiếu-nại-và-báo-hỏng-đủ-sáu-loại-thông: backlog  # gộp từ 8.6 + 8.7 (correct course 13/12/2026)
+  8-4-gửi-khiếu-nại-cước-duyệt-khiếu-nại-và-hoàn-tiền: in-progress  # gộp từ 8.4 + 8.5 (correct course 13/12/2026)
+  8-6-người-thuê-theo-dõi-khiếu-nại-và-báo-hỏng-đủ-sáu-loại-thông: in-progress  # gộp từ 8.6 + 8.7 (correct course 13/12/2026)
   epic-8-retrospective: optional
 
   epic-9: backlog

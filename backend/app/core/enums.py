@@ -97,6 +97,27 @@ class AlertKind(StrEnum):
     ODD_BATTERY_DRAIN = "odd_battery_drain"
 
 
+class AlertStatus(StrEnum):
+    """Trạng thái Cảnh báo (D14, FR-27): mới → đang xử lý → đã xử lý."""
+
+    NEW = "new"
+    IN_PROGRESS = "in_progress"
+    RESOLVED = "resolved"
+
+
+class AlertSource(StrEnum):
+    """Nguồn Cảnh báo (D14, AD-10): luật ngưỡng (FR-27, FR-30) hay học máy (FR-44)."""
+
+    THRESHOLD = "threshold"
+    ML = "ml"
+
+
+class AlertSeverity(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
 class UnlockRefusal(StrEnum):
     BALANCE_LOW = "BALANCE_LOW"
     HAS_DEBT = "HAS_DEBT"
@@ -122,6 +143,21 @@ class ViolationStatus(StrEnum):
     PENDING = "pending"
     CONFIRMED = "confirmed"
     DISMISSED = "dismissed"
+
+
+class PhotoKind(StrEnum):
+    """Ảnh của Chuyến (D6, AD-24): Ảnh đội mũ trước mở khóa, Ảnh trả xe trước khi khóa."""
+
+    HELMET = "helmet"
+    RETURN = "return"
+
+
+class PhotoVerdict(StrEnum):
+    """Kết quả AI chấm ảnh. `error`: AI lỗi hoặc quá hạn (FR-47, FR-48)."""
+
+    PASS = "pass"
+    FAIL = "fail"
+    ERROR = "error"
 
 
 class DrivingEventKind(StrEnum):

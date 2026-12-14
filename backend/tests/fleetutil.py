@@ -21,16 +21,15 @@ KEY = "k" * 64
 
 @contextmanager
 def collect_events() -> Iterator[list[tuple[str, dict[str, Any]]]]:
+    """Sự kiện `fleet.*` phát sau commit: (tên, `data` dạng JSON)."""
     got: list[tuple[str, dict[str, Any]]] = []
-
-    def on(name: str, payload: dict[str, Any]) -> None:
-        got.append((name, payload))
-
-    events.subscribe(on)
+    off = events.subscribe(
+        "fleet.*", lambda e: got.append((e.name, e.data.model_dump(mode="json")))
+    )
     try:
         yield got
     finally:
-        events.unsubscribe(on)
+        off()
 
 
 async def vehicle(sm, code: str) -> Vehicle:

@@ -135,3 +135,4 @@ class RenterDetailOut(RenterRowOut):
 
     activated_at: datetime | None
     consented_at: datetime | None
+    confirmed_violations: int = Field(description="Số Chuyến có Cờ vi phạm đã xác nhận")

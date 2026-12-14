@@ -23,7 +23,19 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.core.enums import NotificationKind
+from app.core.enums import (
+    AlertKind,
+    AlertSeverity,
+    AlertSource,
+    AlertStatus,
+    CommandKind,
+    CommandPurpose,
+    CommandStatus,
+    DrivingEventKind,
+    LockState,
+    NotificationKind,
+    VehicleStatus,
+)
 
 EVENT_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
 STREAM_PATH = "/api/v1/stream"
@@ -70,6 +82,59 @@ class NotificationCreated(SsePayload):
 
     kind: NotificationKind
     unread: int
+
+
+@sse_event("fleet.telemetry_received")
+class VehicleTelemetry(SsePayload):
+    """Bản tin mới của một Xe (nhân viên). `id` là mã Xe (uuid), `at` là lúc server nhận."""
+
+    code: str
+    status: VehicleStatus
+    device_ts: datetime
+    lat: float
+    lon: float
+    speed_kmh: float
+    lock: LockState
+    battery_pct: int | None
+    events: list[DrivingEventKind]
+
+
+@sse_event("fleet.vehicle_status_changed")
+class VehicleStatusChanged(SsePayload):
+    """Trạng thái xe đổi (nhân viên). `id` là mã Xe."""
+
+    code: str
+    status: VehicleStatus
+    prev_status: VehicleStatus | None
+
+
+@sse_event("fleet.command_succeeded")
+@sse_event("fleet.command_failed")
+class VehicleCommandResult(SsePayload):
+    """Kết quả Lệnh xe (nhân viên; Người thuê nhận lệnh mở, đóng Chuyến của mình). `id` là mã
+    Lệnh xe; giao diện ngừng vòng chờ khi nhận sự kiện này (AD-8)."""
+
+    vehicle_id: uuid.UUID
+    code: str
+    kind: CommandKind
+    purpose: CommandPurpose
+    status: CommandStatus
+
+
+@sse_event("fleet.alert_opened")
+@sse_event("fleet.alert_changed")
+class AlertEvent(SsePayload):
+    """Cảnh báo mới, hoặc đổi trạng thái, người nhận việc, điều kiện đã hết (nhân viên). `id` là
+    mã Cảnh báo. Lần phát hiện lặp lại chỉ cập nhật `last_seen_at`, không phát sự kiện."""
+
+    vehicle_id: uuid.UUID
+    code: str
+    kind: AlertKind
+    source: AlertSource
+    severity: AlertSeverity
+    status: AlertStatus
+    assignee_id: uuid.UUID | None
+    cleared: bool
 
 
 @sse_event("trips.trip_started")

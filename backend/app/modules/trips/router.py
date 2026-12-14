@@ -2,28 +2,48 @@
 mở khóa `/me/unlocks`, Chuyến `/me/trips`."""
 
 import uuid
+from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from pydantic import AwareDatetime
 
 from app.core.deps import SessionDep
+from app.core.enums import VehicleType, ViolationStatus
+from app.core.errors import AppError
+from app.core.media_api import media_url
 from app.core.permissions import CurrentUser, Perm, require
 from app.modules.catalog.pricing import Fare
-from app.modules.trips import rides, service
+from app.modules.trips import photos, repo, rides, service
 from app.modules.trips.schemas import (
+    AdminTripPage,
+    AdminTripRow,
     CommandStateOut,
     CurrentTripOut,
+    DestinationIn,
     FareOut,
+    HelmetCheckOut,
     RatingIn,
     ReservationIn,
     ReservationOut,
+    ReturnPhotoOut,
+    RouteEstimateIn,
+    RouteEstimateOut,
+    RouteOut,
+    StaffTripPage,
+    StaffTripRow,
     TripOut,
     TripPage,
+    TripPhotoOut,
     UnlockCheckIn,
     UnlockCheckOut,
+    UnlockIn,
+    ViolationReviewIn,
+    ViolationReviewOut,
 )
 
 me = APIRouter(prefix="/me", tags=["trips"])
+staff = APIRouter(prefix="/staff", tags=["trips"])
 Renter = Annotated[CurrentUser, Depends(require(Perm.RENT))]
 
 
@@ -109,6 +129,8 @@ def _trip(d: rides.TripDetail) -> TripOut:
         actual_m=t.actual_m,
         fare=_fare(d.fare) if d.fare else None,
         end_station_name=d.end_station_name,
+        billed_by_route=t.billed_by_route,
+        off_route=t.off_route,
         rating=t.rating,
         comment=t.comment,
     )
@@ -120,8 +142,52 @@ def _trip(d: rides.TripDetail) -> TripOut:
     status_code=status.HTTP_202_ACCEPTED,
     summary="Mở khóa: kiểm lại FR-10, gửi lệnh mở; Chuyến bắt đầu khi xe xác nhận",
 )
-async def unlock(session: SessionDep, user: Renter, body: UnlockCheckIn) -> CommandStateOut:
-    return _cmd(await rides.unlock(session, user, code=body.vehicle_code, qr_token=body.qr_token))
+async def unlock(session: SessionDep, user: Renter, body: UnlockIn) -> CommandStateOut:
+    return _cmd(
+        await rides.unlock(
+            session,
+            user,
+            code=body.vehicle_code,
+            qr_token=body.qr_token,
+            destination_station_id=body.destination_station_id,
+            helmet_check_id=body.helmet_check_id,
+        )
+    )
+
+
+def _plan(p: rides.plan.Plan) -> RouteEstimateOut:
+    return RouteEstimateOut(
+        station_id=p.station_id,
+        station_name=p.station_name,
+        route=RouteOut(line=p.route.line, length_m=p.route.length_m, duration_s=p.route.duration_s)
+        if p.route
+        else None,
+        fare=_fare(p.fare) if p.fare else None,
+    )
+
+
+@me.post(
+    "/route-estimates",
+    response_model=RouteEstimateOut,
+    summary="Tuyến gợi ý và Cước ước tính từ Xe tới Bãi điểm đến (FR-11)",
+)
+async def route_estimate(
+    session: SessionDep, user: Renter, body: RouteEstimateIn
+) -> RouteEstimateOut:
+    return _plan(
+        await rides.route_estimate(session, user, body.vehicle_code, body.destination_station_id)
+    )
+
+
+@me.put(
+    "/trips/current/destination",
+    response_model=RouteEstimateOut,
+    summary="Chọn hoặc đổi điểm đến giữa Chuyến; km khi đó tính theo thực tế (FR-14)",
+)
+async def change_destination(
+    session: SessionDep, user: Renter, body: DestinationIn
+) -> RouteEstimateOut:
+    return _plan(await rides.change_destination(session, user, body.station_id))
 
 
 @me.get(
@@ -154,6 +220,11 @@ async def current_trip(session: SessionDep, user: Renter) -> CurrentTripOut:
         lon=c.lon,
         lat=c.lat,
         end_command_id=c.end_command_id,
+        destination_station_id=t.destination_station_id,
+        destination_name=c.destination_name,
+        route=c.route,
+        off_route=t.off_route,
+        destination_changed=t.destination_changed,
     )
 
 
@@ -197,3 +268,177 @@ async def rate_trip(
     trip_id: uuid.UUID, body: RatingIn, session: SessionDep, user: Rider
 ) -> TripOut:
     return _trip(await rides.rate(session, user, trip_id, body.rating, body.comment))
+
+
+# --- Ảnh đội mũ, Ảnh trả xe, Cờ vi phạm (FR-47, FR-48) --------------------------------------
+
+
+@me.post(
+    "/helmet-checks",
+    response_model=HelmetCheckOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Chụp Ảnh đội mũ trước khi mở khóa xe đạp điện (AI chấm, hạn 5 phút)",
+)
+async def helmet_check(
+    session: SessionDep,
+    user: Renter,
+    vehicle_code: Annotated[str, Form(min_length=1, max_length=20)],
+    file: Annotated[UploadFile, File(description="Ảnh JPEG, PNG hoặc WebP")],
+) -> HelmetCheckOut:
+    r = await photos.helmet_check(session, user, vehicle_code, file)
+    c = r.check
+    return HelmetCheckOut(
+        id=c.id,
+        vehicle_code=r.vehicle_code,
+        status=c.verdict,
+        passed=c.verdict == "pass",
+        expires_at=c.expires_at,
+    )
+
+
+@me.post(
+    "/trips/current/return-photos",
+    response_model=ReturnPhotoOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Chụp Ảnh trả xe (tối đa 3 lần); lần 3 không đạt vẫn khóa được, Chuyến mang cờ",
+)
+async def return_photo(
+    session: SessionDep,
+    user: Renter,
+    file: Annotated[UploadFile, File(description="Ảnh JPEG, PNG hoặc WebP")],
+) -> ReturnPhotoOut:
+    r = await photos.return_photo(session, user, file)
+    return ReturnPhotoOut(
+        attempt=r.attempt,
+        max_attempts=photos.RETURN_MAX_ATTEMPTS,
+        passed=r.passed,
+        can_retry=r.can_retry,
+        proceed=r.proceed,
+    )
+
+
+Reviewer = Annotated[CurrentUser, Depends(require(Perm.VIOLATION_REVIEW))]
+TripViewer = Annotated[CurrentUser, Depends(require(Perm.TRIPS_VIEW))]
+
+
+@staff.post(
+    "/trips/{trip_id}/violation-review",
+    response_model=ViolationReviewOut,
+    summary="Xác nhận vi phạm hoặc bỏ Cờ vi phạm của Chuyến",
+)
+async def violation_review(
+    trip_id: uuid.UUID, body: ViolationReviewIn, session: SessionDep, user: Reviewer
+) -> ViolationReviewOut:
+    async with session.begin():
+        t = await photos.review_violation(session, trip_id, body.confirm, user.id)
+        return ViolationReviewOut(
+            trip_id=t.id,
+            violation_status=t.violation_status,
+            reviewed_by=t.reviewed_by,
+            reviewed_at=t.reviewed_at,
+        )
+
+
+@staff.get(
+    "/trips/{trip_id}/photos",
+    response_model=list[TripPhotoOut],
+    summary="Ảnh đội mũ, Ảnh trả xe của Chuyến kèm kết quả AI (chỉ để tham khảo)",
+)
+async def trip_photos(trip_id: uuid.UUID, session: SessionDep, _: TripViewer) -> list[TripPhotoOut]:
+    async with session.begin():
+        rows = await photos.trip_photos(session, trip_id)
+    return [
+        TripPhotoOut(
+            id=p.id,
+            kind=p.kind,
+            url=None if p.deleted_at else media_url(p.media_key),
+            attempt=p.attempt,
+            ai_verdict=p.verdict,
+            ai_reason=p.reason,
+            created_at=p.created_at,
+        )
+        for p in rows
+    ]
+
+
+# --- Danh sách Chuyến bên quản trị (story 5.9, 5.11; FR-53, AD-16) -------------------------
+# Nhân viên vận hành không thấy Cước: trả `StaffTripPage` (không có trường `fare`, không null).
+
+STAFF_PAGE_SIZE = 20
+STAFF_PAGE_MAX = 50
+
+
+def _staff_row(r: repo.StaffTripRow) -> StaffTripRow:
+    t = r.trip
+    return StaffTripRow(
+        id=t.id,
+        renter_id=t.renter_id,
+        renter_email=r.renter_email,
+        renter_kind=r.renter_kind,
+        vehicle_code=r.vehicle_code,
+        vehicle_type=r.vehicle_type,
+        started_at=t.started_at,
+        ended_at=t.ended_at,
+        actual_m=t.actual_m,
+        rating=t.rating,
+        violation_status=t.violation_status,
+        is_seed=t.is_seed,
+    )
+
+
+def _admin_row(r: repo.StaffTripRow) -> AdminTripRow:
+    return AdminTripRow(**_staff_row(r).model_dump(), fare=r.trip.fare)
+
+
+def _check_range(start: datetime | None, end: datetime | None) -> None:
+    if start is not None and end is not None and end <= start:
+        raise AppError(
+            "VALIDATION_FAILED",
+            "`to` must be after `from`",
+            status_code=422,
+            details={"fields": [{"loc": ["query", "to"], "type": "range_inverted"}]},
+        )
+
+
+@staff.get(
+    "/trips",
+    response_model=AdminTripPage | StaffTripPage,
+    summary="Mọi Chuyến, mới bắt đầu trước; lọc thời gian, Loại xe, Người thuê, Cờ vi phạm",
+    description="Quản trị viên nhận thêm `fare` ở từng dòng; Nhân viên vận hành không có.",
+)
+async def list_trips(
+    session: SessionDep,
+    user: TripViewer,
+    renter_id: uuid.UUID | None = None,
+    vehicle_type: VehicleType | None = None,
+    violation_status: ViolationStatus | None = None,
+    start: Annotated[AwareDatetime | None, Query(alias="from")] = None,
+    end: Annotated[AwareDatetime | None, Query(alias="to")] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=STAFF_PAGE_MAX)] = STAFF_PAGE_SIZE,
+) -> AdminTripPage | StaffTripPage:
+    _check_range(start, end)
+    f = repo.StaffTripFilter(
+        renter_id=renter_id,
+        vehicle_type=vehicle_type.value if vehicle_type else None,
+        violation_status=violation_status.value if violation_status else None,
+        start=start,
+        end=end,
+    )
+    async with session.begin():
+        rows, total = await repo.staff_trips(
+            session, f, offset=(page - 1) * page_size, limit=page_size
+        )
+    if user.has(Perm.TRIPS_FARE):
+        return AdminTripPage(
+            items=[_admin_row(r) for r in rows],
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
+    return StaffTripPage(
+        items=[_staff_row(r) for r in rows],
+        total=total,
+        page=page,
+        page_size=page_size,
+    )

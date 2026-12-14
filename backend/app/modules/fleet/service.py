@@ -127,7 +127,9 @@ def catalog_changed(session: AsyncSession) -> None:
 
     Story 5.8 gọi hàm này trong giao dịch thêm, sửa, xóa Xe.
     """
-    events.emit(session, "fleet.catalog_changed", {"at": clock.now().isoformat()})
+    events.emit(
+        session, events.Event("fleet.catalog_changed", events.CatalogChanged(at=clock.now()))
+    )
 
 
 async def public_vehicles(session: AsyncSession) -> list[repo.VehicleRow]:
