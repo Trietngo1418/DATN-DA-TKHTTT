@@ -133,6 +133,14 @@ class ReservationStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+class PaymentOrderStatus(StrEnum):
+    """Đơn nạp VNPay (D7): chờ, đã thanh toán, thất bại hoặc hủy."""
+
+    PENDING = "pending"
+    PAID = "paid"
+    FAILED = "failed"
+
+
 class LockState(StrEnum):
     """Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`."""
 

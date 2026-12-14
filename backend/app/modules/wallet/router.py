@@ -1,17 +1,34 @@
 """Endpoint của wallet: `/me/wallet` của chính Người thuê (FR-17); không xem được Ví người khác."""
 
+import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi.responses import RedirectResponse
 
+from app.core.config import get_settings
 from app.core.deps import SessionDep
+from app.core.enums import PaymentOrderStatus, WalletTxnKind
+from app.core.errors import AppError
 from app.core.permissions import CurrentUser, Perm, require
-from app.modules.wallet import service
-from app.modules.wallet.models import WalletTxn
-from app.modules.wallet.schemas import WalletOut, WalletTxnOut, WalletTxnPage
+from app.integrations import vnpay
+from app.modules.wallet import payments, service
+from app.modules.wallet.models import PaymentOrder, WalletTxn
+from app.modules.wallet.schemas import (
+    TopupIn,
+    TopupOut,
+    VnpayIpnOut,
+    WalletAdjustmentIn,
+    WalletOut,
+    WalletTxnOut,
+    WalletTxnPage,
+)
 
 me = APIRouter(prefix="/me", tags=["wallet"])
+pay = APIRouter(prefix="/payments/vnpay", tags=["payments"])
+staff = APIRouter(prefix="/staff", tags=["wallet"])
 Owner = Annotated[CurrentUser, Depends(require(Perm.WALLET_OWN))]
+WalletManager = Annotated[CurrentUser, Depends(require(Perm.WALLET_MANAGE))]
 
 
 def txn_out(t: WalletTxn) -> WalletTxnOut:
@@ -47,6 +64,129 @@ async def my_transactions(
     page_size: Annotated[int, Query(ge=1, le=service.PAGE_MAX)] = service.PAGE_MAX,
 ) -> WalletTxnPage:
     rows, total = await service.my_transactions(session, user.id, page=page, page_size=page_size)
+    return WalletTxnPage(
+        items=[txn_out(t) for t in rows], total=total, page=page, page_size=page_size
+    )
+
+
+def _topup_out(o: PaymentOrder, *, pay_url: str | None = None, bal=None) -> TopupOut:
+    return TopupOut(
+        id=str(o.id),
+        amount=o.amount,
+        status=PaymentOrderStatus(o.status),
+        created_at=o.created_at,
+        pay_url=pay_url,
+        balance=bal.balance if bal else None,
+        debt=bal.debt if bal else None,
+    )
+
+
+@me.post(
+    "/topups",
+    response_model=TopupOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Tạo đơn nạp VNPay, trả URL thanh toán đã ký",
+)
+async def create_topup(
+    session: SessionDep, user: Owner, body: TopupIn, request: Request
+) -> TopupOut:
+    ip = request.client.host if request.client else "127.0.0.1"
+    async with session.begin():
+        t = await payments.create_topup(session, user.id, body.amount, ip)
+    return _topup_out(t.order, pay_url=t.pay_url)
+
+
+@me.get("/topups/{order_id}", response_model=TopupOut, summary="Trạng thái đơn nạp của tôi")
+async def get_topup(session: SessionDep, user: Owner, order_id: uuid.UUID) -> TopupOut:
+    async with session.begin():
+        o = await payments.order_for(session, user.id, order_id)
+        bal = await service.balance_of(session, user.id) if o.status == "paid" else None
+    return _topup_out(o, bal=bal)
+
+
+@pay.get("/ipn", response_model=VnpayIpnOut, summary="IPN của VNPay: nơi duy nhất cộng tiền nạp")
+async def vnpay_ipn(session: SessionDep, request: Request) -> VnpayIpnOut:
+    params = dict(request.query_params)
+    try:
+        async with session.begin():
+            code, message = await payments.handle_ipn(session, params)
+    except Exception:  # VNPay cần JSON trả lời ngay cả khi ta lỗi.
+        payments.log.exception("vnpay ipn failed")
+        code, message = vnpay.IPN_ERROR
+    return VnpayIpnOut(RspCode=code, Message=message)
+
+
+@pay.get("/return", include_in_schema=False)
+async def vnpay_return(session: SessionDep, request: Request) -> RedirectResponse:
+    """Chỉ chuyển người dùng về màn Kết quả nạp tiền; không cộng tiền ở đây."""
+    ref = request.query_params.get("vnp_TxnRef", "")
+    async with session.begin():
+        order = await payments.order_by_ref(session, ref)
+    target = get_settings().topup_result_path
+    if order is not None:
+        target += f"?don={order.id}"
+    return RedirectResponse(target, status_code=status.HTTP_303_SEE_OTHER)
+
+
+@pay.get("/fake-pay", include_in_schema=False)
+async def vnpay_fake_pay(
+    session: SessionDep, request: Request, ket_qua: str = "ok"
+) -> RedirectResponse:
+    """Cổng VNPay giả (chỉ khi không có khóa sandbox): gọi IPN nội bộ rồi về return URL.
+
+    `?ket_qua=huy` giả người dùng hủy thanh toán.
+    """
+    if not vnpay.gateway().fake:
+        raise AppError("NOT_FOUND", "fake gateway disabled", status_code=404)
+    params = dict(request.query_params)
+    if not vnpay.verify(params, vnpay.FAKE_SECRET):
+        raise AppError("VNPAY_BAD_SIGNATURE", "bad signature", status_code=400)
+    reply = payments.fake_bank_reply(params, cancel=ket_qua == "huy")
+    async with session.begin():
+        await payments.handle_ipn(session, reply)
+    query = "&".join(f"{k}={v}" for k, v in reply.items())
+    return RedirectResponse(
+        f"{payments.return_url()}?{query}", status_code=status.HTTP_303_SEE_OTHER
+    )
+
+
+@staff.post(
+    "/renters/{renter_id}/wallet-adjustments",
+    response_model=WalletTxnOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Nạp hoặc hoàn thủ công vào Ví Người thuê (lý do bắt buộc)",
+)
+async def adjust_wallet(
+    session: SessionDep, user: WalletManager, renter_id: uuid.UUID, body: WalletAdjustmentIn
+) -> WalletTxnOut:
+    async with session.begin():
+        t = await payments.adjust(
+            session,
+            user.id,
+            renter_id,
+            WalletTxnKind(body.kind),
+            body.amount,
+            body.reason,
+            body.idempotency_key,
+        )
+    return txn_out(t)
+
+
+@staff.get(
+    "/renters/{renter_id}/transactions",
+    response_model=WalletTxnPage,
+    summary="Giao dịch ví của một Người thuê, mới nhất trước",
+)
+async def renter_transactions(
+    session: SessionDep,
+    _: WalletManager,
+    renter_id: uuid.UUID,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=service.PAGE_MAX)] = service.PAGE_MAX,
+) -> WalletTxnPage:
+    async with session.begin():
+        await payments.require_renter(session, renter_id)
+    rows, total = await service.my_transactions(session, renter_id, page=page, page_size=page_size)
     return WalletTxnPage(
         items=[txn_out(t) for t in rows], total=total, page=page, page_size=page_size
     )

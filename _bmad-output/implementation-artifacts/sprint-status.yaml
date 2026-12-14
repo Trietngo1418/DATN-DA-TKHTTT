@@ -120,8 +120,10 @@ development_status:
   epic-7-retrospective: optional
 
   epic-8: backlog
-  8-1-nạp-và-hoàn-tiền-thủ-công-xem-giao-dịch-của-người-thuê: backlog
-  8-2-nạp-tiền-vnpay-sandbox-trọn-luồng-đơn-nạp-ipn-màn-nạp-và-kết: backlog  # gộp từ 8.2 + 8.3 (correct course 13/12/2026)
+  8-1-nạp-và-hoàn-tiền-thủ-công-xem-giao-dịch-của-người-thuê: in-progress
+  # 8-1: API xong 14/12 ở phiên chính (/staff/renters/<id>/wallet-adjustments, /transactions); hộp thoại và khối Giao dịch chờ hồ sơ người thuê 5-11.
+  8-2-nạp-tiền-vnpay-sandbox-trọn-luồng-đơn-nạp-ipn-màn-nạp-và-kết: in-progress  # gộp từ 8.2 + 8.3 (correct course 13/12/2026)
+  # 8-2: backend xong 14/12 ở phiên chính (payment_order 0028, ký HMAC-SHA512, IPN đúng một lần, return không cộng tiền, cổng giả khi chưa có khóa sandbox); màn NT-20, NT-21 chờ vỏ app 2-6; demo thật cần tunnel 1-11 và khóa sandbox.
   8-4-gửi-khiếu-nại-cước-duyệt-khiếu-nại-và-hoàn-tiền: backlog  # gộp từ 8.4 + 8.5 (correct course 13/12/2026)
   8-6-người-thuê-theo-dõi-khiếu-nại-và-báo-hỏng-đủ-sáu-loại-thông: backlog  # gộp từ 8.6 + 8.7 (correct course 13/12/2026)
   epic-8-retrospective: optional

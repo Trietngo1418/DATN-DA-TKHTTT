@@ -934,6 +934,120 @@
         }
       }
     },
+    "/api/v1/me/topups": {
+      "post": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Tạo đơn nạp VNPay, trả URL thanh toán đã ký",
+        "operationId": "create_topup_api_v1_me_topups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopupOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/topups/{order_id}": {
+      "get": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Trạng thái đơn nạp của tôi",
+        "operationId": "get_topup_api_v1_me_topups__order_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopupOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/reservations": {
       "post": {
         "tags": [
@@ -1114,6 +1228,186 @@
             "Bearer": []
           }
         ]
+      }
+    },
+    "/api/v1/payments/vnpay/ipn": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "IPN của VNPay: nơi duy nhất cộng tiền nạp",
+        "operationId": "vnpay_ipn_api_v1_payments_vnpay_ipn_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VnpayIpnOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/renters/{renter_id}/wallet-adjustments": {
+      "post": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Nạp hoặc hoàn thủ công vào Ví Người thuê (lý do bắt buộc)",
+        "operationId": "adjust_wallet_api_v1_staff_renters__renter_id__wallet_adjustments_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "renter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Renter Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletAdjustmentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTxnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/renters/{renter_id}/transactions": {
+      "get": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Giao dịch ví của một Người thuê, mới nhất trước",
+        "operationId": "renter_transactions_api_v1_staff_renters__renter_id__transactions_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "renter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Renter Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTxnPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/stream": {
@@ -1351,6 +1645,16 @@
           "email_sent"
         ],
         "title": "OtpSentOut"
+      },
+      "PaymentOrderStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "paid",
+          "failed"
+        ],
+        "title": "PaymentOrderStatus",
+        "description": "Đơn nạp VNPay (D7): chờ, đã thanh toán, thất bại hoặc hủy."
       },
       "Perm": {
         "type": "string",
@@ -2069,6 +2373,85 @@
         "title": "TariffPatch",
         "description": "Sửa dòng chưa hiệu lực; ô bỏ trống giữ nguyên."
       },
+      "TopupIn": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "maximum": 5000000.0,
+            "minimum": 10000.0,
+            "title": "Amount",
+            "description": "Số tiền nạp (đồng)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "TopupIn"
+      },
+      "TopupOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaymentOrderStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "pay_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Url",
+            "description": "Chỉ có khi vừa tạo đơn"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance",
+            "description": "Số dư sau khi đơn đã thanh toán"
+          },
+          "debt": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Debt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount",
+          "status",
+          "created_at"
+        ],
+        "title": "TopupOut"
+      },
       "UnlockCheckIn": {
         "properties": {
           "vehicle_code": {
@@ -2176,6 +2559,62 @@
           "code"
         ],
         "title": "VerifyOtpIn"
+      },
+      "VnpayIpnOut": {
+        "properties": {
+          "RspCode": {
+            "type": "string",
+            "title": "Rspcode"
+          },
+          "Message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "RspCode",
+          "Message"
+        ],
+        "title": "VnpayIpnOut"
+      },
+      "WalletAdjustmentIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "manual_topup",
+              "manual_refund"
+            ],
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "integer",
+            "maximum": 50000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "pattern": "^manual:[0-9a-fA-F-]{36}$",
+            "title": "Idempotency Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "reason",
+          "idempotency_key"
+        ],
+        "title": "WalletAdjustmentIn",
+        "description": "Nạp hoặc hoàn thủ công (FR-33). Lý do bắt buộc; khóa `manual:<uuid>` do client sinh."
       },
       "WalletOut": {
         "properties": {

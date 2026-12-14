@@ -29,6 +29,8 @@ from app.modules.fleet import mqtt as fleet_mqtt
 from app.modules.fleet.router import public as fleet_public
 from app.modules.trips.router import me as trips_me
 from app.modules.wallet.router import me as wallet_me
+from app.modules.wallet.router import pay as wallet_pay
+from app.modules.wallet.router import staff as wallet_staff
 
 TITLE = "Hệ thống chia sẻ xe hai bánh UEH"
 
@@ -134,6 +136,8 @@ def create_app() -> FastAPI:
     app.include_router(audit_staff, prefix="/api/v1")
     app.include_router(wallet_me, prefix="/api/v1")
     app.include_router(trips_me, prefix="/api/v1")
+    app.include_router(wallet_pay, prefix="/api/v1")
+    app.include_router(wallet_staff, prefix="/api/v1")
     # Luồng SSE theo phiên đăng nhập (AD-19, AD-16).
     app.include_router(build_stream_router(principal=_stream_principal), prefix="/api/v1")
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]

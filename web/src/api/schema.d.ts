@@ -262,6 +262,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/topups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tạo đơn nạp VNPay, trả URL thanh toán đã ký */
+        post: operations["create_topup_api_v1_me_topups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/topups/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái đơn nạp của tôi */
+        get: operations["get_topup_api_v1_me_topups__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/reservations": {
         parameters: {
             query?: never;
@@ -308,6 +342,57 @@ export interface paths {
         put?: never;
         /** Kiểm điều kiện mở khóa (FR-10); trượt thì 409 UNLOCK_REFUSED kèm lý do */
         post: operations["unlock_check_api_v1_me_unlock_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/vnpay/ipn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** IPN của VNPay: nơi duy nhất cộng tiền nạp */
+        get: operations["vnpay_ipn_api_v1_payments_vnpay_ipn_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/renters/{renter_id}/wallet-adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nạp hoặc hoàn thủ công vào Ví Người thuê (lý do bắt buộc) */
+        post: operations["adjust_wallet_api_v1_staff_renters__renter_id__wallet_adjustments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/renters/{renter_id}/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Giao dịch ví của một Người thuê, mới nhất trước */
+        get: operations["renter_transactions_api_v1_staff_renters__renter_id__transactions_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -410,6 +495,12 @@ export interface components {
              */
             email_sent: boolean;
         };
+        /**
+         * PaymentOrderStatus
+         * @description Đơn nạp VNPay (D7): chờ, đã thanh toán, thất bại hoặc hủy.
+         * @enum {string}
+         */
+        PaymentOrderStatus: "pending" | "paid" | "failed";
         /**
          * Perm
          * @description Quyền theo từng dòng của ma trận PRD §2.4.
@@ -735,6 +826,39 @@ export interface components {
             /** Effective From */
             effective_from?: string | null;
         };
+        /** TopupIn */
+        TopupIn: {
+            /**
+             * Amount
+             * @description Số tiền nạp (đồng)
+             */
+            amount: number;
+        };
+        /** TopupOut */
+        TopupOut: {
+            /** Id */
+            id: string;
+            /** Amount */
+            amount: number;
+            status: components["schemas"]["PaymentOrderStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Pay Url
+             * @description Chỉ có khi vừa tạo đơn
+             */
+            pay_url?: string | null;
+            /**
+             * Balance
+             * @description Số dư sau khi đơn đã thanh toán
+             */
+            balance?: number | null;
+            /** Debt */
+            debt?: number | null;
+        };
         /**
          * UnlockCheckIn
          * @description Mã xe (nhập tay) hoặc `qr_token` (quét QR), đúng một trong hai.
@@ -781,6 +905,30 @@ export interface components {
              * @example 482913
              */
             code: string;
+        };
+        /** VnpayIpnOut */
+        VnpayIpnOut: {
+            /** Rspcode */
+            RspCode: string;
+            /** Message */
+            Message: string;
+        };
+        /**
+         * WalletAdjustmentIn
+         * @description Nạp hoặc hoàn thủ công (FR-33). Lý do bắt buộc; khóa `manual:<uuid>` do client sinh.
+         */
+        WalletAdjustmentIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "manual_topup" | "manual_refund";
+            /** Amount */
+            amount: number;
+            /** Reason */
+            reason: string;
+            /** Idempotency Key */
+            idempotency_key: string;
         };
         /** WalletOut */
         WalletOut: {
@@ -1615,6 +1763,88 @@ export interface operations {
             };
         };
     };
+    create_topup_api_v1_me_topups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopupOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_topup_api_v1_me_topups__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopupOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     create_reservation_api_v1_me_reservations_post: {
         parameters: {
             query?: never;
@@ -1735,6 +1965,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnlockCheckOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    vnpay_ipn_api_v1_payments_vnpay_ipn_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VnpayIpnOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    adjust_wallet_api_v1_staff_renters__renter_id__wallet_adjustments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                renter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletAdjustmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletTxnOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    renter_transactions_api_v1_staff_renters__renter_id__transactions_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                renter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletTxnPage"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

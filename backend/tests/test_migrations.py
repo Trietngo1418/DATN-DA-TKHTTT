@@ -108,6 +108,7 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
         "wallet",
         "wallet_txn",
         "reservation",
+        "payment_order",
         "otp_code",
         "telemetry",
         "vehicle_status_history",

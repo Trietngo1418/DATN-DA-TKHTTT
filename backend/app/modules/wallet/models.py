@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
-from app.core.enums import WalletTxnKind, check_sql
+from app.core.enums import PaymentOrderStatus, WalletTxnKind, check_sql
 
 
 class Wallet(Base):
@@ -55,3 +55,30 @@ class WalletTxn(Base):
     trip_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     complaint_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class PaymentOrder(Base):
+    """Đơn nạp VNPay (D7, AD-14). Chỉ IPN có chữ ký đúng mới chuyển đơn sang đã thanh toán."""
+
+    __tablename__ = "payment_order"
+    __table_args__ = (
+        CheckConstraint(check_sql("status", PaymentOrderStatus), name="ck_payment_order_status"),
+        CheckConstraint("amount > 0", name="ck_payment_order_amount"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user_account.id"), nullable=False, index=True
+    )
+    vnp_txn_ref: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    vnp_response_code: Mapped[str | None] = mapped_column(Text)
+    vnp_transaction_no: Mapped[str | None] = mapped_column(Text)
+    wallet_txn_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("wallet_txn.id")
+    )
