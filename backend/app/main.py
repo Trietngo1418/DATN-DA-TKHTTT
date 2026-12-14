@@ -24,6 +24,7 @@ from app.core.sse_events import install_openapi as install_sse_openapi
 from app.jobs import registry as job_registry
 from app.modules.accounts.router import auth as accounts_auth
 from app.modules.accounts.router import me as accounts_me
+from app.modules.accounts.staff_accounts_api import staff as staff_accounts_staff
 from app.modules.accounts.staff_api import staff as renters_staff
 from app.modules.catalog.router import public as catalog_public
 from app.modules.catalog.router import staff as catalog_staff
@@ -158,6 +159,7 @@ def create_app() -> FastAPI:
     app.include_router(fleet_alerts_staff, prefix="/api/v1")
     app.include_router(renters_staff, prefix="/api/v1")
     app.include_router(vehicles_staff, prefix="/api/v1")
+    app.include_router(staff_accounts_staff, prefix="/api/v1")
     # Luồng SSE theo phiên đăng nhập (AD-19, AD-16).
     app.include_router(build_stream_router(principal=_stream_principal), prefix="/api/v1")
     # API nhân viên của Lệnh xe và Trình giả lập (story 3.5).

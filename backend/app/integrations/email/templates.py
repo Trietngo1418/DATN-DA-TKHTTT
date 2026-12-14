@@ -56,3 +56,20 @@ def password_reset(to: str, link: str, ttl_minutes: int) -> EmailMessage:
         text=text,
         html=_html(lines, link=link),
     )
+
+
+def staff_invite(to: str, link: str, ttl_hours: int) -> EmailMessage:
+    """Thư mời nhân viên mới đặt mật khẩu lần đầu (story 6.4, FR-32)."""
+    lines = [
+        f"Quản trị viên vừa tạo tài khoản nhân viên {SERVICE} cho bạn. "
+        "Mở link này để đặt mật khẩu rồi đăng nhập:",
+        f"Link dùng được một lần và hết hạn sau {ttl_hours} giờ. "
+        "Hết hạn thì nhờ Quản trị viên gửi lại thư mời.",
+    ]
+    text = f"{lines[0]}\n\n{link}\n\n{lines[1]}\n\n{SERVICE}\n"
+    return EmailMessage(
+        to=to,
+        subject="Đặt mật khẩu tài khoản nhân viên",
+        text=text,
+        html=_html(lines, link=link),
+    )

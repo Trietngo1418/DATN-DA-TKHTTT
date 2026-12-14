@@ -1315,6 +1315,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/staff-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mọi tài khoản nhân viên: hoạt động, chờ đặt mật khẩu, vô hiệu */
+        get: operations["list_staff_api_v1_staff_staff_accounts_get"];
+        put?: never;
+        /**
+         * Tạo tài khoản nhân viên và gửi thư mời đặt mật khẩu
+         * @description Email đã có: 409 `EMAIL_TAKEN` tại ô `email`. Link đặt mật khẩu dùng một lần, hết hạn sau 72 giờ, mở màn Đặt mật khẩu mới.
+         */
+        post: operations["create_staff_api_v1_staff_staff_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/staff-accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Đổi họ tên, vai trò, vô hiệu hóa hoặc bật lại tài khoản nhân viên
+         * @description Đổi vai trò hay vô hiệu hóa thì phiên đang mở của người đó bị đăng xuất. Tự đổi vai trò, tự vô hiệu chính mình: 409 `STAFF_SELF_CHANGE`.
+         */
+        patch: operations["update_staff_api_v1_staff_staff_accounts__account_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/staff/staff-accounts/{account_id}/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi lại thư mời đặt mật khẩu (tài khoản còn chờ) */
+        post: operations["resend_invite_api_v1_staff_staff_accounts__account_id__invite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stream": {
         parameters: {
             query?: never;
@@ -2816,6 +2874,59 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** StaffAccountIn */
+        StaffAccountIn: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name?: string | null;
+            /**
+             * Role
+             * @default operator
+             * @enum {string}
+             */
+            role: "operator" | "admin";
+        };
+        /** StaffAccountOut */
+        StaffAccountOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "operator" | "admin";
+            /** @description `pending`: chưa đặt mật khẩu; `active`; `disabled`: bị vô hiệu */
+            status: components["schemas"]["AccountStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Activated At */
+            activated_at: string | null;
+            /**
+             * Invite Expires At
+             * @description Hạn link đặt mật khẩu còn dùng được; null khi không chờ hoặc link đã hết hạn
+             */
+            invite_expires_at: string | null;
+        };
+        /** StaffAccountPatch */
+        StaffAccountPatch: {
+            /** Full Name */
+            full_name?: string | null;
+            /** Role */
+            role?: ("operator" | "admin") | null;
+            /** Status */
+            status?: ("active" | "disabled") | null;
+        };
         /** StaffComplaintOut */
         StaffComplaintOut: {
             /**
@@ -2882,6 +2993,42 @@ export interface components {
                 number,
                 number
             ][];
+        };
+        /** StaffInvitedOut */
+        StaffInvitedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "operator" | "admin";
+            /** @description `pending`: chưa đặt mật khẩu; `active`; `disabled`: bị vô hiệu */
+            status: components["schemas"]["AccountStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Activated At */
+            activated_at: string | null;
+            /**
+             * Invite Expires At
+             * @description Hạn link đặt mật khẩu còn dùng được; null khi không chờ hoặc link đã hết hạn
+             */
+            invite_expires_at: string | null;
+            /**
+             * Email Sent
+             * @description Thư mời đã giao cho máy chủ thư hay chưa
+             */
+            email_sent: boolean;
         };
         /** StaffTripDetail */
         StaffTripDetail: {
@@ -7647,6 +7794,161 @@ export interface operations {
                 };
                 content: {
                     "image/svg+xml": string;
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_staff_api_v1_staff_staff_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccountOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_staff_api_v1_staff_staff_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInvitedOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    update_staff_api_v1_staff_staff_accounts__account_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffAccountPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAccountOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    resend_invite_api_v1_staff_staff_accounts__account_id__invite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInvitedOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

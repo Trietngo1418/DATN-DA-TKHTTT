@@ -11,6 +11,7 @@ import { Complaints } from "./money/Complaints";
 import { ADMIN_PATHS, type Perm } from "./nav";
 import { Pending } from "./Pending";
 import { AuditLog } from "./people/AuditLog";
+import { StaffAccounts } from "./people/StaffAccounts";
 import { RenterProfile } from "./renters/RenterProfile";
 import { Renters } from "./renters/Renters";
 import { Settings } from "./settings/Settings";
@@ -57,9 +58,10 @@ export default function AdminArea() {
           <Route path="*" element={<Navigate to={ADMIN_PATHS.stations} replace />} />
         </Route>
         <Route path="tai-khoan">
-          <Route index element={<Navigate to={ADMIN_PATHS.auditLog} replace />} />
+          <Route index element={<Navigate to={ADMIN_PATHS.staffAccounts} replace />} />
+          <Route path="nhan-vien" element={gate(["staff.manage"], <StaffAccounts />)} />
           <Route path="nhat-ky" element={gate(["audit.view"], <AuditLog />)} />
-          <Route path="*" element={gate(["staff.manage"], <Pending title={N.people} />)} />
+          <Route path="*" element={<Navigate to={ADMIN_PATHS.staffAccounts} replace />} />
         </Route>
         <Route path="cau-hinh" element={gate(["settings.manage"], <Settings />)} />
         <Route
