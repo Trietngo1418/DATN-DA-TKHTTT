@@ -150,6 +150,159 @@
         }
       }
     },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Đăng ký Người thuê bằng email trường; gửi mã OTP kích hoạt",
+        "operationId": "register_api_v1_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpSentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/resend-otp": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Gửi lại mã OTP; mã cũ hết hiệu lực",
+        "operationId": "resend_otp_api_v1_auth_resend_otp_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpSentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/verify-otp": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Kích hoạt tài khoản bằng mã OTP; đúng thì đăng nhập luôn",
+        "operationId": "verify_otp_api_v1_auth_verify_otp_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/permissions": {
       "get": {
         "tags": [
@@ -198,6 +351,20 @@
         ],
         "title": "CampusCode"
       },
+      "EmailIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "title": "EmailIn"
+      },
       "HealthOut": {
         "properties": {
           "status": {
@@ -211,6 +378,35 @@
           "status"
         ],
         "title": "HealthOut"
+      },
+      "OtpSentOut": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "renter_kind": {
+            "$ref": "#/components/schemas/RenterKind"
+          },
+          "otp_ttl_minutes": {
+            "type": "integer",
+            "title": "Otp Ttl Minutes",
+            "description": "Mã hết hạn sau số phút này"
+          },
+          "email_sent": {
+            "type": "boolean",
+            "title": "Email Sent",
+            "description": "False khi máy chủ thư lỗi; bấm gửi lại mã"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "renter_kind",
+          "otp_ttl_minutes",
+          "email_sent"
+        ],
+        "title": "OtpSentOut"
       },
       "Perm": {
         "type": "string",
@@ -277,6 +473,69 @@
         ],
         "title": "PermissionsOut",
         "description": "Tập quyền của người gọi để frontend ẩn menu (AD-16)."
+      },
+      "ProfileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "examples": [
+              "lananh.nguyen@st.ueh.edu.vn"
+            ]
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "renter_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenterKind"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chỉ Người thuê có; nhân viên là null"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "role",
+          "renter_kind",
+          "full_name",
+          "phone"
+        ],
+        "title": "ProfileOut",
+        "description": "Hồ sơ của người gọi. Email, vai trò, loại Người thuê chỉ xem."
       },
       "PublicMapOut": {
         "properties": {
@@ -394,6 +653,40 @@
         ],
         "title": "PublicVehicleOut"
       },
+      "RegisterIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email",
+            "examples": [
+              "lananh.nguyen@st.ueh.edu.vn"
+            ]
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "accept_terms": {
+            "type": "boolean",
+            "title": "Accept Terms",
+            "description": "Đã tích đồng ý điều khoản (NFR-05)"
+          },
+          "allow_location": {
+            "type": "boolean",
+            "title": "Allow Location",
+            "description": "Trình duyệt đã cho phép dùng vị trí (NFR-05)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "accept_terms",
+          "allow_location"
+        ],
+        "title": "RegisterIn"
+      },
       "RenterKind": {
         "type": "string",
         "enum": [
@@ -401,6 +694,36 @@
           "staff"
         ],
         "title": "RenterKind"
+      },
+      "SessionOut": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "const": "bearer",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "user": {
+            "$ref": "#/components/schemas/ProfileOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_at",
+          "user"
+        ],
+        "title": "SessionOut",
+        "description": "Phiên đăng nhập. Token cũng nằm trong cookie httpOnly; trường này để dùng làm Bearer."
       },
       "StationOut": {
         "properties": {
@@ -536,6 +859,29 @@
           "bike"
         ],
         "title": "VehicleType"
+      },
+      "VerifyOtpIn": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Email"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 16,
+            "title": "Code",
+            "examples": [
+              "482913"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "VerifyOtpIn"
       },
       "ErrorBody": {
         "properties": {

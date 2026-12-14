@@ -13,6 +13,19 @@ export const routes: RouteObject[] = [
     path: "/app/dang-nhap",
     lazy: () => import("./routes/app/SignInSoon").then((m) => ({ Component: m.default })),
   },
+  // Màn tài khoản (Epic 2), mỗi màn một gói nhỏ.
+  {
+    path: "/app/dang-ky",
+    lazy: () => import("./routes/account/Register").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/kich-hoat",
+    lazy: () => import("./routes/account/Activate").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/dieu-khoan",
+    lazy: () => import("./routes/account/Terms").then((m) => ({ Component: m.default })),
+  },
   { path: "/app/*", lazy: app },
   { path: "/admin/*", lazy: admin },
 ];

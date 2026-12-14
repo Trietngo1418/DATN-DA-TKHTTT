@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.db import dispose_engine
 from app.core.errors import ErrorOut, install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
+from app.modules.accounts.router import auth as accounts_auth
 from app.modules.accounts.router import me as accounts_me
 from app.modules.catalog.router import public as catalog_public
 from app.modules.discovery.router import public as discovery_public
@@ -94,7 +95,8 @@ def create_app() -> FastAPI:
     # API công khai cho Khách (không token): bản đồ, Bảng giá, Xe theo mã.
     for router in (discovery_public, catalog_public, fleet_public):
         app.include_router(router, prefix="/api/v1")
-    # Tài khoản: /me/* cần token (AD-16).
+    # Tài khoản: /auth/* không cần token, /me/* cần token (AD-16).
+    app.include_router(accounts_auth, prefix="/api/v1")
     app.include_router(accounts_me, prefix="/api/v1")
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app

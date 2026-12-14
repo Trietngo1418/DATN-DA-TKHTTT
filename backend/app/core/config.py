@@ -36,6 +36,12 @@ class Settings(BaseSettings):
     mqtt_port: int = 1883
     smtp_host: str = "mailpit"
     smtp_port: int = 1025
+    # Mailpit không cần đăng nhập; SMTP thật khi demo (Gmail mật khẩu ứng dụng, Brevo) thì điền
+    # SMTP_USER, SMTP_PASSWORD và bật SMTP_STARTTLS (AD-31).
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_starttls: bool = False
+    smtp_from: str = "Xe hai bánh UEH <khong-tra-loi@xe.ueh.local>"
     # Khóa suy ra khóa bí mật của Xe giả lập: HMAC(SIM_PROVISION_KEY, mã thiết bị) (AD-6).
     sim_provision_key: str | None = None
     # Khóa ký JWT HS256 (AD-15), ít nhất 32 ký tự. Bỏ trống ở hồ sơ dev/test thì mỗi lần

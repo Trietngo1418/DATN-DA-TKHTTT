@@ -100,5 +100,6 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
         "tariff",
         "vehicle",
         "user_account",
+        "otp_code",
     }
     assert asyncio.run(diff()) == []
