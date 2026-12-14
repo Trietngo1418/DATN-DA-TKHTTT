@@ -6,6 +6,10 @@ giờ Việt Nam). Gradient boosting (hàm mất mát Poisson) trên: Bãi xe, k
 lượt thuê cùng khung tuần trước và trung bình cùng khung bốn tuần trước. Mốc so sánh bắt buộc:
 "cùng khung giờ tuần trước". MAPE tính trên các ô có từ 5 lượt thật trở lên (ô ít lượt làm phần trăm
 sai số vô nghĩa); WAPE tính trên mọi ô.
+
+Lịch sử sinh trong bộ nhớ còn biết lượt thuê bị mất vì hết xe (C1). Khi đó `evaluate` báo thêm tỉ lệ
+mất ở tuần kiểm thử và MAPE so với nhu cầu thật (đã phục vụ + bị mất): số Chuyến là nhu cầu đã bị
+cắt bởi số xe, nên mô hình học từ Chuyến sẽ đoán thấp đúng ở chỗ thiếu xe.
 """
 
 import math
@@ -29,13 +33,18 @@ TARGET_MAPE = 0.30
 FEATURES = ["station_idx", "slot", "weekday", "lag7", "mean4w"]
 
 
-def counts(frames: HistoryFrames) -> pd.DataFrame:
-    """Lưới đủ (Bãi xe × ngày × khung giờ) với số lượt thuê, ô trống là 0."""
-    t = local(frames.trips.started_at)
+def _per_cell(at: pd.Series, station: pd.Series) -> pd.Series:
+    """Đếm theo (Bãi xe, ngày, khung giờ) giờ Việt Nam."""
+    t = local(at)
     hours = t.dt.hour + t.dt.minute / 60
     slot = ((hours - FIRST_HOUR) // SLOT_HOURS).clip(0, N_SLOTS - 1).astype(int)
-    df = pd.DataFrame({"station": frames.trips.start_station, "day": t.dt.date, "slot": slot})
-    got = df.groupby(["station", "day", "slot"]).size().rename("n")
+    df = pd.DataFrame({"station": station, "day": t.dt.date, "slot": slot})
+    return df.groupby(["station", "day", "slot"]).size().rename("n")
+
+
+def counts(frames: HistoryFrames) -> pd.DataFrame:
+    """Lưới đủ (Bãi xe × ngày × khung giờ) với số lượt thuê, ô trống là 0."""
+    got = _per_cell(frames.trips.started_at, frames.trips.start_station)
     # Bãi lấy cả từ Chuyến: đọc từ CSDL thì `home_station` là bãi Xe đang đỗ, có bãi có thể trống.
     named = set(frames.vehicles.home_station.dropna()) | set(frames.trips.start_station)
     stations = sorted(named)
@@ -88,6 +97,39 @@ def _errors(actual: np.ndarray, pred: np.ndarray) -> tuple[float, float]:
     return mape, wape
 
 
+def lost_counts(frames: HistoryFrames, cells: pd.DataFrame) -> np.ndarray:
+    """Số lượt bị mất vì hết xe ở từng ô của `cells` (cột station, day, slot), theo thứ tự đó."""
+    lost = _per_cell(frames.lost["at"], frames.lost.start_station)
+    keys = pd.MultiIndex.from_frame(cells[["station", "day", "slot"]])
+    return lost.reindex(keys, fill_value=0).to_numpy(dtype=float)
+
+
+def _demand_metrics(
+    frames: HistoryFrames, test: pd.DataFrame, pred: np.ndarray, actual: np.ndarray
+) -> list[Metric]:
+    """Chỉ số so với nhu cầu thật; rỗng khi không biết lượt mất (đọc từ CSDL)."""
+    if frames.lost.empty:
+        return []
+    demand = actual + lost_counts(frames, test)
+    mape, _ = _errors(demand, pred)
+    base_mape, _ = _errors(demand, test.lag7.to_numpy(dtype=float))
+    return [
+        Metric(
+            "lost_share",
+            "Lượt thuê bị mất vì hết xe",
+            round(float((demand - actual).sum() / max(1.0, demand.sum())), 4),
+            unit="%",
+        ),
+        Metric(
+            "mape_demand",
+            f"MAPE so với nhu cầu thật (ô có ≥ {MIN_ACTUAL} lượt)",
+            round(mape, 4),
+            round(base_mape, 4),
+            unit="%",
+        ),
+    ]
+
+
 def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
     split = split_point(frames)
     grid = add_lags(counts(frames))
@@ -125,6 +167,7 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
             Metric("wape", "WAPE (mọi ô)", round(wape, 4), round(base_wape, 4), unit="%"),
             Metric("mape_cells", "Số ô tính MAPE", float((actual >= MIN_ACTUAL).sum())),
             Metric("test_rentals", "Lượt thuê thật trong tập kiểm thử", float(actual.sum())),
+            *_demand_metrics(frames, test, pred, actual),
         ],
     )
 

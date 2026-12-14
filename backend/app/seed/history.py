@@ -193,6 +193,9 @@ class History:
     events: list[dict[str, Any]] = field(default_factory=list)
     damages: list[dict[str, Any]] = field(default_factory=list)
     maintenance: list[dict[str, Any]] = field(default_factory=list)
+    # Lượt thuê bị mất (C1): yêu cầu không tìm được Xe phù hợp. Chỉ ghi lại, không rút thêm số
+    # ngẫu nhiên, nên Chuyến và mọi bảng khác giữ nguyên. Nhu cầu thật = đã phục vụ + bị mất.
+    lost: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass(order=True)
@@ -516,8 +519,17 @@ class Generator:
         a, b = self.stations[req.origin], self.stations[req.dest]
         base_m = req.leisure_m if req.leisure_m is not None else route_m(a, b)
         v = self._choose(req, r, base_m / 1000)
-        if v is None:
-            return  # hết xe phù hợp: lượt thuê bị mất
+        if v is None:  # hết xe phù hợp: lượt thuê bị mất
+            self.history.lost.append(
+                {
+                    "at": req.at,
+                    "renter_id": r.id,
+                    "persona": r.persona,
+                    "start_station": req.origin,
+                    "end_station": req.dest,
+                }
+            )
+            return
         scenario: tuple[datetime, str, int] | None = None
         # Tình huống hao pin bất thường chỉ gắn vào Xe điện; xe đạp thường thì để Chuyến sau.
         due = self.scenarios and not req.strict and req.at >= self.scenarios[0][0]

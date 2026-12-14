@@ -9,11 +9,18 @@ import pytest
 
 from app.core.enums import RenterKind, VehicleType
 from app.ml.data import frames_from_history
-from app.ml.models import risk
+from app.ml.models import forecast, risk
 from app.ml.models.base import split_point
 from app.modules.catalog.pricing import TariffRates, compute_fare
 from app.seed import catalog_data
-from app.seed.history import DEFAULT_SEED, RUSH_RENTERS, RUSH_STATION, History, generate
+from app.seed.history import (
+    DEFAULT_SEED,
+    RUSH_RENTERS,
+    RUSH_STATION,
+    Generator,
+    History,
+    generate,
+)
 
 END = date(2026, 12, 14)
 TZ = ZoneInfo("Asia/Ho_Chi_Minh")
@@ -153,3 +160,58 @@ def test_kich_ban_demo_tan_lop_o_toa_n1_chi_ngay_thuong(ml: History) -> None:
         return n / weekdays
 
     assert peak(demo) > peak(ml) + 3
+
+
+def test_luot_mat_ghi_du_moi_yeu_cau_khong_xe(monkeypatch: pytest.MonkeyPatch) -> None:
+    """C1: mỗi yêu cầu thành đúng một Chuyến, hoặc một lượt mất, hoặc bị cắt ở cuối lịch sử."""
+    outcomes = {"trip": 0, "lost": 0, "cut": 0}
+    original = Generator._trip
+
+    def counted(self: Generator, req) -> None:  # noqa: ANN001
+        trips, lost = len(self.history.trips), len(self.history.lost)
+        original(self, req)
+        grew = (len(self.history.trips) - trips, len(self.history.lost) - lost)
+        if grew == (1, 0):
+            outcomes["trip"] += 1
+        elif grew == (0, 1):
+            outcomes["lost"] += 1
+        else:
+            assert grew == (0, 0)
+            assert req.at > self.end - timedelta(hours=3)  # Chuyến chưa kịp trả trước khi hết
+            outcomes["cut"] += 1
+
+    monkeypatch.setattr(Generator, "_trip", counted)
+    h = generate("ml", DEFAULT_SEED, END)
+    assert outcomes["trip"] == len(h.trips) == 6049
+    assert outcomes["lost"] == len(h.lost)
+    assert outcomes["cut"] < 10
+    for row in h.lost:
+        assert h.start <= row["at"] < h.end
+        assert row["renter_id"] in {r["id"] for r in h.renters}
+
+
+def test_luot_mat_khoang_4_phan_tram_don_o_cong_b_buoi_sang(ml: History) -> None:
+    frames = frames_from_history(ml)
+    share = len(ml.lost) / (len(ml.trips) + len(ml.lost))
+    assert 0.02 <= share <= 0.07
+    grid = forecast.counts(frames)
+    grid["lost"] = forecast.lost_counts(frames, grid)
+    gate_b = grid[(grid.station == "Bãi cổng chính B") & (grid.slot == 0)]
+    assert gate_b.lost.sum() / (gate_b.n + gate_b.lost).sum() > 0.30
+    # Lượt mất lọc theo mốc thời gian như mọi khung khác.
+    cut = frames.until(split_point(frames).to_pydatetime())
+    assert len(cut.lost) < len(frames.lost)
+    assert (cut.lost["at"] <= split_point(frames)).all()
+
+
+def test_danh_gia_du_bao_bao_nhu_cau_that_khi_biet_luot_mat(ml: History) -> None:
+    frames = frames_from_history(ml)
+    metrics = {m.key: m for m in forecast.evaluate(frames, DEFAULT_SEED).metrics}
+    # Số đã báo cáo giữ nguyên; hai chỉ số mới chỉ thêm vào.
+    assert (metrics["mape"].model, metrics["mape"].baseline) == (0.1777, 0.2218)
+    assert 0.0 < metrics["lost_share"].model < 0.1
+    assert metrics["mape_demand"].model > metrics["mape"].model  # đoán thấp nơi thiếu xe
+    no_lost = frames_from_history(ml)
+    no_lost.lost = no_lost.lost.iloc[0:0]
+    keys = {m.key for m in forecast.evaluate(no_lost, DEFAULT_SEED).metrics}
+    assert "lost_share" not in keys and "mape_demand" not in keys
