@@ -22,6 +22,7 @@
 | `docs/bom.md` | Danh sách linh kiện + giá + shop (khảo sát 07/2026) |
 | `docs/sao-luu-khoi-phuc.md` | Sao lưu CSDL hằng ngày, thử khôi phục và khôi phục thật |
 | `docs/tunnel.md` | Mở hệ thống qua HTTPS tên miền cố định (ngrok) và các biến cần đặt |
+| `docs/demo/khoi-tao.md` | Khởi tạo stack demo bằng một lệnh: dữ liệu mẫu, năm mô hình học máy, kiểm đổ xe |
 | `firmware/` | PlatformIO, ESP32 Arduino framework — pin map đã chốt trong `include/pins.h` |
 | `backend/` | API FastAPI (project uv) của hệ thống chia sẻ xe UEH |
 | `simulator/` | Trình giả lập đội xe, chỉ nói MQTT |
@@ -38,12 +39,19 @@ cp .env.example .env
 docker compose up --build
 ```
 
+Trước khi bật, sửa trong `.env` hai khóa mà giá trị mẫu bị từ chối: `SIM_PROVISION_KEY` (64 ký tự
+hex, để mẫu thì api không khởi động) và `INTERNAL_API_TOKEN` (ít nhất 32 ký tự, để mẫu thì EMQX
+từ chối mọi Xe ảo). Lệnh sinh ghi ngay trên mỗi dòng của `.env.example`.
+
 | Địa chỉ | Là gì |
 |---|---|
 | http://localhost:8080 | Trang mở đầu; `/app` app người thuê, `/admin` web quản trị |
 | http://localhost:8080/api/v1/health | Kiểm tra backend sống |
 | http://localhost:8025 | Mailpit, xem thư hệ thống gửi |
 | http://localhost:18083 | Bảng điều khiển EMQX |
+
+Đưa stack mới tinh tới trạng thái trình diễn (1.000 Chuyến mẫu, lịch sử, năm mô hình học máy,
+kiểm kịch bản đổ xe): `sh scripts/demo-init.sh`, xem `docs/demo/khoi-tao.md`.
 
 Phát triển web ở máy cần Node 26 LTS: `npm install`, `npm run dev`, `npm run lint`.
 Vite chuyển `/api`, `/docs` tới backend ở `http://127.0.0.1:8000`; cổng đó bận thì đặt

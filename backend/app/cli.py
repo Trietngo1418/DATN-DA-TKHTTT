@@ -6,6 +6,8 @@
 `export-sim-routes [--out PATH]`,
 `seed-history [--profile ml|report] [--seed N] [--end YYYY-MM-DD]`,
 `seed-trips [--count 1000] [--seed N] [--days 45] [--end YYYY-MM-DD]`.
+`demo-init [--trips 1000] [--skip-history] [--skip-models]` (khởi tạo stack demo, chạy lại an toàn),
+`demo-check [--api URL] [--vehicle N-01] [--timeout 240]` (kiểm kịch bản đổ xe mở Cảnh báo).
 
 Lệnh seed-history đến ở các story sau.
 """
@@ -125,6 +127,19 @@ def main(argv: list[str] | None = None) -> int:
     trips.add_argument(
         "--end", default=None, help="Chuyến kết thúc trước 0 giờ ngày YYYY-MM-DD; mặc định hôm nay"
     )
+    init = commands.add_parser(
+        "demo-init",
+        help="khởi tạo stack demo: migrate, danh mục, tài khoản, Chuyến mẫu, lịch sử, năm mô hình",
+    )
+    init.add_argument("--trips", type=int, default=1000, help="số Chuyến mẫu cần có; 0 để bỏ qua")
+    init.add_argument("--skip-history", action="store_true", help="không sinh lại lịch sử hist_*")
+    init.add_argument("--skip-models", action="store_true", help="không huấn luyện mô hình")
+    check = commands.add_parser(
+        "demo-check", help="gửi kịch bản đổ xe qua API Trình giả lập, chờ Cảnh báo đổ xe"
+    )
+    check.add_argument("--api", default="http://127.0.0.1:8000", help="gốc URL của api")
+    check.add_argument("--vehicle", default=None, help="mã Xe ảo; mặc định Xe sẵn sàng đầu tiên")
+    check.add_argument("--timeout", type=int, default=240, help="số giây chờ Cảnh báo tối đa")
 
     args = parser.parse_args(argv)
     if args.command == "create-admin":
@@ -148,6 +163,22 @@ def main(argv: list[str] | None = None) -> int:
         seed_history(args.profile, args.seed, args.end)
     elif args.command == "seed-trips":
         return seed_trips(args.count, args.seed, args.days, args.end)
+    elif args.command == "demo-init":
+        from app import demo_init
+
+        _utf8_console()
+        return demo_init.run_init(
+            trips=args.trips, history=not args.skip_history, models=not args.skip_models
+        )
+    elif args.command == "demo-check":
+        import asyncio
+
+        from app import demo_init
+
+        _utf8_console()
+        return asyncio.run(
+            demo_init.run_check(api=args.api, code=args.vehicle, timeout_s=args.timeout)
+        )
     return 0
 
 

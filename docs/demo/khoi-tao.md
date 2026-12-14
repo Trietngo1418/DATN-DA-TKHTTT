@@ -1,0 +1,103 @@
+# Khởi tạo stack demo bằng một lệnh
+
+Một lệnh đưa stack mới tinh tới trạng thái trình diễn được: có danh mục, tài khoản mẫu, 1.000
+Chuyến mẫu, lịch sử cho học máy, đủ năm mô hình đã học, và đã thử kịch bản đổ xe mở Cảnh báo.
+Chạy lại nhiều lần vẫn an toàn.
+
+Ở gốc repo (Windows: mở Git Bash):
+
+```
+cp .env.example .env          # chỉ lần đầu, rồi sửa .env theo bên dưới
+sh scripts/demo-init.sh
+```
+
+Bắt buộc sửa trong `.env`, vì giá trị mẫu bị từ chối:
+
+- `SIM_PROVISION_KEY`: đúng 64 ký tự hex thường. Để giá trị mẫu thì api không khởi động được.
+- `INTERNAL_API_TOKEN`: ít nhất 32 ký tự. Để giá trị mẫu thì api vẫn chạy nhưng EMQX từ chối cả 50
+  Xe ảo, bản đồ không có Xe nào.
+
+Nên đổi:
+
+- `JWT_SECRET`: 64 ký tự hex. Bỏ trống thì mỗi lần api khởi động lại, mọi người phải đăng nhập lại.
+- Các mật khẩu `POSTGRES_PASSWORD`, `MQTT_BACKEND_PASSWORD`, `MQTT_SIM_PASSWORD`,
+  `EMQX_DASHBOARD_PASSWORD` (giá trị mẫu chạy được ở máy cá nhân).
+
+Sinh khóa: `python -c "import secrets; print(secrets.token_hex(32))"`. Git Bash không có Python thì
+dùng `openssl rand -hex 32`. Cả hai cho 64 ký tự hex thường, dùng được cho cả ba khóa trên.
+
+## Lệnh làm gì
+
+Script in ba chặng (1/3 tới 3/3); chặng 2 là lệnh `demo-init`, in sáu bước (1/6 tới 6/6). Bảng
+dưới gộp lại thành tám bước.
+
+| Bước | Việc | Chạy lại lần nữa |
+| --- | --- | --- |
+| 1 | `docker compose up -d --build --wait`: dựng ảnh, bật stack, chờ các dịch vụ khỏe | Ảnh không đổi thì không dựng lại, container đang chạy giữ nguyên |
+| 2 | `alembic upgrade head` | Lược đồ đã mới nhất thì không làm gì |
+| 3 | `seed-catalog --if-empty`: 3 Cơ sở, 6 Bãi xe, 50 Xe, Bảng giá | CSDL đã có danh mục thì bỏ qua |
+| 4 | `seed-accounts`: tài khoản mẫu ba vai trò | Tài khoản đã có giữ nguyên, kể cả mật khẩu đã đổi |
+| 5 | `seed-trips --count 1000`: Chuyến mẫu trong 45 ngày trước hôm nay | Đã có từ 1.000 Chuyến mẫu thì bỏ qua, Ví không bị trừ lần hai |
+| 6 | `seed-history --profile ml`: lịch sử 9 tuần trong các bảng `hist_*` | Ghi đè các bảng `hist_*`; cùng ngày chạy ra cùng dữ liệu |
+| 7 | Huấn luyện năm mô hình: quãng đường còn lại (`range`), bất thường (`anomaly`), nguy cơ hỏng (`risk`), dự báo nhu cầu (`forecast`), nhóm hành vi (`cluster`) | Mỗi lần thêm một lần chạy mới; màn hình dùng lần chạy thành công mới nhất |
+| 8 | `demo-check`: chờ Xe ảo nối EMQX, gửi kịch bản "Đổ xe" cho Xe ảo sẵn sàng đầu tiên qua đúng API của màn Trình giả lập, chờ bản tin đổ nghiêng và Cảnh báo đổ xe, rồi gửi "Về bình thường" | Cảnh báo đổ xe còn mở của Xe đó được cập nhật, không mở trùng. Cảnh báo đã xử lý thì xem mục cuối |
+
+Lệnh không xóa dữ liệu người dùng tạo ra (tài khoản, Chuyến, phiếu), trừ các bảng `hist_*` ở
+bước 6.
+
+Đo trên máy phát triển ngày 14/12/2026, ảnh đã dựng sẵn. Stack mới tinh: cả script chạy 90 giây,
+bước 2 tới 7 mất 13 giây, bước 8 thấy Cảnh báo sau 40 giây. Chạy lại ngay sau đó: 59 giây, bước 2
+tới 7 mất 7 giây. Lần dựng ảnh đầu tiên mất thêm vài phút.
+
+Kết thúc đạt thì dòng cuối là:
+
+```
+demo-check: đạt, Cảnh báo đổ xe cho A-01 sau 40 giây (nguồn ml, mức high); đã gửi "về bình thường"
+```
+
+Lệnh thoát mã 0 khi đạt, khác 0 khi có bước lỗi, nên dùng được trong script khác.
+
+## Tùy chọn
+
+```
+sh scripts/demo-init.sh --trips 0             # không thêm Chuyến mẫu
+sh scripts/demo-init.sh --skip-history        # giữ nguyên các bảng hist_*
+sh scripts/demo-init.sh --skip-models         # không huấn luyện lại
+SKIP_CHECK=1 sh scripts/demo-init.sh          # bỏ bước kiểm đổ xe
+
+# Chạy từng phần trên stack đang chạy:
+docker compose exec api python -m app.cli demo-init
+docker compose exec api python -m app.cli demo-check --vehicle N-05 --timeout 300
+```
+
+Biến `COMPOSE` đổi lệnh compose mà script gọi, ví dụ
+`COMPOSE="docker compose -p ueh-thu -f compose.yaml -f thu.yaml" sh scripts/demo-init.sh` để thử
+trên một bản stack riêng. Bản riêng vẫn mở cổng 18083, 8025, 1025 viết cứng trong `compose.yaml`,
+nên tệp `thu.yaml` phải bỏ hay đổi các cổng đó (8080, 5432, 1883 đổi được bằng `WEB_PORT`,
+`POSTGRES_PORT`, `MQTT_HOST_PORT`). Dịch vụ api, sim, backup luôn đọc `.env`, nên mọi khóa phải
+khớp với `.env`.
+
+## Khi bước kiểm đổ xe trượt
+
+- "stack chưa lên": thường do `SIM_PROVISION_KEY` còn giá trị mẫu. Xem `docker compose logs api`.
+- "Trình giả lập chưa báo tin", "chưa Xe ảo nào nối được EMQX" hay "chưa Xe ảo sẵn sàng nào gửi
+  bản tin trong 6 phút qua": container `sim` chưa chạy, hoặc EMQX từ chối các Xe ảo. Xem
+  `docker compose logs sim`: có dòng "mqtt bị từ chối" thì kiểm `INTERNAL_API_TOKEN` đủ 32 ký tự,
+  sửa `.env` rồi chạy lại script. Lệnh tự chờ tới 90 giây cho Xe ảo nối lại sau khi bật stack.
+- "không đăng nhập được quantri@ueh.edu.vn": `.env` không có `JWT_SECRET`, nên lệnh đăng nhập tài
+  khoản mẫu qua API, mà mật khẩu tài khoản này đã bị đổi. Đặt `JWT_SECRET` rồi chạy lại script.
+  Đừng chạy lại nhiều lần khi chưa sửa: sai 5 lần thì tài khoản quantri bị khóa đăng nhập tạm.
+- Hết giờ chờ mà chưa có Cảnh báo: Cảnh báo đổ xe do mô hình bất thường mở, job quét chạy mỗi
+  phút và api nạp mô hình mới mỗi phút. Kết quả `demo-init` phải có dòng
+  `mô hình anomaly: succeeded`; biến `SCHEDULER_ENABLED` của api trong `compose.yaml` phải là
+  `true`. Xem `docker compose logs api` tìm lỗi của job `alerts.scan`, rồi chạy lại
+  `docker compose exec api python -m app.cli demo-check --timeout 400`.
+
+## Dọn Cảnh báo sau khi kiểm
+
+Cảnh báo đổ xe do lệnh kiểm mở vẫn nằm trong danh sách Cảnh báo. Mô hình ghi "đã hết" khi bản tin
+đứng yên của Xe lọt vào một lượt quét, thường trong khoảng 6 phút sau khi gửi "Về bình thường".
+Trước buổi demo, chờ Cảnh báo đó hiện "đã hết" rồi mới xử lý trên web quản trị. Xử lý sớm hơn thì
+mô hình coi như nhân viên đã đóng việc mà sự cố chưa hết, và không mở lại Cảnh báo đổ xe cho Xe đó
+cho tới khi hết; chạy `demo-check` trong lúc ấy sẽ hết giờ. Muốn kiểm ngay thì chọn Xe khác bằng
+`--vehicle`.

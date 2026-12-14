@@ -14,3 +14,5 @@ Cách gắn mã cho kiểm tra mới:
 - Thủ công: một dòng bảng có mã trong `docs/demo/checklist.md`, chỉ cho việc máy không kiểm được.
 
 `smoke.sh`: kiểm nhanh sau `docker compose up` (health, ba khu web, `/internal` bị chặn, đủ 7 dịch vụ).
+
+`demo-init.sh`: khởi tạo stack demo bằng một lệnh (bật stack, migrate, dữ liệu mẫu, năm mô hình học máy, kiểm đổ xe mở Cảnh báo); chạy lại an toàn. Cách dùng ở `docs/demo/khoi-tao.md`.
