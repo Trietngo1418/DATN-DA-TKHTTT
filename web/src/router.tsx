@@ -92,11 +92,16 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/Trip").then((m) => ({ Component: m.default })),
   },
-  // Đang khóa xe (story 4.12).
+  // Đang khóa xe (story 4.12), Kết thúc chuyến và đánh giá (story 4.14).
   {
     path: "/app/chuyen/khoa/:commandId",
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/Locking").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/chuyen/xong/:tripId",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/TripDone").then((m) => ({ Component: m.default })),
   },
   // Thông báo trong app (story 4.10).
   {
