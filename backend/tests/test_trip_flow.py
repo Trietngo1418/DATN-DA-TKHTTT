@@ -32,6 +32,7 @@ from app.modules.catalog.pricing import compute_fare
 from app.modules.fleet import commands, device
 from app.modules.fleet.models import Vehicle, VehicleCommand
 from app.modules.fleet.mqtt import ack_handler, telemetry_handler
+from app.modules.fleet.schemas import range_m
 from app.modules.support.models import Notification
 from app.modules.trips import photos, rides
 from app.modules.trips.models import HelmetCheck, Reservation, Trip, TripPhoto
@@ -251,6 +252,8 @@ def test_km_cong_don_o_server_bo_buoc_nhay_va_nhac_80_mot_lan(run_db, now_clock,
     # 5 bước ~33 m; bước nhảy không cộng.
     assert 160 <= body["actual_m"] <= 175, body["actual_m"]
     assert body["fare_warned"] is True and warned == 1
+    # Quãng đường còn đi được (story 11.3): chưa nạp mô hình thì là ước lượng tạm theo % pin.
+    assert body["range_m"] == range_m(body["vehicle_type"], body["battery_pct"])
     names = [e.name for e in seen]
     assert names.count("trips.trip_updated") == 8
 

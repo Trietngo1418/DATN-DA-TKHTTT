@@ -57,6 +57,11 @@ export const TRIP_TEXT = {
   offRouteNote: "Bạn đã đi lệch tuyến app vẽ nên quãng đường tính theo thực tế.",
   changedNote: "Bạn đã chọn điểm đến giữa chuyến nên quãng đường tính theo thực tế.",
   balance: "Số dư",
+  batteryLabel: "Pin",
+  /** Story 11.3: đường còn lại tới điểm đến dài hơn quãng còn đi được. */
+  shortTitle: (name: string) => `Pin có thể không đủ tới ${name}`,
+  shortBody: (range: string, route: string) =>
+    `Xe còn khoảng ${range}, đường còn lại dài ${route}. Bạn trả xe ở bãi gần hơn cho chắc nhé.`,
   warnTitle: "Cước đã tới 80% số dư",
   warnBody: "Đi tiếp quá số dư thì phần thiếu thành nợ cước, bạn nạp thêm cho chắc nhé.",
   topup: "Nạp tiền",
@@ -292,6 +297,10 @@ export const DESTINATION_TEXT = {
   noRoute: (name: string) =>
     `App chưa vẽ được đường tới ${name}. Bạn vẫn mở khóa được, km sẽ tính theo thực tế.`,
   skip: "Bỏ qua, chọn sau",
+  /** Story 11.3: quãng còn đi được theo mô hình ngắn hơn đường tới bãi. */
+  short: (name: string) => `Pin có thể không đủ tới ${name}`,
+  shortNote: (code: string, range: string, route: string) =>
+    `${code} còn khoảng ${range}, đường tới bãi dài ${route}. Bạn chọn bãi gần hơn hay xe khác nhé.`,
   map: "Bản đồ đường app vẽ",
   zoomIn: "Phóng to bản đồ",
   zoomOut: "Thu nhỏ bản đồ",

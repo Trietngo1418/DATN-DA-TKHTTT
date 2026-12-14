@@ -9351,6 +9351,18 @@
             ],
             "title": "Battery Pct"
           },
+          "range_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range M",
+            "description": "Quãng đường còn đi được (mét) theo mô hình học máy khi đã nạp (FR-45); xe đạp là null"
+          },
           "lon": {
             "anyOf": [
               {

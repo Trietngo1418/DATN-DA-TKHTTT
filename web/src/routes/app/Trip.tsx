@@ -22,9 +22,10 @@ import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
 import { MoneyFigure } from "@/components/MoneyFigure";
 import { errorText } from "@/copy/errors";
+import { CARD_TEXT } from "@/copy/map";
 import { TRIP_TEXT as T } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { formatDistance, formatMoney } from "@/lib/format";
+import { formatDistance, formatMoney, formatWalkDistance } from "@/lib/format";
 import {
   type CurrentTrip,
   destinationOptions,
@@ -32,6 +33,8 @@ import {
   fareBreakdown,
   formatTripClock,
   notHereBefore,
+  rangeShort,
+  remainingAlong,
   routeTag,
   tripPollMs,
 } from "@/lib/trip";
@@ -147,6 +150,9 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
     : [];
   const route = trip.route && trip.route.length > 1 ? [trip.route as LngLat[]] : undefined;
   const tag = routeTag(trip);
+  // Story 11.3: còn đường tới điểm đến mà pin (theo mô hình) không đủ thì nhắc trả ở bãi gần hơn.
+  const left = trip.destination_name ? remainingAlong(route?.[0], position) : null;
+  const short = rangeShort(trip.range_m, left);
   const basis = distanceBasis(trip);
 
   const startEnd = () => {
@@ -286,6 +292,30 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
             <p className="m-0 text-pretty text-body-sm text-ink-secondary">
               {basis === "off_route" ? T.offRouteNote : T.changedNote}
             </p>
+          ) : null}
+          {trip.battery_pct != null ? (
+            <p className="m-0 flex items-baseline justify-between gap-4 border-line border-t pt-3 text-body-md text-ink-secondary">
+              <span>{T.batteryLabel}</span>
+              <span className="font-semibold text-ink num">
+                {CARD_TEXT.batteryValue(
+                  trip.battery_pct,
+                  trip.range_m == null ? null : formatWalkDistance(trip.range_m),
+                )}
+              </span>
+            </p>
+          ) : null}
+          {short && trip.range_m != null && left != null && trip.destination_name ? (
+            <div
+              role="status"
+              className="flex flex-col gap-1 rounded-xl bg-yellow px-4 py-3 text-ink"
+            >
+              <p className="m-0 text-body-md font-semibold">
+                {T.shortTitle(trip.destination_name)}
+              </p>
+              <p className="m-0 text-pretty text-body-md">
+                {T.shortBody(formatWalkDistance(trip.range_m), formatDistance(left))}
+              </p>
+            </div>
           ) : null}
           {trip.fare_warned ? (
             <div className="flex flex-col gap-1 rounded-xl bg-yellow px-4 py-3 text-ink">
