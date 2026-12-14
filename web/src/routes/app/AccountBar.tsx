@@ -7,6 +7,8 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { Link, useNavigate } from "react-router";
 import { type ProfileOut, useLogout, useSession } from "@/api/account";
 import { ApiError } from "@/api/client";
+import { renterKeys, setUnread, useNotifications } from "@/api/renter";
+import { useStreamEvents } from "@/api/stream";
 import { BadgeCount } from "@/components/BadgeCount";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -132,6 +134,33 @@ function RenterMenu({ user }: { user: ProfileOut }) {
   );
 }
 
+/** Chuông của Người thuê: số chưa đọc từ server, tăng ngay khi SSE báo thông báo mới. */
+function RenterBell() {
+  const qc = useQueryClient();
+  const list = useNotifications();
+  useStreamEvents((type, data) => {
+    if (type === "support.notification_created") {
+      const unread = (data as { unread?: unknown } | null)?.unread;
+      if (typeof unread === "number") setUnread(qc, unread);
+      qc.invalidateQueries({ queryKey: renterKeys.notifications });
+    } else if (type === "stream.connected") {
+      // Nối lại sau khi rớt: có thể đã lỡ thông báo, hỏi lại danh sách.
+      qc.invalidateQueries({ queryKey: renterKeys.notifications });
+    }
+  });
+  const unread = list.data?.unread ?? 0;
+  return (
+    <Link
+      to={RENTER_PATHS.notifications}
+      aria-label={unread > 0 ? `${T.bell}, ${T.unread(unread)}` : T.bell}
+      className={cn(ROUND, "relative")}
+    >
+      <Icon name="bell" />
+      <BadgeCount count={unread} label={T.unread} className="absolute -top-1 -right-1" />
+    </Link>
+  );
+}
+
 export function AccountBar({ className }: { className?: string }) {
   const session = useSession();
   useEffect(() => registerAppShell(), []);
@@ -158,10 +187,7 @@ export function AccountBar({ className }: { className?: string }) {
   } else {
     body = (
       <div className="flex items-center gap-2">
-        <Link to={RENTER_PATHS.notifications} aria-label={T.bell} className={cn(ROUND, "relative")}>
-          <Icon name="bell" />
-          <BadgeCount count={0} label={T.unread} className="absolute -top-1 -right-1" />
-        </Link>
+        <RenterBell />
         <RenterMenu user={user} />
       </div>
     );

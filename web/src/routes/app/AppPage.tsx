@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Icon } from "@/components/Icon";
+import { cn } from "@/lib/utils";
 import { AccountBar, OfflineBanner } from "./AccountBar";
 
 type AppPageProps = {
@@ -12,6 +13,8 @@ type AppPageProps = {
   back: { to: string; label: string };
   /** Chuông và ảnh đại diện; màn dùng chung với nhân viên (đổi mật khẩu) thì tắt. */
   bar?: boolean;
+  /** Màn nhiều cột trên laptop (Ví): thẻ trắng rộng tối đa 1040px thay vì 560px. */
+  wide?: boolean;
   children: ReactNode;
 };
 
@@ -21,6 +24,7 @@ export function AppPage({
   lede,
   back,
   bar = true,
+  wide = false,
   children,
 }: AppPageProps) {
   return (
@@ -36,7 +40,12 @@ export function AppPage({
         </Link>
         {bar ? <AccountBar /> : <OfflineBanner />}
       </header>
-      <section className="mx-auto mt-8 w-full max-w-[560px] rounded-3xl bg-card p-card md:mt-16 md:p-10">
+      <section
+        className={cn(
+          "mx-auto mt-8 w-full rounded-3xl bg-card p-card md:mt-16 md:p-10",
+          wide ? "max-w-[1040px]" : "max-w-[560px]",
+        )}
+      >
         <h1 className="m-0 text-balance font-display-type text-display-xs uppercase leading-[1.04] text-ink">
           {headline}
         </h1>

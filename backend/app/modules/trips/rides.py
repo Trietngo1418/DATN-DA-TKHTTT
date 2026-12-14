@@ -615,6 +615,7 @@ class CurrentTrip:
     end_command_id: uuid.UUID | None
     destination_name: str | None
     route: list[tuple[float, float]] | None
+    spot: Spot | None
 
 
 async def current(session: AsyncSession, user: CurrentUser) -> CurrentTrip:
@@ -648,6 +649,7 @@ async def current(session: AsyncSession, user: CurrentUser) -> CurrentTrip:
             end_command_id=pending.id if pending else None,
             destination_name=dest,
             route=await plan.route_line(session, trip),
+            spot=await station_spot(session, pos[0], pos[1]) if pos else None,
         )
 
 
@@ -680,6 +682,28 @@ async def my_trip(session: AsyncSession, user: CurrentUser, trip_id: uuid.UUID) 
         if trip is None or trip.renter_id != user.id:
             raise AppError("TRIP_NOT_FOUND", "trip not found", status_code=404)
         return await _detail(session, trip)
+
+
+TRACK_MAX = 1000
+
+
+async def my_track(
+    session: AsyncSession, user: CurrentUser, trip_id: uuid.UUID
+) -> list[tuple[float, float]]:
+    """Lộ trình một Chuyến của chính mình dựng từ bản tin của Xe (FR-18, NFR-05).
+
+    Chuyến đang chạy thì tới bây giờ. Quá `TRACK_MAX` điểm thì lấy cách quãng, giữ điểm cuối.
+    """
+    async with session.begin():
+        trip = await session.get(Trip, trip_id)
+        if trip is None or trip.renter_id != user.id:
+            raise AppError("TRIP_NOT_FOUND", "trip not found", status_code=404)
+        end = trip.ended_at or clock.now()
+        pts = await positions.track(session, trip.vehicle_id, trip.started_at, end)
+    if len(pts) > TRACK_MAX:
+        step = math.ceil(len(pts) / TRACK_MAX)
+        pts = pts[::step] if (len(pts) - 1) % step == 0 else [*pts[::step], pts[-1]]
+    return pts
 
 
 PAGE_MAX = 50

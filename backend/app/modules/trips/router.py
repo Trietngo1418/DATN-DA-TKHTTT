@@ -24,9 +24,11 @@ from app.modules.trips.schemas import (
     RouteEstimateIn,
     RouteEstimateOut,
     RouteOut,
+    StationSpotOut,
     TripOut,
     TripPage,
     TripPhotoOut,
+    TripTrackOut,
     UnlockCheckIn,
     UnlockCheckOut,
     UnlockIn,
@@ -217,6 +219,14 @@ async def current_trip(session: SessionDep, user: Renter) -> CurrentTripOut:
         route=c.route,
         off_route=t.off_route,
         destination_changed=t.destination_changed,
+        station=StationSpotOut(
+            station_id=c.spot.station_id,
+            station_name=c.spot.station_name,
+            distance_m=round(c.spot.distance_m),
+            inside=c.spot.inside,
+        )
+        if c.spot
+        else None,
     )
 
 
@@ -253,6 +263,15 @@ async def my_trips(
 @me.get("/trips/{trip_id}", response_model=TripOut, summary="Một Chuyến của tôi")
 async def my_trip(trip_id: uuid.UUID, session: SessionDep, user: Rider) -> TripOut:
     return _trip(await rides.my_trip(session, user, trip_id))
+
+
+@me.get(
+    "/trips/{trip_id}/track",
+    response_model=TripTrackOut,
+    summary="Lộ trình một Chuyến của tôi, dựng từ bản tin của Xe",
+)
+async def my_trip_track(trip_id: uuid.UUID, session: SessionDep, user: Rider) -> TripTrackOut:
+    return TripTrackOut(line=await rides.my_track(session, user, trip_id))
 
 
 @me.post("/trips/{trip_id}/rating", response_model=TripOut, summary="Đánh giá Chuyến đã đi")

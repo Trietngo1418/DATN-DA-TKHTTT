@@ -63,6 +63,13 @@ type MapViewProps = {
   fitCampus?: CampusKey;
   /** Thêm dưới câu báo khi máy không chạy được WebGL (MapLibre cần WebGL 2), ví dụ lối sang danh sách. */
   noWebglExtra?: ReactNode;
+  /** Giữ điểm này ở giữa khung (màn Chuyến đang chạy: vị trí Xe); đổi giá trị thì bản đồ trượt theo. */
+  follow?: LngLat | null;
+  /**
+   * Khung đầu đặt vừa hình chữ nhật [tây nam, đông bắc] này thay cho Cơ sở (màn Chi tiết chuyến: lộ
+   * trình). Chỉ đọc lúc tạo bản đồ; bỏ qua khi có `initialView`.
+   */
+  initialBounds?: readonly [LngLat, LngLat];
 };
 
 const SRC_VEHICLES = "vehicles";
@@ -101,6 +108,8 @@ export function MapView({
   controlsClassName = "top-3 right-3",
   fitCampus,
   noWebglExtra,
+  follow,
+  initialBounds,
 }: MapViewProps) {
   // Không có WebGL 2 thì MapLibre ném lỗi lúc tạo bản đồ và làm sập cả trang: hiện câu báo thay bản đồ.
   const [webgl] = useState(hasWebGL);
@@ -121,16 +130,26 @@ export function MapView({
   useEffect(() => {
     if (!container.current || !webgl) return;
     ensureMapRuntime();
+    const narrow = container.current.clientWidth < 640;
     const map = new MapLibre({
       container: container.current,
       style: buildStyle(window.location.origin, cssTokenColor),
       ...(initialView
         ? { center: initialView.center, zoom: initialView.zoom }
         : {
-            bounds: campusBounds(fitCampus ?? "N"),
+            bounds: initialBounds
+              ? [initialBounds[0], initialBounds[1]]
+              : campusBounds(fitCampus ?? "N"),
             // Màn hẹp: lề nhỏ để Cơ sở N lớn nhất có thể.
             fitBoundsOptions: {
-              padding: container.current.clientWidth < 640 ? 12 : 48,
+              // Ghim Bãi cao ~56 px phía trên điểm của nó nên lộ trình chừa lề trên rộng hơn.
+              padding: initialBounds
+                ? narrow
+                  ? { top: 80, bottom: 48, left: 48, right: 48 }
+                  : { top: 104, bottom: 72, left: 72, right: 72 }
+                : narrow
+                  ? 12
+                  : 48,
               maxZoom: 17.5,
             },
           }),
@@ -289,6 +308,16 @@ export function MapView({
       duration: reduce ? 0 : 600,
     });
   }, [fitCampus, initialView]);
+
+  // Bám theo một điểm (vị trí Xe trong Chuyến): trượt tới khi điểm đổi.
+  const followLon = follow?.[0];
+  const followLat = follow?.[1];
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || followLon === undefined || followLat === undefined) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.easeTo({ center: [followLon, followLat], duration: reduce ? 0 : 600 });
+  }, [ready, followLon, followLat]);
 
   // Chấm xe.
   useEffect(() => {
