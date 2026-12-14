@@ -311,3 +311,25 @@ async def station_ref(
 
 async def current_tariffs(session: AsyncSession, at: datetime) -> list[Tariff]:
     return await pricing.current_tariffs(session, at)
+
+
+# --- Vùng cho mô-đun khác (story 6.2): trips kiểm lúc kết thúc, fleet kiểm khi nhận bản tin ---
+
+
+async def in_no_parking_zone(session: AsyncSession, lon: float, lat: float) -> bool:
+    """Điểm trong Vùng cấm đỗ: `trips` từ chối kết thúc Chuyến với `IN_NO_PARKING_ZONE` (FR-13)."""
+    return await repo.in_no_parking(session, lon, lat)
+
+
+async def in_operating_zone(
+    session: AsyncSession, vehicle_type: VehicleType, lon: float, lat: float
+) -> bool:
+    """Điểm trong Vùng hoạt động của Loại xe; ra ngoài thì sinh Cảnh báo (FR-27)."""
+    return await repo.in_operating(session, vehicle_type.value, lon, lat)
+
+
+async def nearest_parkable_station(
+    session: AsyncSession, lon: float, lat: float
+) -> repo.NearestStation | None:
+    """Bãi gần nhất ngoài mọi Vùng cấm đỗ, để hộp thoại "Chưa trả xe ở đây được" chỉ tới."""
+    return await repo.nearest_parkable_station(session, lon, lat)

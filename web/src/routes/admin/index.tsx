@@ -3,9 +3,14 @@
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { NAV_TEXT as N } from "@/copy/admin";
+import { Stations } from "./catalog/Stations";
+import { Tariffs } from "./catalog/Tariffs";
+import { Zones } from "./catalog/Zones";
 import { FleetMap } from "./fleet/FleetMap";
 import { ADMIN_PATHS, type Perm } from "./nav";
 import { Pending } from "./Pending";
+import { AuditLog } from "./people/AuditLog";
+import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
 
 function gate(perms: readonly Perm[], screen: ReactNode) {
@@ -33,19 +38,20 @@ export default function AdminArea() {
         />
         <Route path="danh-muc">
           <Route index element={<Navigate to={ADMIN_PATHS.stations} replace />} />
-          <Route path="*" element={gate(["fleet.view"], <Pending title={N.catalog} />)} />
+          <Route path="bai-xe" element={gate(["fleet.view"], <Stations />)} />
+          <Route path="vung" element={gate(["fleet.view"], <Zones />)} />
+          <Route path="bang-gia" element={gate(["fleet.view"], <Tariffs />)} />
+          <Route path="*" element={<Navigate to={ADMIN_PATHS.stations} replace />} />
         </Route>
         <Route path="tai-khoan">
           <Route index element={<Navigate to={ADMIN_PATHS.auditLog} replace />} />
-          <Route path="*" element={gate(["audit.view"], <Pending title={N.people} />)} />
+          <Route path="nhat-ky" element={gate(["audit.view"], <AuditLog />)} />
+          <Route path="*" element={gate(["staff.manage"], <Pending title={N.people} />)} />
         </Route>
-        <Route
-          path="cau-hinh"
-          element={gate(["settings.manage"], <Pending title={N.settings} />)}
-        />
+        <Route path="cau-hinh" element={gate(["settings.manage"], <Settings />)} />
         <Route
           path="gia-lap"
-          element={gate(["simulator.control", "settings.manage"], <Pending title={N.simulator} />)}
+          element={gate(["simulator.control"], <Pending title={N.simulator} />)}
         />
         <Route path="*" element={<Navigate to={ADMIN_PATHS.fleetMap} replace />} />
       </Route>

@@ -331,6 +331,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/stations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mọi Bãi xe */
+        get: operations["staff_stations_api_v1_staff_stations_get"];
+        put?: never;
+        /** Thêm Bãi xe trong ranh một Cơ sở */
+        post: operations["create_station_api_v1_staff_stations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/stations/{station_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa Bãi xe không còn Xe gắn vào, trả lại bãi vừa xóa */
+        delete: operations["delete_station_api_v1_staff_stations__station_id__delete"];
+        options?: never;
+        head?: never;
+        /** Sửa Bãi xe */
+        patch: operations["update_station_api_v1_staff_stations__station_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/staff/zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vùng hoạt động và Vùng cấm đỗ */
+        get: operations["staff_zones_api_v1_staff_zones_get"];
+        put?: never;
+        /** Thêm vùng từ một đa giác khép kín */
+        post: operations["create_zone_api_v1_staff_zones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/zones/{zone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa Vùng cấm đỗ, trả lại vùng vừa xóa */
+        delete: operations["delete_zone_api_v1_staff_zones__zone_id__delete"];
+        options?: never;
+        head?: never;
+        /** Đổi tên hoặc vẽ lại vùng */
+        patch: operations["update_zone_api_v1_staff_zones__zone_id__patch"];
+        trace?: never;
+    };
     "/api/v1/staff/audit-logs": {
         parameters: {
             query?: never;
@@ -340,6 +412,23 @@ export interface paths {
         };
         /** Nhật ký thao tác, lọc và phân trang */
         get: operations["list_audit_logs_api_v1_staff_audit_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/audit-facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Người và loại đối tượng để lọc */
+        get: operations["audit_facets_api_v1_staff_audit_facets_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -427,6 +516,23 @@ export interface paths {
         get: operations["get_topup_api_v1_me_topups__order_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khiếu nại Cước một Chuyến đã đi */
+        post: operations["submit_complaint_api_v1_me_complaints_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -655,6 +761,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khiếu nại và Báo hỏng của tôi, mới nhất trước */
+        get: operations["my_cases_api_v1_me_cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/cases/{kind}/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một khiếu nại hoặc Báo hỏng của tôi */
+        get: operations["my_case_api_v1_me_cases__kind___case_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/vnpay/ipn": {
         parameters: {
             query?: never;
@@ -700,6 +840,58 @@ export interface paths {
         get: operations["renter_transactions_api_v1_staff_renters__renter_id__transactions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Khiếu nại, mới nhất trước; lọc theo trạng thái và loại */
+        get: operations["list_complaints_api_v1_staff_complaints_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/complaints/{complaint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết khiếu nại: Cước tách khoản, lộ trình Chuyến */
+        get: operations["complaint_detail_api_v1_staff_complaints__complaint_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Sửa loại khiếu nại */
+        patch: operations["recategorize_complaint_api_v1_staff_complaints__complaint_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/staff/complaints/{complaint_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chấp nhận (hoàn tiền) hoặc từ chối khiếu nại */
+        post: operations["decide_complaint_api_v1_staff_complaints__complaint_id__decision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -815,6 +1007,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AuditActorOut */
+        AuditActorOut: {
+            /** Id */
+            id: string;
+            /** Email */
+            email: string | null;
+        };
+        /**
+         * AuditFacetsOut
+         * @description Giá trị cho bộ lọc của màn Nhật ký: người đã có thao tác, loại đối tượng đã ghi.
+         */
+        AuditFacetsOut: {
+            /** Actors */
+            actors: components["schemas"]["AuditActorOut"][];
+            /** Entities */
+            entities: string[];
+        };
         /** AuditLogOut */
         AuditLogOut: {
             /** Id */
@@ -858,6 +1067,42 @@ export interface components {
          * @enum {string}
          */
         CampusCode: "A" | "B" | "N";
+        /**
+         * CaseOut
+         * @description Một khiếu nại hoặc Báo hỏng của chính Người thuê (FR-54). Không có trường AI hay nội bộ.
+         */
+        CaseOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "complaint" | "damage";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Status
+             * @description Mã trạng thái theo loại; app ánh xạ sang chữ
+             */
+            status: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Content */
+            content: string;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            };
+            /** Trip Id */
+            trip_id: string | null;
+        };
         /** ChangePasswordIn */
         ChangePasswordIn: {
             /** Current Password */
@@ -955,6 +1200,78 @@ export interface components {
          * @enum {string}
          */
         CommandStatus: "pending" | "succeeded" | "failed";
+        /**
+         * ComplaintCategory
+         * @enum {string}
+         */
+        ComplaintCategory: "gps_route" | "wrong_time" | "broken_mid_trip" | "cannot_end" | "double_charge" | "other" | "unclassified";
+        /** ComplaintCategoryIn */
+        ComplaintCategoryIn: {
+            category: components["schemas"]["ComplaintCategory"];
+        };
+        /** ComplaintDecisionIn */
+        ComplaintDecisionIn: {
+            /** Accept */
+            accept: boolean;
+            /**
+             * Refund Amount
+             * @default 0
+             */
+            refund_amount: number;
+            /** Internal Note */
+            internal_note?: string | null;
+        };
+        /** ComplaintIn */
+        ComplaintIn: {
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Content */
+            content: string;
+            /**
+             * Amount
+             * @description Số tiền mong hoàn (đồng), không vượt Cước của Chuyến
+             */
+            amount: number;
+        };
+        /**
+         * ComplaintOut
+         * @description Khiếu nại cho Người thuê xem: không có loại, tóm tắt AI hay ghi chú nội bộ (AD-21).
+         */
+        ComplaintOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Content */
+            content: string;
+            /** Requested Amount */
+            requested_amount: number;
+            status: components["schemas"]["ComplaintStatus"];
+            /** Refund Amount */
+            refund_amount: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+        };
+        /**
+         * ComplaintStatus
+         * @description Trạng thái khiếu nại (D12): chờ xử lý, đã chấp nhận, đã từ chối.
+         * @enum {string}
+         */
+        ComplaintStatus: "pending" | "accepted" | "rejected";
         /** CurrentTripOut */
         CurrentTripOut: {
             /**
@@ -1001,6 +1318,21 @@ export interface components {
         EmailIn: {
             /** Email */
             email: string;
+        };
+        /** FareBreakdownOut */
+        FareBreakdownOut: {
+            /** Unlock Fee */
+            unlock_fee: number;
+            /** Minutes */
+            minutes: number;
+            /** Minute Fee */
+            minute_fee: number;
+            /** Billed M */
+            billed_m: number;
+            /** Distance Fee */
+            distance_fee: number;
+            /** Total */
+            total: number;
         };
         /**
          * FareOut
@@ -1461,6 +1793,73 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /** StaffComplaintOut */
+        StaffComplaintOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /** Renter Email */
+            renter_email: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Content */
+            content: string;
+            /** Requested Amount */
+            requested_amount: number;
+            ai_category: components["schemas"]["ComplaintCategory"];
+            /** Ai Summary */
+            ai_summary: string | null;
+            category: components["schemas"]["ComplaintCategory"];
+            status: components["schemas"]["ComplaintStatus"];
+            /** Refund Amount */
+            refund_amount: number | null;
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Internal Note */
+            internal_note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Trip Started At
+             * Format: date-time
+             */
+            trip_started_at: string;
+            /** Trip Ended At */
+            trip_ended_at: string | null;
+            /** Actual M */
+            actual_m: number;
+            fare: components["schemas"]["FareBreakdownOut"] | null;
+            /**
+             * Refunded For Trip
+             * @description Tổng đã hoàn cho Chuyến này (mọi lần)
+             */
+            refunded_for_trip: number;
+            /**
+             * Track
+             * @description Lộ trình [lon, lat] theo thời gian (chỉ ở chi tiết)
+             */
+            track?: [
+                number,
+                number
+            ][];
+        };
         /** StaffVehicleOut */
         StaffVehicleOut: {
             /** Id */
@@ -1487,6 +1886,44 @@ export interface components {
             /** Last Seen At */
             last_seen_at: string | null;
         };
+        /** StationAdminOut */
+        StationAdminOut: {
+            /** Id */
+            id: string;
+            campus: components["schemas"]["CampusCode"];
+            /** Name */
+            name: string;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /** Radius M */
+            radius_m: number;
+            /** Capacity */
+            capacity: number;
+            /**
+             * Docks
+             * @description Số Dock sạc của bãi
+             */
+            docks: number;
+        };
+        /**
+         * StationIn
+         * @description Bãi mới: tọa độ phải nằm trong ranh Cơ sở; bán kính 5–100 m, sức chứa 1–100 xe.
+         */
+        StationIn: {
+            campus: components["schemas"]["CampusCode"];
+            /** Name */
+            name: string;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /** Radius M */
+            radius_m: number;
+            /** Capacity */
+            capacity: number;
+        };
         /** StationOut */
         StationOut: {
             /** Id */
@@ -1507,6 +1944,22 @@ export interface components {
              * @description Số Xe sẵn sàng đang ở bãi
              */
             available: number;
+        };
+        /**
+         * StationPatch
+         * @description Ô bỏ trống giữ nguyên. Cơ sở không đổi được (xóa rồi thêm lại).
+         */
+        StationPatch: {
+            /** Name */
+            name?: string | null;
+            /** Lon */
+            lon?: number | null;
+            /** Lat */
+            lat?: number | null;
+            /** Radius M */
+            radius_m?: number | null;
+            /** Capacity */
+            capacity?: number | null;
         };
         /** TariffAdminOut */
         TariffAdminOut: {
@@ -1822,6 +2275,63 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /**
+         * ZoneIn
+         * @description Vùng hoạt động gắn một Loại xe (mỗi Loại xe một vùng); vùng cấm đỗ áp cho mọi Loại xe.
+         */
+        ZoneIn: {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["ZoneKind"];
+            vehicle_type?: components["schemas"]["VehicleType"] | null;
+            /**
+             * Ring
+             * @description Vòng ngoài [kinh độ, vĩ độ], điểm cuối trùng điểm đầu (khép kín)
+             */
+            ring: [
+                number,
+                number
+            ][];
+        };
+        /**
+         * ZoneKind
+         * @enum {string}
+         */
+        ZoneKind: "operating" | "no_parking";
+        /** ZoneOut */
+        ZoneOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            kind: components["schemas"]["ZoneKind"];
+            vehicle_type: components["schemas"]["VehicleType"] | null;
+            /**
+             * Area
+             * @description GeoJSON MultiPolygon
+             */
+            area: {
+                [key: string]: unknown;
+            };
+            /**
+             * Points
+             * @description Tổng số đỉnh
+             */
+            points: number;
+        };
+        /**
+         * ZonePatch
+         * @description Đổi tên hoặc vẽ lại; loại vùng và Loại xe giữ nguyên.
+         */
+        ZonePatch: {
+            /** Name */
+            name?: string | null;
+            /** Ring */
+            ring?: [
+                number,
+                number
+            ][] | null;
+        };
         /** ErrorBody */
         ErrorBody: {
             /**
@@ -1849,11 +2359,6 @@ export interface components {
          */
         AccountStatus: "pending" | "active" | "disabled";
         /**
-         * ZoneKind
-         * @enum {string}
-         */
-        ZoneKind: "operating" | "no_parking";
-        /**
          * DamageCategory
          * @enum {string}
          */
@@ -1863,11 +2368,6 @@ export interface components {
          * @enum {string}
          */
         DamageSeverity: "minor" | "major";
-        /**
-         * ComplaintCategory
-         * @enum {string}
-         */
-        ComplaintCategory: "gps_route" | "wrong_time" | "broken_mid_trip" | "cannot_end" | "double_charge" | "other" | "unclassified";
         /**
          * AlertKind
          * @enum {string}
@@ -2910,10 +3410,321 @@ export interface operations {
             };
         };
     };
+    staff_stations_api_v1_staff_stations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationAdminOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_station_api_v1_staff_stations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationAdminOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_station_api_v1_staff_stations__station_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationAdminOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    update_station_api_v1_staff_stations__station_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StationPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationAdminOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    staff_zones_api_v1_staff_zones_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_zone_api_v1_staff_zones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_zone_api_v1_staff_zones__zone_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    update_zone_api_v1_staff_zones__zone_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                zone_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZonePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZoneOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     list_audit_logs_api_v1_staff_audit_logs_get: {
         parameters: {
             query?: {
                 actor_id?: string | null;
+                entity?: string | null;
                 from?: string | null;
                 to?: string | null;
                 page?: number;
@@ -2941,6 +3752,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    audit_facets_api_v1_staff_audit_facets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditFacetsOut"];
                 };
             };
             /** @description Lỗi */
@@ -3124,6 +3964,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopupOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    submit_complaint_api_v1_me_complaints_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplaintOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */
@@ -3662,6 +4544,76 @@ export interface operations {
             };
         };
     };
+    my_cases_api_v1_me_cases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_case_api_v1_me_cases__kind___case_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "complaint" | "damage";
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     vnpay_ipn_api_v1_payments_vnpay_ipn_get: {
         parameters: {
             query?: never;
@@ -3756,6 +4708,175 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WalletTxnPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_complaints_api_v1_staff_complaints_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ComplaintStatus"] | null;
+                category?: components["schemas"]["ComplaintCategory"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffComplaintOut"][];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    complaint_detail_api_v1_staff_complaints__complaint_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffComplaintOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    recategorize_complaint_api_v1_staff_complaints__complaint_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintCategoryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffComplaintOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    decide_complaint_api_v1_staff_complaints__complaint_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                complaint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffComplaintOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

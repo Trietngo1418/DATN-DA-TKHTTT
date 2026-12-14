@@ -6,11 +6,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
-from app.modules.catalog.models import Campus, Station, SystemSetting
+from app.modules.catalog.models import Campus, ChargingDock, Station, SystemSetting, Zone
 
 
 async def get_setting_row(
@@ -142,3 +142,171 @@ async def station_ref(
         )
     ).one()
     return row[0], row[1]
+
+
+# --- Bãi xe và vùng bên quản trị (story 6.2, FR-29, FR-30) -----------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class StationAdminRow:
+    id: uuid.UUID
+    campus_code: str
+    name: str
+    lon: float
+    lat: float
+    radius_m: int
+    capacity: int
+    docks: int
+
+
+def _station_select():  # noqa: ANN202 - câu select dùng chung
+    geom = func.ST_GeomFromWKB(func.ST_AsBinary(Station.location))
+    docks = (
+        select(func.count())
+        .select_from(ChargingDock)
+        .where(ChargingDock.station_id == Station.id)
+        .scalar_subquery()
+    )
+    return select(
+        Station.id,
+        Campus.code,
+        Station.name,
+        func.ST_X(geom),
+        func.ST_Y(geom),
+        Station.radius_m,
+        Station.capacity,
+        docks,
+    ).join(Campus, Campus.id == Station.campus_id)
+
+
+async def list_station_admin(session: AsyncSession) -> list[StationAdminRow]:
+    rows = await session.execute(_station_select().order_by(Campus.code, Station.name))
+    return [StationAdminRow(*r) for r in rows.all()]
+
+
+async def station_admin(session: AsyncSession, station_id: uuid.UUID) -> StationAdminRow | None:
+    row = (await session.execute(_station_select().where(Station.id == station_id))).first()
+    return StationAdminRow(*row) if row else None
+
+
+async def get_station(session: AsyncSession, station_id: uuid.UUID) -> Station | None:
+    return await session.get(Station, station_id, with_for_update=True)
+
+
+async def campus_id_of(session: AsyncSession, code: str) -> uuid.UUID:
+    return (await session.execute(select(Campus.id).where(Campus.code == code))).scalar_one()
+
+
+async def covers_point(session: AsyncSession, campus_id: uuid.UUID, lon: float, lat: float) -> bool:
+    """Điểm có nằm trong ranh Cơ sở không (ST_Covers trên geography, tính cả biên)."""
+    point = _point_from(lon, lat)
+    return bool(
+        (
+            await session.execute(
+                select(func.ST_Covers(Campus.boundary, point)).where(Campus.id == campus_id)
+            )
+        ).scalar_one()
+    )
+
+
+def point_value(lon: float, lat: float) -> Any:
+    return _point_from(lon, lat)
+
+
+async def delete_docks(session: AsyncSession, station_id: uuid.UUID) -> int:
+    res = await session.execute(delete(ChargingDock).where(ChargingDock.station_id == station_id))
+    return int(res.rowcount or 0)
+
+
+async def polygon_problem(session: AsyncSession, wkt: str) -> str | None:
+    """None nếu đa giác hợp lệ; còn không thì lý do của PostGIS (ST_IsValidReason)."""
+    geom = func.ST_GeomFromText(wkt, 4326)
+    ok, reason = (
+        await session.execute(select(func.ST_IsValid(geom), func.ST_IsValidReason(geom)))
+    ).one()
+    return None if ok else str(reason)
+
+
+@dataclass(frozen=True, slots=True)
+class ZoneRow:
+    id: uuid.UUID
+    name: str
+    kind: str
+    vehicle_type: str | None
+    geojson: str
+    points: int
+
+
+def _zone_select():  # noqa: ANN202 - câu select dùng chung
+    return select(
+        Zone.id,
+        Zone.name,
+        Zone.kind,
+        Zone.vehicle_type,
+        func.ST_AsGeoJSON(Zone.area, 6),
+        func.ST_NPoints(func.ST_GeomFromWKB(func.ST_AsBinary(Zone.area))),
+    )
+
+
+async def list_zones(session: AsyncSession) -> list[ZoneRow]:
+    rows = await session.execute(_zone_select().order_by(Zone.kind.desc(), Zone.name))
+    return [ZoneRow(*r) for r in rows.all()]
+
+
+async def zone_row(session: AsyncSession, zone_id: uuid.UUID) -> ZoneRow | None:
+    row = (await session.execute(_zone_select().where(Zone.id == zone_id))).first()
+    return ZoneRow(*row) if row else None
+
+
+async def get_zone(session: AsyncSession, zone_id: uuid.UUID) -> Zone | None:
+    return await session.get(Zone, zone_id, with_for_update=True)
+
+
+async def operating_zone_id(session: AsyncSession, vehicle_type: str) -> uuid.UUID | None:
+    return (
+        await session.execute(
+            select(Zone.id).where(Zone.kind == "operating", Zone.vehicle_type == vehicle_type)
+        )
+    ).scalar_one_or_none()
+
+
+def _no_parking_covers(geog: Any) -> Any:
+    return (
+        select(Zone.id).where(Zone.kind == "no_parking", func.ST_Covers(Zone.area, geog)).exists()
+    )
+
+
+async def in_no_parking(session: AsyncSession, lon: float, lat: float) -> bool:
+    """Điểm có nằm trong một Vùng cấm đỗ nào không (FR-13, FR-30)."""
+    point = _point_from(lon, lat)
+    return bool((await session.execute(select(_no_parking_covers(point)))).scalar_one())
+
+
+async def in_operating(session: AsyncSession, vehicle_type: str, lon: float, lat: float) -> bool:
+    """Điểm có trong Vùng hoạt động của Loại xe không (FR-27). Chưa có vùng thì coi là có."""
+    point = _point_from(lon, lat)
+    covered = (
+        await session.execute(
+            select(func.bool_or(func.ST_Covers(Zone.area, point))).where(
+                Zone.kind == "operating", Zone.vehicle_type == vehicle_type
+            )
+        )
+    ).scalar_one()
+    return True if covered is None else bool(covered)
+
+
+async def nearest_parkable_station(
+    session: AsyncSession, lon: float, lat: float
+) -> NearestStation | None:
+    """Bãi gần nhất có tâm nằm ngoài mọi Vùng cấm đỗ (cho lời từ chối IN_NO_PARKING_ZONE)."""
+    point = _point_from(lon, lat)
+    dist = func.ST_Distance(Station.location, point)
+    row = (
+        await session.execute(
+            select(Station.id, Station.name, dist)
+            .where(~_no_parking_covers(Station.location))
+            .order_by(Station.location.op("<->")(point))
+            .limit(1)
+        )
+    ).first()
+    return NearestStation(row[0], row[1], float(row[2])) if row else None

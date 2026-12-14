@@ -44,3 +44,20 @@ async def vehicle_position(
     if row is None or row[0] is None:
         return None
     return float(row[0]), float(row[1])
+
+
+async def track(
+    session: AsyncSession, vehicle_id: uuid.UUID, start: datetime, end: datetime
+) -> list[tuple[float, float]]:
+    """Lộ trình của Xe trong một khoảng (lon, lat), theo thứ tự thời gian nhận."""
+    geom = func.ST_GeomFromWKB(func.ST_AsBinary(Telemetry.location))
+    rows = await session.execute(
+        select(func.ST_X(geom), func.ST_Y(geom))
+        .where(
+            Telemetry.vehicle_id == vehicle_id,
+            Telemetry.received_at >= start,
+            Telemetry.received_at <= end,
+        )
+        .order_by(Telemetry.received_at)
+    )
+    return [(float(r[0]), float(r[1])) for r in rows.all()]

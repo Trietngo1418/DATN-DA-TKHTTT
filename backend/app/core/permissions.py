@@ -122,11 +122,12 @@ _OPERATOR = frozenset(
         Perm.DRIVING_SCORE_VIEW,
         Perm.REPORTS_OPS,
         Perm.FORECAST_VIEW,
-        Perm.SIMULATOR_CONTROL,
     }
 )
 _ADMIN_ONLY = frozenset(
     {
+        # Bảng kịch bản Trình giả lập chỉ cho Quản trị viên khi demo (addendum PRD §4.12).
+        Perm.SIMULATOR_CONTROL,
         Perm.TRIPS_FARE,
         Perm.WALLET_MANAGE,
         Perm.COMPLAINT_DECIDE,

@@ -8,7 +8,13 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
-from app.core.enums import PaymentOrderStatus, WalletTxnKind, check_sql
+from app.core.enums import (
+    ComplaintCategory,
+    ComplaintStatus,
+    PaymentOrderStatus,
+    WalletTxnKind,
+    check_sql,
+)
 
 
 class Wallet(Base):
@@ -51,9 +57,12 @@ class WalletTxn(Base):
     idempotency_key: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     reason: Mapped[str | None] = mapped_column(Text)
     actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-    # FK tới trip, complaint thêm khi các bảng đó có (Epic 4, 8).
-    trip_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-    complaint_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    trip_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("trip.id"), index=True
+    )
+    complaint_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("complaint.id")
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
@@ -82,3 +91,52 @@ class PaymentOrder(Base):
     wallet_txn_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("wallet_txn.id")
     )
+
+
+class Complaint(Base):
+    """Khiếu nại Cước (D12). Cặp `ai_*` do AI ghi một lần, cột chính thức do người xác nhận."""
+
+    __tablename__ = "complaint"
+    __table_args__ = (
+        CheckConstraint(check_sql("status", ComplaintStatus), name="ck_complaint_status"),
+        CheckConstraint(
+            check_sql("ai_category", ComplaintCategory), name="ck_complaint_ai_category"
+        ),
+        CheckConstraint(check_sql("category", ComplaintCategory), name="ck_complaint_category"),
+        CheckConstraint("requested_amount >= 0", name="ck_complaint_requested"),
+        CheckConstraint("refund_amount IS NULL OR refund_amount >= 0", name="ck_complaint_refund"),
+        # Mỗi Chuyến tối đa một khiếu nại đang chờ.
+        Index(
+            "uq_complaint_trip_pending",
+            "trip_id",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
+        Index("ix_complaint_renter_at", "renter_id", "created_at"),
+        Index("ix_complaint_status_at", "status", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    trip_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("trip.id"), nullable=False
+    )
+    renter_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user_account.id"), nullable=False
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    requested_amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    ai_category: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'unclassified'")
+    )
+    ai_summary: Mapped[str | None] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'unclassified'")
+    )
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pending'"))
+    refund_amount: Mapped[int | None] = mapped_column(BigInteger)
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    internal_note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

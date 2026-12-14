@@ -43,6 +43,18 @@ class AuditLogPage(BaseModel):
     page_size: int
 
 
+class AuditActorOut(BaseModel):
+    id: str
+    email: str | None
+
+
+class AuditFacetsOut(BaseModel):
+    """Giá trị cho bộ lọc của màn Nhật ký: người đã có thao tác, loại đối tượng đã ghi."""
+
+    actors: list[AuditActorOut]
+    entities: list[str]
+
+
 async def _emails(session: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
     if not ids:
         return {}
@@ -73,6 +85,7 @@ async def search(
     session: AsyncSession,
     *,
     actor_id: uuid.UUID | None = None,
+    entity: str | None = None,
     since: datetime | None = None,
     until: datetime | None = None,
     page: int = 1,
@@ -89,6 +102,8 @@ async def search(
     conds = []
     if actor_id is not None:
         conds.append(AuditLog.actor_id == actor_id)
+    if entity is not None:
+        conds.append(AuditLog.entity == entity)
     if since is not None:
         conds.append(AuditLog.at >= since)
     if until is not None:
@@ -123,14 +138,46 @@ async def list_audit_logs(
     session: SessionDep,
     _: Auditor,
     actor_id: uuid.UUID | None = None,
+    entity: Annotated[str | None, Query(max_length=64)] = None,
     since: Annotated[AwareDatetime | None, Query(alias="from")] = None,
     until: Annotated[AwareDatetime | None, Query(alias="to")] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=200)] = PAGE_SIZE,
 ) -> AuditLogPage:
     return await search(
-        session, actor_id=actor_id, since=since, until=until, page=page, page_size=page_size
+        session,
+        actor_id=actor_id,
+        entity=entity,
+        since=since,
+        until=until,
+        page=page,
+        page_size=page_size,
     )
+
+
+@staff.get("/audit-facets", response_model=AuditFacetsOut, summary="Người và loại đối tượng để lọc")
+async def audit_facets(session: SessionDep, _: Auditor) -> AuditFacetsOut:
+    async with session.begin():
+        actor_ids = set(
+            (
+                await session.execute(
+                    select(AuditLog.actor_id).where(AuditLog.actor_id.is_not(None)).distinct()
+                )
+            )
+            .scalars()
+            .all()
+        )
+        entities = (
+            (await session.execute(select(AuditLog.entity).distinct().order_by(AuditLog.entity)))
+            .scalars()
+            .all()
+        )
+        emails = await _emails(session, actor_ids)
+    actors = sorted(
+        (AuditActorOut(id=str(a), email=emails.get(a)) for a in actor_ids),
+        key=lambda a: (a.email is None, a.email or "", a.id),
+    )
+    return AuditFacetsOut(actors=actors, entities=list(entities))
 
 
 @staff.get("/audit-logs/{log_id}", response_model=AuditLogOut, summary="Một dòng nhật ký")
