@@ -20,7 +20,7 @@ import {
   renterWayOut,
   type UnlockReason,
 } from "@/lib/unlock";
-import { unlockingPath } from "./paths";
+import { helmetPath, unlockingPath } from "./paths";
 import { TOPUP_PATH } from "./RenterDock";
 
 type Flow =
@@ -100,7 +100,13 @@ export function useUnlockFlow({
     check.mutate(
       { vehicle_code: code },
       {
-        onSuccess: (r) =>
+        onSuccess: (r) => {
+          // Xe đạp điện (bắt buộc) và xe đạp (tùy chọn) qua bước chụp Ảnh đội mũ (NT-08).
+          if (r.vehicle_type !== "e_scooter") {
+            close();
+            navigate(helmetPath(r.vehicle_code));
+            return;
+          }
           start.mutate(
             { vehicle_code: r.vehicle_code },
             {
@@ -110,7 +116,8 @@ export function useUnlockFlow({
               },
               onError: (err) => fail(err, r.vehicle_code, batteryPct),
             },
-          ),
+          );
+        },
         onError: (err) => fail(err, code, batteryPct),
       },
     );

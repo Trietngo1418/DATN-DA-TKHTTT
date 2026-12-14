@@ -194,3 +194,14 @@ export function fetchPublicVehicle(qc: QueryClient, code: string) {
     staleTime: 10_000,
   });
 }
+
+/** Thông tin công khai một Xe (màn Ảnh đội mũ cần Loại xe để biết bắt buộc hay bỏ qua được). */
+export function usePublicVehicle(code: string) {
+  return useQuery({
+    queryKey: renterKeys.vehicle(code),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/public/vehicles/{code}", { params: { path: { code } } })),
+    enabled: code !== "",
+    staleTime: 10_000,
+  });
+}

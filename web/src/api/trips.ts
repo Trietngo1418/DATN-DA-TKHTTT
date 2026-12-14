@@ -27,8 +27,12 @@ export const tripKeys = {
 /** Gửi lệnh mở khóa; server kiểm lại điều kiện (409 `UNLOCK_REFUSED` kèm lý do). */
 export function useStartUnlock() {
   return useMutation({
-    mutationFn: (body: UnlockTarget & { destination_station_id?: string | null }) =>
-      unwrap(api.POST("/api/v1/me/unlocks", { body })),
+    mutationFn: (
+      body: UnlockTarget & {
+        destination_station_id?: string | null;
+        helmet_check_id?: string | null;
+      },
+    ) => unwrap(api.POST("/api/v1/me/unlocks", { body })),
   });
 }
 

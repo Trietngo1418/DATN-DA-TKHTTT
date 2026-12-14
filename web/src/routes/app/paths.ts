@@ -24,3 +24,5 @@ export const lockingPath = (commandId: string) =>
   `/app/chuyen/khoa/${encodeURIComponent(commandId)}`;
 /** Màn Kết thúc chuyến (cước chốt, đánh giá). */
 export const tripDonePath = (tripId: string) => `/app/chuyen/xong/${encodeURIComponent(tripId)}`;
+/** Màn chụp Ảnh đội mũ trước khi mở khóa xe đạp điện, xe đạp (NT-08). */
+export const helmetPath = (code: string) => `/app/mu/${encodeURIComponent(code)}`;

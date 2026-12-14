@@ -86,6 +86,12 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/Unlocking").then((m) => ({ Component: m.default })),
   },
+  // Chụp Ảnh đội mũ trước khi mở khóa xe đạp điện, xe đạp (story 9.4).
+  {
+    path: "/app/mu/:code",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Helmet").then((m) => ({ Component: m.default })),
+  },
   // Chuyến đang chạy (story 4.10).
   {
     path: "/app/chuyen",

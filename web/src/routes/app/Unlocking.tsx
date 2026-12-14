@@ -10,7 +10,7 @@ import { tripKeys, useStartUnlock, useUnlockCommand } from "@/api/trips";
 import { Button } from "@/components/Button";
 import { errorText } from "@/copy/errors";
 import { UNLOCKING_TEXT as T } from "@/copy/trip";
-import { APP_PATHS, unlockingPath } from "./paths";
+import { APP_PATHS, helmetPath, unlockingPath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
 
@@ -44,7 +44,15 @@ export default function Unlocking() {
     if (!c) return;
     retry.mutate(
       { vehicle_code: c.vehicle_code },
-      { onSuccess: (n) => navigate(unlockingPath(n.command_id), { replace: true }) },
+      {
+        onSuccess: (n) => navigate(unlockingPath(n.command_id), { replace: true }),
+        // Xe đạp điện: lệnh mới cần lượt Ảnh đội mũ còn hạn, không có thì chụp lại.
+        onError: (err) => {
+          if (err instanceof ApiError && err.code.startsWith("HELMET_CHECK")) {
+            navigate(helmetPath(c.vehicle_code), { replace: true });
+          }
+        },
+      },
     );
   };
 
