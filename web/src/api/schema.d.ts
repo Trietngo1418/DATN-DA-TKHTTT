@@ -608,6 +608,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/route-estimates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tuyến gợi ý và Cước ước tính từ Xe tới Bãi điểm đến (FR-11) */
+        post: operations["route_estimate_api_v1_me_route_estimates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips/current/destination": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Chọn hoặc đổi điểm đến giữa Chuyến; km khi đó tính theo thực tế (FR-14) */
+        put: operations["change_destination_api_v1_me_trips_current_destination_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/unlocks/{command_id}": {
         parameters: {
             query?: never;
@@ -1313,6 +1347,33 @@ export interface components {
              * @description Lệnh khóa đang chờ, nếu có
              */
             end_command_id: string | null;
+            /** Destination Station Id */
+            destination_station_id: string | null;
+            /** Destination Name */
+            destination_name: string | null;
+            /**
+             * Route
+             * @description Tuyến gợi ý [lon, lat], nếu có
+             */
+            route: [
+                number,
+                number
+            ][] | null;
+            /** Off Route */
+            off_route: boolean;
+            /**
+             * Destination Changed
+             * @description Đã chọn hay đổi điểm đến giữa Chuyến
+             */
+            destination_changed: boolean;
+        };
+        /** DestinationIn */
+        DestinationIn: {
+            /**
+             * Station Id
+             * Format: uuid
+             */
+            station_id: string;
         };
         /** EmailIn */
         EmailIn: {
@@ -1645,6 +1706,45 @@ export interface components {
             ttl_minutes: number;
             /** Email Sent */
             email_sent: boolean;
+        };
+        /** RouteEstimateIn */
+        RouteEstimateIn: {
+            /** Vehicle Code */
+            vehicle_code: string;
+            /**
+             * Destination Station Id
+             * Format: uuid
+             */
+            destination_station_id: string;
+        };
+        /** RouteEstimateOut */
+        RouteEstimateOut: {
+            /**
+             * Station Id
+             * Format: uuid
+             */
+            station_id: string;
+            /** Station Name */
+            station_name: string;
+            /** @description None khi chưa vẽ được tuyến (dịch vụ tìm đường lỗi); vẫn mở khóa được */
+            route: components["schemas"]["RouteOut"] | null;
+            /** @description Cước ước tính theo tuyến; None khi không có tuyến */
+            fare: components["schemas"]["FareOut"] | null;
+        };
+        /** RouteOut */
+        RouteOut: {
+            /**
+             * Line
+             * @description Toạ độ [lon, lat] theo thứ tự đi
+             */
+            line: [
+                number,
+                number
+            ][];
+            /** Length M */
+            length_m: number;
+            /** Duration S */
+            duration_s: number;
         };
         /**
          * Scenario
@@ -2130,6 +2230,13 @@ export interface components {
             fare: components["schemas"]["FareOut"] | null;
             /** End Station Name */
             end_station_name: string | null;
+            /**
+             * Billed By Route
+             * @description Km tính cước theo đường app vẽ (true) hay theo thực tế (false)
+             */
+            billed_by_route: boolean;
+            /** Off Route */
+            off_route: boolean;
             /** Rating */
             rating: number | null;
             /** Comment */
@@ -2166,6 +2273,18 @@ export interface components {
              * @description Xe đạp điện cần Ảnh đội mũ trước khi mở khóa
              */
             helmet_required: boolean;
+        };
+        /** UnlockIn */
+        UnlockIn: {
+            /** Vehicle Code */
+            vehicle_code?: string | null;
+            /** Qr Token */
+            qr_token?: string | null;
+            /**
+             * Destination Station Id
+             * @description Bãi điểm đến chọn trước (tùy chọn, FR-11)
+             */
+            destination_station_id?: string | null;
         };
         /**
          * UserRole
@@ -4179,7 +4298,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UnlockCheckIn"];
+                "application/json": components["schemas"]["UnlockIn"];
             };
         };
         responses: {
@@ -4190,6 +4309,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CommandStateOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    route_estimate_api_v1_me_route_estimates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RouteEstimateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteEstimateOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_destination_api_v1_me_trips_current_destination_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteEstimateOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */
