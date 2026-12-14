@@ -133,7 +133,8 @@ development_status:
   epic-9-retrospective: optional
 
   epic-10: backlog
-  10-1-tìm-đường-có-cache-chọn-điểm-đến-tuyến-gợi-ý-và-cước-ước-tí: backlog  # gộp từ 10.1 + 10.2 (correct course 13/12/2026)
+  10-1-tìm-đường-có-cache-chọn-điểm-đến-tuyến-gợi-ý-và-cước-ước-tí: in-progress  # gộp từ 10.1 + 10.2 (correct course 13/12/2026)
+  # 10-1: phần 10.1 (cổng routing ORS + route_cache + bản giả) xong 14/12 ở phiên chính; phần 10.2 (màn chọn điểm đến) chờ 4-8.
   10-3-lệch-tuyến-và-cước-theo-tuyến-gợi-ý: backlog
   10-4-sự-kiện-lái-điểm-lái-và-quyền-xem: backlog  # gộp từ 10.4 + 10.5 + 10.6 (correct course 13/12/2026)
   epic-10-retrospective: optional

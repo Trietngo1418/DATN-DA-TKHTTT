@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     mqtt_port: int = 1883
     smtp_host: str = "mailpit"
     smtp_port: int = 1025
+    # Tìm đường (AD-31): host mới của HeiGIT; khóa miễn phí ở openrouteservice.org.
+    # ROUTING_ADAPTER=fake dùng tuyến giả, không gọi mạng (kiểm thử, demo mất mạng).
+    routing_adapter: Literal["ors", "fake"] = "ors"
+    routing_base_url: str = "https://api.heigit.org/openrouteservice"
+    ors_api_key: str | None = None
     # Khóa suy ra khóa bí mật của Xe giả lập: HMAC(SIM_PROVISION_KEY, mã thiết bị) (AD-6).
     sim_provision_key: str | None = None
 
