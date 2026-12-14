@@ -9,7 +9,9 @@ import {
   notHereOf,
   parseScanned,
   routeTag,
+  trackBounds,
   tripPollMs,
+  tripSeconds,
 } from "./trip";
 
 describe("parseScanned", () => {
@@ -141,5 +143,46 @@ describe("màn Chuyến đang chạy", () => {
     ).toBe("st-2");
     expect(guideStationId("IN_NO_PARKING_ZONE", { nearest_parkable_station: null })).toBeNull();
     expect(guideStationId("OUTSIDE_STATION", {})).toBeNull();
+  });
+});
+
+describe("trackBounds", () => {
+  it("lộ trình trống thì không có khung", () => {
+    expect(trackBounds([])).toBeNull();
+  });
+
+  it("khung bao đủ mọi điểm của lộ trình", () => {
+    const b = trackBounds([
+      [106.64, 10.705],
+      [106.642, 10.7061],
+      [106.6405, 10.7042],
+    ]);
+    expect(b?.[0][0]).toBeCloseTo(106.64, 9);
+    expect(b?.[0][1]).toBeCloseTo(10.7042, 9);
+    expect(b?.[1][0]).toBeCloseTo(106.642, 9);
+    expect(b?.[1][1]).toBeCloseTo(10.7061, 9);
+  });
+
+  it("chuyến đứng yên một chỗ vẫn có khung nhỏ quanh điểm đó", () => {
+    const b = trackBounds([
+      [106.641, 10.705],
+      [106.641, 10.705],
+    ]);
+    expect(b?.[0][0]).toBeCloseTo(106.64075, 6);
+    expect(b?.[1][0]).toBeCloseTo(106.64125, 6);
+    expect(b?.[0][1]).toBeCloseTo(10.70475, 6);
+    expect(b?.[1][1]).toBeCloseTo(10.70525, 6);
+  });
+});
+
+describe("tripSeconds", () => {
+  it("chuyến đã kết thúc thì số giây từ lúc mở khóa tới lúc khóa", () => {
+    expect(
+      tripSeconds({ started_at: "2026-12-14T00:53:00Z", ended_at: "2026-12-14T00:55:12Z" }),
+    ).toBe(132);
+  });
+
+  it("chuyến còn chạy thì chưa có", () => {
+    expect(tripSeconds({ started_at: "2026-12-14T00:53:00Z", ended_at: null })).toBeNull();
   });
 });

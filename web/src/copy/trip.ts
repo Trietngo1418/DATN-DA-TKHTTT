@@ -187,3 +187,46 @@ export const HELMET_TEXT = {
   error: "App chưa chấm được ảnh này, bạn chụp lại giúp nhé.",
   unlocking: "Ảnh đạt, đang gửi lệnh mở khóa",
 } as const;
+
+/** Lịch sử chuyến (NT-16, story 4.16 phần 4.17). */
+export const TRIPS_TEXT = {
+  documentTitle: `Chuyến của tôi · ${ACCOUNT_BRAND}`,
+  headline: "Chuyến của tôi",
+  back: "Về bản đồ xe",
+  list: "Các chuyến, mới nhất trước",
+  loading: "Đang tải các chuyến.",
+  error: "Chưa tải được lịch sử chuyến, bạn kiểm tra mạng rồi thử lại nhé.",
+  retry: "Thử lại",
+  empty: "Bạn chưa đi chuyến nào. Chọn một xe trên bản đồ để bắt đầu.",
+  toMap: "Về bản đồ xe",
+  running: "Đang đi",
+  returnedAt: (station: string) => `trả ở ${station}`,
+  page: (page: number, pages: number) => `Trang ${page}/${pages}`,
+  prev: "Trang trước",
+  next: "Trang sau",
+} as const;
+
+/** Chi tiết chuyến (NT-17): lộ trình từ bản tin của xe, cước tách khoản. */
+export const TRIP_DETAIL_TEXT = {
+  documentTitle: `Chi tiết chuyến · ${ACCOUNT_BRAND}`,
+  headline: (code: string) => `Chuyến ${code}`,
+  back: "Về lịch sử chuyến",
+  map: "Lộ trình chuyến",
+  zoomIn: "Phóng to lộ trình",
+  zoomOut: "Thu nhỏ lộ trình",
+  trackLoading: "Đang tải lộ trình.",
+  noTrack: "Chuyến này không có bản tin vị trí nên app chưa vẽ được lộ trình.",
+  trackError: "Chưa tải được lộ trình, bạn thử lại sau nhé.",
+  time: "Thời gian",
+  distance: "Quãng đường đã đi",
+  station: "Trả xe ở",
+  rating: "Đánh giá",
+  notRated: "Chưa đánh giá",
+  stars: (n: number) => `${n} sao`,
+  loading: "Đang tải chuyến",
+  error: "Chưa tải được chuyến này, bạn kiểm tra mạng rồi thử lại nhé.",
+  retry: "Thử lại",
+  missing: "Không tìm thấy chuyến này",
+  running: "Chuyến này chưa kết thúc",
+  toTrip: "Về chuyến đang đi",
+} as const;

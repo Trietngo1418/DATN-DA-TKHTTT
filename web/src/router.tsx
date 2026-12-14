@@ -115,6 +115,17 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/TripDone").then((m) => ({ Component: m.default })),
   },
+  // Lịch sử chuyến và Chi tiết chuyến có lộ trình (story 4.16 phần 4.17).
+  {
+    path: "/app/lich-su",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Trips").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/lich-su/:tripId",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/TripDetail").then((m) => ({ Component: m.default })),
+  },
   // Thông báo trong app (story 4.10).
   {
     path: "/app/thong-bao",

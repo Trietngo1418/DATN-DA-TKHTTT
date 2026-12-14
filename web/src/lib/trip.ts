@@ -125,3 +125,32 @@ export function guideStationId(code: string, details: unknown): string | null {
   >;
   return typeof near.station_id === "string" ? near.station_id : null;
 }
+
+/** Nửa cạnh nhỏ nhất của khung lộ trình (độ, ~28 m): chuyến đứng yên vẫn thấy được Bãi quanh xe. */
+const MIN_HALF_SPAN = 0.00025;
+
+/** Khung bao lộ trình [[tây, nam], [đông, bắc]] để bản đồ Chi tiết chuyến đặt vừa; trống thì null. */
+export function trackBounds(
+  line: readonly (readonly [number, number])[],
+): [[number, number], [number, number]] | null {
+  if (line.length === 0) return null;
+  const xs = line.map((p) => p[0]);
+  const ys = line.map((p) => p[1]);
+  const pad = (lo: number, hi: number): [number, number] => {
+    const mid = (lo + hi) / 2;
+    const half = Math.max((hi - lo) / 2, MIN_HALF_SPAN);
+    return [mid - half, mid + half];
+  };
+  const [w, e] = pad(Math.min(...xs), Math.max(...xs));
+  const [s, n] = pad(Math.min(...ys), Math.max(...ys));
+  return [
+    [w, s],
+    [e, n],
+  ];
+}
+
+/** Số giây của Chuyến đã kết thúc (để hiện đồng hồ chuyến); chưa kết thúc thì null. */
+export function tripSeconds(t: { started_at: string; ended_at: string | null }): number | null {
+  if (!t.ended_at) return null;
+  return Math.max(0, (new Date(t.ended_at).getTime() - new Date(t.started_at).getTime()) / 1000);
+}

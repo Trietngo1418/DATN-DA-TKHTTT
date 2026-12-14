@@ -28,6 +28,7 @@ from app.modules.trips.schemas import (
     TripOut,
     TripPage,
     TripPhotoOut,
+    TripTrackOut,
     UnlockCheckIn,
     UnlockCheckOut,
     UnlockIn,
@@ -262,6 +263,15 @@ async def my_trips(
 @me.get("/trips/{trip_id}", response_model=TripOut, summary="Một Chuyến của tôi")
 async def my_trip(trip_id: uuid.UUID, session: SessionDep, user: Rider) -> TripOut:
     return _trip(await rides.my_trip(session, user, trip_id))
+
+
+@me.get(
+    "/trips/{trip_id}/track",
+    response_model=TripTrackOut,
+    summary="Lộ trình một Chuyến của tôi, dựng từ bản tin của Xe",
+)
+async def my_trip_track(trip_id: uuid.UUID, session: SessionDep, user: Rider) -> TripTrackOut:
+    return TripTrackOut(line=await rides.my_track(session, user, trip_id))
 
 
 @me.post("/trips/{trip_id}/rating", response_model=TripOut, summary="Đánh giá Chuyến đã đi")

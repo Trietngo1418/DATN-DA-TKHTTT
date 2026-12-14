@@ -495,6 +495,44 @@ def test_danh_gia_chuyen_da_ket_thuc_cua_minh(run_db, now_clock, rec) -> None:
     assert theirs.status_code == 404 and bad.status_code == 422
 
 
+@pytest.mark.req("FR-18")
+@pytest.mark.req("NFR-05")
+def test_lo_trinh_chuyen_dung_tu_ban_tin_chi_chu_chuyen_xem_duoc(run_db, now_clock, rec) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        ho = bearer(await make_user(sm, "ban@st.ueh.edu.vn"))
+        await _fund(sm, u, 50_000)
+        v = await _vehicle(sm)
+        lon, lat = await _station_of(sm, v)
+        # Bản tin trước khi mở khóa không thuộc Chuyến.
+        await _ping(sm, v, lon - 0.001, lat, lock="locked")
+        now_clock.advance(timedelta(seconds=10))
+        async with client_for(sm) as c:
+            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await _ack_last(sm, rec, v)
+            trip_id = (await c.get(CURRENT, headers=hu)).json()["id"]
+            pts = [(lon, lat + 0.0002 * i) for i in (1, 2, 1, 0)]
+            for p in pts:
+                now_clock.advance(timedelta(seconds=10))
+                await _ping(sm, v, *p)
+            running = await c.get(f"/api/v1/me/trips/{trip_id}/track", headers=hu)
+            await c.post(END, headers=hu)
+            await _ack_last(sm, rec, v, lock="locked")
+            now_clock.advance(timedelta(minutes=5))
+            await _ping(sm, v, lon + 0.001, lat, lock="locked")
+            done = await c.get(f"/api/v1/me/trips/{trip_id}/track", headers=hu)
+            theirs = await c.get(f"/api/v1/me/trips/{trip_id}/track", headers=ho)
+        return pts, running, done, theirs
+
+    pts, running, done, theirs = run_db(body)
+    line = [tuple(p) for p in done.json()["line"]]
+    assert done.status_code == 200 and line == pts
+    assert [tuple(p) for p in running.json()["line"]] == pts
+    assert theirs.status_code == 404
+
+
 @pytest.mark.req("FR-13")
 def test_tra_xe_trong_vung_cam_do_bi_tu_choi_va_chi_bai_gan_nhat(run_db, now_clock, rec) -> None:
     from app.modules.catalog.models import Zone

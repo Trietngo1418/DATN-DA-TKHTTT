@@ -61,6 +61,11 @@ type MapViewProps = {
   fitCampus?: CampusKey;
   /** Giữ điểm này ở giữa khung (màn Chuyến đang chạy: vị trí Xe); đổi giá trị thì bản đồ trượt theo. */
   follow?: LngLat | null;
+  /**
+   * Khung đầu đặt vừa hình chữ nhật [tây nam, đông bắc] này thay cho Cơ sở (màn Chi tiết chuyến: lộ
+   * trình). Chỉ đọc lúc tạo bản đồ; bỏ qua khi có `initialView`.
+   */
+  initialBounds?: readonly [LngLat, LngLat];
 };
 
 const SRC_VEHICLES = "vehicles";
@@ -99,6 +104,7 @@ export function MapView({
   controlsClassName = "top-3 right-3",
   fitCampus,
   follow,
+  initialBounds,
 }: MapViewProps) {
   const container = useRef<HTMLElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
@@ -117,16 +123,26 @@ export function MapView({
   useEffect(() => {
     if (!container.current) return;
     ensureMapRuntime();
+    const narrow = container.current.clientWidth < 640;
     const map = new MapLibre({
       container: container.current,
       style: buildStyle(window.location.origin, cssTokenColor),
       ...(initialView
         ? { center: initialView.center, zoom: initialView.zoom }
         : {
-            bounds: campusBounds(fitCampus ?? "N"),
+            bounds: initialBounds
+              ? [initialBounds[0], initialBounds[1]]
+              : campusBounds(fitCampus ?? "N"),
             // Màn hẹp: lề nhỏ để Cơ sở N lớn nhất có thể.
             fitBoundsOptions: {
-              padding: container.current.clientWidth < 640 ? 12 : 48,
+              // Ghim Bãi cao ~56 px phía trên điểm của nó nên lộ trình chừa lề trên rộng hơn.
+              padding: initialBounds
+                ? narrow
+                  ? { top: 80, bottom: 48, left: 48, right: 48 }
+                  : { top: 104, bottom: 72, left: 72, right: 72 }
+                : narrow
+                  ? 12
+                  : 48,
               maxZoom: 17.5,
             },
           }),

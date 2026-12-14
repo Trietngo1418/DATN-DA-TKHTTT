@@ -2751,6 +2751,64 @@
         }
       }
     },
+    "/api/v1/me/trips/{trip_id}/track": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Lộ trình một Chuyến của tôi, dựng từ bản tin của Xe",
+        "operationId": "my_trip_track_api_v1_me_trips__trip_id__track_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripTrackOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/trips/{trip_id}/rating": {
       "post": {
         "tags": [
@@ -8446,6 +8504,33 @@
         ],
         "title": "TripPhotoOut",
         "description": "Ảnh của Chuyến cho nhân viên; kết quả AI chỉ để tham khảo (AD-21)."
+      },
+      "TripTrackOut": {
+        "properties": {
+          "line": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Line",
+            "description": "Toạ độ [lon, lat] từ bản tin của Xe trong Chuyến, theo thứ tự nhận"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line"
+        ],
+        "title": "TripTrackOut"
       },
       "TypeOpsOut": {
         "properties": {

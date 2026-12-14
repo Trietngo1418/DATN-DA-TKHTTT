@@ -184,6 +184,12 @@ class TripOut(BaseModel):
     comment: str | None
 
 
+class TripTrackOut(BaseModel):
+    line: list[tuple[float, float]] = Field(
+        description="Toạ độ [lon, lat] từ bản tin của Xe trong Chuyến, theo thứ tự nhận"
+    )
+
+
 class TripPage(BaseModel):
     items: list[TripOut]
     total: int

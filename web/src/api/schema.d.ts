@@ -761,6 +761,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/trips/{trip_id}/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lộ trình một Chuyến của tôi, dựng từ bản tin của Xe */
+        get: operations["my_trip_track_api_v1_me_trips__trip_id__track_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/trips/{trip_id}/rating": {
         parameters: {
             query?: never;
@@ -2798,6 +2815,17 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** TripTrackOut */
+        TripTrackOut: {
+            /**
+             * Line
+             * @description Toạ độ [lon, lat] từ bản tin của Xe trong Chuyến, theo thứ tự nhận
+             */
+            line: [
+                number,
+                number
+            ][];
         };
         /** TypeOpsOut */
         TypeOpsOut: {
@@ -5371,6 +5399,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TripOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_trip_track_api_v1_me_trips__trip_id__track_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripTrackOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

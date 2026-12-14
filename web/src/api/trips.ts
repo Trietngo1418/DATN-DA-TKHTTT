@@ -22,6 +22,7 @@ export const tripKeys = {
   current: ["me", "trip", "current"] as const,
   list: (page: number) => ["me", "trips", page] as const,
   one: (id: string) => ["me", "trips", "one", id] as const,
+  track: (id: string) => ["me", "trips", "track", id] as const,
 };
 
 /** Gửi lệnh mở khóa; server kiểm lại điều kiện (409 `UNLOCK_REFUSED` kèm lý do). */
@@ -122,6 +123,18 @@ export function useTrip(id: string) {
     queryFn: () =>
       unwrap(api.GET("/api/v1/me/trips/{trip_id}", { params: { path: { trip_id: id } } })),
     retry: false,
+  });
+}
+
+/** Lộ trình một Chuyến của tôi dựng từ bản tin của Xe (màn Chi tiết chuyến). */
+export function useTripTrack(id: string, enabled = true) {
+  return useQuery({
+    queryKey: tripKeys.track(id),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/me/trips/{trip_id}/track", { params: { path: { trip_id: id } } })),
+    enabled,
+    retry: false,
+    staleTime: 60_000,
   });
 }
 
