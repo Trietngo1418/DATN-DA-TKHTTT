@@ -1,0 +1,71 @@
+// Hàng việc (DESIGN.md `task-row`): chấm trạng thái, mã xe đậm và việc, dòng phụ "vị trí · tuổi /
+// hạn · người nhận", chip trạng thái bên phải. Hàng cách nhau bằng đường kẻ `line`. Có `onSelect`
+// thì cả hàng là nút (mở xe hoặc phiếu), cao tối thiểu 44px.
+import type * as React from "react";
+import { cn } from "@/lib/utils";
+import { STATUS_DOT, StatusChip } from "./StatusChip";
+import type { VehicleStatus } from "./VehicleDot";
+
+export type TaskRowProps = {
+  /** Trạng thái xe cho màu chấm; bỏ trống là việc không gắn xe (cờ, phiếu). */
+  status?: VehicleStatus;
+  title: React.ReactNode;
+  meta?: React.ReactNode;
+  chip: string;
+  chipTone?: "default" | "overdue" | "warning";
+  /** Hàng đang chọn: nền mist. */
+  active?: boolean;
+  onSelect?: () => void;
+  className?: string;
+};
+
+export function TaskRow({
+  status,
+  title,
+  meta,
+  chip,
+  chipTone = "default",
+  active = false,
+  onSelect,
+  className,
+}: TaskRowProps) {
+  const body = (
+    <>
+      <span
+        aria-hidden
+        className={cn("mt-1 size-2.5 rounded-full", status ? STATUS_DOT[status] : "bg-line")}
+      />
+      <span className="flex min-w-0 flex-col">
+        <b className="text-body-sm font-semibold text-ink">{title}</b>
+        {meta ? <small className="text-help text-ink-secondary">{meta}</small> : null}
+      </span>
+      <StatusChip tone={chipTone}>{chip}</StatusChip>
+    </>
+  );
+  const base = cn(
+    "grid min-h-touch w-full grid-cols-[10px_1fr_auto] items-start gap-2.5 rounded-md px-1 py-2.5 text-left",
+    active && "bg-mist",
+    className,
+  );
+  return (
+    <li
+      className={cn(
+        "list-none border-line border-t first:border-t-0",
+        active && "border-t-transparent",
+      )}
+    >
+      {onSelect ? (
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-current={active || undefined}
+          className={cn(base, "cursor-pointer hover:bg-mist")}
+        >
+          {body}
+        </button>
+      ) : (
+        <div className={base}>{body}</div>
+      )}
+    </li>
+  );
+}

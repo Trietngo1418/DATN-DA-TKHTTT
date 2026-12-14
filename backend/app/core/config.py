@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     jwt_secret: str | None = None
     # Cookie phiên có cờ Secure. Trình duyệt vẫn nhận cookie Secure trên http://localhost.
     session_cookie_secure: bool = True
+    # Khóa ký token thử của luồng SSE, chỉ dùng tới khi story 2.1 gắn đăng nhập thật.
+    stream_dev_key: str | None = None
 
     @field_validator("log_level", mode="before")
     @classmethod

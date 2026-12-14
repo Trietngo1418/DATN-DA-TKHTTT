@@ -34,7 +34,11 @@ def test_moi_endpoint_co_response_model_va_tag() -> None:
         if not op.get("tags")
         or not any(
             code.startswith("2")
-            and resp.get("content", {}).get("application/json", {}).get("schema")
+            and (
+                resp.get("content", {}).get("application/json", {}).get("schema")
+                # Luồng SSE (AD-19): mỗi sự kiện mô tả bằng itemSchema.
+                or resp.get("content", {}).get("text/event-stream", {}).get("itemSchema")
+            )
             for code, resp in op["responses"].items()
         )
     ]

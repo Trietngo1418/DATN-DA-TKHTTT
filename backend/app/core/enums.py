@@ -114,6 +114,26 @@ class DrivingEventKind(StrEnum):
     OVERSPEED = "overspeed"
 
 
+def shared_enums() -> list[type[StrEnum]]:
+    """Mọi bộ mã khai trong tệp này, theo thứ tự khai báo."""
+    return [
+        obj
+        for obj in globals().values()
+        if isinstance(obj, type)
+        and issubclass(obj, StrEnum)
+        and obj is not StrEnum
+        and obj.__module__ == __name__
+    ]
+
+
+def enum_schemas() -> dict[str, dict[str, object]]:
+    """Schema OpenAPI của mọi bộ mã, kể cả bộ chưa endpoint nào dùng (AD-33)."""
+    return {
+        e.__name__: {"type": "string", "enum": [m.value for m in e], "title": e.__name__}
+        for e in shared_enums()
+    }
+
+
 def check_sql(column: str, enum: type[StrEnum], *, nullable: bool = False) -> str:
     """Biểu thức CHECK cho cột text chỉ nhận giá trị của enum."""
     values = ", ".join(f"'{v.value}'" for v in enum)

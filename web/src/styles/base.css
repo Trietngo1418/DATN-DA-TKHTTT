@@ -58,3 +58,25 @@
 @utility num {
   font-variant-numeric: tabular-nums;
 }
+
+/* Chuyển động vào của lớp nổi (story 1.8). Linh kiện chỉ gắn qua `motion-safe:`, nên người bật
+   giảm chuyển động thấy lớp nổi hiện thẳng, không trượt. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}

@@ -1,0 +1,112 @@
+"""Sổ schema của sự kiện đẩy qua SSE (AD-19). Mọi sự kiện gửi tới trình duyệt khai báo ở đây.
+
+Khai một sự kiện mới:
+
+    @sse_event("fleet.command_succeeded")
+    @sse_event("fleet.command_failed")      # nhiều tên dùng chung một schema được
+    class VehicleCommandResult(SsePayload):
+        vehicle_id: uuid.UUID
+
+Tên theo `<mô-đun>.<việc_đã_xảy_ra>` (AD-3). Payload luôn có `id` (tài nguyên) và `at`.
+Schema xuất vào OpenAPI (`components.schemas`), kèm `SseEventName` (enum tên) và
+`SseEventMap` (tên → schema), nên frontend có kiểu sinh tự động qua `npm run gen:api`.
+
+Schema chỉ dành cho Quản trị viên (Cước, tiền hoàn, doanh thu) tách lớp riêng, ví dụ
+`TripEndedAdmin(TripEnded)`, và truyền qua `Event.views` (xem `core/events.py`).
+"""
+
+import re
+import uuid
+from collections.abc import Callable
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel
+
+EVENT_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
+STREAM_PATH = "/api/v1/stream"
+_REF = "#/components/schemas/"
+
+
+class SsePayload(BaseModel):
+    """Gốc của `data` mọi sự kiện SSE."""
+
+    id: uuid.UUID
+    at: datetime
+
+
+SSE_EVENTS: dict[str, type[SsePayload]] = {}
+
+
+def sse_event[P: type[SsePayload]](name: str) -> Callable[[P], P]:
+    """Đăng ký `name` → schema. Tên trùng là lỗi lập trình."""
+
+    def register(cls: P) -> P:
+        if not EVENT_NAME_RE.fullmatch(name):
+            raise ValueError(f"Tên sự kiện phải dạng <mô-đun>.<việc_đã_xảy_ra>: {name!r}")
+        if not issubclass(cls, SsePayload):
+            raise TypeError(f"{cls.__name__} phải kế thừa SsePayload")
+        if name in SSE_EVENTS:
+            raise ValueError(f"Sự kiện {name!r} đã khai báo")
+        SSE_EVENTS[name] = cls
+        return cls
+
+    return register
+
+
+# --- Sự kiện ---------------------------------------------------------------------------------
+
+
+@sse_event("stream.connected")
+class StreamConnected(SsePayload):
+    """Gửi ngay khi luồng mở. `id` là mã kết nối. Client nhận được thì tải lại dữ liệu đang xem."""
+
+
+# --- OpenAPI ---------------------------------------------------------------------------------
+
+
+def _schemas_of(models: set[type[BaseModel]]) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for model in sorted(models, key=lambda m: m.__name__):
+        schema = model.model_json_schema(ref_template=_REF + "{model}")
+        out.update(schema.pop("$defs", {}))
+        out[model.__name__] = schema
+    return out
+
+
+def install_openapi(spec: dict[str, Any]) -> None:
+    """Thêm schema sự kiện vào `components.schemas` và mô tả từng sự kiện của `/stream`."""
+    schemas = spec.setdefault("components", {}).setdefault("schemas", {})
+    names = sorted(SSE_EVENTS)
+    schemas.update(_schemas_of(set(SSE_EVENTS.values())))
+    schemas["SseEventName"] = {"type": "string", "enum": names, "title": "SseEventName"}
+    schemas["SseEventMap"] = {
+        "type": "object",
+        "title": "SseEventMap",
+        "description": "Tên sự kiện SSE → schema của `data`.",
+        "properties": {n: {"$ref": _REF + SSE_EVENTS[n].__name__} for n in names},
+        "required": names,
+    }
+    stream = spec.get("paths", {}).get(STREAM_PATH, {}).get("get")
+    if stream is None:
+        return
+    content = stream.get("responses", {}).get("200", {}).get("content", {})
+    if "text/event-stream" not in content:
+        return
+    content["text/event-stream"]["itemSchema"] = {
+        "oneOf": [
+            {
+                "type": "object",
+                "required": ["event", "data"],
+                "properties": {
+                    "event": {"const": n},
+                    "data": {
+                        "type": "string",
+                        "contentMediaType": "application/json",
+                        "contentSchema": {"$ref": _REF + SSE_EVENTS[n].__name__},
+                    },
+                },
+            }
+            for n in names
+        ]
+    }

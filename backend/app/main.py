@@ -2,17 +2,22 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.openapi.utils import get_openapi
 from pydantic import BaseModel
 
 from app.core.audit_api import staff as audit_staff
 from app.core.config import get_settings
 from app.core.db import dispose_engine
+from app.core.enums import enum_schemas
 from app.core.errors import ErrorOut, install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
+from app.core.permissions import CurrentUser, Perm, require
+from app.core.sse import StreamPrincipal, build_stream_router
+from app.core.sse import hub as sse_hub
+from app.core.sse_events import install_openapi as install_sse_openapi
 from app.modules.accounts.router import me as accounts_me
 from app.modules.catalog.router import public as catalog_public
 from app.modules.catalog.router import staff as catalog_staff
@@ -20,6 +25,18 @@ from app.modules.discovery.router import public as discovery_public
 from app.modules.fleet.router import public as fleet_public
 
 TITLE = "Hệ thống chia sẻ xe hai bánh UEH"
+
+
+async def _stream_principal(
+    user: Annotated[CurrentUser, Depends(require(Perm.ACCOUNT_SELF))],
+) -> StreamPrincipal:
+    """Luồng SSE theo phiên đăng nhập thật (story 2.1): Bearer hoặc cookie phiên httpOnly.
+
+    EventSource của trình duyệt không đặt được header nhưng gửi cookie cùng nguồn.
+    """
+    return StreamPrincipal(user_id=user.id, role=user.role.value)
+
+
 VERSION = "0.1.0"
 _SCHEMA_PREFIX = "#/components/schemas/"
 
@@ -73,6 +90,10 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
     schemas.pop("HTTPValidationError", None)
     schemas.pop("ValidationError", None)
     schemas.update(_error_schemas())
+    # Mọi bộ mã AD-33 và schema sự kiện SSE (AD-19), kể cả khi chưa endpoint nào dùng.
+    for name, enum_schema in enum_schemas().items():
+        schemas.setdefault(name, enum_schema)
+    install_sse_openapi(spec)
     app.openapi_schema = spec
     return spec
 
@@ -80,9 +101,11 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # MQTT, scheduler, SSE hub khởi động ở đây từ các story sau (AD-1).
+    sse_hub.start()
     try:
         yield
     finally:
+        sse_hub.close()
         # Engine gắn với event loop; đóng pool khi app tắt để loop sau (TestClient mới) tạo lại.
         await dispose_engine()
 
@@ -100,6 +123,8 @@ def create_app() -> FastAPI:
     app.include_router(accounts_me, prefix="/api/v1")
     app.include_router(catalog_staff, prefix="/api/v1")
     app.include_router(audit_staff, prefix="/api/v1")
+    # Luồng SSE theo phiên đăng nhập (AD-19, AD-16).
+    app.include_router(build_stream_router(principal=_stream_principal), prefix="/api/v1")
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app
 
