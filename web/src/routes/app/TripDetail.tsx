@@ -90,7 +90,8 @@ function Detail({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare
       lede={`${formatWhen(trip.started_at)} · ${VEHICLE_TYPE_TEXT[trip.vehicle_type]}`}
       back={{ to: APP_PATHS.trips, label: T.back }}
     >
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,340px)] xl:gap-x-10">
+      {/* Hàng 2 co giãn: cột phải dài hơn thì phần dư dồn xuống dưới Điểm lái, không đẩy hàng đầu. */}
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,340px)] xl:grid-rows-[auto_1fr] xl:gap-x-10">
         <Track trip={trip} />
         <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <MoneyFigure
@@ -150,6 +151,18 @@ function Track({ trip }: { trip: TripOut }) {
       : bounds
         ? null
         : T.noTrack;
+
+  // Không có vết (hay không tải được): một dòng chữ thay cho khung bản đồ trống, phần cước lên trên.
+  if (!track.isPending && !bounds) {
+    return (
+      <p
+        role={track.isError ? "alert" : "status"}
+        className="m-0 text-pretty text-body-lg text-ink-secondary xl:col-start-1 xl:row-start-1"
+      >
+        {note}
+      </p>
+    );
+  }
 
   return (
     <section

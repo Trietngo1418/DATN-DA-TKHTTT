@@ -230,7 +230,7 @@ export const TRIP_DETAIL_TEXT = {
   zoomIn: "Phóng to lộ trình",
   zoomOut: "Thu nhỏ lộ trình",
   trackLoading: "Đang tải lộ trình.",
-  noTrack: "Chuyến này không có bản tin vị trí nên app chưa vẽ được lộ trình.",
+  noTrack: "Chuyến này chưa có dữ liệu vị trí nên chưa vẽ được lộ trình.",
   trackError: "Chưa tải được lộ trình, bạn thử lại sau nhé.",
   time: "Thời gian",
   distance: "Quãng đường đã đi",
