@@ -15,10 +15,11 @@ from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
-from app.core.enums import AlertKind, AlertStatus, VehicleStatus, ViolationStatus
+from app.core.enums import AlertKind, AlertStatus, DamageStatus, VehicleStatus, ViolationStatus
 from app.modules.accounts.models import UserAccount
 from app.modules.catalog.models import Campus, Station
 from app.modules.fleet.models import Alert, Vehicle, VehicleStatusHistory
+from app.modules.maintenance.models import DamageReport
 from app.modules.reports.revenue import TZ, UNUSABLE, Period
 from app.modules.trips.models import Trip
 
@@ -54,6 +55,7 @@ class WorkItem:
     deadline_at: datetime | None
     overdue: bool
     urgent: bool
+    category: str | None = None  # loại lỗi của Báo hỏng (tire, brake, ...)
 
 
 def _deadline(opened: datetime, claimed: datetime | None, pair) -> datetime | None:  # noqa: ANN001
@@ -77,6 +79,7 @@ def _item(
     assignee: str | None,
     pair: tuple[timedelta | None, timedelta | None],
     now: datetime,
+    category: str | None = None,
 ) -> WorkItem:
     deadline = _deadline(opened, claimed, pair)
     return WorkItem(
@@ -93,6 +96,7 @@ def _item(
         deadline_at=deadline,
         overdue=deadline is not None and now > deadline,
         urgent=kind == "alert" and subtype in URGENT,
+        category=category,
     )
 
 
@@ -158,37 +162,31 @@ async def _violations(session: AsyncSession, now: datetime) -> list[WorkItem]:
 
 
 async def _damage(session: AsyncSession, now: datetime) -> list[WorkItem]:
-    """Báo hỏng chưa xong (Epic 7). Bảng chưa có thì hàng việc chỉ có Cảnh báo và cờ."""
-    try:
-        from app.modules.maintenance.models import DamageReport  # type: ignore[attr-defined]
-    except ImportError:
-        return []
-    cols = DamageReport.__table__.c
-    needed = {"id", "vehicle_id", "severity", "status", "created_at", "claimed_at", "assignee_id"}
-    if not needed <= set(cols.keys()):
-        return []
+    """Báo hỏng chưa xong (Epic 7). Mức còn trống (chưa phân loại) thì `subtype` là "unrated" và
+    dùng hạn của Báo hỏng nhẹ."""
     rows = await session.execute(
         select(
-            cols.id,
-            cols.vehicle_id,
+            DamageReport.id,
+            DamageReport.vehicle_id,
             Vehicle.code,
             Station.name,
-            cols.severity,
-            cols.created_at,
-            cols.claimed_at,
+            DamageReport.severity,
+            DamageReport.category,
+            DamageReport.created_at,
+            DamageReport.claimed_at,
             UserAccount.full_name,
             UserAccount.email,
         )
-        .join(Vehicle, Vehicle.id == cols.vehicle_id)
+        .join(Vehicle, Vehicle.id == DamageReport.vehicle_id)
         .outerjoin(Station, Station.id == Vehicle.station_id)
-        .outerjoin(UserAccount, UserAccount.id == cols.assignee_id)
-        .where(cols.status.not_in(("resolved", "closed", "done", "rejected")))
+        .outerjoin(UserAccount, UserAccount.id == DamageReport.assignee_id)
+        .where(DamageReport.status != DamageStatus.RESOLVED.value)
     )
     return [
         _item(
             "damage",
             i,
-            sev or "minor",
+            sev or "unrated",
             vid,
             code,
             st,
@@ -197,8 +195,9 @@ async def _damage(session: AsyncSession, now: datetime) -> list[WorkItem]:
             name or email,
             DAMAGE_DEADLINES.get(sev or "minor", DAMAGE_DEADLINES["minor"]),
             now,
+            cat,
         )
-        for i, vid, code, st, sev, created, claimed, name, email in rows.all()
+        for i, vid, code, st, sev, cat, created, claimed, name, email in rows.all()
     ]
 
 

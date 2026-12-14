@@ -243,6 +243,7 @@ class WorkItemOut(BaseModel):
     deadline_at: datetime | None = Field(description="Hạn theo bảng K3 (nhận việc hoặc xong)")
     overdue: bool
     urgent: bool = Field(description="Di chuyển khi không có Chuyến hoặc ra khỏi vùng")
+    category: str | None = Field(None, description="Loại lỗi của Báo hỏng; Cảnh báo, cờ thì null")
 
 
 class K1Out(BaseModel):
@@ -293,6 +294,7 @@ async def work_queue(session: SessionDep, _: Watcher) -> list[WorkItemOut]:
             deadline_at=i.deadline_at,
             overdue=i.overdue,
             urgent=i.urgent,
+            category=i.category,
         )
         for i in items
     ]

@@ -1,5 +1,5 @@
 """Bảng do fleet sở hữu (AD-2): `vehicle`, `vehicle_status_history`, `maintenance_period` (D2),
-`telemetry` (D4), `vehicle_command` (D13), `alert` (D14)."""
+`telemetry`, `driving_event` (D4), `vehicle_command` (D13), `alert` (D14)."""
 
 import uuid
 from datetime import datetime
@@ -29,6 +29,8 @@ from app.core.enums import (
     CommandKind,
     CommandPurpose,
     CommandStatus,
+    DrivingEventKind,
+    DrivingEventSource,
     LockState,
     VehicleStatus,
     VehicleType,
@@ -121,6 +123,41 @@ class Telemetry(Base):
     events: Mapped[list[Any]] = mapped_column(
         JSONB, nullable=False, server_default=text("'[]'::jsonb")
     )
+
+
+class DrivingEvent(Base):
+    """Sự kiện lái (D4, story 10.4, FR-52): thiết bị gửi phanh gấp, tăng tốc gấp, đổ xe; server
+    tính quá tốc độ. Gắn Xe ngay khi nhận; gắn Chuyến khi Chuyến đóng (cửa sổ `ts` của Chuyến).
+
+    `ts` là giờ thiết bị lúc xảy ra; cùng Xe, cùng loại, cùng `ts` là một sự kiện (bản tin gửi lại
+    không thành hai dòng). Quá tốc độ chép giới hạn đã dùng (AD-18) và tốc độ cao nhất của lần vượt.
+    """
+
+    __tablename__ = "driving_event"
+    __table_args__ = (
+        CheckConstraint(check_sql("kind", DrivingEventKind), name="ck_driving_event_kind"),
+        CheckConstraint(check_sql("source", DrivingEventSource), name="ck_driving_event_source"),
+        CheckConstraint(
+            "(kind = 'overspeed') = (limit_kmh IS NOT NULL)", name="ck_driving_event_limit"
+        ),
+        Index("uq_driving_event_key", "vehicle_id", "kind", "ts", unique=True),
+        Index("ix_driving_event_vehicle_ts", "vehicle_id", "ts"),
+        Index("ix_driving_event_trip", "trip_id"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vehicle.id"), nullable=False)
+    trip_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("trip.id"))
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    location: Mapped[Any] = mapped_column(
+        Geography(geometry_type="POINT", srid=4326, spatial_index=False), nullable=False
+    )
+    # Quá tốc độ: tốc độ cao nhất của lần vượt và giới hạn của Loại xe lúc đó.
+    speed_kmh: Mapped[float | None] = mapped_column(Float)
+    limit_kmh: Mapped[int | None] = mapped_column(Integer)
 
 
 class VehicleStatusHistory(Base):

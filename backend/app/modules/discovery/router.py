@@ -26,10 +26,11 @@ class PublicMapOut(BaseModel):
 async def public_map(session: SessionDep) -> PublicMapOut:
     vehicles = await fleet.public_vehicles(session)
     counts = await fleet.available_by_station(session)
+    notes = await fleet.damage_notes(session, [v.code for v in vehicles])
     stations = await catalog.stations(session)
     names = {str(s.id): s.name for s in stations}
     return PublicMapOut(
-        vehicles=[public_vehicle_out(v, names) for v in vehicles],
+        vehicles=[public_vehicle_out(v, names, notes) for v in vehicles],
         stations=[
             StationOut(
                 id=str(s.id),

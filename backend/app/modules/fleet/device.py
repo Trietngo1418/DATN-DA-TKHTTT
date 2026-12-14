@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.enums import LockState, VehicleType
 from app.core.sse_events import VehicleTelemetry
-from app.modules.fleet import alerts, events, repo, status
+from app.modules.fleet import alerts, driving, events, repo, status
 from app.modules.fleet.models import Telemetry, Vehicle
 from app.modules.fleet.service import hash_secret
 
@@ -175,6 +175,7 @@ async def ingest_telemetry(
             events=[e.model_dump(mode="json") for e in msg.events],
         )
     )
+    prev_speed = v.speed_kmh
     v.last_location = WKTElement(wkt, srid=4326)
     v.last_seen_at = now
     v.lock_state = msg.lock.value
@@ -185,6 +186,18 @@ async def ingest_telemetry(
     await status.recompute_status(session, v.id)
     for hook in list(_telemetry_hooks):
         await hook(session, v, msg.lon, msg.lat, now)
+    # Sự kiện lái của thiết bị và quá tốc độ do server tính (story 10.4).
+    await driving.record(
+        session,
+        v,
+        msg.events,
+        ts=msg.ts,
+        lon=msg.lon,
+        lat=msg.lat,
+        speed_kmh=msg.speed_kmh,
+        prev_speed_kmh=prev_speed,
+        now=now,
+    )
     # AD-10: hai luật ngưỡng kiểm ngay khi nhận bản tin (sau hook để thấy Chuyến vừa cập nhật).
     await alerts.check_on_ingest(session, v, msg.lon, msg.lat)
     events.emit(

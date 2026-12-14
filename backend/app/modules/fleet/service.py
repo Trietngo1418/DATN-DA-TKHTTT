@@ -8,6 +8,7 @@ truyền vào. Người gọi mở giao dịch; hàm ở đây không commit.
 import hashlib
 import hmac
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from geoalchemy2 import WKTElement
@@ -130,6 +131,27 @@ def catalog_changed(session: AsyncSession) -> None:
     events.emit(
         session, events.Event("fleet.catalog_changed", events.CatalogChanged(at=clock.now()))
     )
+
+
+# Ghi chú lỗi nhẹ trên thẻ xe (FR-26): `maintenance` đăng ký nguồn, fleet không import nó (AD-3).
+NoteSource = Callable[[AsyncSession, list[str]], Awaitable[dict[str, list[str]]]]
+_note_sources: list[NoteSource] = []
+
+
+def register_damage_notes(fn: NoteSource) -> None:
+    """`fn(session, mã xe)` trả {mã xe: [loại lỗi của Báo hỏng nhẹ chưa xong]}."""
+    if fn not in _note_sources:
+        _note_sources.append(fn)
+
+
+async def damage_notes(session: AsyncSession, codes: list[str]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    if not codes:
+        return out
+    for fn in _note_sources:
+        for code, kinds in (await fn(session, codes)).items():
+            out.setdefault(code, []).extend(k for k in kinds if k not in out.get(code, []))
+    return out
 
 
 async def public_vehicles(session: AsyncSession) -> list[repo.VehicleRow]:

@@ -4305,6 +4305,625 @@
         }
       }
     },
+    "/api/v1/me/damage-reports": {
+      "post": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Gửi Báo hỏng: loại lỗi, mô tả, 1–3 ảnh (form multipart)",
+        "operationId": "create_damage_report_api_v1_me_damage_reports_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_damage_report_api_v1_me_damage_reports_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDamageReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/damage-reports": {
+      "get": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Danh sách Báo hỏng, lọc theo trạng thái, mức, Xe; mới nhất trước",
+        "operationId": "list_damage_reports_api_v1_staff_damage_reports_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DamageStatus"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DamageSeverity"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "name": "unclassified",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Gồm cả phiếu chưa đặt mức",
+              "default": false,
+              "title": "Unclassified"
+            },
+            "description": "Gồm cả phiếu chưa đặt mức"
+          },
+          {
+            "name": "vehicle_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageReportPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/damage-reports/{report_id}": {
+      "get": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Chi tiết phiếu Báo hỏng kèm lịch sử đổi (người, thời điểm)",
+        "operationId": "get_damage_report_api_v1_staff_damage_reports__report_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageReportDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Nhận việc, sửa loại lỗi, mức, trạng thái, ghi chú; mức nặng đưa Xe vào bảo trì",
+        "operationId": "patch_damage_report_api_v1_staff_damage_reports__report_id__patch",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DamageReportPatchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DamageReportDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/vehicles/{vehicle_id}": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Panel xe: trạng thái, Chuyến, bản tin gần nhất, lệnh chờ, bảo trì, Cảnh báo, Báo hỏng",
+        "operationId": "vehicle_panel_api_v1_staff_vehicles__vehicle_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePanelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/vehicles/{vehicle_id}/maintenance": {
+      "post": {
+        "tags": [
+          "fleet",
+          "maintenance"
+        ],
+        "summary": "Vào hoặc ra bảo trì; bị chặn kèm lý do (409 MAINTENANCE_BLOCKED); trả panel mới",
+        "operationId": "set_vehicle_maintenance_api_v1_staff_vehicles__vehicle_id__maintenance_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePanelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/trips/{trip_id}/driving": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Điểm lái và Sự kiện lái của một Chuyến của mình",
+        "operationId": "my_trip_driving_api_v1_me_trips__trip_id__driving_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripDrivingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/trips/{trip_id}/driving": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Điểm lái và Sự kiện lái của một Chuyến (chi tiết Chuyến bên quản trị)",
+        "operationId": "trip_driving_api_v1_staff_trips__trip_id__driving_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripDrivingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/renters/{renter_id}/driving-score": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Điểm lái trung bình 10 Chuyến gần nhất của một Người thuê",
+        "operationId": "renter_driving_score_api_v1_staff_renters__renter_id__driving_score_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "renter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Renter Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenterDrivingScoreOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stream": {
       "get": {
         "tags": [
@@ -4430,6 +5049,44 @@
                           "contentMediaType": "application/json",
                           "contentSchema": {
                             "$ref": "#/components/schemas/VehicleStatusChanged"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "maintenance.damage_report_changed"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/DamageReportEvent"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "maintenance.damage_report_created"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/DamageReportEvent"
                           }
                         }
                       }
@@ -5749,6 +6406,56 @@
         ],
         "title": "BehaviorClustersOut"
       },
+      "Body_create_damage_report_api_v1_me_damage_reports_post": {
+        "properties": {
+          "vehicle_code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Vehicle Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "category": {
+            "$ref": "#/components/schemas/DamageCategory"
+          },
+          "photos": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Photos",
+            "description": "1–3 ảnh JPEG, PNG hoặc WebP"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description",
+            "default": ""
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_code",
+          "category",
+          "photos"
+        ],
+        "title": "Body_create_damage_report_api_v1_me_damage_reports_post"
+      },
       "Body_helmet_check_api_v1_me_helmet_checks_post": {
         "properties": {
           "vehicle_code": {
@@ -6418,6 +7125,578 @@
         ],
         "title": "CurrentTripOut"
       },
+      "DamageCategory": {
+        "enum": [
+          "tire",
+          "brake",
+          "handlebar",
+          "chain_pedal",
+          "broken",
+          "other"
+        ],
+        "title": "DamageCategory",
+        "type": "string"
+      },
+      "DamageChangeOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
+          },
+          "changes": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Changes",
+            "description": "{trường: {\"from\": cũ, \"to\": mới}}"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "actor_id",
+          "actor_name",
+          "changes"
+        ],
+        "title": "DamageChangeOut"
+      },
+      "DamageReportDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          },
+          "reporter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reporter Id"
+          },
+          "reporter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporter Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "photos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photos",
+            "description": "Đường dẫn `GET /api/v1/media/<khóa>`"
+          },
+          "category": {
+            "$ref": "#/components/schemas/DamageCategory",
+            "description": "Loại lỗi chính thức (Người thuê chọn, nhân viên sửa)"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mức do nhân viên đặt; null là chưa đặt"
+          },
+          "ai_category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageCategory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gợi ý AI; null là chưa phân loại"
+          },
+          "ai_severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/DamageStatus"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "internal_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "claimed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At",
+            "description": "Hạn xử lý: nặng 48 giờ, còn lại 7 ngày từ lúc gửi"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/DamageChangeOut"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "vehicle_code",
+          "vehicle_type",
+          "trip_id",
+          "reporter_id",
+          "reporter_name",
+          "description",
+          "photos",
+          "category",
+          "severity",
+          "ai_category",
+          "ai_severity",
+          "status",
+          "assignee_id",
+          "assignee_name",
+          "internal_note",
+          "created_at",
+          "claimed_at",
+          "updated_at",
+          "closed_at",
+          "due_at",
+          "changes"
+        ],
+        "title": "DamageReportDetailOut"
+      },
+      "DamageReportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          },
+          "reporter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Reporter Id"
+          },
+          "reporter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporter Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "photos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photos",
+            "description": "Đường dẫn `GET /api/v1/media/<khóa>`"
+          },
+          "category": {
+            "$ref": "#/components/schemas/DamageCategory",
+            "description": "Loại lỗi chính thức (Người thuê chọn, nhân viên sửa)"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mức do nhân viên đặt; null là chưa đặt"
+          },
+          "ai_category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageCategory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gợi ý AI; null là chưa phân loại"
+          },
+          "ai_severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/DamageStatus"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "internal_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Note"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "claimed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At",
+            "description": "Hạn xử lý: nặng 48 giờ, còn lại 7 ngày từ lúc gửi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "vehicle_code",
+          "vehicle_type",
+          "trip_id",
+          "reporter_id",
+          "reporter_name",
+          "description",
+          "photos",
+          "category",
+          "severity",
+          "ai_category",
+          "ai_severity",
+          "status",
+          "assignee_id",
+          "assignee_name",
+          "internal_note",
+          "created_at",
+          "claimed_at",
+          "updated_at",
+          "closed_at",
+          "due_at"
+        ],
+        "title": "DamageReportOut"
+      },
+      "DamageReportPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DamageReportOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "DamageReportPage"
+      },
+      "DamageReportPatchIn": {
+        "properties": {
+          "claim": {
+            "type": "boolean",
+            "title": "Claim",
+            "description": "Nhận việc: người gọi thành người xử lý",
+            "default": false
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chỉ đi tới: mới → đang xử lý → đã xong"
+          },
+          "internal_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DamageReportPatchIn",
+        "description": "Mọi trường đều tùy chọn. Sửa loại, mức, trạng thái, ghi chú cần đã nhận việc (gửi kèm\n`claim: true` trong cùng yêu cầu được)."
+      },
+      "DamageSeverity": {
+        "enum": [
+          "minor",
+          "major"
+        ],
+        "title": "DamageSeverity",
+        "type": "string"
+      },
+      "DamageStatus": {
+        "description": "Trạng thái phiếu Báo hỏng (D8, FR-26): mới, đang xử lý, đã xong.",
+        "enum": [
+          "new",
+          "in_progress",
+          "resolved"
+        ],
+        "title": "DamageStatus",
+        "type": "string"
+      },
       "DestinationIn": {
         "properties": {
           "station_id": {
@@ -6431,6 +7710,104 @@
           "station_id"
         ],
         "title": "DestinationIn"
+      },
+      "DrivingEventKind": {
+        "enum": [
+          "hard_brake",
+          "hard_accel",
+          "fall",
+          "overspeed"
+        ],
+        "title": "DrivingEventKind",
+        "type": "string"
+      },
+      "DrivingEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DrivingEventKind"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DrivingEventSource",
+            "description": "device: thiết bị gửi; server: quá tốc độ"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts",
+            "description": "Lúc xảy ra (giờ thiết bị)"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "speed_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Kmh",
+            "description": "Quá tốc độ: tốc độ cao nhất của lần vượt"
+          },
+          "limit_kmh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Kmh",
+            "description": "Quá tốc độ: giới hạn của Loại xe lúc đó"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points",
+            "description": "Điểm bị trừ theo trọng số đã chép lên Chuyến; Chuyến chưa đóng thì null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "ts",
+          "lon",
+          "lat",
+          "speed_kmh",
+          "limit_kmh",
+          "points"
+        ],
+        "title": "DrivingEventOut"
+      },
+      "DrivingEventSource": {
+        "type": "string",
+        "enum": [
+          "device",
+          "server"
+        ],
+        "title": "DrivingEventSource",
+        "description": "Nguồn Sự kiện lái: thiết bị tự phát hiện, hoặc server tính (quá tốc độ)."
       },
       "EmailIn": {
         "properties": {
@@ -7066,6 +8443,15 @@
         ],
         "title": "K2Out"
       },
+      "LockState": {
+        "description": "Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.",
+        "enum": [
+          "locked",
+          "unlocked"
+        ],
+        "title": "LockState",
+        "type": "string"
+      },
       "LoginIn": {
         "properties": {
           "email": {
@@ -7088,6 +8474,50 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "MaintenanceAction": {
+        "type": "string",
+        "enum": [
+          "enter",
+          "exit"
+        ],
+        "title": "MaintenanceAction",
+        "description": "Nút bảo trì trong panel xe (FR-25, UC29): vào hoặc ra bảo trì."
+      },
+      "MaintenanceBlock": {
+        "type": "string",
+        "enum": [
+          "VEHICLE_IN_TRIP",
+          "MAJOR_DAMAGE_OPEN"
+        ],
+        "title": "MaintenanceBlock",
+        "description": "Lý do nút bảo trì bị chặn: vào khi Xe có Chuyến, ra khi còn Báo hỏng nặng chưa xong."
+      },
+      "MaintenanceIn": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/MaintenanceAction"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Lý do vào bảo trì"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "MaintenanceIn"
       },
       "ModelRunOut": {
         "properties": {
@@ -7177,6 +8607,80 @@
           "data_end"
         ],
         "title": "ModelRunOut"
+      },
+      "MyDamageReportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          },
+          "category": {
+            "$ref": "#/components/schemas/DamageCategory"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "photos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Photos",
+            "description": "Đường dẫn `GET /api/v1/media/<khóa>`"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DamageStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_code",
+          "trip_id",
+          "category",
+          "description",
+          "photos",
+          "status",
+          "created_at",
+          "closed_at"
+        ],
+        "title": "MyDamageReportOut",
+        "description": "Phiếu của chính Người thuê: không có `ai_*`, ghi chú nội bộ, người xử lý (AD-21)."
       },
       "NotificationKind": {
         "enum": [
@@ -7474,6 +8978,182 @@
           "email_sent"
         ],
         "title": "OtpSentOut"
+      },
+      "PanelDamageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "category": {
+            "$ref": "#/components/schemas/DamageCategory"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/DamageStatus"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "severity",
+          "status",
+          "assignee_name",
+          "created_at",
+          "due_at"
+        ],
+        "title": "PanelDamageOut"
+      },
+      "PanelMaintenanceOut": {
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "description": "Xe đang bảo trì"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Ghi chú lúc vào; \"damage:<id>\" là do Báo hỏng nặng"
+          },
+          "started_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By Name"
+          },
+          "action": {
+            "$ref": "#/components/schemas/MaintenanceAction",
+            "description": "Việc nút bảo trì sẽ làm: vào hoặc ra"
+          },
+          "blocked_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceBlock"
+            },
+            "type": "array",
+            "title": "Blocked Reasons",
+            "description": "Lý do nút bị chặn; rỗng là bấm được"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active",
+          "since",
+          "note",
+          "started_by_name",
+          "action",
+          "blocked_reasons"
+        ],
+        "title": "PanelMaintenanceOut"
+      },
+      "PanelTripOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "renter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Renter Id"
+          },
+          "renter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renter Name"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "return_requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Requested At",
+            "description": "Lúc yêu cầu Người thuê trả xe vì Báo hỏng nặng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "renter_id",
+          "renter_name",
+          "started_at",
+          "return_requested_at"
+        ],
+        "title": "PanelTripOut",
+        "description": "Chuyến đang mở của Xe. Không có Cước (Nhân viên vận hành không thấy Cước)."
       },
       "PaymentOrderStatus": {
         "type": "string",
@@ -7778,6 +9458,14 @@
               }
             ],
             "title": "Station Name"
+          },
+          "damage_notes": {
+            "items": {
+              "$ref": "#/components/schemas/DamageCategory"
+            },
+            "type": "array",
+            "title": "Damage Notes",
+            "description": "Loại lỗi của Báo hỏng nhẹ chưa xong: Xe vẫn thuê được, thẻ xe hiện ghi chú"
           }
         },
         "type": "object",
@@ -7854,6 +9542,42 @@
           "allow_location"
         ],
         "title": "RegisterIn"
+      },
+      "RenterDrivingScoreOut": {
+        "properties": {
+          "renter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Renter Id"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average",
+            "description": "Trung bình 10 Chuyến gần nhất; chưa có thì null"
+          },
+          "trips": {
+            "items": {
+              "$ref": "#/components/schemas/ScoredTripOut"
+            },
+            "type": "array",
+            "title": "Trips",
+            "description": "Các Chuyến đã tính, mới nhất trước"
+          }
+        },
+        "type": "object",
+        "required": [
+          "renter_id",
+          "average",
+          "trips"
+        ],
+        "title": "RenterDrivingScoreOut"
       },
       "RenterKind": {
         "type": "string",
@@ -8483,6 +10207,31 @@
           "params"
         ],
         "title": "ScenarioOut"
+      },
+      "ScoredTripOut": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ended At"
+          },
+          "driving_score": {
+            "type": "integer",
+            "title": "Driving Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trip_id",
+          "ended_at",
+          "driving_score"
+        ],
+        "title": "ScoredTripOut"
       },
       "SessionOut": {
         "properties": {
@@ -9604,6 +11353,72 @@
         ],
         "title": "TopupOut"
       },
+      "TripDrivingOut": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "ended": {
+            "type": "boolean",
+            "title": "Ended"
+          },
+          "driving_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving Score",
+            "description": "Có khi Chuyến đã đóng"
+          },
+          "score_weights": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Weights",
+            "description": "Trọng số đã dùng, theo loại Sự kiện lái (AD-18)"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts",
+            "description": "Số Sự kiện lái theo loại"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/DrivingEventOut"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "Theo thời gian, để đánh dấu trên lộ trình"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trip_id",
+          "ended",
+          "driving_score",
+          "score_weights",
+          "counts",
+          "events"
+        ],
+        "title": "TripDrivingOut"
+      },
       "TripOut": {
         "properties": {
           "id": {
@@ -9969,6 +11784,189 @@
         ],
         "title": "UserRole",
         "description": "Vai trò của một tài khoản (PRD §2.4). Khách (chưa có token) không có giá trị ở đây."
+      },
+      "VehiclePanelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Id"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct"
+          },
+          "speed_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Kmh",
+            "description": "Tốc độ trong bản tin gần nhất"
+          },
+          "lock_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LockState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon",
+            "description": "Vị trí gần nhất; Xe chưa gửi bản tin thì null"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At",
+            "description": "Lúc nhận bản tin gần nhất"
+          },
+          "is_simulated": {
+            "type": "boolean",
+            "title": "Is Simulated"
+          },
+          "lock_needs_confirm": {
+            "type": "boolean",
+            "title": "Lock Needs Confirm",
+            "description": "Xe đang chạy (mở khóa, chuyển động) hoặc có Chuyến: hỏi lại trước khi khóa"
+          },
+          "trip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PanelTripOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pending_command": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommandOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lệnh khóa/mở đang chờ xe trả lời"
+          },
+          "maintenance": {
+            "$ref": "#/components/schemas/PanelMaintenanceOut"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "type": "array",
+            "title": "Alerts",
+            "description": "Cảnh báo chưa xử lý, mới nhất trước"
+          },
+          "damage_reports": {
+            "items": {
+              "$ref": "#/components/schemas/PanelDamageOut"
+            },
+            "type": "array",
+            "title": "Damage Reports",
+            "description": "Báo hỏng chưa xong, nặng trước rồi mới nhất trước"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "vehicle_type",
+          "status",
+          "campus",
+          "station_id",
+          "station_name",
+          "battery_pct",
+          "speed_kmh",
+          "lock_state",
+          "lon",
+          "lat",
+          "last_seen_at",
+          "is_simulated",
+          "lock_needs_confirm",
+          "trip",
+          "pending_command",
+          "maintenance",
+          "alerts",
+          "damage_reports"
+        ],
+        "title": "VehiclePanelOut"
       },
       "VehicleStatus": {
         "enum": [
@@ -10356,6 +12354,18 @@
             "type": "boolean",
             "title": "Urgent",
             "description": "Di chuyển khi không có Chuyến hoặc ra khỏi vùng"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category",
+            "description": "Loại lỗi của Báo hỏng; Cảnh báo, cờ thì null"
           }
         },
         "type": "object",
@@ -10584,26 +12594,6 @@
         ],
         "title": "AccountStatus"
       },
-      "DamageCategory": {
-        "type": "string",
-        "enum": [
-          "tire",
-          "brake",
-          "handlebar",
-          "chain_pedal",
-          "broken",
-          "other"
-        ],
-        "title": "DamageCategory"
-      },
-      "DamageSeverity": {
-        "type": "string",
-        "enum": [
-          "minor",
-          "major"
-        ],
-        "title": "DamageSeverity"
-      },
       "UnlockRefusal": {
         "type": "string",
         "enum": [
@@ -10616,16 +12606,6 @@
         ],
         "title": "UnlockRefusal"
       },
-      "DrivingEventKind": {
-        "enum": [
-          "hard_brake",
-          "hard_accel",
-          "fall",
-          "overspeed"
-        ],
-        "title": "DrivingEventKind",
-        "type": "string"
-      },
       "ReservationStatus": {
         "type": "string",
         "enum": [
@@ -10635,15 +12615,6 @@
           "cancelled"
         ],
         "title": "ReservationStatus"
-      },
-      "LockState": {
-        "description": "Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.",
-        "enum": [
-          "locked",
-          "unlocked"
-        ],
-        "title": "LockState",
-        "type": "string"
       },
       "AlertEvent": {
         "description": "Cảnh báo mới, hoặc đổi trạng thái, người nhận việc, điều kiện đã hết (nhân viên). `id` là\nmã Cảnh báo. Lần phát hiện lặp lại chỉ cập nhật `last_seen_at`, không phát sự kiện.",
@@ -10709,6 +12680,57 @@
           "cleared"
         ],
         "title": "AlertEvent",
+        "type": "object"
+      },
+      "DamageReportEvent": {
+        "description": "Báo hỏng mới hoặc vừa được sửa (nhân viên). `id` là mã phiếu; danh sách tải lại.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/DamageCategory"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/DamageStatus"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "vehicle_id",
+          "code",
+          "category",
+          "severity",
+          "status"
+        ],
+        "title": "DamageReportEvent",
         "type": "object"
       },
       "NotificationCreated": {
@@ -11079,6 +13101,8 @@
           "fleet.command_succeeded",
           "fleet.telemetry_received",
           "fleet.vehicle_status_changed",
+          "maintenance.damage_report_changed",
+          "maintenance.damage_report_created",
           "stream.connected",
           "support.notification_created",
           "trips.lock_failed",
@@ -11112,6 +13136,12 @@
           "fleet.vehicle_status_changed": {
             "$ref": "#/components/schemas/VehicleStatusChanged"
           },
+          "maintenance.damage_report_changed": {
+            "$ref": "#/components/schemas/DamageReportEvent"
+          },
+          "maintenance.damage_report_created": {
+            "$ref": "#/components/schemas/DamageReportEvent"
+          },
           "stream.connected": {
             "$ref": "#/components/schemas/StreamConnected"
           },
@@ -11141,6 +13171,8 @@
           "fleet.command_succeeded",
           "fleet.telemetry_received",
           "fleet.vehicle_status_changed",
+          "maintenance.damage_report_changed",
+          "maintenance.damage_report_created",
           "stream.connected",
           "support.notification_created",
           "trips.lock_failed",
