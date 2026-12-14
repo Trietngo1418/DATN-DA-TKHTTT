@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from app import cli
 from app.main import app, build_openapi, create_app
+from app.modules.reports.router import XLSX
 
 
 @pytest.mark.req("NFR-17")
@@ -40,6 +41,8 @@ def test_moi_endpoint_co_response_model_va_tag() -> None:
                 resp.get("content", {}).get("application/json", {}).get("schema")
                 # Luồng SSE (AD-19): mỗi sự kiện mô tả bằng itemSchema.
                 or resp.get("content", {}).get("text/event-stream", {}).get("itemSchema")
+                # Tệp xuất Excel (FR-37) khai schema nhị phân.
+                or resp.get("content", {}).get(XLSX, {}).get("schema")
             )
             for code, resp in op["responses"].items()
         )

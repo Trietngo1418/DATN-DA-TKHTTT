@@ -3406,6 +3406,183 @@
         ]
       }
     },
+    "/api/v1/staff/reports/revenue": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Doanh thu sau hoàn theo ngày và Loại xe",
+        "operationId": "revenue_api_v1_staff_reports_revenue_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Ngày đầu kỳ (giờ Việt Nam)",
+              "title": "Start"
+            },
+            "description": "Ngày đầu kỳ (giờ Việt Nam)"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Ngày cuối kỳ, tính cả ngày này",
+              "title": "End"
+            },
+            "description": "Ngày cuối kỳ, tính cả ngày này"
+          },
+          {
+            "name": "vehicle_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VehicleType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevenueOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/reports/revenue.xlsx": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Xuất Chuyến và doanh thu của kỳ ra Excel (FR-37)",
+        "operationId": "revenue_xlsx_api_v1_staff_reports_revenue_xlsx_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Ngày đầu kỳ (giờ Việt Nam)",
+              "title": "Start"
+            },
+            "description": "Ngày đầu kỳ (giờ Việt Nam)"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Ngày cuối kỳ, tính cả ngày này",
+              "title": "End"
+            },
+            "description": "Ngày cuối kỳ, tính cả ngày này"
+          },
+          {
+            "name": "vehicle_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VehicleType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stream": {
       "get": {
         "tags": [
@@ -5370,6 +5547,168 @@
           "email_sent"
         ],
         "title": "ResetSentOut"
+      },
+      "RevenueDayOut": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/VehicleType"
+            },
+            "type": "object",
+            "title": "By Type",
+            "description": "Doanh thu sau hoàn theo Loại xe (đồng)"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "previous_total": {
+            "type": "integer",
+            "title": "Previous Total",
+            "description": "Ngày cùng vị trí trong kỳ trước"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "by_type",
+          "total",
+          "previous_total"
+        ],
+        "title": "RevenueDayOut"
+      },
+      "RevenueOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "vehicle_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fares": {
+            "type": "integer",
+            "title": "Fares",
+            "description": "Tổng Cước của Chuyến kết thúc trong kỳ, kể cả Nợ cước"
+          },
+          "refunds": {
+            "type": "integer",
+            "title": "Refunds",
+            "description": "Tổng tiền hoàn ghi nhận trong kỳ"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Doanh thu sau hoàn = fares − refunds (AD-13)"
+          },
+          "previous_total": {
+            "type": "integer",
+            "title": "Previous Total"
+          },
+          "refund_rate": {
+            "type": "number",
+            "title": "Refund Rate",
+            "description": "Tiền hoàn ÷ tổng Cước"
+          },
+          "pending_complaints": {
+            "type": "integer",
+            "title": "Pending Complaints"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/RevenueDayOut"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "by_type": {
+            "items": {
+              "$ref": "#/components/schemas/RevenueTypeOut"
+            },
+            "type": "array",
+            "title": "By Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "vehicle_type",
+          "fares",
+          "refunds",
+          "total",
+          "previous_total",
+          "refund_rate",
+          "pending_complaints",
+          "days",
+          "by_type"
+        ],
+        "title": "RevenueOut"
+      },
+      "RevenueTypeOut": {
+        "properties": {
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "trips": {
+            "type": "integer",
+            "title": "Trips"
+          },
+          "fares": {
+            "type": "integer",
+            "title": "Fares"
+          },
+          "refunds": {
+            "type": "integer",
+            "title": "Refunds"
+          },
+          "revenue": {
+            "type": "integer",
+            "title": "Revenue"
+          },
+          "usable_vehicles": {
+            "type": "integer",
+            "title": "Usable Vehicles",
+            "description": "Xe dùng được lúc xem (K1)"
+          },
+          "per_vehicle_day": {
+            "type": "integer",
+            "title": "Per Vehicle Day",
+            "description": "K11: doanh thu sau hoàn ÷ xe dùng được ÷ ngày"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_type",
+          "trips",
+          "fares",
+          "refunds",
+          "revenue",
+          "usable_vehicles",
+          "per_vehicle_day"
+        ],
+        "title": "RevenueTypeOut"
       },
       "RouteEstimateIn": {
         "properties": {

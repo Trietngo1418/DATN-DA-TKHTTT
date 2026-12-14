@@ -932,6 +932,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/reports/revenue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Doanh thu sau hoàn theo ngày và Loại xe */
+        get: operations["revenue_api_v1_staff_reports_revenue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/reports/revenue.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xuất Chuyến và doanh thu của kỳ ra Excel (FR-37) */
+        get: operations["revenue_xlsx_api_v1_staff_reports_revenue_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stream": {
         parameters: {
             query?: never;
@@ -1689,6 +1723,92 @@ export interface components {
             ttl_minutes: number;
             /** Email Sent */
             email_sent: boolean;
+        };
+        /** RevenueDayOut */
+        RevenueDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * By Type
+             * @description Doanh thu sau hoàn theo Loại xe (đồng)
+             */
+            by_type: {
+                [key: string]: number;
+            };
+            /** Total */
+            total: number;
+            /**
+             * Previous Total
+             * @description Ngày cùng vị trí trong kỳ trước
+             */
+            previous_total: number;
+        };
+        /** RevenueOut */
+        RevenueOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            vehicle_type: components["schemas"]["VehicleType"] | null;
+            /**
+             * Fares
+             * @description Tổng Cước của Chuyến kết thúc trong kỳ, kể cả Nợ cước
+             */
+            fares: number;
+            /**
+             * Refunds
+             * @description Tổng tiền hoàn ghi nhận trong kỳ
+             */
+            refunds: number;
+            /**
+             * Total
+             * @description Doanh thu sau hoàn = fares − refunds (AD-13)
+             */
+            total: number;
+            /** Previous Total */
+            previous_total: number;
+            /**
+             * Refund Rate
+             * @description Tiền hoàn ÷ tổng Cước
+             */
+            refund_rate: number;
+            /** Pending Complaints */
+            pending_complaints: number;
+            /** Days */
+            days: components["schemas"]["RevenueDayOut"][];
+            /** By Type */
+            by_type: components["schemas"]["RevenueTypeOut"][];
+        };
+        /** RevenueTypeOut */
+        RevenueTypeOut: {
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** Trips */
+            trips: number;
+            /** Fares */
+            fares: number;
+            /** Refunds */
+            refunds: number;
+            /** Revenue */
+            revenue: number;
+            /**
+             * Usable Vehicles
+             * @description Xe dùng được lúc xem (K1)
+             */
+            usable_vehicles: number;
+            /**
+             * Per Vehicle Day
+             * @description K11: doanh thu sau hoàn ÷ xe dùng được ÷ ngày
+             */
+            per_vehicle_day: number;
         };
         /** RouteEstimateIn */
         RouteEstimateIn: {
@@ -5061,6 +5181,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FleetSnapshotOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    revenue_api_v1_staff_reports_revenue_get: {
+        parameters: {
+            query: {
+                /** @description Ngày đầu kỳ (giờ Việt Nam) */
+                start: string;
+                /** @description Ngày cuối kỳ, tính cả ngày này */
+                end: string;
+                vehicle_type?: components["schemas"]["VehicleType"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevenueOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    revenue_xlsx_api_v1_staff_reports_revenue_xlsx_get: {
+        parameters: {
+            query: {
+                /** @description Ngày đầu kỳ (giờ Việt Nam) */
+                start: string;
+                /** @description Ngày cuối kỳ, tính cả ngày này */
+                end: string;
+                vehicle_type?: components["schemas"]["VehicleType"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Lỗi */
