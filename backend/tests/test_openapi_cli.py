@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import pytest
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
@@ -11,6 +12,7 @@ from app import cli
 from app.main import app, build_openapi, create_app
 
 
+@pytest.mark.req("NFR-17")
 def test_docs_va_openapi_mo_duoc() -> None:
     client = TestClient(app)
     assert client.get("/docs").status_code == 200
