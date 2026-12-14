@@ -3583,6 +3583,110 @@
         }
       }
     },
+    "/api/v1/staff/reports/operations": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Thống kê vận hành theo kỳ, Cơ sở, Loại xe (không có doanh thu)",
+        "operationId": "operations_api_v1_staff_reports_operations_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Ngày đầu kỳ (giờ Việt Nam)",
+              "title": "Start"
+            },
+            "description": "Ngày đầu kỳ (giờ Việt Nam)"
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Ngày cuối kỳ, tính cả ngày này",
+              "title": "End"
+            },
+            "description": "Ngày cuối kỳ, tính cả ngày này"
+          },
+          {
+            "name": "campus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CampusCode"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campus"
+            }
+          },
+          {
+            "name": "vehicle_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VehicleType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stream": {
       "get": {
         "tags": [
@@ -5056,6 +5160,121 @@
         ],
         "title": "OkOut"
       },
+      "OperationsOut": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "campus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CampusCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vehicle_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trips": {
+            "type": "integer",
+            "title": "Trips"
+          },
+          "by_hour": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "By Hour",
+            "description": "24 giá trị: Chuyến trung bình mỗi ngày theo giờ"
+          },
+          "by_hour_last_week": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "By Hour Last Week",
+            "description": "Cùng các thứ của tuần trước"
+          },
+          "peak_hours": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Peak Hours",
+            "description": "Giờ có số Chuyến từ 80% giờ cao nhất"
+          },
+          "usable_at_peak": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usable At Peak",
+            "description": "K1 lúc cao điểm: Xe dùng được"
+          },
+          "vehicles_at_peak": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicles At Peak"
+          },
+          "by_type": {
+            "items": {
+              "$ref": "#/components/schemas/TypeOpsOut"
+            },
+            "type": "array",
+            "title": "By Type"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/StationLoadOut"
+            },
+            "type": "array",
+            "title": "Stations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "campus",
+          "vehicle_type",
+          "trips",
+          "by_hour",
+          "by_hour_last_week",
+          "peak_hours",
+          "usable_at_peak",
+          "vehicles_at_peak",
+          "by_type",
+          "stations"
+        ],
+        "title": "OperationsOut"
+      },
       "OtpSentOut": {
         "properties": {
           "email": {
@@ -6481,6 +6700,50 @@
         "title": "StationIn",
         "description": "Bãi mới: tọa độ phải nằm trong ranh Cơ sở; bán kính 5–100 m, sức chứa 1–100 xe."
       },
+      "StationLoadOut": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "title": "Station Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "parked": {
+            "type": "integer",
+            "title": "Parked"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available",
+            "description": "Xe sẵn sàng đang đỗ"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          },
+          "load": {
+            "type": "number",
+            "title": "Load",
+            "description": "Công suất Bãi: parked ÷ capacity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "name",
+          "campus",
+          "parked",
+          "available",
+          "capacity",
+          "load"
+        ],
+        "title": "StationLoadOut"
+      },
       "StationOut": {
         "properties": {
           "id": {
@@ -7041,6 +7304,57 @@
           "page_size"
         ],
         "title": "TripPage"
+      },
+      "TypeOpsOut": {
+        "properties": {
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "trips": {
+            "type": "integer",
+            "title": "Trips"
+          },
+          "vehicles": {
+            "type": "integer",
+            "title": "Vehicles"
+          },
+          "usable_vehicles": {
+            "type": "integer",
+            "title": "Usable Vehicles",
+            "description": "Xe dùng được lúc xem (K1)"
+          },
+          "trips_per_vehicle_day": {
+            "type": "number",
+            "title": "Trips Per Vehicle Day",
+            "description": "K8: Chuyến ÷ Xe dùng được ÷ ngày"
+          },
+          "trip_minutes": {
+            "type": "integer",
+            "title": "Trip Minutes"
+          },
+          "available_minutes": {
+            "type": "integer",
+            "title": "Available Minutes",
+            "description": "Phút Xe không bảo trì, không mất kết nối"
+          },
+          "utilization": {
+            "type": "number",
+            "title": "Utilization",
+            "description": "K9: trip_minutes ÷ available_minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_type",
+          "trips",
+          "vehicles",
+          "usable_vehicles",
+          "trips_per_vehicle_day",
+          "trip_minutes",
+          "available_minutes",
+          "utilization"
+        ],
+        "title": "TypeOpsOut"
       },
       "UnlockCheckIn": {
         "properties": {

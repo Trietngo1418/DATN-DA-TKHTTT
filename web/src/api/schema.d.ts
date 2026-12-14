@@ -966,6 +966,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/reports/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thống kê vận hành theo kỳ, Cơ sở, Loại xe (không có doanh thu) */
+        get: operations["operations_api_v1_staff_reports_operations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stream": {
         parameters: {
             query?: never;
@@ -1524,6 +1541,49 @@ export interface components {
         OkOut: {
             /** Ok */
             ok: boolean;
+        };
+        /** OperationsOut */
+        OperationsOut: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            campus: components["schemas"]["CampusCode"] | null;
+            vehicle_type: components["schemas"]["VehicleType"] | null;
+            /** Trips */
+            trips: number;
+            /**
+             * By Hour
+             * @description 24 giá trị: Chuyến trung bình mỗi ngày theo giờ
+             */
+            by_hour: number[];
+            /**
+             * By Hour Last Week
+             * @description Cùng các thứ của tuần trước
+             */
+            by_hour_last_week: number[];
+            /**
+             * Peak Hours
+             * @description Giờ có số Chuyến từ 80% giờ cao nhất
+             */
+            peak_hours: number[];
+            /**
+             * Usable At Peak
+             * @description K1 lúc cao điểm: Xe dùng được
+             */
+            usable_at_peak: number | null;
+            /** Vehicles At Peak */
+            vehicles_at_peak: number | null;
+            /** By Type */
+            by_type: components["schemas"]["TypeOpsOut"][];
+            /** Stations */
+            stations: components["schemas"]["StationLoadOut"][];
         };
         /** OtpSentOut */
         OtpSentOut: {
@@ -2127,6 +2187,28 @@ export interface components {
             /** Capacity */
             capacity: number;
         };
+        /** StationLoadOut */
+        StationLoadOut: {
+            /** Station Id */
+            station_id: string;
+            /** Name */
+            name: string;
+            campus: components["schemas"]["CampusCode"];
+            /** Parked */
+            parked: number;
+            /**
+             * Available
+             * @description Xe sẵn sàng đang đỗ
+             */
+            available: number;
+            /** Capacity */
+            capacity: number;
+            /**
+             * Load
+             * @description Công suất Bãi: parked ÷ capacity
+             */
+            load: number;
+        };
         /** StationOut */
         StationOut: {
             /** Id */
@@ -2355,6 +2437,36 @@ export interface components {
             page: number;
             /** Page Size */
             page_size: number;
+        };
+        /** TypeOpsOut */
+        TypeOpsOut: {
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** Trips */
+            trips: number;
+            /** Vehicles */
+            vehicles: number;
+            /**
+             * Usable Vehicles
+             * @description Xe dùng được lúc xem (K1)
+             */
+            usable_vehicles: number;
+            /**
+             * Trips Per Vehicle Day
+             * @description K8: Chuyến ÷ Xe dùng được ÷ ngày
+             */
+            trips_per_vehicle_day: number;
+            /** Trip Minutes */
+            trip_minutes: number;
+            /**
+             * Available Minutes
+             * @description Phút Xe không bảo trì, không mất kết nối
+             */
+            available_minutes: number;
+            /**
+             * Utilization
+             * @description K9: trip_minutes ÷ available_minutes
+             */
+            utilization: number;
         };
         /**
          * UnlockCheckIn
@@ -5260,6 +5372,51 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    operations_api_v1_staff_reports_operations_get: {
+        parameters: {
+            query: {
+                /** @description Ngày đầu kỳ (giờ Việt Nam) */
+                start: string;
+                /** @description Ngày cuối kỳ, tính cả ngày này */
+                end: string;
+                campus?: components["schemas"]["CampusCode"] | null;
+                vehicle_type?: components["schemas"]["VehicleType"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationsOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */
