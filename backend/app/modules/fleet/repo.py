@@ -63,3 +63,50 @@ async def exists(session: AsyncSession, code: str) -> bool:
     return (
         await session.execute(select(Vehicle.id).where(Vehicle.code == code))
     ).scalar_one_or_none() is not None
+
+
+async def vehicle_by_device(
+    session: AsyncSession, device_code: str, *, for_update: bool = False
+) -> Vehicle | None:
+    stmt = select(Vehicle).where(Vehicle.device_code == device_code)
+    if for_update:
+        stmt = stmt.with_for_update()
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def device_secret_hash(session: AsyncSession, device_code: str) -> str | None:
+    return (
+        await session.execute(
+            select(Vehicle.device_secret_hash).where(Vehicle.device_code == device_code)
+        )
+    ).scalar_one_or_none()
+
+
+@dataclass(frozen=True, slots=True)
+class SimVehicleRow:
+    code: str
+    device_code: str
+    vehicle_type: str
+    battery_pct: int
+    lon: float | None
+    lat: float | None
+    lock_state: str | None
+
+
+async def simulated_fleet(session: AsyncSession) -> list[SimVehicleRow]:
+    """Xe ảo (cờ `is_simulated`) cho danh sách gửi Trình giả lập, theo mã."""
+    geom = func.ST_GeomFromWKB(func.ST_AsBinary(Vehicle.last_location))
+    rows = await session.execute(
+        select(
+            Vehicle.code,
+            Vehicle.device_code,
+            Vehicle.vehicle_type,
+            Vehicle.battery_pct,
+            func.ST_X(geom),
+            func.ST_Y(geom),
+            Vehicle.lock_state,
+        )
+        .where(Vehicle.is_simulated.is_(True))
+        .order_by(Vehicle.code)
+    )
+    return [SimVehicleRow(*r) for r in rows.all()]

@@ -1,0 +1,65 @@
+"""Tiện ích chung cho kiểm thử fleet (bản tin, Lệnh xe, Trình giả lập)."""
+
+import json
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import select
+
+from app.modules.fleet import events
+from app.modules.fleet.models import Vehicle
+from app.modules.fleet.service import device_secret
+
+KEY = "k" * 64
+
+
+@contextmanager
+def collect_events() -> Iterator[list[tuple[str, dict[str, Any]]]]:
+    got: list[tuple[str, dict[str, Any]]] = []
+
+    def on(name: str, payload: dict[str, Any]) -> None:
+        got.append((name, payload))
+
+    events.subscribe(on)
+    try:
+        yield got
+    finally:
+        events.unsubscribe(on)
+
+
+async def vehicle(sm, code: str) -> Vehicle:
+    async with sm() as s:
+        return (await s.execute(select(Vehicle).where(Vehicle.code == code))).scalar_one()
+
+
+def secret_of(device_code: str) -> str:
+    return device_secret(KEY, device_code)
+
+
+def telemetry(
+    at: datetime,
+    *,
+    lat: float = 10.7060,
+    lon: float = 106.6405,
+    speed: float = 0.0,
+    lock: str = "locked",
+    battery: int | None = 80,
+    events_: list[dict[str, Any]] | None = None,
+    v: int = 1,
+) -> bytes:
+    body: dict[str, Any] = {
+        "v": v,
+        "ts": at.isoformat().replace("+00:00", "Z"),
+        "lat": lat,
+        "lon": lon,
+        "speed_kmh": speed,
+        "lock": lock,
+        "accel": {"x": 0.1, "y": -0.2, "z": 9.8},
+        "tilt_deg": 4.0,
+        "events": events_ or [],
+    }
+    if battery is not None:
+        body["battery_pct"] = battery
+    return json.dumps(body).encode()

@@ -98,6 +98,13 @@ class DrivingEventKind(StrEnum):
     OVERSPEED = "overspeed"
 
 
+class LockState(StrEnum):
+    """Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`."""
+
+    LOCKED = "locked"
+    UNLOCKED = "unlocked"
+
+
 def check_sql(column: str, enum: type[StrEnum], *, nullable: bool = False) -> str:
     """Biểu thức CHECK cho cột text chỉ nhận giá trị của enum."""
     values = ", ".join(f"'{v.value}'" for v in enum)

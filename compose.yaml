@@ -23,14 +23,22 @@ services:
 
   mqtt:
     image: emqx/emqx:5.9.4
+    # Dựng emqx.conf, acl.conf và tài khoản dịch vụ từ .env rồi mới chạy EMQX (story 3.2,
+    # infra/emqx): thiết bị xác thực bằng Mã thiết bị qua cổng nội bộ 8001 của api.
+    entrypoint: ["/bin/sh", "/opt/ueh/entrypoint.sh"]
+    command: ["/opt/emqx/bin/emqx", "foreground"]
     environment:
       EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DASHBOARD_PASSWORD}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN}
+      MQTT_BACKEND_PASSWORD: ${MQTT_BACKEND_PASSWORD}
+      MQTT_SIM_PASSWORD: ${MQTT_SIM_PASSWORD}
     ports:
-      # Chưa có xác thực thiết bị (story 3.2) nên chỉ mở cho localhost.
+      # Đã xác thực thiết bị (story 3.2); vẫn chỉ mở cho localhost tới khi gắn xe thật.
       - "127.0.0.1:${MQTT_HOST_PORT:-1883}:1883"
       - "127.0.0.1:18083:18083"
     volumes:
       - emqx-data:/opt/emqx/data
+      - ./infra/emqx:/opt/ueh:ro
     healthcheck:
       test: ["CMD", "emqx", "ctl", "status"]
       interval: 5s
@@ -43,6 +51,11 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Bộ nhận MQTT, cổng nội bộ cho EMQX (không mở ra máy, Caddy không proxy) và lịch chạy
+      # (story 3.2); mặc định tắt khi chạy kiểm thử, lệnh CLI.
+      MQTT_ENABLED: "true"
+      INTERNAL_PORT: "8001"
+      SCHEDULER_ENABLED: "true"
     depends_on:
       db:
         condition: service_healthy

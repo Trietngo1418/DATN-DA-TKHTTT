@@ -5,11 +5,13 @@ description = "Backend FastAPI của hệ thống chia sẻ xe hai bánh UEH"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "alembic==1.20.1",
+    "apscheduler==3.11.3",
     "asyncpg==0.32.0",
     "fastapi==0.165.0",
     "geoalchemy2==0.21.0",
     "joblib==1.6.0",
     "numpy==2.5.5",
+    "paho-mqtt==2.2.0",
     "pandas==3.1.1",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.3",
