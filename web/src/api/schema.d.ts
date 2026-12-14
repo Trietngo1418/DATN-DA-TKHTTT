@@ -72,6 +72,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/qr/{qr_token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thông tin một Xe theo mã QR dán trên xe (link /app/x/<qr_token>) */
+        get: operations["public_vehicle_by_qr_api_v1_public_qr__qr_token__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -744,6 +761,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/trips/{trip_id}/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lộ trình một Chuyến của tôi, dựng từ bản tin của Xe */
+        get: operations["my_trip_track_api_v1_me_trips__trip_id__track_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/trips/{trip_id}/rating": {
         parameters: {
             query?: never;
@@ -1060,6 +1094,23 @@ export interface paths {
         };
         /** Thống kê vận hành theo kỳ, Cơ sở, Loại xe (không có doanh thu) */
         get: operations["operations_api_v1_staff_reports_operations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/reports/behavior": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Số Người thuê, Chuyến, doanh thu theo Nhóm hành vi (chỉ số tổng hợp) */
+        get: operations["behavior_report_api_v1_staff_reports_behavior_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1761,6 +1812,78 @@ export interface components {
             /** Running Run Id */
             running_run_id: string | null;
         };
+        /** BehaviorGroupOut */
+        BehaviorGroupOut: {
+            /**
+             * Cluster Id
+             * @description None với nhóm "Khác" (gộp nhóm dưới 5 người)
+             */
+            cluster_id: string | null;
+            /**
+             * Name
+             * @description Tên đang dùng; None với nhóm "Khác"
+             */
+            name: string | null;
+            /** Renamed */
+            renamed: boolean;
+            /**
+             * Size
+             * @description Cỡ nhóm lúc phân cụm
+             */
+            size: number;
+            /**
+             * Renters
+             * @description Thành viên có Chuyến khớp bộ lọc
+             */
+            renters: number;
+            /** Trips */
+            trips: number;
+            /**
+             * Revenue
+             * @description Tổng Cước (đồng)
+             */
+            revenue: number;
+            /** Renter Share */
+            renter_share: number;
+            /** Trip Share */
+            trip_share: number;
+            /** Revenue Share */
+            revenue_share: number;
+            /**
+             * Trips Per Week
+             * @description Chuyến mỗi tuần mỗi người
+             */
+            trips_per_week: number;
+            /** Avg Distance Km */
+            avg_distance_km: number;
+            /**
+             * Inter Campus Share
+             * @description Tỉ lệ Chuyến liên cơ sở
+             */
+            inter_campus_share: number;
+            /**
+             * Standout
+             * @description Tỉ trọng Chuyến từ gấp đôi tỉ trọng người
+             */
+            standout: boolean;
+        };
+        /** BehaviorOut */
+        BehaviorOut: {
+            /** Run Id */
+            run_id: string | null;
+            /** Data Start */
+            data_start: string | null;
+            /** Data End */
+            data_end: string | null;
+            /** Renters */
+            renters: number;
+            /** Trips */
+            trips: number;
+            /** Revenue */
+            revenue: number;
+            /** Groups */
+            groups: components["schemas"]["BehaviorGroupOut"][];
+        };
         /** Body_create_damage_report_api_v1_me_damage_reports_post */
         Body_create_damage_report_api_v1_me_damage_reports_post: {
             /**
@@ -2129,6 +2252,8 @@ export interface components {
              * @description Đã chọn hay đổi điểm đến giữa Chuyến
              */
             destination_changed: boolean;
+            /** @description Bãi gần Xe nhất theo vị trí mới nhất; app xem `inside` trước khi mở màn chụp Ảnh trả xe, server vẫn kiểm lại khi kết thúc */
+            station?: components["schemas"]["StationSpotOut"] | null;
         };
         /**
          * DamageCategory
@@ -3791,6 +3916,26 @@ export interface components {
             /** Capacity */
             capacity?: number | null;
         };
+        /** StationSpotOut */
+        StationSpotOut: {
+            /**
+             * Station Id
+             * Format: uuid
+             */
+            station_id: string;
+            /** Station Name */
+            station_name: string;
+            /**
+             * Distance M
+             * @description Khoảng cách từ Xe tới Bãi (m), làm tròn
+             */
+            distance_m: number;
+            /**
+             * Inside
+             * @description Xe đang trong Bãi này
+             */
+            inside: boolean;
+        };
         /** StripOut */
         StripOut: {
             /** K1 */
@@ -4058,6 +4203,17 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** TripTrackOut */
+        TripTrackOut: {
+            /**
+             * Line
+             * @description Toạ độ [lon, lat] từ bản tin của Xe trong Chuyến, theo thứ tự nhận
+             */
+            line: [
+                number,
+                number
+            ][];
         };
         /** TypeOpsOut */
         TypeOpsOut: {
@@ -4889,6 +5045,46 @@ export interface operations {
             header?: never;
             path: {
                 code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicVehicleOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    public_vehicle_by_qr_api_v1_public_qr__qr_token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qr_token: string;
             };
             cookie?: never;
         };
@@ -6759,6 +6955,46 @@ export interface operations {
             };
         };
     };
+    my_trip_track_api_v1_me_trips__trip_id__track_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripTrackOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     rate_trip_api_v1_me_trips__trip_id__rating_post: {
         parameters: {
             query?: never;
@@ -7535,6 +7771,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OperationsOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    behavior_report_api_v1_staff_reports_behavior_get: {
+        parameters: {
+            query?: {
+                renter_kind?: components["schemas"]["RenterKind"] | null;
+                vehicle_type?: components["schemas"]["VehicleType"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviorOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

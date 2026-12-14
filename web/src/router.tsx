@@ -53,6 +53,107 @@ export const routes: RouteObject[] = [
     loader: requireSignedIn,
     lazy: () => import("./routes/app/ChangePassword").then((m) => ({ Component: m.default })),
   },
+  // Bảng giá (story 4.5): Khách cũng xem được, không chặn đăng nhập.
+  {
+    path: "/app/bang-gia",
+    lazy: () => import("./routes/app/Tariffs").then((m) => ({ Component: m.default })),
+  },
+  // Ví: số dư, Nợ cước, lịch sử giao dịch (story 4.16).
+  {
+    path: "/app/vi",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Wallet").then((m) => ({ Component: m.default })),
+  },
+  // Nạp tiền VNPay và màn kết quả VNPay trả về (story 8.2).
+  {
+    path: "/app/vi/nap-tien",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Topup").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/vi/nap-tien/ket-qua",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/TopupResult").then((m) => ({ Component: m.default })),
+  },
+  // Quét QR hoặc nhập mã xe, Đang mở khóa (story 4.8).
+  {
+    path: "/app/quet",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Scan").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/mo-khoa/:commandId",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Unlocking").then((m) => ({ Component: m.default })),
+  },
+  // Chụp Ảnh đội mũ trước khi mở khóa xe đạp điện, xe đạp (story 9.4).
+  // Chọn điểm đến trước khi mở khóa (NT-05, story 10.1 phần 10.2), bước tùy chọn từ thẻ xe.
+  {
+    path: "/app/diem-den/:code",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Destination").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/mu/:code",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Helmet").then((m) => ({ Component: m.default })),
+  },
+  // Chuyến đang chạy (story 4.10).
+  {
+    path: "/app/chuyen",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Trip").then((m) => ({ Component: m.default })),
+  },
+  // Chụp Ảnh trả xe (story 9.5).
+  {
+    path: "/app/chuyen/tra-xe",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/ReturnPhoto").then((m) => ({ Component: m.default })),
+  },
+  // Đang khóa xe (story 4.12), Kết thúc chuyến và đánh giá (story 4.14).
+  {
+    path: "/app/chuyen/khoa/:commandId",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Locking").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/chuyen/xong/:tripId",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/TripDone").then((m) => ({ Component: m.default })),
+  },
+  // Lịch sử chuyến và Chi tiết chuyến có lộ trình (story 4.16 phần 4.17).
+  {
+    path: "/app/lich-su",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Trips").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/lich-su/:tripId",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/TripDetail").then((m) => ({ Component: m.default })),
+  },
+  // Gửi khiếu nại cước (story 8.4), Khiếu nại và báo hỏng của tôi (story 8.6).
+  {
+    path: "/app/lich-su/:tripId/khieu-nai",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Complaint").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/ho-tro",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Cases").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/ho-tro/:kind/:id",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/CaseDetail").then((m) => ({ Component: m.default })),
+  },
+  // Thông báo trong app (story 4.10).
+  {
+    path: "/app/thong-bao",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Notifications").then((m) => ({ Component: m.default })),
+  },
   // Trợ giúp (chatbot, NT-24; story 9.8).
   {
     path: "/app/tro-giup",

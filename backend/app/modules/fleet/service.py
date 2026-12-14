@@ -166,6 +166,11 @@ async def public_vehicle(session: AsyncSession, code: str) -> repo.VehicleRow | 
     return await repo.get_vehicle(session, code)
 
 
+async def public_vehicle_by_qr(session: AsyncSession, qr_token: str) -> repo.VehicleRow | None:
+    """Xe theo `qr_token` in trên nhãn QR (link `/app/x/<qr_token>`, story 4.5)."""
+    return await repo.get_vehicle_by_qr(session, qr_token)
+
+
 async def rent_vehicle(
     session: AsyncSession, *, code: str | None = None, qr_token: str | None = None
 ) -> repo.RentVehicle | None:

@@ -3,6 +3,7 @@ export const MAP_TEXT = {
   stationRenter: (name: string, available: number) => `${name}, ${available} xe sẵn sàng`,
   stationAdmin: (name: string, parked: number, capacity: number) =>
     `${name}, ${parked} trên ${capacity} chỗ đang có xe`,
+  noWebgl: "Máy này không chạy được WebGL nên chưa vẽ được bản đồ.",
 } as const;
 
 /** Thẻ xe cho Khách (nhịp 6 của trang mở đầu và bản đồ xe `/app`). */

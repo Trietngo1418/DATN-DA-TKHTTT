@@ -1,5 +1,6 @@
 // Chữ tiếng Việt cho mã lỗi của backend (AD-26). `error.message` của backend chỉ để gỡ lỗi,
 // không bao giờ lên màn. Mã mới ở backend thì thêm một dòng ở đây.
+import { formatMoney } from "@/lib/format";
 
 export const ERROR_TEXT = {
   VALIDATION_FAILED: "Thông tin chưa hợp lệ. Kiểm tra lại các ô được đánh dấu.",
@@ -42,6 +43,46 @@ export const ERROR_TEXT = {
   ALERT_TAKEN: "Việc này đã có người khác nhận.",
   ALERT_NOT_CLAIMED: "Cần nhận việc trước khi đánh dấu đã xử lý.",
   ALERT_RESOLVED: "Cảnh báo này đã được xử lý.",
+  // Thuê xe: Đặt giữ và kiểm điều kiện mở khóa
+  VEHICLE_NOT_FOUND: "Không có xe nào mang mã này. Bạn xem lại mã in trên xe nhé.",
+  VEHICLE_UNAVAILABLE: "Xe này vừa có người giữ hoặc đang được thuê. Bạn chọn xe khác nhé.",
+  RESERVATION_EXISTS: "Bạn đang giữ một xe khác. Hủy giữ xe đó rồi mới giữ được xe này.",
+  RESERVATION_NOT_FOUND: "Lượt giữ xe đã hết hạn hoặc đã hủy.",
+  UNLOCK_REFUSED: "Chưa đủ điều kiện mở khóa xe này.",
+  // Ví: nạp tiền VNPay
+  TOPUP_NOT_FOUND: "Không tìm thấy đơn nạp này.",
+  // Chuyến: mở khóa, trả xe, ảnh
+  TRIP_NOT_FOUND: "Bạn không có chuyến nào đang đi.",
+  COMMAND_NOT_FOUND: "Không tìm thấy lệnh gửi tới xe này.",
+  OUTSIDE_STATION: "Xe đang ở ngoài bãi nên chưa trả được. Bạn dắt xe vào bãi gần nhất nhé.",
+  IN_NO_PARKING_ZONE:
+    "Xe đang trong vùng cấm đỗ nên chưa trả được. Bạn dắt xe tới bãi gần nhất nhé.",
+  LOCATION_STALE: "Xe chưa gửi vị trí mới nên chưa trả được, bạn thử lại sau ít giây nhé.",
+  STATION_NOT_FOUND: "Không tìm thấy bãi xe này.",
+  HELMET_CHECK_REQUIRED: "Xe đạp điện cần ảnh đội mũ bảo hiểm trước khi mở khóa.",
+  HELMET_CHECK_INVALID: "Ảnh đội mũ đã hết hạn hoặc đã dùng rồi, bạn chụp lại nhé.",
+  HELMET_NOT_NEEDED: "Xe này không cần ảnh đội mũ.",
+  RETURN_PHOTO_LIMIT: "Bạn đã chụp đủ 3 lần, giờ khóa xe được rồi.",
+  MEDIA_INVALID: "App chưa đọc được ảnh này, bạn chụp lại bằng máy ảnh nhé.",
+  MEDIA_TOO_LARGE: "Ảnh lớn quá 10 MB, bạn chụp lại ảnh nhỏ hơn nhé.",
+  TRIP_NOT_ENDED: "Chuyến này chưa kết thúc.",
+  COMPLAINT_PENDING: "Chuyến này đã có khiếu nại đang chờ xử lý, bạn chờ kết quả nhé.",
+  REFUND_EXCEEDS_FARE: "Số tiền mong hoàn không được vượt cước của chuyến.",
+  CASE_NOT_FOUND: "Không tìm thấy khiếu nại hay phiếu báo hỏng này.",
+  // Xe, lệnh xe và bảo trì
+  COMMAND_PENDING: "Xe đang chờ xác nhận một lệnh khác, đợi lệnh đó xong rồi gửi tiếp.",
+  MAINTENANCE_BLOCKED: "Chưa đổi được trạng thái bảo trì của xe này.",
+  RENTER_NOT_FOUND: "Không tìm thấy người thuê này.",
+  // Báo hỏng và ảnh
+  DAMAGE_PHOTO_REQUIRED: "Cần ít nhất một ảnh chỗ hỏng.",
+  DAMAGE_TOO_MANY_PHOTOS: "Mỗi lần báo gửi được tối đa 3 ảnh.",
+  DAMAGE_REPORT_NOT_FOUND: "Phiếu báo hỏng này không còn trong danh sách.",
+  DAMAGE_REPORT_CLOSED: "Phiếu này đã đóng nên không sửa được nữa.",
+  DAMAGE_REPORT_TAKEN: "Phiếu này đã có người khác nhận.",
+  DAMAGE_REPORT_NOT_CLAIMED: "Cần nhận việc trước khi đổi phiếu này.",
+  DAMAGE_STATUS_BACKWARD: "Trạng thái phiếu chỉ đi tới, không lùi lại được.",
+  DAMAGE_SEVERITY_REQUIRED: "Chọn mức độ nhẹ hay nặng trước khi đóng phiếu.",
+  MEDIA_NOT_FOUND: "Ảnh này không còn trên máy chủ.",
 } as const;
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;
@@ -56,3 +97,30 @@ export function isKnownErrorCode(code: string): code is KnownErrorCode {
 export function errorText(code: string | null | undefined): string {
   return code && isKnownErrorCode(code) ? ERROR_TEXT[code] : FALLBACK_ERROR_TEXT;
 }
+
+/** Số liệu để câu lý do có số thật (số dư, nợ, pin); thiếu thì câu không có số. */
+export type UnlockReasonContext = {
+  balance?: number;
+  debt?: number;
+  code?: string;
+  batteryPct?: number | null;
+};
+
+/** Lý do từ chối mở khóa (FR-10), mỗi lý do một câu riêng. Mã khớp `UnlockRefusal` của backend. */
+export const UNLOCK_REASON_TEXT = {
+  ACCOUNT_LOCKED: () => "Tài khoản của bạn đang bị khóa nên chưa thuê được xe.",
+  HAS_ACTIVE_TRIP: () => "Bạn đang có một chuyến chưa kết thúc. Kết thúc chuyến đó rồi mở xe khác.",
+  HAS_DEBT: (c: UnlockReasonContext) =>
+    c.debt != null && c.debt > 0
+      ? `Bạn còn nợ cước ${formatMoney(c.debt)}. Tiền nạp vào ví sẽ trả nợ trước.`
+      : "Bạn còn nợ cước. Tiền nạp vào ví sẽ trả nợ trước.",
+  BALANCE_LOW: (c: UnlockReasonContext) =>
+    c.balance != null
+      ? `Số dư ${formatMoney(c.balance)}, cần từ 10.000đ để mở khóa.`
+      : "Số dư dưới 10.000đ, chưa đủ để mở khóa.",
+  BATTERY_LOW: (c: UnlockReasonContext) =>
+    c.batteryPct != null
+      ? `Pin ${c.code ?? "xe"} còn ${c.batteryPct}%, xe điện cần từ 20% mới cho thuê.`
+      : "Pin xe còn dưới 20%, xe điện cần từ 20% mới cho thuê.",
+  MAJOR_DAMAGE_OPEN: () => "Xe này đang chờ sửa một lỗi nặng nên chưa cho thuê.",
+} as const satisfies Record<string, (c: UnlockReasonContext) => string>;

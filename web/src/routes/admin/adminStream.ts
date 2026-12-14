@@ -8,6 +8,8 @@ export const ADMIN_EVENTS = [
   "fleet.vehicle_status_changed",
   "fleet.alert_opened",
   "fleet.alert_changed",
+  "fleet.command_succeeded",
+  "fleet.command_failed",
 ] as const;
 export type AdminEvent = (typeof ADMIN_EVENTS)[number];
 

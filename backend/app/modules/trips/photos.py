@@ -176,7 +176,20 @@ async def return_photo(session: AsyncSession, user: CurrentUser, file: UploadFil
         fix = await positions.last_fix(session, trip.vehicle_id)
         spot = await rides.station_spot(session, fix.lon, fix.lat) if fix else None
         if spot is None or not spot.inside:
-            raise AppError("OUTSIDE_STATION", "vehicle is outside every station", status_code=409)
+            # Cùng chi tiết với lỗi của bước kết thúc: app chỉ Bãi gần nhất và khoảng cách.
+            details: dict[str, object] = {}
+            if spot is not None:
+                details = {
+                    "station_id": str(spot.station_id),
+                    "station_name": spot.station_name,
+                    "distance_m": round(spot.distance_m),
+                }
+            raise AppError(
+                "OUTSIDE_STATION",
+                "vehicle is outside every station",
+                status_code=409,
+                details=details,
+            )
         done = await session.scalar(
             select(func.count())
             .select_from(TripPhoto)

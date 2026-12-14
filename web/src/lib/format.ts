@@ -37,6 +37,12 @@ export function formatNumber(n: number): string {
   return (r < 0 ? MINUS : "") + integer.format(Math.abs(r));
 }
 
+/** Số một chữ số lẻ theo kiểu Việt: 3.44 → "3,4", 2 → "2". */
+export function formatDecimal(n: number): string {
+  const v = finite(n);
+  return (v < 0 ? MINUS : "") + oneDecimal.format(Math.abs(v));
+}
+
 /** Tiền là số nguyên đồng: 3500 → "3.500đ"; âm dùng dấu trừ thật. */
 export function formatMoney(dong: number): string {
   return `${formatNumber(dong)}đ`;

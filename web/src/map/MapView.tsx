@@ -4,10 +4,12 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./map.css";
 import { type GeoJSONSource, Map as MapLibre, type MapMouseEvent, Marker } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { MAP_TEXT } from "@/copy/map";
 import { cn } from "@/lib/utils";
 import type { DotMode } from "@/lib/vehicleDot";
+import { hasWebGL } from "@/lib/webgl";
 import {
   CAMPUS_CENTERS,
   CAMPUS_POLYGONS,
@@ -59,6 +61,15 @@ type MapViewProps = {
    * quản trị). Bỏ qua khi có `initialView`.
    */
   fitCampus?: CampusKey;
+  /** Thêm dưới câu báo khi máy không chạy được WebGL (MapLibre cần WebGL 2), ví dụ lối sang danh sách. */
+  noWebglExtra?: ReactNode;
+  /** Giữ điểm này ở giữa khung (màn Chuyến đang chạy: vị trí Xe); đổi giá trị thì bản đồ trượt theo. */
+  follow?: LngLat | null;
+  /**
+   * Khung đầu đặt vừa hình chữ nhật [tây nam, đông bắc] này thay cho Cơ sở (màn Chi tiết chuyến: lộ
+   * trình). Chỉ đọc lúc tạo bản đồ; bỏ qua khi có `initialView`.
+   */
+  initialBounds?: readonly [LngLat, LngLat];
 };
 
 const SRC_VEHICLES = "vehicles";
@@ -96,7 +107,12 @@ export function MapView({
   routes,
   controlsClassName = "top-3 right-3",
   fitCampus,
+  noWebglExtra,
+  follow,
+  initialBounds,
 }: MapViewProps) {
+  // Không có WebGL 2 thì MapLibre ném lỗi lúc tạo bản đồ và làm sập cả trang: hiện câu báo thay bản đồ.
+  const [webgl] = useState(hasWebGL);
   const container = useRef<HTMLElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
   const markers = useRef<Marker[]>([]);
@@ -112,18 +128,28 @@ export function MapView({
   // Tạo bản đồ đúng một lần; dữ liệu cập nhật ở các effect bên dưới.
   // biome-ignore lint/correctness/useExhaustiveDependencies: khung nhìn đầu và lớp viền chỉ đọc lúc tạo
   useEffect(() => {
-    if (!container.current) return;
+    if (!container.current || !webgl) return;
     ensureMapRuntime();
+    const narrow = container.current.clientWidth < 640;
     const map = new MapLibre({
       container: container.current,
       style: buildStyle(window.location.origin, cssTokenColor),
       ...(initialView
         ? { center: initialView.center, zoom: initialView.zoom }
         : {
-            bounds: campusBounds(fitCampus ?? "N"),
+            bounds: initialBounds
+              ? [initialBounds[0], initialBounds[1]]
+              : campusBounds(fitCampus ?? "N"),
             // Màn hẹp: lề nhỏ để Cơ sở N lớn nhất có thể.
             fitBoundsOptions: {
-              padding: container.current.clientWidth < 640 ? 12 : 48,
+              // Ghim Bãi cao ~56 px phía trên điểm của nó nên lộ trình chừa lề trên rộng hơn.
+              padding: initialBounds
+                ? narrow
+                  ? { top: 80, bottom: 48, left: 48, right: 48 }
+                  : { top: 104, bottom: 72, left: 72, right: 72 }
+                : narrow
+                  ? 12
+                  : 48,
               maxZoom: 17.5,
             },
           }),
@@ -283,6 +309,16 @@ export function MapView({
     });
   }, [fitCampus, initialView]);
 
+  // Bám theo một điểm (vị trí Xe trong Chuyến): trượt tới khi điểm đổi.
+  const followLon = follow?.[0];
+  const followLat = follow?.[1];
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || followLon === undefined || followLat === undefined) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.easeTo({ center: [followLon, followLat], duration: reduce ? 0 : 600 });
+  }, [ready, followLon, followLat]);
+
   // Chấm xe.
   useEffect(() => {
     const map = mapRef.current;
@@ -349,6 +385,21 @@ export function MapView({
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     map.easeTo({ zoom: map.getZoom() + delta, duration: reduce ? 0 : 250 });
   };
+
+  if (!webgl) {
+    return (
+      <section
+        aria-label={label}
+        className={cn(
+          "flex flex-col items-center justify-center gap-3 rounded-2xl bg-map-base p-6 text-center",
+          className,
+        )}
+      >
+        <p className="max-w-sm text-body-sm text-ink">{MAP_TEXT.noWebgl}</p>
+        {noWebglExtra}
+      </section>
+    );
+  }
 
   return (
     <div className={cn("relative overflow-hidden rounded-2xl bg-map-base", className)}>

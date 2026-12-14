@@ -2,7 +2,7 @@
 import { ToggleGroupItem, ToggleGroupSingle } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
-export type SegmentOption = { value: string; label: string };
+export type SegmentOption = { value: string; label: string; disabled?: boolean };
 
 type SegmentedToggleProps = {
   options: readonly SegmentOption[];
@@ -30,10 +30,12 @@ export function SegmentedToggle({
         <ToggleGroupItem
           key={o.value}
           value={o.value}
+          disabled={o.disabled}
           className={cn(
             "min-h-touch cursor-pointer whitespace-nowrap rounded-pill px-3 md:min-h-10 md:px-4 text-button-md font-medium transition-colors",
             "text-ink-secondary hover:text-ink",
             "data-[state=on]:bg-ink data-[state=on]:text-card",
+            "disabled:cursor-not-allowed disabled:text-ink-tertiary disabled:opacity-60",
           )}
         >
           {o.label}

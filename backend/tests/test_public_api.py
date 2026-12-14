@@ -1,7 +1,7 @@
 """API công khai cho Khách (không token): bản đồ, Bảng giá, Xe theo mã."""
 
 import httpx
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from app.core.deps import get_session
 from app.main import create_app
@@ -102,3 +102,37 @@ def test_so_xe_san_sang_dung_tung_bai(run_db) -> None:
     assert by_name["Bãi quảng trường"] == 9
     assert by_name["Bãi giảng đường"] == 10
     assert by_name["Bãi tòa N1"] == 8
+
+
+def test_xe_theo_ma_qr_tren_nhan(run_db) -> None:
+    """Link `/app/x/<qr_token>` in trên xe (story 4.5): tra Xe theo mã QR, không lộ mã QR."""
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        async with sm() as s:
+            token = (
+                await s.execute(select(Vehicle.qr_token).where(Vehicle.code == "N-05"))
+            ).scalar_one()
+        app = create_app()
+
+        async def session_override():
+            async with sm() as s:
+                yield s
+
+        app.dependency_overrides[get_session] = session_override
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            return (
+                token,
+                await client.get(f"/api/v1/public/qr/{token}"),
+                await client.get("/api/v1/public/qr/khong-co-ma-nay"),
+            )
+
+    token, ok, missing = run_db(body)
+    assert ok.status_code == 200
+    assert ok.json()["code"] == "N-05"
+    assert token not in ok.text
+    for field in SECRET_FIELDS:
+        assert field not in ok.text
+    assert missing.status_code == 404
+    assert missing.json()["error"]["code"] == "VEHICLE_NOT_FOUND"

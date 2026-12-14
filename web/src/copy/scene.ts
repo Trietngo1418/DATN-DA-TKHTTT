@@ -1,0 +1,54 @@
+// Chữ của cảnh 3D trong web quản trị (giám sát Cơ sở N, story 13.5, 13.6): thanh máy quay, ghim bãi,
+// nhãn Cảnh báo trong cảnh, đường lùi khi không có WebGL. Góc dựng sẵn theo EXPERIENCE.md.
+
+export const SCENE_VIEWS = [
+  "toan-canh",
+  "ky-tuc-xa",
+  "giang-duong",
+  "toa-n1",
+  "quang-truong",
+] as const;
+export type SceneView = (typeof SCENE_VIEWS)[number];
+
+export const SCENE_TEXT = {
+  region: "Cảnh 3D Cơ sở N",
+  cameraBar: "Góc máy",
+  views: {
+    "toan-canh": "Toàn cảnh",
+    "ky-tuc-xa": "Ký túc xá",
+    "giang-duong": "Giảng đường",
+    "toa-n1": "Tòa N1",
+    "quang-truong": "Quảng trường",
+  } satisfies Record<SceneView, string>,
+  rotateLeft: "Xoay trái",
+  rotateRight: "Xoay phải",
+  zoomIn: "Phóng to",
+  zoomOut: "Thu nhỏ",
+  loading: "Đang dựng cảnh 3D",
+  failed: "Chưa tải được cảnh 3D, trong lúc chờ hãy dùng bản đồ 2D.",
+  onlyN: "Cảnh 3D hiện mới dựng cho Cơ sở N.",
+  openN: "Xem Cơ sở N",
+  back2d: "Về bản đồ 2D",
+  fps: (n: number) => `${n} khung hình/giây`,
+  available: (n: number) => `${n} sẵn sàng`,
+  stationLabel: (name: string, parked: number, capacity: number, available: number) =>
+    `${name}, đang đỗ ${parked} trên ${capacity} chỗ, ${available} xe sẵn sàng`,
+  alertLabel: (code: string, what: string) => `${code} · ${what}`,
+  /** Panel bãi (màn 3D-03), chữ theo mockups/admin-3d.html. */
+  station: {
+    kind: "Bãi xe",
+    label: (name: string) => `Panel ${name}`,
+    parked: "Đang đỗ",
+    parkedValue: (parked: number, capacity: number) => `${parked} / ${capacity} chỗ`,
+    available: "Sẵn sàng",
+    emptyFor: (duration: string) => `hết xe ${duration}`,
+    forecast: (hour: number) => `Dự báo ${hour}h`,
+    forecastNone: "Dự báo",
+    forecastValue: (rentals: number, tip: string) => `${rentals} lượt thuê · ${tip}`,
+    noForecast: "Chưa có dự báo",
+    here: "Xe đang ở bãi",
+    empty: "Không có xe nào ở bãi.",
+    battery: (pct: number) => `pin ${pct}%`,
+    toOps: "Xem bảng bãi ở tab Vận hành",
+  },
+} as const;

@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { components } from "@/api/schema";
 import {
   countByType,
+  pricesFor,
   studentPrices,
   toMapStations,
   toMapVehicles,
+  toVehicleInfo,
   vehicleInfo,
 } from "./publicData";
 
@@ -111,6 +113,34 @@ describe("dữ liệu công khai cho bản đồ", () => {
       now,
     );
     expect(p.e_scooter?.unlock).toBe(2500);
+  });
+  it("giá theo loại Người thuê: giảng viên, nhân viên thấy giá của mình", () => {
+    const rows = [
+      {
+        renter_kind: "staff",
+        vehicle_type: "bike",
+        unlock_fee: 600,
+        per_minute: 120,
+        per_km: 240,
+        effective_from: "",
+      },
+      {
+        renter_kind: "student",
+        vehicle_type: "bike",
+        unlock_fee: 500,
+        per_minute: 100,
+        per_km: 200,
+        effective_from: "",
+      },
+    ] as never;
+    expect(pricesFor(rows, "staff").bike).toEqual({ unlock: 600, perMinute: 120, perKm: 240 });
+    expect(pricesFor(rows, "student")).toEqual(studentPrices(rows));
+    expect(pricesFor(rows, "staff").e_scooter).toBeUndefined();
+  });
+  it("thẻ xe từ link QR: cùng cách đổi như chấm trên bản đồ", () => {
+    const v = DATA.vehicles[0];
+    expect(toVehicleInfo(v)).toEqual(vehicleInfo(DATA, "N-05"));
+    expect(toVehicleInfo(DATA.vehicles[1]).batteryPct).toBeNull();
   });
   it("ghim bãi: số xe sẵn sàng, tọa độ theo thứ tự kinh độ, vĩ độ", () => {
     expect(toMapStations(DATA)).toEqual([
