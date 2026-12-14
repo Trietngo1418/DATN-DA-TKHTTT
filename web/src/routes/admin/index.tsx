@@ -7,6 +7,7 @@ import { Alerts } from "./alerts/Alerts";
 import { Stations } from "./catalog/Stations";
 import { Tariffs } from "./catalog/Tariffs";
 import { Zones } from "./catalog/Zones";
+import { DamageReports } from "./damage/DamageReports";
 import { FleetMap } from "./fleet/FleetMap";
 import { ADMIN_PATHS, type Perm } from "./nav";
 import { Pending } from "./Pending";
@@ -31,7 +32,7 @@ export default function AdminArea() {
           path="nguy-co-hong"
           element={gate(["forecast.view"], <Pending title={N.failureRisk} />)}
         />
-        <Route path="bao-hong" element={gate(["damage.handle"], <Pending title={N.damage} />)} />
+        <Route path="bao-hong" element={gate(["damage.handle"], <DamageReports />)} />
         <Route path="chuyen" element={gate(["trips.view"], <Pending title={N.trips} />)} />
         <Route path="nguoi-thue" element={gate(["renters.view"], <Pending title={N.renters} />)} />
         <Route path="bao-cao">
