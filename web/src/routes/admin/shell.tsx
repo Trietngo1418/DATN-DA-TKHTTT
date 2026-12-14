@@ -114,7 +114,7 @@ export function AdminShell() {
     <PermsContext.Provider value={perms}>
       <div className="flex h-dvh min-w-0 gap-3 overflow-hidden bg-canvas p-3">
         <AdminRail
-          className="h-full overflow-y-auto"
+          className="h-full"
           brand={
             <Link
               to={ADMIN_PATHS.fleetMap}
@@ -142,18 +142,18 @@ export function AdminShell() {
             <div className="flex items-center gap-1">
               <Link
                 to={CHANGE_PASSWORD_PATH}
-                className="rounded-xs px-1 py-1 text-help text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
+                className="rounded-xs px-1 py-1 text-body-sm text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
               >
                 {T.changePassword}
               </Link>
-              <span aria-hidden className="text-help text-ink-tertiary">
+              <span aria-hidden className="text-body-sm text-ink-tertiary">
                 ·
               </span>
               <button
                 type="button"
                 disabled={logout.isPending}
                 onClick={leave}
-                className="cursor-pointer rounded-xs px-1 py-1 text-help text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
+                className="cursor-pointer rounded-xs px-1 py-1 text-body-sm text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
               >
                 {T.signOut}
               </button>
