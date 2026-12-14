@@ -171,7 +171,12 @@ export function FallingLeaves({
       mesh.setColorAt(i, LEAF_COLORS[i % LEAF_COLORS.length]);
     });
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    return () => mesh.dispose();
+    return () => {
+      // InstancedMesh.dispose không giải phóng hình và vật liệu của nó.
+      mesh.geometry.dispose();
+      (mesh.material as MeshStandardMaterial).dispose();
+      mesh.dispose();
+    };
   }, [mesh, count, zones]);
   const m4 = useMemo(() => new Matrix4(), []);
   const q = useMemo(() => new Quaternion(), []);

@@ -1,15 +1,19 @@
 // Số của trang mở đầu mới lấy từ API lúc mở trang (story 14.13): xe sẵn sàng từ `GET /api/v1/public/map`, giá từ
 // `/public/tariffs` (giá sinh viên), luật thuê từ `/public/rules`. Thiếu nguồn nào thì giữ số mẫu của nguồn đó.
 import type { components } from "@/api/schema";
-import { type ModauNumbers, SAMPLE_NUMBERS } from "@/copy/modau";
+import { type ModauNumbers, N_TO_B_MINUTES, SAMPLE_NUMBERS } from "@/copy/modau";
 import { studentPrices } from "@/map/publicData";
+import routes from "../../../../tools/models/data/routes-abn.json";
 
 type PublicMap = components["schemas"]["PublicMapOut"];
 type Tariff = components["schemas"]["TariffOut"];
 type PublicRules = components["schemas"]["PublicRulesOut"];
 
-/** Tên Bãi ký túc xá trong seed (story 3.7); bãi tìm theo tên một lần, rồi đếm xe theo mã bãi. */
-export const KTX_BAY_NAME = "Bãi ký túc xá";
+import { KTX_BAY_NAME } from "../../../../tools/models/src/ktx/place";
+
+/** Giá sinh viên của scooter điện trong seed (`catalog_data.py`): màn điện thoại dùng khi chưa tải được bảng giá,
+ * như số mẫu của chữ (cước 3.300đ của chuyến mẫu tính từ đúng giá này). */
+export const SAMPLE_SCOOTER_PRICE = { unlock: 2000, perMinute: 500, perKm: 1000 } as const;
 
 /** Chuyến mẫu Bãi ký túc xá → Bãi giảng đường (bộ số mẫu thống nhất): 1 phút 15 giây, 0,3 km. */
 export const KTX_TO_CLASS = { seconds: 75, meters: 300 } as const;
@@ -30,7 +34,8 @@ export function modauNumbers(
   rules: PublicRules | undefined,
   now: Date = new Date(),
 ): ModauNumbers {
-  const n: ModauNumbers = { ...SAMPLE_NUMBERS };
+  // Quãng N → B là chiều dài tuyến gợi ý dựng cùng sa bàn (chương 6 vẽ đúng tuyến này).
+  const n: ModauNumbers = { ...SAMPLE_NUMBERS, nToBMeters: routes.ebike.lengthM };
   if (map) {
     const ids = new Set(map.stations.filter((s) => s.campus === "N").map((s) => s.id));
     n.campusN = map.vehicles.filter((v) => v.station_id !== null && ids.has(v.station_id)).length;
@@ -43,6 +48,7 @@ export function modauNumbers(
     if (unlocks.length) n.minUnlock = Math.min(...unlocks);
     if (prices.e_scooter)
       n.ktxToClass = fareOf(prices.e_scooter, KTX_TO_CLASS.seconds, KTX_TO_CLASS.meters);
+    if (prices.e_bike) n.nToB = fareOf(prices.e_bike, N_TO_B_MINUTES * 60, n.nToBMeters);
   }
   if (rules) {
     n.minBalance = rules.min_unlock_balance;

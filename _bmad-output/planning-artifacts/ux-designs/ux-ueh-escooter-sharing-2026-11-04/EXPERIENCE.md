@@ -397,7 +397,7 @@ Nắng đổi từ sáng sang chiều trong cú chuyển 4 → 5, lúc máy lư�
 - **Chữ:**
   - tiêu đề "Biết giá trước khi mở khóa";
   - câu phụ "Đi đúng đường app vẽ thì tiền km không đổi, đi lệch thì tính theo km thật.";
-  - thẻ ước tính ở đầu tuyến: "Bãi cổng chính B · 8,1 km · chừng 35 phút · 13.800đ";
+  - thẻ ước tính ở đầu tuyến (như khung đã duyệt ở cổng b): số tiền "13.800đ" làm tiêu đề, ba dòng dưới "Tới Bãi cổng chính B", "8,1 km · chừng 35 phút", "Tính trước khi mở khóa";
   - tới B, thẻ chốt "Đã khóa xe · 13.800đ", dòng dưới "35 phút · 8,1 km" như biên lai, rồi "Điểm lái 92/100"; không ghi "đúng số ước tính";
   - nhãn trên tuyến: "Xe đạp điện · chừng 35 phút", "B → A · xe đạp chừng 20 phút", và "Phanh gấp" ở dấu phanh (chỉ khổ ngang).
 - **Khổ dọc 390:** máy xoay để tuyến N → B chạy dọc khung, mỗi khung có điểm đặt máy riêng để thẻ đáy không che N, B hay tháp B. Khung bay theo xe bám gần để xe cao chừng 75 px. Chữ ở trên, thẻ ước tính và thẻ chốt ở đáy.

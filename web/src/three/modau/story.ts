@@ -202,3 +202,20 @@ export function blockOpacity(id: StopId, u: number): number {
     return smooth(ramp(u, RIDE_COPY_FROM, RIDE_COPY_FROM + 0.006));
   return stopOpacity(id, u);
 }
+
+/**
+ * Chương 4, kịch bản: xe vào bãi thì điện thoại dời tới phía trên xe, màn trong suốt làm khung chụp ảnh trả xe; chụp
+ * đạt thì khóa xe, điện thoại về chỗ cũ với "Đã khóa xe". Màn chụp từ ngay trước đoạn dừng 4 tới `LOCK_AT`.
+ */
+export const PHOTO_FROM = stop("4").a - 0.012;
+export const PHOTO_OK = lerp(stop("4").a, stop("4").b, 0.14);
+export const LOCK_AT = lerp(stop("4").a, stop("4").b, 0.3);
+
+/** Mức điện thoại dời tới trên N-05 (0–1) quanh màn chụp ảnh trả xe. */
+export const photoShift = (u: number) =>
+  smooth(ramp(u, PHOTO_FROM, stop("4").a)) *
+  (1 - smooth(ramp(u, LOCK_AT - 0.002, LOCK_AT + 0.012)));
+
+/** Chương 2, kịch bản: sau màn nhập mã, điện thoại hiện "Đang mở khóa N-05" rồi "Đã mở khóa" tới lúc xe lăn bánh. */
+export const UNLOCKING_AT = lerp(stop("2").a, stop("2").b, 0.62);
+export const UNLOCKED_AT = lerp(stop("2").a, stop("2").b, 0.86);

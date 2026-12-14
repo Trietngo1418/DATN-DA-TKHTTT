@@ -252,3 +252,67 @@
 .md-sheet[data-dark="1"] .note {
   color: rgb(250 250 247 / 0.72);
 }
+
+/* Chụp ảnh trả xe (chương 4): bốn góc khung ngắm sáng bạc hà khi xe dựng ngay ngắn (hud.css dùng .hud[data-ok]). */
+.md-phone-box[data-ok="1"] .hud .finder .corners i {
+  border-color: var(--color-mint);
+}
+/* Nhãn bãi trên khung ngắm: chữ thân viết thường như thẻ trên cảnh, không dùng chữ mono in hoa. */
+.md-phone-box .hud .finder .station {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 15px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Chương 2: chờ xe mở khóa (vòng quay mảnh) rồi dấu kiểm bạc hà. hud.css chưa có màn "unlocking". */
+.hud[data-mode="unlocking"] [data-s="unlocking"] {
+  opacity: 1;
+}
+.md-spin {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid rgba(253, 253, 252, 0.25);
+  border-top-color: var(--color-mint);
+  animation: md-spin 0.9s linear infinite;
+}
+.md-spin.big {
+  width: 72px;
+  height: 72px;
+  border-width: 5px;
+}
+@keyframes md-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-spin {
+    animation: none;
+  }
+}
+.md-sheet .md-wait {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.md-sheet .md-ok {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-mint);
+}
+.md-sheet .md-ok svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -5,13 +5,14 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type BufferGeometry,
-  type Color,
+  Color,
   type Group,
   InstancedMesh,
   type Material,
   Matrix4,
   type Mesh,
   type MeshBasicMaterial,
+  type MeshStandardMaterial,
   Quaternion,
   Vector3,
 } from "three";
@@ -24,7 +25,7 @@ import { KTX_BAY_NAME, KTX_YAW, ktxToScene } from "../../../../tools/models/src/
 import { modelUrl } from "./assets";
 import { live } from "./live";
 import { n05RideS, rideAt } from "./rig";
-import { blockOpacity, segmentAt, stopIndex } from "./story";
+import { blockOpacity, LOCK_AT, segmentAt, stopIndex, UNLOCKED_AT } from "./story";
 
 /** Loại xe theo thứ tự: scooter điện, xe đạp điện, xe đạp. */
 export const TYPES = ["e_scooter", "e_bike", "bike"] as const;
@@ -38,8 +39,15 @@ export type Pose = { type: number; matrix: Matrix4; code?: string; fade?: boolea
 
 type Part = { geometry: BufferGeometry; material: Material | Material[]; local: Matrix4 };
 
-/** Nhãn QR in mã của bản mô hình (một mã cho mọi xe): đàn xe bỏ nhãn, chỉ N-05 (`HeroN05`) mang nhãn của nó. */
+/** Nhãn in mã của bản mô hình (một mã cho mọi xe: QR, mã trắng hai bên hông xe đạp điện, xe đạp): đàn xe bỏ nhãn,
+ * chỉ N-05 (`HeroN05`) mang nhãn của nó. Mã hông nhận theo tên vật liệu `*-decal-code-*`. */
 const CODE_LABEL = /qr_label/;
+const CODE_DECAL = /decal-code/;
+const isCodeLabel = (m: Mesh) => {
+  if (CODE_LABEL.test(`${m.name} ${m.parent?.name ?? ""}`)) return true;
+  const mats = Array.isArray(m.material) ? m.material : [m.material];
+  return mats.some((x) => CODE_DECAL.test(x.name));
+};
 
 function partsOf(scene: Mesh["parent"]): Part[] {
   const out: Part[] = [];
@@ -47,7 +55,7 @@ function partsOf(scene: Mesh["parent"]): Part[] {
   scene.updateMatrixWorld(true);
   scene.traverse((o) => {
     const m = o as Mesh;
-    if (!m.isMesh || CODE_LABEL.test(`${m.name} ${m.parent?.name ?? ""}`)) return;
+    if (!m.isMesh || isCodeLabel(m)) return;
     out.push({ geometry: m.geometry, material: m.material, local: m.matrixWorld.clone() });
   });
   return out;
@@ -237,7 +245,7 @@ const GD_YAW = (() => {
   const [bx, bz] = planToScene([0, -1]);
   return Math.atan2(-(bz - az), bx - ax);
 })();
-const GD_BAY_NAME = "Bãi giảng đường";
+export const GD_BAY_NAME = "Bãi giảng đường";
 
 /** Tâm ô thứ i của Bãi giảng đường và hướng đầu xe. */
 export function gdSlot(i: number): { at: [number, number, number]; yaw: number } {
@@ -346,9 +354,15 @@ const heroPos = new Vector3();
 const heroQ = new Quaternion();
 const ONE = new Vector3(1, 1, 1);
 
+const STRIP_OFF = new Color(0.78, 0.06, 0.07);
+const STRIP_ON = new Color("#4fd68f");
+
 /** N-05 với nhãn mã của nó: bản rút gọn tới khi bản chi tiết (chương 1) tải xong, theo `live.u` mỗi khung. */
 export function HeroN05({ detail }: { detail: boolean }) {
   const [root, setRoot] = useState<Group | null>(null);
+  // Kịch bản chương 2: mở khóa xong thì dải đèn đổi từ đỏ sang bạc hà; khóa xe ở Bãi giảng đường thì về đỏ.
+  const stripRef = useRef<MeshStandardMaterial | null>(null);
+  useEffect(() => () => stripRef.current?.dispose(), []);
   useEffect(() => {
     let alive = true;
     loadModel(modelUrl(detail ? DETAIL[0] : FAR[0]))
@@ -356,13 +370,20 @@ export function HeroN05({ detail }: { detail: boolean }) {
         if (!alive) return;
         const s = g.scene.clone();
         s.matrixAutoUpdate = false;
+        let strip: MeshStandardMaterial | null = null;
         s.traverse((o) => {
           const m = o as Mesh;
-          if (m.isMesh) {
-            m.castShadow = true;
-            m.receiveShadow = true;
+          if (!m.isMesh) return;
+          m.castShadow = true;
+          m.receiveShadow = true;
+          // Dải đèn bên sàn: vật liệu riêng của N-05 (bản tải dùng chung với đàn xe).
+          const mat = m.material as MeshStandardMaterial;
+          if (!Array.isArray(m.material) && mat.name === "light-strip") {
+            strip ??= mat.clone();
+            m.material = strip;
           }
         });
+        stripRef.current = strip;
         setRoot(s);
       })
       .catch((e: unknown) => console.error("Không tải được N-05", e));
@@ -374,6 +395,15 @@ export function HeroN05({ detail }: { detail: boolean }) {
     if (!root) return;
     heroMatrix(live.u, root.matrix);
     root.matrixWorldNeedsUpdate = true;
+    const m = stripRef.current;
+    if (m) {
+      const on = live.u >= UNLOCKED_AT && live.u < LOCK_AT;
+      const c = on ? STRIP_ON : STRIP_OFF;
+      if (!m.color.equals(c)) {
+        m.color.copy(c);
+        m.emissive.copy(c);
+      }
+    }
   });
   return root ? <primitive object={root} /> : null;
 }

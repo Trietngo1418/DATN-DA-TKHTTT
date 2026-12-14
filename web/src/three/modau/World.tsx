@@ -3,7 +3,7 @@
 // trong GLB (EXT_mesh_gpu_instancing); xe đỗ, xe chạy, lá rơi là InstancedMesh dựng lúc chạy.
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box3,
   BufferGeometry,
@@ -21,6 +21,7 @@ import { FarFields, type GroundRect } from "@/three/scene/FarFields";
 import { LECH_3_7 } from "../../../../tools/models/src/campus/plan";
 import { chapterOf, modelUrl } from "./assets";
 import { addWind, FallingLeaves, type LeafZone, rippleNormalMap, useTraffic, Wind } from "./Life";
+import { CityAndTable, clipFields } from "./Saban";
 import { HeroN05, HeroSlotGlow, LodVehicles, parkedPoses } from "./Vehicles";
 
 /** Mặt đất, mặt lát, mặt nước chỉ nhận bóng; mọi thứ khác vừa đổ vừa nhận. */
@@ -230,11 +231,14 @@ export function World({
   ready,
   motion,
   chapter,
+  portrait,
 }: {
   ready: number;
   motion: boolean;
   /** Chương máy đang ở: mặt rạch chỉ soi gương ở chương 2–4. */
   chapter: number;
+  /** Khổ dọc (điện thoại): không soi gương. Gương vẽ lại cả cảnh mỗi khung, máy tầm trung tụt còn 10–13 FPS. */
+  portrait: boolean;
 }) {
   const wind = useMemo(() => ({ value: 0 }), []);
   const windOrNull = motion ? wind : null;
@@ -242,6 +246,7 @@ export function World({
   useEffect(() => () => ripple.dispose(), [ripple]);
   const [hole, setHole] = useState<GroundRect | undefined>(undefined);
   const [water, setWater] = useState<BufferGeometry | null>(null);
+  useEffect(() => () => water?.dispose(), [water]);
   const onLink = useMemo(
     () => (root: Group) => {
       const ground = root.getObjectByName("link_ground");
@@ -262,6 +267,15 @@ export function World({
     },
     [windOrNull],
   );
+  // Ruộng xa lui dần trong cú cẩu (phố mọc từ mép khuôn viên) và ẩn hẳn khi sa bàn thay chỗ.
+  const fields = useRef<Mesh | null>(null);
+  const fieldsRef = useCallback((m: Mesh | null) => {
+    fields.current = m;
+    if (m) clipFields(m);
+  }, []);
+  const onFields = useCallback((on: boolean) => {
+    if (fields.current) fields.current.visible = on;
+  }, []);
   const parked = useMemo(() => parkedPoses(), []);
   const traffic = useTraffic();
   const detail = ready >= chapterOf("scooter-n05.glb");
@@ -269,7 +283,8 @@ export function World({
   return (
     <>
       {/* Mặt đất kéo tới chân trời, chừa ô của đoạn nối để thấy lòng rạch. */}
-      <FarFields hole={hole} />
+      <FarFields hole={hole} meshRef={fieldsRef} />
+      <CityAndTable ready={ready} onFields={onFields} portrait={portrait} />
       {ready >= 0 ? (
         <>
           <Piece file="campus-n.glb" ready={ready} wind={windOrNull} onRoot={onCampus} />
@@ -287,7 +302,7 @@ export function World({
           geometry={water}
           ripple={ripple}
           motion={motion}
-          reflect={chapter >= 2 && chapter <= 4}
+          reflect={!portrait && chapter >= 2 && chapter <= 4}
         />
       ) : null}
       {/* Xe đạp ngược chiều đi theo tiến độ cuộn, nên vẫn hiện khi giảm chuyển động. */}

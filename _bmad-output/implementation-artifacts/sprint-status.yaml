@@ -178,10 +178,10 @@ development_status:
   14-10-nâng-cấp-mô-hình-xe-đạp-điện-kiểu-việt-nam-và-xe-đạp: done  # mới, correct course 13/12/2026
   14-11-nền-kỹ-thuật-cho-cảnh-dày-ánh-sáng-vật-thể-lặp-chuyển-động: review  # mới, correct course 13/12/2026
   14-12-máy-quay-theo-chương-và-khung-kịch-bản-mới: review  # mới, correct course 13/12/2026
-  14-13-chương-ký-túc-xá-buổi-sáng-ở-green-living-hub-tìm-xe-và-mở: in-progress  # mới, correct course 13/12/2026
-  14-14-chương-qua-cầu-và-tới-lớp-đang-đi-trả-xe-tiền-dừng: in-progress  # mới, correct course 13/12/2026; đổi tên 13/12 khi bỏ chương giữa hai tiết (cổng a bmad-ux)
-  14-15-chương-thành-phố-ba-loại-xe-đường-sang-cơ-sở-b-a-và-hạ-cán: backlog  # mới, correct course 13/12/2026
-  14-16-khổ-dọc-390-đường-lùi-không-webgl-hiệu-năng-và-phần-cuộn-t: backlog  # gộp từ 14.8 cũ + 4.3 (correct course 13/12/2026)
+  14-13-chương-ký-túc-xá-buổi-sáng-ở-green-living-hub-tìm-xe-và-mở: review  # mới, correct course 13/12/2026
+  14-14-chương-qua-cầu-và-tới-lớp-đang-đi-trả-xe-tiền-dừng: review  # mới, correct course 13/12/2026; đổi tên 13/12 khi bỏ chương giữa hai tiết (cổng a bmad-ux)
+  14-15-chương-thành-phố-ba-loại-xe-đường-sang-cơ-sở-b-a-và-hạ-cán: review  # mới, correct course 13/12/2026
+  14-16-khổ-dọc-390-đường-lùi-không-webgl-hiệu-năng-và-phần-cuộn-t: in-progress  # gộp từ 14.8 cũ + 4.3 (correct course 13/12/2026)
   epic-14-retrospective: optional
 
   epic-15: in-progress

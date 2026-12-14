@@ -8,8 +8,8 @@
 //   B2, và khối A (khối OSM 3.154 m², lam đứng trắng, bảng UEH), theo ảnh thật trong imports/photos.
 // Hai đầu ra: `saban-dao` (bản A: các đảo đất cắt tròn quanh N, chỗ qua kênh, B, A; tọa độ trong từng đảo lấy
 // tâm đảo làm gốc để cảnh xếp lại gần nhau) và `saban-tuyen` (bản B: dải phố liền dọc tuyến N → B → A, tọa độ
-// cảnh thật). Quanh N, dữ liệu OSM được nắn (−44, +45) m cho khớp mặt bằng campus-n (lệch đã đo, story 3.7
-// sửa), độ nắn giảm dần về 0 ở 1,7 km.
+// cảnh thật). Từ story 3.7, mặt bằng campus-n khớp OSM nên dữ liệu OSM dùng nguyên tọa độ (bản thử cổng b còn
+// nắn (−44, +45) m quanh N; bản đóng băng ở `public/models/thu/`).
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
@@ -52,12 +52,6 @@ const toScene = (lngLat: [number, number]): XZ => {
 };
 const POLY_A = CAMPUS_POLYGONS.A.map((p) => toScene(p as [number, number]));
 const POLY_B = CAMPUS_POLYGONS.B.map((p) => toScene(p as [number, number]));
-
-/** Nắn dữ liệu OSM quanh N về hệ mặt bằng campus-n (lệch 63 m đã đo; story 3.7 sửa gốc). */
-function warp([x, z]: XZ): XZ {
-  const w = Math.min(1, Math.max(0, 1 - (Math.hypot(x, z) - 700) / 1000));
-  return [x - 44 * w, z + 45 * w];
-}
 
 function inside(poly: XZ[], [x, z]: XZ): boolean {
   let ok = false;
@@ -618,7 +612,7 @@ function roads(
     const spec = roadSpec(f);
     if (!spec) continue;
     for (const raw of f.lines) {
-      const line = densify(simplify(raw.map(warp), 1.2), 8);
+      const line = densify(simplify(raw, 1.2), 8);
       let run: XZ[] = [];
       const flush = () => {
         if (run.length >= 2) runs.push({ line: run, spec });
@@ -787,13 +781,13 @@ function surfaces(b: Bag, features: TileFeature[], keep: (p: XZ) => boolean, gri
   for (const f of features) {
     if (f.layer === "water" && f.kind !== "swimming_pool" && f.kind !== "fountain") {
       for (const poly of f.polygons) {
-        const w = poly.map((r) => simplify(r.map(warp), 0.8));
+        const w = poly.map((r) => simplify(r, 0.8));
         waterPolys.push(w);
         fillPoly(b.water, w, Y.water, ok);
         grid.poly(w, 2);
       }
       for (const raw of f.lines) {
-        const line = densify(simplify(raw.map(warp), 1), 8);
+        const line = densify(simplify(raw, 1), 8);
         let run: XZ[] = [];
         const flush = () => {
           if (run.length >= 2) {
@@ -821,7 +815,7 @@ function surfaces(b: Bag, features: TileFeature[], keep: (p: XZ) => boolean, gri
               : null;
       if (!target) continue;
       for (const poly of f.polygons) {
-        const w = poly.map((r) => simplify(r.map(warp), 0.8));
+        const w = poly.map((r) => simplify(r, 0.8));
         fillPoly(target, w, Y.landuse, ok);
         if (target !== b.civic) grid.poly(w);
         if (target === b.park || target === b.grass) {
@@ -873,7 +867,7 @@ function buildings(b: Bag, features: TileFeature[], keep: (p: XZ) => boolean, gr
   for (const f of features) {
     if (f.layer !== "buildings") continue;
     for (const poly of f.polygons) {
-      const ring = clean(simplify(poly[0].map(warp), 0.5));
+      const ring = clean(simplify(poly[0], 0.5));
       if (ring.length < 3) continue;
       const A = Math.abs(area(ring));
       if (A < 18) continue;
@@ -1291,7 +1285,8 @@ export async function sabanDaoModel(): Promise<ModelSpec> {
   const fsAll = await features([...EBIKE, ...BIKE], 500);
   const cK = canalCrossing(fsAll);
   const list = [
-    { name: "dao_n", center: [-15, 120] as XZ, r: 560 },
+    // Tâm đảo N đo ở khung cũ (bản thử cổng b); story 3.7 dời mặt bằng về khớp OSM nên cộng LECH_3_7.
+    { name: "dao_n", center: [-15 + LECH_3_7[0], 120 + LECH_3_7[1]] as XZ, r: 560 },
     { name: "dao_kenh", center: cK, r: 230 },
     { name: "dao_b", center: cB, r: 320 },
     { name: "dao_a", center: cA, r: 270 },
@@ -1405,12 +1400,12 @@ export async function sabanNenModel(): Promise<ModelSpec> {
       for (const poly of f.polygons)
         fillPoly(
           g.water,
-          poly.map((r) => simplify(r.map(warp), 2)),
+          poly.map((r) => simplify(r, 2)),
           0.22,
           keep,
         );
       for (const raw of f.lines) {
-        const line = densify(simplify(raw.map(warp), 2), 12);
+        const line = densify(simplify(raw, 2), 12);
         let run: XZ[] = [];
         const flush = () => {
           if (run.length >= 2)
@@ -1427,7 +1422,7 @@ export async function sabanNenModel(): Promise<ModelSpec> {
       for (const poly of f.polygons)
         fillPoly(
           g.park,
-          poly.map((r) => simplify(r.map(warp), 2)),
+          poly.map((r) => simplify(r, 2)),
           0.12,
           keep,
         );
@@ -1436,7 +1431,7 @@ export async function sabanNenModel(): Promise<ModelSpec> {
       if (!spec) continue;
       const target = spec.cls === "minor" ? g.road : g.major;
       for (const raw of f.lines) {
-        const line = densify(simplify(raw.map(warp), 1.5), 10);
+        const line = densify(simplify(raw, 1.5), 10);
         let run: XZ[] = [];
         const flush = () => {
           if (run.length >= 2)
@@ -1448,7 +1443,7 @@ export async function sabanNenModel(): Promise<ModelSpec> {
       }
     } else if (f.layer === "buildings") {
       for (const poly of f.polygons) {
-        const ring = clean(simplify(poly[0].map(warp), 0.8));
+        const ring = clean(simplify(poly[0], 0.8));
         if (ring.length < 3) continue;
         const A = Math.abs(area(ring));
         if (A < 25) continue;

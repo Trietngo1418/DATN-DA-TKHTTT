@@ -7,6 +7,25 @@
   position: fixed;
   inset: 0;
 }
+/* Ảnh chờ khung đầu chương 0 (story 14.16): mạng chậm vẫn thấy cảnh ngay, mờ dần khi cảnh 3D vẽ xong. */
+.modau .poster {
+  position: absolute;
+  inset: 0;
+  background: var(--color-canvas) url("/modau/poster-wide.webp") center / cover no-repeat;
+  pointer-events: none;
+  transition: opacity 600ms ease-out;
+}
+html.is-portrait .modau .poster {
+  background-image: url("/modau/poster-tall.webp");
+}
+.modau .poster[data-off] {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .modau .poster {
+    transition: none;
+  }
+}
 .modau .track {
   position: relative;
   pointer-events: none;

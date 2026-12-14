@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "@/api/schema";
-import { chapterText, SAMPLE_NUMBERS } from "@/copy/modau";
+import { chapterText, closeCard, estimateCard, SAMPLE_NUMBERS } from "@/copy/modau";
 import { fareOf, KTX_TO_CLASS, modauNumbers } from "./numbers";
 
 type PublicMap = components["schemas"]["PublicMapOut"];
@@ -81,6 +81,8 @@ describe("số trang mở đầu", () => {
       minBalance: 15_000,
       lowBatteryPct: 25,
       fareWarnPct: 70,
+      nToB: 13_800,
+      nToBMeters: 8099,
     });
   });
 
@@ -98,5 +100,13 @@ describe("số trang mở đầu", () => {
     expect(chapterText(3, n).lede).toBe(
       "Chuyến đi tốn tới 80% số dư là app nhắc, để bạn tìm bãi trả xe sớm.",
     );
+    expect(estimateCard(n)).toEqual({
+      title: "13.800đ",
+      lines: ["Tới Bãi cổng chính B", "8,1 km · chừng 35 phút", "Tính trước khi mở khóa"],
+    });
+    expect(closeCard(n)).toEqual({
+      title: "Đã khóa xe · 13.800đ",
+      lines: ["35 phút · 8,1 km", "Điểm lái 92/100"],
+    });
   });
 });

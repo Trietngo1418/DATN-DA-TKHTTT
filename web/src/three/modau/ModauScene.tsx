@@ -154,6 +154,29 @@ function CameraRig({
   return null;
 }
 
+/**
+ * Biên dịch sẵn shader của mô hình vừa tải (cả vật đang ngoài khung nhìn), chạy nền qua `compileAsync`: máy bay tới
+ * chương mới không khựng vì trình duyệt dịch shader đúng lúc vật lần đầu vào khung.
+ */
+function Warmup({ ready }: { ready: number }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  useEffect(() => {
+    if (ready < 0) return;
+    let alive = true;
+    // Chờ một khung cho mô hình chương mới gắn vào cảnh.
+    const id = requestAnimationFrame(() => {
+      if (alive) gl.compileAsync(scene, camera).catch(() => {});
+    });
+    return () => {
+      alive = false;
+      cancelAnimationFrame(id);
+    };
+  }, [ready, gl, scene, camera]);
+  return null;
+}
+
 export type FrameStats = { fps: number; frames: number };
 
 /** Đếm FPS trượt 1 giây, ghi vào `stats` (không đổi trạng thái React mỗi khung). */
@@ -180,6 +203,7 @@ export function ModauScene({
   stats,
   onTick,
   chapter,
+  paused = false,
   off = [],
   children,
 }: {
@@ -192,6 +216,8 @@ export function ModauScene({
   onTick: (u: number) => void;
   /** Chương máy đang ở. */
   chapter: number;
+  /** Dừng vẽ (bản đồ chương 7 đã phủ kín khung). */
+  paused?: boolean;
   /** Hiệu ứng tắt riêng để dò lỗi (`?tat=ao,dof`). */
   off?: readonly string[];
   /** Phần đặt trong khung vẽ (chiếu thẻ neo của lớp chữ). */
@@ -206,6 +232,7 @@ export function ModauScene({
   const first = useMemo(() => frameAt(live.u, portrait), [portrait]);
   return (
     <Canvas
+      frameloop={paused ? "never" : "always"}
       flat
       shadows
       dpr={[1, small ? 1.5 : 2]}
@@ -220,9 +247,10 @@ export function ModauScene({
         fogFar={2600}
       />
       <SunTint mix={sun} />
-      <World ready={ready} motion={motion} chapter={chapter} />
+      <World ready={ready} motion={motion} chapter={chapter} portrait={portrait} />
       <CameraRig portrait={portrait} shadow={shadowRef.current} dof={dof} onTick={onTick} />
       <FpsMeter stats={stats} />
+      <Warmup ready={ready} />
       {children}
       <Probe />
       <EffectComposer multisampling={0}>

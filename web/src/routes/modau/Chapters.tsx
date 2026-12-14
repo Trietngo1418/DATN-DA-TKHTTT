@@ -11,30 +11,96 @@ import { Button } from "@/components/Button";
 import { DisplayText } from "@/components/DisplayText";
 import { Tag } from "@/components/Tag";
 import { NAV_TEXT } from "@/copy/landing";
-import { chapterText, MODAU_TEXT, type ModauNumbers } from "@/copy/modau";
+import { chapterText, closeCard, estimateCard, MODAU_TEXT, type ModauNumbers } from "@/copy/modau";
 import { live } from "@/three/modau/live";
 import {
+  along,
+  BIKE_PATH,
+  BRAKE_T,
+  EBIKE_PATH,
+  LAI_H,
+  lift01,
+  RIDE6_T,
+  riderT,
+} from "@/three/modau/sabanGeo";
+import {
   blockOpacity,
+  LOCK_AT,
   nearestStop,
+  PHOTO_FROM,
+  PHOTO_OK,
+  photoShift,
   RIDE_COPY_FROM,
   STOPS,
   type StopId,
   stopIndex,
   stopOpacity,
+  UNLOCKED_AT,
+  UNLOCKING_AT,
 } from "@/three/modau/story";
-import { KTX_ROW, ktxSlot } from "@/three/modau/Vehicles";
+import { GD_HERO_SLOT, gdSlot, KTX_ROW, ktxSlot } from "@/three/modau/Vehicles";
 import { LECH_3_7 } from "../../../../tools/models/src/campus/plan";
 import { ktxToScene } from "../../../../tools/models/src/ktx/place";
 import { Phone, type PhoneData, type PhoneMode } from "./Phone";
 
 /* ---------- thẻ neo trên cảnh ---------- */
 
+type V3 = [number, number, number];
 type Anchor = {
   id: StopId;
-  at: [number, number, number];
-  kind: "place" | "batt" | "low" | "label";
+  at: V3;
+  /** Điểm neo đi theo tiến độ (nhãn bám xe đạp điện trên sa bàn). */
+  track?: (u: number) => V3;
+  kind: "place" | "batt" | "low" | "label" | "time" | "card";
   text: string;
+  /** Dòng phụ của thẻ (thẻ ước tính, thẻ chốt). */
+  lines?: string[];
+  /** Độ dời thẻ khỏi chấm neo (px), cuống chéo nối chấm với góc thẻ. */
+  lead?: [number, number];
+  /** Chỉ khổ ngang (nhãn "Phanh gấp"). */
+  wideOnly?: boolean;
 };
+
+/** Điểm trên sa bàn ở độ cao `y` (m) trên mặt đất của sa bàn (mặt bàn ở −LAI_H, mặt bệ ở 0). */
+function onTable([x, z]: [number, number], y: number): V3 {
+  return [x, y - LAI_H + LAI_H * lift01(x, z), z];
+}
+
+/** Thẻ neo chương 6 theo bản thử `6c`, `6c-bay`, `6c-b` (độ cao như bản thử, đo từ mặt sa bàn). */
+function tableAnchors(n: ModauNumbers): Anchor[] {
+  const est = estimateCard(n);
+  const close = closeCard(n);
+  const start = along(EBIKE_PATH, 0).p;
+  const mid = along(EBIKE_PATH, 0.52).p;
+  const end = along(EBIKE_PATH, 1).p;
+  const brake = along(EBIKE_PATH, BRAKE_T).p;
+  const bikeMid = along(BIKE_PATH, 0.5).p;
+  return [
+    { id: "6", at: onTable(start, 40), kind: "card", text: est.title, lines: est.lines },
+    { id: "6", at: [-256, 40, 75], kind: "place", text: MODAU_TEXT.campus("N") },
+    { id: "6", at: onTable([3014, -6079], 120), kind: "place", text: MODAU_TEXT.campus("B") },
+    { id: "6", at: onTable(mid, 30), kind: "time", text: MODAU_TEXT.ebikeTime },
+    {
+      id: "6r",
+      at: onTable(along(EBIKE_PATH, RIDE6_T[0]).p, 16),
+      track: (u) => onTable(along(EBIKE_PATH, riderT(u)).p, 16),
+      kind: "time",
+      text: MODAU_TEXT.ebikeTime,
+    },
+    {
+      id: "6b",
+      at: onTable(end, 30),
+      kind: "card",
+      text: close.title,
+      lines: close.lines,
+      lead: [70, 40],
+    },
+    { id: "6b", at: onTable([3014, -6079], 82), kind: "place", text: MODAU_TEXT.campus("B") },
+    { id: "6b", at: onTable([5946, -8521], 60), kind: "place", text: MODAU_TEXT.campus("A") },
+    { id: "6b", at: onTable(bikeMid, 8), kind: "time", text: MODAU_TEXT.bikeTime },
+    { id: "6b", at: onTable(brake, 12), kind: "time", text: MODAU_TEXT.brake, wideOnly: true },
+  ];
+}
 
 function anchors(n: ModauNumbers): Anchor[] {
   const out: Anchor[] = [
@@ -59,11 +125,23 @@ function anchors(n: ModauNumbers): Anchor[] {
       text: r.low ? MODAU_TEXT.lowBattery : MODAU_TEXT.batteryPct(r.pct),
     });
   }
-  return out;
+  return [...out, ...tableAnchors(n)];
 }
 
 /** Nút DOM của thẻ neo, chiếu lên màn trong khung vẽ (`AnchorProjector`). */
-const anchorNodes: { el: HTMLElement; at: Vector3; id: StopId }[] = [];
+const anchorNodes: {
+  el: HTMLElement;
+  at: Vector3;
+  id: StopId;
+  track?: (u: number) => V3;
+}[] = [];
+
+/** Chỗ N-05 trên màn (px) khi đã đỗ ở ô trả xe: điện thoại dời tới đó lúc chụp ảnh trả xe (`AnchorProjector` ghi). */
+export const n05Screen = { x: 0, y: 0, ok: false };
+const N05_PARK = (() => {
+  const [x, , z] = gdSlot(GD_HERO_SLOT).at;
+  return new Vector3(x, 0.95, z);
+})();
 
 /** Chiếu thẻ neo lên màn mỗi khung: kẹp vào khung, tránh nhau và tránh khối chữ (như bản thử). Đặt trong Canvas. */
 export function AnchorProjector() {
@@ -71,13 +149,28 @@ export function AnchorProjector() {
   const size = useThree((s) => s.size);
   const v = useMemo(() => new Vector3(), []);
   useFrame(() => {
+    if (photoShift(live.u) > 0.001) {
+      v.copy(N05_PARK).project(camera);
+      n05Screen.x = ((v.x + 1) / 2) * size.width;
+      n05Screen.y = ((1 - v.y) / 2) * size.height;
+      n05Screen.ok = v.z < 1;
+    }
+    // Đọc vị trí chữ (ép trình duyệt tính lại bố cục) chỉ khi có thẻ neo đang hiện.
+    const any = anchorNodes.some((a) => stopOpacity(a.id, live.u) * live.fade > 0.01);
+    if (!any) {
+      for (const a of anchorNodes) {
+        if (a.el.style.visibility !== "hidden") a.el.style.visibility = "hidden";
+      }
+      return;
+    }
     const placed: DOMRect[] = [];
     const copy = [
-      ...document.querySelectorAll<HTMLElement>(".md-copy .blk[data-on='1'] :is(h1.disp, p.sub)"),
+      ...document.querySelectorAll<HTMLElement>(".md-copy .blk[data-on='1'] :is(.disp, p.sub)"),
     ].map((e) => e.getBoundingClientRect());
     for (const a of anchorNodes) {
       const el = a.el;
       const op = stopOpacity(a.id, live.u) * live.fade;
+      if (a.track && op > 0.01) a.at.set(...a.track(live.u));
       v.copy(a.at).project(camera);
       const on = op > 0.01 && v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
       el.style.visibility = on ? "visible" : "hidden";
@@ -123,7 +216,7 @@ function Anchors({ n }: { n: ModauNumbers }) {
     anchorNodes.length = 0;
     list.forEach((a, i) => {
       const el = refs.current[i];
-      if (el) anchorNodes.push({ el, at: new Vector3(...a.at), id: a.id });
+      if (el) anchorNodes.push({ el, at: new Vector3(...a.at), id: a.id, track: a.track });
     });
     return () => {
       anchorNodes.length = 0;
@@ -137,9 +230,28 @@ function Anchors({ n }: { n: ModauNumbers }) {
           ref={(el) => {
             refs.current[i] = el;
           }}
-          className={a.kind === "batt" ? "batt" : a.kind === "low" ? "batt low" : `md-${a.kind}`}
+          className={`${a.kind === "batt" ? "batt" : a.kind === "low" ? "batt low" : `md-${a.kind}`}${a.wideOnly ? " md-wide-only" : ""}`}
+          style={
+            a.lead
+              ? ({
+                  "--lx": `${a.lead[0]}px`,
+                  "--ly": `${a.lead[1]}px`,
+                  "--sw": `${Math.hypot(18 + a.lead[0], 14 + a.lead[1])}px`,
+                  "--sa": `${(-Math.atan2(14 + a.lead[1], 18 + a.lead[0]) * 180) / Math.PI}deg`,
+                } as CSSProperties)
+              : undefined
+          }
         >
-          {a.text}
+          {a.kind === "card" ? (
+            <>
+              <b>{a.text}</b>
+              {(a.lines ?? []).map((l) => (
+                <em key={l}>{l}</em>
+              ))}
+            </>
+          ) : (
+            a.text
+          )}
         </span>
       ))}
     </div>
@@ -194,14 +306,63 @@ function fadeDownMask(): string {
 }
 
 /** Chương có khối chữ ở lớp này (14.13–14.14); chương 6–7 dựng ở 14.15. */
-const BLOCKS: readonly { id: StopId; ch: number; scrimTop?: number }[] = [
+/** Khối chữ từng đoạn dừng. `head`: chỉ tiêu đề (đỉnh cú cẩu: khung đã duyệt không có câu phụ). `until`: tiêu đề
+ * đứng yên qua các đoạn dừng sau của cùng chương (chương 6: bay theo xe, tới B), câu phụ chỉ ở đoạn dừng đầu.
+ * Chương 7 có bảng riêng trên bản đồ (`ModauMap`). */
+const BLOCKS: readonly {
+  id: StopId;
+  ch: number;
+  scrimTop?: number;
+  head?: boolean;
+  until?: StopId;
+}[] = [
   { id: "0", ch: 0 },
   { id: "1", ch: 1, scrimTop: 0.56 },
   { id: "2", ch: 2 },
   { id: "3", ch: 3 },
   { id: "4", ch: 4 },
   { id: "5", ch: 5 },
+  { id: "5c", ch: 5, head: true },
+  { id: "6", ch: 6, until: "6b" },
 ];
+
+/** Khổ dọc: thẻ ước tính, thẻ chốt chương 6 ở thẻ đáy. */
+const SHEETS: readonly {
+  id: StopId;
+  card: (n: ModauNumbers) => { title: string; lines: string[] };
+}[] = [
+  { id: "6", card: estimateCard },
+  { id: "6b", card: closeCard },
+];
+
+/** Độ hiện của khối chữ trải từ đoạn dừng `a` tới hết đoạn dừng `b`. */
+function spanOpacity(a: StopId, b: StopId, u: number): number {
+  const sa = STOPS[stopIndex(a)];
+  const sb = STOPS[stopIndex(b)];
+  if (u <= sa.b) return stopOpacity(a, u);
+  if (u >= sb.a) return stopOpacity(b, u);
+  return 1;
+}
+
+/** Điện thoại hiện suốt từ chương 1 tới hết chương 5, chỉ đổi màn (kịch bản 1 → 2): mờ vào ở chương 1, mờ ra
+ * sau chương 5. */
+const PHONE_IN = stopIndex("1");
+const PHONE_OUT = stopIndex("5");
+function phoneOpacity(u: number): number {
+  if (u < STOPS[PHONE_IN].a) return blockOpacity("1", u);
+  if (u > STOPS[PHONE_OUT].b) return blockOpacity("5", u);
+  return 1;
+}
+
+/** Màn điện thoại theo tiến độ: chuyến đang chạy từ lúc N-05 lăn bánh tới khi vào bãi, chụp ảnh trả xe, rồi màn của
+ * đoạn dừng gần nhất. */
+function phoneModeAt(u: number): PhoneMode | undefined {
+  if (u >= RIDE_COPY_FROM && u < PHOTO_FROM) return "trip";
+  if (u >= UNLOCKED_AT && u < RIDE_COPY_FROM) return "unlocked";
+  if (u >= UNLOCKING_AT && u < RIDE_COPY_FROM) return "unlocking";
+  if (u >= PHOTO_FROM && u < LOCK_AT) return "photo";
+  return PHONE_AT[STOPS[nearestStop(u)].id];
+}
 
 const PHONE_AT: Partial<Record<StopId, PhoneMode>> = {
   "1": "card",
@@ -227,7 +388,9 @@ export function Chapters({
   const blocks = useRef<(HTMLElement | null)[]>([]);
   const phoneBox = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<PhoneMode>("card");
+  const sheets = useRef<(HTMLDivElement | null)[]>([]);
+  // Chưa có màn nào trước khi điện thoại hiện lần đầu: không dựng bản đồ điện thoại ở chương 0.
+  const [mode, setMode] = useState<PhoneMode | null>(null);
   const bgH = useMemo(() => scrimImage(false), []);
   const bgV = useMemo(() => scrimImage(true), []);
   const fade = useMemo(() => fadeDownMask(), []);
@@ -239,12 +402,24 @@ export function Chapters({
       BLOCKS.forEach((b, i) => {
         const el = blocks.current[i];
         if (!el) return;
-        const op = blockOpacity(b.id, u) * live.fade;
+        const op = (b.until ? spanOpacity(b.id, b.until, u) : blockOpacity(b.id, u)) * live.fade;
+        if (b.until) {
+          const sub = el.querySelector<HTMLElement>("p.sub");
+          if (sub) sub.style.opacity = String(op > 0 ? (stopOpacity(b.id, u) * live.fade) / op : 0);
+        }
         el.style.opacity = String(op);
         el.style.visibility = op > 0.01 ? "visible" : "hidden";
         el.dataset.on = op > 0.5 ? "1" : "0";
         // Chữ nhích lên khi hiện, như trang `/`.
         el.style.setProperty("--rise", `${(1 - op) * 14}px`);
+      });
+      SHEETS.forEach((sh, i) => {
+        const el = sheets.current[i];
+        if (!el) return;
+        const op = stopOpacity(sh.id, u) * live.fade;
+        el.style.opacity = String(op);
+        el.style.visibility = op > 0.01 ? "visible" : "hidden";
+        el.style.transform = `translateY(${(1 - op) * 40}px)`;
       });
       if (dock.current) {
         const op = stopOpacity("0", u) * live.fade;
@@ -252,17 +427,29 @@ export function Chapters({
         dock.current.style.visibility = op > 0.01 ? "visible" : "hidden";
       }
       // Điện thoại: hiện ở chương 1–5, trượt vào từ mép phải lúc rời chương 0.
-      let op = 0;
-      for (const id of Object.keys(PHONE_AT) as StopId[]) op = Math.max(op, blockOpacity(id, u));
-      op *= live.fade;
-      // Từ lúc N-05 lăn bánh tới hết cầu: màn chuyến đang chạy.
-      const riding = u >= RIDE_COPY_FROM && u <= STOPS[stopIndex("3")].b;
-      const next = riding ? "trip" : PHONE_AT[STOPS[nearestStop(u)].id];
-      if (next) setMode((m) => (m === next ? m : next));
-      if (phoneBox.current) {
-        phoneBox.current.style.opacity = String(op);
-        phoneBox.current.style.visibility = op > 0.01 ? "visible" : "hidden";
-        phoneBox.current.style.transform = `translateX(${(1 - op) * (portrait ? 0 : 48)}px) translateY(${(1 - op) * (portrait ? 40 : 0)}px)`;
+      const op = phoneOpacity(u) * live.fade;
+      const next = phoneModeAt(u);
+      if (next && op > 0.01) setMode((m) => (m === next ? m : next));
+      const box = phoneBox.current;
+      if (box) {
+        box.style.opacity = String(op);
+        box.style.visibility = op > 0.01 ? "visible" : "hidden";
+        // Chụp ảnh trả xe (khổ ngang): điện thoại dời tới trên N-05 vừa đỗ, màn trong suốt làm khung ngắm.
+        let dx = 0;
+        let dy = 0;
+        const shift = portrait ? 0 : photoShift(u);
+        if (shift > 0.001 && n05Screen.ok) {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const halfH = 0.32 * h;
+          const halfW = (384 / 806) * halfH;
+          const tx = Math.min(w - halfW - 16, Math.max(halfW + 16, n05Screen.x));
+          const ty = Math.min(h - halfH - 16, Math.max(halfH + 16, n05Screen.y + 0.04 * h));
+          dx = (tx - 0.82 * w) * shift;
+          dy = (ty - 0.55 * h) * shift;
+        }
+        box.style.transform = `translate(${dx + (1 - op) * (portrait ? 0 : 48)}px, ${dy + (1 - op) * (portrait ? 40 : 0)}px)`;
+        box.dataset.ok = u >= PHOTO_OK ? "1" : "0";
       }
       raf = requestAnimationFrame(tick);
     };
@@ -270,7 +457,8 @@ export function Chapters({
     return () => cancelAnimationFrame(raf);
   }, [portrait]);
 
-  const clock = STOPS[nearestStop(live.u)].ch >= 5 ? "16:30" : "7:52";
+  // Giờ trên thanh trạng thái theo màn đang hiện: buổi chiều chỉ ở màn chụp ảnh đội mũ (chương 5).
+  const clock = mode === "helmet" ? "16:30" : "7:52";
   return (
     <div className="landing md-copy">
       <Anchors n={numbers} />
@@ -316,8 +504,12 @@ export function Chapters({
                   {MODAU_TEXT.vehiclesLeft(numbers.campusN)}
                 </Tag>
               ) : null}
-              <DisplayText as="h1" text={t.headline} className={first ? "disp t0" : "disp tn"} />
-              <p className="sub">{t.lede}</p>
+              <DisplayText
+                as={first ? "h1" : "h2"}
+                text={t.headline}
+                className={first ? "disp t0" : "disp tn"}
+              />
+              {b.head ? null : <p className="sub">{t.lede}</p>}
               {first && !portrait ? (
                 <div className="cta">
                   <Button className="md:min-h-12 md:px-6" onClick={onViewMap}>
@@ -332,6 +524,28 @@ export function Chapters({
           </section>
         );
       })}
+      {portrait
+        ? SHEETS.map((sh, i) => {
+            const c = sh.card(numbers);
+            return (
+              <div
+                key={sh.id}
+                ref={(el) => {
+                  sheets.current[i] = el;
+                }}
+                aria-hidden
+                className="md-card-sheet"
+              >
+                <p className="title">{c.title}</p>
+                {c.lines.map((l) => (
+                  <p key={l} className="line">
+                    {l}
+                  </p>
+                ))}
+              </div>
+            );
+          })
+        : null}
       {portrait ? (
         // Khổ dọc: hai nút xếp dọc ở đáy, trên vùng an toàn (kịch bản chương 0).
         <div ref={dock} className="cta md-cta-dock">
@@ -342,7 +556,7 @@ export function Chapters({
         </div>
       ) : null}
       <div ref={phoneBox} className="md-phone-box">
-        <Phone mode={mode} portrait={portrait} data={phone} clock={clock} />
+        {mode ? <Phone mode={mode} portrait={portrait} data={phone} clock={clock} /> : null}
       </div>
     </div>
   );

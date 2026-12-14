@@ -81,3 +81,366 @@ html.is-portrait .md-copy .blk .scrim {
   pointer-events: none;
   visibility: hidden;
 }
+
+/* Chương 6 (sa bàn): thẻ ước tính, thẻ chốt (thẻ trắng bo 16, số lớn chữ hiển thị), nhãn thời gian trên tuyến.
+   Chuyển từ bản thử cổng b (dev/thu/thu.css). */
+.md-copy .md-card,
+.md-copy .md-time {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  background: var(--color-card);
+  color: var(--color-ink);
+  visibility: hidden;
+}
+.md-copy .md-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 0 calc(18px + var(--lx, 0px));
+  translate: 0 calc(-100% - 14px - var(--ly, 0px));
+  padding: 16px 20px 15px;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgb(20 28 36 / 0.18);
+}
+/* Chấm neo ở đúng điểm 3D và cuống chéo nối lên góc thẻ. */
+.md-copy .md-card::before,
+.md-copy .md-card::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.md-copy .md-card::after {
+  left: calc(-25px - var(--lx, 0px));
+  bottom: calc(-21px - var(--ly, 0px));
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #0b7f88;
+  border: 3px solid var(--color-card);
+  box-shadow: 0 2px 8px rgb(20 28 36 / 0.3);
+}
+.md-copy .md-card::before {
+  left: calc(-18px - var(--lx, 0px));
+  bottom: calc(-14px - var(--ly, 0px));
+  width: var(--sw, 23px);
+  height: 2px;
+  background: var(--color-card);
+  transform-origin: 0 50%;
+  transform: rotate(var(--sa, -37.9deg));
+}
+.md-copy .md-card b {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.md-copy .md-card em {
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--color-ink-secondary);
+}
+.md-copy .md-time {
+  margin: -18px 0 0 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+}
+/* Khổ dọc: thẻ nổi che bệ N, tháp B (soát cổng b), nên thẻ ước tính, thẻ chốt nằm ở thẻ đáy như thẻ app. */
+html.is-portrait .md-copy .md-card,
+html.is-portrait .md-copy .md-wide-only {
+  display: none;
+}
+.md-copy .md-card-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  padding: 18px 22px calc(22px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: rgb(250 250 247 / 0.96);
+  color: var(--color-ink);
+  box-shadow: 0 18px 40px -12px rgb(16 24 32 / 0.35);
+  visibility: hidden;
+}
+.md-copy .md-card-sheet p {
+  margin: 0;
+}
+.md-copy .md-card-sheet .title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.md-copy .md-card-sheet .line {
+  margin-top: 6px;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+
+/* Chương 7 (story 14.15): bản đồ MapLibre thật phủ cảnh ở khung cuối, cùng khung với máy quay; bảng "Bãi nào còn
+   xe" như bản thử cổng b (thu.css .thu-map7-*). Trên lớp chữ, dưới thanh trên. Độ hiện và chuột do tiến độ đặt. */
+.landing.md-map {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.md-map .md-map-layer {
+  position: absolute;
+  inset: 0;
+}
+.md-map .md-map-board {
+  position: absolute;
+  z-index: 1;
+  left: 56px;
+  top: 112px;
+}
+html.is-portrait .md-map .md-map-board {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+}
+/* Bảng trượt vào cùng độ hiện của bản đồ (`--md-in` do ModauMap ghi): từ mép trái khổ ngang, từ đáy khổ dọc. */
+@media (prefers-reduced-motion: no-preference) {
+  .md-map .md-map-board {
+    transform: translateX(calc((1 - var(--md-in, 1)) * -48px));
+  }
+  html.is-portrait .md-map .md-map-board {
+    transform: translateY(calc((1 - var(--md-in, 1)) * 48px));
+  }
+}
+.md-map .md-price-line {
+  font-size: var(--text-body-md);
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.md-map .md-map-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--text-body-md);
+  color: var(--color-ink-secondary);
+}
+
+/* Phần cuộn thường sau chương 7 (story 14.16): trang thường trên nền canvas, đè lên lớp bản đồ khi cuộn tới. */
+.landing.md-after {
+  position: relative;
+  z-index: 4;
+  background: var(--color-canvas);
+  padding: var(--spacing-section) 56px 0;
+}
+/* Lề trái 56 px như khối chữ các chương và bảng chương 7; cột không canh giữa để thẳng hàng với tên dịch vụ trên thanh. */
+.md-after .md-sec {
+  max-width: 1200px;
+  margin: 0 0 var(--spacing-section);
+  scroll-margin-top: 96px;
+}
+.md-after .md-sec-lede {
+  margin-top: 20px;
+  max-width: 34rem;
+  font-size: var(--text-body-lg);
+  line-height: 1.5;
+  color: var(--color-ink-secondary);
+}
+.md-after .md-price-grid {
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.md-after .md-price-grid > div {
+  background: var(--color-card);
+  border-radius: var(--radius-3xl);
+  padding: 24px;
+}
+/* Tên nhóm giá bên trái, "Giá ví dụ" (EXPERIENCE: giá trên trang mở đầu luôn ghi) chữ thường bên phải. */
+.md-after .md-price-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  font-size: var(--text-body-md);
+  color: var(--color-ink-secondary);
+}
+.md-after .md-price-head span {
+  flex: none;
+  white-space: nowrap;
+}
+.md-after .md-price-who {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-display-2xs);
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+.md-after .md-rules {
+  margin-top: 24px;
+  display: grid;
+  gap: 8px;
+  font-size: var(--text-body-lg);
+  color: var(--color-ink);
+}
+.md-after .md-faq {
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 48px;
+}
+.md-after .md-faq > div {
+  padding: 20px 0;
+  border-top: 1px solid var(--color-chart-grid);
+}
+.md-after .md-faq dt {
+  font-weight: 600;
+  font-size: var(--text-title-dialog);
+  line-height: 1.3;
+}
+.md-after .md-faq dd {
+  margin: 8px 0 0;
+  font-size: var(--text-body-lg);
+  line-height: 1.5;
+  color: var(--color-ink-secondary);
+}
+.md-after .md-after-cta {
+  margin-top: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.md-after .md-foot {
+  max-width: 1200px;
+  margin: 0;
+  padding: 32px 0 48px;
+  border-top: 1px solid var(--color-chart-grid);
+  display: grid;
+  gap: 12px;
+  font-size: var(--text-body-md);
+  color: var(--color-ink-secondary);
+}
+.md-after .md-foot-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  text-transform: uppercase;
+  color: var(--color-ink);
+}
+.md-after .md-credits summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.md-after .md-credits ul {
+  margin-top: 12px;
+  columns: 3 240px;
+  column-gap: 32px;
+  font-size: var(--text-body-sm);
+}
+.md-after .md-credits li {
+  break-inside: avoid;
+  padding: 3px 0;
+}
+.md-after .md-credits a {
+  color: var(--color-ink);
+}
+@media (max-width: 767px) {
+  .landing.md-after {
+    padding: 56px 16px 0;
+  }
+  .md-after .md-price-grid,
+  .md-after .md-faq {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .md-after .md-price-grid > div {
+    padding: 20px 16px;
+  }
+}
+
+/* Trang tĩnh (không WebGL, story 14.16): tám chương thành trang cuộn thường trên nền canvas. */
+.md-static {
+  background: var(--color-canvas);
+  min-height: 100dvh;
+}
+.md-static-hero {
+  max-width: 1312px;
+  padding: 168px 56px 96px;
+  display: flex;
+  flex-direction: column;
+}
+.md-static-lede {
+  margin-top: 24px;
+  max-width: 34rem;
+  font-size: var(--text-body-lg);
+  line-height: 1.5;
+  color: var(--color-ink-secondary);
+}
+.md-static-steps {
+  max-width: 1312px;
+  margin: 0;
+  padding: 0 56px;
+  scroll-margin-top: 96px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+}
+.md-static .md-static-steps p {
+  margin-top: 14px;
+  font-size: var(--text-body-lg);
+  line-height: 1.5;
+  color: var(--color-ink-secondary);
+}
+.md-static-board .board {
+  width: min(520px, 100%);
+}
+.landing.md-static-board {
+  background: none;
+  max-width: 1312px;
+  margin: 96px 0 0;
+  padding: 0 56px;
+  scroll-margin-top: 96px;
+}
+/* Trang tĩnh: bảng nằm trong dòng chảy, không thành bảng trượt dưới đáy như chương 7 khổ dọc. */
+html.is-portrait .md-static-board .board {
+  max-height: none;
+  overflow: visible;
+  border-radius: var(--radius-3xl);
+  padding: 24px 20px;
+}
+@media (max-width: 767px) {
+  .md-static-hero {
+    padding: 112px 16px 64px;
+  }
+  .md-static-steps {
+    padding: 0 16px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  .landing.md-static-board {
+    margin-top: 64px;
+    padding: 0 16px;
+  }
+}
+
+/* Thanh trên (Nav.tsx): lớp bọc mang .landing để dùng kiểu thanh của landing.css, không chiếm chỗ. */
+.landing.md-head {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 0;
+  z-index: 6;
+  background: none;
+}

@@ -10,27 +10,119 @@ import { Canvas } from "@react-three/fiber";
 import { Map as MapLibre, Marker } from "maplibre-gl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
-import { formatFareBreakdown, formatMoney } from "@/lib/format";
+import { MODAU_TEXT } from "@/copy/modau";
+import { RETURN_PHOTO_TEXT as RP } from "@/copy/trip";
+import { formatDistance, formatFareBreakdown, formatMoney } from "@/lib/format";
 import { ensureMapRuntime } from "@/map/protocol";
 import type { Price } from "@/map/publicData";
 import { buildStyle, cssTokenColor } from "@/map/style";
 import { sceneToGeo } from "@/three/geo";
 import { modelUrl } from "@/three/modau/assets";
+import { live } from "@/three/modau/live";
+import { n05RideS, RIDE_TOTAL } from "@/three/modau/rig";
+import { clamp } from "@/three/modau/story";
+import { GD_BAY_NAME as GD_BAY } from "@/three/modau/Vehicles";
 import { loadModel } from "@/three/models";
 import { LECH_3_7 } from "../../../../tools/models/src/campus/plan";
 import { ktxToScene } from "../../../../tools/models/src/ktx/place";
-import { fareOf } from "./numbers";
+import { fareOf, KTX_TO_CLASS } from "./numbers";
 
-export type PhoneMode = "card" | "code" | "trip" | "ended" | "helmet";
+export type PhoneMode =
+  | "card"
+  | "code"
+  | "unlocking"
+  | "unlocked"
+  | "trip"
+  | "photo"
+  | "ended"
+  | "helmet";
+
+/** Màn nền tối (camera, chờ xe). */
+const DARK = new Set<PhoneMode>(["code", "unlocking", "unlocked", "photo", "helmet"]);
 
 const FRAME_W = 384;
 const FRAME_H = 806;
 
 /** N-05 của kịch bản: pin, quãng còn đi (số minh họa, khớp thẻ pin trên xe ở chương 1). */
 export const N05 = { code: "N-05", pct: 82, rangeKm: 21 } as const;
-/** Chuyến mẫu: đang đi trên cầu (1 phút, 0,2 km) và lúc khóa xe ở Bãi giảng đường (1 phút 15 giây, 0,3 km). */
-const ON_TRIP = { seconds: 60, meters: 200 } as const;
-const AT_CLASS = { seconds: 75, meters: 300 } as const;
+/** Chuyến mẫu tới lúc N-05 đã đi quãng `s` m trên tuyến dựng (tỉ lệ theo chuyến mẫu Bãi ký túc xá → Bãi giảng
+ * đường): giây và mét tăng cùng xe, khóa xe là đủ 1 phút 15 giây, 0,3 km. */
+function tripAt(s: number): { seconds: number; meters: number } {
+  const f = clamp(s / RIDE_TOTAL);
+  return {
+    seconds: Math.round(KTX_TO_CLASS.seconds * f),
+    meters: Math.round((KTX_TO_CLASS.meters * f) / 10) * 10,
+  };
+}
+
+/** Dòng thời gian, quãng của màn chuyến khổ dọc ("1 phút · 0,2 km"). */
+const tripLine = (t: { seconds: number; meters: number }) =>
+  `${Math.ceil(t.seconds / 60)} phút · ${formatDistance(t.meters)}`;
+
+/**
+ * Tiền đang đếm của màn chuyến: đọc quãng N-05 đã đi mỗi khung, ghi thẳng vào chữ (không qua React). `money` nhận
+ * số tiền, `note` nhận dòng phụ (`noteOf`). Xe khóa thì màn đổi sang "Đã khóa xe" với cước chốt, tiền dừng.
+ */
+function useTripTicker(
+  p: Price | null,
+  noteOf: (p: Price, t: { seconds: number; meters: number }) => string,
+) {
+  const money = useRef<HTMLParagraphElement>(null);
+  const note = useRef<HTMLParagraphElement>(null);
+  const first = tripAt(n05RideS(live.u));
+  useEffect(() => {
+    if (!p) return;
+    let raf = 0;
+    let last = "";
+    const tick = () => {
+      const t = tripAt(n05RideS(live.u));
+      const key = `${t.seconds}|${t.meters}`;
+      if (key !== last) {
+        last = key;
+        if (money.current) money.current.textContent = formatMoney(fareOf(p, t.seconds, t.meters));
+        if (note.current) note.current.textContent = noteOf(p, t);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [p, noteOf]);
+  return { money, note, first };
+}
+const sheetNote = (_p: Price, t: { seconds: number; meters: number }) => tripLine(t);
+const frameNote = (p: Price, t: { seconds: number; meters: number }) =>
+  breakdown(p, t.seconds, t.meters);
+
+function SheetTrip({ p }: { p: Price }) {
+  const { money, note, first } = useTripTicker(p, sheetNote);
+  return (
+    <>
+      <p className="sub">Đang đi · {N05.code}</p>
+      <p ref={money} className="big">
+        {formatMoney(fareOf(p, first.seconds, first.meters))}
+      </p>
+      <p ref={note} className="line">
+        {tripLine(first)}
+      </p>
+    </>
+  );
+}
+
+function FrameTripSheet({ p }: { p: Price }) {
+  const { money, note, first } = useTripTicker(p, frameNote);
+  return (
+    <div className="sheet">
+      <p className="t-sub">{N05.code} · Scooter điện</p>
+      <p ref={money} className="t-money">
+        {formatMoney(fareOf(p, first.seconds, first.meters))}
+      </p>
+      <p ref={note} className="t-note pre">
+        {breakdown(p, first.seconds, first.meters)}
+      </p>
+      <p className="t-sub">Gần nhất: Bãi giảng đường</p>
+    </div>
+  );
+}
 
 /** Khung cũ của bản thử (trước story 3.7) → khung hiện hành. */
 const cur = (x: number, z: number): [number, number, number] => [
@@ -295,7 +387,7 @@ const priceNote = (p: Price) =>
 
 /** Khổ dọc: thẻ đáy thay điện thoại thu nhỏ (một số lớn, tối đa hai dòng, chữ từ 13 px). */
 function Sheet({ mode, data }: { mode: PhoneMode; data: PhoneData }) {
-  const dark = mode === "code" || mode === "helmet";
+  const dark = DARK.has(mode);
   const p = data.price;
   return (
     <div className="md-sheet" aria-hidden data-mode={mode} data-dark={dark ? "1" : "0"}>
@@ -325,13 +417,23 @@ function Sheet({ mode, data }: { mode: PhoneMode; data: PhoneData }) {
           <p className="line">Mã in ngay dưới QR trên xe</p>
         </>
       ) : null}
-      {mode === "trip" && p ? (
-        <>
-          <p className="sub">Đang đi · {N05.code}</p>
-          <p className="big">{formatMoney(fareOf(p, ON_TRIP.seconds, ON_TRIP.meters))}</p>
-          <p className="line">1 phút · 0,2 km</p>
-        </>
+      {mode === "unlocking" ? (
+        <div className="md-wait">
+          <i className="md-spin" />
+          <p className="title">{MODAU_TEXT.unlocking(N05.code)}</p>
+        </div>
       ) : null}
+      {mode === "unlocked" ? (
+        <div className="md-wait">
+          <i className="md-ok">
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M5 12.5l4.2 4.2L19 7" />
+            </svg>
+          </i>
+          <p className="title">{MODAU_TEXT.unlocked}</p>
+        </div>
+      ) : null}
+      {mode === "trip" && p ? <SheetTrip p={p} /> : null}
       {mode === "ended" && p ? (
         <>
           <p className="sub ok">
@@ -342,8 +444,15 @@ function Sheet({ mode, data }: { mode: PhoneMode; data: PhoneData }) {
             </i>
             Đã khóa xe · cước chốt
           </p>
-          <p className="big">{formatMoney(fareOf(p, AT_CLASS.seconds, AT_CLASS.meters))}</p>
+          <p className="big">{formatMoney(fareOf(p, KTX_TO_CLASS.seconds, KTX_TO_CLASS.meters))}</p>
           <p className="line">Bãi ký túc xá → Bãi giảng đường</p>
+        </>
+      ) : null}
+      {mode === "photo" ? (
+        <>
+          <p className="sub">{RP.inStation(GD_BAY)}</p>
+          <p className="title">{RP.title}</p>
+          <p className="line">{RP.hint}</p>
         </>
       ) : null}
       {mode === "helmet" ? (
@@ -364,6 +473,11 @@ function Sheet({ mode, data }: { mode: PhoneMode; data: PhoneData }) {
 
 /** Khổ ngang: điện thoại nổi bên phải, cao 64% khung. */
 function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock: string }) {
+  // Màn đã mở thì giữ lại (chỉ ẩn bằng CSS): đổi chương qua lại không dựng lại bản đồ, khung vẽ mũ (mỗi lần là một
+  // ngữ cảnh WebGL mới, khựng 200–400 ms giữa cú chuyển máy).
+  const seen = useRef(new Set<PhoneMode>());
+  seen.current.add(mode);
+  const has = (m: PhoneMode) => seen.current.has(m);
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   useEffect(() => {
     const on = () => setSize({ w: window.innerWidth, h: window.innerHeight });
@@ -371,14 +485,14 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
     return () => window.removeEventListener("resize", on);
   }, []);
   const s = (0.64 * size.h) / FRAME_H;
-  const dark = mode === "code" || mode === "helmet";
+  const dark = DARK.has(mode);
   const p = data.price;
   const ktxPins = useMemo(
     () => [{ at: ktxToScene(56, 0, 34.1), name: "Bãi ký túc xá", n: data.ktxCount, big: true }],
     [data.ktxCount],
   );
   const classPins = useMemo(
-    () => [{ at: GD_AT, name: "Bãi giảng đường", n: data.classCount }],
+    () => [{ at: GD_AT, name: GD_BAY, n: data.classCount }],
     [data.classCount],
   );
   const centre = useMemo(() => ktxToScene(48, 0, 30), []);
@@ -398,7 +512,7 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
     >
       <div className="hud-phone">
         <div className="hud-screen">
-          {mode === "card" ? (
+          {has("card") ? (
             <section data-s="card">
               <PhoneMap center={centre} zoom={17.2} bearing={-37} pins={ktxPins} />
               <div className="sheet">
@@ -413,7 +527,7 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
               </div>
             </section>
           ) : null}
-          {mode === "code" ? (
+          {has("code") ? (
             <section data-s="code" className="cam">
               <div className="behind" aria-hidden>
                 <p className="cam-title">Quét QR trên xe</p>
@@ -437,7 +551,24 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
               </div>
             </section>
           ) : null}
-          {mode === "trip" ? (
+          {has("unlocking") ? (
+            <section data-s="unlocking" className="cam centre">
+              <i className="md-spin big" />
+              <p className="cam-title">{MODAU_TEXT.unlocking(N05.code)}</p>
+            </section>
+          ) : null}
+          {has("unlocked") ? (
+            <section data-s="unlocked" className="cam centre">
+              <span className="okmark">
+                <svg viewBox="0 0 24 24" aria-hidden>
+                  <path d="M5 12.5l4.2 4.2L19 7" />
+                </svg>
+              </span>
+              <p className="cam-title">{MODAU_TEXT.unlocked}</p>
+              <p className="cam-hint">{N05.code} · Scooter điện</p>
+            </section>
+          ) : null}
+          {has("trip") ? (
             <section data-s="trip">
               <PhoneMap
                 center={ON_BRIDGE}
@@ -447,19 +578,28 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
                 padBottom={330}
               />
               <span className="md-dot" />
-              {p ? (
-                <div className="sheet">
-                  <p className="t-sub">{N05.code} · Scooter điện</p>
-                  <p className="t-money">
-                    {formatMoney(fareOf(p, ON_TRIP.seconds, ON_TRIP.meters))}
-                  </p>
-                  <p className="t-note pre">{breakdown(p, ON_TRIP.seconds, ON_TRIP.meters)}</p>
-                  <p className="t-sub">Gần nhất: Bãi giảng đường</p>
-                </div>
-              ) : null}
+              {p ? <FrameTripSheet p={p} /> : null}
             </section>
           ) : null}
-          {mode === "ended" ? (
+          {has("photo") ? (
+            <section data-s="photo" className="finder">
+              <div className="band top">
+                <p className="cam-title">{RP.title}</p>
+                <p className="cam-hint">{RP.hint}</p>
+              </div>
+              <span className="tag dark station">{RP.inStation(GD_BAY)}</span>
+              <div className="corners" aria-hidden>
+                <i />
+                <i />
+                <i />
+                <i />
+              </div>
+              <div className="band bottom">
+                <i className="shutter" />
+              </div>
+            </section>
+          ) : null}
+          {has("ended") ? (
             <section data-s="ended" className="done">
               <span className="okmark">
                 <svg viewBox="0 0 24 24" aria-hidden>
@@ -471,15 +611,17 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
                 <div className="sheet flow">
                   <p className="t-label">Cước chốt</p>
                   <p className="t-money">
-                    {formatMoney(fareOf(p, AT_CLASS.seconds, AT_CLASS.meters))}
+                    {formatMoney(fareOf(p, KTX_TO_CLASS.seconds, KTX_TO_CLASS.meters))}
                   </p>
-                  <p className="t-note pre">{breakdown(p, AT_CLASS.seconds, AT_CLASS.meters)}</p>
+                  <p className="t-note pre">
+                    {breakdown(p, KTX_TO_CLASS.seconds, KTX_TO_CLASS.meters)}
+                  </p>
                   <p className="t-strong line">Bãi ký túc xá → Bãi giảng đường</p>
                 </div>
               ) : null}
             </section>
           ) : null}
-          {mode === "helmet" ? (
+          {has("helmet") ? (
             <section data-s="helmet" className="cam">
               <p className="md-goto">Đi tới: Bãi cổng chính B</p>
               <p className="cam-title">Chụp ảnh đội mũ</p>

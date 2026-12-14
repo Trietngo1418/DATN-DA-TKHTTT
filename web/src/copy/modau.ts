@@ -20,6 +20,10 @@ export type ModauNumbers = {
   minBalance: number;
   /** Cước tạm tính chạm phần trăm này của số dư thì app nhắc. */
   fareWarnPct: number;
+  /** Cước xe đạp điện Cơ sở N → Bãi cổng chính B (giá sinh viên, chuyến mẫu 35 phút trên tuyến gợi ý). */
+  nToB: number;
+  /** Chiều dài tuyến gợi ý N → B (m), từ `routes-abn.json`. */
+  nToBMeters: number;
 };
 
 /** Bộ số mẫu thống nhất (EXPERIENCE.md), số xe theo seed sau story 3.7 (7 + 9 + 10 + 8 xe sẵn sàng ở Cơ sở N). */
@@ -31,6 +35,8 @@ export const SAMPLE_NUMBERS: ModauNumbers = {
   lowBatteryPct: 20,
   minBalance: 10_000,
   fareWarnPct: 80,
+  nToB: 13_800,
+  nToBMeters: 8099,
 };
 
 export type ChapterText = { headline: string; lede: string };
@@ -45,7 +51,41 @@ export const MODAU_TEXT = {
   batteryPct: (pct: number) => `${pct}%`,
   /** Nhãn duy nhất của cú cẩu chương 5. */
   craneLabel: "Scooter điện chỉ chạy trong vạch",
+  /** Chương 6: nhãn ba Cơ sở trên sa bàn. */
+  campus: (k: "N" | "B" | "A") => `Cơ sở ${k}`,
+  /** Chương 6: nhãn tuyến (chốt 13/12). */
+  ebikeTime: "Xe đạp điện · chừng 35 phút",
+  bikeTime: "B → A · xe đạp chừng 20 phút",
+  brake: "Phanh gấp",
+  /** Chương 2: hai màn sau màn nhập mã (kịch bản, chữ đã chốt). */
+  unlocking: (code: string) => `Đang mở khóa ${code}`,
+  unlocked: "Đã mở khóa",
 } as const;
+
+/** Phút của chuyến mẫu N → B trong truyện (chốt 13/12: "chừng 35 phút"). */
+export const N_TO_B_MINUTES = 35;
+
+const km = (m: number) => `${(Math.round(m / 100) / 10).toLocaleString("vi-VN")} km`;
+
+/** Thẻ ước tính ở đầu tuyến (chương 6), như khung đã duyệt ở cổng b. */
+export function estimateCard(n: ModauNumbers): { title: string; lines: string[] } {
+  return {
+    title: formatMoney(n.nToB),
+    lines: [
+      "Tới Bãi cổng chính B",
+      `${km(n.nToBMeters)} · chừng ${N_TO_B_MINUTES} phút`,
+      "Tính trước khi mở khóa",
+    ],
+  };
+}
+
+/** Thẻ chốt khi tới B (chương 6): biên lai của chuyến. */
+export function closeCard(n: ModauNumbers): { title: string; lines: string[] } {
+  return {
+    title: `Đã khóa xe · ${formatMoney(n.nToB)}`,
+    lines: [`${N_TO_B_MINUTES} phút · ${km(n.nToBMeters)}`, "Điểm lái 92/100"],
+  };
+}
 
 /** Tiêu đề và câu phụ của tám chương, theo số lúc mở trang. */
 export function chapterText(i: number, n: ModauNumbers): ChapterText {
@@ -92,3 +132,33 @@ export function chapterText(i: number, n: ModauNumbers): ChapterText {
       };
   }
 }
+
+/**
+ * Phần cuộn thường sau chương 7 (story 14.16): bảng giá chi tiết, câu hỏi hay gặp, chân trang. Câu trả lời dùng
+ * lại câu phụ đã chốt của các chương (cùng số lấy từ API); câu hỏi, nhãn "Giá ví dụ" (EXPERIENCE: giá trên trang
+ * mở đầu luôn ghi "giá ví dụ") và chân trang là chữ mới, bản đề xuất chờ người làm đồ án duyệt (phương án ở
+ * `.working/redo5/chu-14-16.md`).
+ */
+/** Dòng giá ở bảng chương 7 khổ dọc (chữ của bản thử cổng b, `ThuBanDo`). */
+export const MODAU_MAP_TEXT = {
+  priceFrom: (unlock: string) => `Mở khóa từ ${unlock}, cộng tiền theo phút và km`,
+  priceOf: (unlock: string, perMinute: string, perKm: string) =>
+    `${unlock} mở khóa, ${perMinute}/phút, ${perKm}/km`,
+} as const;
+
+export const MODAU_AFTER_TEXT = {
+  pricesNote: "Giá ví dụ",
+  faq: (n: ModauNumbers): { q: string; a: string }[] => [
+    { q: "Có cần đăng nhập mới xem được xe không?", a: chapterText(7, n).lede },
+    { q: "Ví cần còn bao nhiêu tiền?", a: chapterText(2, n).lede },
+    { q: "Sao có xe không hiện trên bản đồ?", a: chapterText(1, n).lede },
+    { q: "Trả xe ở đâu?", a: chapterText(4, n).lede },
+    {
+      q: "Muốn sang cơ sở khác thì sao?",
+      a: `${chapterText(5, n).headline}. ${chapterText(5, n).lede}`,
+    },
+    { q: "Đi lệch đường app vẽ thì sao?", a: chapterText(6, n).lede },
+  ],
+  footNote: "Số liệu và hình trên trang chỉ để minh họa.",
+  creditsLabel: "Ảnh tham khảo khi dựng mô hình",
+} as const;
