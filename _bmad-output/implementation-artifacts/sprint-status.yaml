@@ -81,7 +81,7 @@ development_status:
 
   epic-4: in-progress
   4-1-bảng-giá-mẫu-và-một-hàm-cước: done
-  4-2-sổ-cái-ví-idempotent-và-nợ-cước: backlog
+  4-2-sổ-cái-ví-idempotent-và-nợ-cước: done
   4-4-bản-đồ-xe-và-thẻ-xe-cho-khách-và-người-thuê: done  # đóng 13/12: phần Khách xong ở đợt G; phần Người thuê và link QR sang 4.5
   4-5-bản-đồ-xe-cho-người-thuê-link-qr-trên-xe-và-màn-bảng-giá: backlog  # gộp phần Người thuê + link QR của 4.4 với 4.5 (correct course 13/12/2026)
   4-6-đặt-giữ-xe-10-phút-và-kiểm-tra-điều-kiện-mở-khóa: backlog  # gộp từ 4.6 + 4.7 (correct course 13/12/2026)

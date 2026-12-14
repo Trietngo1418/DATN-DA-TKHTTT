@@ -15,6 +15,7 @@ from app.modules.accounts import models as accounts_models  # noqa: F401
 from app.modules.catalog import models as catalog_models  # noqa: F401
 from app.modules.discovery import models as discovery_models  # noqa: F401
 from app.modules.fleet import models as fleet_models  # noqa: F401
+from app.modules.wallet import models as wallet_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None and config.attributes.get("configure_logger", True):

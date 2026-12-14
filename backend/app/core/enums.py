@@ -114,6 +114,16 @@ class DrivingEventKind(StrEnum):
     OVERSPEED = "overspeed"
 
 
+class WalletTxnKind(StrEnum):
+    """Loại Giao dịch ví (D7). `trip_charge` trừ; các loại còn lại cộng và trả Nợ cước trước."""
+
+    TOPUP = "topup"
+    TRIP_CHARGE = "trip_charge"
+    REFUND = "refund"
+    MANUAL_TOPUP = "manual_topup"
+    MANUAL_REFUND = "manual_refund"
+
+
 def shared_enums() -> list[type[StrEnum]]:
     """Mọi bộ mã khai trong tệp này, theo thứ tự khai báo."""
     return [

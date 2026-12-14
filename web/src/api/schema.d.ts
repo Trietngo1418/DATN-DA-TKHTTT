@@ -177,6 +177,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/wallet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Số dư và Nợ cước của tôi */
+        get: operations["my_wallet_api_v1_me_wallet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/wallet/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Giao dịch ví của tôi, mới nhất trước */
+        get: operations["my_transactions_api_v1_me_wallet_transactions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stream": {
         parameters: {
             query?: never;
@@ -508,6 +542,64 @@ export interface components {
          * @enum {string}
          */
         VehicleType: "e_scooter" | "e_bike" | "bike";
+        /** WalletOut */
+        WalletOut: {
+            /**
+             * Balance
+             * @description Số dư (đồng), không âm
+             */
+            balance: number;
+            /**
+             * Debt
+             * @description Nợ cước (đồng), không âm
+             */
+            debt: number;
+        };
+        /**
+         * WalletTxnKind
+         * @description Loại Giao dịch ví (D7). `trip_charge` trừ; các loại còn lại cộng và trả Nợ cước trước.
+         * @enum {string}
+         */
+        WalletTxnKind: "topup" | "trip_charge" | "refund" | "manual_topup" | "manual_refund";
+        /** WalletTxnOut */
+        WalletTxnOut: {
+            /** Id */
+            id: string;
+            kind: components["schemas"]["WalletTxnKind"];
+            /**
+             * Amount
+             * @description Số tiền nghiệp vụ, luôn dương
+             */
+            amount: number;
+            /** Balance Delta */
+            balance_delta: number;
+            /** Debt Delta */
+            debt_delta: number;
+            /** Balance After */
+            balance_after: number;
+            /** Debt After */
+            debt_after: number;
+            /** Reason */
+            reason: string | null;
+            /** Trip Id */
+            trip_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** WalletTxnPage */
+        WalletTxnPage: {
+            /** Items */
+            items: components["schemas"]["WalletTxnOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** ErrorBody */
         ErrorBody: {
             /**
@@ -1055,6 +1147,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditLogOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_wallet_api_v1_me_wallet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_transactions_api_v1_me_wallet_transactions_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WalletTxnPage"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

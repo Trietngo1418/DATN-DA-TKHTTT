@@ -1,6 +1,7 @@
 """Lệnh quản trị. Dùng: `uv run python -m app.cli export-openapi [--out PATH]`,
 `seed-catalog [--if-empty | --sync]`, `export-seed-geo [--campus N] [--out PATH]`,
-`create-admin --email E [--password P] [--role admin|operator] [--name TÊN]`, `seed-accounts`.
+`create-admin --email E [--password P] [--role admin|operator] [--name TÊN]`, `seed-accounts`,
+`wallet-credit EMAIL SỐ_TIỀN LÝ_DO`.
 `stream-token --role admin [--user UUID]` (token thử của luồng SSE, tới story 2.1).
 
 Lệnh seed-history đến ở các story sau.
@@ -77,6 +78,14 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser(
         "seed-accounts", help="tạo tài khoản mẫu cho ba vai trò (mật khẩu trong README backend)"
     )
+    credit = commands.add_parser(
+        "wallet-credit",
+        help="cộng tiền vào Ví một Người thuê (chỉ khi phát triển, demo trước Epic 8)",
+    )
+    credit.add_argument("email")
+    credit.add_argument("amount", type=int, help="số tiền (đồng), dương")
+    credit.add_argument("reason", help="lý do, ghi vào giao dịch và nhật ký")
+
     token = commands.add_parser(
         "stream-token", help="in token thử cho GET /api/v1/stream (ký bằng STREAM_DEV_KEY)"
     )
@@ -95,8 +104,49 @@ def main(argv: list[str] | None = None) -> int:
         seed_catalog(if_empty=args.if_empty, sync=args.sync)
     elif args.command == "export-seed-geo":
         export_seed_geo(args.campus, args.out)
+    elif args.command == "wallet-credit":
+        return wallet_credit(args.email, args.amount, args.reason)
     elif args.command == "stream-token":
         print_stream_token(args.role, args.user)
+    return 0
+
+
+def wallet_credit(email: str, amount: int, reason: str) -> int:
+    """Nạp thủ công qua `wallet.apply_txn` (khóa `manual:<uuid>`), có nhật ký thao tác."""
+    import asyncio
+    import uuid
+
+    from app.core.db import dispose_engine, get_sessionmaker
+    from app.core.enums import UserRole, WalletTxnKind
+    from app.core.errors import AppError
+    from app.modules.accounts import repo as accounts_repo
+    from app.modules.accounts.service import normalize_email
+    from app.modules.wallet import service as wallet
+
+    async def run() -> tuple[int, int]:
+        try:
+            async with get_sessionmaker()() as session, session.begin():
+                user = await accounts_repo.get_by_email(session, normalize_email(email))
+                if user is None or user.role != UserRole.RENTER:
+                    raise AppError("RENTER_NOT_FOUND", "no renter with that email", status_code=404)
+                txn = await wallet.apply_txn(
+                    session,
+                    user.id,
+                    WalletTxnKind.MANUAL_TOPUP,
+                    amount,
+                    f"manual:{uuid.uuid4()}",
+                    reason=reason,
+                )
+                return txn.balance_after, txn.debt_after
+        finally:
+            await dispose_engine()
+
+    try:
+        balance, debt = asyncio.run(run())
+    except AppError as e:
+        print(f"wallet-credit: {e.code}", file=sys.stderr)
+        return 1
+    print(f"wallet-credit: số dư {balance}đ, Nợ cước {debt}đ")
     return 0
 
 
@@ -185,6 +235,8 @@ def seed_accounts() -> None:
             await dispose_engine()
 
     print(f"seed-accounts: đã thêm {asyncio.run(run())} tài khoản mẫu")
+
+
 def print_stream_token(role: str, user: str | None) -> None:
     import uuid
 

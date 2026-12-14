@@ -674,6 +674,113 @@
         }
       }
     },
+    "/api/v1/me/wallet": {
+      "get": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Số dư và Nợ cước của tôi",
+        "operationId": "my_wallet_api_v1_me_wallet_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/wallet/transactions": {
+      "get": {
+        "tags": [
+          "wallet"
+        ],
+        "summary": "Giao dịch ví của tôi, mới nhất trước",
+        "operationId": "my_transactions_api_v1_me_wallet_transactions_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTxnPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stream": {
       "get": {
         "tags": [
@@ -1442,6 +1549,142 @@
           "bike"
         ],
         "title": "VehicleType"
+      },
+      "WalletOut": {
+        "properties": {
+          "balance": {
+            "type": "integer",
+            "title": "Balance",
+            "description": "Số dư (đồng), không âm"
+          },
+          "debt": {
+            "type": "integer",
+            "title": "Debt",
+            "description": "Nợ cước (đồng), không âm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "balance",
+          "debt"
+        ],
+        "title": "WalletOut"
+      },
+      "WalletTxnKind": {
+        "type": "string",
+        "enum": [
+          "topup",
+          "trip_charge",
+          "refund",
+          "manual_topup",
+          "manual_refund"
+        ],
+        "title": "WalletTxnKind",
+        "description": "Loại Giao dịch ví (D7). `trip_charge` trừ; các loại còn lại cộng và trả Nợ cước trước."
+      },
+      "WalletTxnOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/WalletTxnKind"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount",
+            "description": "Số tiền nghiệp vụ, luôn dương"
+          },
+          "balance_delta": {
+            "type": "integer",
+            "title": "Balance Delta"
+          },
+          "debt_delta": {
+            "type": "integer",
+            "title": "Debt Delta"
+          },
+          "balance_after": {
+            "type": "integer",
+            "title": "Balance After"
+          },
+          "debt_after": {
+            "type": "integer",
+            "title": "Debt After"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "amount",
+          "balance_delta",
+          "debt_delta",
+          "balance_after",
+          "debt_after",
+          "reason",
+          "trip_id",
+          "created_at"
+        ],
+        "title": "WalletTxnOut"
+      },
+      "WalletTxnPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WalletTxnOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "WalletTxnPage"
       },
       "ErrorBody": {
         "properties": {
