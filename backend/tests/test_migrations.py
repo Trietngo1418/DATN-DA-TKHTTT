@@ -131,5 +131,6 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
         "alert",
         "damage_report",
         "damage_report_change",
+        "driving_event",
     }
     assert asyncio.run(diff()) == []

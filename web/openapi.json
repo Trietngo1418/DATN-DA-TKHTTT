@@ -4432,6 +4432,180 @@
         }
       }
     },
+    "/api/v1/me/trips/{trip_id}/driving": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Điểm lái và Sự kiện lái của một Chuyến của mình",
+        "operationId": "my_trip_driving_api_v1_me_trips__trip_id__driving_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripDrivingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/trips/{trip_id}/driving": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Điểm lái và Sự kiện lái của một Chuyến (chi tiết Chuyến bên quản trị)",
+        "operationId": "trip_driving_api_v1_staff_trips__trip_id__driving_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripDrivingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/renters/{renter_id}/driving-score": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Điểm lái trung bình 10 Chuyến gần nhất của một Người thuê",
+        "operationId": "renter_driving_score_api_v1_staff_renters__renter_id__driving_score_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "renter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Renter Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenterDrivingScoreOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stream": {
       "get": {
         "tags": [
@@ -6572,6 +6746,104 @@
         ],
         "title": "DestinationIn"
       },
+      "DrivingEventKind": {
+        "enum": [
+          "hard_brake",
+          "hard_accel",
+          "fall",
+          "overspeed"
+        ],
+        "title": "DrivingEventKind",
+        "type": "string"
+      },
+      "DrivingEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DrivingEventKind"
+          },
+          "source": {
+            "$ref": "#/components/schemas/DrivingEventSource",
+            "description": "device: thiết bị gửi; server: quá tốc độ"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts",
+            "description": "Lúc xảy ra (giờ thiết bị)"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "speed_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Kmh",
+            "description": "Quá tốc độ: tốc độ cao nhất của lần vượt"
+          },
+          "limit_kmh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit Kmh",
+            "description": "Quá tốc độ: giới hạn của Loại xe lúc đó"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points",
+            "description": "Điểm bị trừ theo trọng số đã chép lên Chuyến; Chuyến chưa đóng thì null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "ts",
+          "lon",
+          "lat",
+          "speed_kmh",
+          "limit_kmh",
+          "points"
+        ],
+        "title": "DrivingEventOut"
+      },
+      "DrivingEventSource": {
+        "type": "string",
+        "enum": [
+          "device",
+          "server"
+        ],
+        "title": "DrivingEventSource",
+        "description": "Nguồn Sự kiện lái: thiết bị tự phát hiện, hoặc server tính (quá tốc độ)."
+      },
       "EmailIn": {
         "properties": {
           "email": {
@@ -7694,6 +7966,42 @@
         ],
         "title": "RegisterIn"
       },
+      "RenterDrivingScoreOut": {
+        "properties": {
+          "renter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Renter Id"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average",
+            "description": "Trung bình 10 Chuyến gần nhất; chưa có thì null"
+          },
+          "trips": {
+            "items": {
+              "$ref": "#/components/schemas/ScoredTripOut"
+            },
+            "type": "array",
+            "title": "Trips",
+            "description": "Các Chuyến đã tính, mới nhất trước"
+          }
+        },
+        "type": "object",
+        "required": [
+          "renter_id",
+          "average",
+          "trips"
+        ],
+        "title": "RenterDrivingScoreOut"
+      },
       "RenterKind": {
         "type": "string",
         "enum": [
@@ -8180,6 +8488,31 @@
           "params"
         ],
         "title": "ScenarioOut"
+      },
+      "ScoredTripOut": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ended At"
+          },
+          "driving_score": {
+            "type": "integer",
+            "title": "Driving Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trip_id",
+          "ended_at",
+          "driving_score"
+        ],
+        "title": "ScoredTripOut"
       },
       "SessionOut": {
         "properties": {
@@ -9205,6 +9538,72 @@
         ],
         "title": "TopupOut"
       },
+      "TripDrivingOut": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "ended": {
+            "type": "boolean",
+            "title": "Ended"
+          },
+          "driving_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Driving Score",
+            "description": "Có khi Chuyến đã đóng"
+          },
+          "score_weights": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score Weights",
+            "description": "Trọng số đã dùng, theo loại Sự kiện lái (AD-18)"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts",
+            "description": "Số Sự kiện lái theo loại"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/DrivingEventOut"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "Theo thời gian, để đánh dấu trên lộ trình"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trip_id",
+          "ended",
+          "driving_score",
+          "score_weights",
+          "counts",
+          "events"
+        ],
+        "title": "TripDrivingOut"
+      },
       "TripOut": {
         "properties": {
           "id": {
@@ -10147,16 +10546,6 @@
           "dismissed"
         ],
         "title": "ViolationStatus"
-      },
-      "DrivingEventKind": {
-        "enum": [
-          "hard_brake",
-          "hard_accel",
-          "fall",
-          "overspeed"
-        ],
-        "title": "DrivingEventKind",
-        "type": "string"
       },
       "ReservationStatus": {
         "type": "string",

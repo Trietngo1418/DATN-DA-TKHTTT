@@ -1137,6 +1137,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/trips/{trip_id}/driving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Điểm lái và Sự kiện lái của một Chuyến của mình */
+        get: operations["my_trip_driving_api_v1_me_trips__trip_id__driving_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/trips/{trip_id}/driving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Điểm lái và Sự kiện lái của một Chuyến (chi tiết Chuyến bên quản trị) */
+        get: operations["trip_driving_api_v1_staff_trips__trip_id__driving_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/renters/{renter_id}/driving-score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Điểm lái trung bình 10 Chuyến gần nhất của một Người thuê */
+        get: operations["renter_driving_score_api_v1_staff_renters__renter_id__driving_score_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stream": {
         parameters: {
             query?: never;
@@ -1873,6 +1924,53 @@ export interface components {
              */
             station_id: string;
         };
+        /**
+         * DrivingEventKind
+         * @enum {string}
+         */
+        DrivingEventKind: "hard_brake" | "hard_accel" | "fall" | "overspeed";
+        /** DrivingEventOut */
+        DrivingEventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["DrivingEventKind"];
+            /** @description device: thiết bị gửi; server: quá tốc độ */
+            source: components["schemas"]["DrivingEventSource"];
+            /**
+             * Ts
+             * Format: date-time
+             * @description Lúc xảy ra (giờ thiết bị)
+             */
+            ts: string;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /**
+             * Speed Kmh
+             * @description Quá tốc độ: tốc độ cao nhất của lần vượt
+             */
+            speed_kmh: number | null;
+            /**
+             * Limit Kmh
+             * @description Quá tốc độ: giới hạn của Loại xe lúc đó
+             */
+            limit_kmh: number | null;
+            /**
+             * Points
+             * @description Điểm bị trừ theo trọng số đã chép lên Chuyến; Chuyến chưa đóng thì null
+             */
+            points: number | null;
+        };
+        /**
+         * DrivingEventSource
+         * @description Nguồn Sự kiện lái: thiết bị tự phát hiện, hoặc server tính (quá tốc độ).
+         * @enum {string}
+         */
+        DrivingEventSource: "device" | "server";
         /** EmailIn */
         EmailIn: {
             /** Email */
@@ -2335,6 +2433,24 @@ export interface components {
              */
             allow_location: boolean;
         };
+        /** RenterDrivingScoreOut */
+        RenterDrivingScoreOut: {
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /**
+             * Average
+             * @description Trung bình 10 Chuyến gần nhất; chưa có thì null
+             */
+            average: number | null;
+            /**
+             * Trips
+             * @description Các Chuyến đã tính, mới nhất trước
+             */
+            trips: components["schemas"]["ScoredTripOut"][];
+        };
         /**
          * RenterKind
          * @enum {string}
@@ -2560,6 +2676,21 @@ export interface components {
             params: {
                 [key: string]: unknown;
             };
+        };
+        /** ScoredTripOut */
+        ScoredTripOut: {
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /**
+             * Ended At
+             * Format: date-time
+             */
+            ended_at: string;
+            /** Driving Score */
+            driving_score: number;
         };
         /**
          * SessionOut
@@ -2995,6 +3126,40 @@ export interface components {
             /** Debt */
             debt?: number | null;
         };
+        /** TripDrivingOut */
+        TripDrivingOut: {
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Ended */
+            ended: boolean;
+            /**
+             * Driving Score
+             * @description Có khi Chuyến đã đóng
+             */
+            driving_score: number | null;
+            /**
+             * Score Weights
+             * @description Trọng số đã dùng, theo loại Sự kiện lái (AD-18)
+             */
+            score_weights: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Counts
+             * @description Số Sự kiện lái theo loại
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Events
+             * @description Theo thời gian, để đánh dấu trên lộ trình
+             */
+            events: components["schemas"]["DrivingEventOut"][];
+        };
         /** TripOut */
         TripOut: {
             /**
@@ -3365,11 +3530,6 @@ export interface components {
          * @enum {string}
          */
         ViolationStatus: "none" | "pending" | "confirmed" | "dismissed";
-        /**
-         * DrivingEventKind
-         * @enum {string}
-         */
-        DrivingEventKind: "hard_brake" | "hard_accel" | "fall" | "overspeed";
         /**
          * ReservationStatus
          * @enum {string}
@@ -6628,6 +6788,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VehiclePanelOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_trip_driving_api_v1_me_trips__trip_id__driving_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDrivingOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    trip_driving_api_v1_staff_trips__trip_id__driving_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDrivingOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    renter_driving_score_api_v1_staff_renters__renter_id__driving_score_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                renter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenterDrivingScoreOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

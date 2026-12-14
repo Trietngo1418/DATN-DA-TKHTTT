@@ -174,6 +174,13 @@ class DrivingEventKind(StrEnum):
     OVERSPEED = "overspeed"
 
 
+class DrivingEventSource(StrEnum):
+    """Nguồn Sự kiện lái: thiết bị tự phát hiện, hoặc server tính (quá tốc độ)."""
+
+    DEVICE = "device"
+    SERVER = "server"
+
+
 class WalletTxnKind(StrEnum):
     """Loại Giao dịch ví (D7). `trip_charge` trừ; các loại còn lại cộng và trả Nợ cước trước."""
 

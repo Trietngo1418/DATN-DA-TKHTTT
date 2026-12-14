@@ -37,6 +37,8 @@ from app.modules.maintenance.router import staff as maintenance_staff
 from app.modules.reports.router import staff as reports_staff
 from app.modules.simcontrol.router import staff as simcontrol_staff
 from app.modules.support.router import me as support_me
+from app.modules.trips.driving_api import me as driving_me
+from app.modules.trips.driving_api import staff as driving_staff
 from app.modules.trips.router import me as trips_me
 from app.modules.wallet.router import me as wallet_me
 from app.modules.wallet.router import pay as wallet_pay
@@ -156,6 +158,8 @@ def create_app() -> FastAPI:
     app.include_router(maintenance_me, prefix="/api/v1")
     app.include_router(maintenance_staff, prefix="/api/v1")
     app.include_router(maintenance_panel_staff, prefix="/api/v1")
+    app.include_router(driving_me, prefix="/api/v1")
+    app.include_router(driving_staff, prefix="/api/v1")
     # Luồng SSE theo phiên đăng nhập (AD-19, AD-16).
     app.include_router(build_stream_router(principal=_stream_principal), prefix="/api/v1")
     # API nhân viên của Lệnh xe và Trình giả lập (story 3.5).
