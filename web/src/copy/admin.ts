@@ -525,6 +525,14 @@ export const COMPLAINT_TEXT = {
 } as const;
 
 /** QT-13 Người thuê, QT-14 Hồ sơ người thuê (story 5.11). */
+/** Khung chung của các màn danh sách quản trị (luật bố cục R11.2). */
+export const ADMIN_LIST_TEXT = {
+  page: (p: number, of: number) => `Trang ${p}/${of}`,
+  prev: "Trang trước",
+  next: "Trang sau",
+  datePlaceholder: "dd/mm/yyyy", // copy-ok: mẫu gõ ngày kiểu Việt Nam
+} as const;
+
 export const RENTER_TEXT = {
   screen: "Người thuê",
   profile: "Hồ sơ người thuê",
@@ -655,7 +663,6 @@ export const VEHICLES_TEXT = {
     allStations: "Mọi bãi",
   },
   battery: { low: "Pin dưới 20%", mid: "Pin 20% đến 50%", high: "Pin từ 50%" },
-  batteryNote: "Lọc theo pin thì không tính xe đạp.",
   clear: "Bỏ lọc",
   count: (n: number) => `${n} xe`,
   col: {
@@ -674,6 +681,7 @@ export const VEHICLES_TEXT = {
   loading: "Đang tải danh sách xe",
   loadError: "Chưa tải được danh sách xe, hãy thử lại sau ít phút.",
   empty: "Không có xe nào khớp bộ lọc đang chọn.",
+  emptyAll: "Chưa có xe nào trong danh mục.",
   page: (p: number, of: number) => `Trang ${p}/${of}`,
   prev: "Trang trước",
   next: "Trang sau",
@@ -815,6 +823,7 @@ export const TRIP_TEXT = {
   loading: "Đang tải danh sách chuyến",
   loadError: "Chưa tải được danh sách chuyến, hãy thử lại sau ít phút.",
   empty: "Không có chuyến nào khớp bộ lọc đang chọn.",
+  emptyAll: "Chưa có chuyến nào.",
   page: (p: number, of: number) => `Trang ${p}/${of}`,
   prev: "Trang trước",
   next: "Trang sau",

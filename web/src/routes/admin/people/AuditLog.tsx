@@ -10,7 +10,7 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { formatClock } from "../fleet/fleetData";
 import { AdminToolbar } from "../shell";
-import { Card, Field, inputClass, tableClass, tdClass, thClass } from "../ui";
+import { Card, DateField, Field, inputClass, tableClass, tdClass, thClass } from "../ui";
 import {
   type AuditFilter,
   type AuditRow,
@@ -102,23 +102,23 @@ export function AuditLog() {
           </Field>
           <Field label={T.from} className="w-[180px]">
             {(p) => (
-              <input
+              <DateField
                 {...p}
-                type="date"
-                className={inputClass}
+                label={T.from}
+                className="h-11 min-h-11 w-full"
                 value={filter.from}
-                onChange={(e) => update({ from: e.target.value })}
+                onChange={(from) => update({ from })}
               />
             )}
           </Field>
           <Field label={T.to} className="w-[180px]" error={badRange ? T.toBeforeFrom : null}>
             {(p) => (
-              <input
+              <DateField
                 {...p}
-                type="date"
-                className={inputClass}
+                label={T.to}
+                className="h-11 min-h-11 w-full"
                 value={filter.to}
-                onChange={(e) => update({ to: e.target.value })}
+                onChange={(to) => update({ to })}
               />
             )}
           </Field>
