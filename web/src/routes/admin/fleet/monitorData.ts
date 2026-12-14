@@ -1,6 +1,7 @@
 // Dữ liệu của dải số và hàng việc nổi trên bản đồ đội xe (story 5.7; EXPERIENCE.md K1, K2, K3).
-// Luật trình bày: số trong ngưỡng không tô màu; dòng đỏ, vàng ghi thẳng phần chênh, nêu tên bãi hay
-// xe tệ nhất và việc cần làm; không có gì thì một câu yên tâm. Hàm thuần, có test.
+// Luật trình bày (14/12/2026): việc gấp nhất thành số lớn kèm một câu; việc khác là dòng có chấm, ghi
+// thẳng phần chênh, nêu tên bãi hay xe tệ nhất và việc cần làm; số trong ngưỡng không ghi; không có
+// gì thì một câu yên tâm. Hàm thuần, có test.
 import type { components } from "@/api/schema";
 import { MONITOR_TEXT as T, TOOLBAR_TEXT } from "@/copy/admin";
 import { ALERT_KIND_TEXT } from "@/copy/alerts";
@@ -35,12 +36,19 @@ export type Target =
   | { kind: "trip"; id: string }
   | { kind: "campus"; campus: CampusKey };
 
-export type StripLine = { key: string; tone: Tone; text: string; target: Target };
+export type StripLine = {
+  key: string;
+  tone: Tone;
+  /** Câu đủ ý khi là dòng có chấm. */
+  text: string;
+  /** Khi là việc đầu: số lớn ("Thiếu 1 xe") và câu đi kèm. */
+  figure: string;
+  lead: string;
+  target: Target;
+};
 export type StripView = {
-  /** Dòng cần làm, đỏ trước vàng; rỗng thì hiện câu yên tâm. */
+  /** Dòng cần làm, đỏ trước vàng; dòng đầu lên số lớn; rỗng thì hiện câu yên tâm. */
   lines: StripLine[];
-  /** Các số đang trong ngưỡng, ghi nhỏ, không màu. */
-  normal: string[];
 };
 
 /** Việc của một dòng hàng việc: "N-21 mất kết nối", "E-03 báo hỏng nặng", "Ảnh trả xe N-05 chờ xét". */
@@ -123,7 +131,6 @@ export function stripView(
   now: number,
 ): StripView {
   const lines: StripLine[] = [];
-  const normal: string[] = [];
   const here = vehicles.filter((v) => v.campus === campus);
 
   const k1 = strip.k1.find((k) => k.campus === campus);
@@ -140,17 +147,15 @@ export function stripView(
         key: "k1",
         tone: k1.red ? "alert" : "warn",
         text,
+        figure: T.leadShort(gap),
+        lead: T.leadShortLine(k1.usable, k1.total, k1.need, n > 0 ? T.cause[worst](n) : null),
         target: { kind: "vehicles", status: worst },
       });
-    } else {
-      normal.push(T.usableOk(k1.usable, k1.total));
     }
   }
 
   const k2 = strip.k2;
-  if (!k2) {
-    normal.push(T.noEmpty);
-  } else {
+  if (k2) {
     const more = strip.empty_stations > 1 ? ` · ${T.emptyMore(strip.empty_stations - 1)}` : "";
     const target: Target = { kind: "station", id: k2.station_id, campus: k2.campus };
     const name =
@@ -161,6 +166,8 @@ export function stripView(
         key: "k2",
         tone: "alert",
         text: T.emptyLate(name, span(k2.minutes)) + more,
+        figure: T.leadEmpty(span(k2.minutes)),
+        lead: T.leadEmptyLate(name, strip.empty_stations - 1),
         target,
       });
     } else if (k2.level === "warn" && k2.minutes !== null) {
@@ -168,10 +175,10 @@ export function stripView(
         key: "k2",
         tone: "warn",
         text: T.emptySoon(name, span(k2.minutes), span(alertAt - k2.minutes)) + more,
+        figure: T.leadEmpty(span(k2.minutes)),
+        lead: T.leadEmptySoon(name, span(alertAt - k2.minutes), strip.empty_stations - 1),
         target,
       });
-    } else {
-      normal.push(T.emptyOk(name, k2.minutes === null ? null : span(k2.minutes)) + more);
     }
   }
 
@@ -195,6 +202,9 @@ export function stripView(
         overdue.length === 1
           ? T.overdueOne(what, span(top.late))
           : T.overdueMany(overdue.length, inline, span(top.late)),
+      figure: overdue.length === 1 ? T.leadLate(span(top.late)) : T.leadOverdue(overdue.length),
+      lead:
+        overdue.length === 1 ? T.leadOverdueOne(what) : T.leadOverdueMany(inline, span(top.late)),
       target: workTarget(top.i),
     });
   }
@@ -203,14 +213,15 @@ export function stripView(
       key: `overdue-${c}`,
       tone: "alert",
       text: T.overdueElsewhere(campusLabel(c), n),
+      figure: T.leadOverdue(n),
+      lead: T.leadElsewhere(campusLabel(c)),
       target: { kind: "campus", campus: c },
     });
   }
-  if (!top && others.length === 0) normal.push(T.noOverdue);
 
   // Đỏ trước vàng; cùng màu thì giữ thứ tự K1, K2, việc quá hạn.
   lines.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "alert" ? -1 : 1));
-  return { lines, normal };
+  return { lines };
 }
 
 export const campusLabel = (c: string) => TOOLBAR_TEXT.campusName(c);

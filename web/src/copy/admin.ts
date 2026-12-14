@@ -1002,6 +1002,29 @@ export const SIM_TEXT = {
 export const MONITOR_TEXT = {
   strip: (campus: string) => `${campus} lúc này`,
   calm: "Chưa có việc gì cần làm ngay.",
+  // Việc đầu của dải: số lớn và câu đi kèm
+  leadShort: (gap: number) => `Thiếu ${gap} xe`,
+  leadShortLine: (usable: number, total: number, need: number, cause: string | null) =>
+    `${usable}/${total} xe dùng được, cần ${need}${cause ? `. Có ${cause}.` : "."}`,
+  leadEmpty: (span: string) => `Hết xe ${span}`,
+  leadEmptyLate: (station: string, more: number) =>
+    `${station}, chuyển xe tới ngay.${more > 0 ? ` Thêm ${more} bãi khác hết xe.` : ""}`,
+  leadEmptySoon: (station: string, left: string, more: number) =>
+    `${station}, chuyển xe tới trong ${left}.${more > 0 ? ` Thêm ${more} bãi khác hết xe.` : ""}`,
+  leadLate: (span: string) => `Trễ ${span}`,
+  leadOverdue: (n: number) => `${n} việc trễ`,
+  leadOverdueOne: (what: string) => `${what} đã quá hạn, xử lý ngay.`,
+  leadOverdueMany: (what: string, span: string) => `Trễ nhất là ${what}, quá ${span}.`,
+  leadElsewhere: (campus: string) => `Các việc này ở ${campus}, bấm để chuyển sang.`,
+  // Trước cao điểm
+  peakTitle: (slot: string, left: string, tomorrow: boolean) =>
+    tomorrow ? `Cao điểm ${slot} ngày mai, còn ${left}` : `Cao điểm ${slot}, còn ${left}`,
+  peakFigure: (gap: number) => `Thiếu ${gap} xe`,
+  peakDonor: (station: string, donor: string, spare: number) =>
+    `${station}. Lấy từ ${donor}, bãi này vẫn dư ${spare} xe lúc đó.`,
+  peakNoDonor: (station: string) => `${station}. Các bãi khác cùng cơ sở cũng không dư xe.`,
+  peakMore: (station: string, gap: number) => `${station} thiếu ${gap} xe`,
+  peakCalm: "Các bãi đủ xe cho khung này.",
   // K1 Xe dùng được
   short: (gap: number, usable: number, total: number, need: number) =>
     `Thiếu ${gap} xe dùng được (${usable}/${total}, cần ${need})`,
@@ -1010,25 +1033,20 @@ export const MONITOR_TEXT = {
     maintenance: (n: number) => `${n} xe đang bảo trì`,
     offline: (n: number) => `${n} xe mất kết nối`,
   },
-  usableOk: (usable: number, total: number) => `${usable}/${total} xe dùng được`,
   // K2 Bãi hết xe
   emptyLate: (station: string, span: string) => `${station} hết xe ${span} · chuyển xe tới ngay`,
   emptySoon: (station: string, span: string, left: string) =>
     `${station} hết xe ${span} · chuyển xe tới trong ${left}`,
-  emptyOk: (station: string, span: string | null) =>
-    span ? `${station} hết xe ${span}` : `${station} đang hết xe`,
   emptyMore: (n: number) => `thêm ${n} bãi khác hết xe`,
-  noEmpty: "không bãi nào hết xe",
   // Việc quá hạn
   overdueOne: (what: string, span: string) => `${what} quá hạn ${span} · xử lý ngay`,
   overdueMany: (n: number, what: string, span: string) =>
     `${n} việc quá hạn · trễ nhất ${what}, quá ${span}`,
-  noOverdue: "không việc nào quá hạn",
   overdueElsewhere: (campus: string, n: number) => `${campus} có ${n} việc quá hạn · mở để xem`,
   elsewhere: (station: string, campus: string) => `${station} (${campus})`,
   // Hàng việc
   queueTitle: "Hàng việc",
-  queue: (n: number) => `Hàng việc · ${n}`,
+  queue: (n: number) => `${n} việc đang chờ`,
   collapse: "Thu gọn hàng việc",
   expand: "Mở hàng việc",
   emptyQueue: (campus: string) => `Không có việc nào chờ ở ${campus}.`,

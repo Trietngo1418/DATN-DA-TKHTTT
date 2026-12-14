@@ -36,8 +36,8 @@ export function TaskRow({
         className={cn("mt-1 size-2.5 rounded-full", status ? STATUS_DOT[status] : "bg-line")}
       />
       <span className="flex min-w-0 flex-col">
-        <b className="text-body-sm font-semibold text-ink">{title}</b>
-        {meta ? <small className="text-help text-ink-secondary">{meta}</small> : null}
+        <b className="text-body-md font-semibold text-ink">{title}</b>
+        {meta ? <small className="text-body-sm text-ink-secondary">{meta}</small> : null}
       </span>
       <StatusChip tone={chipTone}>{chip}</StatusChip>
     </>

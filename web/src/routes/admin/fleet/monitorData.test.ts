@@ -63,14 +63,9 @@ describe("span", () => {
 });
 
 describe("dải số", () => {
-  it("mọi số trong ngưỡng: không dòng màu, chỉ ghi nhỏ", () => {
+  it("mọi số trong ngưỡng: không dòng nào, màn hiện câu yên tâm", () => {
     const v = stripView(strip(), "N", [], [], NOW);
     expect(v.lines).toEqual([]);
-    expect(v.normal).toEqual([
-      "35/37 xe dùng được",
-      "không bãi nào hết xe",
-      "không việc nào quá hạn",
-    ]);
   });
 
   it("K1 dưới 85%: đỏ, ghi số xe thiếu và nguyên nhân nhiều nhất, trỏ tới danh sách xe đó", () => {
@@ -91,6 +86,8 @@ describe("dải số", () => {
       key: "k1",
       tone: "alert",
       text: "Thiếu 3 xe dùng được (31/37, cần 34) · 4 xe pin yếu cần sạc",
+      figure: "Thiếu 3 xe",
+      lead: "31/37 xe dùng được, cần 34. Có 4 xe pin yếu cần sạc.",
       target: { kind: "vehicles", status: "low_battery" },
     });
   });
@@ -120,6 +117,8 @@ describe("dải số", () => {
       key: "k2",
       tone: "warn",
       text: "Bãi tòa N1 hết xe 40 phút · chuyển xe tới trong 20 phút · thêm 1 bãi khác hết xe",
+      figure: "Hết xe 40 phút",
+      lead: "Bãi tòa N1, chuyển xe tới trong 20 phút. Thêm 1 bãi khác hết xe.",
       target: { kind: "station", id: "s1", campus: "N" },
     });
     const late = stripView(
@@ -132,7 +131,6 @@ describe("dải số", () => {
     expect(late.lines[0]?.text).toBe("Bãi tòa N1 hết xe 1 giờ 10 · chuyển xe tới ngay");
     const ok = stripView(strip({ k2: { ...k2, minutes: 25, level: "ok" } }), "N", [], [], NOW);
     expect(ok.lines).toEqual([]);
-    expect(ok.normal).toContain("Bãi tòa N1 hết xe 25 phút");
   });
 
   it("việc quá hạn nêu việc trễ nhất và phần trễ, không phải tuổi", () => {
@@ -153,11 +151,15 @@ describe("dải số", () => {
         key: "overdue",
         tone: "alert",
         text: "2 việc quá hạn · trễ nhất ảnh trả xe N-05 chờ xét, quá 1 giờ 30",
+        figure: "2 việc trễ",
+        lead: "Trễ nhất là ảnh trả xe N-05 chờ xét, quá 1 giờ 30.",
         target: { kind: "trip", id: "t9" },
       },
     ]);
     const one = stripView(strip({ overdue: 1 }), "N", VEH, [items[0] as WorkItem], NOW);
     expect(one.lines[0]?.text).toBe("N-21 mất kết nối quá hạn 10 phút · xử lý ngay");
+    expect(one.lines[0]?.figure).toBe("Trễ 10 phút");
+    expect(one.lines[0]?.lead).toBe("N-21 mất kết nối đã quá hạn, xử lý ngay.");
   });
 
   it("đỏ xếp trước vàng", () => {
@@ -182,10 +184,11 @@ describe("dải số", () => {
         key: "overdue-A",
         tone: "alert",
         text: "Cơ sở A có 1 việc quá hạn · mở để xem",
+        figure: "1 việc trễ",
+        lead: "Các việc này ở Cơ sở A, bấm để chuyển sang.",
         target: { kind: "campus", campus: "A" },
       },
     ]);
-    expect(v.normal).not.toContain("không việc nào quá hạn");
   });
 
   it("bãi hết xe ở Cơ sở khác ghi kèm tên Cơ sở", () => {

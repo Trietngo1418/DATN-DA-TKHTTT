@@ -34,6 +34,7 @@ import {
   typeCounts,
 } from "./fleetData";
 import { MonitorStrip } from "./MonitorStrip";
+import { PeakBlock } from "./PeakBlock";
 import { StationPanel } from "./StationPanel";
 import { VehiclePanel } from "./VehiclePanel";
 import { WorkQueue } from "./WorkQueue";
@@ -328,6 +329,11 @@ export function FleetMap() {
               onSelectStation(id);
             }}
             onPickCampus={pickCampus}
+          />
+          <PeakBlock
+            campus={campus}
+            vehicles={fleet.data?.vehicles ?? []}
+            onPickStation={(id) => onSelectStation(id)}
           />
         </div>
         {picked || pickedStationRow ? null : (
