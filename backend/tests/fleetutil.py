@@ -1,13 +1,16 @@
 """Tiện ích chung cho kiểm thử fleet (bản tin, Lệnh xe, Trình giả lập)."""
 
 import json
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime
 from typing import Any
 
+import httpx
 from sqlalchemy import select
 
+from app.core.deps import get_session
+from app.main import create_app
 from app.modules.fleet import events
 from app.modules.fleet.models import Vehicle
 from app.modules.fleet.service import device_secret
@@ -63,3 +66,24 @@ def telemetry(
     if battery is not None:
         body["battery_pct"] = battery
     return json.dumps(body).encode()
+
+
+def ack(cmd_id: str, at: datetime, *, ok: bool = True, lock: str = "unlocked") -> bytes:
+    body = {"v": 1, "cmd_id": cmd_id, "ok": ok, "lock": lock}
+    body["ts"] = at.isoformat().replace("+00:00", "Z")
+    return json.dumps(body).encode()
+
+
+@asynccontextmanager
+async def api_client(sm) -> AsyncIterator[httpx.AsyncClient]:
+    """Client gọi app (không chạy lifespan: không MQTT, không job) trên CSDL kiểm thử."""
+    app = create_app()
+
+    async def session_override():
+        async with sm() as s:
+            yield s
+
+    app.dependency_overrides[get_session] = session_override
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client

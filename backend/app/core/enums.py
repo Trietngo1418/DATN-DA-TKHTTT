@@ -105,6 +105,29 @@ class LockState(StrEnum):
     UNLOCKED = "unlocked"
 
 
+class CommandKind(StrEnum):
+    """Lệnh xe (D13, AD-8): khóa, mở, còi."""
+
+    LOCK = "lock"
+    UNLOCK = "unlock"
+    BEEP = "beep"
+
+
+class CommandPurpose(StrEnum):
+    """Mục đích Lệnh xe (AD-8): mở chuyến, đóng chuyến, từ xa (nhân viên), bù trừ (server)."""
+
+    TRIP_START = "trip_start"
+    TRIP_END = "trip_end"
+    REMOTE = "remote"
+    COMPENSATE = "compensate"
+
+
+class CommandStatus(StrEnum):
+    PENDING = "pending"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
 def check_sql(column: str, enum: type[StrEnum], *, nullable: bool = False) -> str:
     """Biểu thức CHECK cho cột text chỉ nhận giá trị của enum."""
     values = ", ".join(f"'{v.value}'" for v in enum)

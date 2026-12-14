@@ -3,7 +3,7 @@
 Sự kiện gốc và nơi lấy:
 - bảo trì: `maintenance_period` còn mở (fleet);
 - đang chạy: có Chuyến đang mở (nguồn do `trips` đăng ký) hoặc lệnh mở chuyến đang chờ
-  (nguồn do Lệnh xe đăng ký, story 3.5);
+  (`vehicle_command`, fleet);
 - mất kết nối: không nghe Xe quá mốc FR-55 (đỗ: `offline_parked_minutes`, đang chạy:
   `offline_moving_seconds`);
 - đã đặt giữ: có Đặt giữ còn hạn (nguồn do `trips` đăng ký);
@@ -22,10 +22,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.config import get_settings
-from app.core.enums import LockState, VehicleStatus, VehicleType
+from app.core.enums import (
+    CommandKind,
+    CommandPurpose,
+    CommandStatus,
+    LockState,
+    VehicleStatus,
+    VehicleType,
+)
 from app.modules.catalog import settings as catalog_settings
 from app.modules.fleet import events
-from app.modules.fleet.models import MaintenancePeriod, Vehicle, VehicleStatusHistory
+from app.modules.fleet.models import (
+    MaintenancePeriod,
+    Vehicle,
+    VehicleCommand,
+    VehicleStatusHistory,
+)
 
 # Ngưỡng coi là đang chuyển động (km/h) khi chọn mốc mất kết nối.
 MOVING_KMH = 2.0
@@ -127,10 +139,26 @@ async def in_maintenance(session: AsyncSession, vehicle_id: uuid.UUID) -> bool:
     return (await session.execute(q)).first() is not None
 
 
+async def pending_trip_start(session: AsyncSession, vehicle_id: uuid.UUID) -> bool:
+    """Có lệnh mở chuyến đang chờ: Xe đã giữ cho Người thuê, tính là đang chạy (AD-7)."""
+    q = select(VehicleCommand.id).where(
+        VehicleCommand.vehicle_id == vehicle_id,
+        VehicleCommand.status == CommandStatus.PENDING.value,
+        VehicleCommand.kind == CommandKind.UNLOCK.value,
+        VehicleCommand.purpose == CommandPurpose.TRIP_START.value,
+    )
+    return (await session.execute(q)).first() is not None
+
+
+async def has_trip(session: AsyncSession, vehicle_id: uuid.UUID) -> bool:
+    """Có Chuyến đang mở (theo nguồn `trips` đăng ký)."""
+    return await _any(_trip_sources, session, vehicle_id)
+
+
 async def gather_facts(
     session: AsyncSession, v: Vehicle, *, now: datetime, limits: OfflineLimits
 ) -> StatusFacts:
-    in_trip = await _any(_trip_sources, session, v.id)
+    in_trip = await pending_trip_start(session, v.id) or await has_trip(session, v.id)
     return StatusFacts(
         in_maintenance=await in_maintenance(session, v.id),
         in_trip=in_trip,

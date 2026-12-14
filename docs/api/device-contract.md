@@ -97,7 +97,16 @@ Backend coi Xe mất kết nối khi không nghe quá mốc cấu hình FR-55: X
 { "v": 1, "cmd_id": "5d0c…", "ok": true, "lock": "locked", "ts": "2026-11-27T01:12:07Z" }
 ```
 
-Sau khi thực hiện, thiết bị gửi thêm một bản tin `telemetry` ngay (lệnh còi dùng để lấy vị trí mới khi trả xe). Backend giữ hạn 30 giây của lệnh (AD-8); chi tiết xử lý ở story 3.5.
+Sau khi thực hiện, thiết bị gửi thêm một bản tin `telemetry` ngay (lệnh còi dùng để lấy vị trí mới khi trả xe). `ok: false` nghĩa là thiết bị không làm được lệnh.
+
+### Backend giữ hạn 30 giây (AD-8, FR-40)
+
+- Mỗi lệnh là một dòng `vehicle_command` (`kind`, `purpose` `trip_start` | `trip_end` | `remote` | `compensate`, `status` `pending` | `succeeded` | `failed`, `sent_at`, `deadline_at = sent_at + 30 giây`, `acked_at`, `late_ack_at`). Dòng được commit trước, `cmd` publish sau; `cmd_id` là id của dòng.
+- Mỗi Xe tối đa một lệnh khóa/mở đang chờ (partial unique index); gửi thêm trả 409 `COMMAND_PENDING`. Lệnh còi không giới hạn.
+- `ack` đổi lệnh bằng `UPDATE … WHERE status = 'pending' RETURNING`: `ok: true` thành `succeeded`, `ok: false` thành `failed`; phát `fleet.command_succeeded` hoặc `fleet.command_failed`. Ack trùng bị bỏ.
+- Job `commands.expire` mỗi giây: lệnh chờ quá `deadline_at` thành `failed`. Ack tới sau đó chỉ ghi `late_ack_at`; nếu là ack mở (`lock: unlocked`) thì server gửi ngay lệnh khóa bù (`purpose = compensate`).
+- Lần đầu nối broker sau khi api khởi động, `fleet.reconcile()` đóng lệnh quá hạn và gửi lệnh khóa bù cho Xe báo `unlocked` mà không có Chuyến.
+- Nhân viên: `POST /api/v1/staff/vehicles/{id}/commands` (`{"kind": "lock"}`, trả 202 và lệnh đang chờ), `GET /api/v1/staff/commands/{id}` (hỏi lại mỗi giây khi mất SSE).
 
 ## Điều khiển Trình giả lập (AD-30)
 
@@ -117,10 +126,30 @@ Tin không chứa khóa. Trình giả lập nối Xe mới trong danh sách (gi�
 
 ### `sim/status`: Trình giả lập báo sống
 
-Mỗi 10 giây: `{ "v": 1, "at": "…", "vehicles": 50, "connected": 50, "moving": 3 }`.
+Mỗi 10 giây: `{ "v": 1, "at": "…", "vehicles": 50, "connected": 50, "moving": 3, "active": { "N-04": ["fall"] } }`.
 
 ### Hành vi Xe ảo
 
 - Khởi động lại: khóa, đứng yên, gửi một bản tin ngay; chu kỳ như bảng FR-39.
 - Mở khóa: sau 5 giây Xe tự chạy theo một tuyến lưu sẵn (`simulator/sim/routes/routes.json`, sinh bằng `uv run python -m app.cli export-sim-routes --out ../simulator/sim/routes/routes.json`) xuất phát cách Xe dưới 80 m: scooter điện khoảng 13 km/h, xe đạp điện 17 km/h, xe đạp 12 km/h. Xe điện hao pin theo quãng đường (4 và 2,5 %/km). Không gọi dịch vụ tìm đường.
 - Khóa: dừng ngay. Hết tuyến: dừng ở Bãi xe đích, vẫn mở khóa tới khi có lệnh khóa.
+
+### `sim/control/<kịch bản>`: kịch bản cho một Xe ảo (story 3.5)
+
+Quản trị viên gọi `POST /api/v1/staff/sim/scenarios`; backend kiểm Xe (có, là Xe ảo, đúng Loại) rồi publish (QoS 1, không giữ lại):
+
+```json
+{ "v": 1, "id": "3f1c…", "at": "2026-12-14T10:16:07Z", "code": "N-03", "device_code": "dev-0123456789ab", "params": {} }
+```
+
+| Kịch bản | `params` | Xe ảo làm gì |
+|---|---|---|
+| `route` | `route` (tên tuyến, tùy chọn) | chạy theo tuyến lưu sẵn (tuyến gần nhất nếu bỏ trống) |
+| `battery_drop` | `battery_pct` (mặc định 15) | pin còn mức này; chỉ Xe điện |
+| `hard_brake`, `hard_accel` | | sự kiện vào `events` của bản tin kế tiếp, gửi ngay; gia tốc dọc −6,5 / +4,5 m/s² |
+| `fall` | | đổ: dừng, nghiêng 85°, sự kiện `fall`, gửi ngay; nằm đó tới khi `reset` hay chạy lại |
+| `disconnect` | `seconds` (mặc định 120, tối đa 3600) | ngắt MQTT rồi tự nối lại; trong lúc ngắt vẫn di chuyển, không nhận lệnh |
+| `move_without_trip` | | vẫn khóa mà di chuyển chậm (khoảng 6 km/h) theo tuyến gần hay đường thẳng 120 m |
+| `reset` | | về bình thường: dừng, dựng xe, nối lại nếu đang ngắt |
+
+Tin trùng `id` (QoS 1 gửi lại) bị bỏ; `device_code` không khớp Xe ảo thì bỏ. Mọi thay đổi tới backend chỉ qua `telemetry` như xe thật, Trình giả lập không chạm CSDL. `GET /api/v1/staff/sim/status` trả bản `sim/status` mới nhất, thêm `active` (kịch bản đang có hiệu lực theo mã xe) và `online` (báo trong 30 giây gần nhất).

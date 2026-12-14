@@ -173,6 +173,7 @@ def test_bao_trang_thai_len_sim_status(routes) -> None:
             "vehicles": 3,
             "connected": 3,
             "moving": 0,
+            "active": {},
         }
 
     asyncio.run(main())

@@ -39,6 +39,7 @@ class RecordingPublisher:
     """Bản giả cho kiểm thử: chỉ ghi lại."""
 
     messages: list[Published] = field(default_factory=list)
+    connected: bool = True
 
     def publish(self, topic: str, payload: bytes, *, qos: int = 0, retain: bool = False) -> None:
         self.messages.append(Published(topic, payload, qos, retain))
@@ -52,6 +53,11 @@ _publisher: Publisher = NullPublisher()
 
 def publisher() -> Publisher:
     return _publisher
+
+
+def connected() -> bool:
+    """Cổng publish đang nối broker (NullPublisher: không)."""
+    return bool(getattr(_publisher, "connected", False))
 
 
 def set_publisher(p: Publisher | None) -> None:

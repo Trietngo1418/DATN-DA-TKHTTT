@@ -11,8 +11,9 @@ from datetime import UTC, datetime
 from typing import Any
 
 VERSION = 1
-FLEET_TOPIC = "sim/control/fleet"
-CONTROL_FILTER = "sim/control/#"
+CONTROL_PREFIX = "sim/control/"
+FLEET_TOPIC = CONTROL_PREFIX + "fleet"
+CONTROL_FILTER = CONTROL_PREFIX + "#"
 STATUS_TOPIC = "sim/status"
 
 

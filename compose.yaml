@@ -87,6 +87,9 @@ services:
     depends_on:
       mqtt:
         condition: service_healthy
+      # EMQX hỏi api để xác thực Xe ảo; chờ api sẵn sàng để 50 Xe không bị từ chối lúc đầu.
+      api:
+        condition: service_healthy
     restart: unless-stopped
 
   mailpit:

@@ -14,8 +14,8 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from app.core.config import get_settings
 from app.core.db import get_sessionmaker
+from app.modules.fleet import commands, status
 from app.modules.fleet import mqtt as fleet_mqtt
-from app.modules.fleet import status
 from app.modules.simcontrol import service as simcontrol
 
 log = logging.getLogger(__name__)
@@ -38,6 +38,12 @@ async def fleet_status_scan() -> None:
         log.info("fleet status scan", extra={"changed": changed})
 
 
+async def commands_expire() -> None:
+    # Chạy cả khi mất broker: lệnh không tới được Xe vẫn phải thành thất bại sau 30 giây (FR-40).
+    async with get_sessionmaker()() as s, s.begin():
+        await commands.expire_overdue(s)
+
+
 async def sim_publish_fleet() -> None:
     # Làm mới tin giữ lại `sim/control/fleet`: Xe thêm lúc chạy (kể cả qua lệnh CLI) cũng tới
     # Trình giả lập trong tối đa một phút.
@@ -49,6 +55,7 @@ def jobs() -> list[JobSpec]:
     st = get_settings()
     return [
         JobSpec("fleet.status_scan", fleet_status_scan, st.status_scan_seconds),
+        JobSpec("commands.expire", commands_expire, 1),
         JobSpec("sim.publish_fleet", sim_publish_fleet, 60),
     ]
 
@@ -68,6 +75,8 @@ async def run() -> AsyncIterator[AsyncIOScheduler | None]:
     if not get_settings().scheduler_enabled:
         yield None
         return
+    # Job mỗi giây (`commands.expire`): bỏ log INFO "Running job…" của APScheduler.
+    logging.getLogger("apscheduler.executors.default").setLevel(logging.WARNING)
     scheduler = build_scheduler()
     scheduler.start()
     log.info("scheduler started", extra={"jobs": [j.id for j in scheduler.get_jobs()]})

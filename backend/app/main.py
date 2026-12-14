@@ -18,6 +18,8 @@ from app.jobs import registry as job_registry
 from app.modules.catalog.router import public as catalog_public
 from app.modules.discovery.router import public as discovery_public
 from app.modules.fleet.router import public as fleet_public
+from app.modules.fleet.router import staff as fleet_staff
+from app.modules.simcontrol.router import staff as simcontrol_staff
 
 TITLE = "Hệ thống chia sẻ xe hai bánh UEH"
 VERSION = "0.1.0"
@@ -97,6 +99,9 @@ def create_app() -> FastAPI:
     app.include_router(api_v1)
     # API công khai cho Khách (không token): bản đồ, Bảng giá, Xe theo mã.
     for router in (discovery_public, catalog_public, fleet_public):
+        app.include_router(router, prefix="/api/v1")
+    # API nhân viên (story 3.5). TODO(gộp story 2.1): kiểm vai trò trên từng router.
+    for router in (fleet_staff, simcontrol_staff):
         app.include_router(router, prefix="/api/v1")
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app

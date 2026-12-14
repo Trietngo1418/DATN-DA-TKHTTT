@@ -1,7 +1,8 @@
-"""Endpoint của fleet: thông tin một Xe công khai (mở từ QR, UC08); xác thực và ACL thiết bị cho
-EMQX trên cổng nội bộ (`internal`, AD-6)."""
+"""Endpoint của fleet: thông tin một Xe công khai (mở từ QR, UC08); Lệnh xe từ xa của nhân viên
+(`staff`, UC28, AD-8); xác thực và ACL thiết bị cho EMQX trên cổng nội bộ (`internal`, AD-6)."""
 
 import logging
+import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header
@@ -11,8 +12,9 @@ from app.core.config import get_settings
 from app.core.deps import SessionDep
 from app.core.errors import AppError
 from app.modules.catalog import service as catalog
-from app.modules.fleet import device, service
-from app.modules.fleet.schemas import PublicVehicleOut, public_vehicle_out
+from app.modules.fleet import commands, device, service
+from app.modules.fleet.models import VehicleCommand
+from app.modules.fleet.schemas import CommandIn, CommandOut, PublicVehicleOut, public_vehicle_out
 
 log = logging.getLogger(__name__)
 
@@ -31,6 +33,53 @@ async def public_vehicle(code: str, session: SessionDep) -> PublicVehicleOut:
             "VEHICLE_NOT_FOUND", "vehicle not found", status_code=404, details={"code": code}
         )
     return public_vehicle_out(row, await catalog.station_names(session))
+
+
+# --- Nhân viên: Lệnh xe từ xa (UC28) ------------------------------------------------------------
+
+# TODO(gộp story 2.1): gắn `dependencies=[Depends(require_role(operator, admin))]` cho router này
+# và lấy `requested_by` từ token (hiện ghi NULL). Chưa gắn quyền vì nhóm Đăng nhập làm song song.
+staff = APIRouter(prefix="/staff", tags=["fleet"])
+
+
+def command_out(c: VehicleCommand, code: str) -> CommandOut:
+    return CommandOut(
+        id=c.id,
+        vehicle_id=c.vehicle_id,
+        vehicle_code=code,
+        kind=c.kind,
+        purpose=c.purpose,
+        status=c.status,
+        sent_at=c.sent_at,
+        deadline_at=c.deadline_at,
+        acked_at=c.acked_at,
+        late_ack_at=c.late_ack_at,
+    )
+
+
+@staff.post(
+    "/vehicles/{vehicle_id}/commands",
+    response_model=CommandOut,
+    status_code=202,
+    summary="Gửi Lệnh xe từ xa (khóa, mở, còi); kết quả tới trong tối đa 30 giây",
+)
+async def send_vehicle_command(
+    vehicle_id: uuid.UUID, body: CommandIn, session: SessionDep
+) -> CommandOut:
+    c, code = await commands.remote_command(session, vehicle_id, body.kind, requested_by=None)
+    return command_out(c, code)
+
+
+@staff.get(
+    "/commands/{command_id}",
+    response_model=CommandOut,
+    summary="Trạng thái một Lệnh xe (hỏi lại mỗi giây khi mất SSE)",
+)
+async def get_vehicle_command(command_id: uuid.UUID, session: SessionDep) -> CommandOut:
+    found = await commands.command_with_code(session, command_id)
+    if found is None:
+        raise AppError("COMMAND_NOT_FOUND", "command not found", status_code=404)
+    return command_out(*found)
 
 
 # --- Cổng nội bộ: chỉ EMQX gọi (HTTP authn/authz), không qua Caddy, không ra tunnel ---------

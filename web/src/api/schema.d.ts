@@ -72,6 +72,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/vehicles/{vehicle_id}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi Lệnh xe từ xa (khóa, mở, còi); kết quả tới trong tối đa 30 giây */
+        post: operations["send_vehicle_command_api_v1_staff_vehicles__vehicle_id__commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/commands/{command_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái một Lệnh xe (hỏi lại mỗi giây khi mất SSE) */
+        get: operations["get_vehicle_command_api_v1_staff_commands__command_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/sim/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi một kịch bản cho một Xe ảo */
+        post: operations["send_scenario_api_v1_staff_sim_scenarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/sim/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trình giả lập còn sống không */
+        get: operations["sim_status_api_v1_staff_sim_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -81,6 +149,71 @@ export interface components {
          * @enum {string}
          */
         CampusCode: "A" | "B" | "N";
+        /** CommandIn */
+        CommandIn: {
+            /** @description lock (khóa), unlock (mở) hoặc beep (còi) */
+            kind: components["schemas"]["CommandKind"];
+        };
+        /**
+         * CommandKind
+         * @description Lệnh xe (D13, AD-8): khóa, mở, còi.
+         * @enum {string}
+         */
+        CommandKind: "lock" | "unlock" | "beep";
+        /**
+         * CommandOut
+         * @description Lệnh xe (AD-8). Giao diện chờ `fleet.command_succeeded`/`failed` qua SSE, mất SSE thì hỏi
+         *     lại `GET /staff/commands/{id}` mỗi giây; không tự đếm 30 giây.
+         */
+        CommandOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /**
+             * Vehicle Code
+             * @example N-05
+             */
+            vehicle_code: string;
+            kind: components["schemas"]["CommandKind"];
+            purpose: components["schemas"]["CommandPurpose"];
+            status: components["schemas"]["CommandStatus"];
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /**
+             * Deadline At
+             * Format: date-time
+             * @description Hạn trả lời, sent_at + 30 giây
+             */
+            deadline_at: string;
+            /** Acked At */
+            acked_at: string | null;
+            /**
+             * Late Ack At
+             * @description Xe trả lời sau khi lệnh đã thất bại
+             */
+            late_ack_at: string | null;
+        };
+        /**
+         * CommandPurpose
+         * @description Mục đích Lệnh xe (AD-8): mở chuyến, đóng chuyến, từ xa (nhân viên), bù trừ (server).
+         * @enum {string}
+         */
+        CommandPurpose: "trip_start" | "trip_end" | "remote" | "compensate";
+        /**
+         * CommandStatus
+         * @enum {string}
+         */
+        CommandStatus: "pending" | "succeeded" | "failed";
         /** HealthOut */
         HealthOut: {
             /**
@@ -132,6 +265,87 @@ export interface components {
          * @enum {string}
          */
         RenterKind: "student" | "staff";
+        /**
+         * Scenario
+         * @description Bảy kịch bản của AD-30, thêm `reset` để đưa Xe ảo về bình thường.
+         * @enum {string}
+         */
+        Scenario: "route" | "battery_drop" | "hard_brake" | "hard_accel" | "fall" | "disconnect" | "move_without_trip" | "reset";
+        /** ScenarioIn */
+        ScenarioIn: {
+            /**
+             * Vehicle Code
+             * @example N-05
+             */
+            vehicle_code: string;
+            scenario: components["schemas"]["Scenario"];
+            /**
+             * Route
+             * @description Kịch bản route: tên tuyến lưu sẵn; bỏ trống thì chọn tuyến gần Xe
+             */
+            route?: string | null;
+            /**
+             * Battery Pct
+             * @description Kịch bản battery_drop: mức pin mới, mặc định 15
+             */
+            battery_pct?: number | null;
+            /**
+             * Seconds
+             * @description Kịch bản disconnect: số giây ngắt, mặc định 120
+             */
+            seconds?: number | null;
+        };
+        /** ScenarioOut */
+        ScenarioOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            scenario: components["schemas"]["Scenario"];
+            /** Vehicle Code */
+            vehicle_code: string;
+            /**
+             * Topic
+             * @example sim/control/hard_brake
+             */
+            topic: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        /** SimStatusOut */
+        SimStatusOut: {
+            /**
+             * Online
+             * @description Trình giả lập báo sống trong 30 giây gần nhất
+             */
+            online: boolean;
+            /** Mqtt Connected */
+            mqtt_connected: boolean;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /**
+             * Vehicles
+             * @description Số Xe ảo Trình giả lập đang chạy
+             */
+            vehicles: number;
+            /**
+             * Connected
+             * @description Số Xe ảo đang nối broker
+             */
+            connected: number;
+            /** Moving */
+            moving: number;
+            /**
+             * Active
+             * @description Kịch bản đang có hiệu lực theo mã xe (disconnect, fall, route, ...)
+             */
+            active: {
+                [key: string]: string[];
+            };
+        };
         /** StationOut */
         StationOut: {
             /** Id */
@@ -337,6 +551,161 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    send_vehicle_command_api_v1_staff_vehicles__vehicle_id__commands_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_vehicle_command_api_v1_staff_commands__command_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                command_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    send_scenario_api_v1_staff_sim_scenarios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    sim_status_api_v1_staff_sim_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimStatusOut"];
                 };
             };
             /** @description Lỗi */

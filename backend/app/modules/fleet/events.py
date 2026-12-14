@@ -5,7 +5,9 @@ phải chờ dữ liệu đã lưu, ví dụ publish Lệnh xe sau khi dòng `ve
 
 TODO(gộp story 1.5): thay thân `emit` bằng bus `core.events` (phát sau commit, đẩy SSE) và khai
 báo schema SSE trong `core/sse_events.py` cho các sự kiện dưới đây. Mọi nơi trong fleet chỉ gọi
-`emit`, nên chỉ cần sửa tệp này. Danh sách sự kiện fleet phát:
+`emit`, nên chỉ cần sửa tệp này. Bus mới cũng phải bỏ qua savepoint (`begin_nested`, Lệnh xe
+dùng): `after_commit` và `after_rollback` của SQLAlchemy chạy cả khi nhả hay lùi savepoint.
+Danh sách sự kiện fleet phát:
 - `fleet.telemetry_received`: `{id (vehicle_id), code, at, lat, lon, speed_kmh, lock,
   battery_pct}`
 - `fleet.vehicle_status_changed`: `{id (vehicle_id), code, status, prev_status, at}`
@@ -20,7 +22,7 @@ from typing import Any
 
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, SessionTransaction
 
 log = logging.getLogger(__name__)
 
@@ -46,7 +48,9 @@ def after_commit(session: AsyncSession, fn: Callable[[], None]) -> None:
     sync = session.sync_session
     if not event.contains(sync, "after_commit", _run_pending):
         event.listen(sync, "after_commit", _run_pending)
-        event.listen(sync, "after_rollback", _drop_pending)
+        # Không dùng `after_rollback`: nó cũng chạy khi lùi một savepoint (`begin_nested`), làm
+        # mất việc của phần giao dịch ngoài vẫn sẽ commit.
+        event.listen(sync, "after_transaction_end", _drop_pending)
     sync.info.setdefault(_PENDING, []).append(fn)
 
 
@@ -65,6 +69,10 @@ def _dispatch(name: str, payload: dict[str, Any]) -> None:
 
 
 def _run_pending(sync: Session) -> None:
+    # `after_commit` cũng chạy khi nhả một savepoint (`begin_nested`): chỉ chạy việc khi giao
+    # dịch gốc commit.
+    if sync.in_nested_transaction():
+        return
     pending = sync.info.pop(_PENDING, [])
     for fn in pending:
         try:
@@ -73,5 +81,8 @@ def _run_pending(sync: Session) -> None:
             log.exception("after-commit hook failed")
 
 
-def _drop_pending(sync: Session) -> None:
-    sync.info.pop(_PENDING, None)
+def _drop_pending(sync: Session, transaction: SessionTransaction) -> None:
+    # Giao dịch gốc kết thúc mà chưa commit (rollback, đóng phiên): bỏ việc đang chờ. Sau commit
+    # danh sách đã được `_run_pending` lấy hết.
+    if transaction.parent is None:
+        sync.info.pop(_PENDING, None)

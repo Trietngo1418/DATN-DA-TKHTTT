@@ -5,6 +5,7 @@
   có sự kiện, khi bắt đầu chuyển động lúc đang khóa và sau mỗi lệnh.
 - Đang có tuyến thì đi dọc tuyến với tốc độ theo Loại xe; Xe điện hao pin theo quãng đường.
 - Xe đạp thường không có pin nên không gửi `battery_pct`.
+- Kịch bản (story 3.5, AD-30) đổi hành vi qua `scenario`; mọi thay đổi chỉ tới backend qua bản tin.
 """
 
 import random
@@ -12,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from sim import contract
+from sim import contract, geo
 from sim.geo import Coord
 from sim.routes import Route, RouteBook
 
@@ -27,6 +28,23 @@ DRAIN_PCT_PER_KM = {"e_scooter": 4.0, "e_bike": 2.5}
 PARKED_TILT_DEG = 6.0
 FALLEN_TILT_DEG = 85.0
 ACK_MEMORY = 64
+# Gia tốc dọc (m/s²) của phanh gấp, tăng tốc gấp; thiết bị thật phát hiện quanh ngưỡng này.
+HARD_BRAKE_MS2 = -6.5
+HARD_ACCEL_MS2 = 4.5
+# Xe bị dắt, đẩy đi khi không có Chuyến: chậm, quãng ngắn nếu không có tuyến gần.
+PUSHED_KMH = 6.0
+PUSHED_M = 120.0
+DEFAULT_LOW_BATTERY = 15
+SCENARIOS = (
+    "route",
+    "battery_drop",
+    "hard_brake",
+    "hard_accel",
+    "fall",
+    "disconnect",
+    "move_without_trip",
+    "reset",
+)
 
 
 @dataclass
@@ -75,6 +93,8 @@ class VirtualVehicle:
         self.ride: Ride | None = None
         self.ride_at: datetime | None = None
         self.events: list[dict[str, Any]] = []
+        # Gia tốc của phanh gấp / tăng tốc gấp chờ áp vào bước kế tiếp.
+        self.impulse: float | None = None
         # Khởi động lại: gửi một bản tin ngay.
         self.send_now = True
         self.next_send: datetime | None = None
@@ -129,6 +149,16 @@ class VirtualVehicle:
         return []
 
     def _advance(self, dt: float) -> None:
+        self._move(dt)
+        if self.impulse is not None:
+            ax, self.impulse = self.impulse, None
+            if ax < 0:
+                self.speed_kmh = round(self.speed_kmh * 0.4, 1)
+            elif self.ride is not None:
+                self.speed_kmh = min(MAX_KMH[self.vehicle_type], self.speed_kmh + 6.0)
+            self.accel = (ax, self.accel[1], G)
+
+    def _move(self, dt: float) -> None:
         r = self.ride
         if r is not None and self.electric and (self.battery or 0) <= 0:
             self.stop()
@@ -175,6 +205,65 @@ class VirtualVehicle:
     def stop(self) -> None:
         self.ride = None
         self.speed_kmh = 0.0
+
+    def _event(self, kind: str, now: datetime) -> None:
+        # Sự kiện vào mảng `events` của bản tin kế tiếp; `step` gửi ngay khi có sự kiện.
+        self.events.append(
+            {
+                "kind": kind,
+                "ts": contract.iso(now),
+                "lat": round(self.position[1], 7),
+                "lon": round(self.position[0], 7),
+            }
+        )
+
+    def scenario(self, name: str, params: dict[str, Any], now: datetime) -> bool:
+        """Đổi hành vi theo kịch bản (trừ `disconnect`, do `Fleet` ngắt client). Trả False khi
+        kịch bản không áp được cho Xe này (ví dụ tụt pin xe đạp, không có tuyến)."""
+        if name == "route":
+            route = None
+            if self.routes is not None:
+                wanted = params.get("route")
+                route = (
+                    self.routes.by_name.get(wanted)
+                    if isinstance(wanted, str)
+                    else self.routes.pick(self.position, self.vehicle_type, self.rng)
+                )
+            if route is None:
+                return False
+            self.start_ride(route)
+        elif name == "battery_drop":
+            if not self.electric:
+                return False
+            pct = params.get("battery_pct", DEFAULT_LOW_BATTERY)
+            if not isinstance(pct, int | float):
+                return False
+            self.battery = float(min(max(pct, 0), 100))
+        elif name in ("hard_brake", "hard_accel"):
+            self.impulse = HARD_BRAKE_MS2 if name == "hard_brake" else HARD_ACCEL_MS2
+            self._event(name, now)
+        elif name == "fall":
+            self.stop()
+            self.fallen = True
+            self.tilt_deg = FALLEN_TILT_DEG
+            self._event("fall", now)
+        elif name == "move_without_trip":
+            route = None
+            if self.routes is not None:
+                route = self.routes.pick(self.position, self.vehicle_type, self.rng)
+            if route is None:
+                heading = self.rng.uniform(0, 360)
+                route = Route("pushed", [self.position, geo.move(self.position, heading, PUSHED_M)])
+            self.start_ride(route, PUSHED_KMH)
+        elif name == "reset":
+            self.stop()
+            self.fallen = False
+            self.impulse = None
+            self.tilt_deg = PARKED_TILT_DEG
+        else:
+            return False
+        self.send_now = True
+        return True
 
     def handle_cmd(self, raw: bytes, now: datetime) -> dict[str, Any] | None:
         """Thực hiện `cmd`; trả `ack` cần gửi. Lệnh quá hạn hay sai định dạng thì bỏ (None).
