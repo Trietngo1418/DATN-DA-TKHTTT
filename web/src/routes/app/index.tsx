@@ -3,22 +3,38 @@
 // 10 giây. Thanh trên theo Nav Pill của style gốc: tên dịch vụ trên viên thuốc trắng, góc phải là
 // AccountBar. Khách (story 4.4): thẻ xe có nút "Đăng nhập để thuê xe". Người thuê (story 4.5): giá theo
 // loại của mình, thẻ số dư có lối nạp tiền ở đáy. Link QR trên xe `/app/x/<qr_token>` mở bản đồ với
-// thẻ của đúng xe đó (xe không còn cho thuê thì thẻ nói lý do).
+// thẻ của đúng xe đó (xe không còn cho thuê thì thẻ nói lý do). Story 4.6: thẻ xe có "Giữ xe 10 phút"
+// và "Mở khóa N-05"; đáy có panel Xe đang giữ và nút lớn "Quét để mở khóa" (nhập mã in trên xe).
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useSession } from "@/api/account";
+import { ApiError } from "@/api/client";
 import { usePublicMap, usePublicTariffs } from "@/api/queries";
-import { useVehicleByQr } from "@/api/renter";
+import {
+  refreshReservation,
+  useCancelReservation,
+  useCurrentReservation,
+  useReserve,
+  useVehicleByQr,
+} from "@/api/renter";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
+import { errorText } from "@/copy/errors";
 import { BRAND } from "@/copy/landing";
 import { GUEST_MAP_TEXT as T } from "@/copy/map";
-import { QR_UNAVAILABLE_TEXT, RENTER_MAP_TEXT as R } from "@/copy/renter";
+import {
+  QR_UNAVAILABLE_TEXT,
+  RENTER_MAP_TEXT as R,
+  RESERVE_TEXT,
+  UNLOCK_TEXT,
+} from "@/copy/renter";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { signInPath } from "@/lib/account";
 import { hasOpenDialog } from "@/lib/dialogStack";
 import { qrPath, qrTokenOf } from "@/lib/qr";
+import { formatCountdown } from "@/lib/reservation";
 import type { VehicleType } from "@/lib/vehicleDot";
 import { MapView } from "@/map/MapView";
 import {
@@ -31,7 +47,8 @@ import {
 } from "@/map/publicData";
 import { VehicleCard } from "@/map/VehicleCard";
 import { AccountBar } from "./AccountBar";
-import { BalanceCard } from "./RenterDock";
+import { BalanceCard, HeldPanel, useHoldCountdown } from "./RenterDock";
+import { useUnlockFlow } from "./UnlockDialogs";
 
 type Filter = VehicleType | "all";
 
@@ -77,10 +94,26 @@ export default function VehicleMap() {
     leaveQr();
   };
 
+  // Đặt giữ (story 4.6): xe đã giữ biến mất khỏi bản đồ, panel ở đáy đếm ngược theo mốc server.
+  const qc = useQueryClient();
+  const held = useCurrentReservation(!!renter);
+  const hold = held.data ?? null;
+  const reserve = useReserve(qc);
+  const cancel = useCancelReservation(qc);
+  const left = useHoldCountdown(hold, held.dataUpdatedAt, () => refreshReservation(qc));
+  const unlock = useUnlockFlow({ enabled: !!renter, onPickOther: close });
+
   const fromMap = selected && map.data ? vehicleInfo(map.data, selected) : null;
   const qrVehicle = qrToken && qr.data && !selected ? qr.data : null;
   const info = fromMap ?? (qrVehicle ? toVehicleInfo(qrVehicle) : null);
-  const unavailable = !fromMap && qrVehicle ? QR_UNAVAILABLE_TEXT[qrVehicle.status] : "";
+  const heldThis = !!info && hold?.vehicle_code === info.code;
+  const unavailable =
+    !fromMap && qrVehicle && !heldThis ? QR_UNAVAILABLE_TEXT[qrVehicle.status] : "";
+  // Lỗi giữ xe chỉ thuộc về thẻ đang mở.
+  const reserveError =
+    reserve.error instanceof ApiError && reserve.variables === info?.code
+      ? errorText(reserve.error.code)
+      : null;
 
   // Esc đóng thẻ xe và trả tiêu điểm về chỗ cũ (nếu không có hộp thoại nào đang mở).
   const returnFocus = useRef<Element | null>(null);
@@ -182,7 +215,43 @@ export default function VehicleMap() {
               ) : null
             }
             signInTo={signInTo}
-            actions={renter ? false : undefined}
+            actions={
+              renter && !unavailable ? (
+                <div className="flex flex-col gap-2">
+                  {heldThis && left !== null ? (
+                    <p className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
+                      {RESERVE_TEXT.heldThis(formatCountdown(left))}
+                    </p>
+                  ) : null}
+                  {reserveError ? (
+                    <p role="alert" className="m-0 text-body-md text-danger-strong">
+                      {reserveError}
+                    </p>
+                  ) : null}
+                  <div className="flex gap-2">
+                    {heldThis ? null : (
+                      <Button
+                        variant="ghost"
+                        className="flex-1 px-3"
+                        disabled={reserve.isPending}
+                        onClick={() => reserve.mutate(info.code, { onSuccess: close })}
+                      >
+                        {reserve.isPending ? RESERVE_TEXT.holding : RESERVE_TEXT.hold}
+                      </Button>
+                    )}
+                    <Button
+                      className="flex-1 px-3"
+                      disabled={unlock.pending}
+                      onClick={() => unlock.check(info.code, info.batteryPct)}
+                    >
+                      {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(info.code)}
+                    </Button>
+                  </div>
+                </div>
+              ) : renter ? (
+                false
+              ) : undefined
+            }
           />
         </div>
       ) : (
@@ -234,9 +303,33 @@ export default function VehicleMap() {
               </Button>
             </div>
           ) : null}
-          {renter ? <BalanceCard className="pointer-events-auto w-full md:w-[380px]" /> : null}
+          {renter ? (
+            <div className="pointer-events-auto flex w-full flex-col gap-2 md:w-[380px]">
+              {hold && left !== null ? (
+                <HeldPanel
+                  reservation={hold}
+                  secondsLeft={left}
+                  cancelling={cancel.isPending}
+                  onCancel={() => cancel.mutate()}
+                />
+              ) : null}
+              <BalanceCard />
+              <Button
+                className="w-full"
+                disabled={unlock.pending}
+                onClick={() => (hold ? unlock.check(hold.vehicle_code) : unlock.enterCode())}
+              >
+                {unlock.pending
+                  ? UNLOCK_TEXT.checking
+                  : hold
+                    ? UNLOCK_TEXT.unlock(hold.vehicle_code)
+                    : UNLOCK_TEXT.scan}
+              </Button>
+            </div>
+          ) : null}
         </div>
       )}
+      {unlock.dialogs}
     </main>
   );
 }

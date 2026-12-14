@@ -49,3 +49,43 @@ export const TARIFFS_TEXT = {
   retry: "Thử lại",
   back: "Về bản đồ xe",
 } as const;
+
+/** Đặt giữ Xe (panel Xe đang giữ, NT-03) và nút giữ trên thẻ xe. */
+export const RESERVE_TEXT = {
+  hold: "Giữ xe 10 phút",
+  holding: "Đang giữ",
+  heldLabel: "Đang giữ xe",
+  left: (time: string) => `còn ${time}`,
+  until: (code: string, clock: string) => `Đang giữ ${code} tới ${clock}`,
+  heldThis: (time: string) => `Bạn đang giữ xe này, còn ${time}.`,
+  cancel: "Hủy giữ xe",
+  cancelling: "Đang hủy",
+  expired: (code: string) => `Hết giờ giữ ${code}, xe đã về lại bản đồ.`,
+} as const;
+
+/** Mở khóa: nhập mã xe, hộp thoại từ chối (NT-07) và kết quả kiểm điều kiện. */
+export const UNLOCK_TEXT = {
+  scan: "Quét để mở khóa",
+  unlock: (code: string) => `Mở khóa ${code}`,
+  checking: "Đang kiểm tra xe",
+  codeTitle: "Mở khóa xe",
+  codeDescription: "Quét QR trên xe bằng máy ảnh điện thoại, hoặc nhập mã in trên xe.",
+  codeLabel: "Mã in trên xe",
+  codeHint: "Ví dụ N-05",
+  codeEmpty: "Nhập mã in trên xe.",
+  codeFormat: "Mã xe gồm một chữ cái và số, ví dụ N-05.",
+  submit: "Mở khóa",
+  refusedTitle: (code: string) => `Chưa mở khóa được ${code}`,
+  groupRenter: "Tài khoản của bạn",
+  groupVehicle: (code: string) => `Xe ${code}`,
+  topup: "Nạp tiền",
+  debt: "Xem nợ cước",
+  help: "Hỏi trợ giúp",
+  otherVehicle: "Chọn xe khác",
+  later: "Để sau",
+  passTitle: (code: string) => `${code} đủ điều kiện mở khóa`,
+  passNote: "Số dư và xe đều đạt. Bước mở khóa xe sẽ có ở bản cập nhật tới.",
+  helmet: "Xe đạp điện cần ảnh đội mũ bảo hiểm trước khi mở khóa.",
+  close: "Đóng",
+  failedTitle: (code: string) => `Chưa thuê được ${code}`,
+} as const;

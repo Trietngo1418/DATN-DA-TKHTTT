@@ -1,16 +1,21 @@
-// Hook TanStack Query cho phần đã đăng nhập của app người thuê (Ví, …) và tra Xe theo mã QR
-// (công khai). Mỗi endpoint một hook, khóa ổn định. Hook cần đăng nhập nhận `enabled` để Khách
-// không gọi API trả 401.
-import { useQuery } from "@tanstack/react-query";
-import { api, unwrap } from "./client";
+// Hook TanStack Query cho phần đã đăng nhập của app người thuê (Ví, Đặt giữ, kiểm điều kiện mở
+// khóa, …) và tra Xe theo mã QR (công khai). Mỗi endpoint một hook, khóa ổn định. Hook cần đăng
+// nhập nhận `enabled` để Khách không gọi API trả 401.
+import { type QueryClient, useMutation, useQuery } from "@tanstack/react-query";
+import { ApiError, api, unwrap } from "./client";
+import { queryKeys } from "./queries";
 import type { components } from "./schema";
 
 export type WalletOut = components["schemas"]["WalletOut"];
 export type PublicVehicleOut = components["schemas"]["PublicVehicleOut"];
+export type ReservationOut = components["schemas"]["ReservationOut"];
+export type UnlockCheckOut = components["schemas"]["UnlockCheckOut"];
 
 export const renterKeys = {
   wallet: ["me", "wallet"] as const,
+  reservation: ["me", "reservation"] as const,
   qr: (token: string) => ["public", "qr", token] as const,
+  vehicle: (code: string) => ["public", "vehicle", code] as const,
 };
 
 /** Số dư và Nợ cước của tôi. */
@@ -34,6 +39,69 @@ export function useVehicleByQr(token: string | null) {
       ),
     enabled: !!token,
     retry: false,
+    staleTime: 10_000,
+  });
+}
+
+/** Xe tôi đang giữ; không giữ xe nào thì `null` (API trả 404 RESERVATION_NOT_FOUND). */
+export function useCurrentReservation(enabled = true) {
+  return useQuery({
+    queryKey: renterKeys.reservation,
+    queryFn: async (): Promise<ReservationOut | null> => {
+      try {
+        return await unwrap(api.GET("/api/v1/me/reservations/current"));
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) return null;
+        throw err;
+      }
+    },
+    enabled,
+    staleTime: 0,
+  });
+}
+
+/** Sau khi giữ hay hủy giữ: Xe biến mất hoặc hiện lại trên bản đồ ngay. */
+export function refreshReservation(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: renterKeys.reservation });
+  qc.invalidateQueries({ queryKey: queryKeys.publicMap });
+}
+
+/** Giữ Xe theo mã xe trong thời gian cấu hình (mặc định 10 phút). */
+export function useReserve(qc: QueryClient) {
+  return useMutation({
+    mutationFn: (vehicleCode: string) =>
+      unwrap(api.POST("/api/v1/me/reservations", { body: { vehicle_code: vehicleCode } })),
+    onSuccess: (r) => {
+      qc.setQueryData(renterKeys.reservation, r);
+      refreshReservation(qc);
+    },
+  });
+}
+
+/** Hủy giữ xe: Xe hiện lại trên bản đồ ngay. */
+export function useCancelReservation(qc: QueryClient) {
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE("/api/v1/me/reservations/current")),
+    onSuccess: () => qc.setQueryData(renterKeys.reservation, null),
+    // Hủy hỏng (lượt giữ vừa hết hạn, mạng chập chờn) thì hỏi lại server.
+    onSettled: () => refreshReservation(qc),
+  });
+}
+
+/** Kiểm điều kiện mở khóa theo mã xe hoặc mã QR; trượt thì lỗi `UNLOCK_REFUSED` kèm lý do. */
+export function useUnlockCheck() {
+  return useMutation({
+    mutationFn: (target: { vehicle_code: string } | { qr_token: string }) =>
+      unwrap(api.POST("/api/v1/me/unlock-checks", { body: target })),
+  });
+}
+
+/** Thông tin công khai một Xe theo mã in trên thân (pin cho hộp thoại từ chối mở khóa). */
+export function fetchPublicVehicle(qc: QueryClient, code: string) {
+  return qc.fetchQuery({
+    queryKey: renterKeys.vehicle(code),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/public/vehicles/{code}", { params: { path: { code } } })),
     staleTime: 10_000,
   });
 }

@@ -1,5 +1,6 @@
 // Chữ tiếng Việt cho mã lỗi của backend (AD-26). `error.message` của backend chỉ để gỡ lỗi,
 // không bao giờ lên màn. Mã mới ở backend thì thêm một dòng ở đây.
+import { formatMoney } from "@/lib/format";
 
 export const ERROR_TEXT = {
   VALIDATION_FAILED: "Thông tin chưa hợp lệ. Kiểm tra lại các ô được đánh dấu.",
@@ -37,6 +38,12 @@ export const ERROR_TEXT = {
   NAME_TOO_LONG: "Họ tên dài quá 100 ký tự, bạn rút gọn lại nhé.",
   WRONG_PASSWORD: "Mật khẩu hiện tại chưa đúng.",
   PASSWORD_UNCHANGED: "Mật khẩu mới cần khác mật khẩu hiện tại.",
+  // Thuê xe: Đặt giữ và kiểm điều kiện mở khóa
+  VEHICLE_NOT_FOUND: "Không có xe nào mang mã này. Bạn xem lại mã in trên xe nhé.",
+  VEHICLE_UNAVAILABLE: "Xe này vừa có người giữ hoặc đang được thuê. Bạn chọn xe khác nhé.",
+  RESERVATION_EXISTS: "Bạn đang giữ một xe khác. Hủy giữ xe đó rồi mới giữ được xe này.",
+  RESERVATION_NOT_FOUND: "Lượt giữ xe đã hết hạn hoặc đã hủy.",
+  UNLOCK_REFUSED: "Chưa đủ điều kiện mở khóa xe này.",
 } as const;
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;
@@ -51,3 +58,30 @@ export function isKnownErrorCode(code: string): code is KnownErrorCode {
 export function errorText(code: string | null | undefined): string {
   return code && isKnownErrorCode(code) ? ERROR_TEXT[code] : FALLBACK_ERROR_TEXT;
 }
+
+/** Số liệu để câu lý do có số thật (số dư, nợ, pin); thiếu thì câu không có số. */
+export type UnlockReasonContext = {
+  balance?: number;
+  debt?: number;
+  code?: string;
+  batteryPct?: number | null;
+};
+
+/** Lý do từ chối mở khóa (FR-10), mỗi lý do một câu riêng. Mã khớp `UnlockRefusal` của backend. */
+export const UNLOCK_REASON_TEXT = {
+  ACCOUNT_LOCKED: () => "Tài khoản của bạn đang bị khóa nên chưa thuê được xe.",
+  HAS_ACTIVE_TRIP: () => "Bạn đang có một chuyến chưa kết thúc. Kết thúc chuyến đó rồi mở xe khác.",
+  HAS_DEBT: (c: UnlockReasonContext) =>
+    c.debt != null && c.debt > 0
+      ? `Bạn còn nợ cước ${formatMoney(c.debt)}. Tiền nạp vào ví sẽ trả nợ trước.`
+      : "Bạn còn nợ cước. Tiền nạp vào ví sẽ trả nợ trước.",
+  BALANCE_LOW: (c: UnlockReasonContext) =>
+    c.balance != null
+      ? `Số dư ${formatMoney(c.balance)}, cần từ 10.000đ để mở khóa.`
+      : "Số dư dưới 10.000đ, chưa đủ để mở khóa.",
+  BATTERY_LOW: (c: UnlockReasonContext) =>
+    c.batteryPct != null
+      ? `Pin ${c.code ?? "xe"} còn ${c.batteryPct}%, xe điện cần từ 20% mới cho thuê.`
+      : "Pin xe còn dưới 20%, xe điện cần từ 20% mới cho thuê.",
+  MAJOR_DAMAGE_OPEN: () => "Xe này đang chờ sửa một lỗi nặng nên chưa cho thuê.",
+} as const satisfies Record<string, (c: UnlockReasonContext) => string>;

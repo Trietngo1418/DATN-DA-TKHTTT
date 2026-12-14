@@ -1,10 +1,14 @@
-// Đáy bản đồ xe của Người thuê (UX-DR28): thẻ số dư có lối nạp tiền. Có Nợ cước thì thẻ hiện nợ
-// thay số dư (số dư khi đó luôn bằng 0, tiền nạp trả nợ trước).
+// Đáy bản đồ xe của Người thuê (UX-DR28): panel Xe đang giữ (NT-03, story 4.6) có đếm ngược và lối
+// hủy, thẻ số dư có lối nạp tiền, nút chính lớn ở đáy. Có Nợ cước thì thẻ hiện nợ thay số dư (số dư
+// khi đó luôn bằng 0, tiền nạp trả nợ trước).
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { useWallet } from "@/api/renter";
+import { type ReservationOut, useWallet } from "@/api/renter";
+import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
-import { RENTER_MAP_TEXT as T } from "@/copy/renter";
-import { formatMoney } from "@/lib/format";
+import { RESERVE_TEXT as R, RENTER_MAP_TEXT as T } from "@/copy/renter";
+import { formatMoney, formatTime } from "@/lib/format";
+import { formatCountdown, localDeadline, secondsLeftAt } from "@/lib/reservation";
 import { cn } from "@/lib/utils";
 
 export const TOPUP_PATH = "/app/vi/nap-tien";
@@ -41,5 +45,72 @@ export function BalanceCard({ className }: { className?: string }) {
         {T.topup}
       </Link>
     </div>
+  );
+}
+
+/** Số giây còn giữ, đếm mỗi giây theo mốc server; về 0 thì gọi `onExpire` đúng một lần. */
+export function useHoldCountdown(
+  r: ReservationOut | null | undefined,
+  receivedAt: number,
+  onExpire: () => void,
+): number | null {
+  const deadline = r ? localDeadline(r, receivedAt) : null;
+  const [now, setNow] = useState(() => Date.now());
+  const expired = useRef(false);
+  const latest = useRef(onExpire);
+  latest.current = onExpire;
+  useEffect(() => {
+    expired.current = false;
+    if (deadline === null) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [deadline]);
+  const left = deadline === null ? null : secondsLeftAt(deadline, now);
+  useEffect(() => {
+    if (left === 0 && !expired.current) {
+      expired.current = true;
+      latest.current();
+    }
+  }, [left]);
+  return left;
+}
+
+/** Panel Xe đang giữ: mã xe, thời gian còn lại (đếm ngược), lối hủy. */
+export function HeldPanel({
+  reservation,
+  secondsLeft,
+  onCancel,
+  cancelling,
+  className,
+}: {
+  reservation: ReservationOut;
+  secondsLeft: number;
+  onCancel: () => void;
+  cancelling: boolean;
+  className?: string;
+}) {
+  const code = reservation.vehicle_code;
+  return (
+    <section
+      aria-label={R.until(code, formatTime(reservation.expires_at))}
+      className={cn("flex items-center gap-3 rounded-xl bg-card py-3 pr-2 pl-4", className)}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="m-0 font-mono text-label-mono-sm uppercase text-ink-tertiary">
+          {R.heldLabel} · <span className="whitespace-nowrap">{code}</span>
+        </p>
+        {/* Không đọc lại mỗi giây: nhãn của panel đã có giờ hết hạn. */}
+        <p
+          aria-hidden
+          className="num m-0 mt-1 font-display-type text-[32px] uppercase leading-none text-ink"
+        >
+          {R.left(formatCountdown(secondsLeft))}
+        </p>
+      </div>
+      <Button variant="ghost" size="md" disabled={cancelling} onClick={onCancel}>
+        {cancelling ? R.cancelling : R.cancel}
+      </Button>
+    </section>
   );
 }
