@@ -19,8 +19,9 @@ def _uuid_pk() -> Mapped[uuid.UUID]:
 
 
 class DamageReport(Base):
-    """Phiếu Báo hỏng (D8). Người thuê chọn loại lỗi; mức do nhân viên đặt (story 9.3 thêm gợi
-    ý AI vào cột `ai_*`, không bao giờ đè cột chính thức, AD-21)."""
+    """Phiếu Báo hỏng (D8). Người thuê chọn loại lỗi; AI (story 9.3) ghi `ai_*` một lần rồi chép
+    sang cột chính thức trường nào nhân viên chưa sửa; nhân viên sửa thì chỉ cột chính thức đổi
+    (AD-21)."""
 
     __tablename__ = "damage_report"
     __table_args__ = (
@@ -80,7 +81,8 @@ class DamageReport(Base):
 
 class DamageReportChange(Base):
     """Mỗi lần nhân viên sửa phiếu một dòng: ai, lúc nào, trường nào từ giá trị nào sang giá trị
-    nào (`changes = {trường: {"from": …, "to": …}}`). Chỉ thêm, không sửa."""
+    nào (`changes = {trường: {"from": …, "to": …}}`). Chỉ thêm, không sửa. Dòng `actor_id` NULL
+    là AI chép gợi ý sang cột chính thức (story 9.3)."""
 
     __tablename__ = "damage_report_change"
     __table_args__ = (Index("ix_damage_report_change_report_at", "report_id", "at"),)

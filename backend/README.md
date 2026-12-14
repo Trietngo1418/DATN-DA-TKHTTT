@@ -209,3 +209,24 @@ nên màn hình chỉ đọc lần chạy thành công mới nhất và không t
   5 người gộp vào "Khác", không có tên hay mã Người thuê. `PATCH /api/v1/staff/behavior-clusters/{id}`
   đổi tên (ghi Nhật ký thao tác; job tuần sau giữ tên cho nhóm cùng tên gợi ý).
   `POST /api/v1/staff/behavior-clusters/runs` chạy lại.
+- Quãng đường còn đi được (story 11.3): `GET /api/v1/public/vehicles/{code}/range` dùng mô hình
+  `range` đã nạp trong bộ nhớ (`app/ml/live.py`), kèm `source` (`model` hoặc `estimate` khi chưa
+  học lần nào). Thẻ xe và bản đồ công khai (`range_m`) dùng cùng số khi mô hình đã nạp.
+- Bất thường (story 11.3, FR-44): job `alerts.scan` mỗi phút có thêm bước học máy chấm Isolation
+  Forest trên bản tin 2 phút gần nhất và Chuyến đang chạy, rồi mở Cảnh báo `fall`, `odd_route`,
+  `odd_battery_drain` (nguồn `ml`) qua `fleet.open_alert`, cùng khóa gộp với Cảnh báo ngưỡng.
+- Chatbot (story 9.8, FR-41): `POST /api/v1/me/chat` (`app/modules/support/chat.py`) lấy Bảng giá,
+  số dư, Nợ cước và 5 Chuyến gần nhất của chính người hỏi rồi gọi `LlmPort.chat`. Không có khóa AI
+  thì `FakeLlm` trả lời theo từ khóa. `reply = null` nghĩa là AI lỗi hay quá 5 giây; màn
+  `/app/tro-giup` hiện "Chatbot đang tạm bận".
+- Khiếu nại (story 9.9, FR-50): `app/modules/wallet/complaint_ai.py` nghe `wallet.complaint_submitted`,
+  gọi `triage_complaint` với dữ liệu đúng Chuyến (kể cả Báo hỏng trong Chuyến) rồi ghi
+  `ai_category`, `ai_summary` trong giao dịch riêng. AI lỗi thì giữ "chưa phân loại".
+- Đánh giá Ảnh đội mũ, Ảnh trả xe (story 9.4, 9.5; NFR-21): `uv run python -m app.ml.eval.llm --task
+  helmet --synthetic` (hoặc `return`) chấm 30 ảnh vẽ tổng hợp có nhãn, ghi `model_run`; thiếu
+  mẫu hay dưới 70% thì thoát mã 3. Không có khóa AI thì `FakeLlm` chấm theo tên tệp: 30/30 chỉ kiểm
+  khung, `metrics.passed = null`.
+- Báo hỏng (story 9.3, FR-42): `app/modules/maintenance/damage_ai.py` nghe
+  `maintenance.damage_report_created`, gửi ảnh đầu và lời mô tả tới `classify_damage_photo`, ghi
+  `ai_category`, `ai_severity`; trường loại, mức nào nhân viên chưa sửa thì chép sang cột chính
+  thức, mức nặng thì Xe vào bảo trì theo luật story 7.3. AI lỗi thì phiếu giữ "chưa phân loại".

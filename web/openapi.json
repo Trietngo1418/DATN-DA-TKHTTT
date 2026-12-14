@@ -7355,6 +7355,118 @@
           }
         ]
       }
+    },
+    "/api/v1/public/vehicles/{code}/range": {
+      "get": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Quãng đường còn đi được của một Xe (mô hình nạp sẵn trong bộ nhớ)",
+        "operationId": "vehicle_range_api_v1_public_vehicles__code__range_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleRangeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có Xe này (VEHICLE_NOT_FOUND)"
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/chat": {
+      "post": {
+        "tags": [
+          "support"
+        ],
+        "summary": "Hỏi chatbot hỗ trợ",
+        "description": "Trả lời về giá, cách thuê, trả xe, số dư, Nợ cước và Chuyến gần đây của chính người hỏi. Chỉ đọc, không tạo Giao dịch hay phiếu. `reply = null` khi AI lỗi hoặc quá 5 giây. Quá 12 câu mỗi phút thì 429 `CHAT_RATE_LIMITED`.",
+        "operationId": "chat_api_v1_me_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -8691,6 +8803,95 @@
           "new_password"
         ],
         "title": "ChangePasswordIn"
+      },
+      "ChatIn": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ChatTurnIn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "History",
+            "description": "Vài lượt gần nhất do app giữ; server chỉ dùng 6 lượt cuối."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ChatIn"
+      },
+      "ChatLink": {
+        "type": "string",
+        "enum": [
+          "none",
+          "damage_report",
+          "tariffs",
+          "wallet",
+          "trips",
+          "map"
+        ],
+        "title": "ChatLink",
+        "description": "Lối mở màn chatbot gợi ý kèm câu trả lời (story 9.8 nối sang route của app)."
+      },
+      "ChatOut": {
+        "properties": {
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply",
+            "description": "Câu trả lời; null khi AI lỗi hoặc quá 5 giây (app hiện \"chatbot tạm bận\")."
+          },
+          "link": {
+            "$ref": "#/components/schemas/ChatLink",
+            "description": "Lối mở màn đi kèm câu trả lời; `none` khi không cần."
+          }
+        },
+        "type": "object",
+        "required": [
+          "reply",
+          "link"
+        ],
+        "title": "ChatOut"
+      },
+      "ChatTurnIn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "ChatTurnIn"
       },
       "ClusterFeatureOut": {
         "properties": {
@@ -15774,6 +15975,74 @@
         },
         "type": "object",
         "title": "VehiclePatch"
+      },
+      "VehicleRangeOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct"
+          },
+          "range_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range M",
+            "description": "Mét còn đi được; xe đạp là null"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "model",
+                  "estimate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "model: mô hình học máy (FR-45); estimate: ước lượng tạm khi chưa có mô hình"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id",
+            "description": "Lần học của mô hình đã dùng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "vehicle_type",
+          "battery_pct",
+          "range_m",
+          "source",
+          "run_id"
+        ],
+        "title": "VehicleRangeOut"
       },
       "VehicleRowOut": {
         "properties": {

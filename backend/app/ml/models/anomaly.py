@@ -120,6 +120,9 @@ def fit(frames: HistoryFrames, seed: int) -> Fitted:
             "features": FEATURES,
             "vehicle_drain": drain,
             "threshold": threshold,
+            # Chấm trực tiếp (app/ml/live.py): mức bình thường để chọn loại Cảnh báo, hao danh định.
+            "normal_p99": {f: round(float(x[f].quantile(0.99)), 4) for f in FEATURES},
+            "nominal_drain": NOMINAL_DRAIN,
         },
         params={
             "algorithm": "IsolationForest",

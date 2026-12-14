@@ -24,8 +24,17 @@ FULL_RANGE_M: dict[str, int | None] = {
 }
 
 
-def range_m(vehicle_type: str, battery_pct: int) -> int | None:
-    """Quãng đường còn đi được ước tính (mét); xe đạp không có pin nên trả None."""
+def range_m(vehicle_type: str, battery_pct: int, code: str | None = None) -> int | None:
+    """Quãng đường còn đi được ước tính (mét); xe đạp không có pin nên trả None.
+
+    Có mô hình học máy đã nạp (story 11.3, FR-45) thì lấy theo mô hình; chưa có thì ước lượng tạm.
+    """
+    if code is not None:
+        from app.ml import live
+
+        predicted = live.predicted_range_m(code, vehicle_type, battery_pct)
+        if predicted is not None:
+            return predicted
     full = FULL_RANGE_M[vehicle_type]
     return None if full is None else full * battery_pct // 100
 
@@ -62,7 +71,7 @@ def public_vehicle_out(
         vehicle_type=v.vehicle_type,
         status=v.status,
         battery_pct=v.battery_pct,
-        range_m=range_m(v.vehicle_type, v.battery_pct),
+        range_m=range_m(v.vehicle_type, v.battery_pct, v.code),
         lon=v.lon if shown else None,
         lat=v.lat if shown else None,
         station_id=sid,

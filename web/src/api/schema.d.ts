@@ -1802,6 +1802,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/vehicles/{code}/range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quãng đường còn đi được của một Xe (mô hình nạp sẵn trong bộ nhớ) */
+        get: operations["vehicle_range_api_v1_public_vehicles__code__range_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hỏi chatbot hỗ trợ
+         * @description Trả lời về giá, cách thuê, trả xe, số dư, Nợ cước và Chuyến gần đây của chính người hỏi. Chỉ đọc, không tạo Giao dịch hay phiếu. `reply = null` khi AI lỗi hoặc quá 5 giây. Quá 12 câu mỗi phút thì 429 `CHAT_RATE_LIMITED`.
+         */
+        post: operations["chat_api_v1_me_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2342,6 +2379,42 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** ChatIn */
+        ChatIn: {
+            /** Message */
+            message: string;
+            /**
+             * History
+             * @description Vài lượt gần nhất do app giữ; server chỉ dùng 6 lượt cuối.
+             */
+            history?: components["schemas"]["ChatTurnIn"][];
+        };
+        /**
+         * ChatLink
+         * @description Lối mở màn chatbot gợi ý kèm câu trả lời (story 9.8 nối sang route của app).
+         * @enum {string}
+         */
+        ChatLink: "none" | "damage_report" | "tariffs" | "wallet" | "trips" | "map";
+        /** ChatOut */
+        ChatOut: {
+            /**
+             * Reply
+             * @description Câu trả lời; null khi AI lỗi hoặc quá 5 giây (app hiện "chatbot tạm bận").
+             */
+            reply: string | null;
+            /** @description Lối mở màn đi kèm câu trả lời; `none` khi không cần. */
+            link: components["schemas"]["ChatLink"];
+        };
+        /** ChatTurnIn */
+        ChatTurnIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Text */
+            text: string;
         };
         /** ClusterFeatureOut */
         ClusterFeatureOut: {
@@ -5299,6 +5372,32 @@ export interface components {
             vehicle_type?: components["schemas"]["VehicleType"] | null;
             /** Station Id */
             station_id?: string | null;
+        };
+        /** VehicleRangeOut */
+        VehicleRangeOut: {
+            /**
+             * Code
+             * @example N-05
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** Battery Pct */
+            battery_pct: number;
+            /**
+             * Range M
+             * @description Mét còn đi được; xe đạp là null
+             */
+            range_m: number | null;
+            /**
+             * Source
+             * @description model: mô hình học máy (FR-45); estimate: ước lượng tạm khi chưa có mô hình
+             */
+            source: ("model" | "estimate") | null;
+            /**
+             * Run Id
+             * @description Lần học của mô hình đã dùng
+             */
+            run_id: string | null;
         };
         /** VehicleRowOut */
         VehicleRowOut: {
@@ -10528,6 +10627,95 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    vehicle_range_api_v1_public_vehicles__code__range_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleRangeOut"];
+                };
+            };
+            /** @description Không có Xe này (VEHICLE_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    chat_api_v1_me_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
             };
             /** @description Lỗi */
             default: {

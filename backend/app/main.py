@@ -22,6 +22,7 @@ from app.core.sse import StreamPrincipal, build_stream_router
 from app.core.sse import hub as sse_hub
 from app.core.sse_events import install_openapi as install_sse_openapi
 from app.jobs import registry as job_registry
+from app.ml.api import public as ml_public
 from app.ml.api import staff as ml_staff
 from app.modules.accounts.router import auth as accounts_auth
 from app.modules.accounts.router import me as accounts_me
@@ -35,17 +36,20 @@ from app.modules.fleet.router import public as fleet_public
 from app.modules.fleet.router import staff as fleet_commands_staff
 from app.modules.fleet.staff_api import staff as fleet_staff
 from app.modules.fleet.vehicles_api import staff as vehicles_staff
+from app.modules.maintenance import damage_ai
 from app.modules.maintenance.panel_api import staff as maintenance_panel_staff
 from app.modules.maintenance.router import me as maintenance_me
 from app.modules.maintenance.router import staff as maintenance_staff
 from app.modules.reports.router import monitor_api as reports_monitor
 from app.modules.reports.router import staff as reports_staff
 from app.modules.simcontrol.router import staff as simcontrol_staff
+from app.modules.support.chat import me as support_chat
 from app.modules.support.router import me as support_me
 from app.modules.trips.driving_api import me as driving_me
 from app.modules.trips.driving_api import staff as driving_staff
 from app.modules.trips.router import me as trips_me
 from app.modules.trips.router import staff as trips_staff
+from app.modules.wallet import complaint_ai
 from app.modules.wallet.router import me as wallet_me
 from app.modules.wallet.router import pay as wallet_pay
 from app.modules.wallet.router import staff as wallet_staff
@@ -128,11 +132,19 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # MQTT, scheduler, SSE hub khởi động ở đây từ các story sau (AD-1).
     sse_hub.start()
+    # AI phân loại khiếu nại chạy nền sau khi Người thuê gửi (story 9.9).
+    stop_complaint_ai = complaint_ai.install()
+    # AI phân loại ảnh Báo hỏng chạy nền sau khi Người thuê gửi phiếu (story 9.3).
+    stop_damage_ai = damage_ai.install()
     try:
         # Cổng nội bộ cho EMQX, bộ nhận MQTT, lịch chạy (story 3.2); mỗi phần tự bỏ qua khi tắt.
         async with internal.serve(), app_mqtt.run(), job_registry.run():
             yield
     finally:
+        stop_complaint_ai()
+        await complaint_ai.shutdown()
+        stop_damage_ai()
+        await damage_ai.shutdown()
         sse_hub.close()
         # Engine gắn với event loop; đóng pool khi app tắt để loop sau (TestClient mới) tạo lại.
         await dispose_engine()
@@ -178,6 +190,8 @@ def create_app() -> FastAPI:
         app.include_router(router, prefix="/api/v1")
     # Học máy: Nguy cơ hỏng, dự báo, Nhóm hành vi, lần chạy mô hình (Epic 11).
     app.include_router(ml_staff, prefix="/api/v1")
+    app.include_router(ml_public, prefix="/api/v1")
+    app.include_router(support_chat, prefix="/api/v1")
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app
 

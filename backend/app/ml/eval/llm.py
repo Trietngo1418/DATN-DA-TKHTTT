@@ -2,6 +2,10 @@
 
 Chạy: `uv run python -m app.ml.eval.llm --task damage|return|helmet|complaint`
 
+Ảnh đội mũ và Ảnh trả xe (story 9.4, 9.5) chưa có ảnh chụp thật: thêm `--synthetic` để chấm 30 ảnh
+vẽ tổng hợp có nhãn (`app/ml/eval/synth_photos.py`) thay cho `tests/fixtures/ai/images/`. Dòng
+`model_run` ghi `params.dataset = "synthetic"` để không lẫn với số đo trên ảnh thật.
+
 Gọi adapter theo `AI_PROVIDER` (có khóa thì là model thật), in bảng đúng/sai từng mẫu và tỉ lệ
 đúng, rồi ghi một dòng `model_run` (kind `eval`) kèm phiên bản prompt và model. Với khiếu nại,
 script còn kiểm mọi con số trong tóm tắt có trong dữ liệu Chuyến hoặc lời khiếu nại.
@@ -15,6 +19,7 @@ import csv
 import json
 import re
 import sys
+import tempfile
 import uuid
 from collections.abc import Awaitable
 from dataclasses import dataclass, field
@@ -45,6 +50,11 @@ MEDIA_TYPES = {
     ".webp": "image/webp",
 }
 CONCURRENCY = 4
+TARGET = 0.70  # NFR-21: mỗi tính năng AI đúng ít nhất 70% trên 30 mẫu
+SAMPLES_REQUIRED = 30
+CIRCULAR_NOTE = (
+    "FakeLlm đọc nhãn từ tên tệp: tỉ lệ trên chỉ kiểm khung chạy, không đo độ chính xác."
+)
 
 
 @dataclass
@@ -68,6 +78,7 @@ class EvalResult:
     model: str
     prompt_version: int
     rows: list[Row] = field(default_factory=list)
+    dataset: str = "fixtures"
 
     @property
     def scored(self) -> list[Row]:
@@ -78,6 +89,18 @@ class EvalResult:
         scored = self.scored
         return sum(r.correct for r in scored) / len(scored) if scored else 0.0
 
+    @property
+    def circular(self) -> bool:
+        """`FakeLlm` đọc nhãn từ tên tệp: điểm của nó chỉ kiểm khung chạy, không đo AI."""
+        return self.provider == "fake"
+
+    def passed(self) -> bool | None:
+        """Đạt NFR-21: đủ 30 mẫu, không thiếu ảnh, đúng ≥ 70%. None khi chấm bằng `FakeLlm`."""
+        if self.circular:
+            return None
+        n, missing = len(self.scored), len(self.rows) - len(self.scored)
+        return missing == 0 and n >= SAMPLES_REQUIRED and self.accuracy >= TARGET
+
     def metrics(self) -> dict[str, object]:
         scored = self.scored
         out: dict[str, object] = {
@@ -87,6 +110,8 @@ class EvalResult:
             "missing": len(self.rows) - len(scored),
             "errors": sum(r.error is not None for r in scored),
             "latency_ms_max": max((r.latency_ms for r in scored), default=0),
+            "target": TARGET,
+            "passed": self.passed(),
         }
         if self.task == "damage":
             out["severity_correct"] = sum("mức đúng" in r.note for r in scored)
@@ -268,6 +293,8 @@ async def record(session_factory: async_sessionmaker[AsyncSession], result: Eval
                     "provider": result.provider,
                     "ai_model": result.model,
                     "prompt_version": result.prompt_version,
+                    "dataset": result.dataset,
+                    "circular": result.circular,
                 },
                 metrics=result.metrics(),
                 started_at=now,
@@ -283,20 +310,44 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--data-dir", type=Path, default=FIXTURES)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--no-db", action="store_true", help="không ghi model_run")
+    parser.add_argument(
+        "--synthetic",
+        action="store_true",
+        help="helmet, return: chấm 30 ảnh vẽ tổng hợp có nhãn thay cho ảnh chụp",
+    )
     args = parser.parse_args(argv)
+    if args.synthetic and args.task not in ("helmet", "return"):
+        parser.error("--synthetic chỉ dùng cho --task helmet hoặc return")
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
             reconfigure(encoding="utf-8")
 
+    async def evaluate() -> EvalResult:
+        if not args.synthetic:
+            return await run_eval(args.task, get_llm(), args.data_dir, args.limit)
+        from app.ml.eval.synth_photos import generate
+
+        with tempfile.TemporaryDirectory(prefix="ai-synth-") as tmp:
+            generate(args.task, Path(tmp), args.data_dir)
+            result = await run_eval(args.task, get_llm(), Path(tmp), args.limit)
+        result.dataset = "synthetic"
+        return result
+
     async def go() -> int:
-        result = await run_eval(args.task, get_llm(), args.data_dir, args.limit)
+        result = await evaluate()
         print(format_table(result))
+        if result.dataset == "synthetic":
+            print("Bộ ảnh: 30 ảnh vẽ tổng hợp (không phải ảnh chụp), xem synth_photos.py.")
         if not result.scored:
             print("Chưa có mẫu nào để chấm (xem tests/fixtures/ai/CREDITS.md).", file=sys.stderr)
             return 2
+        if result.circular:
+            print(CIRCULAR_NOTE)
+        # Chưa đạt NFR-21 (dưới 70%, thiếu ảnh hay chưa đủ 30 mẫu) thì thoát mã 3.
+        gate = 3 if result.passed() is False else 0
         if args.no_db:
-            return 0
+            return gate
         from app.core.db import dispose_engine, get_sessionmaker
 
         try:
@@ -307,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             await dispose_engine()
         print(f"Đã ghi model_run {run_id}")
-        return 0
+        return gate
 
     return asyncio.run(go())
 

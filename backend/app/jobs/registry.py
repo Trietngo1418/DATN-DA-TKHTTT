@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.config import Settings, get_settings
@@ -66,6 +67,16 @@ async def commands_expire() -> None:
     # Chạy cả khi mất broker: lệnh không tới được Xe vẫn phải thành thất bại sau 30 giây (FR-40).
     async with get_sessionmaker()() as s, s.begin():
         await commands.expire_overdue(s)
+
+
+async def ml_anomaly_step(session: AsyncSession) -> object:
+    # Học máy chấm Isolation Forest trong `alerts.scan` rồi gọi `fleet.open_alert` (AD-10, FR-44).
+    from app.ml import live
+
+    return await live.anomaly_scan(session)
+
+
+alerts.register_scan_step(ml_anomaly_step)
 
 
 async def alerts_scan() -> None:
