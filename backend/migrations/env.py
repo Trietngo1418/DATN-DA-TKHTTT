@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from app.core import audit  # noqa: F401  (đăng ký model vào Base.metadata)
 from app.core.config import get_settings
 from app.core.db import Base
+from app.ml import history_models as ml_history  # noqa: F401
 from app.ml import runs as ml_runs  # noqa: F401
 from app.modules.catalog import models as catalog_models  # noqa: F401
 from app.modules.fleet import models as fleet_models  # noqa: F401

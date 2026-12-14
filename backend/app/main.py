@@ -77,9 +77,14 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # MQTT, scheduler, SSE hub khởi động ở đây từ các story sau (AD-1).
+    # Nạp chậm: lịch học máy kéo theo scikit-learn, lệnh CLI chỉ import app thì không cần.
+    from app.jobs.registry import start_scheduler, stop_scheduler
+
+    scheduler = start_scheduler()
     try:
         yield
     finally:
+        stop_scheduler(scheduler)
         # Engine gắn với event loop; đóng pool khi app tắt để loop sau (TestClient mới) tạo lại.
         await dispose_engine()
 

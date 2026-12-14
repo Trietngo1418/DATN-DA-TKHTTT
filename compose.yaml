@@ -43,6 +43,11 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Job theo lịch (AD-23) chạy trong api; tệp mô hình học máy nằm ở volume ml-models (AD-22).
+      SCHEDULER_ENABLED: "true"
+      ML_MODELS_DIR: /srv/backend/models
+    volumes:
+      - ml-models:/srv/backend/models
     depends_on:
       db:
         condition: service_healthy
@@ -103,3 +108,4 @@ services:
 volumes:
   db-data:
   emqx-data:
+  ml-models:

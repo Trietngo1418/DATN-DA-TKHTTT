@@ -48,6 +48,21 @@ class Settings(BaseSettings):
     # Model từ chối vì chính sách thì API chạy lại trên model dự phòng mặc định; "off" để tắt.
     ai_fallbacks: Literal["default", "off"] = "default"
 
+    # Job theo lịch (AD-23): bật trong compose (api); mặc định tắt để test và lệnh CLI không chạy.
+    scheduler_enabled: bool = False
+    # Học máy (AD-22): tệp mô hình ở <ML_MODELS_DIR>/<mô hình>/<run_id>.joblib (volume compose).
+    ml_models_dir: Path = Path("models")
+    # Giờ chạy job học máy hằng ngày (giờ Việt Nam) và thứ chạy job hằng tuần (ml.cluster.run).
+    ml_daily_at: str = "02:00"
+    ml_weekly_day: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "mon"
+
+    @field_validator("ml_daily_at")
+    @classmethod
+    def _hhmm(cls, value: str) -> str:
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", value.strip()):
+            raise ValueError("ML_DAILY_AT phải có dạng HH:MM, ví dụ 02:00")
+        return value.strip()
+
     @field_validator("ai_provider", "ai_effort", "ai_fallbacks", mode="before")
     @classmethod
     def _lower_ai(cls, value: object) -> object:
