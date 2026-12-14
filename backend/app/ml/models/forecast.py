@@ -10,6 +10,10 @@ sai số vô nghĩa); WAPE tính trên mọi ô.
 Lịch sử sinh trong bộ nhớ còn biết lượt thuê bị mất vì hết xe (C1). Khi đó `evaluate` báo thêm tỉ lệ
 mất ở tuần kiểm thử và MAPE so với nhu cầu thật (đã phục vụ + bị mất): số Chuyến là nhu cầu đã bị
 cắt bởi số xe, nên mô hình học từ Chuyến sẽ đoán thấp đúng ở chỗ thiếu xe.
+
+Khoảng dự báo 80% (C4) là khoảng Poisson quanh lượt dự báo, nhưng mức Poisson chọn bằng conformal
+tách đôi trên 7 ngày ngay trước tuần dự báo (`calibrate`), không lấy thẳng 0,8: số lượt thật dao
+động khác Poisson, và khoảng trên số nguyên vốn phủ nhiều hơn mức danh nghĩa.
 """
 
 import math
@@ -23,8 +27,8 @@ from sklearn.metrics import mean_poisson_deviance
 
 from app.ml.data import HistoryFrames
 from app.ml.features import TZ, day_start, local
-from app.ml.models.base import Evaluation, Fitted, Metric, require, split_point
-from app.ml.results import FORECAST_INTERVAL, poisson_interval
+from app.ml.models.base import Evaluation, Fitted, Metric, NotEnoughData, require, split_point
+from app.ml.results import FORECAST_INTERVAL, MIN_INTERVAL_LEVEL, poisson_interval
 
 NAME = "forecast"
 FIRST_HOUR = 6
@@ -35,8 +39,13 @@ MIN_ACTUAL = 5
 TARGET_MAPE = 0.30
 # Độ lệch Poisson không xác định khi dự báo bằng 0; mốc "tuần trước" có nhiều ô 0 nên chặn dưới.
 DEVIANCE_FLOOR = 0.1
-# Khoảng dự báo: phân vị 10% và 90% của Poisson với trung bình bằng lượt dự báo (C4).
+# Khoảng dự báo (C4): hứa INTERVAL = 80% số ô có số thật nằm trong khoảng. Mức Poisson của khoảng
+# hiệu chỉnh trên CALIBRATION_DAYS ngày ngay trước tuần dự báo.
 INTERVAL = FORECAST_INTERVAL
+CALIBRATION_DAYS = 7
+# Cộng vào phân vị điểm lệch: cận trên cần mức lớn hơn hẳn điểm, và scipy với `poisson_interval`
+# cộng xác suất lệch nhau cỡ 1e-15.
+LEVEL_EPS = 1e-9
 FEATURES = ["station_idx", "slot", "weekday", "lag7", "mean4w"]
 
 
@@ -152,29 +161,75 @@ def _score(
     return train, test, model.predict(test[FEATURES])
 
 
-def interval(predicted: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Cận dưới, cận trên khoảng `INTERVAL` của từng ô (cùng hàm API dùng)."""
-    pairs = [poisson_interval(float(m), INTERVAL) for m in predicted]
+def interval(predicted: np.ndarray, level: float = INTERVAL) -> tuple[np.ndarray, np.ndarray]:
+    """Cận dưới, cận trên khoảng Poisson mức `level` của từng ô (cùng hàm API dùng)."""
+    pairs = [poisson_interval(float(m), level) for m in predicted]
     return np.array([lo for lo, _ in pairs]), np.array([hi for _, hi in pairs])
 
 
-def coverage(actual: np.ndarray, predicted: np.ndarray) -> tuple[float, float]:
-    """(độ phủ thực, độ phủ danh nghĩa) của khoảng `INTERVAL`.
+def coverage(
+    actual: np.ndarray, predicted: np.ndarray, level: float = INTERVAL
+) -> tuple[float, float]:
+    """(độ phủ thực, độ phủ danh nghĩa) của khoảng Poisson mức `level`.
 
     Thực: tỉ lệ ô có số thật nằm trong khoảng. Danh nghĩa: trung bình P(cận dưới ≤ X ≤ cận trên)
     với X ~ Poisson(dự báo), tức độ phủ lý thuyết nếu số lượt đúng là Poisson.
     """
     mu = np.maximum(predicted, 0.0)
-    low, high = interval(mu)
+    low, high = interval(mu, level)
     real = float(np.mean((actual >= low) & (actual <= high)))
     nominal = float(np.mean(stats.poisson.cdf(high, mu) - stats.poisson.cdf(low - 1, mu)))
     return real, nominal
 
 
+def conformity(actual: np.ndarray, predicted: np.ndarray) -> np.ndarray:
+    """Điểm lệch của từng ô: mức Poisson nhỏ nhất để `interval` chứa số thật.
+
+    Với F là hàm phân phối của Poisson(dự báo), số thật y nằm trong khoảng mức L khi và chỉ khi
+    L ≥ 1 − 2F(y) và L > 2F(y − 1) − 1. Điểm tính trên đúng cận số nguyên mà API trả, nên làm tròn
+    cận không đẩy độ phủ lên quá mức hiệu chỉnh.
+    """
+    mu = np.maximum(predicted, 0.0)
+    below = stats.poisson.cdf(actual - 1, mu)
+    upto = stats.poisson.cdf(actual, mu)
+    return np.maximum(1 - 2 * upto, 2 * below - 1)
+
+
+def calibrate_level(actual: np.ndarray, predicted: np.ndarray, target: float = INTERVAL) -> float:
+    """Mức Poisson để khoảng phủ `target`, theo conformal tách đôi (split conformal).
+
+    Lấy điểm lệch thứ ⌈(n + 1)·target⌉ từ nhỏ lên của n ô hiệu chỉnh (Vovk, Gammerman và Shafer,
+    2005; Lei và cộng sự, 2018). Nếu ô mới và ô hiệu chỉnh hoán đổi được cho nhau thì khoảng ở mức
+    này chứa số thật với xác suất ít nhất `target`; điểm gần như không trùng nhau nên trung bình
+    cũng không vượt `target` quá 1/(n + 1). Mức không dưới `MIN_INTERVAL_LEVEL` để khoảng luôn
+    chứa lượt dự báo làm tròn, và dưới 1 vì `poisson_interval` cần thế.
+    """
+    scores = np.sort(conformity(actual, predicted))
+    k = math.ceil((len(scores) + 1) * target)
+    require(k <= len(scores), f"Cần ít nhất {k} ô để hiệu chỉnh khoảng {target:.0%}")
+    return float(min(max(scores[k - 1] + LEVEL_EPS, MIN_INTERVAL_LEVEL), 1 - LEVEL_EPS))
+
+
+def calibrate(grid: pd.DataFrame, start: pd.Timestamp, seed: int) -> tuple[float, int]:
+    """(mức Poisson, số ô hiệu chỉnh) cho khoảng của các ngày từ `start`.
+
+    Học lại trên các ngày trước `CALIBRATION_DAYS` ngày ngay trước `start`, dự báo những ngày đó
+    như dự báo thật (lag luôn lấy từ số thật), rồi `calibrate_level` trên phần dư. Mô hình dự báo
+    chính vẫn học cả những ngày này, nên lượt dự báo không đổi. Lịch sử không đủ cho lần học thêm
+    này thì trả mức `INTERVAL` và 0 ô, tức khoảng Poisson 80% chưa hiệu chỉnh.
+    """
+    try:
+        _, cal, pred = _score(grid, start - timedelta(days=CALIBRATION_DAYS), start, seed)
+    except NotEnoughData:
+        return INTERVAL, 0
+    return calibrate_level(cal.n.to_numpy(dtype=float), pred), len(cal)
+
+
 def pit(actual: np.ndarray, predicted: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     """PIT ngẫu nhiên hóa (Czado và cộng sự, 2009): đều trên [0, 1] nếu Poisson(dự báo) đúng.
 
-    Dồn ở giữa là khoảng quá rộng (dữ liệu phân tán dưới mức), dồn hai đầu là quá hẹp.
+    Dồn ở giữa là số lượt phân tán dưới mức Poisson (khoảng Poisson chưa hiệu chỉnh quá rộng), dồn
+    hai đầu là ngược lại.
     """
     mu = np.maximum(predicted, 0.0)
     below = stats.poisson.cdf(actual - 1, mu)
@@ -216,7 +271,10 @@ def backtest(frames: HistoryFrames, seed: int, folds: int = 3) -> list[dict]:
             "mape_demand": None,
             "base_mape_demand": None,
         }
-        row["coverage"], row["coverage_nominal"] = coverage(actual, pred)
+        level, _ = calibrate(grid, start, seed)
+        row["interval_level"] = level
+        row["coverage"], row["coverage_nominal"] = coverage(actual, pred, level)
+        row["coverage_poisson"] = coverage(actual, pred)[0]
         row["actual"], row["pred"], row["days"] = actual, pred, test.day.to_numpy()
         if not frames.lost.empty:
             demand = actual + lost_counts(frames, test)
@@ -235,7 +293,9 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
     base = test.lag7.to_numpy(dtype=float)
     mape, wape = _errors(actual, pred)
     base_mape, base_wape = _errors(actual, base)
-    real_cover, nominal_cover = coverage(actual, pred)
+    level, calibration_cells = calibrate(grid, split, seed)
+    real_cover, nominal_cover = coverage(actual, pred, level)
+    poisson_cover, _ = coverage(actual, pred)
     return Evaluation(
         model=NAME,
         title="Dự báo lượt thuê theo Bãi xe và khung 3 giờ (FR-43)",
@@ -247,6 +307,7 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
             "features": FEATURES,
             "slot_hours": SLOT_HOURS,
             "min_actual_for_mape": MIN_ACTUAL,
+            "calibration_days": CALIBRATION_DAYS,
         },
         metrics=[
             Metric(
@@ -267,8 +328,10 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
             ),
             Metric(
                 "interval_coverage",
-                f"Khoảng {INTERVAL:.0%}: tỉ lệ ô có số thật nằm trong khoảng",
+                f"Khoảng {INTERVAL:.0%}: tỉ lệ ô có số thật nằm trong khoảng (mốc: khoảng Poisson "
+                f"{INTERVAL:.0%} chưa hiệu chỉnh)",
                 round(real_cover, 4),
+                round(poisson_cover, 4),
                 unit="%",
             ),
             Metric(
@@ -277,6 +340,12 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
                 round(nominal_cover, 4),
                 unit="%",
             ),
+            Metric(
+                "interval_level",
+                f"Khoảng {INTERVAL:.0%}: mức Poisson sau hiệu chỉnh conformal",
+                round(level, 4),
+            ),
+            Metric("calibration_cells", "Số ô hiệu chỉnh khoảng", float(calibration_cells)),
             Metric("mape_cells", "Số ô tính MAPE", float((actual >= MIN_ACTUAL).sum())),
             Metric("test_rentals", "Lượt thuê thật trong tập kiểm thử", float(actual.sum())),
             *_demand_metrics(frames, test, pred, actual),
@@ -296,12 +365,14 @@ def fit(frames: HistoryFrames, seed: int) -> Fitted:
     """Học trên toàn bộ lịch sử rồi dự báo 7 ngày từ `forecast_start` (lag lấy từ số thật).
 
     Lịch sử cũ hơn hôm nay thì "cùng khung tuần trước" là cùng thứ ở tuần gần nhất còn trong lịch
-    sử (lùi bội số 7 ngày), để dự báo luôn là 7 ngày tới chứ không phải 7 ngày đã qua.
+    sử (lùi bội số 7 ngày), để dự báo luôn là 7 ngày tới chứ không phải 7 ngày đã qua. Mức của
+    khoảng 80% hiệu chỉnh trên 7 ngày cuối của lịch sử (`calibrate`), ghi vào `params`.
     """
     grid = add_lags(counts(frames))
     train = grid.dropna(subset=["mean4w"])
     require(len(train) >= 200, "Cần ít nhất 5 tuần lịch sử để học dự báo")
     model = _model(seed).fit(train[FEATURES], train.n)
+    level, calibration_cells = calibrate(grid, pd.Timestamp(frames.end), seed)
     last = pd.Timestamp(frames.end).tz_convert(TZ).date() - timedelta(days=1)
     first = forecast_start(frames)
     future = []
@@ -338,13 +409,16 @@ def fit(frames: HistoryFrames, seed: int) -> Fitted:
             "model": model,
             "features": FEATURES,
             "forecast": ahead[["station", "slot_start", "predicted"]],
+            "interval_level": level,
         },
         params={
             "algorithm": "HistGradientBoostingRegressor(poisson)",
             "features": FEATURES,
             "slot_hours": SLOT_HOURS,
             "forecast_start": first.isoformat(),
+            # API đọc mức này để tính khoảng 80% của từng khung (`results.interval_level`).
+            "interval_level": level,
         },
-        summary={"train_cells": int(len(train))},
+        summary={"train_cells": int(len(train)), "calibration_cells": calibration_cells},
         outputs=outputs,
     )

@@ -14,7 +14,7 @@ from app.core import clock
 from app.core.config import get_settings
 from app.core.enums import UserRole
 from app.ml import manual
-from app.ml.results import DemandForecast, suggest
+from app.ml.results import MIN_INTERVAL_LEVEL, DemandForecast, poisson_interval, suggest
 from app.ml.runner import run_model, shutdown_executor
 from app.modules.catalog.models import Station
 from app.modules.fleet.models import Vehicle
@@ -148,7 +148,10 @@ def test_job_du_bao_ghi_bang_va_api_tra_goi_y(
     assert body["evaluation"]["mape"] <= 0.30
     assert body["evaluation"]["mape"] < body["evaluation"]["baseline_mape"]
     ev = body["evaluation"]
-    assert 0.8 <= ev["interval_nominal"] <= 1 and 0 < ev["interval_coverage"] <= 1
+    assert 0 < ev["interval_nominal"] <= 1 and 0 < ev["interval_coverage"] <= 1
+    # Mức Poisson hiệu chỉnh trên 7 ngày lịch sử cuối (conformal); API tính khoảng theo mức này.
+    level = record.params["interval_level"]
+    assert MIN_INTERVAL_LEVEL <= level < 0.8
     assert body["forecast_start"] == "2026-12-23"
     stations = body["stations"]
     with_slots = [s for s in stations if s["slots"]]
@@ -170,6 +173,8 @@ def test_job_du_bao_ghi_bang_va_api_tra_goi_y(
             # Khoảng 80% (C4) chứa số lượt làm tròn, như luật gợi ý dùng.
             rounded = math.floor(slot["predicted_rentals"] + 0.5)
             assert 0 <= slot["predicted_low"] <= rounded <= slot["predicted_high"]
+            low_high = (slot["predicted_low"], slot["predicted_high"])
+            assert low_high == poisson_interval(slot["predicted_rentals"], level)
             assert slot["suggestion_label"] in {"Thêm xe", "Bớt xe", "Giữ"}
     picked = only.json()["stations"]
     assert [s["station_id"] for s in picked] == [str(one)] and len(picked[0]["slots"]) == 42

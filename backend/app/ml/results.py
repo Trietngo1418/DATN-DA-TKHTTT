@@ -158,16 +158,33 @@ class DemandForecast(Base):
     )
 
 
-# Khoảng dự báo lượt thuê mỗi khung: 80%, coi số lượt là Poisson với trung bình bằng lượt dự báo.
+# Khoảng dự báo lượt thuê mỗi khung hứa 80% số khung thật nằm trong khoảng. Khoảng là phân vị của
+# Poisson(lượt dự báo) ở một mức Poisson mà lần chạy hiệu chỉnh trên phần dư thật (conformal, xem
+# `forecast.calibrate`); lần chạy cũ chưa hiệu chỉnh dùng đúng mức 0,8.
 FORECAST_INTERVAL = 0.8
+# Mức Poisson thấp nhất: từ mức này trở lên, khoảng luôn chứa lượt dự báo làm tròn như luật gợi ý
+# dùng. Khó nhất là trung bình 0,5 (làm tròn thành 1): cần mức trên 2e^−0,5 − 1 ≈ 0,213.
+MIN_INTERVAL_LEVEL = 0.25
+
+
+def interval_level(params: dict[str, Any]) -> float:
+    """Mức Poisson của khoảng dự báo mà lần chạy đã hiệu chỉnh (`params["interval_level"]`).
+
+    Lần chạy trước khi có hiệu chỉnh không có mức này: dùng `FORECAST_INTERVAL` như lúc đó.
+    """
+    raw = params.get("interval_level")
+    if isinstance(raw, int | float) and MIN_INTERVAL_LEVEL <= raw < 1:
+        return float(raw)
+    return FORECAST_INTERVAL
 
 
 def poisson_interval(mean: float, level: float = FORECAST_INTERVAL) -> tuple[int, int]:
     """Phân vị (1 − level)/2 và (1 + level)/2 của Poisson(mean), cộng dồn xác suất.
 
     Giống `scipy.stats.poisson.ppf` nhưng không kéo scipy vào tiến trình API. Số lượt là số
-    nguyên nên khoảng phủ ít nhất `level`: dự báo dưới 0,105 lượt cho 0–0 vì P(0) đã quá 90%.
-    Lượt dự báo không hữu hạn (NaN) là lỗi dữ liệu: báo lỗi thay vì lặp mãi.
+    nguyên nên khoảng phủ ít nhất `level` nếu số lượt đúng là Poisson: ở mức 0,8, dự báo dưới
+    0,105 lượt cho 0–0 vì P(0) đã quá 90%. Lượt dự báo không hữu hạn (NaN) là lỗi dữ liệu: báo
+    lỗi thay vì lặp mãi.
     """
     if not 0 < level < 1:
         raise ValueError(f"level phải trong (0, 1), nhận {level}")

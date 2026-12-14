@@ -3087,7 +3087,7 @@ export interface components {
             interval_coverage?: number | null;
             /**
              * Interval Nominal
-             * @description Độ phủ lý thuyết của khoảng nếu số lượt đúng là Poisson (từ 80% trở lên vì số lượt là số nguyên); null với lần chạy cũ chưa đo
+             * @description Độ phủ lý thuyết của khoảng nếu số lượt đúng là Poisson. Thấp hơn interval_coverage nghĩa là số lượt thật dao động ít hơn Poisson; null với lần chạy cũ chưa đo
              */
             interval_nominal?: number | null;
         };
@@ -3137,12 +3137,12 @@ export interface components {
             predicted_rentals: number;
             /**
              * Predicted Low
-             * @description Cận dưới khoảng dự báo 80%: phân vị 10% của Poisson(predicted_rentals)
+             * @description Cận dưới khoảng dự báo 80%: phân vị (1 − L)/2 của Poisson(predicted_rentals). Mức L do lần chạy hiệu chỉnh trên 7 ngày lịch sử cuối (conformal tách đôi) để 80% số khung thật nằm trong khoảng; lần chạy cũ chưa hiệu chỉnh dùng L = 0,8
              */
             predicted_low: number;
             /**
              * Predicted High
-             * @description Cận trên khoảng dự báo 80%: phân vị 90% của Poisson(predicted_rentals). Dự báo dưới khoảng 0,1 lượt cho khoảng 0–0. Khoảng tính từ lượt dự báo chưa làm tròn
+             * @description Cận trên khoảng dự báo 80%: phân vị (1 + L)/2 của Poisson(predicted_rentals), cùng mức L với cận dưới. Khoảng tính từ lượt dự báo chưa làm tròn và luôn chứa lượt dự báo làm tròn
              */
             predicted_high: number;
             /**

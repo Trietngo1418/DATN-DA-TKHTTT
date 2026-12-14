@@ -50,7 +50,7 @@ BACKEND = Path(__file__).resolve().parents[3]
 
 PASS, FAIL, NOTE_ONLY, PENDING = "Đạt", "Không đạt", "Không xét", "Chưa đo"
 # "Gần 80%": lệch tối đa 3 điểm, cùng dung sai backtest.py dùng để nói khoảng "phủ đúng như hứa".
-COVERAGE_TOL = 0.03
+COVERAGE_TOL = backtest.COVERAGE_TOL
 
 ML_HEADER = ("Chỉ số", "Yêu cầu", "Ngưỡng", "Mốc so sánh", "Kết quả", "Mốc ra", "Đạt", "`run_id`")
 AI_HEADER = (
@@ -83,7 +83,7 @@ ML_SPECS: dict[str, tuple[str, str, str, str]] = {
         "Độ phủ của khoảng dự báo 80%",
         "FR-43",
         "Gần 80%",
-        "Độ phủ danh nghĩa theo Poisson",
+        "Khoảng Poisson 80% chưa hiệu chỉnh",
     ),
     "anomaly": (
         "Tình huống bất thường gài sẵn bắt được",
@@ -253,31 +253,19 @@ def _backtest_row(run: MlRun) -> MlRow:
 
 
 def _coverage_row(run: MlRun) -> MlRow:
+    """Độ phủ của khoảng đã hiệu chỉnh conformal; mốc là khoảng Poisson 80% chưa hiệu chỉnh."""
     real = float(np.mean([r["coverage"] for r in run.folds]))
-    nominal = float(np.mean([r["coverage_nominal"] for r in run.folds]))
+    poisson = float(np.mean([r["coverage_poisson"] for r in run.folds]))
     level = forecast_model.INTERVAL
-    gap = real - nominal
-    if abs(gap) <= COVERAGE_TOL:
-        versus = (
-            f"Độ phủ danh nghĩa Poisson là {_pct(nominal)}: khoảng Poisson trên số nguyên không "
-            f"xuống tới {_pct(level, 0)}, nên ngưỡng này không đạt được kể cả khi số lượt đúng "
-            "là Poisson."
-        )
-    else:
-        wide = gap > 0
-        versus = (
-            f"So với độ phủ danh nghĩa Poisson {_pct(nominal)}, khoảng vẫn "
-            f"{'rộng' if wide else 'hẹp'} hơn {_num(100 * abs(gap))} điểm: số lượt thật dao động "
-            f"{'ít' if wide else 'nhiều'} hơn Poisson."
-        )
     return MlRow(
         ML_SPECS["coverage"],
         f"{_pct(real)} ({len(run.folds)} tuần thử)",
-        _pct(nominal),
+        _pct(poisson),
         _verdict(abs(real - level) <= COVERAGE_TOL),
         run.backtest_id,
         f"khoảng {_pct(level, 0)} phủ {_pct(real)} số ô, lệch {_num(100 * abs(real - level))} "
-        f"điểm khỏi {_pct(level, 0)} (dung sai {_num(100 * COVERAGE_TOL, 0)} điểm). {versus}",
+        f"điểm khỏi {_pct(level, 0)} (dung sai {_num(100 * COVERAGE_TOL, 0)} điểm). Khoảng "
+        f"Poisson {_pct(level, 0)} chưa hiệu chỉnh phủ {_pct(poisson)}.",
     )
 
 

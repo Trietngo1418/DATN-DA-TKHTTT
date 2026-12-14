@@ -1,7 +1,7 @@
 # Kết quả AI và học máy
 
 Bảng số liệu cho báo cáo đồ án (story 15.3, phần 15.4). Phần học máy điền từ lần chạy
-`report` ngày 14/12/2026. Phần AI tạo sinh chưa đo vì máy chưa có khóa API. Mỗi ô kèm `run_id`
+`report` ngày 15/12/2026. Phần AI tạo sinh chưa đo vì máy chưa có khóa API. Mỗi ô kèm `run_id`
 của lần chạy đó, để số trong báo cáo khớp với số trên màn quản trị.
 
 ## Lệnh đo
@@ -15,7 +15,7 @@ image.
 | --- | --- |
 | `uv run python -m app.ml.eval report` | Cả ba bảng dưới đây, đúng cột. Thêm `--out tệp.md` để ghi tệp, `--no-db` để không ghi `model_run`, `--llm` để chấm AI bằng model thật |
 | `uv run python -m app.ml.eval all` | Năm mô hình trên lịch sử sinh lại với seed cố định, kèm cột mốc so sánh |
-| `uv run python -m app.ml.eval.backtest forecast --seeds 10 --folds 3` | MAPE dự báo qua 10 seed × 3 tuần thử, khoảng tin cậy |
+| `uv run python -m app.ml.eval.backtest forecast --seeds 10 --folds 3` | MAPE dự báo qua 10 seed × 3 tuần thử, khoảng tin cậy, độ phủ khoảng 80% |
 | `uv run python -m app.ml.eval.llm --task damage` | Độ đúng phân loại ảnh Báo hỏng |
 | `uv run python -m app.ml.eval.llm --task return --synthetic` | Độ đúng chấm Ảnh trả xe (ảnh tổng hợp khi chưa có ảnh thật) |
 | `uv run python -m app.ml.eval.llm --task helmet --synthetic` | Độ đúng chấm Ảnh đội mũ (như trên) |
@@ -27,7 +27,7 @@ image.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | MAPE dự báo lượt thuê theo Bãi và khung giờ, tuần thử | FR-43, NFR-21, SM-C2 | ≤ 30% và tốt hơn mốc | Cùng khung giờ tuần trước | 17,8% | 22,2% | Đạt | `eval:forecast:seed20261214:2026-12-14` |
 | MAPE dự báo qua 10 seed × 3 tuần, khoảng tin cậy 95% | FR-43, NFR-21 | ≤ 30% | Cùng khung giờ tuần trước | 16,1% (KTC 95% 15,1–17,2%), thắng mốc 27/30 tuần thử | 19,0%; mô hình hơn mốc 2,8 điểm (KTC 95% 2,2–3,5) | Đạt | `backtest:forecast:seed20261214-20261223:folds3:2026-12-14` |
-| Độ phủ của khoảng dự báo 80% | FR-43 | Gần 80% | Độ phủ danh nghĩa theo Poisson | 96,6% (30 tuần thử) | 92,5% | Không đạt | `backtest:forecast:seed20261214-20261223:folds3:2026-12-14` |
+| Độ phủ của khoảng dự báo 80% | FR-43 | Gần 80% | Khoảng Poisson 80% chưa hiệu chỉnh | 81,7% (30 tuần thử) | 96,6% | Đạt | `backtest:forecast:seed20261214-20261223:folds3:2026-12-14` |
 | Tình huống bất thường gài sẵn bắt được | FR-44, NFR-22 | ≥ 8/10 | Ngưỡng cố định góc nghiêng | 10/10 | 4/10 | Đạt | `eval:anomaly:seed20261214:2026-12-14` |
 | Tỉ lệ báo nhầm trên Chuyến bình thường | FR-44 | Ghi số | Ngưỡng cố định góc nghiêng | 0,8% | 0,0% | Không xét | `eval:anomaly:seed20261214:2026-12-14` |
 | Sai số trung bình quãng đường còn đi được | FR-45, NFR-22 | ≤ 20% và tốt hơn mốc | Hao pin danh định (25 km scooter điện, 40 km xe đạp điện) | 6,1% | 29,5% | Đạt | `eval:range:seed20261214:2026-12-14` |
@@ -46,17 +46,18 @@ ngày 13/12/2026.
 
 ### Chỉ số không đạt
 
-Độ phủ của khoảng dự báo 80%: khoảng phủ 96,6% số ô, lệch 16,6 điểm khỏi 80%. Khoảng quá rộng.
-Khoảng hiện tính theo phân phối Poisson. Số lượt thuê nguyên nên khoảng Poisson đã phủ 92,5% dù
-số lượt đúng là Poisson. Số lượt trong dữ liệu sinh còn dao động ít hơn Poisson, nên độ phủ lên
-96,6%. So với mức 92,5% vẫn lệch 4,1 điểm, ngoài dung sai 3 điểm.
+Học máy: mọi chỉ số có ngưỡng đều đạt.
 
-Việc sửa (mở, chưa làm ở 15.4 vì phần này không sửa mô hình):
+Lần chạy 14/12 trượt dòng độ phủ: khoảng Poisson 80% phủ 96,6% số ô. Nay mức Poisson của khoảng
+được chọn bằng dự đoán conformal tách đôi (split conformal) trên 7 ngày lịch sử ngay trước tuần dự
+báo. Cách này lấy phân vị phần dư ngoài mẫu, nên không cần giả định số lượt là Poisson (Vovk,
+Gammerman và Shafer, 2005; Lei và cộng sự, 2018). Lượt dự báo giữ nguyên, nên hai dòng MAPE không
+đổi.
 
-- Tính khoảng từ phần dư thật của các tuần học thay cho Poisson (hiệu chỉnh kiểu conformal), để độ
-  phủ về gần 80%. Sửa ở `poisson_interval` trong `backend/app/ml/results.py` (API cũng dùng) và
-  hàm `interval` trong `backend/app/ml/models/forecast.py`.
-- Chạy lại `uv run python -m app.ml.eval report` rồi cập nhật dòng này.
+- Vovk, V., Gammerman, A., Shafer, G. (2005). *Algorithmic Learning in a Random World*. Springer.
+- Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R. J., Wasserman, L. (2018). Distribution-Free
+  Predictive Inference for Regression. *Journal of the American Statistical Association*, 113(523),
+  1094–1111.
 
 ## AI tạo sinh
 
@@ -100,7 +101,7 @@ xe và Ảnh đội mũ chấm trên ảnh tổng hợp cho tới khi có ảnh 
 
 | Mục | Giá trị |
 | --- | --- |
-| Ngày chạy | 14/12/2026 |
+| Ngày chạy | 15/12/2026 |
 | Seed dữ liệu, ngày kết thúc lịch sử | 20261214, kiểm lùi seed 20261214–20261223; lịch sử hồ sơ `ml` đến hết 13/12/2026 |
 | Seed mô hình | 20261214 |
 | Model AI, mức suy luận | Chưa gọi (chờ khóa API); cấu hình `AI_MODEL` claude-opus-5-5, `AI_EFFORT` low |

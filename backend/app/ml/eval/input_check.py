@@ -64,7 +64,7 @@ def sensitivity(seeds: list[int], folds: int, end: date, rain_p: float) -> Sensi
         wet = set(h.rain_days)
         for r in forecast.backtest(frames_from_history(h), ML_SEED, folds):
             rows.append({"seed": s, **r})
-            low, high = forecast.interval(r["pred"])
+            low, high = forecast.interval(r["pred"], r["interval_level"])
             inside.append((r["actual"] >= low) & (r["actual"] <= high))
             wet_mask.append(np.isin(r["days"], list(wet)))
     hit, is_wet = np.concatenate(inside), np.concatenate(wet_mask)
@@ -165,13 +165,14 @@ def _conclusions(d0: Dispersion, unif: Uniformity, sens: dict[float, Sensitivity
         first = (
             f"- Số lượt mỗi ô dao động ít hơn Poisson: phương sai chỉ bằng "
             f"{_num(d0.median_ratio)} lần trung bình (trung vị các ô bận). Vì vậy khoảng Poisson "
-            "80% rộng hơn mức cần. Dữ liệu thật thường dao động nhiều hơn Poisson, nên trình sinh "
-            "đang lạc quan về độ đều của nhu cầu."
+            "80% chưa hiệu chỉnh rộng hơn mức cần. Dữ liệu thật thường dao động nhiều hơn "
+            "Poisson, nên trình sinh đang lạc quan về độ đều của nhu cầu."
         )
     elif spread == "nhiều hơn":
         first = (
             f"- Số lượt mỗi ô dao động nhiều hơn Poisson: phương sai bằng "
-            f"{_num(d0.median_ratio)} lần trung bình. Khoảng Poisson 80% sẽ hẹp hơn mức cần."
+            f"{_num(d0.median_ratio)} lần trung bình. Khoảng Poisson 80% chưa hiệu chỉnh sẽ hẹp "
+            "hơn mức cần."
         )
     else:
         first = "- Không bác bỏ được giả thuyết số lượt mỗi ô là Poisson."

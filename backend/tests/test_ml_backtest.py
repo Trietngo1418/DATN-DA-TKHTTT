@@ -13,6 +13,7 @@ from app.ml.data import HistoryFrames, frames_from_history
 from app.ml.eval import backtest as bt
 from app.ml.features import TZ
 from app.ml.models import forecast
+from app.ml.results import MIN_INTERVAL_LEVEL
 from app.ml.runner import ML_SEED
 from app.seed.history import DEFAULT_SEED, generate
 
@@ -50,8 +51,15 @@ def test_cat_bo_du_lieu_sau_tuan_thu_khong_doi_ket_qua(
     cut.end = cut_at
     alone = forecast.backtest(cut, ML_SEED, 1)[0]
     keys = ("mape", "base_mape", "deviance", "base_deviance", "lost_share", "mape_demand")
-    for key in (*keys, "coverage", "coverage_nominal"):
+    for key in (*keys, "coverage", "coverage_nominal", "coverage_poisson", "interval_level"):
         assert alone[key] == pytest.approx(first[key]), key
+    # Mức của khoảng chỉ học từ các ngày trước tuần thử: bỏ luôn tuần thử vẫn ra cùng mức.
+    start = datetime.combine(first["test_start"], time(), TZ)
+    before = frames.until(start)
+    before.end = start
+    grid = forecast.add_lags(forecast.counts(before))
+    level, cells = forecast.calibrate(grid, pd.Timestamp(start), ML_SEED)
+    assert (level, cells) == (pytest.approx(first["interval_level"]), 6 * 7 * 6)
 
 
 def test_tuan_cuoi_trung_so_danh_gia_hien_tai(frames: HistoryFrames, folds: list[dict]) -> None:
@@ -64,6 +72,24 @@ def test_tuan_cuoi_trung_so_danh_gia_hien_tai(frames: HistoryFrames, folds: list
     # Độ lệch Poisson của mốc: dự báo 0 làm độ lệch không xác định, nên chặn dưới.
     assert math.isfinite(last["base_deviance"]) and last["base_deviance"] > 0
     assert last["lost_share"] is not None and last["mape_demand"] > last["mape"]
+
+
+def test_khoang_hieu_chinh_moi_tuan_thu(folds: list[dict]) -> None:
+    for f in folds:
+        assert MIN_INTERVAL_LEVEL <= f["interval_level"] < forecast.INTERVAL
+        # Khoảng Poisson 80% chưa hiệu chỉnh phủ gần hết; khoảng đã hiệu chỉnh hẹp hơn hẳn.
+        assert f["coverage_poisson"] > 0.95 > f["coverage"] > 0.75
+
+
+def test_kiem_lui_10_seed_phu_gan_80_phan_tram() -> None:
+    """Đúng lần đo của bảng kết quả (10 seed × 3 tuần thử): độ phủ lệch 80% không quá 3 điểm."""
+    rows = bt.run(list(range(DEFAULT_SEED, DEFAULT_SEED + 10)), 3, END)
+    real = float(np.mean([r["coverage"] for r in rows]))
+    poisson = float(np.mean([r["coverage_poisson"] for r in rows]))
+    assert abs(real - forecast.INTERVAL) <= bt.COVERAGE_TOL, real
+    assert abs(poisson - forecast.INTERVAL) > bt.COVERAGE_TOL  # chưa hiệu chỉnh thì trượt
+    text = bt.report(rows, bt.summarize(rows), command="x", end=END, seconds=1)
+    assert "trong dung sai 3 điểm: khoảng phủ đúng như hứa" in text
 
 
 def test_khoang_tin_cay_tinh_tren_trung_binh_moi_seed() -> None:
@@ -142,6 +168,7 @@ def test_lenh_ghi_bang_markdown(tmp_path: Path, capsys: pytest.CaptureFixture[st
     assert "thắng mốc" in text and "Khoảng tin cậy" in text
     assert "đến hết ngày 13/12/2026" in text
     assert "## Khoảng dự báo 80%" in text and "PIT ngẫu nhiên hóa" in text
+    assert "Khoảng Poisson 80% chưa hiệu chỉnh phủ" in text and "conformal tách đôi" in text
     assert text.count(f"| {DEFAULT_SEED} |") == 3  # một dòng từng seed, hai dòng từng tuần
     assert bt.main(["forecast", "--seeds", "1"]) == 1
     assert "--seeds ≥ 2" in capsys.readouterr().err
