@@ -54,6 +54,11 @@ type MapViewProps = {
   controlsClassName?: string;
   /** Tuyến giữa các Cơ sở (đường teal viền trắng như dải tuyến của phim), vẽ dưới chấm xe. */
   routes?: readonly (readonly LngLat[])[];
+  /**
+   * Cơ sở đặt vừa khung (mặc định N). Đổi giá trị thì bản đồ bay tới Cơ sở mới (bộ chọn Cơ sở của web
+   * quản trị). Bỏ qua khi có `initialView`.
+   */
+  fitCampus?: CampusKey;
 };
 
 const SRC_VEHICLES = "vehicles";
@@ -90,6 +95,7 @@ export function MapView({
   dragPan = true,
   routes,
   controlsClassName = "top-3 right-3",
+  fitCampus,
 }: MapViewProps) {
   const container = useRef<HTMLElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
@@ -114,7 +120,7 @@ export function MapView({
       ...(initialView
         ? { center: initialView.center, zoom: initialView.zoom }
         : {
-            bounds: campusBounds("N"),
+            bounds: campusBounds(fitCampus ?? "N"),
             // Màn hẹp: lề nhỏ để Cơ sở N lớn nhất có thể.
             fitBoundsOptions: {
               padding: container.current.clientWidth < 640 ? 12 : 48,
@@ -262,6 +268,20 @@ export function MapView({
       mapRef.current = null;
     };
   }, []);
+
+  // Đổi Cơ sở: bay tới khung của Cơ sở mới (lần tạo bản đồ đã đặt khung đầu).
+  const fittedCampus = useRef(fitCampus);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !fitCampus || initialView || fittedCampus.current === fitCampus) return;
+    fittedCampus.current = fitCampus;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.fitBounds(campusBounds(fitCampus), {
+      padding: map.getContainer().clientWidth < 640 ? 12 : 48,
+      maxZoom: 17.5,
+      duration: reduce ? 0 : 600,
+    });
+  }, [fitCampus, initialView]);
 
   // Chấm xe.
   useEffect(() => {

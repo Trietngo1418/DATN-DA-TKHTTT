@@ -1,0 +1,268 @@
+// Bản đồ đội xe 2D (story 5.1 phần 5.2, màn QT-01, FR-22): mọi Xe với màu và dấu hình của 6 trạng thái,
+// hình chấm theo Loại xe; ghim bãi hiện số đang đỗ trên sức chứa; chú thích trạng thái góc dưới trái.
+// Thanh công cụ: công tắc 2D/3D, chọn Cơ sở, lọc Loại xe, giờ làm mới, chuông. Dữ liệu hỏi lại mỗi 5 giây
+// (NFR-07); luồng SSE vị trí xe nối khi gộp story 3.2. Bấm chấm mở thẻ tóm tắt xe (panel lệnh ở story 5.3).
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/Button";
+import { FilterChips } from "@/components/FilterChips";
+import { FloatingPanel } from "@/components/FloatingPanel";
+import { Icon } from "@/components/Icon";
+import { SegmentedToggle } from "@/components/SegmentedToggle";
+import { StatusChip } from "@/components/StatusChip";
+import { VehicleDot } from "@/components/VehicleDot";
+import { SHELL_TEXT, FLEET_TEXT as T, TOOLBAR_TEXT as TB } from "@/copy/admin";
+import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
+import { formatTime } from "@/lib/format";
+import { VEHICLE_STATUSES, VEHICLE_TYPES } from "@/lib/vehicleDot";
+import type { CampusKey } from "@/map/campuses";
+import { MapView } from "@/map/MapView";
+import { FLEET_POLL_MS, useFleet } from "../queries";
+import { AdminToolbar } from "../shell";
+import {
+  CAMPUS_ORDER,
+  campusVehicles,
+  formatClock,
+  type StaffVehicle,
+  statusCounts,
+  type TypeFilter,
+  toMapStations,
+  toMapVehicles,
+  typeCounts,
+} from "./fleetData";
+
+type View = "2d" | "3d";
+
+export function CampusSelect({
+  value,
+  onChange,
+}: {
+  value: CampusKey;
+  onChange: (c: CampusKey) => void;
+}) {
+  return (
+    <label className="relative inline-flex min-h-11 items-center rounded-pill bg-card pr-9 pl-4 text-button-md font-medium text-ink hover:bg-mist">
+      <span className="sr-only">{TB.campus}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as CampusKey)}
+        className="cursor-pointer appearance-none bg-transparent py-2 outline-none"
+      >
+        {CAMPUS_ORDER.map((c) => (
+          <option key={c} value={c}>
+            {TB.campusName(c)}
+          </option>
+        ))}
+      </select>
+      <Icon name="down" size={16} className="pointer-events-none absolute right-3.5" />
+    </label>
+  );
+}
+
+function Legend({ counts }: { counts: Record<(typeof VEHICLE_STATUSES)[number], number> }) {
+  return (
+    <FloatingPanel title={T.legend} className="pointer-events-auto w-[460px] max-w-full">
+      <ul className="grid grid-cols-3 gap-x-4 gap-y-1.5">
+        {VEHICLE_STATUSES.map((s) => (
+          <li key={s} className="flex items-center gap-2 text-body-sm text-ink">
+            <VehicleDot vehicleType="e_scooter" status={s} size={16} />
+            <span className="num">{T.legendCount(VEHICLE_STATUS_TEXT[s], counts[s])}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-label-mono-sm text-ink-tertiary uppercase">
+        <span>{T.shapes}:</span>
+        {VEHICLE_TYPES.map((t) => (
+          <span key={t} className="inline-flex items-center gap-1.5">
+            <VehicleDot vehicleType={t} status="in_trip" size={12} />
+            {VEHICLE_TYPE_TEXT[t]}
+          </span>
+        ))}
+      </p>
+    </FloatingPanel>
+  );
+}
+
+function VehicleSummary({
+  vehicle,
+  stationName,
+  onClose,
+}: {
+  vehicle: StaffVehicle;
+  stationName: string | null;
+  onClose: () => void;
+}) {
+  const hasBattery = vehicle.vehicle_type !== "bike";
+  return (
+    <FloatingPanel
+      aria-label={T.panel.label(vehicle.code)}
+      onClose={onClose}
+      title={VEHICLE_TYPE_TEXT[vehicle.vehicle_type]}
+      className="pointer-events-auto w-[320px]"
+    >
+      <div className="flex items-end justify-between gap-3">
+        <b className="font-display-type text-display-xs uppercase leading-none">{vehicle.code}</b>
+        <StatusChip status={vehicle.status}>{VEHICLE_STATUS_TEXT[vehicle.status]}</StatusChip>
+      </div>
+      <dl className="mt-3 flex flex-col text-body-md">
+        {[
+          [
+            T.panel.battery,
+            hasBattery ? T.panel.batteryValue(vehicle.battery_pct) : T.panel.noBattery,
+          ],
+          [T.panel.station, stationName ?? T.panel.noStation],
+          [
+            T.panel.lastSeen,
+            vehicle.last_seen_at ? formatTime(vehicle.last_seen_at) : T.panel.never,
+          ],
+        ].map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-3 border-line border-t py-2">
+            <dt className="text-ink-secondary">{k}</dt>
+            <dd className="text-right font-medium num">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </FloatingPanel>
+  );
+}
+
+export function FleetMap() {
+  const fleet = useFleet();
+  const [view, setView] = useState<View>("2d");
+  const [campus, setCampus] = useState<CampusKey>("N");
+  const [type, setType] = useState<TypeFilter>("all");
+  const [selected, setSelected] = useState<string | null>(null);
+
+  const inCampus = useMemo(
+    () => (fleet.data ? campusVehicles(fleet.data, campus) : []),
+    [fleet.data, campus],
+  );
+  const shown = useMemo(
+    () => (type === "all" ? inCampus : inCampus.filter((v) => v.vehicle_type === type)),
+    [inCampus, type],
+  );
+  const dots = useMemo(() => toMapVehicles(shown), [shown]);
+  const stations = useMemo(
+    () => (fleet.data ? toMapStations(fleet.data, campus) : []),
+    [fleet.data, campus],
+  );
+  const byType = useMemo(() => typeCounts(inCampus), [inCampus]);
+  const byStatus = useMemo(() => statusCounts(shown), [shown]);
+  const picked = selected ? shown.find((v) => v.id === selected) : undefined;
+  const pickedStation =
+    picked?.station_id && fleet.data
+      ? (fleet.data.stations.find((s) => s.id === picked.station_id)?.name ?? null)
+      : null;
+
+  // Dấu cho chụp ảnh và kiểm thử: bản đồ đã vẽ xong và đã có dữ liệu xe.
+  const [mapReady, setMapReady] = useState(false);
+  useEffect(() => {
+    if (!mapReady || !fleet.data) return;
+    document.documentElement.setAttribute("data-map-idle", "1");
+    return () => document.documentElement.removeAttribute("data-map-idle");
+  }, [mapReady, fleet.data]);
+
+  const typeOptions = [
+    { value: "all", label: TB.allTypes, count: byType.all },
+    ...VEHICLE_TYPES.map((t) => ({ value: t, label: VEHICLE_TYPE_TEXT[t], count: byType[t] })),
+  ];
+
+  return (
+    <>
+      <title>{SHELL_TEXT.title(T.screen)}</title>
+      <h1 className="sr-only">{T.screen}</h1>
+      <AdminToolbar
+        status={
+          fleet.dataUpdatedAt
+            ? TB.refreshed(FLEET_POLL_MS / 1000, formatClock(fleet.dataUpdatedAt))
+            : null
+        }
+      >
+        <SegmentedToggle
+          label={TB.view}
+          value={view}
+          onValueChange={(v) => setView(v as View)}
+          options={[
+            { value: "2d", label: TB.view2d },
+            { value: "3d", label: TB.view3d },
+          ]}
+        />
+        <CampusSelect
+          value={campus}
+          onChange={(c) => {
+            setCampus(c);
+            setSelected(null);
+          }}
+        />
+        <div className="rounded-nav bg-card p-1">
+          <FilterChips
+            label={TB.typeFilter}
+            value={type}
+            onValueChange={(v) => setType(v as TypeFilter)}
+            options={typeOptions}
+            className="flex-nowrap gap-1"
+          />
+        </div>
+      </AdminToolbar>
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl">
+        {view === "2d" ? (
+          <MapView
+            className="h-full w-full"
+            label={T.region(campus)}
+            zoomInLabel={T.zoomIn}
+            zoomOutLabel={T.zoomOut}
+            mode="admin"
+            vehicles={dots}
+            stations={stations}
+            selectedVehicleId={selected}
+            onSelectVehicle={setSelected}
+            fitCampus={campus}
+            controlsClassName="bottom-10 right-3"
+            onReady={() => setMapReady(true)}
+          />
+        ) : (
+          <div className="grid h-full place-items-center bg-map-base p-6">
+            <div className="flex max-w-[420px] flex-col items-start gap-4 rounded-xl bg-card p-card">
+              <p className="text-body-md text-ink-secondary">{T.scene3d}</p>
+              <Button variant="ghost" size="md" onClick={() => setView("2d")}>
+                {T.back2d}
+              </Button>
+            </div>
+          </div>
+        )}
+        <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col items-start gap-2">
+          {fleet.error && !fleet.data ? (
+            <p
+              role="alert"
+              className="pointer-events-auto rounded-lg bg-card px-4 py-3 text-body-sm"
+            >
+              {T.error}
+            </p>
+          ) : null}
+          {fleet.isPending ? (
+            <p
+              role="status"
+              className="rounded-tag bg-card px-3 py-1.5 font-mono text-label-mono-sm uppercase"
+            >
+              {T.loading}
+            </p>
+          ) : null}
+          {fleet.data && shown.length === 0 ? (
+            <p role="status" className="rounded-lg bg-card px-4 py-3 text-body-sm">
+              {T.empty}
+            </p>
+          ) : null}
+          <Legend counts={byStatus} />
+        </div>
+        {picked ? (
+          <div className="pointer-events-none absolute top-3 right-3">
+            <VehicleSummary
+              vehicle={picked}
+              stationName={pickedStation}
+              onClose={() => setSelected(null)}
+            />
+          </div>
+        ) : null}
+      </div>
+    </>
+  );
+}

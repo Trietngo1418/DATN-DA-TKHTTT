@@ -501,6 +501,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh chụp toàn đội xe (mọi trạng thái) và Bãi xe kèm số đang đỗ */
+        get: operations["fleet_snapshot_api_v1_staff_fleet_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stream": {
         parameters: {
             query?: never;
@@ -572,6 +589,40 @@ export interface components {
         EmailIn: {
             /** Email */
             email: string;
+        };
+        /** FleetSnapshotOut */
+        FleetSnapshotOut: {
+            /**
+             * At
+             * Format: date-time
+             * @description Thời điểm chụp
+             */
+            at: string;
+            /** Vehicles */
+            vehicles: components["schemas"]["StaffVehicleOut"][];
+            /** Stations */
+            stations: components["schemas"]["FleetStationOut"][];
+        };
+        /** FleetStationOut */
+        FleetStationOut: {
+            /** Id */
+            id: string;
+            campus: components["schemas"]["CampusCode"];
+            /** Name */
+            name: string;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /** Radius M */
+            radius_m: number;
+            /** Capacity */
+            capacity: number;
+            /**
+             * Parked
+             * @description Số Xe đang đỗ ở bãi (mọi trạng thái trừ đang chạy)
+             */
+            parked: number;
         };
         /** HealthOut */
         HealthOut: {
@@ -836,6 +887,32 @@ export interface components {
         SettingsOut: {
             /** Groups */
             groups: components["schemas"]["SettingGroupOut"][];
+        };
+        /** StaffVehicleOut */
+        StaffVehicleOut: {
+            /** Id */
+            id: string;
+            /**
+             * Code
+             * @example N-05
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            status: components["schemas"]["VehicleStatus"];
+            /** Battery Pct */
+            battery_pct: number;
+            campus: components["schemas"]["CampusCode"];
+            /** Station Id */
+            station_id: string | null;
+            /**
+             * Lon
+             * @description Vị trí gần nhất; Xe chưa gửi bản tin nào thì null
+             */
+            lon: number | null;
+            /** Lat */
+            lat: number | null;
+            /** Last Seen At */
+            last_seen_at: string | null;
         };
         /** StationOut */
         StationOut: {
@@ -2462,6 +2539,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    fleet_snapshot_api_v1_staff_fleet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetSnapshotOut"];
                 };
             };
             /** @description Lỗi */

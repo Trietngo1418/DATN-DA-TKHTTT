@@ -294,6 +294,10 @@ async def stations(session: AsyncSession) -> list[repo.StationRow]:
     return await repo.list_stations(session)
 
 
+async def campus_codes(session: AsyncSession) -> dict[uuid.UUID, str]:
+    return await repo.campus_codes(session)
+
+
 async def station_names(session: AsyncSession) -> dict[str, str]:
     return {str(s.id): s.name for s in await repo.list_stations(session)}
 

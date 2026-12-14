@@ -1681,6 +1681,42 @@
         }
       }
     },
+    "/api/v1/staff/fleet": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Ảnh chụp toàn đội xe (mọi trạng thái) và Bãi xe kèm số đang đỗ",
+        "operationId": "fleet_snapshot_api_v1_staff_fleet_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetSnapshotOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/stream": {
       "get": {
         "tags": [
@@ -1873,6 +1909,85 @@
           "email"
         ],
         "title": "EmailIn"
+      },
+      "FleetSnapshotOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "Thời điểm chụp"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/StaffVehicleOut"
+            },
+            "type": "array",
+            "title": "Vehicles"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/FleetStationOut"
+            },
+            "type": "array",
+            "title": "Stations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "vehicles",
+          "stations"
+        ],
+        "title": "FleetSnapshotOut"
+      },
+      "FleetStationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "radius_m": {
+            "type": "integer",
+            "title": "Radius M"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          },
+          "parked": {
+            "type": "integer",
+            "title": "Parked",
+            "description": "Số Xe đang đỗ ở bãi (mọi trạng thái trừ đang chạy)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "campus",
+          "name",
+          "lon",
+          "lat",
+          "radius_m",
+          "capacity",
+          "parked"
+        ],
+        "title": "FleetStationOut"
       },
       "HealthOut": {
         "properties": {
@@ -2475,6 +2590,94 @@
           "groups"
         ],
         "title": "SettingsOut"
+      },
+      "StaffVehicleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "station_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Id"
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon",
+            "description": "Vị trí gần nhất; Xe chưa gửi bản tin nào thì null"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "vehicle_type",
+          "status",
+          "battery_pct",
+          "campus",
+          "station_id",
+          "lon",
+          "lat",
+          "last_seen_at"
+        ],
+        "title": "StaffVehicleOut"
       },
       "StationOut": {
         "properties": {

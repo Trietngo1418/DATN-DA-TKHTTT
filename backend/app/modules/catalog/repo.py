@@ -125,6 +125,12 @@ async def within_station(
     return bool(row)
 
 
+async def campus_codes(session: AsyncSession) -> dict[uuid.UUID, str]:
+    """Mã Cơ sở theo id (cho mô-đun khác gắn Cơ sở vào Xe mà không đọc bảng campus)."""
+    rows = await session.execute(select(Campus.id, Campus.code))
+    return {cid: code for cid, code in rows.all()}
+
+
 async def station_ref(
     session: AsyncSession, campus_code: str, name: str
 ) -> tuple[uuid.UUID, uuid.UUID]:
