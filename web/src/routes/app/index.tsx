@@ -388,7 +388,7 @@ export default function VehicleMap() {
             {map.isPending ? (
               <p
                 role="status"
-                className="pointer-events-auto m-0 rounded-tag bg-card px-4 py-2 font-mono text-label-mono uppercase text-ink-secondary"
+                className="pointer-events-auto m-0 rounded-tag bg-card px-4 py-2 text-body-md text-ink-secondary"
               >
                 {T.loading}
               </p>
@@ -396,7 +396,7 @@ export default function VehicleMap() {
             {qrToken && qr.isPending ? (
               <p
                 role="status"
-                className="pointer-events-auto m-0 rounded-tag bg-card px-4 py-2 font-mono text-label-mono uppercase text-ink-secondary"
+                className="pointer-events-auto m-0 rounded-tag bg-card px-4 py-2 text-body-md text-ink-secondary"
               >
                 {R.qrLoading}
               </p>

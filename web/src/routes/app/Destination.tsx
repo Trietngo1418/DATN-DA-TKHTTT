@@ -169,7 +169,7 @@ function Chooser({ vehicle }: { vehicle: PublicVehicle }) {
             <Icon name="back" size={18} />
             {T.back}
           </Link>
-          <p className="m-0 font-mono text-label-mono uppercase text-ink-tertiary">
+          <p className="m-0 text-body-md text-ink-secondary">
             {withCode(T.forCode(vehicle.code), vehicle.code)} ·{" "}
             {VEHICLE_TYPE_TEXT[vehicle.vehicle_type]}
           </p>

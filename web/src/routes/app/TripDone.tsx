@@ -89,9 +89,12 @@ function Done({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare"]
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 lg:max-w-[640px] lg:rounded-3xl lg:bg-card lg:p-10">
         {/* Điểm nhấn 3D thứ ba (story 13.7): xe đã khóa, dải đèn đỏ, chốt khóa hạ. */}
         <Vehicle3D type={trip.vehicle_type} className="h-24 md:h-28" />
-        <span className="inline-flex items-center gap-2 self-start rounded-pill bg-mint px-3 py-1.5 font-mono text-label-mono-sm uppercase text-ink">
-          <Icon name="check" size={14} />
-          {withCode(T.locked(trip.vehicle_code, trip.end_station_name), trip.vehicle_code)}
+        <span className="inline-flex items-center gap-2 self-start rounded-pill bg-mint px-3 py-1.5 text-body-md font-medium text-ink">
+          <Icon name="check" size={16} />
+          {/* Một khối chữ: khoảng cách của flex không chen vào giữa mã xe và phần câu. */}
+          <span>
+            {withCode(T.locked(trip.vehicle_code, trip.end_station_name), trip.vehicle_code)}
+          </span>
         </span>
         <MoneyFigure label={T.fare} amount={fare.total} breakdown={fareBreakdown(fare)} />
         <p className="-mt-3 m-0 text-pretty text-body-sm text-ink-secondary">
