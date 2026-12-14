@@ -31,6 +31,7 @@ from app.modules.fleet.alerts_api import staff as fleet_alerts_staff
 from app.modules.fleet.router import public as fleet_public
 from app.modules.fleet.router import staff as fleet_commands_staff
 from app.modules.fleet.staff_api import staff as fleet_staff
+from app.modules.maintenance.panel_api import staff as maintenance_panel_staff
 from app.modules.maintenance.router import me as maintenance_me
 from app.modules.maintenance.router import staff as maintenance_staff
 from app.modules.reports.router import staff as reports_staff
@@ -154,6 +155,7 @@ def create_app() -> FastAPI:
     app.include_router(fleet_alerts_staff, prefix="/api/v1")
     app.include_router(maintenance_me, prefix="/api/v1")
     app.include_router(maintenance_staff, prefix="/api/v1")
+    app.include_router(maintenance_panel_staff, prefix="/api/v1")
     # Luồng SSE theo phiên đăng nhập (AD-19, AD-16).
     app.include_router(build_stream_router(principal=_stream_principal), prefix="/api/v1")
     # API nhân viên của Lệnh xe và Trình giả lập (story 3.5).

@@ -1103,6 +1103,40 @@ export interface paths {
         patch: operations["patch_damage_report_api_v1_staff_damage_reports__report_id__patch"];
         trace?: never;
     };
+    "/api/v1/staff/vehicles/{vehicle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Panel xe: trạng thái, Chuyến, bản tin gần nhất, lệnh chờ, bảo trì, Cảnh báo, Báo hỏng */
+        get: operations["vehicle_panel_api_v1_staff_vehicles__vehicle_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/vehicles/{vehicle_id}/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vào hoặc ra bảo trì; bị chặn kèm lý do (409 MAINTENANCE_BLOCKED); trả panel mới */
+        post: operations["set_vehicle_maintenance_api_v1_staff_vehicles__vehicle_id__maintenance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stream": {
         parameters: {
             query?: never;
@@ -1919,6 +1953,12 @@ export interface components {
              */
             status: "ok";
         };
+        /**
+         * LockState
+         * @description Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.
+         * @enum {string}
+         */
+        LockState: "locked" | "unlocked";
         /** LoginIn */
         LoginIn: {
             /**
@@ -1928,6 +1968,27 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * MaintenanceAction
+         * @description Nút bảo trì trong panel xe (FR-25, UC29): vào hoặc ra bảo trì.
+         * @enum {string}
+         */
+        MaintenanceAction: "enter" | "exit";
+        /**
+         * MaintenanceBlock
+         * @description Lý do nút bảo trì bị chặn: vào khi Xe có Chuyến, ra khi còn Báo hỏng nặng chưa xong.
+         * @enum {string}
+         */
+        MaintenanceBlock: "VEHICLE_IN_TRIP" | "MAJOR_DAMAGE_OPEN";
+        /** MaintenanceIn */
+        MaintenanceIn: {
+            action: components["schemas"]["MaintenanceAction"];
+            /**
+             * Note
+             * @description Lý do vào bảo trì
+             */
+            note?: string | null;
         };
         /**
          * MyDamageReportOut
@@ -2061,6 +2122,81 @@ export interface components {
              * @description False khi máy chủ thư lỗi; bấm gửi lại mã
              */
             email_sent: boolean;
+        };
+        /** PanelDamageOut */
+        PanelDamageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            category: components["schemas"]["DamageCategory"];
+            severity: components["schemas"]["DamageSeverity"] | null;
+            status: components["schemas"]["DamageStatus"];
+            /** Assignee Name */
+            assignee_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+        };
+        /** PanelMaintenanceOut */
+        PanelMaintenanceOut: {
+            /**
+             * Active
+             * @description Xe đang bảo trì
+             */
+            active: boolean;
+            /** Since */
+            since: string | null;
+            /**
+             * Note
+             * @description Ghi chú lúc vào; "damage:<id>" là do Báo hỏng nặng
+             */
+            note: string | null;
+            /** Started By Name */
+            started_by_name: string | null;
+            /** @description Việc nút bảo trì sẽ làm: vào hoặc ra */
+            action: components["schemas"]["MaintenanceAction"];
+            /**
+             * Blocked Reasons
+             * @description Lý do nút bị chặn; rỗng là bấm được
+             */
+            blocked_reasons: components["schemas"]["MaintenanceBlock"][];
+        };
+        /**
+         * PanelTripOut
+         * @description Chuyến đang mở của Xe. Không có Cước (Nhân viên vận hành không thấy Cước).
+         */
+        PanelTripOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /** Renter Name */
+            renter_name: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Return Requested At
+             * @description Lúc yêu cầu Người thuê trả xe vì Báo hỏng nặng
+             */
+            return_requested_at: string | null;
         };
         /**
          * PaymentOrderStatus
@@ -2973,6 +3109,67 @@ export interface components {
          * @enum {string}
          */
         UserRole: "renter" | "operator" | "admin";
+        /** VehiclePanelOut */
+        VehiclePanelOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Code
+             * @example N-05
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            status: components["schemas"]["VehicleStatus"];
+            campus: components["schemas"]["CampusCode"];
+            /** Station Id */
+            station_id: string | null;
+            /** Station Name */
+            station_name: string | null;
+            /** Battery Pct */
+            battery_pct: number;
+            /**
+             * Speed Kmh
+             * @description Tốc độ trong bản tin gần nhất
+             */
+            speed_kmh: number | null;
+            lock_state: components["schemas"]["LockState"] | null;
+            /**
+             * Lon
+             * @description Vị trí gần nhất; Xe chưa gửi bản tin thì null
+             */
+            lon: number | null;
+            /** Lat */
+            lat: number | null;
+            /**
+             * Last Seen At
+             * @description Lúc nhận bản tin gần nhất
+             */
+            last_seen_at: string | null;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /**
+             * Lock Needs Confirm
+             * @description Xe đang chạy (mở khóa, chuyển động) hoặc có Chuyến: hỏi lại trước khi khóa
+             */
+            lock_needs_confirm: boolean;
+            trip: components["schemas"]["PanelTripOut"] | null;
+            /** @description Lệnh khóa/mở đang chờ xe trả lời */
+            pending_command: components["schemas"]["CommandOut"] | null;
+            maintenance: components["schemas"]["PanelMaintenanceOut"];
+            /**
+             * Alerts
+             * @description Cảnh báo chưa xử lý, mới nhất trước
+             */
+            alerts: components["schemas"]["AlertOut"][];
+            /**
+             * Damage Reports
+             * @description Báo hỏng chưa xong, nặng trước rồi mới nhất trước
+             */
+            damage_reports: components["schemas"]["PanelDamageOut"][];
+        };
         /**
          * VehicleStatus
          * @enum {string}
@@ -3178,12 +3375,6 @@ export interface components {
          * @enum {string}
          */
         ReservationStatus: "active" | "used" | "expired" | "cancelled";
-        /**
-         * LockState
-         * @description Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.
-         * @enum {string}
-         */
-        LockState: "locked" | "unlocked";
         /**
          * AlertEvent
          * @description Cảnh báo mới, hoặc đổi trạng thái, người nhận việc, điều kiện đã hết (nhân viên). `id` là
@@ -6353,6 +6544,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DamageReportDetailOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    vehicle_panel_api_v1_staff_vehicles__vehicle_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePanelOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_vehicle_maintenance_api_v1_staff_vehicles__vehicle_id__maintenance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePanelOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

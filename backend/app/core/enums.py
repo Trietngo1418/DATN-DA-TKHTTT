@@ -77,6 +77,20 @@ class DamageStatus(StrEnum):
     RESOLVED = "resolved"
 
 
+class MaintenanceAction(StrEnum):
+    """Nút bảo trì trong panel xe (FR-25, UC29): vào hoặc ra bảo trì."""
+
+    ENTER = "enter"
+    EXIT = "exit"
+
+
+class MaintenanceBlock(StrEnum):
+    """Lý do nút bảo trì bị chặn: vào khi Xe có Chuyến, ra khi còn Báo hỏng nặng chưa xong."""
+
+    VEHICLE_IN_TRIP = "VEHICLE_IN_TRIP"
+    MAJOR_DAMAGE_OPEN = "MAJOR_DAMAGE_OPEN"
+
+
 class ComplaintCategory(StrEnum):
     GPS_ROUTE = "gps_route"
     WRONG_TIME = "wrong_time"

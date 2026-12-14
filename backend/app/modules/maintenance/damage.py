@@ -17,7 +17,7 @@ Thứ tự khóa: phiếu → Xe → Chuyến, cùng chiều với bản tin và
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 from fastapi import UploadFile
@@ -50,14 +50,8 @@ log = logging.getLogger(__name__)
 
 MAX_PHOTOS = 3
 LIST_MAX = 50
-# Hạn xử lý theo mức (hàng việc, story 5.7): nặng 48 giờ, nhẹ hoặc chưa đặt mức 7 ngày.
-DUE = {DamageSeverity.MAJOR.value: timedelta(hours=48)}
-DUE_DEFAULT = timedelta(days=7)
 _STATUS_ORDER = {s.value: i for i, s in enumerate(DamageStatus)}
-
-
-def due_at(r: DamageReport) -> datetime:
-    return r.created_at + DUE.get(r.severity or "", DUE_DEFAULT)
+due_at = service.due_at
 
 
 def _major_open(severity: str | None, status: str) -> bool:

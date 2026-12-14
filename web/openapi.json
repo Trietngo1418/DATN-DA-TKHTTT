@@ -4305,6 +4305,133 @@
         }
       }
     },
+    "/api/v1/staff/vehicles/{vehicle_id}": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Panel xe: trạng thái, Chuyến, bản tin gần nhất, lệnh chờ, bảo trì, Cảnh báo, Báo hỏng",
+        "operationId": "vehicle_panel_api_v1_staff_vehicles__vehicle_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePanelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/vehicles/{vehicle_id}/maintenance": {
+      "post": {
+        "tags": [
+          "fleet",
+          "maintenance"
+        ],
+        "summary": "Vào hoặc ra bảo trì; bị chặn kèm lý do (409 MAINTENANCE_BLOCKED); trả panel mới",
+        "operationId": "set_vehicle_maintenance_api_v1_staff_vehicles__vehicle_id__maintenance_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenanceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePanelOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stream": {
       "get": {
         "tags": [
@@ -6629,6 +6756,15 @@
         ],
         "title": "HealthOut"
       },
+      "LockState": {
+        "description": "Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.",
+        "enum": [
+          "locked",
+          "unlocked"
+        ],
+        "title": "LockState",
+        "type": "string"
+      },
       "LoginIn": {
         "properties": {
           "email": {
@@ -6651,6 +6787,50 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "MaintenanceAction": {
+        "type": "string",
+        "enum": [
+          "enter",
+          "exit"
+        ],
+        "title": "MaintenanceAction",
+        "description": "Nút bảo trì trong panel xe (FR-25, UC29): vào hoặc ra bảo trì."
+      },
+      "MaintenanceBlock": {
+        "type": "string",
+        "enum": [
+          "VEHICLE_IN_TRIP",
+          "MAJOR_DAMAGE_OPEN"
+        ],
+        "title": "MaintenanceBlock",
+        "description": "Lý do nút bảo trì bị chặn: vào khi Xe có Chuyến, ra khi còn Báo hỏng nặng chưa xong."
+      },
+      "MaintenanceIn": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/MaintenanceAction"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Lý do vào bảo trì"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "MaintenanceIn"
       },
       "MyDamageReportOut": {
         "properties": {
@@ -6975,6 +7155,182 @@
           "email_sent"
         ],
         "title": "OtpSentOut"
+      },
+      "PanelDamageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "category": {
+            "$ref": "#/components/schemas/DamageCategory"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/DamageStatus"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "severity",
+          "status",
+          "assignee_name",
+          "created_at",
+          "due_at"
+        ],
+        "title": "PanelDamageOut"
+      },
+      "PanelMaintenanceOut": {
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "description": "Xe đang bảo trì"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "Ghi chú lúc vào; \"damage:<id>\" là do Báo hỏng nặng"
+          },
+          "started_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started By Name"
+          },
+          "action": {
+            "$ref": "#/components/schemas/MaintenanceAction",
+            "description": "Việc nút bảo trì sẽ làm: vào hoặc ra"
+          },
+          "blocked_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/MaintenanceBlock"
+            },
+            "type": "array",
+            "title": "Blocked Reasons",
+            "description": "Lý do nút bị chặn; rỗng là bấm được"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active",
+          "since",
+          "note",
+          "started_by_name",
+          "action",
+          "blocked_reasons"
+        ],
+        "title": "PanelMaintenanceOut"
+      },
+      "PanelTripOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "renter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Renter Id"
+          },
+          "renter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renter Name"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "return_requested_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Requested At",
+            "description": "Lúc yêu cầu Người thuê trả xe vì Báo hỏng nặng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "renter_id",
+          "renter_name",
+          "started_at",
+          "return_requested_at"
+        ],
+        "title": "PanelTripOut",
+        "description": "Chuyến đang mở của Xe. Không có Cước (Nhân viên vận hành không thấy Cước)."
       },
       "PaymentOrderStatus": {
         "type": "string",
@@ -9143,6 +9499,189 @@
         "title": "UserRole",
         "description": "Vai trò của một tài khoản (PRD §2.4). Khách (chưa có token) không có giá trị ở đây."
       },
+      "VehiclePanelOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Id"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct"
+          },
+          "speed_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Kmh",
+            "description": "Tốc độ trong bản tin gần nhất"
+          },
+          "lock_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LockState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon",
+            "description": "Vị trí gần nhất; Xe chưa gửi bản tin thì null"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At",
+            "description": "Lúc nhận bản tin gần nhất"
+          },
+          "is_simulated": {
+            "type": "boolean",
+            "title": "Is Simulated"
+          },
+          "lock_needs_confirm": {
+            "type": "boolean",
+            "title": "Lock Needs Confirm",
+            "description": "Xe đang chạy (mở khóa, chuyển động) hoặc có Chuyến: hỏi lại trước khi khóa"
+          },
+          "trip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PanelTripOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pending_command": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommandOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lệnh khóa/mở đang chờ xe trả lời"
+          },
+          "maintenance": {
+            "$ref": "#/components/schemas/PanelMaintenanceOut"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "type": "array",
+            "title": "Alerts",
+            "description": "Cảnh báo chưa xử lý, mới nhất trước"
+          },
+          "damage_reports": {
+            "items": {
+              "$ref": "#/components/schemas/PanelDamageOut"
+            },
+            "type": "array",
+            "title": "Damage Reports",
+            "description": "Báo hỏng chưa xong, nặng trước rồi mới nhất trước"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "vehicle_type",
+          "status",
+          "campus",
+          "station_id",
+          "station_name",
+          "battery_pct",
+          "speed_kmh",
+          "lock_state",
+          "lon",
+          "lat",
+          "last_seen_at",
+          "is_simulated",
+          "lock_needs_confirm",
+          "trip",
+          "pending_command",
+          "maintenance",
+          "alerts",
+          "damage_reports"
+        ],
+        "title": "VehiclePanelOut"
+      },
       "VehicleStatus": {
         "enum": [
           "available",
@@ -9628,15 +10167,6 @@
           "cancelled"
         ],
         "title": "ReservationStatus"
-      },
-      "LockState": {
-        "description": "Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.",
-        "enum": [
-          "locked",
-          "unlocked"
-        ],
-        "title": "LockState",
-        "type": "string"
       },
       "AlertEvent": {
         "description": "Cảnh báo mới, hoặc đổi trạng thái, người nhận việc, điều kiện đã hết (nhân viên). `id` là\nmã Cảnh báo. Lần phát hiện lặp lại chỉ cập nhật `last_seen_at`, không phát sự kiện.",

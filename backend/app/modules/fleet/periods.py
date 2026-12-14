@@ -16,7 +16,8 @@ from app.modules.fleet import status
 from app.modules.fleet.models import MaintenancePeriod, Vehicle
 
 
-async def _lock_vehicle(session: AsyncSession, vehicle_id: uuid.UUID) -> Vehicle:
+async def lock_vehicle(session: AsyncSession, vehicle_id: uuid.UUID) -> Vehicle:
+    """Khóa dòng Xe (`FOR UPDATE`) trong giao dịch của người gọi; không có thì 404."""
     v = (
         await session.execute(select(Vehicle).where(Vehicle.id == vehicle_id).with_for_update())
     ).scalar_one_or_none()
@@ -37,7 +38,7 @@ async def open_period(
     session: AsyncSession, vehicle_id: uuid.UUID, *, by: uuid.UUID | None, note: str | None
 ) -> tuple[MaintenancePeriod, bool]:
     """Đưa Xe vào bảo trì; đang bảo trì rồi thì trả khoảng cũ (False). Tính lại trạng thái."""
-    await _lock_vehicle(session, vehicle_id)
+    await lock_vehicle(session, vehicle_id)
     found = await current(session, vehicle_id)
     if found is not None:
         return found, False
@@ -52,7 +53,7 @@ async def close_period(
     session: AsyncSession, vehicle_id: uuid.UUID, *, by: uuid.UUID | None
 ) -> MaintenancePeriod | None:
     """Cho Xe ra bảo trì; không đang bảo trì thì trả None. Tính lại trạng thái."""
-    await _lock_vehicle(session, vehicle_id)
+    await lock_vehicle(session, vehicle_id)
     p = await current(session, vehicle_id)
     if p is None:
         return None

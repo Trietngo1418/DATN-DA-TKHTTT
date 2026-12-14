@@ -5,12 +5,21 @@ lúc nạp. Nghiệp vụ phiếu (gửi, sửa, vào bảo trì, yêu cầu tr�
 """
 
 import uuid
+from datetime import datetime, timedelta
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.enums import DamageSeverity, DamageStatus
 from app.modules.maintenance.models import DamageReport
+
+# Hạn xử lý theo mức (hàng việc, story 5.7): nặng 48 giờ, nhẹ hoặc chưa đặt mức 7 ngày.
+DUE = {DamageSeverity.MAJOR.value: timedelta(hours=48)}
+DUE_DEFAULT = timedelta(days=7)
+
+
+def due_at(r: DamageReport) -> datetime:
+    return r.created_at + DUE.get(r.severity or "", DUE_DEFAULT)
 
 
 def _open():
@@ -58,3 +67,14 @@ async def open_minor_categories(
         if cat not in kinds:
             kinds.append(cat)
     return out
+
+
+async def open_reports(session: AsyncSession, vehicle_id: uuid.UUID) -> list[DamageReport]:
+    """Báo hỏng chưa xong của một Xe, nặng trước rồi mới nhất trước (panel xe, story 5.3)."""
+    major_first = (DamageReport.severity == DamageSeverity.MAJOR.value).desc().nulls_last()
+    q = (
+        select(DamageReport)
+        .where(DamageReport.vehicle_id == vehicle_id, _open())
+        .order_by(major_first, DamageReport.created_at.desc(), DamageReport.id)
+    )
+    return list((await session.execute(q)).scalars().all())
