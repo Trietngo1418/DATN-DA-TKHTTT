@@ -97,3 +97,21 @@ export function useResetPassword() {
       unwrap(api.POST("/api/v1/auth/password/reset", { body })),
   });
 }
+
+/** Sửa hồ sơ Người thuê; xong thì cache phiên nhận hồ sơ mới. */
+export function useUpdateProfile(queryClient: QueryClient) {
+  return useMutation({
+    mutationFn: (body: { full_name: string | null; phone: string | null }) =>
+      unwrap(api.PATCH("/api/v1/me/profile", { body })),
+    onSuccess: (user) => setSessionUser(queryClient, user),
+  });
+}
+
+/** Đổi mật khẩu (mọi vai trò): backend cấp lại cookie cho máy này, máy khác bị đăng xuất. */
+export function useChangePassword(queryClient: QueryClient) {
+  return useMutation({
+    mutationFn: (body: { current_password: string; new_password: string }) =>
+      unwrap(api.POST("/api/v1/me/password", { body })),
+    onSuccess: (session) => setSessionUser(queryClient, session.user),
+  });
+}

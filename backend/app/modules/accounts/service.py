@@ -436,3 +436,60 @@ async def reset_password(session: AsyncSession, *, token: str, password: str) ->
             user.status = AccountStatus.ACTIVE.value
             user.activated_at = now
     return user
+
+
+# --- Hồ sơ cá nhân và đổi mật khẩu (UC05) ------------------------------------------------------
+
+NAME_MAX = 100
+_PHONE_RE = re.compile(r"^0\d{9}$")
+
+
+def normalize_phone(phone: str | None) -> str | None:
+    """Bỏ dấu cách, dấu chấm, gạch; `+84` thành `0`. Rỗng thì `None`.
+
+    Sai dạng (không phải 10 số bắt đầu bằng 0) thì `PHONE_INVALID`.
+    """
+    if phone is None:
+        return None
+    digits = re.sub(r"[\s.\-()]", "", phone)
+    if digits == "":
+        return None
+    if digits.startswith("+84"):
+        digits = "0" + digits[3:]
+    if not _PHONE_RE.fullmatch(digits):
+        raise AppError("PHONE_INVALID", "phone must be 10 digits starting with 0", status_code=422)
+    return digits
+
+
+async def update_profile(
+    session: AsyncSession, user_id: uuid.UUID, *, full_name: str | None, phone: str | None
+) -> UserAccount:
+    """Sửa họ tên, số điện thoại của Người thuê. Email và loại Người thuê không sửa được."""
+    name = " ".join((full_name or "").split()) or None
+    if name is not None and len(name) > NAME_MAX:
+        raise AppError("NAME_TOO_LONG", "full name too long", status_code=422)
+    phone = normalize_phone(phone)
+    async with session.begin():
+        user = await repo.get(session, user_id, for_update=True)
+        assert user is not None
+        user.full_name = name
+        user.phone = phone
+    return user
+
+
+async def change_password(
+    session: AsyncSession, user_id: uuid.UUID, *, current: str, new: str
+) -> UserAccount:
+    """Đổi mật khẩu (mọi vai trò). Sai mật khẩu cũ thì `WRONG_PASSWORD`; trùng mật khẩu cũ thì
+    `PASSWORD_UNCHANGED`. `token_version` tăng nên mọi phiên khác bị đăng xuất; router cấp lại
+    phiên cho chính máy đang đổi."""
+    async with session.begin():
+        user = await repo.get(session, user_id, for_update=True)
+        assert user is not None
+        if not user.password_hash or not security.verify_password(current, user.password_hash):
+            raise AppError("WRONG_PASSWORD", "current password is wrong", status_code=422)
+        if current == new:
+            raise AppError("PASSWORD_UNCHANGED", "new password equals current", status_code=422)
+        user.password_hash = security.hash_password(new)
+        user.token_version += 1
+    return user

@@ -1,7 +1,13 @@
 // Ba cây route tải lười (AD-25): mỗi khu là một gói riêng. `/dev/*` chỉ có ở bản dev,
 // Vite bỏ hẳn khỏi bản build vì nhánh `import.meta.env.DEV` là hằng false.
 import { createBrowserRouter, type RouteObject } from "react-router";
-import { requireStaff, skipIfSignedIn } from "./routes/guards";
+import {
+  requireRole,
+  requireSection,
+  requireSignedIn,
+  requireStaff,
+  skipIfSignedIn,
+} from "./routes/guards";
 import { RouteError } from "./routes/RouteError";
 
 const landing = () => import("./routes/landing").then((m) => ({ Component: m.default }));
@@ -35,6 +41,22 @@ export const routes: RouteObject[] = [
   {
     path: "/app/dat-mat-khau",
     lazy: () => import("./routes/account/Reset").then((m) => ({ Component: m.default })),
+  },
+  // Vỏ app người thuê (story 2.6): hồ sơ, đổi mật khẩu (mọi vai trò), mục menu chưa có màn.
+  {
+    path: "/app/ho-so",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Profile").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/doi-mat-khau",
+    loader: requireSignedIn,
+    lazy: () => import("./routes/app/ChangePassword").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/:section",
+    loader: requireSection,
+    lazy: () => import("./routes/app/Section").then((m) => ({ Component: m.default })),
   },
   { path: "/app/*", lazy: app },
   { path: "/admin/*", lazy: admin },

@@ -35,6 +35,19 @@ test.describe("ba cây route tải lười", () => {
     ["admin", "/admin/xe"],
   ] as const) {
     test(`${path} chỉ tải gói của khu ${area}`, async ({ page }) => {
+      // Khu quản trị cần đăng nhập vai trò nhân viên (loader chặn ở routes/guards.ts).
+      await page.route("**/api/v1/me/profile", (r) =>
+        r.fulfill({
+          json: {
+            id: "00000000-0000-0000-0000-000000000001",
+            email: "vanhanh@ueh.edu.vn",
+            role: "operator",
+            renter_kind: null,
+            full_name: null,
+            phone: null,
+          },
+        }),
+      );
       const scripts = await loadedScripts(page, path);
       expect(scripts).toContain(CHUNKS[area]);
       for (const [other, file] of Object.entries(CHUNKS)) {

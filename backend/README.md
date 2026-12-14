@@ -107,3 +107,10 @@ FR-55, mặc định 15, hồ sơ demo 2): trả `LOGIN_LOCKED` 429 kèm `retry_
 `{PUBLIC_BASE_URL}/app/dat-mat-khau?token=…`, hạn `PASSWORD_RESET_TTL_MINUTES` (mặc định 30);
 đặt lại xong thì `token_version` tăng nên mọi phiên cũ thoát. Bảng `auth_token` giữ bản băm của
 link, dùng chung cho link đặt mật khẩu lần đầu của nhân viên (`purpose="set_password"`).
+
+### Hồ sơ và đổi mật khẩu
+
+`GET /api/v1/me/profile` (mọi vai trò), `PATCH /api/v1/me/profile` (chỉ Người thuê, quyền
+`PROFILE_EDIT`; nhân viên 403): họ tên, số điện thoại 10 số bắt đầu bằng 0 (`PHONE_INVALID`).
+`POST /api/v1/me/password` (mọi vai trò): sai mật khẩu cũ `WRONG_PASSWORD`; đổi xong
+`token_version` tăng nên máy khác thoát, máy đang đổi được cấp cookie mới.

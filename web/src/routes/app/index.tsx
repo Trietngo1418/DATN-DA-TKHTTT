@@ -21,6 +21,7 @@ import {
   vehicleInfo,
 } from "@/map/publicData";
 import { VehicleCard } from "@/map/VehicleCard";
+import { AccountBar } from "./AccountBar";
 
 type Filter = VehicleType | "all";
 
@@ -59,10 +60,10 @@ export default function GuestMap() {
         stations={stations}
         selectedVehicleId={selected}
         onSelectVehicle={setSelected}
-        controlsClassName="top-40 right-4 md:top-24 md:right-8"
+        controlsClassName="top-[calc(10rem+var(--offline-gap,0px))] right-4 md:top-[calc(6rem+var(--offline-gap,0px))] md:right-8"
         onReady={() => setMapReady(true)}
       />
-      <header className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-3 p-4 md:flex-row md:items-center md:gap-4 md:px-8 md:py-6">
+      <header className="pointer-events-none absolute inset-x-0 top-[var(--offline-gap,0px)] flex flex-col gap-3 p-4 md:flex-row md:items-center md:gap-4 md:px-8 md:py-6">
         <div className="flex items-center justify-between gap-3 md:contents">
           <Link
             to="/"
@@ -72,9 +73,7 @@ export default function GuestMap() {
             <BrandMark />
             <span className="hidden sm:inline">{BRAND}</span>
           </Link>
-          <Button asChild className="pointer-events-auto md:order-3">
-            <Link to="/app/dang-nhap">{T.signIn}</Link>
-          </Button>
+          <AccountBar className="pointer-events-auto md:order-3" />
         </div>
         <div className="pointer-events-auto max-w-full self-start overflow-x-auto rounded-nav bg-card p-1.5 md:order-2 md:ml-auto">
           <FilterChips

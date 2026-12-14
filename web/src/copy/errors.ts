@@ -32,6 +32,11 @@ export const ERROR_TEXT = {
   RESET_TOO_SOON: "Vừa gửi link xong, bạn chờ ít giây rồi gửi lại.",
   RESET_LINK_INVALID: "Link này không dùng được nữa, có thể đã dùng rồi hoặc đã có link mới hơn.",
   RESET_LINK_EXPIRED: "Link đặt lại mật khẩu đã hết hạn.",
+  // Tài khoản: hồ sơ và đổi mật khẩu
+  PHONE_INVALID: "Số điện thoại cần 10 chữ số, bắt đầu bằng 0.",
+  NAME_TOO_LONG: "Họ tên dài quá 100 ký tự, bạn rút gọn lại nhé.",
+  WRONG_PASSWORD: "Mật khẩu hiện tại chưa đúng.",
+  PASSWORD_UNCHANGED: "Mật khẩu mới cần khác mật khẩu hiện tại.",
 } as const;
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;

@@ -11,11 +11,13 @@ from app.core.permissions import SESSION_COOKIE, CurrentUser, Perm, require
 from app.modules.accounts import service
 from app.modules.accounts.models import UserAccount
 from app.modules.accounts.schemas import (
+    ChangePasswordIn,
     EmailIn,
     LoginIn,
     OkOut,
     OtpSentOut,
     PermissionsOut,
+    ProfileIn,
     ProfileOut,
     RegisterIn,
     ResetCheckOut,
@@ -173,3 +175,34 @@ async def my_permissions(
     user: Annotated[CurrentUser, Depends(require(Perm.ACCOUNT_SELF))],
 ) -> PermissionsOut:
     return PermissionsOut(role=user.role, permissions=sorted(user.permissions))
+
+
+@me.patch(
+    "/profile",
+    response_model=ProfileOut,
+    summary="Sửa họ tên, số điện thoại (chỉ Người thuê; nhân viên 403)",
+)
+async def update_my_profile(
+    body: ProfileIn,
+    user: Annotated[CurrentUser, Depends(require(Perm.PROFILE_EDIT))],
+    session: SessionDep,
+) -> ProfileOut:
+    row = await service.update_profile(session, user.id, full_name=body.full_name, phone=body.phone)
+    return profile_out(row)
+
+
+@me.post(
+    "/password",
+    response_model=SessionOut,
+    summary="Đổi mật khẩu (mọi vai trò); phiên khác bị đăng xuất, phiên này được cấp lại",
+)
+async def change_my_password(
+    body: ChangePasswordIn,
+    user: Annotated[CurrentUser, Depends(require(Perm.ACCOUNT_SELF))],
+    session: SessionDep,
+    response: Response,
+) -> SessionOut:
+    row = await service.change_password(
+        session, user.id, current=body.current_password, new=body.new_password
+    )
+    return open_session(response, row)
