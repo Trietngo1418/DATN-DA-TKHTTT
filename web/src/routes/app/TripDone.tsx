@@ -88,7 +88,7 @@ function Done({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare"]
       <title>{T.documentTitle}</title>
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 lg:max-w-[640px] lg:rounded-3xl lg:bg-card lg:p-10">
         {/* Điểm nhấn 3D thứ ba (story 13.7): xe đã khóa, dải đèn đỏ, chốt khóa hạ. */}
-        <Vehicle3D type={trip.vehicle_type} className="h-24 md:h-28" />
+        <Vehicle3D type={trip.vehicle_type} className="h-36 md:h-44" />
         <span className="inline-flex items-center gap-2 self-start rounded-pill bg-mint px-3 py-1.5 text-body-md font-medium text-ink">
           <Icon name="check" size={16} />
           {/* Một khối chữ: khoảng cách của flex không chen vào giữa mã xe và phần câu. */}

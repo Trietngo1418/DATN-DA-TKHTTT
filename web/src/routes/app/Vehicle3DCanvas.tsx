@@ -9,6 +9,7 @@ import {
   Box3,
   Color,
   type Group,
+  Matrix4,
   type Mesh,
   type MeshStandardMaterial,
   type PerspectiveCamera,
@@ -18,14 +19,47 @@ import type { VehicleType } from "@/components/VehicleDot";
 import { useGlb } from "@/three/landing/useGlb";
 import {
   CAMERA_PITCH_DEG,
-  fitDistance,
+  frameSilhouette,
   PIN_LIFT,
   SPIN_SPEED,
   START_ANGLE,
+  spinAngles,
   VEHICLE_MODEL,
 } from "./vehicleModel";
 
-const FOV = 28;
+// Ống kính dài (góc nhìn hẹp): xe xoay ít đổi cỡ theo phối cảnh, nên khung ôm sát xe ở mọi góc.
+const FOV = 16;
+/** Số đỉnh lấy mẫu để đặt khung theo bóng xe: đủ nét bóng mà tính chỉ vài mili giây. */
+const SAMPLE_POINTS = 2400;
+const ANGLES = spinAngles();
+
+/** Lấy mẫu đỉnh của mô hình theo tọa độ đã chuẩn hóa (cao 1, tâm ở gốc, bánh chạm sàn). */
+function samplePoints(root: Group, fit: { k: number; x: number; y: number; z: number }): number[] {
+  root.updateWorldMatrix(true, true);
+  const toRoot = new Matrix4().copy(root.matrixWorld).invert();
+  const meshes: Mesh[] = [];
+  let total = 0;
+  root.traverse((o) => {
+    const mesh = o as Mesh;
+    const pos = mesh.isMesh ? mesh.geometry.getAttribute("position") : undefined;
+    if (!pos) return;
+    meshes.push(mesh);
+    total += pos.count;
+  });
+  const stride = Math.max(1, Math.ceil(total / SAMPLE_POINTS));
+  const out: number[] = [];
+  const v = new Vector3();
+  const m = new Matrix4();
+  for (const mesh of meshes) {
+    const pos = mesh.geometry.getAttribute("position");
+    m.multiplyMatrices(toRoot, mesh.matrixWorld);
+    for (let i = 0; i < pos.count; i += stride) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m);
+      out.push(v.x * fit.k + fit.x, v.y * fit.k + fit.y, v.z * fit.k + fit.z);
+    }
+  }
+  return out;
+}
 
 function cssColor(name: string, fallback: string): Color {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -59,9 +93,9 @@ function Model({ type, unlocked, reduced, onReady, onError }: Vehicle3DProps) {
       x: -c.x * k,
       y: -box.min.y * k,
       z: -c.z * k,
-      radius: (Math.hypot(s.x, s.z) / 2) * k,
     };
   }, [root]);
+  const points = useMemo(() => (root && fit ? samplePoints(root, fit) : null), [root, fit]);
 
   // Chốt khóa và dải đèn: sao riêng vật liệu dải đèn (GLTF gốc dùng chung bộ nhớ đệm với nơi khác).
   const lock = useMemo(() => {
@@ -92,17 +126,23 @@ function Model({ type, unlocked, reduced, onReady, onError }: Vehicle3DProps) {
     [lock],
   );
 
-  // Máy quay cố định, ngẩng nhẹ; xe xoay. Khoảng cách theo tỉ lệ khung để xe xoay trọn trong khung.
+  // Máy quay cố định, ngẩng nhẹ; xe xoay. Khung đặt theo bóng thật của xe qua mọi góc xoay, theo tỉ lệ
+  // khung, để xe nào cũng lấp chừng 80% chiều cao khung mà xoay tới đâu cũng không chạm mép.
   useEffect(() => {
-    if (!fit) return;
+    if (!points) return;
     const cam = camera as PerspectiveCamera;
-    const d = fitDistance(1, fit.radius, FOV, size.width / Math.max(1, size.height));
+    const { distance: d, targetY } = frameSilhouette(points, {
+      vfovDeg: FOV,
+      aspect: size.width / Math.max(1, size.height),
+      pitchDeg: CAMERA_PITCH_DEG,
+      angles: ANGLES,
+    });
     const pitch = (CAMERA_PITCH_DEG * Math.PI) / 180;
-    cam.position.set(0, 0.5 + d * Math.sin(pitch), d * Math.cos(pitch));
-    cam.lookAt(0, 0.5, 0);
+    cam.position.set(0, targetY + d * Math.sin(pitch), d * Math.cos(pitch));
+    cam.lookAt(0, targetY, 0);
     cam.updateProjectionMatrix();
     invalidate();
-  }, [fit, camera, size.width, size.height, invalidate]);
+  }, [points, camera, size.width, size.height, invalidate]);
 
   useEffect(() => {
     if (reduced) t.current = unlocked ? 1 : 0;
@@ -134,7 +174,7 @@ function Model({ type, unlocked, reduced, onReady, onError }: Vehicle3DProps) {
     }
   });
 
-  if (!root || !fit) return null;
+  if (!root || !fit || !points) return null;
   return (
     <group ref={spin} rotation={[0, START_ANGLE, 0]}>
       <group position={[fit.x, fit.y, fit.z]} scale={fit.k}>

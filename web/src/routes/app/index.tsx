@@ -289,7 +289,7 @@ export default function VehicleMap() {
               vehicle={info}
               price={prices[info.vehicleType]}
               onClose={close}
-              visual={<Vehicle3D type={info.vehicleType} className="-mt-1 h-24 md:h-32" />}
+              visual={<Vehicle3D type={info.vehicleType} className="-mt-1 h-32 md:h-36" />}
               className="rounded-b-none pb-[calc(24px+env(safe-area-inset-bottom))] md:rounded-b-xl md:pb-card"
               priceLabel={renter ? R.priceLabel(kind) : undefined}
               priceLink={
