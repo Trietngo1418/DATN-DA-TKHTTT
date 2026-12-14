@@ -3054,6 +3054,16 @@ export interface components {
             baseline_mape: number;
             /** Passed */
             passed: boolean;
+            /**
+             * Interval Coverage
+             * @description Tỉ lệ ô của tập kiểm thử có số thật nằm trong khoảng 80%; null với lần chạy cũ chưa đo
+             */
+            interval_coverage?: number | null;
+            /**
+             * Interval Nominal
+             * @description Độ phủ lý thuyết của khoảng nếu số lượt đúng là Poisson (từ 80% trở lên vì số lượt là số nguyên); null với lần chạy cũ chưa đo
+             */
+            interval_nominal?: number | null;
         };
         /** ForecastListOut */
         ForecastListOut: {
@@ -3099,6 +3109,16 @@ export interface components {
              * @description Lượt thuê dự báo trong khung 3 giờ
              */
             predicted_rentals: number;
+            /**
+             * Predicted Low
+             * @description Cận dưới khoảng dự báo 80%: phân vị 10% của Poisson(predicted_rentals)
+             */
+            predicted_low: number;
+            /**
+             * Predicted High
+             * @description Cận trên khoảng dự báo 80%: phân vị 90% của Poisson(predicted_rentals). Dự báo dưới khoảng 0,1 lượt cho khoảng 0–0. Khoảng tính từ lượt dự báo chưa làm tròn
+             */
+            predicted_high: number;
             /**
              * Suggestion
              * @description add: lượt dự báo lớn hơn số Xe sẵn sàng; remove: số Xe từ gấp đôi lượt dự báo trở lên; keep: còn lại

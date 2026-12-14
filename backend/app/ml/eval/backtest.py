@@ -157,6 +157,45 @@ def _verdict(s: Summary) -> list[str]:
     ]
 
 
+_INTERVAL_KEYS = {"coverage", "coverage_nominal", "actual", "pred"}
+
+
+def _interval_lines(rows: list[dict]) -> list[str]:
+    """Độ phủ khoảng 80% và PIT ngẫu nhiên hóa gộp mọi tuần thử (C4)."""
+    real = float(np.mean([r["coverage"] for r in rows]))
+    nominal = float(np.mean([r["coverage_nominal"] for r in rows]))
+    actual = np.concatenate([r["actual"] for r in rows])
+    pred = np.concatenate([r["pred"] for r in rows])
+    u = forecast.pit(actual, pred, np.random.default_rng(0))
+    shares = np.histogram(u, bins=10, range=(0, 1))[0] / len(u)
+    if real > nominal + 0.03:
+        verdict = "Khoảng rộng hơn mức cần: số lượt thật dao động ít hơn Poisson."
+    elif real < nominal - 0.03:
+        verdict = "Khoảng hẹp hơn mức cần: số lượt thật dao động nhiều hơn Poisson."
+    else:
+        verdict = "Khoảng phủ đúng như hứa."
+    level = f"{forecast.INTERVAL:.0%}"
+    cells = f"{len(u):,}".replace(",", ".")
+    return [
+        "",
+        f"## Khoảng dự báo {level}",
+        "",
+        f"- Trung bình {len(rows)} tuần thử: {_pct(real)} số ô có số thật nằm trong khoảng.",
+        f"- Nếu số lượt đúng là Poisson thì khoảng phủ {_pct(nominal)}. Số này trên {level} vì "
+        "số lượt là số nguyên.",
+        f"- {verdict}",
+        "",
+        f"PIT ngẫu nhiên hóa trên {cells} ô, chia 10 khoảng đều. Nếu Poisson đúng thì mỗi khoảng "
+        "chứa 10%. Dồn ở giữa nghĩa là khoảng quá rộng.",
+        "",
+        "| "
+        + " | ".join(f"{i / 10:.1f}–{(i + 1) / 10:.1f}".replace(".", ",") for i in range(10))
+        + " |",
+        "|" + "---|" * 10,
+        "| " + " | ".join(_pct(v, 0) for v in shares) + " |",
+    ]
+
+
 def report(rows: list[dict], s: Summary, *, command: str, end: date, seconds: float) -> str:
     seeds = sorted({r["seed"] for r in rows})
     has_lost = all(r.get("lost_share") is not None for r in rows)
@@ -186,6 +225,7 @@ def report(rows: list[dict], s: Summary, *, command: str, end: date, seconds: fl
         f"- Chênh giữa các seed có độ lệch chuẩn {_num(s.diff_sd)} điểm. Muốn khoảng tin cậy "
         f"hẹp còn ±{_num(HALF_WIDTH, 1)} điểm thì cần khoảng {s.seeds_needed} seed, mỗi seed "
         f"{s.folds} tuần.",
+        *(_interval_lines(rows) if all(r.keys() >= _INTERVAL_KEYS for r in rows) else []),
         "",
         "## Từng seed",
         "",

@@ -17,12 +17,14 @@ from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import mean_poisson_deviance
 
 from app.ml.data import HistoryFrames
 from app.ml.features import TZ, day_start, local
 from app.ml.models.base import Evaluation, Fitted, Metric, require, split_point
+from app.ml.results import FORECAST_INTERVAL, poisson_interval
 
 NAME = "forecast"
 FIRST_HOUR = 6
@@ -33,6 +35,8 @@ MIN_ACTUAL = 5
 TARGET_MAPE = 0.30
 # Độ lệch Poisson không xác định khi dự báo bằng 0; mốc "tuần trước" có nhiều ô 0 nên chặn dưới.
 DEVIANCE_FLOOR = 0.1
+# Khoảng dự báo: phân vị 10% và 90% của Poisson với trung bình bằng lượt dự báo (C4).
+INTERVAL = FORECAST_INTERVAL
 FEATURES = ["station_idx", "slot", "weekday", "lag7", "mean4w"]
 
 
@@ -148,6 +152,36 @@ def _score(
     return train, test, model.predict(test[FEATURES])
 
 
+def interval(predicted: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Cận dưới, cận trên khoảng `INTERVAL` của từng ô (cùng hàm API dùng)."""
+    pairs = [poisson_interval(float(m), INTERVAL) for m in predicted]
+    return np.array([lo for lo, _ in pairs]), np.array([hi for _, hi in pairs])
+
+
+def coverage(actual: np.ndarray, predicted: np.ndarray) -> tuple[float, float]:
+    """(độ phủ thực, độ phủ danh nghĩa) của khoảng `INTERVAL`.
+
+    Thực: tỉ lệ ô có số thật nằm trong khoảng. Danh nghĩa: trung bình P(cận dưới ≤ X ≤ cận trên)
+    với X ~ Poisson(dự báo), tức độ phủ lý thuyết nếu số lượt đúng là Poisson.
+    """
+    mu = np.maximum(predicted, 0.0)
+    low, high = interval(mu)
+    real = float(np.mean((actual >= low) & (actual <= high)))
+    nominal = float(np.mean(stats.poisson.cdf(high, mu) - stats.poisson.cdf(low - 1, mu)))
+    return real, nominal
+
+
+def pit(actual: np.ndarray, predicted: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """PIT ngẫu nhiên hóa (Czado và cộng sự, 2009): đều trên [0, 1] nếu Poisson(dự báo) đúng.
+
+    Dồn ở giữa là khoảng quá rộng (dữ liệu phân tán dưới mức), dồn hai đầu là quá hẹp.
+    """
+    mu = np.maximum(predicted, 0.0)
+    below = stats.poisson.cdf(actual - 1, mu)
+    upto = stats.poisson.cdf(actual, mu)
+    return below + rng.uniform(size=len(actual)) * (upto - below)
+
+
 def _deviance(actual: np.ndarray, pred: np.ndarray) -> float:
     return float(mean_poisson_deviance(actual, np.maximum(pred, DEVIANCE_FLOOR)))
 
@@ -182,6 +216,8 @@ def backtest(frames: HistoryFrames, seed: int, folds: int = 3) -> list[dict]:
             "mape_demand": None,
             "base_mape_demand": None,
         }
+        row["coverage"], row["coverage_nominal"] = coverage(actual, pred)
+        row["actual"], row["pred"] = actual, pred
         if not frames.lost.empty:
             demand = actual + lost_counts(frames, test)
             row["lost_share"] = float((demand - actual).sum() / max(1.0, demand.sum()))
@@ -199,6 +235,7 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
     base = test.lag7.to_numpy(dtype=float)
     mape, wape = _errors(actual, pred)
     base_mape, base_wape = _errors(actual, base)
+    real_cover, nominal_cover = coverage(actual, pred)
     return Evaluation(
         model=NAME,
         title="Dự báo lượt thuê theo Bãi xe và khung 3 giờ (FR-43)",
@@ -227,6 +264,18 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
                 "Độ lệch Poisson (mọi ô)",
                 round(_deviance(actual, pred), 4),
                 round(_deviance(actual, base), 4),
+            ),
+            Metric(
+                "interval_coverage",
+                f"Khoảng {INTERVAL:.0%}: tỉ lệ ô có số thật nằm trong khoảng",
+                round(real_cover, 4),
+                unit="%",
+            ),
+            Metric(
+                "interval_nominal",
+                f"Khoảng {INTERVAL:.0%}: độ phủ lý thuyết nếu số lượt là Poisson",
+                round(nominal_cover, 4),
+                unit="%",
             ),
             Metric("mape_cells", "Số ô tính MAPE", float((actual >= MIN_ACTUAL).sum())),
             Metric("test_rentals", "Lượt thuê thật trong tập kiểm thử", float(actual.sum())),

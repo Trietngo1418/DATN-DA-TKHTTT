@@ -10470,6 +10470,30 @@
           "passed": {
             "type": "boolean",
             "title": "Passed"
+          },
+          "interval_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Coverage",
+            "description": "Tỉ lệ ô của tập kiểm thử có số thật nằm trong khoảng 80%; null với lần chạy cũ chưa đo"
+          },
+          "interval_nominal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Nominal",
+            "description": "Độ phủ lý thuyết của khoảng nếu số lượt đúng là Poisson (từ 80% trở lên vì số lượt là số nguyên); null với lần chạy cũ chưa đo"
           }
         },
         "type": "object",
@@ -10608,6 +10632,18 @@
             "title": "Predicted Rentals",
             "description": "Lượt thuê dự báo trong khung 3 giờ"
           },
+          "predicted_low": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Predicted Low",
+            "description": "Cận dưới khoảng dự báo 80%: phân vị 10% của Poisson(predicted_rentals)"
+          },
+          "predicted_high": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Predicted High",
+            "description": "Cận trên khoảng dự báo 80%: phân vị 90% của Poisson(predicted_rentals). Dự báo dưới khoảng 0,1 lượt cho khoảng 0–0. Khoảng tính từ lượt dự báo chưa làm tròn"
+          },
           "suggestion": {
             "type": "string",
             "enum": [
@@ -10631,6 +10667,8 @@
           "slot_start",
           "slot_end",
           "predicted_rentals",
+          "predicted_low",
+          "predicted_high",
           "suggestion",
           "suggestion_label"
         ],

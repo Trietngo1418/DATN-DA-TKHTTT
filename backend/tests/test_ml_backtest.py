@@ -49,7 +49,8 @@ def test_cat_bo_du_lieu_sau_tuan_thu_khong_doi_ket_qua(
     cut = frames.until(cut_at)
     cut.end = cut_at
     alone = forecast.backtest(cut, ML_SEED, 1)[0]
-    for key in ("mape", "base_mape", "deviance", "base_deviance", "lost_share", "mape_demand"):
+    keys = ("mape", "base_mape", "deviance", "base_deviance", "lost_share", "mape_demand")
+    for key in (*keys, "coverage", "coverage_nominal"):
         assert alone[key] == pytest.approx(first[key]), key
 
 
@@ -140,6 +141,7 @@ def test_lenh_ghi_bang_markdown(tmp_path: Path, capsys: pytest.CaptureFixture[st
     text = out.read_text(encoding="utf-8")
     assert "thắng mốc" in text and "Khoảng tin cậy" in text
     assert "đến hết ngày 13/12/2026" in text
+    assert "## Khoảng dự báo 80%" in text and "PIT ngẫu nhiên hóa" in text
     assert text.count(f"| {DEFAULT_SEED} |") == 3  # một dòng từng seed, hai dòng từng tuần
     assert bt.main(["forecast", "--seeds", "1"]) == 1
     assert "--seeds ≥ 2" in capsys.readouterr().err

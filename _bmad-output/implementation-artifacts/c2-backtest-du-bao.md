@@ -1,6 +1,6 @@
 # Kiểm thử cuốn chiếu dự báo lượt thuê (C2)
 
-Lệnh: `uv run python -m app.ml.eval.backtest forecast --seeds 10 --folds 3 --out ../_bmad-output/implementation-artifacts/c2-backtest-du-bao.md` (chạy 12 giây).
+Lệnh: `uv run python -m app.ml.eval.backtest forecast --seeds 10 --folds 3 --out ../_bmad-output/implementation-artifacts/c2-backtest-du-bao.md` (chạy 11 giây).
 
 Hồ sơ `ml`, seed dữ liệu 20261214–20261223 (10 seed). Lịch sử đến hết ngày 13/12/2026. Mỗi seed lấy 3 tuần cuối làm tuần thử. Seed mô hình là 20261214.
 
@@ -15,6 +15,18 @@ Mô hình chỉ học các ngày trước tuần thử. Mốc là cùng khung gi
 - MAPE trung bình: mô hình 16,1%, mốc 19,0%.
 - Độ lệch Poisson trung bình mỗi ô: mô hình 0,48, mốc 0,66. Dự báo dưới 0,1 được tính là 0,1.
 - Chênh giữa các seed có độ lệch chuẩn 0,93 điểm. Muốn khoảng tin cậy hẹp còn ±0,5 điểm thì cần khoảng 16 seed, mỗi seed 3 tuần.
+
+## Khoảng dự báo 80%
+
+- Trung bình 30 tuần thử: 96,6% số ô có số thật nằm trong khoảng.
+- Nếu số lượt đúng là Poisson thì khoảng phủ 92,5%. Số này trên 80% vì số lượt là số nguyên.
+- Khoảng rộng hơn mức cần: số lượt thật dao động ít hơn Poisson.
+
+PIT ngẫu nhiên hóa trên 7.560 ô, chia 10 khoảng đều. Nếu Poisson đúng thì mỗi khoảng chứa 10%. Dồn ở giữa nghĩa là khoảng quá rộng.
+
+| 0,0–0,1 | 0,1–0,2 | 0,2–0,3 | 0,3–0,4 | 0,4–0,5 | 0,5–0,6 | 0,6–0,7 | 0,7–0,8 | 0,8–0,9 | 0,9–1,0 |
+|---|---|---|---|---|---|---|---|---|---|
+| 6% | 7% | 9% | 12% | 12% | 14% | 13% | 11% | 8% | 7% |
 
 ## Từng seed
 
