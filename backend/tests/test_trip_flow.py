@@ -462,3 +462,38 @@ def test_danh_gia_chuyen_da_ket_thuc_cua_minh(run_db, now_clock, rec) -> None:
     assert rated.status_code == 200 and rated.json()["rating"] == 4
     assert rated.json()["end_station_name"]
     assert theirs.status_code == 404 and bad.status_code == 422
+
+
+@pytest.mark.req("FR-13")
+def test_tra_xe_trong_vung_cam_do_bi_tu_choi_va_chi_bai_gan_nhat(run_db, now_clock, rec) -> None:
+    from app.modules.catalog.models import Zone
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 50_000)
+        v = await _vehicle(sm)
+        lon, lat = await _station_of(sm, v)
+        # Vùng cấm đỗ vuông ~22 m, cách tâm bãi ~110 m về phía bắc.
+        plon, plat, d = lon, lat + 0.001, 0.0001
+        corners = [(-d, -d), (d, -d), (d, d), (-d, d), (-d, -d)]
+        ring = ",".join(f"{plon + x} {plat + y}" for x, y in corners)
+        async with sm() as s, s.begin():
+            s.add(
+                Zone(
+                    name="Cấm đỗ thử", kind="no_parking", area=f"SRID=4326;MULTIPOLYGON((({ring})))"
+                )
+            )
+        async with client_for(sm) as c:
+            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await _ack_last(sm, rec, v)
+            now_clock.advance(timedelta(seconds=30))
+            await _ping(sm, v, plon, plat)
+            return await c.post(END, headers=hu)
+
+    r = run_db(body)
+    err = r.json()["error"]
+    assert (r.status_code, err["code"]) == (409, "IN_NO_PARKING_ZONE")
+    near = err["details"]["nearest_parkable_station"]
+    assert near["station_name"] and near["distance_m"] > 50

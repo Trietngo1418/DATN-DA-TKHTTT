@@ -284,6 +284,23 @@ async def _fresh_fix(session: AsyncSession, vehicle_id: uuid.UUID) -> positions.
 async def _send_lock(
     session: AsyncSession, trip: Trip, fix: positions.Fix
 ) -> tuple[VehicleCommand, str]:
+    # FR-13: trong Vùng cấm đỗ thì từ chối trước, chỉ tới Bãi gần nhất đỗ được.
+    if await catalog_service.in_no_parking_zone(session, fix.lon, fix.lat):
+        near = await catalog_service.nearest_parkable_station(session, fix.lon, fix.lat)
+        raise AppError(
+            "IN_NO_PARKING_ZONE",
+            "vehicle is inside a no-parking zone",
+            status_code=409,
+            details={
+                "nearest_parkable_station": None
+                if near is None
+                else {
+                    "station_id": str(near.id),
+                    "station_name": near.name,
+                    "distance_m": round(near.distance_m),
+                }
+            },
+        )
     spot = await station_spot(session, fix.lon, fix.lat)
     if spot is None or not spot.inside:
         details: dict[str, object] = {}
