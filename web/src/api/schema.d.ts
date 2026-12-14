@@ -761,6 +761,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/helmet-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chụp Ảnh đội mũ trước khi mở khóa xe đạp điện (AI chấm, hạn 5 phút) */
+        post: operations["helmet_check_api_v1_me_helmet_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips/current/return-photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chụp Ảnh trả xe (tối đa 3 lần); lần 3 không đạt vẫn khóa được, Chuyến mang cờ */
+        post: operations["return_photo_api_v1_me_trips_current_return_photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/trips/{trip_id}/violation-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác nhận vi phạm hoặc bỏ Cờ vi phạm của Chuyến */
+        post: operations["violation_review_api_v1_staff_trips__trip_id__violation_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/trips/{trip_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ảnh đội mũ, Ảnh trả xe của Chuyến kèm kết quả AI (chỉ để tham khảo) */
+        get: operations["trip_photos_api_v1_staff_trips__trip_id__photos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notifications": {
         parameters: {
             query?: never;
@@ -1288,6 +1356,24 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** Body_helmet_check_api_v1_me_helmet_checks_post */
+        Body_helmet_check_api_v1_me_helmet_checks_post: {
+            /** Vehicle Code */
+            vehicle_code: string;
+            /**
+             * File
+             * @description Ảnh JPEG, PNG hoặc WebP
+             */
+            file: string;
+        };
+        /** Body_return_photo_api_v1_me_trips_current_return_photos_post */
+        Body_return_photo_api_v1_me_trips_current_return_photos_post: {
+            /**
+             * File
+             * @description Ảnh JPEG, PNG hoặc WebP
+             */
+            file: string;
+        };
         /**
          * CampusCode
          * @enum {string}
@@ -1647,6 +1733,26 @@ export interface components {
              */
             status: "ok";
         };
+        /** HelmetCheckOut */
+        HelmetCheckOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** @description pass: mở khóa được; fail, error: mời chụp lại */
+            status: components["schemas"]["PhotoVerdict"];
+            /** Passed */
+            passed: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description Hạn dùng lượt kiểm cho lệnh mở (5 phút)
+             */
+            expires_at: string;
+        };
         /** LoginIn */
         LoginIn: {
             /**
@@ -1786,6 +1892,18 @@ export interface components {
              */
             permissions: components["schemas"]["Perm"][];
         };
+        /**
+         * PhotoKind
+         * @description Ảnh của Chuyến (D6, AD-24): Ảnh đội mũ trước mở khóa, Ảnh trả xe trước khi khóa.
+         * @enum {string}
+         */
+        PhotoKind: "helmet" | "return";
+        /**
+         * PhotoVerdict
+         * @description Kết quả AI chấm ảnh. `error`: AI lỗi hoặc quá hạn (FR-47, FR-48).
+         * @enum {string}
+         */
+        PhotoVerdict: "pass" | "fail" | "error";
         /**
          * ProfileIn
          * @description Sửa hồ sơ Người thuê: gửi cả hai trường; rỗng hoặc null là xóa.
@@ -1941,6 +2059,25 @@ export interface components {
             ttl_minutes: number;
             /** Email Sent */
             email_sent: boolean;
+        };
+        /** ReturnPhotoOut */
+        ReturnPhotoOut: {
+            /** Attempt */
+            attempt: number;
+            /** Max Attempts */
+            max_attempts: number;
+            /**
+             * Passed
+             * @description Ảnh đạt; AI lỗi cũng tính là đạt
+             */
+            passed: boolean;
+            /** Can Retry */
+            can_retry: boolean;
+            /**
+             * Proceed
+             * @description Được sang bước khóa xe (đạt hoặc đã hết lượt chụp)
+             */
+            proceed: boolean;
         };
         /** RevenueDayOut */
         RevenueDayOut: {
@@ -2596,6 +2733,33 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /**
+         * TripPhotoOut
+         * @description Ảnh của Chuyến cho nhân viên; kết quả AI chỉ để tham khảo (AD-21).
+         */
+        TripPhotoOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["PhotoKind"];
+            /**
+             * Url
+             * @description None khi ảnh đã xóa theo hạn lưu
+             */
+            url: string | null;
+            /** Attempt */
+            attempt: number;
+            ai_verdict: components["schemas"]["PhotoVerdict"];
+            /** Ai Reason */
+            ai_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** TypeOpsOut */
         TypeOpsOut: {
             vehicle_type: components["schemas"]["VehicleType"];
@@ -2658,6 +2822,11 @@ export interface components {
              * @description Bãi điểm đến chọn trước (tùy chọn, FR-11)
              */
             destination_station_id?: string | null;
+            /**
+             * Helmet Check Id
+             * @description Lượt Ảnh đội mũ đạt (bắt buộc với xe đạp điện, FR-48)
+             */
+            helmet_check_id?: string | null;
         };
         /**
          * UserRole
@@ -2685,6 +2854,33 @@ export interface components {
              */
             code: string;
         };
+        /** ViolationReviewIn */
+        ViolationReviewIn: {
+            /**
+             * Confirm
+             * @description true: Xác nhận vi phạm; false: Bỏ cờ
+             */
+            confirm: boolean;
+        };
+        /** ViolationReviewOut */
+        ViolationReviewOut: {
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            violation_status: components["schemas"]["ViolationStatus"];
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+        };
+        /**
+         * ViolationStatus
+         * @description Cờ vi phạm của Chuyến (FR-47): xét từ Ảnh trả xe và Ảnh đội mũ.
+         * @enum {string}
+         */
+        ViolationStatus: "none" | "pending" | "confirmed" | "dismissed";
         /** VnpayIpnOut */
         VnpayIpnOut: {
             /** Rspcode */
@@ -2865,11 +3061,6 @@ export interface components {
          * @enum {string}
          */
         UnlockRefusal: "BALANCE_LOW" | "HAS_DEBT" | "BATTERY_LOW" | "MAJOR_DAMAGE_OPEN" | "HAS_ACTIVE_TRIP" | "ACCOUNT_LOCKED";
-        /**
-         * ViolationStatus
-         * @enum {string}
-         */
-        ViolationStatus: "none" | "pending" | "confirmed" | "dismissed";
         /**
          * DrivingEventKind
          * @enum {string}
@@ -5145,6 +5336,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TripOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    helmet_check_api_v1_me_helmet_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_helmet_check_api_v1_me_helmet_checks_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelmetCheckOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    return_photo_api_v1_me_trips_current_return_photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_return_photo_api_v1_me_trips_current_return_photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnPhotoOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    violation_review_api_v1_staff_trips__trip_id__violation_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViolationReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViolationReviewOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    trip_photos_api_v1_staff_trips__trip_id__photos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPhotoOut"][];
                 };
             };
             /** @description Dữ liệu sai kiểu */

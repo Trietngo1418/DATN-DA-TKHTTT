@@ -35,6 +35,7 @@ from app.modules.reports.router import staff as reports_staff
 from app.modules.simcontrol.router import staff as simcontrol_staff
 from app.modules.support.router import me as support_me
 from app.modules.trips.router import me as trips_me
+from app.modules.trips.router import staff as trips_staff
 from app.modules.wallet.router import me as wallet_me
 from app.modules.wallet.router import pay as wallet_pay
 from app.modules.wallet.router import staff as wallet_staff
@@ -144,6 +145,7 @@ def create_app() -> FastAPI:
     app.include_router(media_router, prefix="/api/v1")
     app.include_router(wallet_me, prefix="/api/v1")
     app.include_router(trips_me, prefix="/api/v1")
+    app.include_router(trips_staff, prefix="/api/v1")
     app.include_router(support_me, prefix="/api/v1")
     app.include_router(wallet_pay, prefix="/api/v1")
     app.include_router(wallet_staff, prefix="/api/v1")

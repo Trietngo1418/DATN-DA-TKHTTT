@@ -120,6 +120,8 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
         "trip",
         "complaint",
         "unlock_plan",
+        "trip_photo",
+        "helmet_check",
         "hist_renter",
         "hist_vehicle",
         "hist_trip",

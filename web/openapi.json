@@ -2767,6 +2767,248 @@
         }
       }
     },
+    "/api/v1/me/helmet-checks": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Chụp Ảnh đội mũ trước khi mở khóa xe đạp điện (AI chấm, hạn 5 phút)",
+        "operationId": "helmet_check_api_v1_me_helmet_checks_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_helmet_check_api_v1_me_helmet_checks_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HelmetCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/trips/current/return-photos": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Chụp Ảnh trả xe (tối đa 3 lần); lần 3 không đạt vẫn khóa được, Chuyến mang cờ",
+        "operationId": "return_photo_api_v1_me_trips_current_return_photos_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_return_photo_api_v1_me_trips_current_return_photos_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnPhotoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/trips/{trip_id}/violation-review": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Xác nhận vi phạm hoặc bỏ Cờ vi phạm của Chuyến",
+        "operationId": "violation_review_api_v1_staff_trips__trip_id__violation_review_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViolationReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViolationReviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/trips/{trip_id}/photos": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Ảnh đội mũ, Ảnh trả xe của Chuyến kèm kết quả AI (chỉ để tham khảo)",
+        "operationId": "trip_photos_api_v1_staff_trips__trip_id__photos_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TripPhotoOut"
+                  },
+                  "title": "Response Trip Photos Api V1 Staff Trips  Trip Id  Photos Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/notifications": {
       "get": {
         "tags": [
@@ -4859,6 +5101,43 @@
         ],
         "title": "AuditLogPage"
       },
+      "Body_helmet_check_api_v1_me_helmet_checks_post": {
+        "properties": {
+          "vehicle_code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Vehicle Code"
+          },
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Ảnh JPEG, PNG hoặc WebP"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_code",
+          "file"
+        ],
+        "title": "Body_helmet_check_api_v1_me_helmet_checks_post"
+      },
+      "Body_return_photo_api_v1_me_trips_current_return_photos_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Ảnh JPEG, PNG hoặc WebP"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_return_photo_api_v1_me_trips_current_return_photos_post"
+      },
       "CampusCode": {
         "type": "string",
         "enum": [
@@ -5651,6 +5930,42 @@
         ],
         "title": "HealthOut"
       },
+      "HelmetCheckOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PhotoVerdict",
+            "description": "pass: mở khóa được; fail, error: mời chụp lại"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At",
+            "description": "Hạn dùng lượt kiểm cho lệnh mở (5 phút)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_code",
+          "status",
+          "passed",
+          "expires_at"
+        ],
+        "title": "HelmetCheckOut"
+      },
       "LoginIn": {
         "properties": {
           "email": {
@@ -5999,6 +6314,25 @@
         ],
         "title": "PermissionsOut",
         "description": "Tập quyền của người gọi để frontend ẩn menu (AD-16)."
+      },
+      "PhotoKind": {
+        "type": "string",
+        "enum": [
+          "helmet",
+          "return"
+        ],
+        "title": "PhotoKind",
+        "description": "Ảnh của Chuyến (D6, AD-24): Ảnh đội mũ trước mở khóa, Ảnh trả xe trước khi khóa."
+      },
+      "PhotoVerdict": {
+        "type": "string",
+        "enum": [
+          "pass",
+          "fail",
+          "error"
+        ],
+        "title": "PhotoVerdict",
+        "description": "Kết quả AI chấm ảnh. `error`: AI lỗi hoặc quá hạn (FR-47, FR-48)."
       },
       "ProfileIn": {
         "properties": {
@@ -6386,6 +6720,41 @@
           "email_sent"
         ],
         "title": "ResetSentOut"
+      },
+      "ReturnPhotoOut": {
+        "properties": {
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "max_attempts": {
+            "type": "integer",
+            "title": "Max Attempts"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed",
+            "description": "Ảnh đạt; AI lỗi cũng tính là đạt"
+          },
+          "can_retry": {
+            "type": "boolean",
+            "title": "Can Retry"
+          },
+          "proceed": {
+            "type": "boolean",
+            "title": "Proceed",
+            "description": "Được sang bước khóa xe (đạt hoặc đã hết lượt chụp)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "attempt",
+          "max_attempts",
+          "passed",
+          "can_retry",
+          "proceed"
+        ],
+        "title": "ReturnPhotoOut"
       },
       "RevenueDayOut": {
         "properties": {
@@ -7925,6 +8294,65 @@
         ],
         "title": "TripPage"
       },
+      "TripPhotoOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PhotoKind"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "None khi ảnh đã xóa theo hạn lưu"
+          },
+          "attempt": {
+            "type": "integer",
+            "title": "Attempt"
+          },
+          "ai_verdict": {
+            "$ref": "#/components/schemas/PhotoVerdict"
+          },
+          "ai_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "url",
+          "attempt",
+          "ai_verdict",
+          "ai_reason",
+          "created_at"
+        ],
+        "title": "TripPhotoOut",
+        "description": "Ảnh của Chuyến cho nhân viên; kết quả AI chỉ để tham khảo (AD-21)."
+      },
       "TypeOpsOut": {
         "properties": {
           "vehicle_type": {
@@ -8068,6 +8496,19 @@
             ],
             "title": "Destination Station Id",
             "description": "Bãi điểm đến chọn trước (tùy chọn, FR-11)"
+          },
+          "helmet_check_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Helmet Check Id",
+            "description": "Lượt Ảnh đội mũ đạt (bắt buộc với xe đạp điện, FR-48)"
           }
         },
         "type": "object",
@@ -8126,6 +8567,75 @@
           "code"
         ],
         "title": "VerifyOtpIn"
+      },
+      "ViolationReviewIn": {
+        "properties": {
+          "confirm": {
+            "type": "boolean",
+            "title": "Confirm",
+            "description": "true: Xác nhận vi phạm; false: Bỏ cờ"
+          }
+        },
+        "type": "object",
+        "required": [
+          "confirm"
+        ],
+        "title": "ViolationReviewIn"
+      },
+      "ViolationReviewOut": {
+        "properties": {
+          "trip_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Trip Id"
+          },
+          "violation_status": {
+            "$ref": "#/components/schemas/ViolationStatus"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "trip_id",
+          "violation_status",
+          "reviewed_by",
+          "reviewed_at"
+        ],
+        "title": "ViolationReviewOut"
+      },
+      "ViolationStatus": {
+        "type": "string",
+        "enum": [
+          "none",
+          "pending",
+          "confirmed",
+          "dismissed"
+        ],
+        "title": "ViolationStatus",
+        "description": "Cờ vi phạm của Chuyến (FR-47): xét từ Ảnh trả xe và Ảnh đội mũ."
       },
       "VnpayIpnOut": {
         "properties": {
@@ -8558,16 +9068,6 @@
           "ACCOUNT_LOCKED"
         ],
         "title": "UnlockRefusal"
-      },
-      "ViolationStatus": {
-        "type": "string",
-        "enum": [
-          "none",
-          "pending",
-          "confirmed",
-          "dismissed"
-        ],
-        "title": "ViolationStatus"
       },
       "DrivingEventKind": {
         "enum": [

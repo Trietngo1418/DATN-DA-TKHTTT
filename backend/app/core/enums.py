@@ -145,6 +145,21 @@ class ViolationStatus(StrEnum):
     DISMISSED = "dismissed"
 
 
+class PhotoKind(StrEnum):
+    """Ảnh của Chuyến (D6, AD-24): Ảnh đội mũ trước mở khóa, Ảnh trả xe trước khi khóa."""
+
+    HELMET = "helmet"
+    RETURN = "return"
+
+
+class PhotoVerdict(StrEnum):
+    """Kết quả AI chấm ảnh. `error`: AI lỗi hoặc quá hạn (FR-47, FR-48)."""
+
+    PASS = "pass"
+    FAIL = "fail"
+    ERROR = "error"
+
+
 class DrivingEventKind(StrEnum):
     HARD_BRAKE = "hard_brake"
     HARD_ACCEL = "hard_accel"
