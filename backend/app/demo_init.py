@@ -139,7 +139,9 @@ def run_init(*, trips: bool, history: bool, models: bool, refresh_trips: bool = 
     failed: list[str] = []
     if models:
         _say("6/6 huấn luyện năm mô hình học máy")
-        stamp = datetime.now().strftime("%Y%m%d%H%M%S")
+        from app.core import clock
+
+        stamp = clock.now().strftime("%Y%m%d%H%M%S")
         results = asyncio.run(train_all(stamp))
         failed = [name for name, _, status in results if status != "succeeded"]
     else:
