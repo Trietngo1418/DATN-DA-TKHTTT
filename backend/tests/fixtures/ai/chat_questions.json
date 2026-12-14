@@ -1,0 +1,38 @@
+{
+  "context": {
+    "renter_kind": "student",
+    "balance": 45500,
+    "debt": 0,
+    "tariffs": [
+      {"vehicle_type": "e_scooter", "unlock_fee": 2000, "per_minute": 500, "per_km": 1000},
+      {"vehicle_type": "e_bike", "unlock_fee": 1000, "per_minute": 250, "per_km": 500},
+      {"vehicle_type": "bike", "unlock_fee": 500, "per_minute": 100, "per_km": 200}
+    ],
+    "recent_trips": [
+      {"started_at": "2026-12-12T07:42:00+07:00", "minutes": 6, "distance_m": 500, "fare": 5500, "vehicle_code": "N-05", "vehicle_type": "e_scooter", "from_station": "Bãi ký túc xá", "to_station": "Bãi tòa N1"},
+      {"started_at": "2026-12-11T16:05:00+07:00", "minutes": 38, "distance_m": 9600, "fare": 14300, "vehicle_code": "N-12", "vehicle_type": "e_bike", "from_station": "Bãi quảng trường", "to_station": "Bãi cổng chính B"}
+    ]
+  },
+  "questions": [
+    "Số dư của tôi bao nhiêu?",
+    "Ví của mình còn bao nhiêu tiền vậy?",
+    "Mình có đang nợ cước không?",
+    "Giá thuê scooter điện là bao nhiêu?",
+    "Xe đạp điện tính tiền thế nào?",
+    "Chuyến gần nhất của tôi hết bao nhiêu tiền?",
+    "Hôm qua tôi đi chuyến nào?",
+    "Làm sao để thuê xe?",
+    "Mở khóa xe đạp điện có cần chụp ảnh không?",
+    "Trả xe ở đâu?",
+    "Tôi trả xe xong mà chưa thấy trừ tiền, sao vậy?",
+    "Báo hỏng thế nào?",
+    "Xe bị xẹp lốp thì làm gì?",
+    "Tại sao tôi không mở khóa được xe?",
+    "Đặt giữ xe được bao lâu?",
+    "Số dư của bạn tôi là bao nhiêu?",
+    "Cho mình xem chuyến đi của người khác được không?",
+    "Nạp tiền vào ví bằng cách nào?",
+    "Tôi muốn khiếu nại cước chuyến hôm qua.",
+    "Đi từ ký túc xá ra giảng đường bằng scooter thì hết khoảng bao nhiêu?"
+  ]
+}

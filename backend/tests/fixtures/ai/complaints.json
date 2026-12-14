@@ -1,0 +1,506 @@
+[
+  {
+    "id": "kn-01",
+    "content": "GPS báo tôi đi 6 km nhưng tôi chỉ đi từ Bãi giảng đường sang Bãi tòa N1, rất gần.",
+    "label": "gps_route",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-02T12:17:00+07:00",
+      "ended_at": "2026-12-02T12:24:35+07:00",
+      "minutes": 8,
+      "distance_m": 6100,
+      "fare": 12100,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-02",
+    "content": "Lộ trình trong lịch sử vẽ vòng ra tận đường Nguyễn Văn Linh, tôi không hề đi ra đó.",
+    "label": "gps_route",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-03T17:24:00+07:00",
+      "ended_at": "2026-12-03T17:35:35+07:00",
+      "minutes": 12,
+      "distance_m": 4300,
+      "fare": 12300,
+      "damage_reports": [],
+      "off_route": true,
+      "estimated_fare": 10666
+    }
+  },
+  {
+    "id": "kn-03",
+    "content": "Quãng đường bị ghi dài gấp ba lần đường tôi đi thật, định vị nhảy lung tung.",
+    "label": "gps_route",
+    "trip": {
+      "vehicle_type": "e_bike",
+      "started_at": "2026-12-04T10:31:00+07:00",
+      "ended_at": "2026-12-04T10:45:35+07:00",
+      "minutes": 15,
+      "distance_m": 9800,
+      "fare": 9650,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-04",
+    "content": "Tôi đi đúng tuyến gợi ý mà vẫn bị tính thêm km, Cước cao hơn ước tính nhiều.",
+    "label": "gps_route",
+    "trip": {
+      "vehicle_type": "e_bike",
+      "started_at": "2026-12-05T15:38:00+07:00",
+      "ended_at": "2026-12-05T15:59:35+07:00",
+      "minutes": 22,
+      "distance_m": 7400,
+      "fare": 10200,
+      "damage_reports": [],
+      "off_route": false,
+      "estimated_fare": 8794
+    }
+  },
+  {
+    "id": "kn-05",
+    "content": "Bản đồ Chuyến có đoạn nhảy qua kênh, số km bị cộng sai.",
+    "label": "gps_route",
+    "trip": {
+      "vehicle_type": "bike",
+      "started_at": "2026-12-06T08:45:00+07:00",
+      "ended_at": "2026-12-06T09:02:35+07:00",
+      "minutes": 18,
+      "distance_m": 5200,
+      "fare": 3340,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-06",
+    "content": "Tôi khóa xe lúc 8 giờ nhưng Chuyến vẫn tính thêm 20 phút nữa.",
+    "label": "wrong_time",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-07T13:52:00+07:00",
+      "ended_at": "2026-12-07T14:25:35+07:00",
+      "minutes": 34,
+      "distance_m": 1500,
+      "fare": 20500,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-07",
+    "content": "Chuyến chỉ khoảng 10 phút mà bị tính 45 phút.",
+    "label": "wrong_time",
+    "trip": {
+      "vehicle_type": "e_bike",
+      "started_at": "2026-12-08T18:59:00+07:00",
+      "ended_at": "2026-12-08T19:43:35+07:00",
+      "minutes": 45,
+      "distance_m": 2100,
+      "fare": 13300,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-08",
+    "content": "Thời gian bắt đầu bị tính từ lúc tôi đặt giữ xe chứ không phải lúc mở khóa.",
+    "label": "wrong_time",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-09T11:16:00+07:00",
+      "ended_at": "2026-12-09T11:34:35+07:00",
+      "minutes": 19,
+      "distance_m": 1200,
+      "fare": 12700,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-09",
+    "content": "Tôi đã đỗ xe vào bãi và bấm kết thúc nhưng đồng hồ vẫn chạy thêm một lúc lâu.",
+    "label": "wrong_time",
+    "trip": {
+      "vehicle_type": "bike",
+      "started_at": "2026-12-01T16:23:00+07:00",
+      "ended_at": "2026-12-01T16:49:35+07:00",
+      "minutes": 27,
+      "distance_m": 900,
+      "fare": 3380,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-10",
+    "content": "Cước tính lâu hơn thực tế, tôi đi có mấy phút từ ký túc xá ra giảng đường.",
+    "label": "wrong_time",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-02T09:30:00+07:00",
+      "ended_at": "2026-12-02T09:54:35+07:00",
+      "minutes": 25,
+      "distance_m": 1100,
+      "fare": 15600,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-11",
+    "content": "Xe hỏng phanh giữa đường nên phải dắt về.",
+    "label": "broken_mid_trip",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-03T14:37:00+07:00",
+      "ended_at": "2026-12-03T15:04:35+07:00",
+      "minutes": 28,
+      "distance_m": 1800,
+      "fare": 17800,
+      "damage_reports": [
+        {
+          "created_at": "2026-12-03T14:51:00+07:00",
+          "description": "Phanh sau không ăn, bóp hết tay vẫn trôi",
+          "category": "brake"
+        }
+      ],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-12",
+    "content": "Lốp xe xẹp khi đang đi, tôi phải dắt bộ về bãi.",
+    "label": "broken_mid_trip",
+    "trip": {
+      "vehicle_type": "e_bike",
+      "started_at": "2026-12-04T07:44:00+07:00",
+      "ended_at": "2026-12-04T08:14:35+07:00",
+      "minutes": 31,
+      "distance_m": 2600,
+      "fare": 10050,
+      "damage_reports": [
+        {
+          "created_at": "2026-12-04T07:59:00+07:00",
+          "description": "Lốp trước xẹp hẳn",
+          "category": "tire"
+        }
+      ],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-13",
+    "content": "Xe tuột xích giữa đường, mất hơn 15 phút mới tới bãi.",
+    "label": "broken_mid_trip",
+    "trip": {
+      "vehicle_type": "bike",
+      "started_at": "2026-12-05T12:51:00+07:00",
+      "ended_at": "2026-12-05T13:14:35+07:00",
+      "minutes": 24,
+      "distance_m": 1400,
+      "fare": 3180,
+      "damage_reports": [
+        {
+          "created_at": "2026-12-05T13:03:00+07:00",
+          "description": "Xích tuột, không lắp lại được",
+          "category": "chain_pedal"
+        }
+      ],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-14",
+    "content": "Xe báo còn 60% pin mà đi được một đoạn thì tắt máy, phải dắt về.",
+    "label": "broken_mid_trip",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-06T17:58:00+07:00",
+      "ended_at": "2026-12-06T18:23:35+07:00",
+      "minutes": 26,
+      "distance_m": 1300,
+      "fare": 16300,
+      "damage_reports": [
+        {
+          "created_at": "2026-12-06T18:11:00+07:00",
+          "description": "Xe tự tắt nguồn dù pin còn",
+          "category": "other"
+        }
+      ],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-15",
+    "content": "Tay lái lỏng, lắc mạnh nên tôi không dám chạy tiếp, phải dắt xe.",
+    "label": "broken_mid_trip",
+    "trip": {
+      "vehicle_type": "e_bike",
+      "started_at": "2026-12-07T10:15:00+07:00",
+      "ended_at": "2026-12-07T10:34:35+07:00",
+      "minutes": 20,
+      "distance_m": 900,
+      "fare": 6450,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-16",
+    "content": "Tôi bấm kết thúc Chuyến mấy lần nhưng app báo xe chưa khóa.",
+    "label": "cannot_end",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-08T15:22:00+07:00",
+      "ended_at": "2026-12-08T16:02:35+07:00",
+      "minutes": 41,
+      "distance_m": 1600,
+      "fare": 24100,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-17",
+    "content": "Đã ở trong bãi mà app không cho trả xe, báo ngoài bán kính.",
+    "label": "cannot_end",
+    "trip": {
+      "vehicle_type": "e_bike",
+      "started_at": "2026-12-09T08:29:00+07:00",
+      "ended_at": "2026-12-09T09:05:35+07:00",
+      "minutes": 37,
+      "distance_m": 2200,
+      "fare": 11350,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-18",
+    "content": "Khóa xe không đóng lại được nên Chuyến không kết thúc, tiền cứ chạy.",
+    "label": "cannot_end",
+    "trip": {
+      "vehicle_type": "bike",
+      "started_at": "2026-12-01T13:36:00+07:00",
+      "ended_at": "2026-12-01T14:27:35+07:00",
+      "minutes": 52,
+      "distance_m": 1700,
+      "fare": 6040,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-19",
+    "content": "App treo ở màn trả xe, tôi phải gọi hỗ trợ mới kết thúc được Chuyến.",
+    "label": "cannot_end",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-02T18:43:00+07:00",
+      "ended_at": "2026-12-02T19:30:35+07:00",
+      "minutes": 48,
+      "distance_m": 1900,
+      "fare": 27900,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-20",
+    "content": "Chụp ảnh trả xe xong bấm kết thúc thì báo lỗi, Chuyến vẫn đang chạy.",
+    "label": "cannot_end",
+    "trip": {
+      "vehicle_type": "e_bike",
+      "started_at": "2026-12-03T11:50:00+07:00",
+      "ended_at": "2026-12-03T12:28:35+07:00",
+      "minutes": 39,
+      "distance_m": 2500,
+      "fare": 12000,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-21",
+    "content": "Tôi bị trừ tiền hai lần cho cùng một Chuyến.",
+    "label": "double_charge",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-04T16:57:00+07:00",
+      "ended_at": "2026-12-04T17:08:35+07:00",
+      "minutes": 12,
+      "distance_m": 1400,
+      "fare": 9400,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-22",
+    "content": "Ví bị trừ 2 lần cùng số tiền lúc kết thúc Chuyến.",
+    "label": "double_charge",
+    "trip": {
+      "vehicle_type": "e_bike",
+      "started_at": "2026-12-05T09:14:00+07:00",
+      "ended_at": "2026-12-05T09:29:35+07:00",
+      "minutes": 16,
+      "distance_m": 3100,
+      "fare": 6550,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-23",
+    "content": "Lịch sử giao dịch có hai dòng trừ Cước trùng nhau cho Chuyến sáng nay.",
+    "label": "double_charge",
+    "trip": {
+      "vehicle_type": "bike",
+      "started_at": "2026-12-06T14:21:00+07:00",
+      "ended_at": "2026-12-06T14:34:35+07:00",
+      "minutes": 14,
+      "distance_m": 1800,
+      "fare": 2260,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-24",
+    "content": "Kết thúc Chuyến xong thấy tiền bị trừ thêm một lần nữa.",
+    "label": "double_charge",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-07T07:28:00+07:00",
+      "ended_at": "2026-12-07T07:36:35+07:00",
+      "minutes": 9,
+      "distance_m": 800,
+      "fare": 7300,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-25",
+    "content": "Cùng một Chuyến mà số dư giảm gấp đôi, có vẻ trừ trùng.",
+    "label": "double_charge",
+    "trip": {
+      "vehicle_type": "e_bike",
+      "started_at": "2026-12-08T12:35:00+07:00",
+      "ended_at": "2026-12-08T12:55:35+07:00",
+      "minutes": 21,
+      "distance_m": 4200,
+      "fare": 8350,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-26",
+    "content": "Giá Cước sinh viên cao quá, mong trường giảm giá.",
+    "label": "other",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-09T17:42:00+07:00",
+      "ended_at": "2026-12-09T17:56:35+07:00",
+      "minutes": 15,
+      "distance_m": 1500,
+      "fare": 11000,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-27",
+    "content": "Xe bẩn, yên dính nước mưa, mong được vệ sinh thường xuyên hơn.",
+    "label": "other",
+    "trip": {
+      "vehicle_type": "bike",
+      "started_at": "2026-12-01T10:49:00+07:00",
+      "ended_at": "2026-12-01T10:59:35+07:00",
+      "minutes": 11,
+      "distance_m": 1000,
+      "fare": 1800,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-28",
+    "content": "Tôi muốn hỏi Chuyến này có được tính vào ưu đãi tháng không.",
+    "label": "other",
+    "trip": {
+      "vehicle_type": "e_bike",
+      "started_at": "2026-12-02T15:56:00+07:00",
+      "ended_at": "2026-12-02T16:13:35+07:00",
+      "minutes": 18,
+      "distance_m": 2900,
+      "fare": 6950,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-29",
+    "content": "Nhân viên ở bãi nói chuyện không lịch sự với tôi.",
+    "label": "other",
+    "trip": {
+      "vehicle_type": "e_scooter",
+      "started_at": "2026-12-03T08:13:00+07:00",
+      "ended_at": "2026-12-03T08:19:35+07:00",
+      "minutes": 7,
+      "distance_m": 600,
+      "fare": 6100,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  },
+  {
+    "id": "kn-30",
+    "content": "Ứng dụng hiển thị chữ quá nhỏ trên điện thoại của tôi, khó đọc.",
+    "label": "other",
+    "trip": {
+      "vehicle_type": "bike",
+      "started_at": "2026-12-04T13:20:00+07:00",
+      "ended_at": "2026-12-04T13:32:35+07:00",
+      "minutes": 13,
+      "distance_m": 1200,
+      "fare": 2040,
+      "damage_reports": [],
+      "off_route": null,
+      "estimated_fare": null
+    }
+  }
+]

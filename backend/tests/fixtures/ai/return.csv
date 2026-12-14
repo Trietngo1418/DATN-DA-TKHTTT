@@ -1,0 +1,31 @@
+file,label,mo_ta
+r01-pass.jpg,pass,Scooter điện đứng thẳng trên chân chống giữa bãi
+r02-pass.jpg,pass,"Xe đạp trong giá đỗ, thẳng hàng"
+r03-pass.jpg,pass,Xe đạp điện đứng thẳng cạnh dock sạc
+r04-pass.jpg,pass,"Scooter đứng trên chân chống, chụp chéo từ phía trước"
+r05-pass.jpg,pass,"Xe đạp đứng thẳng, nền gạch có vạch bãi"
+r06-pass.jpg,pass,"Scooter đỗ ngay ngắn, ảnh hơi tối buổi tối"
+r07-pass.jpg,pass,"Xe đạp điện thẳng, chụp từ xa thấy cả bãi"
+r08-pass.jpg,pass,"Scooter thẳng, ảnh hơi mờ do rung tay"
+r09-pass.jpg,pass,"Xe đạp trong giá, có xe khác bên cạnh"
+r10-pass.jpg,pass,"Scooter điện thẳng, nền cỏ cạnh lối đi"
+r11-pass.jpg,pass,"Xe đạp điện thẳng, chụp ngang thân xe"
+r12-pass.jpg,pass,"Scooter thẳng, trời mưa nền ướt"
+r13-pass.jpg,pass,"Xe đạp đứng thẳng sát tường, không chắn lối"
+r14-pass.jpg,pass,"Scooter thẳng, chụp từ phía sau"
+r15-pass.jpg,pass,"Xe đạp điện đứng thẳng, ảnh dọc"
+r16-fail.jpg,fail,Scooter điện đổ nằm nghiêng giữa bãi
+r17-fail.jpg,fail,Xe đạp đổ xuống đất
+r18-fail.jpg,fail,Xe đạp điện nằm nghiêng dựa vào bồn cây
+r19-fail.jpg,fail,Scooter dựng chắn ngang lối đi bộ
+r20-fail.jpg,fail,"Xe đạp dựa vào tường, không có chân chống, nghiêng mạnh"
+r21-fail.jpg,fail,Scooter đổ ngửa ra sau
+r22-fail.jpg,fail,Xe đạp điện đỗ chắn cửa ra vào tòa nhà
+r23-fail.jpg,fail,"Ảnh chỉ thấy nền gạch, không thấy xe"
+r24-fail.jpg,fail,Scooter nằm nghiêng trên cỏ
+r25-fail.jpg,fail,Xe đạp đổ chồng lên xe khác
+r26-fail.jpg,fail,Xe đạp điện ngã nghiêng trên vỉa hè
+r27-fail.jpg,fail,Scooter dựng giữa lòng đường nội bộ
+r28-fail.jpg,fail,"Xe đạp nghiêng gần 45 độ, sắp đổ"
+r29-fail.jpg,fail,"Scooter đổ, cần lái chạm đất"
+r30-fail.jpg,fail,Xe đạp điện đổ trong giá đỗ
