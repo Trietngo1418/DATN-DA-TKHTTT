@@ -49,7 +49,7 @@ from app.modules.fleet import commands, device, positions
 from app.modules.fleet import status as fleet_status
 from app.modules.fleet.models import Vehicle, VehicleCommand
 from app.modules.support import service as support
-from app.modules.trips import repo, service
+from app.modules.trips import photos, plan, repo, service
 from app.modules.trips.models import Trip
 from app.modules.wallet import service as wallet
 
@@ -119,7 +119,13 @@ async def _pending_command(
 
 
 async def request_unlock(
-    session: AsyncSession, user: CurrentUser, *, code: str | None, qr_token: str | None
+    session: AsyncSession,
+    user: CurrentUser,
+    *,
+    code: str | None,
+    qr_token: str | None,
+    destination_station_id: uuid.UUID | None = None,
+    helmet_check_id: uuid.UUID | None = None,
 ) -> tuple[VehicleCommand, str]:
     """Gửi lệnh mở chuyến (trong giao dịch của người gọi). Đang có lệnh mở chờ thì trả lệnh đó."""
     pending = await _pending_command(
@@ -134,9 +140,14 @@ async def request_unlock(
     await service.expire_due(session, renter_id=user.id)
     check = await service.check_unlock(session, user, code=code, qr_token=qr_token)
     v = await service._vehicle(session, check.vehicle_code, None)
+    # FR-48: xe đạp điện cần lượt Ảnh đội mũ đạt, còn hạn, đúng người và xe.
+    helmet = await photos.require_helmet(session, user, v.id, v.vehicle_type, helmet_check_id)
+    if destination_station_id is not None:
+        await plan.station(session, destination_station_id)
     c = await commands.send_command(
         session, v.id, CommandKind.UNLOCK, CommandPurpose.TRIP_START, requested_by=user.id
     )
+    await plan.save_plan(session, c.id, v.id, destination_station_id, helmet)
     return c, v.code
 
 
@@ -182,6 +193,9 @@ async def on_unlock_confirmed(session: AsyncSession, r: commands.CommandResult) 
         # Ack trùng đã có Chuyến, hoặc Người thuê đã có Chuyến khác (không nên xảy ra).
         log.error("trip not created on unlock ack", extra={"command_id": str(r.id)})
         return
+    helmet = await plan.apply_plan(session, trip, r.id)
+    if helmet is not None:
+        await photos.attach_helmet(session, trip, helmet)
     held = await repo.active_for_renter(session, renter.id, for_update=True)
     if held is not None and held.vehicle_id == v.id:
         held.status = ReservationStatus.USED.value
@@ -195,6 +209,21 @@ async def on_unlock_confirmed(session: AsyncSession, r: commands.CommandResult) 
             renter_id=renter.id,
         ),
     )
+
+
+async def route_estimate(
+    session: AsyncSession, user: CurrentUser, vehicle_code: str, station_id: uuid.UUID
+) -> plan.Plan:
+    async with session.begin():
+        return await plan.estimate(session, user, vehicle_code, station_id)
+
+
+async def change_destination(
+    session: AsyncSession, user: CurrentUser, station_id: uuid.UUID
+) -> plan.Plan:
+    async with session.begin():
+        _, p = await plan.change_destination(session, user, station_id)
+        return p
 
 
 # --- Bản tin trong Chuyến (AD-11) ------------------------------------------------------------
@@ -216,6 +245,7 @@ async def on_telemetry(
                 log.info("gps jump skipped", extra={"trip_id": str(trip.id), "m": round(d)})
     if trip.last_fix_at is None or at >= trip.last_fix_at:
         trip.last_lon, trip.last_lat, trip.last_fix_at = lon, lat, at
+    await plan.check_off_route(session, trip, lon, lat, at)
     fare = await running_fare(session, trip, at)
     if trip.fare_warned_at is None:
         bal = await wallet.balance_of(session, trip.renter_id)
@@ -392,16 +422,19 @@ async def on_lock_confirmed(session: AsyncSession, r: commands.CommandResult) ->
         )
         return
     seconds = elapsed_seconds(trip, r.at)
-    billed_m = trip.actual_m
-    fare = compute_fare(await _tariff(session, trip), seconds, billed_m)
     fix = await positions.last_fix(session, r.vehicle_id)
     spot = await station_spot(session, fix.lon, fix.lat) if fix else None
+    trip.end_station_id = spot.station_id if spot and spot.inside else None
+    # FR-14: đúng tuyến, trả đúng Bãi điểm đến thì km theo Tuyến gợi ý; còn lại theo thực tế.
+    trip.billed_by_route = plan.bills_by_route(trip)
+    billed_m = trip.suggested_route_m if trip.billed_by_route else trip.actual_m
+    assert billed_m is not None
+    fare = compute_fare(await _tariff(session, trip), seconds, billed_m)
     trip.ended_at = r.at
     trip.lock_command_id = r.id
     trip.billed_m = billed_m
     trip.billed_minutes = fare.minutes
     trip.fare = fare.total
-    trip.end_station_id = spot.station_id if spot and spot.inside else None
     for hook in list(_end_hooks):
         await hook(session, trip)
     await session.flush()
@@ -426,6 +459,7 @@ async def on_lock_confirmed(session: AsyncSession, r: commands.CommandResult) ->
             "fare": fare.total,
             "minutes": fare.minutes,
             "billed_m": billed_m,
+            "by_route": trip.billed_by_route,
         },
     )
     if txn is not None and txn.balance_after < get_settings().min_unlock_balance:
@@ -508,10 +542,23 @@ def _cmd_view(c: VehicleCommand, code: str, trip_id: uuid.UUID | None = None) ->
 
 
 async def unlock(
-    session: AsyncSession, user: CurrentUser, *, code: str | None, qr_token: str | None
+    session: AsyncSession,
+    user: CurrentUser,
+    *,
+    code: str | None,
+    qr_token: str | None,
+    destination_station_id: uuid.UUID | None = None,
+    helmet_check_id: uuid.UUID | None = None,
 ) -> CommandView:
     async with session.begin():
-        c, vcode = await request_unlock(session, user, code=code, qr_token=qr_token)
+        c, vcode = await request_unlock(
+            session,
+            user,
+            code=code,
+            qr_token=qr_token,
+            destination_station_id=destination_station_id,
+            helmet_check_id=helmet_check_id,
+        )
         return _cmd_view(c, vcode)
 
 
@@ -566,6 +613,8 @@ class CurrentTrip:
     fare: Fare
     balance: int
     end_command_id: uuid.UUID | None
+    destination_name: str | None
+    route: list[tuple[float, float]] | None
 
 
 async def current(session: AsyncSession, user: CurrentUser) -> CurrentTrip:
@@ -581,6 +630,11 @@ async def current(session: AsyncSession, user: CurrentUser) -> CurrentTrip:
             session, purpose=CommandPurpose.TRIP_END, kind=CommandKind.LOCK, vehicle_id=v.id
         )
         bal = await wallet.balance_of(session, user.id)
+        dest = None
+        if trip.destination_station_id is not None:
+            dest = (await catalog_service.station_names(session)).get(
+                str(trip.destination_station_id)
+            )
         return CurrentTrip(
             trip=trip,
             vehicle_code=v.code,
@@ -592,6 +646,8 @@ async def current(session: AsyncSession, user: CurrentUser) -> CurrentTrip:
             fare=await running_fare(session, trip, now),
             balance=bal.balance,
             end_command_id=pending.id if pending else None,
+            destination_name=dest,
+            route=await plan.route_line(session, trip),
         )
 
 

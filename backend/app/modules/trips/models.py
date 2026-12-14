@@ -1,9 +1,10 @@
-"""Bảng của trips: `reservation` (D11), `trip` (D6)."""
+"""Bảng của trips: `reservation` (D11), `trip` (D6), `unlock_plan` (điểm đến chọn trước mở khóa)."""
 
 import uuid
 from datetime import datetime
 from typing import Any
 
+from geoalchemy2 import Geography
 from sqlalchemy import (
     BigInteger,
     Boolean,
@@ -20,7 +21,13 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
-from app.core.enums import ReservationStatus, ViolationStatus, check_sql
+from app.core.enums import (
+    PhotoKind,
+    PhotoVerdict,
+    ReservationStatus,
+    ViolationStatus,
+    check_sql,
+)
 
 
 class Reservation(Base):
@@ -108,7 +115,9 @@ class Trip(Base):
     lock_command_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("vehicle_command.id"), unique=True
     )
-    helmet_check_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    helmet_check_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("helmet_check.id")
+    )
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     fare_warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -120,6 +129,16 @@ class Trip(Base):
         UUID(as_uuid=True), ForeignKey("station.id")
     )
     suggested_route_m: Mapped[int | None] = mapped_column(Integer)
+    # Tuyến gợi ý tới Bãi điểm đến (FR-11, FR-14): đo Lệch tuyến bằng ST_Distance tới tuyến.
+    suggested_route: Mapped[Any | None] = mapped_column(
+        Geography(geometry_type="LINESTRING", srid=4326, spatial_index=False)
+    )
+    # Đổi hay chọn điểm đến giữa Chuyến: km tính theo thực tế (FR-14).
+    destination_changed: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    # Mốc bắt đầu cách tuyến > 100 m; quá 60 giây liên tục thì `off_route` (AD-11).
+    off_route_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     actual_m: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     off_route: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     # Điểm bản tin gần nhất đã cộng vào `actual_m` (AD-11).
@@ -128,6 +147,10 @@ class Trip(Base):
     last_fix_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     billed_m: Mapped[int | None] = mapped_column(Integer)
     billed_minutes: Mapped[int | None] = mapped_column(Integer)
+    # Km tính cước lấy theo Tuyến gợi ý (đúng tuyến, trả đúng Bãi điểm đến) hay theo thực tế.
+    billed_by_route: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     fare: Mapped[int | None] = mapped_column(BigInteger)
     driving_score: Mapped[int | None] = mapped_column(Integer)
     score_weights: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
@@ -139,3 +162,92 @@ class Trip(Base):
     reviewed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     is_seed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+
+
+class UnlockPlan(Base):
+    """Điểm đến chọn trước hoặc lúc mở khóa, giữ từ lúc gửi lệnh tới lúc Xe xác nhận mở.
+
+    Khi Chuyến tạo ra, điểm đến và Tuyến gợi ý được chép lên `trip` (FR-11).
+    """
+
+    __tablename__ = "unlock_plan"
+
+    command_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("vehicle_command.id", ondelete="CASCADE"), primary_key=True
+    )
+    destination_station_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("station.id")
+    )
+    # Ảnh đội mũ đã đạt dùng cho lệnh mở này (FR-48); đánh dấu đã dùng khi Chuyến tạo ra.
+    helmet_check_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("helmet_check.id")
+    )
+    route: Mapped[Any | None] = mapped_column(
+        Geography(geometry_type="LINESTRING", srid=4326, spatial_index=False)
+    )
+    route_m: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+
+class TripPhoto(Base):
+    """Ảnh đội mũ và Ảnh trả xe (AD-24). Ảnh nằm ở kho `integrations/media`, dòng này giữ khóa.
+
+    Ảnh đội mũ có trước Chuyến nên `trip_id` gắn khi Chuyến tạo ra. Job `media.retention` xóa ảnh
+    khỏi kho và ghi `deleted_at`, dòng vẫn giữ cho lịch sử.
+    """
+
+    __tablename__ = "trip_photo"
+    __table_args__ = (
+        CheckConstraint(check_sql("kind", PhotoKind), name="ck_trip_photo_kind"),
+        CheckConstraint(check_sql("verdict", PhotoVerdict), name="ck_trip_photo_verdict"),
+        Index("ix_trip_photo_trip", "trip_id", "kind"),
+        Index("ix_trip_photo_created", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    media_key: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    renter_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user_account.id"), nullable=False
+    )
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("vehicle.id"), nullable=False
+    )
+    trip_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("trip.id"))
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    verdict: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text)
+    ai_meta: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class HelmetCheck(Base):
+    """Lượt kiểm Ảnh đội mũ trước mở khóa xe đạp điện (FR-48): hạn 5 phút, dùng một lần."""
+
+    __tablename__ = "helmet_check"
+    __table_args__ = (
+        CheckConstraint(check_sql("verdict", PhotoVerdict), name="ck_helmet_check_verdict"),
+        Index("ix_helmet_check_renter_at", "renter_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    renter_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("user_account.id"), nullable=False
+    )
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("vehicle.id"), nullable=False
+    )
+    photo_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("trip_photo.id"), nullable=False
+    )
+    verdict: Mapped[str] = mapped_column(Text, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

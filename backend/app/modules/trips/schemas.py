@@ -5,7 +5,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.core.enums import CommandStatus, VehicleType
+from app.core.enums import CommandStatus, PhotoKind, PhotoVerdict, VehicleType, ViolationStatus
 
 
 class ReservationIn(BaseModel):
@@ -38,6 +38,69 @@ class UnlockCheckOut(BaseModel):
     helmet_required: bool = Field(description="Xe đạp điện cần Ảnh đội mũ trước khi mở khóa")
 
 
+class UnlockIn(UnlockCheckIn):
+    destination_station_id: uuid.UUID | None = Field(
+        default=None, description="Bãi điểm đến chọn trước (tùy chọn, FR-11)"
+    )
+    helmet_check_id: uuid.UUID | None = Field(
+        default=None, description="Lượt Ảnh đội mũ đạt (bắt buộc với xe đạp điện, FR-48)"
+    )
+
+
+class HelmetCheckOut(BaseModel):
+    id: uuid.UUID
+    vehicle_code: str
+    status: PhotoVerdict = Field(description="pass: mở khóa được; fail, error: mời chụp lại")
+    passed: bool
+    expires_at: datetime = Field(description="Hạn dùng lượt kiểm cho lệnh mở (5 phút)")
+
+
+class ReturnPhotoOut(BaseModel):
+    attempt: int
+    max_attempts: int
+    passed: bool = Field(description="Ảnh đạt; AI lỗi cũng tính là đạt")
+    can_retry: bool
+    proceed: bool = Field(description="Được sang bước khóa xe (đạt hoặc đã hết lượt chụp)")
+
+
+class ViolationReviewIn(BaseModel):
+    confirm: bool = Field(description="true: Xác nhận vi phạm; false: Bỏ cờ")
+
+
+class ViolationReviewOut(BaseModel):
+    trip_id: uuid.UUID
+    violation_status: ViolationStatus
+    reviewed_by: uuid.UUID | None
+    reviewed_at: datetime | None
+
+
+class TripPhotoOut(BaseModel):
+    """Ảnh của Chuyến cho nhân viên; kết quả AI chỉ để tham khảo (AD-21)."""
+
+    id: uuid.UUID
+    kind: PhotoKind
+    url: str | None = Field(description="None khi ảnh đã xóa theo hạn lưu")
+    attempt: int
+    ai_verdict: PhotoVerdict
+    ai_reason: str | None
+    created_at: datetime
+
+
+class RouteEstimateIn(BaseModel):
+    vehicle_code: str = Field(min_length=1, max_length=20)
+    destination_station_id: uuid.UUID
+
+
+class DestinationIn(BaseModel):
+    station_id: uuid.UUID
+
+
+class RouteOut(BaseModel):
+    line: list[tuple[float, float]] = Field(description="Toạ độ [lon, lat] theo thứ tự đi")
+    length_m: int
+    duration_s: int
+
+
 class CommandStateOut(BaseModel):
     """Lệnh mở hoặc khóa của Chuyến. App chờ sự kiện SSE; mất SSE thì hỏi lại mỗi giây."""
 
@@ -61,6 +124,15 @@ class FareOut(BaseModel):
     total: int
 
 
+class RouteEstimateOut(BaseModel):
+    station_id: uuid.UUID
+    station_name: str
+    route: RouteOut | None = Field(
+        description="None khi chưa vẽ được tuyến (dịch vụ tìm đường lỗi); vẫn mở khóa được"
+    )
+    fare: FareOut | None = Field(description="Cước ước tính theo tuyến; None khi không có tuyến")
+
+
 class CurrentTripOut(BaseModel):
     id: uuid.UUID
     vehicle_code: str
@@ -76,6 +148,11 @@ class CurrentTripOut(BaseModel):
     lon: float | None
     lat: float | None
     end_command_id: uuid.UUID | None = Field(description="Lệnh khóa đang chờ, nếu có")
+    destination_station_id: uuid.UUID | None
+    destination_name: str | None
+    route: list[tuple[float, float]] | None = Field(description="Tuyến gợi ý [lon, lat], nếu có")
+    off_route: bool
+    destination_changed: bool = Field(description="Đã chọn hay đổi điểm đến giữa Chuyến")
 
 
 class TripOut(BaseModel):
@@ -87,6 +164,10 @@ class TripOut(BaseModel):
     actual_m: int
     fare: FareOut | None
     end_station_name: str | None
+    billed_by_route: bool = Field(
+        description="Km tính cước theo đường app vẽ (true) hay theo thực tế (false)"
+    )
+    off_route: bool
     rating: int | None
     comment: str | None
 

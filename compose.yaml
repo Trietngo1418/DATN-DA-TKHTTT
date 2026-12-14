@@ -58,8 +58,11 @@ services:
       SCHEDULER_ENABLED: "true"
       # Tệp mô hình học máy nằm ở volume ml-models (AD-22).
       ML_MODELS_DIR: /srv/backend/models
+      # Ảnh tải lên (AD-24): chỉ phát qua GET /api/v1/media/<khóa>, Caddy không mount volume này.
+      MEDIA_DIR: /srv/backend/media
     volumes:
       - ml-models:/srv/backend/models
+      - media:/srv/backend/media
     depends_on:
       db:
         condition: service_healthy
@@ -126,3 +129,4 @@ volumes:
   db-data:
   emqx-data:
   ml-models:
+  media:

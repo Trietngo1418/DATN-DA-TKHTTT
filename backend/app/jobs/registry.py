@@ -24,7 +24,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from app.core import clock
 from app.core.config import Settings, get_settings
 from app.core.db import get_sessionmaker
-from app.modules.fleet import commands, status
+from app.modules.fleet import alerts, commands, status
 from app.modules.fleet import mqtt as fleet_mqtt
 from app.modules.simcontrol import service as simcontrol
 from app.modules.trips import service as trips
@@ -68,6 +68,17 @@ async def commands_expire() -> None:
         await commands.expire_overdue(s)
 
 
+async def alerts_scan() -> None:
+    # Mất broker thì không nghe được Xe nào: vẫn quét pin, bỏ kết luận mất kết nối.
+    await alerts.run_scan(get_sessionmaker(), check_offline=fleet_mqtt.connected())
+
+
+async def media_retention() -> None:
+    from app.modules.trips import photos
+
+    await photos.run_retention(get_sessionmaker())
+
+
 async def sim_publish_fleet() -> None:
     # Làm mới tin giữ lại `sim/control/fleet`: Xe thêm lúc chạy (kể cả qua lệnh CLI) cũng tới
     # Trình giả lập trong tối đa một phút.
@@ -85,7 +96,15 @@ def interval_jobs(settings: Settings) -> list[JobSpec]:
             "reservations.expire", reservations_expire, every(settings.reservation_expire_seconds)
         ),
         JobSpec("sim.publish_fleet", sim_publish_fleet, every(60)),
+        JobSpec("alerts.scan", alerts_scan, every(settings.alerts_scan_seconds)),
         JobSpec("commands.expire", commands_expire, every(1)),
+        # NFR-24: hằng ngày lúc 03:10 giờ Việt Nam.
+        JobSpec(
+            "media.retention",
+            media_retention,
+            CronTrigger(hour=3, minute=10, timezone=TZ),
+            misfire_grace_time=3600,
+        ),
     ]
 
 

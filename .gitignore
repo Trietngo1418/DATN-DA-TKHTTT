@@ -21,6 +21,7 @@ build/
 __pycache__/
 # Tệp mô hình học máy sinh ra khi chạy (AD-22)
 backend/models/
+backend/media/
 *.pyc
 .venv/
 venv/
