@@ -525,6 +525,23 @@
             }
           },
           {
+            "name": "entity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity"
+            }
+          },
+          {
             "name": "from",
             "in": "query",
             "required": false,
@@ -614,6 +631,42 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/staff/audit-facets": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Người và loại đối tượng để lọc",
+        "operationId": "audit_facets_api_v1_staff_audit_facets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditFacetsOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
       }
     },
     "/api/v1/staff/audit-logs/{log_id}": {
@@ -877,6 +930,56 @@
   },
   "components": {
     "schemas": {
+      "AuditActorOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email"
+        ],
+        "title": "AuditActorOut"
+      },
+      "AuditFacetsOut": {
+        "properties": {
+          "actors": {
+            "items": {
+              "$ref": "#/components/schemas/AuditActorOut"
+            },
+            "type": "array",
+            "title": "Actors"
+          },
+          "entities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Entities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "actors",
+          "entities"
+        ],
+        "title": "AuditFacetsOut",
+        "description": "Giá trị cho bộ lọc của màn Nhật ký: người đã có thao tác, loại đối tượng đã ghi."
+      },
       "AuditLogOut": {
         "properties": {
           "id": {

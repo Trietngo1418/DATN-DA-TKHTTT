@@ -7,6 +7,8 @@ import { Tariffs } from "./catalog/Tariffs";
 import { FleetMap } from "./fleet/FleetMap";
 import { ADMIN_PATHS, type Perm } from "./nav";
 import { Pending } from "./Pending";
+import { AuditLog } from "./people/AuditLog";
+import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
 
 function gate(perms: readonly Perm[], screen: ReactNode) {
@@ -39,12 +41,10 @@ export default function AdminArea() {
         </Route>
         <Route path="tai-khoan">
           <Route index element={<Navigate to={ADMIN_PATHS.auditLog} replace />} />
-          <Route path="*" element={gate(["audit.view"], <Pending title={N.people} />)} />
+          <Route path="nhat-ky" element={gate(["audit.view"], <AuditLog />)} />
+          <Route path="*" element={gate(["staff.manage"], <Pending title={N.people} />)} />
         </Route>
-        <Route
-          path="cau-hinh"
-          element={gate(["settings.manage"], <Pending title={N.settings} />)}
-        />
+        <Route path="cau-hinh" element={gate(["settings.manage"], <Settings />)} />
         <Route
           path="gia-lap"
           element={gate(["simulator.control", "settings.manage"], <Pending title={N.simulator} />)}

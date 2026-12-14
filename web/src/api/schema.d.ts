@@ -160,6 +160,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/audit-facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Người và loại đối tượng để lọc */
+        get: operations["audit_facets_api_v1_staff_audit_facets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/audit-logs/{log_id}": {
         parameters: {
             query?: never;
@@ -252,6 +269,23 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AuditActorOut */
+        AuditActorOut: {
+            /** Id */
+            id: string;
+            /** Email */
+            email: string | null;
+        };
+        /**
+         * AuditFacetsOut
+         * @description Giá trị cho bộ lọc của màn Nhật ký: người đã có thao tác, loại đối tượng đã ghi.
+         */
+        AuditFacetsOut: {
+            /** Actors */
+            actors: components["schemas"]["AuditActorOut"][];
+            /** Entities */
+            entities: string[];
+        };
         /** AuditLogOut */
         AuditLogOut: {
             /** Id */
@@ -1166,6 +1200,7 @@ export interface operations {
         parameters: {
             query?: {
                 actor_id?: string | null;
+                entity?: string | null;
                 from?: string | null;
                 to?: string | null;
                 page?: number;
@@ -1193,6 +1228,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    audit_facets_api_v1_staff_audit_facets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditFacetsOut"];
                 };
             };
             /** @description Lỗi */
