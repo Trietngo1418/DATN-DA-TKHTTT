@@ -2,6 +2,7 @@
 // (xe điện), bãi đang đỗ, giá trước nút, nút chính "Đăng nhập để thuê xe". Thẻ trắng phẳng bo 24 (Standard Card),
 // nút đen đặc bo 8 (Filled Dark Button). Nơi dùng đặt vị trí: bảng trượt từ đáy trên điện thoại, bảng nổi bên phải
 // trên laptop. Dùng chung cho nhịp 6 của trang mở đầu và bản đồ xe `/app`.
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -17,11 +18,27 @@ export function VehicleCard({
   price,
   onClose,
   className,
+  priceLabel = T.price,
+  priceLink,
+  note,
+  actions,
+  signInTo = "/app/dang-nhap",
 }: {
   vehicle: VehicleInfo;
   price?: Price;
   onClose: () => void;
   className?: string;
+  // Các tùy chọn dưới đây cho bản Người thuê của bản đồ `/app` (story 4.5); bỏ trống thì như thẻ của Khách.
+  /** Nhãn dòng giá, ví dụ "Giá giảng viên, nhân viên" theo loại Người thuê. */
+  priceLabel?: string;
+  /** Lối nhỏ dưới dòng giá, ví dụ liên kết tới màn Bảng giá. */
+  priceLink?: ReactNode;
+  /** Dòng ghi chú trên nút, ví dụ xe mở từ QR nhưng chưa thuê được. */
+  note?: ReactNode;
+  /** Nút của Người thuê (giữ xe, mở khóa) thay cho nút "Đăng nhập để thuê xe". */
+  actions?: ReactNode;
+  /** Đích của nút đăng nhập (giữ đường quay lại, ví dụ link QR). */
+  signInTo?: string;
 }) {
   return (
     <section
@@ -72,7 +89,7 @@ export function VehicleCard({
           </div>
         ) : null}
         <div className="flex justify-between gap-4">
-          <dt className="shrink-0 text-ink-secondary">{T.price}</dt>
+          <dt className="shrink-0 text-ink-secondary">{priceLabel}</dt>
           <dd className="num text-right font-medium">
             {price ? (
               <>
@@ -87,9 +104,13 @@ export function VehicleCard({
           </dd>
         </div>
       </dl>
-      <Button asChild className="w-full">
-        <Link to="/app/dang-nhap">{T.signIn}</Link>
-      </Button>
+      {priceLink ? <div className="-mt-2 flex justify-end">{priceLink}</div> : null}
+      {note}
+      {actions ?? (
+        <Button asChild className="w-full">
+          <Link to={signInTo}>{T.signIn}</Link>
+        </Button>
+      )}
     </section>
   );
 }

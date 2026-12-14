@@ -53,6 +53,11 @@ export const routes: RouteObject[] = [
     loader: requireSignedIn,
     lazy: () => import("./routes/app/ChangePassword").then((m) => ({ Component: m.default })),
   },
+  // Bảng giá (story 4.5): Khách cũng xem được, không chặn đăng nhập.
+  {
+    path: "/app/bang-gia",
+    lazy: () => import("./routes/app/Tariffs").then((m) => ({ Component: m.default })),
+  },
   {
     path: "/app/:section",
     loader: requireSection,

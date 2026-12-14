@@ -6,6 +6,8 @@ import type { MapStation, MapVehicle } from "./types";
 
 type PublicMap = components["schemas"]["PublicMapOut"];
 type Tariff = components["schemas"]["TariffOut"];
+type PublicVehicle = components["schemas"]["PublicVehicleOut"];
+type RenterKind = components["schemas"]["RenterKind"];
 
 /** Chi tiết xe cho thẻ xe (API công khai chỉ trả xe sẵn sàng). */
 export type VehicleInfo = {
@@ -53,7 +55,11 @@ export function toMapStations(data: PublicMap): MapStation[] {
 /** Tra chi tiết xe theo id chấm (mã xe). */
 export function vehicleInfo(data: PublicMap, id: string): VehicleInfo | null {
   const v = data.vehicles.find((x) => x.code === id);
-  if (!v) return null;
+  return v ? toVehicleInfo(v) : null;
+}
+
+/** Chi tiết một xe công khai (từ bản đồ, hoặc tra theo mã QR) cho thẻ xe. */
+export function toVehicleInfo(v: PublicVehicle): VehicleInfo {
   return {
     id: v.code,
     code: v.code,
@@ -70,10 +76,19 @@ export function studentPrices(
   items: readonly Tariff[],
   now: Date = new Date(),
 ): Partial<Record<VehicleType, Price>> {
+  return pricesFor(items, "student", now);
+}
+
+/** Giá đang hiệu lực theo Loại xe cho một loại người thuê (sinh viên, giảng viên và nhân viên). */
+export function pricesFor(
+  items: readonly Tariff[],
+  kind: RenterKind,
+  now: Date = new Date(),
+): Partial<Record<VehicleType, Price>> {
   const out: Partial<Record<VehicleType, Price>> = {};
   const since: Partial<Record<VehicleType, number>> = {};
   for (const t of items) {
-    if (t.renter_kind !== "student") continue;
+    if (t.renter_kind !== kind) continue;
     const from = Date.parse(t.effective_from);
     const at = Number.isFinite(from) ? from : 0;
     // Giá chưa tới ngày áp dụng thì bỏ; nhiều dòng đang hiệu lực thì dòng áp dụng gần nhất thắng.

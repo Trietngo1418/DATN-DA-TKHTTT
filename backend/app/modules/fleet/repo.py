@@ -50,6 +50,11 @@ async def get_vehicle(session: AsyncSession, code: str) -> VehicleRow | None:
     return VehicleRow(*row) if row else None
 
 
+async def get_vehicle_by_qr(session: AsyncSession, qr_token: str) -> VehicleRow | None:
+    row = (await session.execute(_select().where(Vehicle.qr_token == qr_token))).first()
+    return VehicleRow(*row) if row else None
+
+
 async def count_available_by_station(session: AsyncSession) -> dict[str, int]:
     rows = await session.execute(
         select(Vehicle.station_id, func.count())
