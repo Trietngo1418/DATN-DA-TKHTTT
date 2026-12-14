@@ -60,6 +60,9 @@ import { useUnlockFlow } from "./UnlockDialogs";
 
 type Filter = VehicleType | "all";
 
+/** Chiều cao phần đầu trang đè lên bản đồ ở điện thoại (logo, chuông, bộ lọc Loại xe). */
+const TOP_CHROME_PX = 144;
+
 export default function VehicleMap() {
   const navigate = useNavigate();
   const qrToken = qrTokenOf(useParams()["*"]);
@@ -152,6 +155,28 @@ export default function VehicleMap() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open, qrToken, navigate]);
 
+  // Xe đang chọn trượt vào phần bản đồ còn thấy được: điện thoại thì lên trên thẻ xe ở đáy, laptop
+  // thì sang trái thẻ ở góc phải (link QR mở thẻ ngay, chấm xe không bị thẻ che).
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [cardBox, setCardBox] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!open || !el) return;
+    const measure = () => setCardBox({ w: el.offsetWidth, h: el.offsetHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open]);
+  const followAt = selected ? (all.find((v) => v.id === selected)?.position ?? null) : null;
+  const followOffset = useMemo<readonly [number, number] | undefined>(() => {
+    if (!cardBox) return undefined;
+    // Điện thoại: giữa khoảng trống giữa đầu trang (logo, bộ lọc, khoảng 144px) và mép trên thẻ.
+    return window.innerWidth < 768
+      ? [0, (TOP_CHROME_PX - cardBox.h) / 2]
+      : [-(cardBox.w + 32) / 2, 0];
+  }, [cardBox]);
+
   // Dấu cho kiểm thử và chụp ảnh: bản đồ đã vẽ xong và đã có dữ liệu xe (không sớm hơn). Rời trang thì gỡ.
   const [mapReady, setMapReady] = useState(false);
   useEffect(() => {
@@ -175,6 +200,8 @@ export default function VehicleMap() {
         stations={stations}
         selectedVehicleId={selected}
         onSelectVehicle={select}
+        follow={followAt}
+        followOffset={followOffset}
         controlsClassName="top-[calc(10rem+var(--offline-gap,0px))] right-4 md:top-[calc(6rem+var(--offline-gap,0px))] md:right-8"
         onReady={() => setMapReady(true)}
       />
@@ -212,7 +239,10 @@ export default function VehicleMap() {
         </div>
       </header>
       {info ? (
-        <div className="absolute inset-x-0 bottom-0 z-10 md:inset-x-auto md:right-8 md:bottom-8 md:w-[380px]">
+        <div
+          ref={cardRef}
+          className="absolute inset-x-0 bottom-0 z-10 md:inset-x-auto md:right-8 md:bottom-8 md:w-[380px]"
+        >
           <VehicleCard
             vehicle={info}
             price={prices[info.vehicleType]}

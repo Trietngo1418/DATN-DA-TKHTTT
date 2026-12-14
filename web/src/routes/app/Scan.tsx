@@ -89,27 +89,36 @@ export default function Scan() {
       setCamera("insecure");
       return;
     }
-    const s = new QrScanner(el, (r) => handleRef.current(r.data), {
-      returnDetailedScanResult: true,
-      preferredCamera: "environment",
-      maxScansPerSecond: 6,
-    });
-    scanner.current = s;
+    // Tạo máy quét ở lượt sau: StrictMode chạy hiệu ứng hai lần, `destroy()` của máy quét đầu chờ
+    // 300 ms rồi gỡ `srcObject` khỏi thẻ <video> dùng chung, làm tắt luồng của máy quét thứ hai.
+    // Hủy hẹn giờ trước thì máy quét đầu không bao giờ được tạo.
+    let s: QrScanner | null = null;
     let alive = true;
-    s.start()
-      .then(async () => {
-        if (!alive) return;
-        setCamera("on");
-        setTorch((await s.hasFlash().catch(() => false)) ? false : null);
-      })
-      .catch((err: unknown) => {
-        if (!alive) return;
-        const name = err instanceof DOMException ? err.name : String(err);
-        setCamera(/NotAllowed|Permission|denied/i.test(name) ? "denied" : "missing");
+    const timer = window.setTimeout(() => {
+      const created = new QrScanner(el, (r) => handleRef.current(r.data), {
+        returnDetailedScanResult: true,
+        preferredCamera: "environment",
+        maxScansPerSecond: 6,
       });
+      s = created;
+      scanner.current = created;
+      created
+        .start()
+        .then(async () => {
+          if (!alive) return;
+          setCamera("on");
+          setTorch((await created.hasFlash().catch(() => false)) ? false : null);
+        })
+        .catch((err: unknown) => {
+          if (!alive) return;
+          const name = err instanceof DOMException ? err.name : String(err);
+          setCamera(/NotAllowed|Permission|denied/i.test(name) ? "denied" : "missing");
+        });
+    }, 0);
     return () => {
       alive = false;
-      s.destroy();
+      window.clearTimeout(timer);
+      s?.destroy();
       scanner.current = null;
     };
   }, []);
