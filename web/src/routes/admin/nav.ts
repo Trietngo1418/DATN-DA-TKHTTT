@@ -78,7 +78,7 @@ export const NAV: readonly NavGroup[] = [
       {
         to: ADMIN_PATHS.simulator,
         label: T.simulator,
-        perms: ["simulator.control", "settings.manage"],
+        perms: ["simulator.control"],
       },
     ],
   },

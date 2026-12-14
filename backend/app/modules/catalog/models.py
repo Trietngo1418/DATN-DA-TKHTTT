@@ -13,6 +13,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Text,
     UniqueConstraint,
@@ -105,6 +106,13 @@ class Zone(Base):
         CheckConstraint(
             "(kind = 'operating' AND vehicle_type IS NOT NULL) OR kind = 'no_parking'",
             name="ck_zone_operating_type",
+        ),
+        # Mỗi Loại xe đúng một Vùng hoạt động (migration 0030).
+        Index(
+            "uq_zone_operating_vehicle_type",
+            "vehicle_type",
+            unique=True,
+            postgresql_where=text("kind = 'operating'"),
         ),
     )
 
