@@ -1,5 +1,5 @@
 """Bảng do fleet sở hữu (AD-2): `vehicle`, `vehicle_status_history`, `maintenance_period` (D2),
-`telemetry` (D4), `vehicle_command` (D13)."""
+`telemetry` (D4), `vehicle_command` (D13), `alert` (D14)."""
 
 import uuid
 from datetime import datetime
@@ -22,6 +22,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
 from app.core.enums import (
+    AlertKind,
+    AlertSeverity,
+    AlertSource,
+    AlertStatus,
     CommandKind,
     CommandPurpose,
     CommandStatus,
@@ -206,3 +210,56 @@ class VehicleCommand(Base):
     acked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Ack tới sau khi lệnh đã thất bại vì quá hạn: chỉ ghi lại, không đổi kết quả.
     late_ack_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Alert(Base):
+    """Cảnh báo (D14, AD-10). Chỉ `fleet.alerts.open_alert` thêm dòng.
+
+    `dedupe_key = <xe>:<loại>`: mỗi khóa tối đa một Cảnh báo chưa "đã xử lý" (partial unique
+    index); lần phát hiện sau chỉ cập nhật `last_seen_at`. `cleared_at` ghi lúc điều kiện của
+    luật ngưỡng không còn (Cảnh báo không tự đóng; luật ngưỡng chỉ mở lại khóa đã xử lý khi điều
+    kiện đã hết ít nhất một lần).
+    """
+
+    __tablename__ = "alert"
+    __table_args__ = (
+        CheckConstraint(check_sql("kind", AlertKind), name="ck_alert_kind"),
+        CheckConstraint(check_sql("source", AlertSource), name="ck_alert_source"),
+        CheckConstraint(check_sql("severity", AlertSeverity), name="ck_alert_severity"),
+        CheckConstraint(check_sql("status", AlertStatus), name="ck_alert_status"),
+        CheckConstraint(
+            "(status = 'new' AND assignee_id IS NULL AND claimed_at IS NULL "
+            "AND resolved_at IS NULL) "
+            "OR (status = 'in_progress' AND assignee_id IS NOT NULL AND claimed_at IS NOT NULL "
+            "AND resolved_at IS NULL) "
+            "OR (status = 'resolved' AND resolved_at IS NOT NULL)",
+            name="ck_alert_status_fields",
+        ),
+        Index(
+            "uq_alert_open_key",
+            "dedupe_key",
+            unique=True,
+            postgresql_where=text("status <> 'resolved'"),
+        ),
+        Index("ix_alert_key_opened", "dedupe_key", "opened_at"),
+        Index("ix_alert_status_opened", "status", "opened_at"),
+        Index("ix_alert_vehicle_opened", "vehicle_id", "opened_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vehicle.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    severity: Mapped[str] = mapped_column(Text, nullable=False)
+    dedupe_key: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    # Số liệu lúc phát hiện gần nhất (pin, vị trí, điểm bất thường của học máy...).
+    detail: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=text("'{}'::jsonb")
+    )
+    assignee_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("user_account.id"))
+    opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    cleared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

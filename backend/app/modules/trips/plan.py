@@ -97,15 +97,21 @@ async def save_plan(
     session: AsyncSession,
     command_id: uuid.UUID,
     vehicle_id: uuid.UUID,
-    station_id: uuid.UUID,
+    station_id: uuid.UUID | None,
+    helmet_check_id: uuid.UUID | None = None,
 ) -> None:
-    """Giữ điểm đến chọn lúc mở khóa tới khi Xe xác nhận (tuyến thường đã nằm trong cache)."""
-    st = await station(session, station_id)
-    route = await _route(session, await positions.vehicle_position(session, vehicle_id), st)
+    """Giữ điểm đến và lượt Ảnh đội mũ của lệnh mở tới khi Xe xác nhận."""
+    if station_id is None and helmet_check_id is None:
+        return
+    route = None
+    if station_id is not None:
+        st = await station(session, station_id)
+        route = await _route(session, await positions.vehicle_position(session, vehicle_id), st)
     session.add(
         UnlockPlan(
             command_id=command_id,
-            destination_station_id=st.id,
+            destination_station_id=station_id,
+            helmet_check_id=helmet_check_id,
             route=_line_wkt(route.line) if route else None,
             route_m=route.length_m if route else None,
         )
@@ -113,22 +119,24 @@ async def save_plan(
     await session.flush()
 
 
-async def apply_plan(session: AsyncSession, trip: Trip, command_id: uuid.UUID) -> None:
-    """Chép điểm đến và Tuyến gợi ý của lệnh mở lên Chuyến vừa tạo."""
+async def apply_plan(session: AsyncSession, trip: Trip, command_id: uuid.UUID) -> uuid.UUID | None:
+    """Chép điểm đến và Tuyến gợi ý của lệnh mở lên Chuyến vừa tạo; trả lượt Ảnh đội mũ nếu có."""
     row = (
         await session.execute(
             select(
                 UnlockPlan.destination_station_id,
                 UnlockPlan.route_m,
                 func.ST_AsEWKT(UnlockPlan.route),
+                UnlockPlan.helmet_check_id,
             ).where(UnlockPlan.command_id == command_id)
         )
     ).first()
     if row is None:
-        return
-    trip.destination_station_id, trip.suggested_route_m, trip.suggested_route = row
+        return None
+    trip.destination_station_id, trip.suggested_route_m, trip.suggested_route, helmet = row
     await session.execute(delete(UnlockPlan).where(UnlockPlan.command_id == command_id))
     await session.flush()
+    return helmet
 
 
 async def change_destination(

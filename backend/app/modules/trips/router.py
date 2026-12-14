@@ -4,31 +4,38 @@ mở khóa `/me/unlocks`, Chuyến `/me/trips`."""
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 
 from app.core.deps import SessionDep
+from app.core.media_api import media_url
 from app.core.permissions import CurrentUser, Perm, require
 from app.modules.catalog.pricing import Fare
-from app.modules.trips import rides, service
+from app.modules.trips import photos, rides, service
 from app.modules.trips.schemas import (
     CommandStateOut,
     CurrentTripOut,
     DestinationIn,
     FareOut,
+    HelmetCheckOut,
     RatingIn,
     ReservationIn,
     ReservationOut,
+    ReturnPhotoOut,
     RouteEstimateIn,
     RouteEstimateOut,
     RouteOut,
     TripOut,
     TripPage,
+    TripPhotoOut,
     UnlockCheckIn,
     UnlockCheckOut,
     UnlockIn,
+    ViolationReviewIn,
+    ViolationReviewOut,
 )
 
 me = APIRouter(prefix="/me", tags=["trips"])
+staff = APIRouter(prefix="/staff", tags=["trips"])
 Renter = Annotated[CurrentUser, Depends(require(Perm.RENT))]
 
 
@@ -135,6 +142,7 @@ async def unlock(session: SessionDep, user: Renter, body: UnlockIn) -> CommandSt
             code=body.vehicle_code,
             qr_token=body.qr_token,
             destination_station_id=body.destination_station_id,
+            helmet_check_id=body.helmet_check_id,
         )
     )
 
@@ -252,3 +260,94 @@ async def rate_trip(
     trip_id: uuid.UUID, body: RatingIn, session: SessionDep, user: Rider
 ) -> TripOut:
     return _trip(await rides.rate(session, user, trip_id, body.rating, body.comment))
+
+
+# --- Ảnh đội mũ, Ảnh trả xe, Cờ vi phạm (FR-47, FR-48) --------------------------------------
+
+
+@me.post(
+    "/helmet-checks",
+    response_model=HelmetCheckOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Chụp Ảnh đội mũ trước khi mở khóa xe đạp điện (AI chấm, hạn 5 phút)",
+)
+async def helmet_check(
+    session: SessionDep,
+    user: Renter,
+    vehicle_code: Annotated[str, Form(min_length=1, max_length=20)],
+    file: Annotated[UploadFile, File(description="Ảnh JPEG, PNG hoặc WebP")],
+) -> HelmetCheckOut:
+    r = await photos.helmet_check(session, user, vehicle_code, file)
+    c = r.check
+    return HelmetCheckOut(
+        id=c.id,
+        vehicle_code=r.vehicle_code,
+        status=c.verdict,
+        passed=c.verdict == "pass",
+        expires_at=c.expires_at,
+    )
+
+
+@me.post(
+    "/trips/current/return-photos",
+    response_model=ReturnPhotoOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Chụp Ảnh trả xe (tối đa 3 lần); lần 3 không đạt vẫn khóa được, Chuyến mang cờ",
+)
+async def return_photo(
+    session: SessionDep,
+    user: Renter,
+    file: Annotated[UploadFile, File(description="Ảnh JPEG, PNG hoặc WebP")],
+) -> ReturnPhotoOut:
+    r = await photos.return_photo(session, user, file)
+    return ReturnPhotoOut(
+        attempt=r.attempt,
+        max_attempts=photos.RETURN_MAX_ATTEMPTS,
+        passed=r.passed,
+        can_retry=r.can_retry,
+        proceed=r.proceed,
+    )
+
+
+Reviewer = Annotated[CurrentUser, Depends(require(Perm.VIOLATION_REVIEW))]
+TripViewer = Annotated[CurrentUser, Depends(require(Perm.TRIPS_VIEW))]
+
+
+@staff.post(
+    "/trips/{trip_id}/violation-review",
+    response_model=ViolationReviewOut,
+    summary="Xác nhận vi phạm hoặc bỏ Cờ vi phạm của Chuyến",
+)
+async def violation_review(
+    trip_id: uuid.UUID, body: ViolationReviewIn, session: SessionDep, user: Reviewer
+) -> ViolationReviewOut:
+    async with session.begin():
+        t = await photos.review_violation(session, trip_id, body.confirm, user.id)
+        return ViolationReviewOut(
+            trip_id=t.id,
+            violation_status=t.violation_status,
+            reviewed_by=t.reviewed_by,
+            reviewed_at=t.reviewed_at,
+        )
+
+
+@staff.get(
+    "/trips/{trip_id}/photos",
+    response_model=list[TripPhotoOut],
+    summary="Ảnh đội mũ, Ảnh trả xe của Chuyến kèm kết quả AI (chỉ để tham khảo)",
+)
+async def trip_photos(trip_id: uuid.UUID, session: SessionDep, _: TripViewer) -> list[TripPhotoOut]:
+    async with session.begin():
+        rows = await photos.trip_photos(session, trip_id)
+    return [
+        TripPhotoOut(
+            id=p.id,
+            kind=p.kind,
+            url=None if p.deleted_at else media_url(p.media_key),
+            attempt=p.attempt,
+            ai_verdict=p.verdict,
+            ai_reason=p.reason,
+            created_at=p.created_at,
+        )
+        for p in rows
+    ]

@@ -4,6 +4,7 @@ khi xe xác nhận mở, km cộng dồn ở server, trả xe trong Bãi xe, tr�
 MQTT thay bằng `RecordingPublisher`; bản tin và ack đi qua đúng bộ xử lý cầu nối MQTT dùng.
 """
 
+import io
 import math
 import uuid
 from collections.abc import Iterator
@@ -12,11 +13,16 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from authutil import bearer, client_for, make_user
 from fleetutil import KEY, ack, telemetry
+from PIL import Image
 from sqlalchemy import func, select
 
 from app.core import clock, events
-from app.core.enums import CommandStatus, VehicleStatus, WalletTxnKind
+from app.core.enums import CommandStatus, UserRole, VehicleStatus, WalletTxnKind
+from app.integrations import media
 from app.integrations import mqtt as mqtt_port
+from app.integrations.ai import set_llm
+from app.integrations.ai.fake import FakeLlm
+from app.integrations.media.local import LocalMediaStore
 from app.integrations.routing import set_routing
 from app.integrations.routing.fake import FakeRouting
 from app.modules.catalog import repo as catalog_repo
@@ -27,10 +33,10 @@ from app.modules.fleet import commands, device
 from app.modules.fleet.models import Vehicle, VehicleCommand
 from app.modules.fleet.mqtt import ack_handler, telemetry_handler
 from app.modules.support.models import Notification
-from app.modules.trips import rides
-from app.modules.trips.models import Reservation, Trip
+from app.modules.trips import photos, rides
+from app.modules.trips.models import HelmetCheck, Reservation, Trip, TripPhoto
 from app.modules.wallet import service as wallet
-from app.modules.wallet.models import WalletTxn
+from app.modules.wallet.models import Complaint, WalletTxn
 from app.seed.catalog import seed_all
 
 UNLOCK = "/api/v1/me/unlocks"
@@ -693,3 +699,254 @@ def test_doi_diem_den_giua_chuyen_va_tim_duong_loi_deu_tinh_km_thuc_te(
     assert broken.status_code == 200
     assert broken.json()["route"] is None and broken.json()["fare"] is None
     assert unlock2.status_code == 202
+
+
+# --- Story 9.4, 9.5: Ảnh đội mũ, Ảnh trả xe, Cờ vi phạm, quyền xem và hạn lưu ----------------
+
+HELMET = "/api/v1/me/helmet-checks"
+RETURN = "/api/v1/me/trips/current/return-photos"
+
+
+@pytest.fixture
+def photo_env(tmp_path) -> Iterator[None]:
+    media.set_media_store(LocalMediaStore(tmp_path))
+    set_llm(FakeLlm())
+    yield
+    media.set_media_store(None)
+    set_llm(None)
+
+
+def _jpeg() -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 30), (20, 120, 90)).save(buf, "JPEG")
+    return buf.getvalue()
+
+
+def _file(name: str) -> dict:
+    return {"file": (name, _jpeg(), "image/jpeg")}
+
+
+@pytest.mark.req("FR-48")
+def test_xe_dap_dien_can_anh_doi_mu_dat_con_han_dung_nguoi_dung_xe(
+    run_db, now_clock, rec, photo_env
+) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        other = await make_user(sm, "ban@st.ueh.edu.vn")
+        hu, ho = bearer(u), bearer(other)
+        await _fund(sm, u, 50_000)
+        await _fund(sm, other, 50_000)
+        eb = await _vehicle(sm, "e_bike")
+        sc = await _vehicle(sm, "e_scooter")
+        r: dict = {}
+        async with client_for(sm) as c:
+            r["no_check"] = await c.post(UNLOCK, json={"vehicle_code": eb.code}, headers=hu)
+            r["scooter"] = await c.post(
+                HELMET, data={"vehicle_code": sc.code}, files=_file("mu.jpg"), headers=hu
+            )
+            r["fail"] = await c.post(
+                HELMET, data={"vehicle_code": eb.code}, files=_file("nohelmet.jpg"), headers=hu
+            )
+            r["with_fail"] = await c.post(
+                UNLOCK,
+                json={"vehicle_code": eb.code, "helmet_check_id": r["fail"].json()["id"]},
+                headers=hu,
+            )
+            r["error"] = await c.post(
+                HELMET, data={"vehicle_code": eb.code}, files=_file("loi.jpg"), headers=hu
+            )
+            r["ok"] = await c.post(
+                HELMET, data={"vehicle_code": eb.code}, files=_file("doi-mu.jpg"), headers=hu
+            )
+            ok_id = r["ok"].json()["id"]
+            r["stolen"] = await c.post(
+                UNLOCK, json={"vehicle_code": eb.code, "helmet_check_id": ok_id}, headers=ho
+            )
+            # Hết hạn 5 phút.
+            r["old"] = await c.post(
+                HELMET, data={"vehicle_code": eb.code}, files=_file("doi-mu.jpg"), headers=hu
+            )
+            now_clock.advance(timedelta(minutes=6))
+            r["expired"] = await c.post(
+                UNLOCK,
+                json={"vehicle_code": eb.code, "helmet_check_id": r["old"].json()["id"]},
+                headers=hu,
+            )
+            r["fresh"] = await c.post(
+                HELMET, data={"vehicle_code": eb.code}, files=_file("doi-mu.jpg"), headers=hu
+            )
+            fresh = r["fresh"].json()["id"]
+            r["unlock"] = await c.post(
+                UNLOCK, json={"vehicle_code": eb.code, "helmet_check_id": fresh}, headers=hu
+            )
+            await _ack_last(sm, rec, eb)
+            r["own_media"] = None
+        async with sm() as s:
+            trip = (await s.execute(select(Trip))).scalar_one()
+            photo = (
+                await s.execute(select(TripPhoto).where(TripPhoto.trip_id == trip.id))
+            ).scalar_one()
+            check = await s.get(HelmetCheck, uuid.UUID(fresh))
+        async with client_for(sm) as c:
+            r["own_media"] = await c.get(f"/api/v1/media/{photo.media_key}", headers=hu)
+            r["other_media"] = await c.get(f"/api/v1/media/{photo.media_key}", headers=ho)
+        return r, trip, photo, check, fresh
+
+    r, trip, photo, check, fresh = run_db(body)
+    assert r["no_check"].json()["error"]["code"] == "HELMET_CHECK_REQUIRED"
+    assert r["scooter"].json()["error"]["code"] == "HELMET_NOT_NEEDED"
+    assert r["fail"].status_code == 201 and r["fail"].json()["status"] == "fail"
+    assert r["with_fail"].json()["error"]["code"] == "HELMET_CHECK_INVALID"
+    assert r["error"].json()["status"] == "error" and not r["error"].json()["passed"]
+    assert r["ok"].json()["passed"]
+    assert r["stolen"].json()["error"]["code"] == "HELMET_CHECK_INVALID"
+    assert r["expired"].json()["error"]["code"] == "HELMET_CHECK_INVALID"
+    assert r["unlock"].status_code == 202
+    assert str(trip.helmet_check_id) == fresh and check.used_at is not None
+    assert photo.kind == "helmet"
+    assert r["own_media"].status_code == 200 and r["other_media"].status_code == 403
+
+
+@pytest.mark.req("FR-47")
+@pytest.mark.req("NFR-24")
+def test_anh_tra_xe_ba_lan_khong_dat_van_khoa_duoc_gan_co_cho_xet(
+    run_db, now_clock, rec, photo_env
+) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        op = await make_user(sm, "vh@ueh.edu.vn", UserRole.OPERATOR)
+        hu, hop = bearer(u), bearer(op)
+        await _fund(sm, u, 50_000)
+        v = await _vehicle(sm)
+        lon, lat = await _station_of(sm, v)
+        r: dict = {}
+        async with client_for(sm) as c:
+            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await _ack_last(sm, rec, v)
+            now_clock.advance(timedelta(seconds=20))
+            await _ping(sm, v, *FAR)
+            r["outside"] = await c.post(RETURN, files=_file("xe.jpg"), headers=hu)
+            now_clock.advance(timedelta(seconds=20))
+            await _ping(sm, v, lon, lat)
+            r["tries"] = [
+                await c.post(RETURN, files=_file("xe-nghieng.jpg"), headers=hu) for _ in range(3)
+            ]
+            r["fourth"] = await c.post(RETURN, files=_file("xe.jpg"), headers=hu)
+            r["end"] = await c.post(END, headers=hu)
+            now_clock.advance(timedelta(seconds=2))
+            await _ack_last(sm, rec, v, lock="locked")
+            async with sm() as s:
+                trip = (await s.execute(select(Trip))).scalar_one()
+            r["flag"] = trip.violation_status
+            r["photos"] = await c.get(f"/api/v1/staff/trips/{trip.id}/photos", headers=hop)
+            r["renter_review"] = await c.post(
+                f"/api/v1/staff/trips/{trip.id}/violation-review",
+                json={"confirm": True},
+                headers=hu,
+            )
+            r["review"] = await c.post(
+                f"/api/v1/staff/trips/{trip.id}/violation-review",
+                json={"confirm": True},
+                headers=hop,
+            )
+            r["again"] = await c.post(
+                f"/api/v1/staff/trips/{trip.id}/violation-review",
+                json={"confirm": False},
+                headers=hop,
+            )
+            key = r["photos"].json()[0]["url"].rsplit("/", 1)[-1]
+            r["staff_media"] = await c.get(f"/api/v1/media/{key}", headers=hop)
+        async with sm() as s:
+            n_confirmed = await photos.confirmed_violations(s, u.id)
+        return r, n_confirmed
+
+    r, n_confirmed = run_db(body)
+    assert r["outside"].json()["error"]["code"] == "OUTSIDE_STATION"
+    t1, t2, t3 = (t.json() for t in r["tries"])
+    assert (t1["attempt"], t1["passed"], t1["can_retry"], t1["proceed"]) == (1, False, True, False)
+    assert (t2["attempt"], t2["can_retry"]) == (2, True)
+    assert (t3["attempt"], t3["can_retry"], t3["proceed"]) == (3, False, True)
+    assert r["fourth"].json()["error"]["code"] == "RETURN_PHOTO_LIMIT"
+    assert r["end"].status_code == 202 and r["flag"] == "pending"
+    shots = r["photos"].json()
+    assert [p["attempt"] for p in shots] == [1, 2, 3]
+    assert all(p["kind"] == "return" and p["ai_verdict"] == "fail" for p in shots)
+    assert r["renter_review"].status_code == 403
+    assert r["review"].json()["violation_status"] == "confirmed"
+    assert r["again"].json()["error"]["code"] == "VIOLATION_NOT_PENDING"
+    assert r["staff_media"].status_code == 200 and n_confirmed == 1
+
+
+@pytest.mark.req("NFR-24")
+def test_job_han_luu_xoa_anh_qua_30_ngay_giu_anh_tra_xe_co_co_hoac_khieu_nai(
+    run_db, photo_env
+) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        v = await _vehicle(sm)
+        old = datetime.now(UTC) - timedelta(days=31)
+        keys: dict[str, str] = {}
+        async with sm() as s, s.begin():
+            tariff = (await s.execute(select(Tariff).limit(1))).scalar_one()
+
+            def trip(flag: str = "none") -> Trip:
+                t = Trip(
+                    renter_id=u.id,
+                    vehicle_id=v.id,
+                    tariff_id=tariff.id,
+                    started_at=old,
+                    ended_at=old + timedelta(minutes=5),
+                    fare=1_000,
+                    violation_status=flag,
+                )
+                s.add(t)
+                return t
+
+            plain, flagged, disputed = trip(), trip("pending"), trip()
+            await s.flush()
+            s.add(
+                Complaint(
+                    trip_id=disputed.id,
+                    renter_id=u.id,
+                    content="Tính sai cước giúp tôi.",
+                    requested_amount=500,
+                    created_at=old,
+                )
+            )
+            for name, kind, t in (
+                ("helmet", "helmet", plain),
+                ("plain", "return", plain),
+                ("flagged", "return", flagged),
+                ("disputed", "return", disputed),
+                ("fresh", "return", None),
+            ):
+                key = await media.save_image(_jpeg())
+                keys[name] = key
+                s.add(
+                    TripPhoto(
+                        media_key=key,
+                        kind=kind,
+                        renter_id=u.id,
+                        vehicle_id=v.id,
+                        trip_id=t.id if t else None,
+                        verdict="pass",
+                        created_at=datetime.now(UTC) if name == "fresh" else old,
+                    )
+                )
+        first = await photos.run_retention(sm)
+        second = await photos.run_retention(sm)
+        left = {n: await media.read_media(k) is not None for n, k in keys.items()}
+        return first, second, left
+
+    first, second, left = run_db(body)
+    assert (first, second) == (2, 0)
+    assert left == {
+        "helmet": False,
+        "plain": False,
+        "flagged": True,
+        "disputed": True,
+        "fresh": True,
+    }

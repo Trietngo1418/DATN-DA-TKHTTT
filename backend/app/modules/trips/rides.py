@@ -49,7 +49,7 @@ from app.modules.fleet import commands, device, positions
 from app.modules.fleet import status as fleet_status
 from app.modules.fleet.models import Vehicle, VehicleCommand
 from app.modules.support import service as support
-from app.modules.trips import plan, repo, service
+from app.modules.trips import photos, plan, repo, service
 from app.modules.trips.models import Trip
 from app.modules.wallet import service as wallet
 
@@ -125,6 +125,7 @@ async def request_unlock(
     code: str | None,
     qr_token: str | None,
     destination_station_id: uuid.UUID | None = None,
+    helmet_check_id: uuid.UUID | None = None,
 ) -> tuple[VehicleCommand, str]:
     """Gửi lệnh mở chuyến (trong giao dịch của người gọi). Đang có lệnh mở chờ thì trả lệnh đó."""
     pending = await _pending_command(
@@ -139,13 +140,14 @@ async def request_unlock(
     await service.expire_due(session, renter_id=user.id)
     check = await service.check_unlock(session, user, code=code, qr_token=qr_token)
     v = await service._vehicle(session, check.vehicle_code, None)
+    # FR-48: xe đạp điện cần lượt Ảnh đội mũ đạt, còn hạn, đúng người và xe.
+    helmet = await photos.require_helmet(session, user, v.id, v.vehicle_type, helmet_check_id)
     if destination_station_id is not None:
         await plan.station(session, destination_station_id)
     c = await commands.send_command(
         session, v.id, CommandKind.UNLOCK, CommandPurpose.TRIP_START, requested_by=user.id
     )
-    if destination_station_id is not None:
-        await plan.save_plan(session, c.id, v.id, destination_station_id)
+    await plan.save_plan(session, c.id, v.id, destination_station_id, helmet)
     return c, v.code
 
 
@@ -191,7 +193,9 @@ async def on_unlock_confirmed(session: AsyncSession, r: commands.CommandResult) 
         # Ack trùng đã có Chuyến, hoặc Người thuê đã có Chuyến khác (không nên xảy ra).
         log.error("trip not created on unlock ack", extra={"command_id": str(r.id)})
         return
-    await plan.apply_plan(session, trip, r.id)
+    helmet = await plan.apply_plan(session, trip, r.id)
+    if helmet is not None:
+        await photos.attach_helmet(session, trip, helmet)
     held = await repo.active_for_renter(session, renter.id, for_update=True)
     if held is not None and held.vehicle_id == v.id:
         held.status = ReservationStatus.USED.value
@@ -544,6 +548,7 @@ async def unlock(
     code: str | None,
     qr_token: str | None,
     destination_station_id: uuid.UUID | None = None,
+    helmet_check_id: uuid.UUID | None = None,
 ) -> CommandView:
     async with session.begin():
         c, vcode = await request_unlock(
@@ -552,6 +557,7 @@ async def unlock(
             code=code,
             qr_token=qr_token,
             destination_station_id=destination_station_id,
+            helmet_check_id=helmet_check_id,
         )
         return _cmd_view(c, vcode)
 
