@@ -112,6 +112,8 @@ class Settings(BaseSettings):
     low_battery_pct: int = 20
     # Chu kỳ quét Xe quá mốc mất kết nối (giây).
     status_scan_seconds: int = 10
+    # Job `alerts.scan`: pin yếu, mất kết nối, bước học máy (AD-10, spine: 1 phút).
+    alerts_scan_seconds: int = 60
     # Job hủy Đặt giữ quá hạn (FR-08, mục job của spine: 15 giây).
     reservation_expire_seconds: int = 15
     # FR-10: số dư tối thiểu để mở khóa (đồng). Ngoài danh sách FR-55 nên nằm ở .env.

@@ -24,6 +24,10 @@ from typing import Any
 from pydantic import BaseModel
 
 from app.core.enums import (
+    AlertKind,
+    AlertSeverity,
+    AlertSource,
+    AlertStatus,
     CommandKind,
     CommandPurpose,
     CommandStatus,
@@ -115,6 +119,22 @@ class VehicleCommandResult(SsePayload):
     kind: CommandKind
     purpose: CommandPurpose
     status: CommandStatus
+
+
+@sse_event("fleet.alert_opened")
+@sse_event("fleet.alert_changed")
+class AlertEvent(SsePayload):
+    """Cảnh báo mới, hoặc đổi trạng thái, người nhận việc, điều kiện đã hết (nhân viên). `id` là
+    mã Cảnh báo. Lần phát hiện lặp lại chỉ cập nhật `last_seen_at`, không phát sự kiện."""
+
+    vehicle_id: uuid.UUID
+    code: str
+    kind: AlertKind
+    source: AlertSource
+    severity: AlertSeverity
+    status: AlertStatus
+    assignee_id: uuid.UUID | None
+    cleared: bool
 
 
 @sse_event("trips.trip_started")

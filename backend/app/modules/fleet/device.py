@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.enums import LockState, VehicleType
 from app.core.sse_events import VehicleTelemetry
-from app.modules.fleet import events, repo, status
+from app.modules.fleet import alerts, events, repo, status
 from app.modules.fleet.models import Telemetry, Vehicle
 from app.modules.fleet.service import hash_secret
 
@@ -146,7 +146,8 @@ def register_telemetry_hook(fn: TelemetryHook) -> None:
 async def ingest_telemetry(
     session: AsyncSession, device_code: str, msg: TelemetryIn
 ) -> uuid.UUID | None:
-    """Lưu bản tin, cập nhật Xe, tính lại trạng thái; phát `fleet.telemetry_received` sau commit.
+    """Lưu bản tin, cập nhật Xe, tính lại trạng thái, kiểm Cảnh báo; phát
+    `fleet.telemetry_received` sau commit.
 
     Người gọi mở giao dịch. Mã thiết bị lạ thì bỏ qua (trả None).
     """
@@ -184,6 +185,8 @@ async def ingest_telemetry(
     await status.recompute_status(session, v.id)
     for hook in list(_telemetry_hooks):
         await hook(session, v, msg.lon, msg.lat, now)
+    # AD-10: hai luật ngưỡng kiểm ngay khi nhận bản tin (sau hook để thấy Chuyến vừa cập nhật).
+    await alerts.check_on_ingest(session, v, msg.lon, msg.lat)
     events.emit(
         session,
         events.Event(
