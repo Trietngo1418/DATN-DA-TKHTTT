@@ -59,7 +59,11 @@ else
 	echo "TRƯỢT CSDL chưa migrate (alembic_version,extension = ${db_check:-không đọc được})"; fail=1
 fi
 
-running=$(docker compose ps --status running --services 2>/dev/null | wc -l | tr -d ' ')
+# Không tính tunnel (profile tùy chọn, story 1.11): bật hay tắt đều không làm trượt.
+running=$(docker compose ps --status running --services 2>/dev/null | grep -vx tunnel | wc -l | tr -d ' ')
 if [ "$running" = "7" ]; then echo "đạt   7/7 dịch vụ đang chạy"; else echo "TRƯỢT $running/7 dịch vụ đang chạy"; fail=1; fi
+if docker compose ps --status running --services 2>/dev/null | grep -qx tunnel; then
+	echo "      tunnel đang chạy; kiểm qua tên miền công khai: sh scripts/smoke.sh <PUBLIC_BASE_URL>"
+fi
 
 exit $fail

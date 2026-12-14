@@ -104,3 +104,25 @@ Nhân viên mở `/admin/bao-hong`, thấy phiếu chưa xong, quá hạn hoặc
 - Số phiếu chưa nhận trên mục "Báo hỏng" của thanh bên: vỏ quản trị là tệp chung.
 - Lọc theo mức, theo xe trên màn (API có sẵn `severity`, `vehicle_id`).
 
+# Sửa lệch AD-21: loại Người thuê chọn
+
+## Intent
+
+AI phân loại ảnh (story 9.3) chép `ai_category` sang cột chính thức `category`, nên `/me/cases` hiện cho Người thuê loại AI đoán thay cho loại họ chọn. AD-21 cấm Người thuê thấy loại AI.
+
+## Tasks
+
+- [x] Migration 0074 (sau 0073): cột `damage_report.reported_category` NOT NULL, CHECK theo enum. Phiếu cũ lấy giá trị "from" của lần đổi `category` sớm nhất trong `damage_report_change` (cùng `at` thì dòng của hệ thống trước), không có thì `category`.
+- [x] `submit` ghi `reported_category`; model có mặc định lấy `category` cho dữ liệu mẫu, kiểm thử dựng `DamageReport(...)` thẳng.
+- [x] Người thuê thấy `reported_category` ở `/me/cases`, phản hồi `POST /me/damage-reports`, thông báo đóng phiếu.
+- [x] Ghi chú trên thẻ xe (công khai): phiếu chưa ai nhận lấy `reported_category`, đã nhận lấy `category` (nhân viên đã xác nhận).
+- [x] Spine: D8 thêm cột, AD-21 thêm một câu.
+
+## Verification
+
+- `test_nguoi_thue_van_thay_loai_minh_chon_sau_khi_ai_va_nhan_vien_doi_loai`: chọn phanh, AI ra lốp, nhân viên sửa thành khác; `/me/cases` vẫn ra phanh.
+- `test_migration_0074.py`: điền từ lần đổi loại sớm nhất, bỏ dòng lịch sử không đổi loại, có CHECK, hạ được.
+
+## Hoãn
+
+- API nhân viên chưa trả `reported_category` (nhân viên thấy loại gốc trong lịch sử phiếu). Thêm thì sinh lại `openapi.json`.

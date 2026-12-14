@@ -20,6 +20,8 @@
 |---|---|
 | `docs/wiring.md` | **Tài liệu đấu dây chi tiết** — in ra mang theo khi lắp ráp |
 | `docs/bom.md` | Danh sách linh kiện + giá + shop (khảo sát 07/2026) |
+| `docs/sao-luu-khoi-phuc.md` | Sao lưu CSDL hằng ngày, thử khôi phục và khôi phục thật |
+| `docs/tunnel.md` | Mở hệ thống qua HTTPS tên miền cố định (ngrok) và các biến cần đặt |
 | `firmware/` | PlatformIO, ESP32 Arduino framework — pin map đã chốt trong `include/pins.h` |
 | `backend/` | API FastAPI (project uv) của hệ thống chia sẻ xe UEH |
 | `simulator/` | Trình giả lập đội xe, chỉ nói MQTT |

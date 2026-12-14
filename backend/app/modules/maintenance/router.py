@@ -190,7 +190,7 @@ async def create_damage_report(
         id=r.id,
         vehicle_code=code,
         trip_id=r.trip_id,
-        category=DamageCategory(r.category),
+        category=DamageCategory(r.reported_category),
         description=r.description,
         photos=[media_url(k) for k in r.media_keys],
         status=DamageStatus(r.status),

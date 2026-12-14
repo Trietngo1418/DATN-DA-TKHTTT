@@ -132,6 +132,7 @@ async def submit(
                 reporter_id=user.id,
                 description=description.strip(),
                 media_keys=keys,
+                reported_category=category.value,
                 category=category.value,
                 status=DamageStatus.NEW.value,
                 created_at=now,
@@ -325,7 +326,7 @@ async def update(
             NotificationKind.DAMAGE_RESOLVED,
             r.reporter_id,
             f"damage:{r.id}",
-            {"report_id": str(r.id), "code": code, "category": r.category},
+            {"report_id": str(r.id), "code": code, "category": r.reported_category},
         )
     _emit(session, "maintenance.damage_report_changed", r, code)
     return r
@@ -353,8 +354,9 @@ def _taken(r: DamageReport) -> AppError:
 
 
 def _case(r: DamageReport, code: str) -> cases.Case:
+    # Loại Người thuê tự chọn, không phải cột chính thức mà AI hay nhân viên có thể đã đổi (AD-21).
     result: dict[str, Any] = {
-        "category": r.category,
+        "category": r.reported_category,
         "photos": [media_api.media_url(k) for k in r.media_keys],
     }
     if r.closed_at is not None:

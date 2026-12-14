@@ -413,3 +413,41 @@ def test_nang_giua_chuyen_yeu_cau_tra_xe_mot_lan_tra_xong_xe_van_bao_tri(
 
 def _ts(s: str) -> datetime:
     return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+@pytest.mark.req("FR-19", "NFR-20")
+def test_nguoi_thue_van_thay_loai_minh_chon_sau_khi_ai_va_nhan_vien_doi_loai(
+    run_db, now_clock, store
+) -> None:
+    """AD-21: AI chép gợi ý sang cột chính thức, nhân viên sửa tiếp; `/me/cases` vẫn hiện loại
+    Người thuê chọn lúc gửi, bên quản trị thấy loại chính thức."""
+    from app.integrations.ai.fake import FakeLlm
+    from app.modules.maintenance import damage_ai
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        alice = await make_user(sm, "alice-rc@st.ueh.edu.vn")
+        op = await make_user(sm, "vh-rc@ueh.edu.vn", role=UserRole.OPERATOR)
+        ha, ho = bearer(alice), bearer(op)
+        async with client_for(sm) as c:
+            # Chọn "phanh" nhưng mô tả lốp xẹp: `FakeLlm` xếp vào loại lốp.
+            sent = await c.post(
+                ME, data=_form(category="brake", description="Lốp xẹp"), files=_files(1), headers=ha
+            )
+            rid = sent.json()["id"]
+            await damage_ai.classify(sm, uuid.UUID(rid), FakeLlm())
+            after_ai = (await c.get(f"{STAFF}/{rid}", headers=ho)).json()
+            mine_ai = (await c.get(f"/api/v1/me/cases/damage/{rid}", headers=ha)).json()
+            await c.patch(f"{STAFF}/{rid}", json={"claim": True, "category": "other"}, headers=ho)
+            after_staff = (await c.get(f"{STAFF}/{rid}", headers=ho)).json()
+            listed = (await c.get("/api/v1/me/cases", headers=ha)).json()
+        async with sm() as s:
+            stored = (await s.execute(select(DamageReport.reported_category))).scalar_one()
+        return after_ai, mine_ai, after_staff, listed, stored
+
+    after_ai, mine_ai, after_staff, listed, stored = run_db(body)
+    assert (after_ai["ai_category"], after_ai["category"]) == ("tire", "tire")
+    assert after_staff["category"] == "other"
+    assert mine_ai["result"]["category"] == "brake"
+    assert [x["result"]["category"] for x in listed] == ["brake"]
+    assert stored == "brake"

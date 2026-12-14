@@ -37,6 +37,9 @@ else
 	label="CSDL gốc hiện tại (bản sao lưu không có tệp .counts)"
 fi
 if diff -u "$expected" /tmp/khoiphuc.txt; then
+	# promote.sh chỉ nhận CSDL có dấu này: khôi phục dở hay lệch số dòng thì không đưa lên được.
+	psql -q -d postgres -v ON_ERROR_STOP=1 \
+		-c "COMMENT ON DATABASE \"$TARGET\" IS 'restore-ok $(basename "$FILE")'"
 	echo "restore: khớp số dòng $(wc -l </tmp/khoiphuc.txt) bảng với $label"
 else
 	echo "restore: số dòng lệch so với $label" >&2
