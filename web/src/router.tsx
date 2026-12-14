@@ -132,6 +132,22 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/TripDetail").then((m) => ({ Component: m.default })),
   },
+  // Gửi khiếu nại cước (story 8.4), Khiếu nại và báo hỏng của tôi (story 8.6).
+  {
+    path: "/app/lich-su/:tripId/khieu-nai",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Complaint").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/ho-tro",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Cases").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/ho-tro/:kind/:id",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/CaseDetail").then((m) => ({ Component: m.default })),
+  },
   // Thông báo trong app (story 4.10).
   {
     path: "/app/thong-bao",

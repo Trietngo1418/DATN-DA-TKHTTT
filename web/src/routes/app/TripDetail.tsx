@@ -6,11 +6,14 @@ import { useMemo } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { usePublicMap } from "@/api/queries";
+import { useCases } from "@/api/support";
 import { type TripOut, useTrip, useTripTrack } from "@/api/trips";
 import { Button } from "@/components/Button";
 import { MoneyFigure } from "@/components/MoneyFigure";
+import { TRIP_COMPLAINT_TEXT } from "@/copy/support";
 import { TRIP_DETAIL_TEXT as T, TRIP_DONE_TEXT } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
+import { caseSlug } from "@/lib/cases";
 import { formatDistance } from "@/lib/format";
 import { fareBreakdown, formatTripClock, trackBounds, tripSeconds } from "@/lib/trip";
 import { formatWhen } from "@/lib/when";
@@ -19,7 +22,7 @@ import { MapView } from "@/map/MapView";
 import { toMapStations } from "@/map/publicData";
 import type { MapVehicle } from "@/map/types";
 import { AppPage } from "./AppPage";
-import { APP_PATHS } from "./paths";
+import { APP_PATHS, casePath, complaintPath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
 
 export default function TripDetail() {
@@ -106,6 +109,7 @@ function Detail({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare
               muted={!trip.rating}
             />
           </dl>
+          <ComplaintBlock tripId={trip.id} />
         </div>
       </div>
     </AppPage>
@@ -167,6 +171,35 @@ function Track({ trip }: { trip: TripOut }) {
           {note}
         </p>
       ) : null}
+    </section>
+  );
+}
+
+/** "Cước có gì sai?": lối gửi khiếu nại; Chuyến đã có khiếu nại chờ xử lý thì lối xem khiếu nại đó. */
+function ComplaintBlock({ tripId }: { tripId: string }) {
+  const cases = useCases();
+  const pending = cases.data?.find(
+    (c) => c.kind === "complaint" && c.trip_id === tripId && c.status === "pending",
+  );
+  const C = TRIP_COMPLAINT_TEXT;
+  return (
+    <section className="flex flex-col gap-3 rounded-xl bg-mist p-panel">
+      <h2 className="m-0 text-body-md font-semibold text-ink">{C.title}</h2>
+      {pending ? (
+        <>
+          <p className="m-0 text-pretty text-body-sm text-ink-secondary">{C.pending}</p>
+          <Button asChild variant="ghost" className="self-start">
+            <Link to={casePath(caseSlug("complaint"), pending.id)}>{C.view}</Link>
+          </Button>
+        </>
+      ) : (
+        <>
+          <p className="m-0 text-pretty text-body-sm text-ink-secondary">{C.body}</p>
+          <Button asChild variant="ghost" className="self-start">
+            <Link to={complaintPath(tripId)}>{C.button}</Link>
+          </Button>
+        </>
+      )}
     </section>
   );
 }

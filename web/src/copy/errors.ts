@@ -61,6 +61,9 @@ export const ERROR_TEXT = {
   MEDIA_INVALID: "App chưa đọc được ảnh này, bạn chụp lại bằng máy ảnh nhé.",
   MEDIA_TOO_LARGE: "Ảnh lớn quá 10 MB, bạn chụp lại ảnh nhỏ hơn nhé.",
   TRIP_NOT_ENDED: "Chuyến này chưa kết thúc.",
+  COMPLAINT_PENDING: "Chuyến này đã có khiếu nại đang chờ xử lý, bạn chờ kết quả nhé.",
+  REFUND_EXCEEDS_FARE: "Số tiền mong hoàn không được vượt cước của chuyến.",
+  CASE_NOT_FOUND: "Không tìm thấy khiếu nại hay phiếu báo hỏng này.",
 } as const;
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;

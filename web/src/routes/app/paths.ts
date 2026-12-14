@@ -31,3 +31,9 @@ export const helmetPath = (code: string, destination?: string | null) =>
   `/app/mu/${encodeURIComponent(code)}${destination ? `?den=${encodeURIComponent(destination)}` : ""}`;
 /** Màn Chọn điểm đến trước khi mở khóa (NT-05, tùy chọn). */
 export const destinationPath = (code: string) => `/app/diem-den/${encodeURIComponent(code)}`;
+/** Gửi khiếu nại cước một Chuyến (NT-18). */
+export const complaintPath = (tripId: string) =>
+  `/app/lich-su/${encodeURIComponent(tripId)}/khieu-nai`;
+/** Một khiếu nại hoặc Báo hỏng của tôi (NT-23); `slug` là "khieu-nai" hoặc "bao-hong". */
+export const casePath = (slug: string, id: string) =>
+  `/app/ho-tro/${slug}/${encodeURIComponent(id)}`;
