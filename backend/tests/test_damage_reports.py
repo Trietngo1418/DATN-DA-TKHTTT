@@ -292,11 +292,18 @@ def test_phieu_nang_dua_xe_vao_bao_tri_va_chan_mo_khoa(run_db, now_clock, store)
             assert r.json()["error"]["details"]["reasons"] == ["MAJOR_DAMAGE_OPEN"]
             codes = {x["code"] for x in (await c.get("/api/v1/public/map")).json()["vehicles"]}
             assert "N-05" not in codes
+            # Thẻ xe mở theo mã hay QR nêu đúng lý do chưa cho thuê.
+            card = (await c.get("/api/v1/public/vehicles/N-05")).json()
+            assert card["status"] == "maintenance" and card["damage_major"] is True
+            card = (await c.get(f"/api/v1/public/qr/{v.qr_token}")).json()
+            assert card["damage_major"] is True
             # Xong phiếu: Xe vẫn bảo trì tới khi nhân viên cho ra (story 5.3).
             await c.patch(f"{STAFF}/{rid}", json={"status": "resolved"}, headers=ho)
             assert await _vstatus(sm, "N-05") == VehicleStatus.MAINTENANCE
             async with sm() as s:
                 assert await maintenance.has_open_major(s, v.id) is False
+            card = (await c.get("/api/v1/public/vehicles/N-05")).json()
+            assert card["damage_major"] is False
 
     run_db(body)
 
@@ -322,6 +329,11 @@ def test_phieu_nhe_xe_van_thue_duoc_the_xe_hien_ghi_chu(run_db, now_clock, store
             assert await _vstatus(sm, "N-05") == VehicleStatus.AVAILABLE
             await c.patch(f"{STAFF}/{rid}", json={"status": "resolved"}, headers=ho)
             card = (await c.get("/api/v1/public/vehicles/N-05")).json()
+            assert card["damage_notes"] == ["tire"]
+            assert card["damage_major"] is False
+            async with sm() as s:
+                v = (await s.execute(select(Vehicle).where(Vehicle.code == "N-05"))).scalar_one()
+            card = (await c.get(f"/api/v1/public/qr/{v.qr_token}")).json()
             assert card["damage_notes"] == ["tire"]
 
     run_db(body)

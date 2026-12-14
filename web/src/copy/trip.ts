@@ -144,6 +144,7 @@ export const TRIP_DONE_TEXT = {
   thanks: "Cảm ơn bạn đã đánh giá chuyến này.",
   rated: (n: number) => `Bạn đã chấm ${n} sao.`,
   done: "Xong",
+  report: "Báo hỏng xe vừa đi",
   loading: "Đang tải chuyến",
   open: "Chuyến này chưa kết thúc",
   toTrip: "Về chuyến đang đi",

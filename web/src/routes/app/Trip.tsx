@@ -40,7 +40,7 @@ import type { MapVehicle } from "@/map/types";
 import { OfflineBanner } from "./AccountBar";
 import { RENTER_PATHS } from "./menu";
 import { NotHereDialog, type Stop } from "./NotHereDialog";
-import { APP_PATHS, lockingPath, tripDonePath } from "./paths";
+import { APP_PATHS, damagePath, lockingPath, tripDonePath } from "./paths";
 import { StationChips } from "./StationChips";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
@@ -305,7 +305,7 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
         <div className="sticky bottom-0 order-5 -mx-gutter-mobile flex flex-col gap-3 bg-card px-gutter-mobile pt-2 pb-[max(0px,env(safe-area-inset-bottom))] lg:static lg:mx-0 lg:mt-auto lg:p-0">
           <div className="flex gap-2">
             <Button asChild variant="ghost" className="flex-1">
-              <Link to={APP_PATHS.support}>{T.report}</Link>
+              <Link to={damagePath(trip.vehicle_code)}>{T.report}</Link>
             </Button>
             <Button asChild variant="ghost" className="flex-1">
               <Link to={RENTER_PATHS.help}>{T.help}</Link>

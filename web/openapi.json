@@ -9933,6 +9933,12 @@
             "type": "array",
             "title": "Damage Notes",
             "description": "Loại lỗi của Báo hỏng nhẹ chưa xong: Xe vẫn thuê được, thẻ xe hiện ghi chú"
+          },
+          "damage_major": {
+            "type": "boolean",
+            "title": "Damage Major",
+            "description": "Còn Báo hỏng nặng chưa xong: Xe chưa cho thuê, thẻ xe nêu lý do",
+            "default": false
           }
         },
         "type": "object",

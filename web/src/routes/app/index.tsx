@@ -23,10 +23,12 @@ import { useCurrentTrip } from "@/api/trips";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
+import { Icon } from "@/components/Icon";
 import { errorText } from "@/copy/errors";
 import { BRAND } from "@/copy/landing";
 import { GUEST_MAP_TEXT as T } from "@/copy/map";
 import {
+  DAMAGE_CARD_TEXT,
   QR_UNAVAILABLE_TEXT,
   RENTER_MAP_TEXT as R,
   RESERVE_TEXT,
@@ -35,6 +37,7 @@ import {
 import { MAP_TRIP_TEXT } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { signInPath } from "@/lib/account";
+import { damageList } from "@/lib/damage";
 import { hasOpenDialog } from "@/lib/dialogStack";
 import { useOnline } from "@/lib/online";
 import { qrPath, qrTokenOf } from "@/lib/qr";
@@ -51,7 +54,7 @@ import {
 } from "@/map/publicData";
 import { VehicleCard } from "@/map/VehicleCard";
 import { AccountBar } from "./AccountBar";
-import { APP_PATHS, destinationPath } from "./paths";
+import { APP_PATHS, damagePath, destinationPath } from "./paths";
 import { BalanceCard, HeldPanel, useHoldCountdown } from "./RenterDock";
 import { useUnlockFlow } from "./UnlockDialogs";
 
@@ -114,8 +117,18 @@ export default function VehicleMap() {
   const qrVehicle = qrToken && qr.data && !selected ? qr.data : null;
   const info = fromMap ?? (qrVehicle ? toVehicleInfo(qrVehicle) : null);
   const heldThis = !!info && hold?.vehicle_code === info.code;
+  // Báo hỏng (story 7.3): lỗi nặng chưa xong thì xe vào bảo trì, thẻ mở từ QR nêu đúng lý do;
+  // lỗi nhẹ vẫn cho thuê, thẻ kèm ghi chú.
+  const raw = selected
+    ? map.data?.vehicles.find((v) => v.code === selected)
+    : (qrVehicle ?? undefined);
   const unavailable =
-    !fromMap && qrVehicle && !heldThis ? QR_UNAVAILABLE_TEXT[qrVehicle.status] : "";
+    !fromMap && qrVehicle && !heldThis
+      ? qrVehicle.damage_major
+        ? DAMAGE_CARD_TEXT.major
+        : QR_UNAVAILABLE_TEXT[qrVehicle.status]
+      : "";
+  const minorDamage = damageList(raw?.damage_notes, DAMAGE_CARD_TEXT.kinds);
   // Lỗi giữ xe chỉ thuộc về thẻ đang mở.
   const reserveError =
     reserve.error instanceof ApiError && reserve.variables === info?.code
@@ -219,6 +232,11 @@ export default function VehicleMap() {
                 <p role="status" className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
                   {unavailable} {R.pickOther}
                 </p>
+              ) : minorDamage ? (
+                <p className="m-0 flex items-start gap-2 rounded-md bg-mist p-3 text-pretty text-body-md text-ink">
+                  <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
+                  <span>{DAMAGE_CARD_TEXT.minor(minorDamage)}</span>
+                </p>
               ) : null
             }
             signInTo={signInTo}
@@ -257,6 +275,9 @@ export default function VehicleMap() {
                     onClick={() => unlock.check(info.code, info.batteryPct)}
                   >
                     {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(info.code)}
+                  </Button>
+                  <Button asChild variant="text" className="self-center">
+                    <Link to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</Link>
                   </Button>
                 </div>
               ) : renter ? (

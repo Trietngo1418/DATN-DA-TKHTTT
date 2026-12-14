@@ -17,7 +17,7 @@ import { formatDistance, formatMoney } from "@/lib/format";
 import { fareBreakdown, formatTripClock } from "@/lib/trip";
 import { cn } from "@/lib/utils";
 import { OfflineBanner } from "./AccountBar";
-import { APP_PATHS } from "./paths";
+import { APP_PATHS, damagePath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
 
@@ -123,9 +123,14 @@ function Done({
 
         <Rating trip={trip} />
 
-        <Button asChild size="lg" className="w-full">
-          <Link to={APP_PATHS.map}>{T.done}</Link>
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button asChild size="lg" className="w-full">
+            <Link to={APP_PATHS.map}>{T.done}</Link>
+          </Button>
+          <Button asChild variant="text" className="self-center">
+            <Link to={damagePath(trip.vehicle_code, trip.id)}>{T.report}</Link>
+          </Button>
+        </div>
       </div>
       <OfflineBanner />
     </main>

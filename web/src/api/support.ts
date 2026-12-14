@@ -45,3 +45,40 @@ export function useSubmitComplaint(qc: QueryClient) {
     onSuccess: () => qc.invalidateQueries({ queryKey: caseKeys.all }),
   });
 }
+
+export type DamageCategory = components["schemas"]["DamageCategory"];
+
+export type DamageReportIn = {
+  vehicle_code: string;
+  category: DamageCategory;
+  description: string;
+  photos: readonly File[];
+  trip_id?: string | null;
+};
+
+/** Gửi Báo hỏng (multipart): loại lỗi, mô tả, 1–3 ảnh; Chuyến đang mở của xe đó server tự gắn. */
+export function useSubmitDamage(qc: QueryClient) {
+  return useMutation({
+    mutationFn: (r: DamageReportIn) =>
+      unwrap(
+        api.POST("/api/v1/me/damage-reports", {
+          body: {
+            vehicle_code: r.vehicle_code,
+            category: r.category,
+            description: r.description,
+            photos: [],
+          },
+          bodySerializer: () => {
+            const form = new FormData();
+            form.append("vehicle_code", r.vehicle_code);
+            form.append("category", r.category);
+            form.append("description", r.description);
+            if (r.trip_id) form.append("trip_id", r.trip_id);
+            for (const f of r.photos) form.append("photos", f);
+            return form;
+          },
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: caseKeys.all }),
+  });
+}

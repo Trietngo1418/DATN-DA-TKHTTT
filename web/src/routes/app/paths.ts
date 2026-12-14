@@ -37,3 +37,6 @@ export const complaintPath = (tripId: string) =>
 /** Một khiếu nại hoặc Báo hỏng của tôi (NT-23); `slug` là "khieu-nai" hoặc "bao-hong". */
 export const casePath = (slug: string, id: string) =>
   `/app/ho-tro/${slug}/${encodeURIComponent(id)}`;
+/** Màn Báo hỏng xe (NT-22); `?chuyen=` gắn Chuyến vừa trả (Chuyến đang mở thì server tự gắn). */
+export const damagePath = (code: string, tripId?: string | null) =>
+  `/app/bao-hong/${encodeURIComponent(code)}${tripId ? `?chuyen=${encodeURIComponent(tripId)}` : ""}`;

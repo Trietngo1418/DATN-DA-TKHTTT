@@ -34,7 +34,8 @@ async def public_vehicle(code: str, session: SessionDep) -> PublicVehicleOut:
             "VEHICLE_NOT_FOUND", "vehicle not found", status_code=404, details={"code": code}
         )
     notes = await service.damage_notes(session, [row.code])
-    return public_vehicle_out(row, await catalog.station_names(session), notes)
+    blocked = await service.damage_blocked(session, [row.code])
+    return public_vehicle_out(row, await catalog.station_names(session), notes, blocked)
 
 
 @public.get(
@@ -46,7 +47,9 @@ async def public_vehicle_by_qr(qr_token: str, session: SessionDep) -> PublicVehi
     row = await service.public_vehicle_by_qr(session, qr_token.strip()[:200])
     if row is None:
         raise AppError("VEHICLE_NOT_FOUND", "vehicle not found", status_code=404)
-    return public_vehicle_out(row, await catalog.station_names(session))
+    notes = await service.damage_notes(session, [row.code])
+    blocked = await service.damage_blocked(session, [row.code])
+    return public_vehicle_out(row, await catalog.station_names(session), notes, blocked)
 
 
 # --- Nhân viên: Lệnh xe từ xa (UC28) ------------------------------------------------------------

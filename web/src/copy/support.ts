@@ -52,7 +52,7 @@ export const CASE_STATE_TEXT = {
   rejected: "Đã từ chối",
   new: "Mới",
   in_progress: "Đang xử lý",
-  done: "Đã xong",
+  resolved: "Đã xong",
   other: "Đang xử lý",
 } as const;
 
@@ -66,14 +66,23 @@ export const CASES_TEXT = {
   error: "Chưa tải được danh sách, bạn kiểm tra mạng rồi thử lại nhé.",
   retry: "Thử lại",
   empty: "Bạn chưa gửi khiếu nại hay báo hỏng nào.",
-  emptyNote: "Thấy cước lạ thì mở chi tiết chuyến đó và gửi khiếu nại.",
+  emptyNote: "Thấy cước lạ thì gửi khiếu nại từ chi tiết chuyến, xe hỏng thì báo từ thẻ xe.",
   toTrips: "Xem lịch sử chuyến",
 } as const;
 
 export const CASE_TEXT = {
   documentTitle: (kind: string) => `${kind} · ${ACCOUNT_BRAND}`,
   back: "Về khiếu nại và báo hỏng",
-  sent: "Khiếu nại đã gửi, app sẽ báo bạn khi có kết quả.",
+  sent: {
+    complaint: "Khiếu nại đã gửi, app sẽ báo bạn khi có kết quả.",
+    damage: "Báo hỏng đã gửi, app sẽ báo bạn khi xe sửa xong.",
+  },
+  category: "Loại lỗi",
+  photos: "Ảnh bạn đã gửi",
+  photoAlt: (i: number) => `Ảnh ${i} chỗ hỏng`,
+  noDescription: "Bạn không ghi mô tả.",
+  damageOpenNote: "Đội vận hành sẽ xem ảnh rồi sửa xe. App báo bạn khi xong.",
+  damageDoneNote: "Xe đã sửa xong, cảm ơn bạn đã báo.",
   meta: (code: string, when: string) => `Xe ${code} · ${when}`,
   content: "Nội dung bạn đã gửi",
   status: "Trạng thái",
@@ -89,4 +98,44 @@ export const CASE_TEXT = {
   missing: "Không tìm thấy khiếu nại hay phiếu báo hỏng này",
   error: "Chưa tải được nội dung đã gửi, bạn kiểm tra mạng rồi thử lại nhé.",
   retry: "Thử lại",
+} as const;
+
+/** Màn Báo hỏng xe (NT-22): loại lỗi, 1–3 ảnh, mô tả; mở từ thẻ xe, Chuyến đang chạy, Chuyến vừa trả. */
+export const DAMAGE_REPORT_TEXT = {
+  documentTitle: (code: string) => `Báo hỏng xe ${code} · ${ACCOUNT_BRAND}`,
+  headline: (code: string) => `Báo hỏng xe ${code}`,
+  lede: "Ảnh rõ chỗ hỏng giúp đội vận hành sửa xe trước khi người sau gặp phải.",
+  backMap: "Về bản đồ xe",
+  backTrip: "Về chuyến đang chạy",
+  backDetail: "Về chi tiết chuyến",
+  category: "Loại lỗi",
+  photos: "Ảnh chỗ hỏng",
+  photosHint: "Từ 1 tới 3 ảnh, chụp gần cho rõ.",
+  photoCount: (n: number) => `${n}/3 ảnh`,
+  addPhoto: "Chụp ảnh",
+  addMore: "Chụp thêm ảnh",
+  photoAlt: (i: number) => `Ảnh ${i} chỗ hỏng`,
+  removePhoto: (i: number) => `Bỏ ảnh ${i}`,
+  note: "Mô tả thêm",
+  noteHint: "Không bắt buộc, ví dụ phanh trước kêu khi bóp.",
+  counter: (n: string) => `${n}/1.000 ký tự`,
+  problem: {
+    category: "Chọn một loại lỗi.",
+    photos: "Cần ít nhất một ảnh chỗ hỏng.",
+    note: "Mô tả dài quá 1.000 ký tự, bạn rút gọn lại nhé.",
+  },
+  submit: "Gửi báo hỏng",
+  sending: "Đang gửi",
+  loading: "Đang tìm xe",
+  missing: (code: string) => `Không tìm thấy xe ${code}`,
+  error: "Chưa tải được thông tin xe, bạn kiểm tra mạng rồi thử lại nhé.",
+  retry: "Thử lại",
+  camera: {
+    title: (code: string) => `Chụp ảnh chỗ hỏng xe ${code}`,
+    hint: "Chụp gần chỗ hỏng, đủ sáng để thấy rõ.",
+    leave: "Quay lại form báo hỏng",
+    chip: (code: string) => `Báo hỏng ${code}`,
+    attempt: (n: number) => `Ảnh ${n} / 3`,
+    busy: "Đang lấy ảnh",
+  },
 } as const;

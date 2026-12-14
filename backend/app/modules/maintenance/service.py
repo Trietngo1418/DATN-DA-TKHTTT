@@ -40,6 +40,24 @@ async def has_open_major(session: AsyncSession, vehicle_id: uuid.UUID) -> bool:
     return (await session.execute(q)).first() is not None
 
 
+async def open_major_vehicles(
+    session: AsyncSession, vehicle_ids: list[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Xe (trong danh sách) còn Báo hỏng nặng chưa xong: thẻ xe nêu lý do chưa cho thuê (FR-26)."""
+    if not vehicle_ids:
+        return set()
+    rows = await session.execute(
+        select(DamageReport.vehicle_id)
+        .where(
+            DamageReport.vehicle_id.in_(vehicle_ids),
+            DamageReport.severity == DamageSeverity.MAJOR.value,
+            _open(),
+        )
+        .distinct()
+    )
+    return set(rows.scalars().all())
+
+
 async def open_minor_categories(
     session: AsyncSession, vehicle_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, list[str]]:

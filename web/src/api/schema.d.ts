@@ -3170,6 +3170,12 @@ export interface components {
              * @description Loại lỗi của Báo hỏng nhẹ chưa xong: Xe vẫn thuê được, thẻ xe hiện ghi chú
              */
             damage_notes?: components["schemas"]["DamageCategory"][];
+            /**
+             * Damage Major
+             * @description Còn Báo hỏng nặng chưa xong: Xe chưa cho thuê, thẻ xe nêu lý do
+             * @default false
+             */
+            damage_major: boolean;
         };
         /** RatingIn */
         RatingIn: {
