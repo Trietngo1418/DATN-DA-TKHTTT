@@ -131,7 +131,8 @@ function SkyDome({ sun, clouds = true }: { sun: Vector3; clouds?: boolean }) {
 }
 
 // Giá trị mặc định là hằng ngoài component: mảng tạo mới mỗi lần vẽ sẽ làm useMemo tạo lại vật liệu trời.
-const FOCUS: [number, number, number] = [-46, 0, 32];
+// Tâm vùng bóng của cảnh Cơ sở N (CampusScene); dời theo mặt bằng ở story 3.7 (+44, −45) m.
+const FOCUS: [number, number, number] = [-2, 0, -13];
 
 export function Daylight({
   azimuth = 240,

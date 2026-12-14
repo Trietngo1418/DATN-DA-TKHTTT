@@ -19,45 +19,57 @@
   },
   {
     "file": "ebike.glb",
-    "triangles": 31728,
-    "drawn": 31728,
-    "kb": 621.6
+    "triangles": 74526,
+    "drawn": 74526,
+    "kb": 1024.1
   },
   {
     "file": "ebike-lod.glb",
-    "triangles": 564,
-    "drawn": 564,
-    "kb": 10.5
+    "triangles": 976,
+    "drawn": 976,
+    "kb": 13.5
   },
   {
     "file": "bike.glb",
-    "triangles": 24680,
-    "drawn": 24680,
-    "kb": 513.2
+    "triangles": 37264,
+    "drawn": 37264,
+    "kb": 466.9
   },
   {
     "file": "bike-lod.glb",
-    "triangles": 540,
-    "drawn": 540,
-    "kb": 8.7
+    "triangles": 1202,
+    "drawn": 1202,
+    "kb": 18.9
   },
   {
     "file": "ebike-mid.glb",
-    "triangles": 7544,
-    "drawn": 7544,
-    "kb": 141.8
+    "triangles": 6809,
+    "drawn": 6809,
+    "kb": 155.8
   },
   {
     "file": "bike-mid.glb",
-    "triangles": 5795,
-    "drawn": 5795,
-    "kb": 93.3
+    "triangles": 8572,
+    "drawn": 8572,
+    "kb": 143.3
   },
   {
     "file": "campus-n.glb",
-    "triangles": 92771,
-    "drawn": 948359,
-    "kb": 2090.5
+    "triangles": 92334,
+    "drawn": 896158,
+    "kb": 2067.8
+  },
+  {
+    "file": "ktx.glb",
+    "triangles": 121650,
+    "drawn": 130742,
+    "kb": 1693.6
+  },
+  {
+    "file": "lienket.glb",
+    "triangles": 110924,
+    "drawn": 258836,
+    "kb": 1263.7
   },
   {
     "file": "phone.glb",
@@ -73,8 +85,8 @@
   },
   {
     "file": "relief-abn.glb",
-    "triangles": 58091,
-    "drawn": 58091,
-    "kb": 389.5
+    "triangles": 57923,
+    "drawn": 57923,
+    "kb": 388.3
   }
 ]

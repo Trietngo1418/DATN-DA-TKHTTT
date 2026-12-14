@@ -79,27 +79,103 @@ async def _with_corridors(
     return (await session.execute(sql, params)).scalar_one()
 
 
-async def seed_catalog(session: AsyncSession, seed: CatalogSeed) -> dict[str, int]:
+async def _overwrite(session: AsyncSession, sql: str, params: dict[str, object]) -> int:
+    """Chạy một câu UPDATE có điều kiện "khác dữ liệu nạp"; trả số dòng thật sự đổi."""
+    return int((await session.execute(text(sql), params)).rowcount or 0)
+
+
+# Hình học so bằng ST_Equals trên geometry: cùng hình thì không ghi, nên chạy đồng bộ lần hai không
+# đổi gì.
+_SYNC_CAMPUS = (
+    "UPDATE campus SET boundary = ST_GeogFromText(:w) "
+    "WHERE id = :id AND NOT ST_Equals(boundary::geometry, ST_GeomFromText(:w, 4326))"
+)
+_SYNC_STATION = (
+    "UPDATE station SET location = ST_GeogFromText(:w), radius_m = :r, capacity = :c "
+    "WHERE id = :id AND (NOT ST_Equals(location::geometry, ST_GeomFromText(:w, 4326)) "
+    "OR radius_m <> :r OR capacity <> :c)"
+)
+_SYNC_DOCK = (
+    "UPDATE charging_dock SET station_id = :s, location = ST_GeogFromText(:w) "
+    "WHERE id = :id AND (station_id <> :s "
+    "OR NOT ST_Equals(location::geometry, ST_GeomFromText(:w, 4326)))"
+)
+_SYNC_ZONE = (
+    "UPDATE zone SET area = ST_GeogFromText(:w) "
+    "WHERE id = :id AND NOT ST_Equals(area::geometry, ST_GeomFromText(:w, 4326))"
+)
+
+
+_STALE_STATION = (
+    "SELECT NOT ST_Equals(location::geometry, ST_GeomFromText(:w, 4326)) "
+    "OR radius_m <> :r OR capacity <> :c FROM station WHERE id = :id"
+)
+
+
+async def count_stale_stations(session: AsyncSession, seed: CatalogSeed) -> int:
+    """Số Bãi xe của dữ liệu nạp không khớp CSDL đã nạp.
+
+    Bãi tính là lệch khi thiếu trong một Cơ sở đã có, hoặc khác vị trí, bán kính, sức chứa. Khác 0
+    nghĩa là CSDL nạp theo seed cũ (ví dụ trước story 3.7), cần `--sync`.
+    """
+    stale = 0
+    for spec in seed.stations:
+        campus_id = (
+            await session.execute(select(Campus.id).where(Campus.code == spec.campus.value))
+        ).scalar_one_or_none()
+        if campus_id is None:
+            continue
+        station_id = (
+            await session.execute(
+                select(Station.id).where(Station.campus_id == campus_id, Station.name == spec.name)
+            )
+        ).scalar_one_or_none()
+        if station_id is None:
+            stale += 1
+            continue
+        params = {
+            "id": station_id,
+            "w": f"POINT({spec.center[0]} {spec.center[1]})",
+            "r": spec.radius_m,
+            "c": spec.capacity,
+        }
+        if (await session.execute(text(_STALE_STATION), params)).scalar_one():
+            stale += 1
+    return stale
+
+
+async def seed_catalog(
+    session: AsyncSession, seed: CatalogSeed, *, sync: bool = False
+) -> dict[str, int]:
     """Nạp Cơ sở, Bãi xe, Dock sạc, Vùng hoạt động, Bảng giá.
 
     Đã có thì bỏ qua (kiểm theo khóa tự nhiên), nên chạy lại không tạo dữ liệu trùng.
+    `sync` (story 3.7): bản ghi đã có thì ghi đè ranh Cơ sở, vị trí, bán kính, sức chứa của Bãi
+    xe, bãi và vị trí của Dock (theo mã), vùng hoạt động cho đúng dữ liệu nạp; không xóa dòng nào.
+    Kết quả có thêm khóa `<bảng>_doi` là số dòng đã đổi.
     """
     added = {"campus": 0, "station": 0, "charging_dock": 0, "zone": 0, "tariff": 0}
+    changed = {"campus_doi": 0, "station_doi": 0, "charging_dock_doi": 0, "zone_doi": 0}
 
     campuses: dict[CampusCode, Campus] = {}
     for code in CampusCode:
         row = (
             await session.execute(select(Campus).where(Campus.code == code.value))
         ).scalar_one_or_none()
+        boundary = f"POLYGON({_ring(seed.campus_boundaries[code])})"
         if row is None:
             row = Campus(
                 code=code.value,
                 name=seed.campus_names[code],
-                boundary=WKTElement(f"POLYGON({_ring(seed.campus_boundaries[code])})", srid=4326),
+                boundary=WKTElement(boundary, srid=4326),
                 center=_point(seed.campus_centers[code]),
             )
             session.add(row)
             added["campus"] += 1
+        elif sync:
+            changed["campus_doi"] += await _overwrite(
+                session, _SYNC_CAMPUS, {"id": row.id, "w": boundary}
+            )
         campuses[code] = row
     await session.flush()
 
@@ -122,8 +198,19 @@ async def seed_catalog(session: AsyncSession, seed: CatalogSeed) -> dict[str, in
             session.add(st)
             added["station"] += 1
             await session.flush()
+        elif sync:
+            changed["station_doi"] += await _overwrite(
+                session,
+                _SYNC_STATION,
+                {
+                    "id": st.id,
+                    "w": f"POINT({spec.center[0]} {spec.center[1]})",
+                    "r": spec.radius_m,
+                    "c": spec.capacity,
+                },
+            )
         for pos in spec.docks:
-            # Mã Dock đánh số liên tiếp trong từng Cơ sở: D-N-01, D-N-02, …
+            # Mã Dock đánh số liên tiếp trong từng Cơ sở theo thứ tự bãi: D-N-01, D-N-02, …
             dock_no[spec.campus] = dock_no.get(spec.campus, 0) + 1
             code = f"D-{spec.campus.value}-{dock_no[spec.campus]:02d}"
             found = (
@@ -132,6 +219,12 @@ async def seed_catalog(session: AsyncSession, seed: CatalogSeed) -> dict[str, in
             if found is None:
                 session.add(ChargingDock(station_id=st.id, code=code, location=_point(pos)))
                 added["charging_dock"] += 1
+            elif sync:
+                changed["charging_dock_doi"] += await _overwrite(
+                    session,
+                    _SYNC_DOCK,
+                    {"id": found, "s": st.id, "w": f"POINT({pos[0]} {pos[1]})"},
+                )
 
     campus_multi = _multipolygon_wkt([seed.campus_boundaries[c] for c in CampusCode])
     with_routes: str | None = None
@@ -143,7 +236,7 @@ async def seed_catalog(session: AsyncSession, seed: CatalogSeed) -> dict[str, in
                 )
             )
         ).scalar_one_or_none()
-        if found is not None:
+        if found is not None and not sync:
             continue
         # Scooter điện chỉ trong khuôn viên; xe đạp điện và xe đạp đi cả tuyến giữa các Cơ sở.
         if vt is VehicleType.E_SCOOTER:
@@ -156,6 +249,9 @@ async def seed_catalog(session: AsyncSession, seed: CatalogSeed) -> dict[str, in
                 seed.route_corridor_m,
             )
             area = with_routes
+        if found is not None:
+            changed["zone_doi"] += await _overwrite(session, _SYNC_ZONE, {"id": found, "w": area})
+            continue
         session.add(
             Zone(
                 name=ZONE_NAMES[vt],
@@ -191,7 +287,7 @@ async def seed_catalog(session: AsyncSession, seed: CatalogSeed) -> dict[str, in
                 )
                 added["tariff"] += 1
     await session.flush()
-    return added
+    return {**added, **changed} if sync else added
 
 
 async def stations(session: AsyncSession) -> list[repo.StationRow]:

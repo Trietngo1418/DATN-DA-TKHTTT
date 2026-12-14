@@ -19,8 +19,8 @@ import { fromManifold, toManifold } from "./csg.ts";
 import type { ModelSpec } from "./gltf.ts";
 import { token } from "./tokens.ts";
 
-/** Vị trí mẫu: Bãi tòa N1 trong Cơ sở N, trùng ghim mẫu ở web/src/map/sample.ts (x −70,6, z 89,8). */
-export const PROBE_SCENE = { x: -70.6, z: 89.8 } as const;
+/** Vị trí mẫu: Bãi tòa N1 trong Cơ sở N, trùng ghim mẫu ở web/src/map/sample.ts (x −26,62, z 44,81). */
+export const PROBE_SCENE = { x: -26.62, z: 44.81 } as const;
 export const PROBE_GEO = sceneToGeo(PROBE_SCENE.x, PROBE_SCENE.z);
 
 export function probeModel(): ModelSpec {

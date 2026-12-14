@@ -2,7 +2,7 @@
 title: "PRD – Hệ thống chia sẻ xe hai bánh UEH"
 status: final
 created: 2026-11-03
-updated: 2026-11-28
+updated: 2026-12-13
 ---
 
 # PRD – Hệ thống chia sẻ xe hai bánh UEH
@@ -10,6 +10,8 @@ updated: 2026-11-28
 *Tên tạm, cần xác nhận. [ASSUMPTION: đổi từ "xe scooter điện" sang "xe hai bánh" theo phạm vi mới.]*
 
 *Bản cập nhật 28/11/2026 theo UX lần 4: thêm FR-53, FR-54, FR-55; sửa FR-04, FR-05, FR-13, FR-20, FR-24, FR-26, FR-27, FR-32, FR-34, FR-46, NFR-02, ma trận quyền, hành trình UJ-2 đến UJ-5 và chỉ số thành công. Trình giả lập có bảng điều khiển kịch bản để demo, ghi là công cụ, không phải yêu cầu (§4.12).*
+
+*Bản cập nhật 13/12/2026 (correct course sau buổi trình 2/12): thêm Bãi ký túc xá ở Cơ sở N, khuôn viên Cơ sở N gồm cả khu ký túc xá Green Living Hub; sửa UJ-2, UJ-5, SM-3. Không thêm, không bớt yêu cầu.*
 
 ## 0. Mục đích tài liệu
 
@@ -44,13 +46,13 @@ So với các dịch vụ xe đạp công cộng hiện có như TNGo, người 
 
 ### 2.3 Hành trình người dùng chính
 
-Năm hành trình dưới đây đã được người làm đồ án xác nhận theo `EXPERIENCE.md` (28/11/2026).
+Năm hành trình dưới đây đã được người làm đồ án xác nhận theo `EXPERIENCE.md` (28/11/2026). UJ-2 và UJ-5 sửa theo correct course 13/12/2026.
 
 - **UJ-1. Khoa, tân sinh viên, đăng ký và nạp tiền lần đầu.**
   Khoa mới nhập học, thấy mã QR trên một chiếc xe ở cổng trường. Quét QR là mở thẳng vào app; chưa cần đăng nhập, Khoa đã xem được bản đồ xe và bảng giá. Khoa đăng ký bằng email @st.ueh.edu.vn, đồng ý điều khoản và cấp quyền vị trí. Mã OTP được gửi về hộp thư; nhập xong, tài khoản hiện loại "Sinh viên". Khoa nạp 50.000đ qua VNPay sandbox; số dư tăng và giao dịch hiện ở đầu lịch sử. **Tình huống lỗi:** đăng ký bằng Gmail thì bị từ chối, kèm lời nhắc dùng email trường.
 
-- **UJ-2. Lan, sinh viên năm hai, sắp trễ giờ học ở tòa nhà khác.**
-  Lan đã đăng nhập từ trước. Ở Bãi giảng đường, Lan chạm vào scooter điện N-05: pin 82%, còn đi được khoảng 24 km. Lan chọn điểm đến là Bãi tòa N1; app vẽ tuyến gợi ý 0,5 km kèm thời gian và cước ước tính 3.500đ, trước cả khi mở khóa. Lan quét QR; xe xác nhận mở khóa và chuyển sang "đang chạy". (Nếu là xe đạp điện, trước bước mở khóa Lan phải chụp ảnh đang đội mũ bảo hiểm và AI xác nhận có mũ.) Trong lúc đi, màn hình chuyến hiện cước tạm tính cỡ lớn, thời gian và quãng đường. Tới Bãi tòa N1, Lan bấm kết thúc chuyến và chụp ảnh xe đã dựng ngay ngắn: xe tự khóa, ví bị trừ đúng 3.500đ. Màn kết thúc chuyến hiện điểm lái 92/100 vì một lần phanh gấp, chỗ phanh được đánh dấu trên lộ trình. **Tình huống lỗi:** nếu Lan dừng ngoài bán kính bãi hoặc trong vùng cấm đỗ, app từ chối kết thúc và chỉ đường tới bãi gần nhất. Nếu Lan quên đội mũ, app không cho mở khóa xe đạp điện và nhắc chụp lại. Nếu xe bị xếp báo hỏng nặng giữa chuyến, app yêu cầu Lan trả xe ở bãi gần nhất.
+- **UJ-2. Lan, sinh viên năm hai ở ký túc xá, đi học buổi sáng và sang Cơ sở B buổi chiều.**
+  Lan đã đăng nhập từ trước. Buổi sáng, còn ít phút nữa vào tiết đầu, Lan ra Bãi ký túc xá trước cửa ký túc xá Green Living Hub, mở khóa một scooter điện, đi theo đường nội bộ qua cầu tới Bãi giảng đường (khoảng 0,3 km, khoảng 2 phút; đi bộ quãng này mất chừng 4 phút) rồi kết thúc chuyến. Lan không chọn điểm đến, nên suốt chuyến màn hình hiện cước tạm tính tăng theo đường đi; ví bị trừ đúng số tiền màn hình hiện lúc xe khóa: 3.300đ, gồm 2.000đ mở khóa, 1.000đ cho 2 phút và 300đ cho 0,3 km. Buổi chiều, Lan có tiết ở Cơ sở B. Scooter điện chỉ chạy trong khuôn viên, nên ở Bãi quảng trường Lan chạm vào một xe đạp điện: pin 82%, còn đi được khoảng 33 km. Lan chọn điểm đến là Cơ sở B; trước cả khi mở khóa, app vẽ tuyến gợi ý 8,1 km kèm thời gian chừng 35 phút và cước ước tính 13.800đ (1.000đ mở khóa, 8.750đ cho 35 phút, 4.050đ cho 8,1 km, theo giá sinh viên của xe đạp điện). Lan quét QR, chụp ảnh đang đội mũ bảo hiểm; AI xác nhận có mũ, xe mở khóa và chuyển sang "đang chạy". Trong lúc đi, màn hình chuyến hiện cước tạm tính cỡ lớn, thời gian và quãng đường. Tới bãi ở Cơ sở B, Lan bấm kết thúc chuyến và chụp ảnh xe đã dựng ngay ngắn: xe tự khóa. Lan đi đúng tuyến gợi ý nên phần km tính theo 8,1 km của tuyến, và chuyến hết đúng 35 phút: ví bị trừ 13.800đ, đúng số app báo trước khi mở khóa. Màn kết thúc chuyến hiện điểm lái 92/100 vì một lần phanh gấp, chỗ phanh được đánh dấu trên lộ trình. **Tình huống lỗi:** nếu Lan dừng ngoài bán kính bãi hoặc trong vùng cấm đỗ, app từ chối kết thúc và chỉ đường tới bãi gần nhất. Nếu Lan quên đội mũ, app không cho mở khóa xe đạp điện và nhắc chụp lại. Nếu xe bị xếp báo hỏng nặng giữa chuyến, app yêu cầu Lan trả xe ở bãi gần nhất.
 
 - **UJ-3. Giảng viên Minh khiếu nại một chuyến bị tính cước cao.**
   Minh được tính theo bảng giá Giảng viên/Nhân viên. Sau một chuyến, hệ thống ghi nhận Minh đi lệch tuyến nên tính phần quãng đường theo km thực tế, trong khi Minh cho rằng GPS bị nhiễu. Minh mở lịch sử chuyến, xem lại lộ trình trên bản đồ rồi gửi khiếu nại cước, ghi vài dòng rằng GPS nhảy lung tung. Trong danh sách khiếu nại chờ xử lý, khiếu nại của Minh đã được AI xếp vào loại "GPS nhiễu hoặc lộ trình sai". Đoạn tóm tắt kèm theo nêu chuyến bị ghi lệch tuyến hai lần và cước cao hơn cước ước tính. Quản trị viên đọc tóm tắt, xem lộ trình, chấp nhận và hoàn một phần tiền; ví của Minh tự được cộng tiền và Minh nhận thông báo kết quả. Khiếu nại trong mục Khiếu nại và báo hỏng của Minh chuyển sang đã chấp nhận.
@@ -59,7 +61,7 @@ Năm hành trình dưới đây đã được người làm đồ án xác nhậ
   Hùng mở web quản trị trên laptop. Đầu ca, Hùng xem danh sách xe có nguy cơ hỏng trong 7 ngày tới. Chiếc xe đạp điện đứng đầu đã chạy hơn 150 km từ lần bảo trì trước và bị đổ ba lần, nên Hùng chuyển xe sang bảo trì để kiểm tra phanh. Giữa ca, một cảnh báo hiện ra: có scooter điện đang di chuyển trong khi không có chuyến nào. Hùng chuyển sang cảnh 3D cơ sở N, bấm vào chiếc xe và chọn khóa xe từ panel. Vì xe đang chạy, panel hỏi lại trước khi gửi lệnh; Hùng xác nhận, trạng thái xe đổi trong vòng 10 giây và cảnh báo chuyển sang đang xử lý. Tiếp theo, Hùng mở một phiếu báo hỏng có ảnh lốp xẹp. AI đã gợi ý loại lỗi "Lốp", mức "nặng", và xe đã tự chuyển sang bảo trì. Hùng xác nhận gợi ý, nhận việc, sửa xong thì đóng phiếu và đưa xe ra khỏi bảo trì; người báo hỏng nhận được thông báo. Cuối ca, Hùng lọc danh sách chuyến theo cờ vi phạm, mở chi tiết một chuyến có ảnh trả xe cho thấy xe đổ nghiêng; Hùng xác nhận vi phạm và vi phạm hiện trong hồ sơ người thuê. **Tình huống lỗi:** sau 30 giây xe không xác nhận lệnh khóa thì giao diện báo thất bại, Hùng biết phải ra tận nơi.
 
 - **UJ-5. Thảo, quản trị viên, chuẩn bị cho học kỳ mới.**
-  Thảo xem biểu đồ nhóm hành vi người thuê trên dashboard và thấy nhóm đi liên cơ sở giờ cao điểm tuy ít người nhưng chiếm phần lớn số chuyến xe đạp điện. Dựa vào đó, Thảo tạo bảng giá mới cho Sinh viên, có hiệu lực từ ngày đầu học kỳ. Thảo xem dự báo số lượt thuê 7 ngày tới theo bãi và khung giờ, thấy gợi ý nên thêm xe ở Bãi tòa N1. Thảo thêm 5 xe đạp thường; mã QR và mã thiết bị được sinh tự động. Cuối tháng, Thảo xuất báo cáo chuyến đi và doanh thu ra Excel, rồi xem nhật ký thao tác để chắc chắn chỉ có mình đã đổi giá.
+  Thảo xem biểu đồ nhóm hành vi người thuê trên dashboard và thấy nhóm đi liên cơ sở giờ cao điểm tuy ít người nhưng chiếm phần lớn số chuyến xe đạp điện. Dựa vào đó, Thảo tạo bảng giá mới cho Sinh viên, có hiệu lực từ ngày đầu học kỳ. Thảo xem dự báo số lượt thuê 7 ngày tới theo bãi và khung giờ, thấy gợi ý nên thêm xe ở Bãi ký túc xá trong khung 6:45–7:30, lúc sinh viên rời ký túc xá đi học. Thảo thêm 5 xe đạp thường; mã QR và mã thiết bị được sinh tự động. Cuối tháng, Thảo xuất báo cáo chuyến đi và doanh thu ra Excel, rồi xem nhật ký thao tác để chắc chắn chỉ có mình đã đổi giá.
 
 ### 2.4 Vai trò và quyền
 
@@ -113,7 +115,7 @@ Hệ thống có bốn vai trò và năm hệ thống ngoài. Mỗi tài khoản
 Từ §3 trở đi, tài liệu chỉ dùng các thuật ngữ dưới đây, viết hoa đúng như trong danh sách và không dùng từ đồng nghĩa. Phần tầm nhìn và hành trình người dùng (§1, §2.1–§2.3) viết theo lối kể chuyện nên dùng chữ thường.
 
 **Địa điểm**
-- **Cơ sở:** một trong ba cơ sở A, B, N của UEH. "Khuôn viên Cơ sở" là phần bên trong ranh giới một Cơ sở.
+- **Cơ sở:** một trong ba cơ sở A, B, N của UEH. "Khuôn viên Cơ sở" là phần bên trong ranh giới một Cơ sở. Khuôn viên Cơ sở N gồm cả khu ký túc xá Green Living Hub phía nam rạch, nối với khu giảng đường bằng đường nội bộ có cầu.
 - **Bãi xe:** nơi trả Xe, gồm tọa độ, bán kính và sức chứa, thuộc một Cơ sở. Chuyến chỉ kết thúc được khi Xe nằm trong bán kính của một Bãi xe.
 - **Dock sạc:** vị trí sạc dành cho Xe điện, đặt tại Bãi xe; là dữ liệu nạp sẵn khi cài đặt, không có màn quản lý riêng.
 - **Vùng hoạt động:** một hoặc nhiều đa giác trên bản đồ giới hạn nơi Xe được phép chạy, gán theo Loại xe. Vùng hoạt động của scooter điện là khuôn viên từng Cơ sở; của xe đạp điện và xe đạp thường gồm cả các tuyến giữa các Cơ sở.
@@ -418,6 +420,7 @@ Các NFR được nhóm theo thuộc tính chất lượng; số hiệu giữ th
 | Cảnh 3D tốn công và nặng máy | Chiếm thời gian của luồng chính; trượt NFR-23 | Làm sau cùng; dùng model low-poly; bản đồ 2D luôn là phương án chính |
 | Bảo trì dự đoán và phân cụm chỉ học lại đúng luật mà Trình giả lập đã gài sẵn | Giảng viên hỏi mô hình thực sự học được gì | Ghi rõ luật sinh dữ liệu trong báo cáo; so FR-49 với luật đơn giản "kiểm tra sau mỗi N km" để thấy mô hình hơn được bao nhiêu |
 | Điểm lái trừ nhầm (ổ gà, dốc, cảm biến nhiễu) | Người thuê thấy bất công | Hiện từng Sự kiện lái kèm vị trí; Điểm lái không dẫn tới phạt hay tự Khóa tài khoản (FR-52, §9) |
+| Trang mở đầu làm lại lần năm chiếm thời gian của luồng chính | Yêu cầu của luồng chính chưa demo được khi tới hạn, bị trừ điểm (SM-1) | Build xen kẽ như đã chốt ở correct course 13/12: một đơn vị trang mở đầu, rồi một đơn vị luồng chính; trang mở đầu chỉ mang FR-06, rút gọn trước tiên khi trễ (SM-C3) |
 
 ## 8. Phạm vi
 
@@ -459,7 +462,7 @@ Toàn bộ 55 FR và 24 NFR ở §4–§5, khớp với danh sách trong `docs/y
 - **SM-2. Luồng chính chạy trọn với cả 3 Loại xe:** đăng ký → nạp tiền → thuê → kết thúc Chuyến → Ví bị trừ đúng Cước tính tay theo công thức ở §4.3, mỗi Loại xe một lần, không lỗi. Kiểm chứng FR-01, FR-09, FR-13, FR-16 (hoặc FR-33), FR-35.
 
 **Phụ**
-- **SM-3. Mô phỏng vận hành:** hệ thống chạy với 50 Xe giả lập và 1.000 Chuyến mẫu mà vẫn đạt NFR-07, NFR-08, NFR-23. Cơ sở N có 37 Xe ở 3 Bãi xe (Giảng đường, Tòa N1, Quảng trường), 13 Xe còn lại chia cho A và B.
+- **SM-3. Mô phỏng vận hành:** hệ thống chạy với 50 Xe giả lập và 1.000 Chuyến mẫu mà vẫn đạt NFR-07, NFR-08, NFR-23. Cơ sở N có 37 Xe ở 4 Bãi xe (Ký túc xá, Giảng đường, Tòa N1, Quảng trường), 13 Xe còn lại chia cho A và B.
 - **SM-4. Độ chính xác AI:** đạt ngưỡng của NFR-21 và NFR-22, có bảng kết quả trong báo cáo.
 - **SM-5. Vận hành trên dữ liệu giả lập:** độ sẵn sàng giờ cao điểm ≥ 90%; thời gian nhận việc và sửa xong (mốc 2 giờ, 48 giờ); số phút bãi trống trong cao điểm ≤ 60; chuyến mỗi xe mỗi ngày theo Loại xe; công thức FR-36 khớp tính tay trên một ngày mẫu.
 
@@ -474,12 +477,15 @@ Toàn bộ 55 FR và 24 NFR ở §4–§5, khớp với danh sách trong `docs/y
 2. **Bảng giá mẫu** để demo (ví dụ sinh viên có được miễn phí chuyến ngắn như một số trường ở Mỹ không). FR-35 cấu hình được, nhưng cần số liệu cụ thể trước khi làm FR-35.
 3. **Điểm lái có nên làm bằng AI không** (FR-52). Hiện Điểm lái tính bằng công thức. Phương án AI là mô hình phân loại kiểu lái (cẩn thận / bình thường / ẩu) học từ dữ liệu giả lập. Khi đó độ khó tăng lên Khó và cột Kiểm chứng của FR-52 phải thêm ngưỡng độ chính xác. Nếu chọn AI thì sửa thêm §1, §2.4, §3, §6 và §12 (số tính năng AI, số mô hình học máy). Người làm đồ án sẽ hỏi giảng viên.
 
-**Đã chốt trong quá trình viết:** các Cơ sở phục vụ (A, B, N); danh sách nộp giảng viên (`docs/yeu-cau-he-thong.md`) đã được cập nhật theo PRD; ngưỡng Lệch tuyến (> 100 m liên tục > 60 giây); công thức Cước; cách xử lý Cước vượt số dư; nền tảng app người thuê (PWA). Đợt cập nhật 10/11/2026: phạm vi vẫn là ba Cơ sở A, B, N (tuyến A–E–B trong yêu cầu ban đầu của người làm đồ án chỉ là ví dụ); biểu đồ Nhóm hành vi chỉ để tham khảo; ai được xem Điểm lái; phanh gấp, tăng tốc gấp và đổ xe được phát hiện trên Thiết bị IoT; mỗi tính năng mới nằm gọn trong một FR. Đợt cập nhật 28/11/2026: cảm giác sản phẩm đã chốt ở `DESIGN.md` và `EXPERIENCE.md`; năm hành trình người dùng đã được xác nhận; thêm FR-53, FR-54, FR-55; Trình giả lập có bảng điều khiển kịch bản nhưng là công cụ demo, không phải yêu cầu; yêu cầu trả xe giữa Chuyến ghi ở FR-26; bước hỏi lại khi khóa Xe đang chạy ghi ở FR-24; Quản trị viên xem Giao dịch trong hồ sơ từng Người thuê, không có màn Giao dịch của mọi Ví.
+**Đã chốt trong quá trình viết:** các Cơ sở phục vụ (A, B, N); danh sách nộp giảng viên (`docs/yeu-cau-he-thong.md`) đã được cập nhật theo PRD; ngưỡng Lệch tuyến (> 100 m liên tục > 60 giây); công thức Cước; cách xử lý Cước vượt số dư; nền tảng app người thuê (PWA). Đợt cập nhật 10/11/2026: phạm vi vẫn là ba Cơ sở A, B, N (tuyến A–E–B trong yêu cầu ban đầu của người làm đồ án chỉ là ví dụ); biểu đồ Nhóm hành vi chỉ để tham khảo; ai được xem Điểm lái; phanh gấp, tăng tốc gấp và đổ xe được phát hiện trên Thiết bị IoT; mỗi tính năng mới nằm gọn trong một FR. Đợt cập nhật 28/11/2026: cảm giác sản phẩm đã chốt ở `DESIGN.md` và `EXPERIENCE.md`; năm hành trình người dùng đã được xác nhận; thêm FR-53, FR-54, FR-55; Trình giả lập có bảng điều khiển kịch bản nhưng là công cụ demo, không phải yêu cầu; yêu cầu trả xe giữa Chuyến ghi ở FR-26; bước hỏi lại khi khóa Xe đang chạy ghi ở FR-24; Quản trị viên xem Giao dịch trong hồ sơ từng Người thuê, không có màn Giao dịch của mọi Ví. Đợt cập nhật 13/12/2026: thêm lại bãi ký túc xá (đảo quyết định D3 của cổng 1) vì trang mở đầu kể chuyến từ ký túc xá Green Living Hub; khuôn viên Cơ sở N gồm cả khu ký túc xá; UJ-2 kể hai chuyến: buổi sáng đi scooter điện từ ký túc xá tới giảng đường; buổi chiều đi xe đạp điện sang Cơ sở B (cổng UX 13/12/2026 bỏ chuyến giảng đường → tòa N1, vì hai bãi chỉ cách nhau chừng 100 m).
 
 ## 12. Danh sách giả định
 
 - Tiêu đề: đổi tên sản phẩm thành "Hệ thống chia sẻ xe hai bánh UEH".
 - §2.1: nhu cầu "biết người thuê nào hay lái ẩu" của Quản trị viên do PRD thêm cùng FR-52.
+- §3, SM-3: vị trí ký túc xá Green Living Hub (phía nam N1, bên kia rạch, đi qua cầu nhỏ) đo trên ảnh vệ tinh Esri; người làm đồ án xác nhận không có lối tắt, và đường qua cầu là đường nội bộ khép kín (13/12/2026), nên scooter điện chạy hợp lệ.
+- UJ-2, chặng ký túc xá → giảng đường: bước UX ngày 13/12/2026 đo theo đường nội bộ qua cầu trên ảnh vệ tinh Esri, được 284–300 m tùy chỗ đặt Bãi ký túc xá. Scooter đi chừng 1 phút 15 giây; cước tính 2 phút. Đi bộ ước tính 4 phút. Cước 3.300đ ứng với đúng 300 m, vì giá sinh viên là 1.000đ/km, tức 1đ mỗi mét. Story 3.7 đặt tâm Bãi ký túc xá sao cho tuyến dài 300 m.
+- UJ-2, chuyến chiều sang Cơ sở B: quãng 8,1 km là độ dài tuyến xe đạp điện dựng trong `tools/models/data/routes-abn.json` (đường ngắn nhất trên lưới đường lớn của OpenStreetMap). Thời gian 35 phút giả định tốc độ trung bình chừng 14 km/h; con số thật do cách ước tính thời gian của FR-11 quyết. Chuyến cũ giảng đường → tòa N1 (0,5 km, 3.500đ) đã bỏ ở cổng UX 13/12/2026: trên mặt bằng thật hai bãi chỉ cách nhau chừng 100 m, còn số 0,5 km đo trên bản thử khối xám, vốn to gấp 1,7 lần thật.
 - §4.9: Xe chạy ra ngoài Vùng hoạt động chỉ sinh Cảnh báo, không tự khóa.
 - §6: chi phí API AI nằm trong gói miễn phí hoặc rất thấp.
 - §8.1: thứ tự làm luồng chính → vận hành và AI → các yêu cầu Khó.

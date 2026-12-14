@@ -9,7 +9,9 @@
       "!openapi.json",
       "!scripts/lint-copy.mjs",
       "!test-results",
-      "!playwright-report"
+      "!playwright-report",
+      "!src/routes/dev/thu",
+      "!src/routes/dev/ThuKtx.tsx"
     ]
   },
   "formatter": {

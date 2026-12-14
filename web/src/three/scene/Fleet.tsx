@@ -17,12 +17,13 @@ import { geoToScene } from "@/three/geo";
 import { loadModel } from "@/three/models";
 import catalog from "../../../../tools/models/data/catalog-n.json";
 import { BAYS, PX } from "../../../../tools/models/src/campus/plan";
+import { KTX_BAY_TOP } from "../../../../tools/models/src/ktx/place";
 
 /** Bộ mô hình theo Loại xe (scooter điện, xe đạp điện, xe đạp): mặc định bản rút gọn. */
 const LOD_MODELS = ["scooter-lod", "ebike-lod", "bike-lod"] as const;
 export type FleetModels = readonly [string, string, string];
 const DOCK_CLEAR = 1.1; // mét: bỏ ô xe nằm sát Dock sạc
-/** Mặt bãi lát nâng 0,15 m (mô hình campus-n). */
+/** Mặt bãi lát nâng 0,15 m (mô hình campus-n); bãi ngoài mặt bằng (Bãi ký túc xá) là mặt lát của ktx.glb. */
 const PAD_TOP = 0.15;
 
 export type FleetSlot = { matrix: Matrix4; type: number };
@@ -38,11 +39,14 @@ type Bay = {
   width: number;
   capacity: number;
   docks: Vector3[];
+  /** Cao độ mặt bãi (m): xe đứng trên mặt này. */
+  top: number;
 };
 
 /**
- * Ba bãi xe theo đúng cách mô hình campus-n vẽ vạch (`stations()` trong tools/models): tâm và trục bãi lấy từ dữ
- * liệu nạp sẵn, chiều dài, chiều rộng theo mặt bằng, `capacity` ô chia đều dọc trục bãi.
+ * Các bãi xe Cơ sở N theo đúng cách mô hình campus-n vẽ vạch (`stations()` trong tools/models): tâm và trục bãi lấy
+ * từ dữ liệu nạp sẵn, chiều dài, chiều rộng theo mặt bằng, `capacity` ô chia đều dọc trục bãi. Bãi ngoài mặt bằng
+ * (Bãi ký túc xá, story 3.7) lấy chiều dài theo `row_len` của dữ liệu nạp, mặt bãi theo ktx.glb (story 14.9).
  */
 function bays(): Bay[] {
   return catalog.stations.map((s) => {
@@ -57,6 +61,7 @@ function bays(): Bay[] {
       length: r ? (r[1][0] - r[0][0]) * PX : s.row_len || 2 * s.radius_m,
       width: r ? (r[2][1] - r[1][1]) * PX : 4,
       capacity: s.capacity,
+      top: r ? PAD_TOP : KTX_BAY_TOP,
       docks: s.docks.map(([lon, lat]) => {
         const d = geoToScene(lon, lat);
         return new Vector3(d.x, 0, d.z);
@@ -66,7 +71,7 @@ function bays(): Bay[] {
 }
 
 /** Tâm từng ô của một bãi (lùi 0,15 m về vạch đáy ô, như ô trả xe của N-05). */
-export function baySlots(bay: Bay): Vector3[] {
+export function baySlots(bay: Omit<Bay, "top">): Vector3[] {
   const w = bay.length / bay.capacity;
   return Array.from({ length: bay.capacity }, (_, i) =>
     bay.center
@@ -126,7 +131,7 @@ export function fleetSlots(
     const jitter = (((k * 7919 + b * 104729) % 1000) / 1000 - 0.5) * 0.1;
     const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), jitter);
     const pos = p.clone();
-    pos.y = PAD_TOP;
+    pos.y = bay.top;
     return {
       matrix: new Matrix4().compose(pos, face.multiply(turn).multiply(lean), new Vector3(1, 1, 1)),
       type: (k + b) % 3,

@@ -4,10 +4,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { campusModel } from "./campus/model.ts";
 import { type ModelSpec, toGlb } from "./gltf.ts";
+import { ktxModel } from "./ktx/ktx.ts";
+import { lienketModel } from "./ktx/lienket.ts";
 import { phoneModel, studioModel } from "./phone/phone.ts";
 import { probeModel } from "./probe.ts";
 import { reliefModel, reliefRoutes } from "./relief/relief.ts";
-import { bikeLodModel, bikeModel, ebikeLod, ebikeModel } from "./vehicles/bikes.ts";
+import { bikeLodModel, bikeModel } from "./vehicles/bikes.ts";
+import { ebikeLod, ebikeModel } from "./vehicles/ebike.ts";
 import { midOf } from "./vehicles/mid.ts";
 import { scooterLod, scooterModel } from "./vehicles/scooter.ts";
 
@@ -22,9 +25,12 @@ const MODELS: (() => ModelSpec | Promise<ModelSpec>)[] = [
   ebikeLod,
   bikeModel,
   bikeLodModel,
-  () => midOf(ebikeModel(), "ebike-mid", 0.15, 10_000),
-  () => midOf(bikeModel(), "bike-mid", 0.17, 10_000),
+  // Sai số rút gọn 1–1,2 % cỡ lưới: vẫn giữ dáng ở 2–8 m, GLB vừa ngân sách KB.
+  async () => midOf(await ebikeModel(), "ebike-mid", 0.08, 10_000, 0.012),
+  async () => midOf(await bikeModel(), "bike-mid", 0.15, 10_000, 0.01),
   campusModel,
+  ktxModel,
+  lienketModel,
   phoneModel,
   studioModel,
   reliefModel,

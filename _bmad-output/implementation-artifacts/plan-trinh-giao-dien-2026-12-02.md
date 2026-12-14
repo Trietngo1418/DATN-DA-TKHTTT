@@ -1,5 +1,7 @@
 # Kế hoạch trình giao diện thứ Tư 2/12/2026
 
+**Trạng thái: đã xong.** Buổi trình diễn ra ngày 2/12/2026 với đợt A–G. Đợt G (14.7 và phần Khách của 4.4) đóng ngày 13/12/2026 theo correct course (`planning-artifacts/sprint-change-proposal-2026-12-13.md`); trang mở đầu làm lại lần năm theo Epic 14 mới (14.9–14.16).
+
 Duyệt ngày 28/11/2026. Mục tiêu: trang mở đầu điện ảnh 3D (Epic 14) chạy bằng React, nối backend thật, kịp buổi trình giao diện thứ Tư 2/12. Giám đốc thẩm mỹ review theo cụm màn, không review từng story nhỏ.
 
 Gộp story (cách 1: gộp, không bỏ yêu cầu nào). Mỗi đợt là một spec, `bmad-build` một lần.

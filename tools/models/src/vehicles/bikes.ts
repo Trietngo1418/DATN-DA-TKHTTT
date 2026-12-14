@@ -1,18 +1,31 @@
-// Xe đạp điện và xe đạp (story 13.3): mức chi tiết vừa, đồng đều vật liệu với scooter N-05.
-// Mét, Y lên, đầu xe hướng +X, gốc giữa hai bánh trên mặt đất. Bánh 26 inch (Ø 0,66 m),
-// chiều dài cơ sở 1,08 m. Xe đạp điện: khung thấp bước qua, pin trên ống chéo, giỏ trước.
-// Xe đạp: khung kim cương; nan hoa và xích là texture.
+// Xe đạp của đội xe (story 14.10): kiểu xe đạp chia sẻ đang chạy ở TP.HCM (xe TNGO ở Quận 1), theo bản liệt kê
+// 28 mục `.working/redo5/xd-chi-tiet.md` (người làm đồ án duyệt 14/12/2026). Dựng theo kiểu xe, không chép mẫu
+// xe: không logo, chữ, tên công ty. Phối màu đội xe đã chốt: khung, phuộc, vỏ đĩa, ống che xích than chì bóng;
+// chắn bùn trắng ngà; tấm ốp hai bánh teal viền trắng; chữ UEH trắng trên ốp sau.
+//
+// Khung thấp bước qua, bánh 24 inch lốp đặc tổ ong (Ø 0,61 m), trục cách nhau 1,1 m, dài 1,75 m, ghi đông cao 1,0 m,
+// yên cao 0,86 m. Phụ kiện chia sẻ: nhãn QR và mã xe trên biển mã dưới mặt trước giỏ, khóa bánh ở giá khóa sau
+// cột yên (nút `wheel_lock`, `wheel_lock_pin` như N-05), không dải đèn trạng thái.
+//
+// Hệ trục: mét, Y lên, đầu xe hướng +X, +Z là bên phải người lái (bên xích), gốc ở mặt đất giữa hai trục bánh.
 import {
   BoxGeometry,
-  CircleGeometry,
+  type BufferGeometry,
   CylinderGeometry,
+  ExtrudeGeometry,
   LatheGeometry,
+  Matrix4,
+  Quaternion,
+  Shape,
+  ShapeGeometry,
   TorusGeometry,
   Vector2,
   Vector3,
 } from "three";
-import { at, type ModelSpec, type Part, type SceneNode } from "../gltf.ts";
-import { lodFlat, M } from "../lib/materials.ts";
+import { at, type ModelSpec, type Part, type PbrMaterial, type SceneNode } from "../gltf.ts";
+import { arc, loft, ramp } from "../ktx/loft.ts";
+import { blockText } from "../ktx/tex.ts";
+import { lodFlat, M, qrMaterial } from "../lib/materials.ts";
 import {
   cylinderZ,
   decal,
@@ -22,342 +35,731 @@ import {
   rod,
   roundedBox,
   tire,
-  tr,
   tube,
 } from "../lib/shapes.ts";
+import { heroCode } from "./codes.ts";
 
-const R = 0.33;
-const TW = 0.048;
-const FRONT = 0.55;
-const REAR = -0.53;
-const BB = new Vector3(0, 0.29, 0);
 const v = (x: number, y: number, z = 0) => new Vector3(x, y, z);
 
-/** Bánh nan hoa: lốp gân, vành, đùm, hai đĩa nan hoa (texture trong suốt). */
-function spokedWheel(name: string, x: number, hubR: number): SceneNode {
-  const disc = (z: number) => {
-    const g = new CircleGeometry(R - TW * 0.7, 48);
-    return z > 0 ? g.translate(0, 0, z) : g.rotateY(Math.PI).translate(0, 0, z);
-  };
+const R = 0.305; // bán kính bánh kể cả lốp (24 inch)
+const TW = 0.044; // bề rộng lốp
+const FRONT = v(0.55, R);
+const REAR = v(-0.55, R);
+const BB = v(-0.08, 0.27);
+const SEAT_TOP = v(-0.205, 0.8);
+const HEAD_BOT = v(0.405, 0.7);
+const HEAD_TOP = v(0.355, 0.85);
+const FENDER_R = 0.335;
+/** Điểm trên ống đứng (cột yên), t = 0 ở cốt giữa, 1 ở đỉnh. */
+const seatAt = (t: number) => BB.clone().lerp(SEAT_TOP, t);
+
+const ivory: PbrMaterial = {
+  name: "bike-ivory",
+  color: "#ece7da",
+  roughness: 0.38,
+  metalness: 0,
+  clearcoat: 0.5,
+  clearcoatRoughness: 0.12,
+};
+const blackMatte: PbrMaterial = {
+  name: "bike-black-matte",
+  color: "#1b1c1e",
+  roughness: 0.78,
+  metalness: 0,
+};
+const rimWhite: PbrMaterial = {
+  name: "bike-rim",
+  color: "#e4e6e7",
+  roughness: 0.3,
+  metalness: 0.45,
+};
+const silver: PbrMaterial = { name: "bike-alloy", color: "#c9ccd0", roughness: 0.3, metalness: 1 };
+const screen: PbrMaterial = {
+  name: "bike-screen",
+  color: "#10151a",
+  roughness: 0.15,
+  metalness: 0,
+};
+const holeBlack: PbrMaterial = {
+  name: "bike-tire-holes",
+  color: "#000000",
+  roughness: 1,
+  metalness: 0,
+};
+const amber: PbrMaterial = {
+  name: "bike-amber",
+  color: "#e08a1e",
+  roughness: 0.3,
+  metalness: 0,
+  emissive: "#a0560c",
+  emissiveStrength: 0.4,
+};
+const codeDecal = (code: string): PbrMaterial => ({
+  name: `bike-decal-code-${code}`,
+  color: "#ffffff",
+  roughness: 0.4,
+  metalness: 0,
+  map: blockText(`bike-tex-code-${code}`, code, "#ffffff", 128),
+  transparent: true,
+});
+
+/**
+ * Nan hoa: `count` nan mỗi bên (đùm bán kính `hub`, mặt bích ±`flange`), đầu nan ở bán kính `rim`, đan ba chéo.
+ * Tâm bánh ở gốc, trục bánh song song Z.
+ */
+export function spokeSet(rim: number, hub: number, flange: number, count: number): BufferGeometry {
+  const parts: BufferGeometry[] = [];
+  const up = v(0, 1, 0);
+  for (const side of [1, -1]) {
+    for (let i = 0; i < count; i++) {
+      const a = ((i + (side > 0 ? 0 : 0.5)) / count) * Math.PI * 2;
+      const lead = (i % 2 ? 1 : -1) * 0.6;
+      const p0 = v(Math.cos(a + lead) * hub, Math.sin(a + lead) * hub, side * flange);
+      const p1 = v(Math.cos(a) * rim, Math.sin(a) * rim, 0);
+      const d = p1.clone().sub(p0);
+      const g = new BoxGeometry(0.0022, d.length(), 0.0022);
+      const q = new Quaternion().setFromUnitVectors(up, d.normalize());
+      g.applyMatrix4(new Matrix4().compose(p0.clone().lerp(p1, 0.5), q, v(1, 1, 1)));
+      parts.push(g);
+    }
+  }
+  return merge(parts);
+}
+
+/** Lỗ tổ ong trên hai mặt bên lốp đặc: hai hàng lỗ lục giác so le. */
+function honeycomb(): BufferGeometry {
+  const holes: BufferGeometry[] = [];
+  const n = 64;
+  for (const [row, r] of [
+    [0, R - 0.0105],
+    [1, R - 0.0215],
+  ] as const) {
+    for (let i = 0; i < n; i++) {
+      const a = ((i + row * 0.5) / n) * Math.PI * 2;
+      for (const s of [1, -1]) {
+        const g = new ShapeGeometry(hexShape(0.0046), 1);
+        if (s < 0) g.rotateY(Math.PI);
+        holes.push(g.translate(Math.cos(a) * r, Math.sin(a) * r, s * 0.0222));
+      }
+    }
+  }
+  return merge(holes);
+}
+
+function hexShape(r: number): Shape {
+  const s = new Shape();
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2 + Math.PI / 6;
+    if (k === 0) s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else s.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  s.closePath();
+  return s;
+}
+
+/** Bánh 24 inch: lốp đặc lỗ tổ ong, vành rộng trắng bạc, 36 nan, đùm phanh. */
+function wheel(name: string, c: Vector3, rear: boolean): SceneNode {
+  const hubR = rear ? 0.05 : 0.04;
   const parts: Part[] = [
-    { name: `${name}_tire`, geometry: tire(R, TW, 120), material: M.tire },
+    { name: `${name}_tire`, geometry: tire(R, TW, 96), material: M.tire },
+    { name: `${name}_holes`, geometry: honeycomb(), material: holeBlack },
+    { name: `${name}_rim`, geometry: hoop(R - 0.026, 0.028, 0.032, 96), material: rimWhite },
     {
-      name: `${name}_rim`,
-      geometry: hoop(R - TW * 0.62, TW * 0.6, 0.028, 96),
-      material: M.aluminium,
+      name: `${name}_spokes`,
+      geometry: spokeSet(R - 0.056, 0.026, 0.034, 18),
+      material: silver,
     },
-    {
-      name: `${name}_hub`,
-      geometry: cylinderZ(hubR, 0.1, 28),
-      material: hubR > 0.04 ? M.graphite : M.chrome,
-    },
-    { name: `${name}_spokes`, geometry: merge([disc(0.018), disc(-0.018)]), material: M.spokes },
+    { name: `${name}_hub`, geometry: cylinderZ(hubR, rear ? 0.12 : 0.09, 28), material: silver },
+    { name: `${name}_axle`, geometry: cylinderZ(0.009, 0.16, 12), material: M.chrome },
   ];
-  return { name, matrix: at(x, R, 0), parts };
+  return { name, matrix: at(c.x, c.y, c.z), parts };
 }
 
-/** Yên xe: khối thon dài, mũi hẹp, trên cọc yên. */
-function saddle(x: number, y: number): Part[] {
-  const body = new LatheGeometry(
-    [
-      new Vector2(0.001, -0.13),
-      new Vector2(0.03, -0.12),
-      new Vector2(0.05, -0.04),
-      new Vector2(0.075, 0.06),
-      new Vector2(0.08, 0.1),
-      new Vector2(0.001, 0.115),
-    ],
-    24,
-  )
-    .scale(1, 1, 0.38)
-    .rotateZ(-Math.PI / 2)
-    .translate(x, y, 0);
-  return [{ name: "saddle", geometry: body, material: M.rubber }];
-}
-
-function grips(x: number, y: number, half: number): Part {
-  const g = (z: number) =>
-    new CylinderGeometry(0.017, 0.017, 0.11, 20).rotateX(Math.PI / 2).translate(x, y, z);
-  return {
-    name: "grips",
-    geometry: merge([g(-half + 0.055), g(half - 0.055)]),
-    material: M.rubber,
-  };
-}
-
-/** Giỏ trước bằng nan thép: khung chữ nhật và các nan dọc, ngang. */
-function basket(cx: number, cy: number): Part {
-  const L = 0.3;
-  const H = 0.2;
-  const W = 0.34;
-  const rods = [];
-  const r = 0.0035;
-  // Viền trên và đáy.
-  for (const y of [cy, cy + H]) {
-    rods.push(rod(v(cx - L / 2, y, -W / 2), v(cx + L / 2, y, -W / 2), r, 8));
-    rods.push(rod(v(cx - L / 2, y, W / 2), v(cx + L / 2, y, W / 2), r, 8));
-    rods.push(rod(v(cx - L / 2, y, -W / 2), v(cx - L / 2, y, W / 2), r, 8));
-    rods.push(rod(v(cx + L / 2, y, -W / 2), v(cx + L / 2, y, W / 2), r, 8));
+/**
+ * Tấm ốp bánh trước (hai bên, tam giác cong) ở nửa sau phía trên bánh: cạnh trên dưới chắn bùn từ phuộc ra sau,
+ * cạnh trước dọc phuộc xuống mũi ở trục bánh, cạnh sau lõm.
+ */
+function frontPanelShape(off: number): Shape {
+  const r = FENDER_R - 0.013 + off;
+  const a0 = 106 - off * 120;
+  const a1 = 160 + off * 60;
+  const deg = Math.PI / 180;
+  const s = new Shape();
+  s.moveTo(-0.005 + off, 0.05 - off);
+  for (let i = 0; i <= 16; i++) {
+    const a = (a0 + ((a1 - a0) * i) / 16) * deg;
+    s.lineTo(r * Math.cos(a), r * Math.sin(a));
   }
-  // Nan đứng quanh thành giỏ.
-  for (let i = 0; i <= 6; i++) {
-    const x = cx - L / 2 + (L * i) / 6;
-    rods.push(rod(v(x, cy, -W / 2), v(x, cy + H, -W / 2), r * 0.8, 6, false));
-    rods.push(rod(v(x, cy, W / 2), v(x, cy + H, W / 2), r * 0.8, 6, false));
-  }
-  for (let i = 1; i < 8; i++) {
-    const z = -W / 2 + (W * i) / 8;
-    rods.push(rod(v(cx - L / 2, cy, z), v(cx - L / 2, cy + H, z), r * 0.8, 6, false));
-    rods.push(rod(v(cx + L / 2, cy, z), v(cx + L / 2, cy + H, z), r * 0.8, 6, false));
-    rods.push(rod(v(cx - L / 2, cy, z), v(cx + L / 2, cy, z), r * 0.8, 6, false));
-  }
-  return { name: "basket", geometry: merge(rods), material: M.graphite };
+  s.quadraticCurveTo(-0.12 - off, 0.15 - off, -0.005 + off, 0.05 - off);
+  return s;
 }
 
-function fender(x: number, from: number, len: number): Part {
-  const g = new CylinderGeometry(R + 0.03, R + 0.03, 0.07, 56, 1, true, from, len)
-    .rotateX(Math.PI / 2)
-    .translate(x, R, 0);
-  return {
-    name: `fender_${x > 0 ? "front" : "rear"}`,
-    geometry: g,
-    material: { ...M.graphite, name: "paint-graphite-shell", doubleSided: true },
-  };
+/** Tấm ốp bánh sau (hai bên): cạnh trên dưới chắn bùn, mép dưới lượn sóng ở nửa sau, mép trước đứng. */
+function rearPanelShape(off: number): Shape {
+  const r = FENDER_R - 0.013 + off;
+  const a0 = 12;
+  const a1 = 162 + off * 60;
+  const s = new Shape();
+  s.moveTo(0.322 + off, 0.012 - off);
+  for (let i = 0; i <= 24; i++) {
+    const a = ((a0 + ((a1 - a0) * i) / 24) * Math.PI) / 180;
+    s.lineTo(r * Math.cos(a), r * Math.sin(a));
+  }
+  // Mép dưới từ đuôi về trước: lõm xuống, gờ sóng, vòng qua trên đùm, chạy dọc gióng xích.
+  s.quadraticCurveTo(-0.27 - off, 0.045 - off, -0.205 - off * 0.2, 0.06 - off);
+  s.quadraticCurveTo(-0.15, 0.075 - off, -0.11, 0.045 - off);
+  s.quadraticCurveTo(-0.07, 0.02 - off, -0.03, 0.058 - off);
+  s.quadraticCurveTo(0.03, 0.075 - off, 0.08, 0.028 - off);
+  s.lineTo(0.14, 0.02 - off);
+  s.lineTo(0.322 + off, 0.012 - off);
+  return s;
 }
 
-/** Giò đạp, bàn đạp và đĩa xích quanh trục giữa. */
-function drivetrain(withChain: boolean): Part[] {
-  const ring = new LatheGeometry(
-    [
-      new Vector2(0.03, -0.003),
-      new Vector2(0.095, -0.003),
-      new Vector2(0.095, 0.003),
-      new Vector2(0.03, 0.003),
-    ],
-    48,
-  )
-    .rotateX(Math.PI / 2)
-    .translate(BB.x, BB.y, 0.072);
-  const crank = (side: 1 | -1) =>
-    roundedBox(0.03, 0.17, 0.016, 0.012, 0.005).translate(BB.x, BB.y - side * 0.07, side * 0.09);
-  const pedal = (side: 1 | -1) =>
-    roundedBox(0.1, 0.022, 0.07, 0.008, 0.004).translate(BB.x, BB.y - side * 0.155, side * 0.125);
-  const parts: Part[] = [
-    { name: "chainring", geometry: ring, material: M.chrome },
-    {
-      name: "cranks",
-      geometry: merge([crank(1), crank(-1), cylinderZ(0.022, 0.16, 24).translate(BB.x, BB.y, 0)]),
-      material: M.graphite,
-    },
-    { name: "pedals", geometry: merge([pedal(1), pedal(-1)]), material: M.rubber },
-  ];
-  if (withChain) {
-    // Xích: vòng ống dẹt quanh đĩa trước và líp sau, mắt xích là texture chạy dọc vòng.
-    const z = 0.072;
-    const loop = [
-      v(BB.x, BB.y + 0.095, z),
-      v(REAR + 0.05, R + 0.045, z),
-      v(REAR - 0.045, R, z),
-      v(REAR + 0.04, R - 0.045, z),
-      v(BB.x - 0.05, BB.y - 0.088, z),
-      v(BB.x + 0.095, BB.y, z),
-    ];
-    const g = tube([...loop, loop[0]], 0.0055, 6, 160, false)
-      .scale(1, 1, 0.5)
-      .translate(0, 0, z * 0.5);
-    parts.push({ name: "chain", geometry: g, material: M.chain });
-    parts.push({
-      name: "cog",
-      geometry: cylinderZ(0.045, 0.006, 24).translate(REAR, R, z),
-      material: M.chrome,
+/** Tấm ốp phẳng teal có viền trắng phía sau lưng, đặt ở hai bên bánh (`z` là nửa khoảng cách hai tấm). */
+function panels(name: string, shape: (off: number) => Shape, c: Vector3, z: number): Part[] {
+  const teal: BufferGeometry[] = [];
+  const trim: BufferGeometry[] = [];
+  for (const s of [1, -1]) {
+    const face = new ExtrudeGeometry(shape(0), {
+      depth: 0.004,
+      bevelEnabled: false,
+      curveSegments: 6,
     });
+    const edge = new ExtrudeGeometry(shape(0.009), {
+      depth: 0.003,
+      bevelEnabled: false,
+      curveSegments: 6,
+    });
+    // Mặt teal nhô ra ngoài 2 mm so với tấm viền.
+    const zf = s > 0 ? z : -z - 0.004;
+    const ze = s > 0 ? z - 0.002 : -z - 0.001;
+    teal.push(face.translate(c.x, c.y, zf));
+    trim.push(edge.translate(c.x, c.y, ze));
   }
-  return parts;
-}
-
-export function ebikeModel(): ModelSpec {
-  const headTop = v(0.38, 0.84);
-  const headBot = v(0.42, 0.66);
-  const seatTop = v(-0.13, 0.82);
-  const down = [headBot, v(0.3, 0.46), v(0.12, 0.31), BB];
-  const downTube = tube(down, 0.029, 20, 48);
-  const head = rod(headBot, headTop, 0.024, 20);
-  const seatTube = rod(BB, seatTop, 0.022, 18);
-  const chainStays = merge([
-    rod(BB, v(REAR, R, 0.06), 0.013, 12),
-    rod(BB, v(REAR, R, -0.06), 0.013, 12),
-  ]);
-  const seatStays = merge([
-    rod(v(-0.1, 0.7, 0), v(REAR, R, 0.062), 0.011, 12),
-    rod(v(-0.1, 0.7, 0), v(REAR, R, -0.062), 0.011, 12),
-  ]);
-  const fork = merge([
-    tube([headBot, v(0.48, 0.48, 0.055), v(FRONT, R, 0.055)], 0.013, 12, 24),
-    tube([headBot, v(0.48, 0.48, -0.055), v(FRONT, R, -0.055)], 0.013, 12, 24),
-  ]);
-  const stem = tube([headTop, v(0.37, 0.96), v(0.33, 1.02)], 0.016, 16, 16);
-  const bar = tube(
-    [
-      v(0.25, 1.02, -0.3),
-      v(0.31, 1.03, -0.14),
-      v(0.33, 1.02, 0),
-      v(0.31, 1.03, 0.14),
-      v(0.25, 1.02, 0.3),
-    ],
-    0.012,
-    14,
-    48,
-    false,
-  );
-  const seatPost = rod(seatTop, v(-0.155, 0.93), 0.014, 14);
-  // Pin trên ống chéo: khối bo theo hướng ống, sơn teal, chữ UEH hai bên.
-  const ang = Math.atan2(down[0].y - down[2].y, down[0].x - down[2].x);
-  const batt = roundedBox(0.36, 0.085, 0.09, 0.03, 0.01);
-  const battM = tr(0.26, 0.5, 0, 0, 0, ang);
-  const ueh = (side: 1 | -1) =>
-    place(
-      decal(0.11, 0.11 / 1.86).rotateY(side > 0 ? 0 : Math.PI),
-      tr(0.26, 0.5, side * 0.0462, 0, 0, ang),
-    );
-  const rack = merge([
-    rod(v(-0.2, 0.75, 0.09), v(-0.62, 0.75, 0.09), 0.006, 8),
-    rod(v(-0.2, 0.75, -0.09), v(-0.62, 0.75, -0.09), 0.006, 8),
-    rod(v(-0.62, 0.75, 0.09), v(REAR, R, 0.07), 0.006, 8),
-    rod(v(-0.62, 0.75, -0.09), v(REAR, R, -0.07), 0.006, 8),
-  ]);
-  const tail = roundedBox(0.02, 0.03, 0.08, 0.008, 0.004).translate(-0.635, 0.75, 0);
-  const head1 = roundedBox(0.03, 0.05, 0.06, 0.012, 0.006).translate(0.62, 0.72, 0);
-  const lens = roundedBox(0.006, 0.036, 0.046, 0.01, 0.002).translate(0.637, 0.72, 0);
-  const guard = roundedBox(0.5, 0.06, 0.012, 0.025, 0.004)
-    .rotateZ(-0.05)
-    .translate(-0.24, 0.29, 0.085);
-  const stand = rod(v(-0.1, 0.26, -0.05), v(-0.24, 0.012, -0.16), 0.008, 10);
-  const roots: SceneNode[] = [
-    {
-      name: "ebike",
-      extras: { kind: "e_bike" },
-      parts: [
-        {
-          name: "frame",
-          geometry: merge([downTube, head, seatTube, chainStays, seatStays]),
-          material: M.ink,
-        },
-        { name: "fork", geometry: fork, material: M.ink },
-        { name: "cockpit", geometry: merge([stem, bar, seatPost]), material: M.graphite },
-        grips(0.25, 1.02, 0.3),
-        ...saddle(-0.16, 0.95),
-        { name: "battery", geometry: place(batt, battM), material: M.teal },
-        { name: "ueh_decal", geometry: merge([ueh(1), ueh(-1)]), material: M.uehDecal },
-        basket(0.62, 0.78),
-        fender(FRONT, Math.PI * 0.5, Math.PI * 0.62),
-        fender(REAR, Math.PI * -0.08, Math.PI * 0.75),
-        { name: "rack", geometry: rack, material: M.graphite },
-        { name: "tail_light", geometry: tail, material: M.tailLight },
-        { name: "head_light", geometry: head1, material: M.plastic },
-        { name: "head_lens", geometry: lens, material: M.lens },
-        { name: "chain_guard", geometry: guard, material: M.plastic },
-        { name: "kickstand", geometry: stand, material: M.graphite },
-        ...drivetrain(false),
-      ],
-      children: [spokedWheel("wheel_front", FRONT, 0.022), spokedWheel("wheel_rear", REAR, 0.06)],
-    },
+  return [
+    { name: `${name}_panels`, geometry: merge(teal), material: M.teal },
+    { name: `${name}_trim`, geometry: merge(trim), material: ivory },
   ];
-  return { name: "ebike", roots, maxTriangles: 40_000 };
 }
 
-export function bikeModel(): ModelSpec {
-  const headTop = v(0.37, 0.8);
-  const headBot = v(0.4, 0.64);
-  const seatTop = v(-0.15, 0.82);
-  const frame = merge([
-    rod(headBot, headTop, 0.019, 18),
-    rod(v(0.375, 0.77), v(-0.14, 0.79), 0.016, 16),
-    rod(headBot, BB, 0.019, 18),
-    rod(BB, seatTop, 0.017, 16),
-    rod(BB, v(REAR, R, 0.06), 0.011, 12),
-    rod(BB, v(REAR, R, -0.06), 0.011, 12),
-    rod(v(-0.14, 0.78, 0), v(REAR, R, 0.06), 0.01, 12),
-    rod(v(-0.14, 0.78, 0), v(REAR, R, -0.06), 0.01, 12),
+/** Chắn bùn trắng ngà ôm trên bánh (`a0`→`a1` độ, 0 là phía trước), mép cuối hơi loe. */
+function fender(c: Vector3, a0: number, a1: number, half: number): BufferGeometry {
+  return loft(
+    arc(c, () => FENDER_R, a0, a1, 15),
+    // Bản chắn bùn dày 3 cm theo hướng kính: nhìn ngang thấy thành chắn bùn trắng như xe mẫu.
+    ramp([
+      [0, 0.011, half * 0.85],
+      [0.12, 0.015, half],
+      [0.88, 0.015, half],
+      [1, 0.012, half * 1.05],
+    ]),
+    40,
+    12,
+    5,
+  );
+}
+
+/** Giỏ lưới sắt đen trước đầu xe, khung hộp chữ nhật. */
+function basket(x0: number, x1: number, y0: number, y1: number, w: number): BufferGeometry {
+  const r = 0.0042;
+  const rods: BufferGeometry[] = [];
+  for (const y of [y0, y1]) {
+    rods.push(
+      rod(v(x0, y, -w / 2), v(x1, y, -w / 2), r, 6, false),
+      rod(v(x0, y, w / 2), v(x1, y, w / 2), r, 6, false),
+      rod(v(x0, y, -w / 2), v(x0, y, w / 2), r, 6, false),
+      rod(v(x1, y, -w / 2), v(x1, y, w / 2), r, 6, false),
+    );
+  }
+  for (const [x, z] of [
+    [x0, -w / 2],
+    [x0, w / 2],
+    [x1, -w / 2],
+    [x1, w / 2],
+  ])
+    rods.push(rod(v(x, y0, z), v(x, y1, z), r, 6, false));
+  // Lưới: nan đứng ở bốn thành, nan ngang ở đáy, một vòng nan giữa thành.
+  const ym = (y0 + y1) / 2;
+  for (let i = 1; i < 6; i++) {
+    const x = x0 + ((x1 - x0) * i) / 6;
+    for (const z of [-w / 2, w / 2]) rods.push(rod(v(x, y0, z), v(x, y1, z), r * 0.75, 5, false));
+    rods.push(rod(v(x, y0, -w / 2), v(x, y0, w / 2), r * 0.75, 5, false));
+  }
+  for (let i = 1; i < 7; i++) {
+    const z = -w / 2 + (w * i) / 7;
+    for (const x of [x0, x1]) rods.push(rod(v(x, y0, z), v(x, y1, z), r * 0.75, 5, false));
+    rods.push(rod(v(x0, y0, z), v(x1, y0, z), r * 0.75, 5, false));
+  }
+  for (const [a, b] of [
+    [v(x0, ym, -w / 2), v(x1, ym, -w / 2)],
+    [v(x0, ym, w / 2), v(x1, ym, w / 2)],
+    [v(x0, ym, -w / 2), v(x0, ym, w / 2)],
+    [v(x1, ym, -w / 2), v(x1, ym, w / 2)],
+  ])
+    rods.push(rod(a, b, r * 0.75, 5, false));
+  return merge(rods);
+}
+
+/** Yên rộng bọc đen nhám: thân sau rộng, mũi hẹp. */
+function saddle(c: Vector3): BufferGeometry {
+  return merge([
+    roundedBox(0.17, 0.062, 0.21, 0.07, 0.026).translate(c.x - 0.03, c.y, 0),
+    roundedBox(0.15, 0.05, 0.1, 0.04, 0.02).translate(c.x + 0.07, c.y - 0.004, 0),
+    roundedBox(0.2, 0.02, 0.15, 0.05, 0.008).translate(c.x, c.y - 0.04, 0),
   ]);
-  const fork = merge([
-    tube([headBot, v(0.47, 0.47, 0.05), v(FRONT, R, 0.05)], 0.012, 12, 24),
-    tube([headBot, v(0.47, 0.47, -0.05), v(FRONT, R, -0.05)], 0.012, 12, 24),
+}
+
+export async function bikeModel(code = heroCode("bike")): Promise<ModelSpec> {
+  const qr = await qrMaterial(code);
+
+  // Khung bước qua: ống chéo to tiết diện bầu, cong xuống sát cốt giữa rồi nối vào ống đứng.
+  const downPts = [
+    v(0.392, 0.79),
+    v(0.325, 0.645),
+    v(0.235, 0.515),
+    v(0.14, 0.415),
+    v(0.045, 0.335),
+    v(-0.035, 0.305),
+    v(-0.096, 0.33),
+  ];
+  const downTube = loft(
+    downPts,
+    ramp([
+      [0, 0.03, 0.025],
+      [0.5, 0.032, 0.026],
+      [1, 0.028, 0.024],
+    ]),
+    48,
+    18,
+    2.3,
+  );
+  const headTube = rod(HEAD_BOT, HEAD_TOP, 0.024, 20);
+  const headCaps = merge([
+    new CylinderGeometry(0.029, 0.029, 0.012, 20)
+      .rotateZ(0.32)
+      .translate(HEAD_TOP.x, HEAD_TOP.y, 0),
+    new CylinderGeometry(0.029, 0.029, 0.014, 20)
+      .rotateZ(0.32)
+      .translate(HEAD_BOT.x, HEAD_BOT.y, 0),
   ]);
-  const stem = tube([headTop, v(0.38, 0.9), v(0.42, 0.94)], 0.014, 14, 12);
-  const bar = rod(v(0.42, 0.94, -0.29), v(0.42, 0.94, 0.29), 0.011, 14, false);
-  const seatPost = rod(seatTop, v(-0.17, 0.93), 0.013, 14);
-  const brake = (x: number) => roundedBox(0.03, 0.04, 0.09, 0.01, 0.004).translate(x, R + 0.33, 0);
+  const seatTube = rod(BB, SEAT_TOP, 0.019, 18);
+  const seatCollar = new CylinderGeometry(0.022, 0.022, 0.025, 18).translate(
+    SEAT_TOP.x,
+    SEAT_TOP.y - 0.01,
+    0,
+  );
+  const bbShell = cylinderZ(0.024, 0.09, 20).translate(BB.x, BB.y, 0);
+  const stays: BufferGeometry[] = [];
+  for (const s of [1, -1]) {
+    stays.push(rod(v(BB.x - 0.02, BB.y, 0.03 * s), v(REAR.x, REAR.y, 0.07 * s), 0.011, 10));
+    // Gióng yên: tách ra ngoài ngay dưới ống đứng, chạy ngoài tấm ốp sau xuống trục.
+    const st = seatAt(0.86);
+    const u = (k: number, z: number) =>
+      v(REAR.x + (st.x - REAR.x) * k, REAR.y + (st.y - REAR.y) * k, z * s);
+    stays.push(
+      tube(
+        [v(st.x - 0.01, st.y, 0.02 * s), u(0.86, 0.064), u(0.55, 0.07), u(0, 0.072)],
+        0.0095,
+        10,
+        20,
+      ),
+    );
+  }
+  // Phuộc thẳng cùng màu khung: đầu phuộc dưới cổ, hai chân xuống trục bánh trước.
+  const crown = roundedBox(0.05, 0.03, 0.14, 0.012, 0.005, 2)
+    .rotateZ(-0.32)
+    .translate(HEAD_BOT.x + 0.006, HEAD_BOT.y - 0.025, 0);
+  const forkLegs = [1, -1].map((s) =>
+    tube(
+      [
+        v(HEAD_BOT.x + 0.012, HEAD_BOT.y - 0.035, 0.064 * s),
+        v(0.47, 0.5, 0.064 * s),
+        v(FRONT.x, FRONT.y, 0.064 * s),
+      ],
+      0.0125,
+      10,
+      16,
+    ),
+  );
+
+  // Vỏ đĩa xích tròn bên phải và ống che xích kín tới trục sau.
+  const ringCover = new LatheGeometry(
+    [
+      new Vector2(0.001, -0.016),
+      new Vector2(0.108, -0.016),
+      new Vector2(0.118, -0.006),
+      new Vector2(0.118, 0.006),
+      new Vector2(0.108, 0.016),
+      new Vector2(0.001, 0.016),
+    ],
+    40,
+  )
+    .rotateX(Math.PI / 2)
+    .translate(BB.x, BB.y, 0.066);
+  const chainCase = loft(
+    [v(BB.x - 0.06, BB.y + 0.004, 0.068), v(-0.32, 0.29, 0.07), v(REAR.x + 0.02, REAR.y, 0.072)],
+    ramp([
+      [0, 0.07, 0.014],
+      [0.25, 0.05, 0.014],
+      [1, 0.032, 0.012],
+    ]),
+    24,
+    14,
+    4,
+  );
+
+  // Giò đạp đen, bàn đạp khung nhôm bạc có miếng phản quang cam.
+  const ca = -0.5; // góc đùi đĩa bên phải (rad)
+  const crankEnd = (s: 1 | -1) =>
+    v(BB.x + Math.cos(ca) * 0.165 * s, BB.y + Math.sin(ca) * 0.165 * s, 0.1 * s);
+  const cranks = [1, -1].map((s) => {
+    const e = crankEnd(s as 1 | -1);
+    return rod(v(BB.x, BB.y, 0.092 * s), e, 0.011, 8);
+  });
+  const pedalCage = (s: 1 | -1) => {
+    const e = crankEnd(s);
+    return roundedBox(0.1, 0.024, 0.08, 0.006, 0.003, 2).translate(e.x, e.y, e.z + 0.05 * s);
+  };
+  const pedalBody = (s: 1 | -1) => {
+    const e = crankEnd(s);
+    return roundedBox(0.07, 0.028, 0.06, 0.008, 0.004, 2).translate(e.x, e.y, e.z + 0.05 * s);
+  };
+  const pedalRefl = (s: 1 | -1) => {
+    const e = crankEnd(s);
+    return [1, -1].map((f) =>
+      roundedBox(0.004, 0.014, 0.04, 0.002, 0.001, 1).translate(
+        e.x + 0.051 * f,
+        e.y,
+        e.z + 0.05 * s,
+      ),
+    );
+  };
+
+  // Chân chống nghiêng bạc bên trái, bắt ở gióng xích sau cốt giữa.
+  const standTop = v(BB.x - 0.13, BB.y + 0.02, -0.05);
+  const standFoot = v(BB.x - 0.24, 0.012, -0.2);
+  const stand = merge([
+    rod(standTop, standFoot, 0.0095, 10),
+    roundedBox(0.05, 0.04, 0.03, 0.008, 0.003, 2).translate(standTop.x, standTop.y, -0.045),
+    roundedBox(0.035, 0.012, 0.028, 0.006, 0.002, 1).translate(
+      standFoot.x,
+      standFoot.y - 0.004,
+      standFoot.z,
+    ),
+  ]);
+
+  // Cột yên bạc, kẹp nhả nhanh; yên rộng đen.
+  const postTop = v(-0.222, 0.81);
+  const seatPost = rod(seatAt(0.92), postTop, 0.0135, 14);
+  const qrLever = merge([
+    rod(
+      v(SEAT_TOP.x, SEAT_TOP.y - 0.008, 0.024),
+      v(SEAT_TOP.x + 0.05, SEAT_TOP.y - 0.02, 0.03),
+      0.005,
+      6,
+    ),
+    cylinderZ(0.008, 0.014, 10).translate(SEAT_TOP.x, SEAT_TOP.y - 0.008, 0.026),
+  ]);
+  const saddleC = v(-0.235, 0.835);
+  const saddleRails = merge([
+    rod(
+      v(postTop.x - 0.06, postTop.y + 0.01, 0.03),
+      v(postTop.x + 0.06, postTop.y + 0.01, 0.03),
+      0.004,
+      6,
+    ),
+    rod(
+      v(postTop.x - 0.06, postTop.y + 0.01, -0.03),
+      v(postTop.x + 0.06, postTop.y + 0.01, -0.03),
+      0.004,
+      6,
+    ),
+    roundedBox(0.04, 0.02, 0.07, 0.006, 0.003, 2).translate(postTop.x, postTop.y, 0),
+  ]);
+
+  // Cổ lái: ống đứng (quill) lên tới pô tăng, ghi đông cong về người lái, tay nắm đen, tay phanh bạc.
+  const clamp = v(0.36, 0.965);
+  const quill = rod(HEAD_TOP, v(0.345, 0.93), 0.014, 14);
+  const stemNeck = tube([v(0.345, 0.925), v(0.35, 0.955), clamp], 0.016, 12, 10);
+  const bar = (s: 1 | -1) =>
+    tube(
+      [
+        clamp,
+        v(0.35, 0.968, 0.1 * s),
+        v(0.29, 0.985, 0.2 * s),
+        v(0.22, 0.995, 0.26 * s),
+        v(0.2, 0.998, 0.29 * s),
+      ],
+      0.011,
+      10,
+      28,
+    );
+  const grip = (s: 1 | -1) =>
+    tube([v(0.215, 0.997, 0.255 * s), v(0.196, 0.999, 0.315 * s)], 0.0175, 14, 4);
+  const lever = (s: 1 | -1) =>
+    merge([
+      roundedBox(0.03, 0.022, 0.025, 0.006, 0.003, 2).translate(0.235, 0.995, 0.225 * s),
+      tube(
+        [v(0.245, 0.99, 0.23 * s), v(0.275, 0.982, 0.27 * s), v(0.262, 0.98, 0.31 * s)],
+        0.0045,
+        6,
+        10,
+      ),
+    ]);
+
+  // Giỏ lưới đen trước đầu xe, giá đỡ bắt vào cổ lái, hai thanh chống xuống trục bánh trước.
+  const bx0 = 0.445;
+  const bx1 = 0.74;
+  const by0 = 0.76;
+  const by1 = 0.97;
+  const bw = 0.36;
+  const basketG = merge([
+    basket(bx0, bx1, by0, by1, bw),
+    roundedBox(0.07, 0.035, 0.12, 0.008, 0.003, 2).translate(0.41, 0.77, 0),
+    rod(v(HEAD_TOP.x + 0.02, 0.8, 0), v(bx0, by0 + 0.01, 0), 0.008, 8),
+    ...[1, -1].map((s) =>
+      rod(v(bx1 - 0.03, by0, 0.11 * s), v(FRONT.x + 0.012, FRONT.y + 0.01, 0.072 * s), 0.0055, 6),
+    ),
+  ]);
+
+  // Hộp điều khiển đen ghép khối vuông trên cổ lái sau giỏ (định vị, khóa thông minh).
+  const ctrl = merge([
+    roundedBox(0.075, 0.12, 0.13, 0.014, 0.006, 3).translate(0.4, 0.93, 0),
+    roundedBox(0.055, 0.032, 0.105, 0.01, 0.004, 2).translate(0.4, 1.005, 0),
+    roundedBox(0.04, 0.05, 0.05, 0.008, 0.003, 2).translate(0.375, 0.87, 0),
+  ]);
+  const ctrlFace = roundedBox(0.004, 0.05, 0.08, 0.004, 0.001, 1).translate(0.3615, 0.945, 0);
+
+  // Biển mã dưới mặt trước giỏ: tấm teal viền trắng ngà, mã chữ trắng bên trái, nhãn QR bên phải.
+  const plateX = bx1 + 0.006;
+  const plateY = by0 + 0.045;
+  const plate = roundedBox(0.006, 0.08, 0.21, 0.01, 0.002, 1).translate(plateX, plateY, 0);
+  const plateRim = roundedBox(0.004, 0.088, 0.218, 0.012, 0.0015, 1).translate(
+    plateX - 0.002,
+    plateY,
+    0,
+  );
+  const qrH = 0.07;
+  const qrDecal = decal(qrH * (1024 / 1408), qrH)
+    .rotateY(Math.PI / 2)
+    .translate(plateX + 0.0035, plateY, -0.058);
+  const codeW = 0.11;
+  const codePlate = decal(codeW, codeW / 2.6)
+    .rotateY(Math.PI / 2)
+    .translate(plateX + 0.0035, plateY, 0.04);
+  const screws = [1, -1].map((s) =>
+    cylinderZ(0.005, 0.004, 10)
+      .rotateY(Math.PI / 2)
+      .translate(plateX + 0.003, plateY + 0.03, 0.09 * s),
+  );
+
+  // Chắn bùn trắng ngà hai bánh, phản quang đỏ cuối chắn bùn sau.
+  const frontFender = fender(FRONT, 14, 150, 0.04);
+  const rearFender = fender(REAR, 12, 170, 0.046);
+  // Thanh giằng chắn bùn trước; chắn bùn sau bắt vào tấm ốp nên không có giằng lộ ra.
+  const fenderStays = [1, -1].map((s) =>
+    rod(v(FRONT.x + 0.24, FRONT.y + 0.21, 0.04 * s), v(FRONT.x, FRONT.y, 0.058 * s), 0.003, 5),
+  );
+  const tailA = (170 * Math.PI) / 180;
+  const tail = v(
+    REAR.x + Math.cos(tailA) * (FENDER_R + 0.004),
+    REAR.y + Math.sin(tailA) * (FENDER_R + 0.004),
+  );
+  const tailRefl = roundedBox(0.018, 0.05, 0.06, 0.01, 0.004, 2)
+    .rotateZ(tailA - Math.PI)
+    .translate(tail.x - 0.004, tail.y + 0.01, 0);
+
+  // Giá khóa đen dài sau ống đứng, từ dưới yên xuống gần chắn bùn sau; khóa bánh ở đầu dưới.
+  const back = v(-0.9733, -0.2296);
+  const along = (t: number, d: number) => seatAt(t).add(back.clone().multiplyScalar(d));
+  const bracket = merge([
+    loft([along(0.9, 0.034), along(0.7, 0.04), along(0.5, 0.05)], () => [0.012, 0.022], 12, 10, 4),
+    ...[0.86, 0.6].map((t) => {
+      const p = seatAt(t);
+      return new CylinderGeometry(0.023, 0.023, 0.022, 16).rotateZ(-0.23).translate(p.x, p.y, 0);
+    }),
+  ]);
+  const lockAt = along(0.44, 0.06);
+  const lockBody = roundedBox(0.052, 0.085, 0.056, 0.012, 0.005, 2).rotateZ(-0.23);
+  const lockPin = rod(v(0, -0.03, 0), v(0, 0.03, 0), 0.0055, 16)
+    .rotateZ(-0.23)
+    .translate(-0.012, -0.05, 0);
+
+  // Chữ UEH trắng trên tấm ốp sau, hai bên.
+  const panelZ = 0.05;
+  const ueh = (s: 1 | -1) =>
+    place(
+      decal(0.13, 0.13 / 1.86).rotateY(s > 0 ? 0 : Math.PI),
+      at(REAR.x + 0.03, REAR.y + 0.19, s > 0 ? panelZ + 0.0045 : -panelZ - 0.0045),
+    );
+
   const roots: SceneNode[] = [
     {
       name: "bike",
-      extras: { kind: "bike" },
+      extras: { code, kind: "bike", source: "xd-chi-tiet.md" },
       parts: [
-        { name: "frame", geometry: frame, material: M.graphite },
-        { name: "fork", geometry: fork, material: M.graphite },
-        { name: "cockpit", geometry: merge([stem, bar, seatPost]), material: M.aluminium },
-        grips(0.42, 0.94, 0.29),
-        ...saddle(-0.18, 0.955),
-        { name: "brakes", geometry: merge([brake(FRONT), brake(REAR)]), material: M.plastic },
-        ...drivetrain(true),
+        {
+          name: "frame",
+          geometry: merge([
+            downTube,
+            headTube,
+            seatTube,
+            seatCollar,
+            bbShell,
+            ...stays,
+            crown,
+            ...forkLegs,
+            ringCover,
+            chainCase,
+          ]),
+          material: M.graphite,
+        },
+        { name: "head_caps", geometry: headCaps, material: M.chrome },
+        { name: "fenders", geometry: merge([frontFender, rearFender]), material: ivory },
+        { name: "fender_stays", geometry: merge(fenderStays), material: silver },
+        ...panels("front", frontPanelShape, FRONT, 0.046),
+        ...panels("rear", rearPanelShape, REAR, panelZ),
+        { name: "ueh_decal", geometry: merge([ueh(1), ueh(-1)]), material: M.uehDecal },
+        {
+          name: "black_parts",
+          geometry: merge([
+            saddle(saddleC),
+            basketG,
+            ctrl,
+            bracket,
+            ...cranks,
+            pedalBody(1),
+            pedalBody(-1),
+            grip(1),
+            grip(-1),
+            saddleRails,
+          ]),
+          material: blackMatte,
+        },
+        { name: "ctrl_face", geometry: ctrlFace, material: screen },
+        {
+          name: "silver_parts",
+          geometry: merge([
+            seatPost,
+            qrLever,
+            quill,
+            stemNeck,
+            bar(1),
+            bar(-1),
+            lever(1),
+            lever(-1),
+            stand,
+            pedalCage(1),
+            pedalCage(-1),
+            ...screws,
+          ]),
+          material: silver,
+        },
+        {
+          name: "pedal_reflectors",
+          geometry: merge([...pedalRefl(1), ...pedalRefl(-1)]),
+          material: amber,
+        },
+        { name: "tail_reflector", geometry: tailRefl, material: M.tailLight },
+        { name: "code_plate", geometry: plate, material: M.teal },
+        { name: "code_plate_rim", geometry: plateRim, material: ivory },
+        { name: "code_decal", geometry: codePlate, material: codeDecal(code) },
       ],
-      children: [spokedWheel("wheel_front", FRONT, 0.02), spokedWheel("wheel_rear", REAR, 0.02)],
+      children: [
+        wheel("wheel_front", FRONT, false),
+        wheel("wheel_rear", REAR, true),
+        { name: "qr_label", parts: [{ name: "qr_label_mesh", geometry: qrDecal, material: qr }] },
+        {
+          name: "wheel_lock",
+          matrix: at(lockAt.x, lockAt.y, 0),
+          parts: [{ name: "lock_body", geometry: lockBody, material: blackMatte }],
+          children: [
+            {
+              name: "wheel_lock_pin",
+              parts: [{ name: "lock_pin_mesh", geometry: lockPin, material: M.chrome }],
+            },
+          ],
+        },
+      ],
     },
   ];
-  return { name: "bike", roots, maxTriangles: 30_000 };
+  return { name: "bike", roots, maxTriangles: 45_000, extras: { code, wheelRadius: R } };
 }
 
-/** Bản rút gọn chung cho xe hai bánh cỡ 26 inch. */
-function bikeLod(name: string, frameColor: typeof M.ink, low: boolean): ModelSpec {
-  // Lốp là vòng xuyến dày 5 cm: nhìn từ xa vẫn ra khối lốp, lòng bánh để trống như bánh nan hoa.
-  const wheel = (x: number) => new TorusGeometry(R - 0.025, 0.026, 6, 20).translate(x, R, 0);
-  const frame = low
-    ? merge([
-        new BoxGeometry(0.62, 0.065, 0.065).rotateZ(0.6).translate(0.2, 0.47, 0),
-        new BoxGeometry(0.065, 0.55, 0.065).rotateZ(0.25).translate(-0.07, 0.56, 0),
-        new BoxGeometry(0.26, 0.07, 0.13).translate(-0.12, 0.86, 0),
-        new BoxGeometry(0.3, 0.2, 0.34).translate(0.62, 0.86, 0),
-        new BoxGeometry(0.36, 0.085, 0.09).rotateZ(0.6).translate(0.26, 0.5, 0),
-      ])
-    : merge([
-        new BoxGeometry(0.52, 0.05, 0.05).translate(0.12, 0.78, 0),
-        new BoxGeometry(0.6, 0.05, 0.05).rotateZ(0.65).translate(0.2, 0.46, 0),
-        new BoxGeometry(0.05, 0.55, 0.05).rotateZ(0.27).translate(-0.07, 0.56, 0),
-        new BoxGeometry(0.26, 0.07, 0.13).translate(-0.12, 0.88, 0),
-      ]);
+/** Bản rút gọn (đàn xe ở xa): bánh, chắn bùn, tấm ốp teal, khung, giỏ, yên theo đúng dáng bản đầy đủ. */
+export function bikeLodModel(): ModelSpec {
+  const wheel = (c: Vector3) => new TorusGeometry(R - 0.02, 0.021, 6, 20).translate(c.x, c.y, 0);
+  const rimRing = (c: Vector3) => new TorusGeometry(R - 0.045, 0.012, 4, 18).translate(c.x, c.y, 0);
+  const fenders = merge([
+    loft(
+      arc(FRONT, () => FENDER_R, 14, 150, 7),
+      () => [0.007, 0.04],
+      8,
+      4,
+      2,
+    ),
+    loft(
+      arc(REAR, () => FENDER_R, 12, 170, 8),
+      () => [0.007, 0.046],
+      9,
+      4,
+      2,
+    ),
+  ]);
+  const panel = (shape: Shape, c: Vector3) => new ShapeGeometry(shape, 2).translate(c.x, c.y, 0);
+  const frame = merge([
+    loft(
+      [v(0.392, 0.79), v(0.235, 0.515), v(0.045, 0.335), v(-0.096, 0.33)],
+      () => [0.03, 0.025],
+      6,
+      6,
+      2,
+    ),
+    new BoxGeometry(0.038, 0.56, 0.038).rotateZ(0.23).translate(-0.143, 0.535, 0),
+    new BoxGeometry(0.04, 0.17, 0.045).rotateZ(0.32).translate(0.38, 0.775, 0),
+    new BoxGeometry(0.03, 0.42, 0.11).rotateZ(0.32).translate(0.475, 0.5, 0),
+    new BoxGeometry(0.47, 0.022, 0.12).rotateZ(-0.075).translate(-0.31, 0.288, 0),
+    new BoxGeometry(0.5, 0.02, 0.1).rotateZ(0.85).translate(-0.37, 0.52, 0),
+    cylinderZ(0.118, 0.03, 10).translate(BB.x, BB.y, 0.066),
+  ]);
+  const black = merge([
+    new BoxGeometry(0.295, 0.21, 0.36).translate(0.5925, 0.865, 0),
+    new BoxGeometry(0.075, 0.12, 0.13).translate(0.4, 0.93, 0),
+    new BoxGeometry(0.24, 0.06, 0.2).translate(-0.24, 0.84, 0),
+  ]);
+  const bar = new BoxGeometry(0.04, 0.025, 0.6).translate(0.29, 0.985, 0);
   return {
-    name,
+    name: "bike-lod",
     maxTriangles: 1500,
     roots: [
       {
-        name: `${name}_root`,
+        name: "bike-lod_root",
         extras: { lod: true },
         parts: [
-          { name: "frame", geometry: frame, material: lodFlat(frameColor) },
+          { name: "frame", geometry: frame, material: lodFlat(M.graphite) },
           {
             name: "wheels",
             geometry: merge([wheel(FRONT), wheel(REAR)]),
             material: lodFlat({ ...M.rubber, doubleSided: true }),
           },
           {
-            name: "bar",
-            geometry: new BoxGeometry(0.04, 0.03, 0.6).translate(0.36, 0.99, 0),
-            material: lodFlat(M.graphite),
+            name: "rims",
+            geometry: merge([rimRing(FRONT), rimRing(REAR)]),
+            material: lodFlat(rimWhite),
           },
-          // Xe đạp điện giữ hộp pin teal trên ống chéo: nhìn từ xa vẫn phân biệt được với xe đạp.
-          ...(low
-            ? [
-                {
-                  name: "battery",
-                  geometry: new BoxGeometry(0.34, 0.1, 0.1).rotateZ(0.6).translate(0.25, 0.56, 0),
-                  material: lodFlat(M.teal),
-                },
-              ]
-            : []),
+          { name: "fenders", geometry: fenders, material: lodFlat(ivory) },
+          {
+            name: "panels",
+            geometry: merge([
+              panel(frontPanelShape(0.004), FRONT),
+              panel(rearPanelShape(0.004), REAR),
+            ]),
+            material: lodFlat({ ...M.teal, doubleSided: true }),
+          },
+          { name: "black", geometry: black, material: lodFlat(blackMatte) },
+          { name: "bar", geometry: bar, material: lodFlat(silver) },
         ],
       },
     ],
   };
 }
-
-export const ebikeLod = () => bikeLod("ebike-lod", M.ink, true);
-export const bikeLodModel = () => bikeLod("bike-lod", M.graphite, false);

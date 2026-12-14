@@ -39,8 +39,21 @@ uv run alembic revision --rev-id 0002 -m "mô tả ngắn"
 ## Dữ liệu nạp sẵn
 
 `api` tự chạy `python -m app.cli seed-catalog --if-empty` sau `alembic upgrade head`: CSDL trống
-thì nạp 3 Cơ sở, 5 Bãi xe, 8 Dock sạc, Vùng hoạt động, 6 dòng Bảng giá và 50 Xe giả lập; đã có
+thì nạp 3 Cơ sở, 6 Bãi xe, 10 Dock sạc, Vùng hoạt động, 6 dòng Bảng giá và 50 Xe giả lập; đã có
 dữ liệu thì bỏ qua. Chạy tay: `uv run python -m app.cli seed-catalog` (chạy lại không tạo trùng).
+
+CSDL đã nạp theo seed cũ (ví dụ trước story 3.7: chưa có Bãi ký túc xá, mặt bằng Cơ sở N còn lệch
+63 m) thì `seed-catalog` thường dừng và báo lỗi, còn `api` lúc khởi động chỉ ghi cảnh báo. Khi đó chạy
+`docker compose exec api python -m app.cli seed-catalog --sync` (hoặc ở máy:
+`uv run python -m app.cli seed-catalog --sync`).
+
+Lệnh đồng bộ thêm hàng còn thiếu và ghi đè cho khớp dữ liệu nạp:
+- ranh Cơ sở, vị trí, bán kính và sức chứa Bãi xe, bãi và vị trí của Dock (theo mã), Vùng hoạt động;
+- loại, bãi, trạng thái, pin và vị trí của Xe (theo mã).
+
+Lệnh không xóa hàng nào và giữ mã thiết bị, mã QR đã có. Nó đặt lại trạng thái và pin của mọi Xe nạp
+sẵn, nên chỉ chạy khi không có chuyến đang chạy. Chạy lần hai báo 0 thay đổi. Trên Windows đặt
+`PYTHONUTF8=1` để in được chữ Việt.
 
 Cần `SIM_PROVISION_KEY` trong `.env` (64 ký tự hex) để suy ra khóa bí mật của Xe giả lập:
 `python -c "import secrets; print(secrets.token_hex(32))"`. CSDL chỉ lưu bản băm của khóa.

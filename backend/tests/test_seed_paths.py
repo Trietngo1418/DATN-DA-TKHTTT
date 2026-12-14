@@ -142,6 +142,11 @@ def test_lenh_cli_seed_catalog_va_if_empty(migrated_db, monkeypatch, capsys) -> 
                 await db.dispose_engine()
 
         assert asyncio.run(count()) == 50
+        # --sync trên CSDL đã khớp: in cả dòng "đã thêm" lẫn dòng "đã đổi", mọi số bằng 0.
+        assert cli.main(["seed-catalog", "--sync"]) == 0
+        out = capsys.readouterr().out
+        assert "seed-catalog: đã thêm campus 0" in out
+        assert "seed-catalog: đã đổi campus 0, station 0, charging_dock 0, zone 0, vehicle 0" in out
     finally:
         monkeypatch.delenv("DATABASE_URL")
         monkeypatch.delenv("SIM_PROVISION_KEY")

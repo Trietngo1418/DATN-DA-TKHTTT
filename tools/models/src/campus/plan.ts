@@ -5,16 +5,30 @@
 // Mô hình `campus-n` dựng theo kích thước thật để khớp bản đồ và CSDL: `planToScene` đưa điểm ảnh về hệ
 // cảnh của `web/src/three/geo.ts` (mét, x đông, z nam, gốc ở tâm Cơ sở N). Phép khớp: tỉ lệ 1/1,7 m mỗi
 // điểm ảnh; trục x của ảnh chạy dọc đại lộ Nguyễn Văn Linh (hướng 141,5° trong hệ x đông, z nam, đo trên
-// dữ liệu OSM); mép đường gom gần (y = 400) cách tâm 104 m như trên OSM; giữa khuôn viên theo chiều dọc
-// đại lộ (x = 305) trùng giữa ranh giới OSM. Hồ bên trái giảng đường và kênh rơi đúng vị trí mặt nước OSM.
+// dữ liệu OSM).
+//
+// Gốc (X0, Y0) sửa ở story 3.7 (13/12/2026). Phép khớp cũ đặt điểm ảnh (305, 223) vào tâm Cơ sở N, nên mặt bằng
+// lệch (−44, +45) m trong hệ cảnh, tức chừng 63 m về tây nam dọc đại lộ. Lệch này đo bằng cách chồng mặt bằng lên
+// ảnh vệ tinh Esri z19 và nhà OSM. Dời mặt bằng `LECH_3_7` thì giảng đường, N1, nhà mái tôn, chữ UEH ở quảng
+// trường và mái che xanh của Bãi giảng đường đều trùng ảnh. Ảnh chồng và script nằm ở
+// `_bmad-output/planning-artifacts/ux-designs/ux-ueh-escooter-sharing-2026-11-04/.working/redo5/do-lech/`.
+// `verify.ts` kiểm lại bằng tòa N1 của OSM (way 1098307687).
 export type V2 = [number, number];
 
 export const PX = 1 / 1.7;
-const X0 = 305;
-const Y0 = 223;
 const TH = (141.5 * Math.PI) / 180;
 const U: V2 = [Math.cos(TH), Math.sin(TH)];
 const V: V2 = [-Math.sin(TH), Math.cos(TH)];
+/** Độ lệch đã sửa ở story 3.7 (m, hệ cảnh): hệ mới = hệ cũ + LECH_3_7. Bản thử cổng b đo theo hệ cũ. */
+export const LECH_3_7: V2 = [44, -45];
+/**
+ * Mép nam mặt đất campus-n (hệ cảnh, m, story 14.9): phía nam là rạch, cầu, đường lên N1 (`lienket.glb`) và ký
+ * túc xá (`ktx.glb`). Bằng mép cắt của bản thử cổng b (z 146 ở khung cũ). Cây của campus-n dừng trước mép 4 m.
+ */
+export const SOUTH_EDGE_Z = 101;
+// Gốc cũ (305, 223) dời ngược LECH_3_7 trên mặt bằng: X0 ≈ 411,16; Y0 ≈ 209,69.
+const X0 = 305 - (LECH_3_7[0] * U[0] + LECH_3_7[1] * U[1]) / PX;
+const Y0 = 223 - (LECH_3_7[0] * V[0] + LECH_3_7[1] * V[1]) / PX;
 
 /** Điểm ảnh của mặt bằng → hệ cảnh (mét, x đông, z nam). */
 export function planToScene([x, y]: V2): V2 {
@@ -248,7 +262,12 @@ export const BLOCKS: Block[] = [
   { pts: R(36, 75, 14, 14), h: 4, roof: "grey" },
 ];
 
-/** Ba bãi xe trên mặt bằng. Tâm bãi trong dữ liệu nạp sẵn (backend) đo từ đây qua planToScene. */
+/** Bãi trong seed nằm ngoài ảnh flycam của mặt bằng: dựng ở mô hình riêng (Bãi ký túc xá: ktx, story 14.9). */
+export const OFF_PLAN_BAYS: readonly string[] = ["Bãi ký túc xá"];
+/**
+ * Ba bãi xe trên mặt bằng. Tâm ba bãi này trong dữ liệu nạp sẵn (backend) đo từ đây qua planToScene; bãi ngoài
+ * mặt bằng (`OFF_PLAN_BAYS`) đo theo mô hình riêng của nó.
+ */
 export const BAYS = {
   "Bãi giảng đường": R(282, 173, 96, 13),
   // Trên vỉa hè phía nam đường bắc, đối diện bậc thang tòa N1 (vị trí cũ đè lên bồn cỏ và chân dốc N1).

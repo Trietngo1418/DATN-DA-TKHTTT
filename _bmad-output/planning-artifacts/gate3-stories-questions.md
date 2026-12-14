@@ -42,6 +42,8 @@ Ghi chú cách chia:
 
 ## (b) Thứ tự làm đề xuất và mốc demo
 
+*Cập nhật 13/12/2026: thứ tự dưới đây là bản 28/11 theo số story gốc. Sau correct course 13/12/2026, thứ tự build theo `sprint-status.yaml`: xen kẽ một đơn vị trang mở đầu (Epic 14) với một đơn vị luồng chính, story 3.7 làm trước.*
+
 Làm tuần tự theo số epic, trong epic theo số story (mọi story chỉ dựa vào story đứng trước). Thứ tự này theo đúng "làm phần khả thi trước" của PRD §8.1: các yêu cầu Khó (FR-11, 14, 16, 30, 43, 46, 49) nằm ở cuối epic của chúng hoặc ở epic sau.
 
 | Sau epic | Demo được gì |
@@ -72,89 +74,91 @@ Làm tuần tự theo số epic, trong epic theo số story (mọi story chỉ d
 
 Story in đậm là story chịu trách nhiệm kiểm chứng chính (gắn marker `req` của yêu cầu); các story còn lại dựng một phần hoặc dùng lại.
 
+*Cập nhật 13/12/2026 (correct course, `sprint-change-proposal-2026-12-13.md` mục 4.7): 119 story gộp theo cách 1 còn 88 mục trong `epics.md`. Cột cuối ghi số đơn vị sau khi gộp; đơn vị gộp giữ số của story đầu. Thêm story 3.7 (Bãi ký túc xá) và 14.9–14.16 (trang mở đầu làm lại lần năm); 14.1 đóng không làm; 4.3 và 14.8 gộp vào 14.16; 4.4 chia thành phần Khách (đã xong) và phần Người thuê (4.5).*
+
 **FR chưa phủ: 0. NFR chưa phủ: 0.**
 
-| Mã | Yêu cầu (tóm tắt) | Story |
-| --- | --- | --- |
-| FR-01 | Đăng ký email UEH, gán loại | **2.2** |
-| FR-02 | Kích hoạt OTP | **2.3** |
-| FR-03 | Đăng nhập, đăng xuất | **2.4** |
-| FR-04 | Quên, đặt lại mật khẩu | **2.5** |
-| FR-05 | Hồ sơ, đổi mật khẩu | **2.7**, 5.1 |
-| FR-06 | Khách xem bản đồ, Bảng giá | 4.1, 4.3, **4.4**, **4.5**, 14.5, 14.7 |
-| FR-07 | Bản đồ Xe, lọc Loại xe, thẻ xe | 3.1, **4.4**, 11.3 |
-| FR-08 | Đặt giữ 10 phút | **4.6** |
-| FR-09 | Mở khóa QR hoặc mã xe | 4.8, **4.9** |
-| FR-10 | Sáu lý do từ chối mở khóa | **4.7**, 5.11, 7.3 |
-| FR-11 | Điểm đến, Tuyến gợi ý, Cước ước tính | 10.1, **10.2**, 11.3 |
-| FR-12 | Chuyến đang chạy, nhắc 80% | **4.11** |
-| FR-13 | Kết thúc trong bán kính bãi, khóa, trừ Ví | 4.12, **4.13**, 4.14, 6.7 |
-| FR-14 | Cước theo Tuyến gợi ý, Lệch tuyến | 10.1, **10.3** |
-| FR-15 | Đánh giá Chuyến | 4.15, **5.10** |
-| FR-16 | Nạp VNPay sandbox | 8.2, **8.3** |
-| FR-17 | Số dư, lịch sử Giao dịch | 4.2, **4.16** |
-| FR-18 | Lịch sử Chuyến, lộ trình | **4.17** |
-| FR-19 | Báo hỏng kèm ảnh | 7.1, **7.2** |
-| FR-20 | Sáu loại thông báo, chuông | 4.10, 4.11, 4.13, 7.2, 7.4, 8.5, **8.7** |
-| FR-21 | Gửi khiếu nại Cước | **8.4** |
-| FR-22 | Bản đồ đội xe 2D | **5.2** |
-| FR-23 | Danh sách, chi tiết Xe | **5.8**, 7.2 |
-| FR-24 | Lệnh từ xa, bước hỏi lại | **5.3**, 13.6 |
-| FR-25 | Vào, ra bảo trì | **5.4**, 7.3, 11.5, 13.6 |
-| FR-26 | Xử lý Báo hỏng, chặn thuê, yêu cầu trả xe | 7.2, **7.3**, **7.4** |
-| FR-27 | Cảnh báo theo ngưỡng, quy trình | 3.6, **5.5**, **5.6**, 6.7, 13.6 |
-| FR-28 | Quản lý Xe, sinh QR, Mã thiết bị | 3.1, **6.1** |
-| FR-29 | Quản lý Bãi xe | 3.1, **6.2** |
-| FR-30 | Vẽ vùng, chặn đỗ | 3.1, 5.5, **6.7** |
-| FR-31 | Tra cứu Người thuê, Khóa tài khoản | **5.11**, 9.6, 10.6 |
-| FR-32 | Tài khoản nhân viên | **6.4** |
-| FR-33 | Nạp, hoàn thủ công | **8.1** |
-| FR-34 | Duyệt khiếu nại, hoàn tiền | **8.5** |
-| FR-35 | Bảng giá có ngày hiệu lực | 4.1, 4.5, **6.3** |
-| FR-36 | Dashboard thống kê | 5.9, **12.1**, **12.3** |
-| FR-37 | Xuất Excel | 5.9, **12.4** |
-| FR-38 | Nhật ký thao tác | **6.5** |
-| FR-39 | Nhận bản tin thiết bị | **3.3**, **3.4** |
-| FR-40 | Lệnh xe 30 giây | **3.5**, 4.9, 4.13, 5.3 |
-| FR-41 | Chatbot | **9.8** |
-| FR-42 | AI phân loại ảnh Báo hỏng | **9.3** |
-| FR-43 | Dự báo lượt thuê | 11.1, **11.6**, **12.2**, 15.4 |
-| FR-44 | Phát hiện bất thường | 3.6, 11.1, **11.4**, 15.4 |
-| FR-45 | Dự đoán quãng đường còn đi được | 11.1, **11.3**, 15.4 |
-| FR-46 | Cảnh 3D Cơ sở N | 13.4, **13.5**, **13.6** |
-| FR-47 | Ảnh trả xe, Cờ vi phạm | **9.5**, **9.6** |
-| FR-48 | Ảnh đội mũ | **9.4** |
-| FR-49 | Bảo trì dự đoán | 11.1, **11.5**, 15.4 |
-| FR-50 | Phân loại, tóm tắt khiếu nại | 9.2, **9.9**, 15.4 |
-| FR-51 | Nhóm hành vi | 11.1, **11.7**, **12.5**, 15.4 |
-| FR-52 | Sự kiện lái, Điểm lái | 3.6, **10.4**, **10.5**, **10.6**, 11.1 |
-| FR-53 | Danh sách, chi tiết Chuyến bên quản trị | **5.10**, 9.6, 10.6 |
-| FR-54 | Theo dõi khiếu nại và Báo hỏng | **8.6** |
-| FR-55 | Cấu hình hệ thống | 1.4, 2.3, 2.4, 3.3, 4.6, 5.5, **6.6**, 10.4, 10.5 |
-| NFR-01 | 360 px, toàn tiếng Việt | 1.6, 4.4, 14.8, **15.2** |
-| NFR-02 | ≤ 3 thao tác (xe đạp điện ≤ 4) | 4.8, 4.9, 9.4, 10.2, **15.2** |
-| NFR-03 | Thuê, trả ≤ 2 giây | 4.9, 4.13, **15.1** |
-| NFR-04 | Ví không âm, trừ và cộng một lần | 4.2, **4.13**, 4.14, 8.1, **8.2** |
-| NFR-05 | Đồng ý điều khoản, chỉ dữ liệu của mình | 2.1, **2.2**, 4.17 |
-| NFR-06 | Khóa đăng nhập 15 phút | **2.4** |
-| NFR-07 | Vị trí trễ ≤ 10 giây | **5.2**, 13.5, 15.1 |
-| NFR-08 | Dashboard ≤ 3 giây | 5.9, **12.1**, 12.3, 15.1 |
-| NFR-09 | Phân quyền ở API (403) | **2.1**, 5.1, **6.3**, **12.1**, 12.3 |
-| NFR-10 | Nhật ký không sửa, xóa được | 1.4, 5.11, 6.3, 6.4, **6.5**, 6.6, 8.1, 8.5 |
-| NFR-11 | Laptop 1366, phân trang | 5.1, 5.8, 5.9, **5.10**, 6.5, 7.2 |
-| NFR-12 | bcrypt | **2.1** |
-| NFR-13 | HTTPS | **1.11**, 15.2 |
-| NFR-14 | Mã thiết bị riêng | **3.2** |
-| NFR-15 | Sao lưu, khôi phục | **1.12** |
-| NFR-16 | Docker compose một lệnh | **1.1**, 15.3 |
-| NFR-17 | Swagger | **1.3**, 15.3 |
-| NFR-18 | Chatbot ≤ 5 giây, chấm ảnh ≤ 10 giây | 9.1, 9.3, 9.4, 9.5, 9.8, **15.1** |
-| NFR-19 | Chatbot chỉ dữ liệu người chat, khóa ở server | 9.1, **9.8** |
-| NFR-20 | AI chỉ là gợi ý | 9.3, 9.4, **9.6**, 9.8, 9.9 |
-| NFR-21 | MAPE ≤ 30%, chấm ảnh ≥ 70% | 9.2, 9.3, 9.4, 9.5, 11.2, 11.6, **15.4** |
-| NFR-22 | Bất thường ≥ 8/10, quãng đường ≤ 20% | 11.2, 11.3, 11.4, **15.4** |
-| NFR-23 | 3D ≥ 30 FPS, tải ≤ 5 giây | 13.1, **13.5**, 15.1 |
-| NFR-24 | Quyền xem và hạn lưu ảnh | 7.1, 9.4, 9.5, **9.7** |
+| Mã | Yêu cầu (tóm tắt) | Story (số gốc 28/11) | Đơn vị sau gộp (13/12/2026) |
+| --- | --- | --- | --- |
+| FR-01 | Đăng ký email UEH, gán loại | **2.2** | **2.2** |
+| FR-02 | Kích hoạt OTP | **2.3** | **2.2** |
+| FR-03 | Đăng nhập, đăng xuất | **2.4** | **2.4** |
+| FR-04 | Quên, đặt lại mật khẩu | **2.5** | **2.4** |
+| FR-05 | Hồ sơ, đổi mật khẩu | **2.7**, 5.1 | **2.6**, 5.1 |
+| FR-06 | Khách xem bản đồ, Bảng giá | 4.1, 4.3, **4.4**, **4.5**, 14.5, 14.7 | 4.1, **4.4**, **4.5**, 14.5, 14.7, 14.13, 14.15, 14.16 |
+| FR-07 | Bản đồ Xe, lọc Loại xe, thẻ xe | 3.1, **4.4**, 11.3 | 3.1, 3.7, **4.4**, **4.5**, 11.3 |
+| FR-08 | Đặt giữ 10 phút | **4.6** | **4.6** |
+| FR-09 | Mở khóa QR hoặc mã xe | 4.8, **4.9** | **4.8** |
+| FR-10 | Sáu lý do từ chối mở khóa | **4.7**, 5.11, 7.3 | **4.6**, 5.11, 7.3 |
+| FR-11 | Điểm đến, Tuyến gợi ý, Cước ước tính | 10.1, **10.2**, 11.3 | **10.1**, 11.3 |
+| FR-12 | Chuyến đang chạy, nhắc 80% | **4.11** | **4.10** |
+| FR-13 | Kết thúc trong bán kính bãi, khóa, trừ Ví | 4.12, **4.13**, 4.14, 6.7 | **4.12**, 4.14, 6.2 |
+| FR-14 | Cước theo Tuyến gợi ý, Lệch tuyến | 10.1, **10.3** | 10.1, **10.3** |
+| FR-15 | Đánh giá Chuyến | 4.15, **5.10** | 4.14, **5.9** |
+| FR-16 | Nạp VNPay sandbox | 8.2, **8.3** | **8.2** |
+| FR-17 | Số dư, lịch sử Giao dịch | 4.2, **4.16** | 4.2, **4.16** |
+| FR-18 | Lịch sử Chuyến, lộ trình | **4.17** | **4.16** |
+| FR-19 | Báo hỏng kèm ảnh | 7.1, **7.2** | **7.1** |
+| FR-20 | Sáu loại thông báo, chuông | 4.10, 4.11, 4.13, 7.2, 7.4, 8.5, **8.7** | 4.10, 4.12, 7.1, 7.3, 8.4, **8.6** |
+| FR-21 | Gửi khiếu nại Cước | **8.4** | **8.4** |
+| FR-22 | Bản đồ đội xe 2D | **5.2** | **5.1** |
+| FR-23 | Danh sách, chi tiết Xe | **5.8**, 7.2 | **5.8**, 7.1 |
+| FR-24 | Lệnh từ xa, bước hỏi lại | **5.3**, 13.6 | **5.3**, 13.5 |
+| FR-25 | Vào, ra bảo trì | **5.4**, 7.3, 11.5, 13.6 | **5.3**, 7.3, 11.5, 13.5 |
+| FR-26 | Xử lý Báo hỏng, chặn thuê, yêu cầu trả xe | 7.2, **7.3**, **7.4** | 7.1, **7.3** |
+| FR-27 | Cảnh báo theo ngưỡng, quy trình | 3.6, **5.5**, **5.6**, 6.7, 13.6 | 3.5, **5.5**, 6.2, 13.5 |
+| FR-28 | Quản lý Xe, sinh QR, Mã thiết bị | 3.1, **6.1** | 3.1, **5.8** |
+| FR-29 | Quản lý Bãi xe | 3.1, **6.2** | 3.1, 3.7, **6.2** |
+| FR-30 | Vẽ vùng, chặn đỗ | 3.1, 5.5, **6.7** | 3.1, 3.7, 5.5, **6.2** |
+| FR-31 | Tra cứu Người thuê, Khóa tài khoản | **5.11**, 9.6, 10.6 | **5.11**, 9.5, 10.4 |
+| FR-32 | Tài khoản nhân viên | **6.4** | **6.4** |
+| FR-33 | Nạp, hoàn thủ công | **8.1** | **8.1** |
+| FR-34 | Duyệt khiếu nại, hoàn tiền | **8.5** | **8.4** |
+| FR-35 | Bảng giá có ngày hiệu lực | 4.1, 4.5, **6.3** | 4.1, 4.5, **6.3** |
+| FR-36 | Dashboard thống kê | 5.9, **12.1**, **12.3** | 5.9, **12.1**, **12.3** |
+| FR-37 | Xuất Excel | 5.9, **12.4** | 5.9, **12.3** |
+| FR-38 | Nhật ký thao tác | **6.5** | **6.5** |
+| FR-39 | Nhận bản tin thiết bị | **3.3**, **3.4** | **3.2**, **3.4** |
+| FR-40 | Lệnh xe 30 giây | **3.5**, 4.9, 4.13, 5.3 | **3.5**, 4.8, 4.12, 5.3 |
+| FR-41 | Chatbot | **9.8** | **9.8** |
+| FR-42 | AI phân loại ảnh Báo hỏng | **9.3** | **9.3** |
+| FR-43 | Dự báo lượt thuê | 11.1, **11.6**, **12.2**, 15.4 | 11.1, **11.6**, **12.1**, 15.3 |
+| FR-44 | Phát hiện bất thường | 3.6, 11.1, **11.4**, 15.4 | 3.5, 11.1, **11.3**, 15.3 |
+| FR-45 | Dự đoán quãng đường còn đi được | 11.1, **11.3**, 15.4 | 11.1, **11.3**, 15.3 |
+| FR-46 | Cảnh 3D Cơ sở N | 13.4, **13.5**, **13.6** | 13.4, **13.5**, 14.9, 14.10 |
+| FR-47 | Ảnh trả xe, Cờ vi phạm | **9.5**, **9.6** | **9.5** |
+| FR-48 | Ảnh đội mũ | **9.4** | **9.4** |
+| FR-49 | Bảo trì dự đoán | 11.1, **11.5**, 15.4 | 11.1, **11.5**, 15.3 |
+| FR-50 | Phân loại, tóm tắt khiếu nại | 9.2, **9.9**, 15.4 | 9.1, **9.9**, 15.3 |
+| FR-51 | Nhóm hành vi | 11.1, **11.7**, **12.5**, 15.4 | 11.1, **11.7**, **12.5**, 15.3 |
+| FR-52 | Sự kiện lái, Điểm lái | 3.6, **10.4**, **10.5**, **10.6**, 11.1 | 3.5, **10.4**, 11.1 |
+| FR-53 | Danh sách, chi tiết Chuyến bên quản trị | **5.10**, 9.6, 10.6 | **5.9**, 9.5, 10.4 |
+| FR-54 | Theo dõi khiếu nại và Báo hỏng | **8.6** | **8.6** |
+| FR-55 | Cấu hình hệ thống | 1.4, 2.3, 2.4, 3.3, 4.6, 5.5, **6.6**, 10.4, 10.5 | 1.4, 2.2, 2.4, 3.2, 4.6, 5.5, **6.5**, 10.4 |
+| NFR-01 | 360 px, toàn tiếng Việt | 1.6, 4.4, 14.8, **15.2** | 1.6, 4.4, 4.5, 14.16, **15.1** |
+| NFR-02 | ≤ 3 thao tác (xe đạp điện ≤ 4) | 4.8, 4.9, 9.4, 10.2, **15.2** | 4.8, 9.4, 10.1, **15.1** |
+| NFR-03 | Thuê, trả ≤ 2 giây | 4.9, 4.13, **15.1** | 4.8, 4.12, **15.1** |
+| NFR-04 | Ví không âm, trừ và cộng một lần | 4.2, **4.13**, 4.14, 8.1, **8.2** | 4.2, **4.12**, 4.14, 8.1, **8.2** |
+| NFR-05 | Đồng ý điều khoản, chỉ dữ liệu của mình | 2.1, **2.2**, 4.17 | 2.1, **2.2**, 4.16 |
+| NFR-06 | Khóa đăng nhập 15 phút | **2.4** | **2.4** |
+| NFR-07 | Vị trí trễ ≤ 10 giây | **5.2**, 13.5, 15.1 | **5.1**, 13.5, 15.1 |
+| NFR-08 | Dashboard ≤ 3 giây | 5.9, **12.1**, 12.3, 15.1 | 5.9, **12.1**, 12.3, 15.1 |
+| NFR-09 | Phân quyền ở API (403) | **2.1**, 5.1, **6.3**, **12.1**, 12.3 | **2.1**, 5.1, **6.3**, **12.1**, 12.3 |
+| NFR-10 | Nhật ký không sửa, xóa được | 1.4, 5.11, 6.3, 6.4, **6.5**, 6.6, 8.1, 8.5 | 1.4, 5.11, 6.3, 6.4, **6.5**, 8.1, 8.4 |
+| NFR-11 | Laptop 1366, phân trang | 5.1, 5.8, 5.9, **5.10**, 6.5, 7.2 | 5.1, 5.8, **5.9**, 6.5, 7.1 |
+| NFR-12 | bcrypt | **2.1** | **2.1** |
+| NFR-13 | HTTPS | **1.11**, 15.2 | **1.11**, 15.1 |
+| NFR-14 | Mã thiết bị riêng | **3.2** | **3.2** |
+| NFR-15 | Sao lưu, khôi phục | **1.12** | **1.11** |
+| NFR-16 | Docker compose một lệnh | **1.1**, 15.3 | **1.1**, 15.3 |
+| NFR-17 | Swagger | **1.3**, 15.3 | **1.3**, 15.3 |
+| NFR-18 | Chatbot ≤ 5 giây, chấm ảnh ≤ 10 giây | 9.1, 9.3, 9.4, 9.5, 9.8, **15.1** | 9.1, 9.3, 9.4, 9.5, 9.8, **15.1** |
+| NFR-19 | Chatbot chỉ dữ liệu người chat, khóa ở server | 9.1, **9.8** | 9.1, **9.8** |
+| NFR-20 | AI chỉ là gợi ý | 9.3, 9.4, **9.6**, 9.8, 9.9 | 9.3, 9.4, **9.5**, 9.8, 9.9 |
+| NFR-21 | MAPE ≤ 30%, chấm ảnh ≥ 70% | 9.2, 9.3, 9.4, 9.5, 11.2, 11.6, **15.4** | 9.1, 9.3, 9.4, 9.5, 11.1, 11.6, **15.3** |
+| NFR-22 | Bất thường ≥ 8/10, quãng đường ≤ 20% | 11.2, 11.3, 11.4, **15.4** | 11.1, 11.3, **15.3** |
+| NFR-23 | 3D ≥ 30 FPS, tải ≤ 5 giây | 13.1, **13.5**, 15.1 | 13.1, **13.5**, 14.10, 15.1 |
+| NFR-24 | Quyền xem và hạn lưu ảnh | 7.1, 9.4, 9.5, **9.7** | 7.1, 9.4, **9.5** |
 
 Yêu cầu UX: UX-DR1 tới UX-DR40 (rút từ DESIGN.md, EXPERIENCE.md) đều có ít nhất một story; story ghi ở dòng **Phủ:** của từng story trong `epics.md`. Sáu hành trình UJ-1 tới UJ-5 có mốc chạy trọn ở bảng (b) và kịch bản demo ở story 15.3.
 

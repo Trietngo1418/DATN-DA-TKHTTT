@@ -9,9 +9,11 @@ import {
 } from "@/three/scene/CampusScene";
 import { DevShell, Section } from "./DevShell";
 
-// Trang xem thử cảnh Cơ sở N (chỉ bản dev). ?goc=<toan-canh | quang-truong | giang-duong | tuyen>,
-// ?cam=x_y_z_tx_ty_tz đặt máy tùy ý, ?phang=1 xem dạng phẳng, ?hau-ky=0 tắt hậu kỳ để so sánh,
-// ?dan-xe=50 vẽ đàn 50 xe bản rút gọn và đo FPS.
+// Trang xem thử cảnh Cơ sở N (chỉ bản dev). ?goc=<toan-canh | quang-truong | giang-duong | tuyen | ky-tuc-xa-anh |
+// ky-tuc-xa-hoang-hon | qua-cau>,
+// ?cam=x_y_z_tx_ty_tz đặt máy tùy ý (giữ nắng, vùng bóng của góc ?goc=), ?fov=40 góc nhìn dọc (cho cả ?goc= lẫn ?cam=), ?phang=1 xem dạng
+// phẳng, ?hau-ky=0 tắt hậu kỳ để so sánh, ?dan-xe=50 vẽ đàn 50 xe bản rút gọn và đo FPS, ?toan-man=1 cảnh phủ kín
+// màn hình (chụp ảnh soát cùng góc ảnh thật ở 1440 × 900 và 390 × 844).
 
 function initial(): {
   name: CampusViewName;
@@ -19,20 +21,39 @@ function initial(): {
   flat: boolean;
   effects: boolean;
   fleet: number;
+  full: boolean;
 } {
   const q = new URLSearchParams(window.location.search);
   const goc = q.get("goc");
   // Đủ đúng sáu số mới nhận; có phần tử hỏng thì bỏ cả tham số (không dồn chỉ số).
   const raw = q.get("cam")?.split(/[,_]/).map(Number);
   const cam = raw?.length === 6 && raw.every(Number.isFinite) ? raw : undefined;
+  const name = goc && Object.hasOwn(CAMPUS_VIEWS, goc) ? (goc as CampusViewName) : "toan-canh";
+  const base: CampusView = CAMPUS_VIEWS[name];
+  // Góc nhìn dọc hợp lệ (0°, 180°); dùng cho cả máy tùy ý lẫn góc có tên.
+  const f = Number(q.get("fov"));
+  const fov = f > 0 && f < 180 ? f : undefined;
   return {
-    name: goc && Object.hasOwn(CAMPUS_VIEWS, goc) ? (goc as CampusViewName) : "toan-canh",
+    name,
+    // Máy tùy ý giữ nắng, vùng bóng, tông nắng, hậu kỳ của góc ?goc=; góc nhìn dọc chỉ theo ?fov= (thiếu thì 35°
+    // như cũ).
     custom: cam
-      ? { position: [cam[0], cam[1], cam[2]], target: [cam[3], cam[4], cam[5]] }
-      : undefined,
+      ? {
+          sun: base.sun,
+          shadow: base.shadow,
+          tint: base.tint,
+          post: base.post,
+          position: [cam[0], cam[1], cam[2]],
+          target: [cam[3], cam[4], cam[5]],
+          fov,
+        }
+      : fov
+        ? { ...base, fov }
+        : undefined,
     flat: q.get("phang") === "1",
     effects: q.get("hau-ky") !== "0",
     fleet: Math.max(0, Math.min(500, Math.floor(Number(q.get("dan-xe")) || 0))),
+    full: q.get("toan-man") === "1",
   };
 }
 
@@ -70,21 +91,34 @@ export default function CampusDemo() {
     [],
   );
 
+  const scene = (
+    <CampusScene
+      view={view}
+      flat={flat}
+      effects={effects}
+      fleet={start.fleet}
+      onReady={onReady}
+      onError={onError}
+      onFps={onFps}
+    />
+  );
+  if (start.full)
+    return (
+      <div className="fixed inset-0 bg-mist">
+        {scene}
+        {status === "error" ? (
+          <p role="alert" className="absolute top-4 left-4 font-mono text-label-mono text-ink">
+            {T.model.failed}
+          </p>
+        ) : null}
+      </div>
+    );
+
   return (
     <DevShell title={T.campus.title}>
       <Section title={T.campus.section}>
         <p className="mb-4 text-body-md text-ink-secondary">{T.campus.note}</p>
-        <div className="h-[640px] w-full overflow-hidden rounded-lg bg-mist">
-          <CampusScene
-            view={view}
-            flat={flat}
-            effects={effects}
-            fleet={start.fleet}
-            onReady={onReady}
-            onError={onError}
-            onFps={onFps}
-          />
-        </div>
+        <div className="h-[640px] w-full overflow-hidden rounded-lg bg-mist">{scene}</div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {(Object.keys(CAMPUS_VIEWS) as CampusViewName[]).map((k) => (
             <Button

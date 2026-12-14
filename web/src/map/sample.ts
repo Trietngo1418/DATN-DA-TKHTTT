@@ -21,12 +21,27 @@ type Bay = {
   fleet: [VehicleType, VehicleStatus][];
 };
 
+// Vị trí theo hệ cảnh sau story 3.7 (mặt bằng đã sửa độ lệch 63 m, có Bãi ký túc xá).
 const BAYS: Bay[] = [
+  {
+    id: "s0",
+    name: "Bãi ký túc xá",
+    x: 73.1,
+    z: 222.7,
+    capacity: 16,
+    fleet: [
+      ["e_scooter", "available"],
+      ["e_scooter", "available"],
+      ["e_bike", "available"],
+      ["bike", "available"],
+      ["e_scooter", "low_battery"],
+    ],
+  },
   {
     id: "s1",
     name: "Bãi giảng đường",
-    x: 4.4,
-    z: 29.2,
+    x: 48.42,
+    z: -15.82,
     capacity: 20,
     fleet: [
       ["e_scooter", "available"],
@@ -37,13 +52,13 @@ const BAYS: Bay[] = [
       ["bike", "low_battery"],
     ],
   },
-  // Bãi tòa N1 trùng vị trí trụ chắn mẫu trong tools/models/src/probe.ts (x −70,6, z 89,8).
-  { id: "s2", name: "Bãi tòa N1", x: -70.6, z: 89.8, capacity: 16, fleet: [] },
+  // Bãi tòa N1 trùng vị trí trụ chắn mẫu trong tools/models/src/probe.ts (x −26,62, z 44,81).
+  { id: "s2", name: "Bãi tòa N1", x: -26.62, z: 44.81, capacity: 16, fleet: [] },
   {
     id: "s3",
     name: "Bãi quảng trường",
-    x: -83.4,
-    z: 50.2,
+    x: -39.37,
+    z: 5.16,
     capacity: 16,
     fleet: [
       ["e_bike", "available"],
@@ -57,11 +72,13 @@ const BAYS: Bay[] = [
 
 /** Xe rời bãi: đang chạy, hỏng, mất kết nối, đã đặt giữ ngoài bãi. */
 const LOOSE: [VehicleType, VehicleStatus, number, number][] = [
-  ["e_scooter", "in_trip", 24, 25],
-  ["e_scooter", "in_trip", -57, 25],
-  ["e_bike", "maintenance", -104, 34],
-  ["bike", "offline", -96, 86],
-  ["e_scooter", "low_battery", -86, 20],
+  ["e_scooter", "in_trip", 68, -20],
+  ["e_scooter", "in_trip", -13, -20],
+  ["e_bike", "maintenance", -60, -11],
+  ["bike", "offline", -52, 41],
+  ["e_scooter", "low_battery", -42, -25],
+  // Trên cầu qua rạch, đang về giảng đường.
+  ["e_scooter", "in_trip", 0, 150],
 ];
 
 const ROW_GAP = 9; // mét giữa hai xe trong hàng

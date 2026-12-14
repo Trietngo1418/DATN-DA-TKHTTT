@@ -7,8 +7,10 @@ import { CAMPUS_CENTERS } from "@/map/campuses";
 import { UEH_NETWORK } from "@/map/uehNetwork";
 import { geoToScene } from "@/three/geo";
 import { fleetSlots } from "@/three/scene/Fleet";
+import catalog from "../../../../tools/models/data/catalog-n.json";
 import routes from "../../../../tools/models/data/routes-abn.json";
 import { PLAN_YAW, planToScene } from "../../../../tools/models/src/campus/plan";
+import { KTX_BAY_NAME, KTX_BAY_TOP } from "../../../../tools/models/src/ktx/place";
 import { animAt } from "./anim";
 import {
   BEAT_COUNT,
@@ -292,13 +294,32 @@ describe("đàn xe Cơ sở N", () => {
       for (const p of pts)
         for (const [x, z, r] of keep)
           expect(Math.hypot(p.x - x, p.z - z)).toBeGreaterThanOrEqual(r);
-      // Không hai xe chung ô, không xe nào ra khỏi ba bãi (cách tâm bãi gần nhất dưới nửa chiều dài bãi lớn nhất).
+      // Không hai xe chung ô, không xe nào ra khỏi bãi (cách tâm bãi gần nhất dưới nửa chiều dài bãi lớn nhất).
       for (let i = 0; i < pts.length; i++)
         for (let j = i + 1; j < pts.length; j++)
           expect(pts[i].distanceTo(pts[j])).toBeGreaterThan(0.5);
     }
-    // Quá sức chứa thì dừng ở số ô còn trống, không đặt xe ra ngoài bãi.
-    expect(fleetSlots(500, keep).length).toBeLessThan(60);
+    // Quá sức chứa thì dừng ở số ô còn trống (bốn bãi 68 ô từ story 3.7, trừ ô sát Dock và chỗ chừa),
+    // không đặt xe ra ngoài bãi.
+    expect(fleetSlots(500, keep).length).toBeLessThan(68);
+  });
+
+  it("xe đứng trên mặt bãi: bãi trên mặt bằng nâng 0,15 m, Bãi ký túc xá trên mặt lát của ktx.glb", () => {
+    const centers = catalog.stations.map((s) => {
+      const c = geoToScene(s.center[0], s.center[1]);
+      return { name: s.name, x: c.x, z: c.z };
+    });
+    const tops = new Map<string, number[]>();
+    for (const s of fleetSlots(500, [])) {
+      const p = new Vector3().setFromMatrixPosition(s.matrix);
+      const near = centers.reduce((a, b) =>
+        Math.hypot(p.x - a.x, p.z - a.z) < Math.hypot(p.x - b.x, p.z - b.z) ? a : b,
+      );
+      tops.set(near.name, [...(tops.get(near.name) ?? []), p.y]);
+    }
+    expect(tops.get(KTX_BAY_NAME)?.length).toBeGreaterThan(0);
+    for (const [name, ys] of tops)
+      for (const y of ys) expect(y).toBeCloseTo(name === KTX_BAY_NAME ? KTX_BAY_TOP : 0.15, 6);
   });
 });
 

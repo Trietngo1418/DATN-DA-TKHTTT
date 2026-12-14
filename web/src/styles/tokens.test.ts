@@ -47,6 +47,9 @@ describe("token khớp DESIGN.md", () => {
     expect(tokens).toContain("--color-*: initial;");
     expect(tokens).toContain("--shadow-*: initial;");
     for (const f of walk(join(WEB, "src"))) {
+      // Bản thử cổng b của bmad-ux (routes/dev/thu) là tham chiếu đóng băng, không giao hàng; mã chuyển sang
+      // trang thật (routes/landing, three/landing) từ story 14.12 vẫn phải qua luật này.
+      if (/[\\/]routes[\\/]dev[\\/]thu[\\/]/.test(f)) continue;
       // Bỏ chú thích: chú thích được phép nhắc tên lớp bị cấm.
       const src = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
       expect(src, f).not.toMatch(

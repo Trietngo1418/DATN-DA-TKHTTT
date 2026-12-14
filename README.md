@@ -44,6 +44,8 @@ docker compose up --build
 | http://localhost:18083 | Bảng điều khiển EMQX |
 
 Phát triển web ở máy cần Node 26 LTS: `npm install`, `npm run dev`, `npm run lint`.
+Vite chuyển `/api`, `/docs` tới backend ở `http://127.0.0.1:8000`; cổng đó bận thì đặt
+`API_PROXY=http://127.0.0.1:8080` để đi qua Caddy của compose.
 
 ## Phần cứng đã chốt (22/07/2026)
 

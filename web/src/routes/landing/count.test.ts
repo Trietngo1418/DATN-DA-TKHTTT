@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "@/api/schema";
 import { vehiclesLeft } from "@/copy/landing";
-import { availableAtCampus } from "./count";
+import { availableAtCampus, HERO_BAY, landingQuota } from "./count";
 
 type PublicMap = components["schemas"]["PublicMapOut"];
 
@@ -41,5 +41,38 @@ describe("số xe ở Cơ sở N trên trang mở đầu", () => {
     expect(availableAtCampus(data, "N")).toBe(2);
     expect(vehiclesLeft(availableAtCampus(data, "N"))).toBe("Còn 2 xe ở Cơ sở N");
     expect(availableAtCampus(data, "A")).toBe(0);
+  });
+});
+
+describe("số xe từng bãi của cảnh trang mở đầu", () => {
+  it("ghim điện thoại (xe rút gọn, cộng N-05 ở bãi xe chính) bằng số available của từng bãi", () => {
+    // Như seed story 3.7: N-05 ở Bãi ký túc xá, không ở Bãi giảng đường.
+    const ktx = { ...station("ktx", "N"), name: "Bãi ký túc xá", available: 3 };
+    const gd = { ...station("gd", "N"), name: HERO_BAY, available: 2 };
+    const data = {
+      stations: [ktx, gd, { ...station("b1", "B"), available: 1 }],
+      vehicles: [
+        vehicle("N-04", "ktx"),
+        vehicle("N-05", "ktx"),
+        vehicle("N-07", "ktx"),
+        vehicle("N-18", "gd"),
+        vehicle("N-19", "gd"),
+        vehicle("B-01", "b1"),
+      ],
+    } as unknown as PublicMap;
+    const quota = landingQuota(data);
+    expect(Object.keys(quota).sort()).toEqual(["Bãi giảng đường", "Bãi ký túc xá"]);
+    for (const s of data.stations.filter((st) => st.campus === "N")) {
+      const pin = quota[s.name] + (s.name === HERO_BAY ? 1 : 0);
+      expect(pin, s.name).toBe(s.available);
+    }
+  });
+
+  it("bãi xe chính trống thì không ra số âm", () => {
+    const data = {
+      stations: [{ ...station("gd", "N"), name: HERO_BAY }],
+      vehicles: [],
+    } as unknown as PublicMap;
+    expect(landingQuota(data)[HERO_BAY]).toBe(0);
   });
 });

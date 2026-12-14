@@ -123,6 +123,39 @@ const GLYPHS: Record<string, Poly[]> = {
     rect(5 - T, 3.6, T, 5.4),
     rect(0, 9 - T, 5, T),
   ],
+  // Các chữ số còn lại (mã xe theo dữ liệu nạp, story 14.10): cùng nét, cùng vạch giữa như "5".
+  "1": [rect(2.6, 0, T, 9), rect(1.1, 0, 1.6, T), rect(0.9, 9 - T, 4.1, T)],
+  "2": [
+    rect(0, 0, 5, T),
+    rect(5 - T, 0, T, 5.3),
+    rect(0, 3.6, 5, T),
+    rect(0, 3.6, T, 5.4),
+    rect(0, 9 - T, 5, T),
+  ],
+  "3": [rect(0, 0, 5, T), rect(5 - T, 0, T, 9), rect(0.8, 3.6, 4.2, T), rect(0, 9 - T, 5, T)],
+  "4": [rect(0, 0, T, 5.3), rect(0, 3.6, 5, T), rect(5 - T, 0, T, 9)],
+  "6": [
+    rect(0, 0, 5, T),
+    rect(0, 0, T, 9),
+    rect(0, 3.6, 5, T),
+    rect(5 - T, 3.6, T, 5.4),
+    rect(0, 9 - T, 5, T),
+  ],
+  "7": [rect(0, 0, 5, T), rect(5 - T, 0, T, 9)],
+  "8": [
+    rect(0, 0, T, 9),
+    rect(5 - T, 0, T, 9),
+    rect(0, 0, 5, T),
+    rect(0, 3.6, 5, T),
+    rect(0, 9 - T, 5, T),
+  ],
+  "9": [
+    rect(0, 0, 5, T),
+    rect(0, 0, T, 5.3),
+    rect(5 - T, 0, T, 9),
+    rect(0, 3.6, 5, T),
+    rect(0, 9 - T, 5, T),
+  ],
   "-": [rect(0.5, 3.75, 4, 1.5)],
   " ": [],
   D: [rect(0, 0, T, 9), rect(0, 0, 4.1, T), rect(0, 9 - T, 4.1, T), rect(5 - T, 1.1, T, 6.8)],
@@ -162,10 +195,10 @@ const GLYPHS: Record<string, Poly[]> = {
   T: [rect(0, 0, 5, T), rect(2.5 - T / 2, 0, T, 9)],
 };
 // Chữ có dấu: chữ gốc cộng nét dấu (nằm ngoài khung 5 × 9: trên tới −3,4, dưới tới 11,2).
-GLYPHS["Đ"] = [...GLYPHS.D, rect(-0.7, 3.8, 3.1, 1.4)];
-GLYPHS["Ạ"] = [...GLYPHS.A, rect(1.85, 9.8, 1.3, 1.3)];
-GLYPHS["Ọ"] = [...GLYPHS.O, rect(1.85, 9.8, 1.3, 1.3)];
-GLYPHS["Ế"] = [
+GLYPHS.Đ = [...GLYPHS.D, rect(-0.7, 3.8, 3.1, 1.4)];
+GLYPHS.Ạ = [...GLYPHS.A, rect(1.85, 9.8, 1.3, 1.3)];
+GLYPHS.Ọ = [...GLYPHS.O, rect(1.85, 9.8, 1.3, 1.3)];
+GLYPHS.Ế = [
   ...GLYPHS.E,
   [
     [0.9, -0.5],

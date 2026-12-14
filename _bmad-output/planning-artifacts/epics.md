@@ -2,9 +2,9 @@
 status: final
 stepsCompleted: [1, 2, 3, 4]
 created: 2026-11-28
-updated: 2026-11-28
-gate: 'chờ cổng duyệt 3 (gate3-stories-questions.md)'
-counts: { epics: 15, stories: 119, ui_stories: 83, fr_uncovered: 0, nfr_uncovered: 0 }
+updated: 2026-12-13
+gate: 'cổng duyệt 3 đã qua 28/11/2026; correct course 13/12/2026 đã duyệt (sprint-change-proposal-2026-12-13.md)'
+counts: { epics: 15, stories: 88, stories_before_merge_2026_12_13: 119, backlog_units: 68, units_total: 79, ui_stories: 66, fr_uncovered: 0, nfr_uncovered: 0 }
 inputDocuments:
   - _bmad-output/planning-artifacts/prds/prd-ueh-escooter-sharing-2026-11-03/prd.md
   - _bmad-output/planning-artifacts/prds/prd-ueh-escooter-sharing-2026-11-03/addendum.md
@@ -31,6 +31,8 @@ Tài liệu này chia toàn bộ yêu cầu của PRD (55 FR, 24 NFR), các quy�
 - Giá trị thời gian (10 phút, 15 phút, 30 ngày…) là mặc định cấu hình; kiểm thử dùng đồng hồ giả (`core.clock`).
 - Khi một story để sẵn chỗ cho phần do story sau điền (ví dụ khối Điểm lái trên màn Kết thúc chuyến), story hiện tại vẫn đóng được độc lập; chỗ đó hiện trạng thái rỗng có chữ, và story sau ghi rõ nó điền vào đâu. Không story nào phụ thuộc story đứng sau nó.
 - Thứ tự làm, mốc demo, bảng truy vết FR/NFR → story và câu hỏi cổng 3 nằm ở `gate3-stories-questions.md`.
+- **Gộp theo cách 1 (correct course 13/12/2026).** 119 story ban đầu còn 88 mục: 20 story đã xong giữ nguyên số, 68 đơn vị còn lại. Story gộp giữ số của story đầu và có dòng "Gộp từ …"; bên dưới là từng phần gốc (`#### Phần X.Y`) giữ nguyên AC, dòng Phủ và Phụ thuộc gốc. Dòng **Phủ (cộng dồn)** và **Phụ thuộc (sau khi gộp)** ở đầu đơn vị là bản đã đổi số. Mỗi đơn vị là một spec và một lần build. Story đứng riêng có dòng Phụ thuộc đã đổi số kèm số cũ trong ngoặc.
+- **Ngoại lệ thứ tự số:** 13.5 phụ thuộc 14.9 và 14.10 (mô hình ký túc xá và xe dùng chung cho giám sát và trang mở đầu). Thứ tự build theo `sprint-status.yaml`, xen kẽ một đơn vị trang mở đầu với một đơn vị luồng chính, không theo số story.
 
 ## Requirements Inventory
 
@@ -158,7 +160,7 @@ Từ `ARCHITECTURE-SPINE.md` (final, cổng 2 đã qua ngày 28/11/2026). Không
 - **AD-32:** mỗi FR, NFR có ít nhất một kiểm tra viết theo cột Kiểm chứng; `scripts/trace.py` liệt kê 79 yêu cầu, thiếu kiểm tra là lỗi.
 - **AD-33:** bộ mã dùng chung `StrEnum` ở `backend/app/core/enums.py` (loại lỗi, mức, loại khiếu nại, loại Cảnh báo, lý do từ chối mở khóa, 6 loại thông báo và khóa gộp); `support.notify(kind, recipient, dedupe_key, payload)`.
 - **Quy ước:** JSON `snake_case`, tiền tố `/api/v1`, danh sách `{items, page, page_size, total}` tối đa 50; lỗi `{error:{code,message,details}}`; `timestamptz` UTC, hiển thị `Asia/Ho_Chi_Minh`; `core.clock.now()`; log JSON không chứa bí mật; ruff, Biome, TS strict; một story một nhánh, commit tiếng Việt.
-- **Dữ liệu demo (SM-3):** 50 Xe giả lập, Cơ sở N 37 Xe ở 3 Bãi (Giảng đường, Tòa N1, Quảng trường), 13 Xe chia A và B; 1.000 Chuyến mẫu; vài nghìn Chuyến cho học máy; 3 kiểu Người thuê ≥ 20 người mỗi kiểu; hao mòn Xe.
+- **Dữ liệu demo (SM-3):** 50 Xe giả lập, Cơ sở N 37 Xe ở 4 Bãi (Ký túc xá, Giảng đường, Tòa N1, Quảng trường), 13 Xe chia A và B; 1.000 Chuyến mẫu; vài nghìn Chuyến cho học máy; 3 kiểu Người thuê ≥ 20 người mỗi kiểu; hao mòn Xe.
 
 ### UX Design Requirements
 
@@ -196,7 +198,7 @@ UX-DR23: Chuông (người thuê: 6 loại thông báo; quản trị: danh sách
 **Trạng thái, tương tác, trợ năng, đáp ứng**
 
 UX-DR24: Trạng thái theo bảng State Patterns: chờ xe 30 giây; mở khóa thất bại (không tạo Chuyến, không trừ tiền, "Thử lại"/"Chọn xe khác"); khóa thất bại (Chuyến vẫn mở, "Khóa lại"/"Gọi trợ giúp"); lệnh từ xa thất bại trong panel; không thấy mũ (chụp lại hoặc hủy); ảnh trả xe "Lần 1 / 3"; ngoài bãi/cấm đỗ; bãi hết xe (vàng 30, đỏ 60 phút cao điểm); quá hạn; rỗng (một câu + một lối đi tiếp); Nợ cước; đăng nhập bị khóa, chưa kích hoạt; AI chậm hoặc lỗi ("chưa phân loại", chatbot tạm bận); không có quyền (ẩn); không WebGL; đang tải cảnh 3D (bảng nổi hiện trước, nền tĩnh).
-UX-DR25: Chữ đã chốt ở bảng "Chữ đã chốt" của EXPERIENCE.md (nhịp 0, 3, tên loại xe, tên 3 bãi, menu người thuê, chờ mở khóa, mở khóa thất bại, khóa thất bại, ngoài bãi, yêu cầu trả xe, khóa từ xa khi xe đang chạy) và chữ đợt 2 đã duyệt ở cổng 1; nút cuối chuyến giữ "Kết thúc chuyến".
+UX-DR25: Chữ đã chốt ở bảng "Chữ đã chốt" của EXPERIENCE.md (tên loại xe, tên 4 bãi Cơ sở N gồm "Bãi ký túc xá" từ 13/12/2026, menu người thuê, chờ mở khóa, mở khóa thất bại, khóa thất bại, ngoài bãi, yêu cầu trả xe, khóa từ xa khi xe đang chạy) và chữ đợt 2 đã duyệt ở cổng 1; nút cuối chuyến giữ "Kết thúc chuyến". Chữ tám chương của trang mở đầu chốt ở cổng b ngày 13/12/2026: tiêu đề "Mở khóa từ 500đ", "Xe nào hiện cũng đi được", "Không quét được thì nhập mã", "Đi tới đâu biết tiền tới đó", "Khóa xe là tiền dừng", "Ra khỏi trường thì đi xe đạp điện", "Biết giá trước khi mở khóa", "Bãi nào còn xe"; câu phụ mỗi chương một câu, một ý, bản chốt ghi ở dòng "Chữ" từng chương trong EXPERIENCE.md.
 UX-DR26: Trợ năng: vùng chạm ≥ 44×44 trên điện thoại, ≥ 24px trên quản trị; màu không là tín hiệu duy nhất (dấu hình, hình chấm, chữ trên chip, nhãn chuỗi và bảng số trên biểu đồ); giảm chuyển động (landing nhảy thẳng tới nhịp, xe trong thẻ đứng yên, máy quay 3D chuyển tức thì, toast không trượt); `lang="vi"`; thứ tự Tab theo thứ tự đọc, vòng sáng tập trung rõ; mọi thao tác 3D có lối tương đương trong bảng nổi hoặc danh sách; mọi màn chụp ảnh, menu, hộp thoại có lối thoát.
 UX-DR27: Đáp ứng: landing 1440 ngang và 390 dọc theo ghi chú "Khung dọc 390" của storyboard; app người thuê từ 360px, bản laptop 1440 với thanh bên trái, điểm chuyển 1024px, laptop mở khóa bằng nhập mã và kết thúc chuyến phải làm trên điện thoại; web quản trị và 3D từ 1366px, không có bản điện thoại.
 UX-DR28: Bố cục: app người thuê "bản đồ là nhà" (bản đồ phủ màn, nút "Quét để mở khóa" lớn ở đáy, thẻ số dư có lối nạp, menu ảnh đại diện 7 mục, chuông góc trên); màn chuyến xếp dọc số cước lớn, thời gian/quãng đường, bản đồ thu gọn, nút kết thúc to; web quản trị thanh bên trái + thanh công cụ (công tắc 2D/3D, chọn cơ sở, lọc loại xe, giờ làm mới, chuông) + vùng chính bo 2xl có bảng nổi (KPI trên trái, hàng việc trên phải, chú thích dưới trái, panel phải); danh sách là thẻ lớn chứa bảng, chi tiết hai cột.
@@ -204,20 +206,20 @@ UX-DR29: PWA: manifest `scope: /app/`, cài lên màn hình chính, mất mạng
 
 **Trang mở đầu điện ảnh**
 
-UX-DR30: Trang mở đầu là sân khấu 3D phủ màn, chữ và nút là HTML đè, cuộn điều khiển máy quay (tiến độ 0–1, không chiếm quyền cuộn, chậm lại ở nhịp, hình dùng tiến độ làm mượt, điều hướng dùng tiến độ chính xác, cuộn ngược chạy ngược); nút "Xem bản đồ xe" ở mọi nhịp chạy cú máy tới nhịp 6; sau nhịp 6 trang cuộn thường (bảng giá chi tiết, câu hỏi thường gặp, chân trang ghi số liệu minh họa và nguồn ảnh).
-UX-DR31: Bảy nhịp theo bảng "kịch bản điện ảnh": 0 Mở trang (đẩy vào màn điện thoại, "Mở khóa từ 500đ"); 1 Tìm xe (cẩu xuống ngang mắt, "Không thuê nhầm xe sắp hết pin"); 2a Mở khóa (dolly vào hộp pin, "Mã QR mờ vẫn mở được xe"); 2b Điểm đến (thẻ ước tính 3.500đ, "Bỏ qua, chọn sau"); 3 Đang đi (góc ghi đông, "Đi tới đâu biết tiền tới đó", số đếm theo cuộn); 4 Trả xe (góc cao 4 m, "Trả ở bãi nào cũng được", thẻ cước chốt, Điểm lái 92); 5a Toàn cảnh Cơ sở N, 5b Ba loại xe ("Đi xe sang tận cơ sở B"); 6 Hạ cánh (ép phẳng thành bản đồ thật, "Bãi nào còn xe", bảng giá ví dụ, "Đăng nhập để thuê xe"); các cú chuyển nhịp như EXPERIENCE.md mô tả; khung cuối nhịp 6 trùng từng điểm với lớp MapLibre bấm được.
-UX-DR32: Chín mô hình 3D dựng bằng code: điện thoại (cao nhất, màn hình texture gấp đôi đổi theo nhịp), scooter điện N-05 (cao, QR đọc được, chữ UEH, dải đèn, khóa bánh, ghi đông đủ chi tiết, giá kẹp điện thoại, kèm bản rút gọn), xe đạp điện (vừa, bản rút gọn), xe đạp (vừa thấp), Cơ sở N (cao dọc tuyến, dạng phẳng và dạng khối chung hình học), bãi xe/ô đỗ/khóa, mặt nổi A–B–N, dải tuyến và chấm loại xe, nền studio; mô hình xe dùng chung cho landing, thẻ xe, màn mở khóa, kết thúc chuyến và giám sát 3D.
-UX-DR33: Chất lượng cảnh: ánh sáng có hướng, bóng mềm, phản chiếu sơn và kính, vát cạnh, vật liệu có vân, không low-poly; chữ trên cảnh không có khung, dùng màn mờ từ mép và quầng sáng; chữ trên màn hình thiết bị nét khi máy đẩy sát; đường lùi không WebGL đủ tiêu đề, câu phụ, nút, không tràn ngang ở 1440 và 390.
+UX-DR30: Trang mở đầu là sân khấu 3D phủ màn, chữ và nút là HTML đè, cuộn điều khiển máy quay (tiến độ 0–1, không chiếm quyền cuộn, chậm lại ở nhịp, hình dùng tiến độ làm mượt, điều hướng dùng tiến độ chính xác, cuộn ngược chạy ngược); nút "Xem bản đồ xe" ở mọi nhịp chạy cú máy tới nhịp 6; sau nhịp 6 trang cuộn thường (bảng giá chi tiết, câu hỏi thường gặp, chân trang ghi số liệu minh họa và nguồn ảnh). Từ 13/12/2026 "nhịp" đọc là chương của kịch bản mới, "nhịp 6" là chương cuối; thanh cuộn gốc giữ chương hiện tại và URL theo chương, mở link có mốc chương thì vào thẳng chương đó; máy quay đọc tiến độ làm mượt riêng; khổ dọc có điểm đặt máy riêng cho từng chương. Khổ dọc không thu nhỏ điện thoại nổi: màn app hiện thành thẻ đáy giống bảng trượt của app (một số lớn, tối đa hai dòng, chữ từ 13 px), thẻ ước tính và thẻ chốt cũng neo ở đáy; thanh trên khổ dọc luôn có "Xem bản đồ xe" (cổng b 13/12/2026).
+UX-DR31: Kịch bản trang mở đầu theo chương (viết lại ở correct course 13/12/2026, chốt chi tiết ở bmad-ux tháng 12/2026). Thang đi bộ là một buổi sáng của Lan ở ký túc xá Green Living Hub: mở trang, Bãi ký túc xá (số xe thật, xe pin yếu bị ẩn), mở khóa (quét hoặc nhập mã, ví từ 10.000đ), qua cầu (tiền tăng theo đường), tới lớp (trả ở Bãi giảng đường, xe khóa thì tiền dừng, chuyến 0,3 km chốt 3.300đ). Buổi chiều, ra đường lớn: scooter điện ở lại trong khuôn viên, Lan lấy xe đạp điện N-12 ở Bãi quảng trường, chụp ảnh đội mũ; máy cẩu một cú liền đổi sang thang thành phố. Sang cơ sở B, A: chọn Bãi cổng chính B thì biết trước 8,1 km, chừng 35 phút, 13.800đ, tới nơi trừ đúng số đó, Điểm lái 92; xe đạp nối sang A; A và B nhận ra được trên sa bàn bản C (nền bản đồ in kín mặt bàn, ba cơ sở nhô thành bệ, chọn ở cổng b). Chương "giữa hai tiết" (Bãi giảng đường → Bãi tòa N1, 0,5 km, 3.500đ) bỏ ở cổng a 13/12/2026 vì hai bãi thật chỉ cách nhau chừng 100 m. Tám chương có URL riêng; mức đời sống 1 (xe, xe buýt nội bộ, lá rơi, không có người). Chương cuối hạ cánh vào bản đồ xe thật (4 bãi Cơ sở N, giá ví dụ, "Đăng nhập để thuê xe"), khung cuối trùng từng điểm với lớp MapLibre bấm được; không vẽ tuyến chương 6, chấm xe xếp lưới nhỏ quanh tâm bãi. Mỗi chương một ý; mọi lời hứa trỏ được tới FR hoặc dữ liệu seed. Bảy nhịp cũ (0–6, chuyến Giảng đường → Tòa N1) là lịch sử của story 14.2–14.7.
+UX-DR32: Chín mô hình 3D dựng bằng code: điện thoại (cao nhất, màn hình texture gấp đôi đổi theo nhịp), scooter điện N-05 (cao, QR đọc được, chữ UEH, dải đèn, khóa bánh, ghi đông đủ chi tiết, giá kẹp điện thoại, kèm bản rút gọn), xe đạp điện (vừa, bản rút gọn), xe đạp (vừa thấp), Cơ sở N (cao dọc tuyến, dạng phẳng và dạng khối chung hình học), bãi xe/ô đỗ/khóa, mặt nổi A–B–N, dải tuyến và chấm loại xe, nền studio; mô hình xe dùng chung cho landing, thẻ xe, màn mở khóa, kết thúc chuyến và giám sát 3D. Thêm từ 13/12/2026: ký túc xá Green Living Hub cùng rạch, cầu, đường nội bộ (mức chi tiết ngang Cơ sở N, theo ảnh thật, dùng chung cho trang mở đầu và giám sát 3D); xe đạp điện kiểu Việt Nam (gầm thấp như xe máy, có bàn đạp, giỏ, đèn pha, gương, baga) và xe đạp nâng cấp; vật thể cảnh dày (cây, ghế, đèn, xe đỗ, xe buýt nội bộ), mũ bảo hiểm cho màn chụp ảnh đội mũ, và sa bàn thành phố bản C có Cơ sở A, B nhận ra được. Mọi mô hình dựng bằng script theo ảnh thật; không tải hay mua mô hình. Từ 13/12/2026 bỏ nền studio và giá kẹp điện thoại (điện thoại nổi là HTML, không giá kẹp); nhãn QR của N-05 đặt trên hộp điều khiển theo CAD.
+UX-DR33: Chất lượng cảnh: ánh sáng có hướng, bóng mềm, phản chiếu sơn và kính, vát cạnh, vật liệu có vân, không low-poly; chữ trên cảnh không có khung, dùng màn mờ từ mép và quầng sáng; chữ trên màn hình thiết bị nét khi máy đẩy sát; chữ nhỏ nhất trên cảnh 13 px ở khổ 390; ánh sáng tĩnh nướng bằng script, mô hình soát bằng ảnh chụp cùng góc với ảnh thật (DESIGN.md); đường lùi không WebGL đủ tiêu đề, câu phụ, nút, không tràn ngang ở 1440 và 390.
 
 **Giám sát và dashboard**
 
 UX-DR34: Màn giám sát: dải 3 ô luôn hiện (K1 Xe dùng được "33/37 · cần ít nhất 34"; K2 Bãi hết xe; số việc quá hạn kèm việc cũ nhất); khối "Trước cao điểm" (giờ cao điểm kế tiếp, K4, K5, K7, K6; mở sẵn đầu ca và 30 phút trước cao điểm, thu thành một dòng khi đã xem); hàng việc góc phải.
-UX-DR35: Giám sát 3D Cơ sở N: công tắc 2D/3D; thanh máy quay với góc dựng sẵn (Toàn cảnh, Giảng đường, Tòa N1, Quảng trường), xoay, phóng to, thu nhỏ; panel xe (cùng nội dung 2D), panel bãi (đỗ/sức chứa, sẵn sàng, thời gian hết xe, dự báo cao điểm, danh sách xe, lối "Xem bảng bãi ở tab Vận hành"); cảnh báo trong cảnh; bấm toast thì máy bay tới xe.
+UX-DR35: Giám sát 3D Cơ sở N: công tắc 2D/3D; thanh máy quay với góc dựng sẵn (Toàn cảnh, Ký túc xá, Giảng đường, Tòa N1, Quảng trường), xoay, phóng to, thu nhỏ; panel xe (cùng nội dung 2D), panel bãi (đỗ/sức chứa, sẵn sàng, thời gian hết xe, dự báo cao điểm, danh sách xe, lối "Xem bảng bãi ở tab Vận hành"); cảnh báo trong cảnh; bấm toast thì máy bay tới xe.
 UX-DR36: Tab Vận hành: lọc cơ sở, loại xe, kỳ; K8, K9, K1 lúc cao điểm, K10; biểu đồ chuyến theo giờ (thực tế nét liền, dự báo nét đứt, cùng thứ tuần trước, dải cao điểm); bảng bãi; lưới dự báo 7 ngày theo bãi.
 UX-DR37: Tab Doanh thu (chỉ Quản trị viên): doanh thu sau hoàn so kỳ trước, K11 theo loại xe, tỉ lệ hoàn kèm số khiếu nại chờ, cột chồng theo ngày có đường tổng kỳ trước, bảng loại xe, nút xuất Excel.
 UX-DR38: Tab Nhóm hành vi (chỉ Quản trị viên): K12 tỉ trọng người/chuyến/doanh thu, đánh dấu nhóm có tỉ trọng chuyến ≥ 2× tỉ trọng người, khối "Đọc nhanh", nút "Mở bảng giá".
 UX-DR39: Biểu đồ theo skill `dataviz` và bảng màu chart-1..4, luôn có nhãn tên chuỗi và bảng số; tránh đồng hồ kim, biểu đồ tròn; Recharts.
-UX-DR40: Bộ số mẫu thống nhất cho seed demo: 50 xe, Cơ sở N 37 xe; sáng 27/11 26 sẵn sàng (17 scooter điện, 5 xe đạp điện, 4 xe đạp), 2 đặt giữ, 5 đang chạy, 1 pin yếu, 2 bảo trì, 1 mất kết nối; Giảng đường 16/16, Tòa N1 3/12, Quảng trường 12/12.
+UX-DR40: Bộ số mẫu thống nhất cho seed demo: 50 xe, Cơ sở N 37 xe; sáng 27/11 26 sẵn sàng (17 scooter điện, 5 xe đạp điện, 4 xe đạp), 2 đặt giữ, 5 đang chạy, 1 pin yếu, 2 bảo trì, 1 mất kết nối; Giảng đường 16/16, Tòa N1 3/12, Quảng trường 12/12 (số theo 3 bãi cũ). Từ 13/12/2026 Cơ sở N có 4 bãi: Bãi ký túc xá 8 xe (5 scooter điện, 2 xe đạp điện, 1 xe đạp), Bãi giảng đường 10 (4, 3, 3), Bãi tòa N1 10 (3, 4, 3), Bãi quảng trường 9 (3, 3, 3); theo loại xe vẫn 15, 12, 10. Sức chứa 16, 20, 16, 16. Lúc 8:10 sáng 27/11 (tính lại ở bmad-ux 13/12/2026): 26 sẵn sàng (11 scooter điện, 8 xe đạp điện, 7 xe đạp), 2 đặt giữ, 5 đang chạy, 1 pin yếu (N-03), 2 bảo trì, 1 mất kết nối, K1 33/37; đỗ/sức chứa Bãi ký túc xá 4/16 (3 sẵn sàng), Bãi giảng đường 16/20 (14), Bãi tòa N1 3/16 (0, hết xe 25 phút), Bãi quảng trường 9/16 (9). Bảng chi tiết ở "Bộ số mẫu thống nhất" của EXPERIENCE.md.
 
 ### FR Coverage Map
 
@@ -250,7 +252,7 @@ FR-24: Epic 5 - Lệnh từ xa, bước hỏi lại
 FR-25: Epic 5 - Vào, ra bảo trì
 FR-26: Epic 7 - Xử lý Báo hỏng, chặn thuê, yêu cầu trả xe
 FR-27: Epic 5 - Cảnh báo theo ngưỡng, nhận việc, đóng
-FR-28: Epic 6 - Quản lý Xe, sinh QR và Mã thiết bị (dữ liệu nạp sẵn ở Epic 3)
+FR-28: Epic 5 (story 5.8, gộp 6.1 ngày 13/12/2026) - Quản lý Xe, sinh QR và Mã thiết bị (dữ liệu nạp sẵn ở Epic 3)
 FR-29: Epic 6 - Quản lý Bãi xe (dữ liệu nạp sẵn ở Epic 3)
 FR-30: Epic 6 - Vẽ Vùng hoạt động và Vùng cấm đỗ
 FR-31: Epic 5 - Tra cứu Người thuê, Khóa tài khoản
@@ -283,7 +285,7 @@ NFR: NFR-16, 17, 13, 15 ở Epic 1; NFR-05, 06, 09, 12 ở Epic 2; NFR-14 ở Ep
 
 ## Epic List
 
-Thứ tự epic là thứ tự làm, theo "làm phần khả thi trước" của PRD §8.1 và chỉ đạo của người làm đồ án: nền tảng → tài khoản → Trình giả lập và MQTT → thuê xe tới trừ Ví → web quản trị giám sát → vận hành còn lại → AI → học máy → báo cáo → 3D. Epic sau chỉ dựa trên epic trước.
+Thứ tự epic là thứ tự làm, theo "làm phần khả thi trước" của PRD §8.1 và chỉ đạo của người làm đồ án: nền tảng → tài khoản → Trình giả lập và MQTT → thuê xe tới trừ Ví → web quản trị giám sát → vận hành còn lại → AI → học máy → báo cáo → 3D. Epic sau chỉ dựa trên epic trước. Từ correct course 13/12/2026, thứ tự build là xen kẽ: một đơn vị trang mở đầu (Epic 14), rồi một đơn vị luồng chính, theo `sprint-status.yaml`.
 
 ### Epic 1: Nền tảng chạy bằng một lệnh
 Người làm đồ án (và giảng viên trên máy mới) khởi chạy toàn bộ hệ thống bằng `docker compose up`, mở được Swagger, trang web khung có đúng phông, màu, linh kiện và bản đồ nền; có khung kiểm thử gắn mã yêu cầu, HTTPS công khai và sao lưu. Hai spike kỹ thuật bắt buộc chạy trước khi dựng nghiệp vụ.
@@ -294,7 +296,7 @@ Khách đăng ký bằng email trường, kích hoạt bằng OTP, đăng nhập
 **FRs covered:** FR-01, FR-02, FR-03, FR-04, FR-05. **NFRs:** NFR-05, NFR-06, NFR-09, NFR-12.
 
 ### Epic 3: Xe giả lập kết nối với hệ thống
-50 Xe ảo của Trình giả lập xác thực bằng Mã thiết bị, gửi bản tin qua MQTT đúng chu kỳ như xe thật, nhận Lệnh xe và xác nhận trong 30 giây; hệ thống suy ra Trạng thái xe và có kịch bản demo điều khiển qua backend.
+50 Xe ảo của Trình giả lập xác thực bằng Mã thiết bị, gửi bản tin qua MQTT đúng chu kỳ như xe thật, nhận Lệnh xe và xác nhận trong 30 giây; hệ thống suy ra Trạng thái xe và có kịch bản demo điều khiển qua backend. Cơ sở N có Bãi ký túc xá và ranh khuôn viên mở rộng tới khu ký túc xá Green Living Hub (story 3.7, thêm 13/12/2026).
 **FRs covered:** FR-39, FR-40. **NFRs:** NFR-14.
 
 ### Epic 4: Tìm xe, thuê và trả xe, trừ Ví
@@ -303,11 +305,11 @@ Khách xem bản đồ xe và Bảng giá; Người thuê giữ xe, quét QR m�
 
 ### Epic 5: Web quản trị giám sát và điều khiển đội xe
 Nhân viên vận hành theo dõi đội xe trên bản đồ 2D thời gian thực, nhận và xử lý Cảnh báo theo ngưỡng trong hàng việc, khóa, mở, bật còi, chuyển bảo trì từ xa, xem danh sách Xe, Chuyến và Người thuê; Quản trị viên khóa tài khoản và điều khiển Trình giả lập khi demo.
-**FRs covered:** FR-22, FR-23, FR-24, FR-25, FR-27, FR-31, FR-53. **NFRs:** NFR-07, NFR-11.
+**FRs covered:** FR-22, FR-23, FR-24, FR-25, FR-27, FR-28 (story 5.8 gộp 6.1 từ 13/12/2026), FR-31, FR-53. **NFRs:** NFR-07, NFR-11.
 
 ### Epic 6: Danh mục, Bảng giá, nhân viên, nhật ký và cấu hình
 Quản trị viên thêm Xe (QR và Mã thiết bị tự sinh), quản lý Bãi xe, vẽ vùng, đặt Bảng giá có ngày hiệu lực, tạo tài khoản nhân viên, sửa cấu hình hệ thống và truy được ai đã đổi gì.
-**FRs covered:** FR-28, FR-29, FR-30, FR-32, FR-35, FR-38, FR-55. **NFRs:** NFR-09, NFR-10.
+**FRs covered:** FR-29, FR-30, FR-32, FR-35, FR-38, FR-55 (FR-28 chuyển sang Epic 5 khi gộp 6.1 vào 5.8). **NFRs:** NFR-09, NFR-10.
 
 ### Epic 7: Báo hỏng và bảo trì
 Người thuê báo hỏng kèm ảnh; Nhân viên vận hành nhận việc, phân loại, xử lý và đóng phiếu; Báo hỏng nặng chặn thuê và yêu cầu người đang đi trả xe, Báo hỏng nhẹ chỉ hiện ghi chú.
@@ -334,11 +336,11 @@ Nhân viên vận hành và Quản trị viên xem tab Vận hành có dự báo
 **FRs covered:** FR-36, FR-37, FR-43 (hiển thị), FR-51 (biểu đồ). **NFRs:** NFR-08, NFR-09.
 
 ### Epic 13: Giám sát 3D Cơ sở N và mô hình xe
-Nhân viên vận hành bật cảnh 3D Cơ sở N, thấy Xe di chuyển theo thời gian thực, bấm Xe hoặc Bãi xe để thao tác; ba mô hình xe dựng bằng code dùng chung cho app người thuê.
+Nhân viên vận hành bật cảnh 3D Cơ sở N (gồm khu ký túc xá Green Living Hub từ 13/12/2026), thấy Xe di chuyển theo thời gian thực, bấm Xe hoặc Bãi xe để thao tác; ba mô hình xe dựng bằng code dùng chung cho app người thuê.
 **FRs covered:** FR-46. **NFRs:** NFR-23.
 
 ### Epic 14: Trang mở đầu điện ảnh
-Khách mở trang và đi theo một cú máy liền bảy nhịp, từ màn hình điện thoại tới bản đồ xe thật, rồi đăng nhập để thuê xe.
+Khách mở trang và đi theo một buổi sáng của sinh viên ở ký túc xá Green Living Hub: lấy scooter ở Bãi ký túc xá, qua cầu tới lớp; buổi chiều lấy xe đạp điện ra đường lớn, biết trước số tiền sang Cơ sở B; cảnh đổi sang thang thành phố, nơi xe đạp điện và xe đạp nối Cơ sở N với B và A; trang kết ở bản đồ xe thật để đăng nhập thuê xe. Làm lại lần năm theo correct course 13/12/2026.
 **FRs covered:** FR-06 (mặt ngoài). **UX:** UX-DR30–UX-DR33.
 
 ### Epic 15: Sẵn sàng bảo vệ, đủ 79 kiểm chứng
@@ -616,7 +618,15 @@ tôi muốn mỗi kiểm thử gắn mã yêu cầu và một script liệt kê 
 **When** chạy script
 **Then** in bảng 79 dòng (yêu cầu → kiểm tra) và trả mã lỗi khác 0 khi còn yêu cầu không có kiểm tra; ở thời điểm này báo đúng số yêu cầu còn thiếu
 
-### Story 1.11: HTTPS công khai qua tunnel tên miền cố định
+### Story 1.11: HTTPS công khai qua tunnel tên miền cố định và sao lưu CSDL hằng ngày
+
+*Gộp từ story 1.11 (HTTPS công khai qua tunnel tên miền cố định), 1.12 (Sao lưu CSDL hằng ngày và khôi phục) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: false`
+**Phủ (cộng dồn):** NFR-13; AD-29 · NFR-15; AD-23, AD-29
+**Phụ thuộc (sau khi gộp):** 1.1
+
+#### Phần 1.11: HTTPS công khai qua tunnel tên miền cố định
 
 Là người làm đồ án,
 tôi muốn mở hệ thống trên điện thoại qua một URL HTTPS cố định,
@@ -637,7 +647,7 @@ tôi muốn mở hệ thống trên điện thoại qua một URL HTTPS cố đ�
 **When** khởi động lại tunnel
 **Then** tên miền không đổi; `docs/demo/checklist.md` có dòng NFR-13 kèm cách kiểm và hạn mức ngrok miễn phí
 
-### Story 1.12: Sao lưu CSDL hằng ngày và khôi phục
+#### Phần 1.12: Sao lưu CSDL hằng ngày và khôi phục
 
 Là Quản trị viên,
 tôi muốn CSDL được sao lưu tự động và khôi phục được sang CSDL trống,
@@ -688,7 +698,15 @@ tôi muốn ma trận quyền của PRD §2.4 nằm ở một chỗ và mọi en
 **Then** mọi token cũ bị từ chối 401
 **And** `GET /api/v1/me/permissions` trả tập quyền của người gọi để frontend ẩn menu; endpoint `/me/*` luôn lọc theo `current_user.id`, không nhận id người dùng trong đường dẫn
 
-### Story 2.2: Đăng ký bằng email trường
+### Story 2.2: Đăng ký bằng email trường và kích hoạt bằng mã OTP
+
+*Gộp từ story 2.2 (Đăng ký bằng email trường), 2.3 (Kích hoạt tài khoản bằng mã OTP) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-01, NFR-05 (đồng ý điều khoản, quyền vị trí); UC01; màn MĐ-03, MĐ-07 · FR-02; UC02; màn MĐ-04; AD-31 (cổng email, Mailpit); FR-55 (hạn OTP đọc từ cấu hình)
+**Phụ thuộc (sau khi gộp):** 1.8, 2.1
+
+#### Phần 2.2: Đăng ký bằng email trường
 
 Là Khách có email UEH,
 tôi muốn đăng ký bằng email trường và mật khẩu, đồng ý điều khoản và cấp quyền vị trí,
@@ -717,7 +735,7 @@ tôi muốn đăng ký bằng email trường và mật khẩu, đồng ý đi�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, dựng theo `mockups/sitemap.html` và `mockups/landing-desktop.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 2.3: Kích hoạt tài khoản bằng mã OTP
+#### Phần 2.3: Kích hoạt tài khoản bằng mã OTP
 
 Là Khách vừa đăng ký,
 tôi muốn nhận mã OTP qua email và nhập để kích hoạt,
@@ -746,7 +764,15 @@ tôi muốn nhận mã OTP qua email và nhập để kích hoạt,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 2.4: Đăng nhập, đăng xuất, rẽ theo vai trò và khóa đăng nhập tạm thời
+### Story 2.4: Đăng nhập, đăng xuất, rẽ theo vai trò, khóa đăng nhập tạm thời, quên và đặt lại mật khẩu
+
+*Gộp từ story 2.4 (Đăng nhập, đăng xuất, rẽ theo vai trò và khóa đăng nhập tạm thời), 2.5 (Quên mật khẩu và đặt mật khẩu mới) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-03, NFR-06; UC03; màn MĐ-02; FR-55 (thời gian Khóa đăng nhập tạm thời) · FR-04; UC04; màn MĐ-05, MĐ-06
+**Phụ thuộc (sau khi gộp):** 2.2
+
+#### Phần 2.4: Đăng nhập, đăng xuất, rẽ theo vai trò và khóa đăng nhập tạm thời
 
 Là người dùng có tài khoản (Người thuê, Nhân viên vận hành, Quản trị viên),
 tôi muốn đăng nhập ở một màn chung và được đưa thẳng tới bề mặt của mình,
@@ -778,7 +804,7 @@ tôi muốn đăng nhập ở một màn chung và được đưa thẳng tới 
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 2.5: Quên mật khẩu và đặt mật khẩu mới
+#### Phần 2.5: Quên mật khẩu và đặt mật khẩu mới
 
 Là người dùng quên mật khẩu (kể cả Nhân viên vận hành),
 tôi muốn nhận link đặt lại qua email,
@@ -807,7 +833,15 @@ tôi muốn nhận link đặt lại qua email,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 2.6: Vỏ app người thuê và PWA
+### Story 2.6: Vỏ app người thuê, PWA, hồ sơ cá nhân và đổi mật khẩu
+
+*Gộp từ story 2.6 (Vỏ app người thuê và PWA), 2.7 (Hồ sơ cá nhân và đổi mật khẩu) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** UX-DR27 (khổ 360), UX-DR28 (menu 7 mục, chuông), UX-DR29 (PWA, mất mạng), UX-DR25 (chữ menu); AD-25 · FR-05; UC05; màn NT-26, NT-27
+**Phụ thuộc (sau khi gộp):** 2.4
+
+#### Phần 2.6: Vỏ app người thuê và PWA
 
 Là Người thuê,
 tôi muốn một vỏ app có menu ảnh đại diện, chuông, và cài được lên màn hình chính,
@@ -832,7 +866,7 @@ tôi muốn một vỏ app có menu ảnh đại diện, chuông, và cài đư�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` phần menu) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 2.7: Hồ sơ cá nhân và đổi mật khẩu
+#### Phần 2.7: Hồ sơ cá nhân và đổi mật khẩu
 
 Là Người thuê,
 tôi muốn xem, sửa hồ sơ và đổi mật khẩu,
@@ -859,7 +893,7 @@ tôi muốn xem, sửa hồ sơ và đổi mật khẩu,
 
 ## Epic 3: Xe giả lập kết nối với hệ thống
 
-50 Xe ảo của Trình giả lập xác thực bằng Mã thiết bị, gửi bản tin qua MQTT đúng chu kỳ như xe thật, nhận Lệnh xe và xác nhận trong 30 giây; hệ thống suy ra Trạng thái xe và có kịch bản demo điều khiển qua backend. Sau epic này xe thật ESP32 + 4G chỉ cần tuân `docs/api/device-contract.md`.
+50 Xe ảo của Trình giả lập xác thực bằng Mã thiết bị, gửi bản tin qua MQTT đúng chu kỳ như xe thật, nhận Lệnh xe và xác nhận trong 30 giây; hệ thống suy ra Trạng thái xe và có kịch bản demo điều khiển qua backend. Sau epic này xe thật ESP32 + 4G chỉ cần tuân `docs/api/device-contract.md`. Story 3.7 (thêm 13/12/2026) đưa Bãi ký túc xá và ranh Cơ sở N mở rộng về phía nam vào dữ liệu, để trang mở đầu, app và web quản trị kể cùng một sự thật.
 
 ### Story 3.1: Danh mục nạp sẵn: Cơ sở, Bãi xe, Dock sạc, vùng và 50 Xe
 
@@ -883,7 +917,15 @@ tôi muốn một lệnh nạp sẵn ba Cơ sở, các Bãi xe, Dock sạc, Vùn
 **Then** kết quả dùng `ST_DWithin`/`ST_Distance` của PostGIS và khớp tính tay trên ba điểm thử
 **And** chạy lệnh nạp lần hai không tạo dữ liệu trùng
 
-### Story 3.2: EMQX xác thực thiết bị bằng Mã thiết bị
+### Story 3.2: EMQX xác thực Mã thiết bị, nhận bản tin và suy ra Trạng thái xe
+
+*Gộp từ story 3.2 (EMQX xác thực thiết bị bằng Mã thiết bị), 3.3 (Nhận bản tin thiết bị và suy ra Trạng thái xe) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: false`
+**Phủ (cộng dồn):** NFR-14; AD-6; `docs/api/device-contract.md` · FR-39; AD-6, AD-7, AD-1 (MQTT consumer trong `lifespan`); FR-55 (mốc mất kết nối)
+**Phụ thuộc (sau khi gộp):** 1.5, 3.1
+
+#### Phần 3.2: EMQX xác thực thiết bị bằng Mã thiết bị
 
 Là người làm đồ án,
 tôi muốn broker chỉ nhận kết nối của Xe có Mã thiết bị và khóa đúng,
@@ -904,7 +946,7 @@ tôi muốn broker chỉ nhận kết nối của Xe có Mã thiết bị và kh
 **Then** EMQX từ chối; chỉ được publish `v1/dev/dev-A/telemetry`, `v1/dev/dev-A/ack` và subscribe `v1/dev/dev-A/cmd`
 **And** tài khoản MQTT của backend và Trình giả lập nằm trong CSDL tích hợp của EMQX; `docs/api/device-contract.md` ghi đủ chủ đề, QoS, payload `"v": 1`, chu kỳ, cách tính khóa Xe ảo `HMAC(SIM_PROVISION_KEY, mã)`
 
-### Story 3.3: Nhận bản tin thiết bị và suy ra Trạng thái xe
+#### Phần 3.3: Nhận bản tin thiết bị và suy ra Trạng thái xe
 
 Là Nhân viên vận hành,
 tôi muốn mọi bản tin Xe gửi lên được lưu và Trạng thái xe luôn suy ra bằng một hàm,
@@ -934,7 +976,7 @@ tôi muốn một Trình giả lập đóng vai Thiết bị IoT cho cả ba Lo�
 
 **Giao diện:** `ui: false`
 **Phủ:** FR-39; AD-30; addendum (Trình giả lập)
-**Phụ thuộc:** 3.3
+**Phụ thuộc:** 3.2 *(số cũ trước khi gộp: 3.3)*
 
 **Acceptance Criteria:**
 
@@ -951,7 +993,15 @@ tôi muốn một Trình giả lập đóng vai Thiết bị IoT cho cả ba Lo�
 **When** Xe ảo đang mở khóa
 **Then** Xe di chuyển dọc tuyến với tốc độ hợp lý theo Loại xe, Xe điện hao pin theo quãng đường; không gọi dịch vụ tìm đường
 
-### Story 3.5: Lệnh xe có hạn 30 giây do server giữ
+### Story 3.5: Lệnh xe có hạn 30 giây và kịch bản Trình giả lập điều khiển qua backend
+
+*Gộp từ story 3.5 (Lệnh xe có hạn 30 giây do server giữ), 3.6 (Kịch bản Trình giả lập điều khiển qua backend) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: false`
+**Phủ (cộng dồn):** FR-40; AD-8, AD-3 (`fleet.reconcile()`); UC28 · công cụ demo PRD §4.12 (không phải FR); AD-30; phục vụ kiểm chứng FR-27, FR-44, FR-52
+**Phụ thuộc (sau khi gộp):** 2.1, 3.4
+
+#### Phần 3.5: Lệnh xe có hạn 30 giây do server giữ
 
 Là Nhân viên vận hành,
 tôi muốn mỗi Lệnh xe (khóa, mở, còi) có kết quả chắc chắn trong tối đa 30 giây,
@@ -980,7 +1030,7 @@ tôi muốn mỗi Lệnh xe (khóa, mở, còi) có kết quả chắc chắn tr
 **When** lệnh đang chờ, thành công hoặc thất bại
 **Then** trả đúng trạng thái để giao diện hỏi lại mỗi giây khi mất SSE
 
-### Story 3.6: Kịch bản Trình giả lập điều khiển qua backend
+#### Phần 3.6: Kịch bản Trình giả lập điều khiển qua backend
 
 Là Quản trị viên,
 tôi muốn ra lệnh cho Trình giả lập chạy kịch bản (chạy theo tuyến, tụt pin, phanh gấp, tăng tốc gấp, đổ xe, mất kết nối, di chuyển khi không có Chuyến),
@@ -1001,9 +1051,35 @@ tôi muốn ra lệnh cho Trình giả lập chạy kịch bản (chạy theo tu
 **Then** Xe ảo đổi hành vi tương ứng và mọi thay đổi chỉ tới backend qua bản tin MQTT thường (kiểm bằng việc không có câu lệnh SQL nào từ `simulator/`)
 **And** kịch bản phanh gấp, tăng tốc gấp, đổ xe đưa sự kiện vào mảng `events` của bản tin kế tiếp và gửi ngay, đúng hợp đồng
 
+### Story 3.7: Bãi ký túc xá và ranh Cơ sở N mở rộng về phía nam
+
+*Thêm ở correct course 13/12/2026.*
+
+Là người làm đồ án,
+tôi muốn hệ thống có Bãi ký túc xá và khuôn viên Cơ sở N gồm cả đường qua cầu,
+để trang mở đầu, app và web quản trị kể cùng một sự thật và scooter đi ký túc xá → giảng đường không sinh cảnh báo ra khỏi vùng.
+
+**Giao diện:** `ui: false`
+**Phủ:** dữ liệu cho FR-07, FR-29, FR-30; SM-3; UX-DR40; AD-5, AD-27
+**Phụ thuộc:** 3.1
+
+**Acceptance Criteria:**
+
+**Given** `CAMPUS_BOUNDARY["N"]` trong `backend/app/seed/osm_data.py` thêm phần phía nam (rạch, cầu, đường nội bộ, khu ký túc xá), có chú thích nguồn đo (`research/technical-ktx-green-living-hub-va-canh-lien-co-so-2026-12-13/imports/photos/ve-tinh-esri-ktx-z19.png`)
+**When** chạy `seed-catalog` trên CSDL trống, rồi `export-seed-geo`
+**Then** dữ liệu ra đúng như sau:
+- Cơ sở N có 4 bãi; Bãi ký túc xá trước cửa bắc ký túc xá, bán kính 15 m, sức chứa 16, 2 Dock;
+- tổng vẫn 50 Xe, Cơ sở N vẫn 37 Xe chia lại: Bãi ký túc xá 8 (5 scooter điện, 2 xe đạp điện, 1 xe đạp), Bãi giảng đường 10 (4, 3, 3), Bãi tòa N1 10 (3, 4, 3), Bãi quảng trường 9 (3, 3, 3);
+- `tools/models/data/catalog-n.json` sinh lại, không sửa tay;
+- `CAMPUS_CENTERS` và gốc `geoToScene` không đổi.
+
+**And** Vùng hoạt động scooter điện của Cơ sở N chứa một điểm giữa cầu và không chứa một điểm ngoài ruộng phía nam ký túc xá (kiểm bằng `ST_Covers`)
+**And** CSDL đã có dữ liệu thì một lệnh thêm Bãi ký túc xá và chia lại xe chạy được, chạy lần hai không tạo trùng
+
+
 ## Epic 4: Tìm xe, thuê và trả xe, trừ Ví
 
-Khách xem bản đồ xe và Bảng giá; Người thuê giữ xe, quét QR mở khóa, theo dõi Chuyến, trả xe ở bãi và bị trừ đúng Cước một lần, xem Ví, lịch sử Chuyến, nhận thông báo, đánh giá Chuyến. Ở epic này Cước tính theo km thực tế (PRD §4.3 bước 1); Tuyến gợi ý, Ảnh đội mũ, Ảnh trả xe và Điểm lái được chèn vào cùng luồng ở Epic 9 và 10 mà không đổi luồng tiền. Sau epic này chạy được SM-2 với cả ba Loại xe (tiền vào Ví bằng lệnh CLI cho tới Epic 8).
+Khách xem bản đồ xe và Bảng giá; Người thuê giữ xe, quét QR mở khóa, theo dõi Chuyến, trả xe ở bãi và bị trừ đúng Cước một lần, xem Ví, lịch sử Chuyến, nhận thông báo, đánh giá Chuyến. Ở epic này Cước tính theo km thực tế (PRD §4.3 bước 1); Tuyến gợi ý, Ảnh đội mũ, Ảnh trả xe và Điểm lái được chèn vào cùng luồng ở Epic 9 và 10 mà không đổi luồng tiền. Sau epic này chạy được SM-2 với cả ba Loại xe (tiền vào Ví bằng lệnh CLI cho tới Epic 8). Correct course 13/12/2026: trang mở đầu bản tĩnh (4.3) chuyển vào story 14.16; phần Khách của bản đồ xe (4.4) đã xong ở đợt G, phần Người thuê và link QR gộp vào 4.5.
 
 ### Story 4.1: Bảng giá mẫu và một hàm Cước
 
@@ -1059,32 +1135,9 @@ tôi muốn số dư Ví không bao giờ âm và mỗi khoản chỉ bị trừ
 **Then** trả số dư, Nợ cước và danh sách giao dịch mới nhất trước, phân trang tối đa 50; không có cách xem Ví người khác
 **And** lệnh `uv run python -m app.cli wallet-credit <email> <số tiền> <lý do>` (chỉ dùng khi phát triển và demo trước Epic 8) đi qua `wallet.apply_txn` với khóa `manual:<uuid>` và ghi nhật ký thao tác
 
-### Story 4.3: Trang mở đầu bản tĩnh
-
-Là Khách,
-tôi muốn một trang mở đầu nhẹ nói rõ dịch vụ là gì, giá từ bao nhiêu và dẫn vào bản đồ xe,
-để vào được app ngay cả trước khi có cảnh 3D, và có sẵn đường lùi cho máy không chạy được WebGL.
-
-**Giao diện:** `ui: true`
-**Phủ:** FR-06 (lối vào); màn MĐ-01 (bản tĩnh); UX-DR9, UX-DR25 (chữ đã chốt nhịp 0, 3), UX-DR33 (đường lùi không WebGL)
-**Phụ thuộc:** 1.8, 4.1
-
-**Acceptance Criteria:**
-
-**Given** Khách mở `/` ở khổ 1440 và 390
-**When** trang tải
-**Then** có thanh điều hướng viên thuốc (Cách thuê, Bản đồ xe, Bảng giá, Trợ giúp, Đăng ký, Đăng nhập là nút viền), tiêu đề "Mở khóa từ 500đ", câu phụ và nhãn bạc hà theo chữ đã chốt, nút chính "Xem bản đồ xe"
-**And** đủ tiêu đề, câu phụ, nút của bảy nhịp ở dạng chữ trên nền tĩnh, bảng giá ghi "giá ví dụ", chân trang ghi số liệu và hình chỉ để minh họa; không tràn ngang ở cả hai khổ
-
-**Given** nút "Xem bản đồ xe"
-**When** bấm
-**Then** mở bản đồ xe của app (phần chưa đăng nhập); "Đăng nhập", "Đăng ký" mở đúng màn của Epic 2
-
-**Given** trang đã dựng xong trên bản chạy thật
-**When** giám đốc thẩm mỹ review
-**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/landing-desktop.html`, `mockups/storyboard.html` ghi chú khung dọc 390) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
-
 ### Story 4.4: Bản đồ xe và thẻ xe cho Khách và Người thuê
+
+*Trạng thái: đã xong phần Khách ở đợt G (chiếu ngày 2/12/2026), đóng ngày 13/12/2026. Phần Người thuê và link QR chuyển sang story 4.5.*
 
 Là Khách hoặc Người thuê,
 tôi muốn thấy Xe cho thuê được và Bãi xe trên bản đồ, lọc theo Loại xe và chạm vào Xe để xem thông tin,
@@ -1121,7 +1174,35 @@ tôi muốn thấy Xe cho thuê được và Bãi xe trên bản đồ, lọc th
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` bản đồ xe, thẻ xe) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.5: Màn Bảng giá
+### Story 4.5: Bản đồ xe cho Người thuê, link QR trên Xe và màn Bảng giá
+
+*Gộp từ phần Người thuê và link QR của story 4.4 (Bản đồ xe và thẻ xe cho Khách và Người thuê) và story 4.5 (Màn Bảng giá) theo cách 1 (correct course 13/12/2026). Phần Khách của 4.4 đã xong ở đợt G và đã chiếu ngày 2/12. AC là hợp AC của các phần gốc, giữ nguyên câu chữ. Trang mở đầu bản tĩnh (4.3 cũ, nay trong 14.16) không còn là điều kiện của đơn vị này.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-06, FR-07; UC08; màn NT-01, NT-02; UX-DR11, UX-DR18 (`filter-chip`), UX-DR21, UX-DR28; NFR-01 · FR-06, FR-35 (hiển thị); màn NT-04
+**Phụ thuộc (sau khi gộp):** 1.9, 3.2, 4.4 (phần Khách, đã xong)
+
+#### Phần chuyển từ story 4.4: bản đồ xe và thẻ xe cho Người thuê, link QR
+
+Bản đồ, bộ lọc và thẻ xe đã dựng cho Khách ở đợt G (`/app`, thẻ xe dùng chung). Phần này thêm những gì Người thuê đã đăng nhập thấy theo dòng Phủ của 4.4 (UX-DR28: thẻ số dư có lối nạp, nút "Quét để mở khóa" lớn ở đáy; trên thẻ xe là lối thuê và giữ xe thay cho "Đăng nhập để thuê xe"), cùng các AC gốc chưa nghiệm thu:
+
+**Given** mở `PUBLIC_BASE_URL/app/x/<qr_token>` từ QR trên Xe
+**When** trang tải
+**Then** bản đồ mở với thẻ của đúng Xe đó
+
+Năm mục hoãn của 4.4 (deferred-work.md, đợt B và đợt G) làm trong đơn vị này:
+
+- gom cụm chấm theo bãi ở khổ 360;
+- chọn xe bằng bàn phím hoặc trình đọc màn hình (danh sách xe thay thế, Esc đóng thẻ, trả focus);
+- lớp nhà, sân của Cơ sở N (gồm khu ký túc xá) trên bản đồ `/app`;
+- báo lỗi nhỏ và nút thử lại khi API công khai lỗi, trên lớp bản đồ dùng chung với cú hạ cánh của trang mở đầu;
+- bảng trượt khổ dọc thu gọn khi chạm bản đồ.
+
+**Given** màn Bản đồ xe và Thẻ xe bản Người thuê đã dựng xong trên bản chạy thật
+**When** giám đốc thẩm mỹ review
+**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` bản đồ xe, thẻ xe) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
+
+#### Phần 4.5: Màn Bảng giá
 
 Là Khách hoặc Người thuê,
 tôi muốn xem Bảng giá đang áp dụng cho ba Loại xe,
@@ -1142,7 +1223,15 @@ tôi muốn xem Bảng giá đang áp dụng cho ba Loại xe,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.6: Đặt giữ Xe 10 phút
+### Story 4.6: Đặt giữ Xe 10 phút và kiểm tra điều kiện mở khóa
+
+*Gộp từ story 4.6 (Đặt giữ Xe 10 phút), 4.7 (Kiểm tra điều kiện mở khóa và hộp thoại từ chối) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-08; UC10; màn NT-03; FR-55 (thời gian Đặt giữ); AD-8 (một Đặt giữ còn hạn mỗi Xe), AD-18, AD-23 · FR-10 (năm lý do; lý do Báo hỏng nặng nối ở story 7.3); UC11; màn NT-07; UX-DR15, UX-DR24; AD-9, AD-26, AD-33
+**Phụ thuộc (sau khi gộp):** 4.2, 4.5
+
+#### Phần 4.6: Đặt giữ Xe 10 phút
 
 Là Người thuê,
 tôi muốn giữ một Xe trong 10 phút trước khi tới,
@@ -1172,7 +1261,7 @@ tôi muốn giữ một Xe trong 10 phút trước khi tới,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html` và thẻ xe ở `mockups/app-flow.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.7: Kiểm tra điều kiện mở khóa và hộp thoại từ chối
+#### Phần 4.7: Kiểm tra điều kiện mở khóa và hộp thoại từ chối
 
 Là Người thuê,
 tôi muốn biết ngay vì sao chưa mở khóa được và cách gỡ,
@@ -1201,7 +1290,15 @@ tôi muốn biết ngay vì sao chưa mở khóa được và cách gỡ,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` mục 3, ba hộp thoại) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.8: Màn quét QR hoặc nhập mã xe
+### Story 4.8: Quét QR hoặc nhập mã xe, mở khóa và bắt đầu Chuyến
+
+*Gộp từ story 4.8 (Màn quét QR hoặc nhập mã xe), 4.9 (Mở khóa và bắt đầu Chuyến khi xe xác nhận) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-09 (phần quét); màn NT-06; NFR-02; Deferred "thư viện quét QR" · FR-09, FR-40 (giao diện thất bại phía người thuê), NFR-02, NFR-03; UC11; màn NT-09; UX-DR17, UX-DR24, UX-DR25; AD-3, AD-8, AD-9
+**Phụ thuộc (sau khi gộp):** 1.11, 3.5, 4.6
+
+#### Phần 4.8: Màn quét QR hoặc nhập mã xe
 
 Là Người thuê,
 tôi muốn quét QR trên xe bằng camera, có đèn pin và lối nhập mã,
@@ -1230,7 +1327,7 @@ tôi muốn quét QR trên xe bằng camera, có đèn pin và lối nhập mã,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` quét QR) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.9: Mở khóa và bắt đầu Chuyến khi xe xác nhận
+#### Phần 4.9: Mở khóa và bắt đầu Chuyến khi xe xác nhận
 
 Là Người thuê,
 tôi muốn Chuyến chỉ bắt đầu khi xe đã thật sự mở,
@@ -1264,7 +1361,15 @@ tôi muốn Chuyến chỉ bắt đầu khi xe đã thật sự mở,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` đang mở khóa, cả thất bại) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.10: Thông báo trong app và chuông
+### Story 4.10: Thông báo trong app, chuông, màn Chuyến đang chạy và nhắc 80% số dư
+
+*Gộp từ story 4.10 (Thông báo trong app và chuông), 4.11 (Màn Chuyến đang chạy và nhắc 80% số dư) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-20 (hạ tầng; các loại được phát ở story 4.11, 4.13, 7.2, 7.4, 8.5, kiểm chứng trọn ở 8.7); UC46; màn NT-25; UX-DR23; AD-33 · FR-12, FR-20 (loại `fare_80`); UC13; màn NT-10; UX-DR20, UX-DR28; AD-11, AD-13, AD-33
+**Phụ thuộc (sau khi gộp):** 1.5, 2.6, 4.8
+
+#### Phần 4.10: Thông báo trong app và chuông
 
 Là Người thuê,
 tôi muốn nhận thông báo trong app và thấy số chưa đọc trên chuông,
@@ -1289,7 +1394,7 @@ tôi muốn nhận thông báo trong app và thấy số chưa đọc trên chu�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.11: Màn Chuyến đang chạy và nhắc 80% số dư
+#### Phần 4.11: Màn Chuyến đang chạy và nhắc 80% số dư
 
 Là Người thuê đang đi,
 tôi muốn liếc thấy Cước tạm tính, thời gian, quãng đường và vị trí Xe,
@@ -1318,7 +1423,15 @@ tôi muốn liếc thấy Cước tạm tính, thời gian, quãng đường và
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` chuyến đang chạy) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.12: Kiểm vị trí trả xe trong bán kính Bãi xe
+### Story 4.12: Kiểm vị trí trả xe, khóa xe, tính Cước và trừ Ví đúng một lần
+
+*Gộp từ story 4.12 (Kiểm vị trí trả xe trong bán kính Bãi xe), 4.13 (Khóa xe, tính Cước và trừ Ví đúng một lần) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-13 (kiểm vị trí, ngoài bán kính báo lỗi kèm bãi gần nhất); UC14; màn NT-11; UX-DR24, UX-DR25; AD-9 · FR-13, NFR-03, NFR-04, FR-40 (giao diện thất bại khi khóa), FR-20 (loại `trip_ended`, `balance_low`); UC14, UC15; màn NT-14; UX-DR17, UX-DR24, UX-DR25; AD-3, AD-8, AD-9, AD-12, AD-13
+**Phụ thuộc (sau khi gộp):** 4.10
+
+#### Phần 4.12: Kiểm vị trí trả xe trong bán kính Bãi xe
 
 Là Người thuê,
 tôi muốn được biết ngay khi đang đứng ngoài bãi và bãi gần nhất ở đâu,
@@ -1346,7 +1459,7 @@ tôi muốn được biết ngay khi đang đứng ngoài bãi và bãi gần nh
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` hộp thoại ngoài bãi) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.13: Khóa xe, tính Cước và trừ Ví đúng một lần
+#### Phần 4.13: Khóa xe, tính Cước và trừ Ví đúng một lần
 
 Là Người thuê,
 tôi muốn tiền chỉ bị trừ một lần khi xe đã khóa, kể cả khi tôi bấm kết thúc nhiều lần,
@@ -1383,7 +1496,15 @@ tôi muốn tiền chỉ bị trừ một lần khi xe đã khóa, kể cả khi
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` đang khóa, cả thất bại) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.14: Màn Kết thúc chuyến
+### Story 4.14: Màn Kết thúc chuyến và đánh giá Chuyến
+
+*Gộp từ story 4.14 (Màn Kết thúc chuyến), 4.15 (Đánh giá Chuyến) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-13 (hiển thị kết quả), NFR-04 (hiện Nợ cước); màn NT-15; UX-DR20, UX-DR24 · FR-15 (kiểm chứng phía quản trị ở story 5.10); UC17
+**Phụ thuộc (sau khi gộp):** 4.12
+
+#### Phần 4.14: Màn Kết thúc chuyến
 
 Là Người thuê vừa trả xe,
 tôi muốn thấy Cước chốt tách từng khoản và số dư mới,
@@ -1404,7 +1525,7 @@ tôi muốn thấy Cước chốt tách từng khoản và số dư mới,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` kết thúc chuyến) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.15: Đánh giá Chuyến
+#### Phần 4.15: Đánh giá Chuyến
 
 Là Người thuê,
 tôi muốn chấm 1–5 sao và ghi nhận xét cho Chuyến vừa đi,
@@ -1425,7 +1546,15 @@ tôi muốn chấm 1–5 sao và ghi nhận xét cho Chuyến vừa đi,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` kết thúc chuyến) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.16: Màn Ví của Người thuê
+### Story 4.16: Màn Ví, lịch sử Chuyến và xem lại lộ trình
+
+*Gộp từ story 4.16 (Màn Ví của Người thuê), 4.17 (Lịch sử Chuyến và xem lại lộ trình) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-17; UC20; màn NT-19; thẻ số dư trên bản đồ (UX-DR28) · FR-18, NFR-05 (chỉ dữ liệu của mình); UC18; màn NT-16, NT-17
+**Phụ thuộc (sau khi gộp):** 4.12, 4.14
+
+#### Phần 4.16: Màn Ví của Người thuê
 
 Là Người thuê,
 tôi muốn xem số dư, Nợ cước và lịch sử Giao dịch,
@@ -1446,7 +1575,7 @@ tôi muốn xem số dư, Nợ cước và lịch sử Giao dịch,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-desktop.html` ví và nạp tiền) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 4.17: Lịch sử Chuyến và xem lại lộ trình
+#### Phần 4.17: Lịch sử Chuyến và xem lại lộ trình
 
 Là Người thuê,
 tôi muốn xem lại các Chuyến đã đi và lộ trình trên bản đồ,
@@ -1479,7 +1608,7 @@ tôi muốn xem bản đồ, thẻ xe, Ví, lịch sử và mở khóa bằng nh
 
 **Giao diện:** `ui: true`
 **Phủ:** UX-DR27 (bản laptop, điểm chuyển 1024px), UX-DR11 (thẻ xe cạnh bản đồ, ô nhập mã), UX-DR28 (thanh bên trái)
-**Phụ thuộc:** 4.17, 4.16
+**Phụ thuộc:** 4.16 *(số cũ trước khi gộp: 4.17, 4.16)*
 
 **Acceptance Criteria:**
 
@@ -1499,7 +1628,15 @@ tôi muốn xem bản đồ, thẻ xe, Ví, lịch sử và mở khóa bằng nh
 
 Nhân viên vận hành theo dõi đội xe trên bản đồ 2D thời gian thực, nhận và xử lý Cảnh báo theo ngưỡng trong hàng việc, khóa, mở, bật còi, chuyển bảo trì từ xa, xem danh sách Xe, Chuyến và Người thuê; Quản trị viên khóa tài khoản và điều khiển Trình giả lập khi demo. Màn: QT-01 đến QT-05, QT-07, QT-11 đến QT-14, QT-30. Sau epic này demo được phần lớn hành trình của Hùng (UJ-4) trên bản đồ 2D.
 
-### Story 5.1: Vỏ web quản trị theo vai trò
+### Story 5.1: Vỏ web quản trị theo vai trò và bản đồ đội xe 2D thời gian thực
+
+*Gộp từ story 5.1 (Vỏ web quản trị theo vai trò), 5.2 (Bản đồ đội xe 2D thời gian thực) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** NFR-09 (ẩn menu theo cùng ma trận quyền), NFR-11 (khổ 1366), FR-05 (lối đổi mật khẩu cho nhân viên); UX-DR19, UX-DR23, UX-DR28 · FR-22, NFR-07; UC26; màn QT-01; UX-DR2, UX-DR18 (`filter-chip`), UX-DR21; AD-19
+**Phụ thuộc (sau khi gộp):** 1.8, 2.6, 3.2
+
+#### Phần 5.1: Vỏ web quản trị theo vai trò
 
 Là Nhân viên vận hành hoặc Quản trị viên,
 tôi muốn một web quản trị có thanh bên chỉ hiện mục tôi được dùng,
@@ -1525,7 +1662,7 @@ tôi muốn một web quản trị có thanh bên chỉ hiện mục tôi đư�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-desktop.html` thanh bên, thanh công cụ) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 5.2: Bản đồ đội xe 2D thời gian thực
+#### Phần 5.2: Bản đồ đội xe 2D thời gian thực
 
 Là Nhân viên vận hành,
 tôi muốn thấy toàn đội xe trên bản đồ, màu theo Trạng thái xe và biểu tượng theo Loại xe,
@@ -1554,7 +1691,15 @@ tôi muốn thấy toàn đội xe trên bản đồ, màu theo Trạng thái xe
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-desktop.html` màn 1) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 5.3: Panel xe và Lệnh xe từ xa
+### Story 5.3: Panel xe, Lệnh xe từ xa và chuyển Xe vào, ra bảo trì
+
+*Gộp từ story 5.3 (Panel xe và Lệnh xe từ xa), 5.4 (Chuyển Xe vào và ra bảo trì) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-24, FR-40 (giao diện thất bại phía nhân viên); UC27, UC28; màn QT-02; UX-DR16, UX-DR17, UX-DR25 (chữ bước hỏi lại); AD-8 · FR-25; UC29; màn QT-02 (nút bảo trì); AD-7
+**Phụ thuộc (sau khi gộp):** 3.5, 5.1
+
+#### Phần 5.3: Panel xe và Lệnh xe từ xa
 
 Là Nhân viên vận hành,
 tôi muốn bấm vào một Xe để khóa, mở hoặc bật còi từ xa, có bước hỏi lại khi khóa xe đang chạy,
@@ -1587,7 +1732,7 @@ tôi muốn bấm vào một Xe để khóa, mở hoặc bật còi từ xa, có
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-desktop.html` màn 1 panel xe, bước hỏi lại) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 5.4: Chuyển Xe vào và ra bảo trì
+#### Phần 5.4: Chuyển Xe vào và ra bảo trì
 
 Là Nhân viên vận hành,
 tôi muốn đưa một Xe vào hoặc ra khỏi bảo trì,
@@ -1612,7 +1757,15 @@ tôi muốn đưa một Xe vào hoặc ra khỏi bảo trì,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-desktop.html` panel xe) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 5.5: Cảnh báo tự động theo ngưỡng
+### Story 5.5: Cảnh báo tự động theo ngưỡng, danh sách Cảnh báo và thông báo nổi
+
+*Gộp từ story 5.5 (Cảnh báo tự động theo ngưỡng), 5.6 (Danh sách Cảnh báo, nhận việc, đóng và thông báo nổi) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-27 (phát hiện bốn ngưỡng), FR-30 (Cảnh báo ra khỏi Vùng hoạt động theo Loại xe trên vùng nạp sẵn); UC30; AD-10, AD-23; FR-55 (mốc mất kết nối) · FR-27 (quy trình trạng thái, người nhận, thời điểm); UC30; màn QT-03, QT-04; UX-DR14, UX-DR23
+**Phụ thuộc (sau khi gộp):** 3.5, 5.3
+
+#### Phần 5.5: Cảnh báo tự động theo ngưỡng
 
 Là Nhân viên vận hành,
 tôi muốn hệ thống tự sinh Cảnh báo khi Xe điện pin yếu, mất kết nối, di chuyển khi không có Chuyến hoặc ra khỏi Vùng hoạt động,
@@ -1644,7 +1797,7 @@ tôi muốn hệ thống tự sinh Cảnh báo khi Xe điện pin yếu, mất k
 **When** bản tin tới
 **Then** scooter điện sinh Cảnh báo `out_of_zone` (kiểm bằng `ST_Covers` trên Vùng hoạt động của Loại xe), xe đạp thì không
 
-### Story 5.6: Danh sách Cảnh báo, nhận việc, đóng và thông báo nổi
+#### Phần 5.6: Danh sách Cảnh báo, nhận việc, đóng và thông báo nổi
 
 Là Nhân viên vận hành,
 tôi muốn nhận việc và đóng Cảnh báo, và được báo nổi khi có Cảnh báo mới,
@@ -1677,7 +1830,7 @@ tôi muốn một hàng việc có tuổi và hạn, cùng ba số luôn hiện 
 
 **Giao diện:** `ui: true`
 **Phủ:** UX-DR12, UX-DR13, UX-DR34 (dải 3 ô K1, K2, việc quá hạn), UX-DR24 (quá hạn, bãi hết xe); EXPERIENCE.md K1, K2, K3
-**Phụ thuộc:** 5.6
+**Phụ thuộc:** 5.5 *(số cũ trước khi gộp: 5.6)*
 
 **Acceptance Criteria:**
 
@@ -1694,7 +1847,15 @@ tôi muốn một hàng việc có tuổi và hạn, cùng ba số luôn hiện 
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-desktop.html` màn 1 dải số, hàng việc) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 5.8: Danh sách Xe và chi tiết Xe
+### Story 5.8: Danh sách Xe, chi tiết Xe và thêm, sửa, xóa Xe với QR và Mã thiết bị tự sinh
+
+*Gộp từ story 5.8 (Danh sách Xe và chi tiết Xe), 6.1 (Thêm, sửa, xóa Xe với QR và Mã thiết bị tự sinh) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-23, NFR-11 (phân trang); UC26; màn QT-05, QT-07 · FR-28; UC36; màn QT-06 (trên QT-05); AD-2 (Xe thuộc `fleet`), AD-6, AD-17, AD-29, AD-30
+**Phụ thuộc (sau khi gộp):** 3.4, 5.3
+
+#### Phần 5.8: Danh sách Xe và chi tiết Xe
 
 Là Nhân viên vận hành,
 tôi muốn lọc danh sách Xe theo Loại xe, trạng thái, mức pin, Bãi xe và xem chi tiết một Xe,
@@ -1719,7 +1880,44 @@ tôi muốn lọc danh sách Xe theo Loại xe, trạng thái, mức pin, Bãi x
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html` và bố cục danh sách, chi tiết của `mockups/admin-desktop.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 5.9: Sinh 1.000 Chuyến mẫu qua service miền
+#### Phần 6.1: Thêm, sửa, xóa Xe với QR và Mã thiết bị tự sinh
+
+Là Quản trị viên,
+tôi muốn thêm Xe mới và nhận ngay mã QR in được cùng Mã thiết bị,
+để đưa xe vào khai thác mà không phải cấu hình tay.
+
+**Giao diện:** `ui: true`
+**Phủ:** FR-28; UC36; màn QT-06 (trên QT-05); AD-2 (Xe thuộc `fleet`), AD-6, AD-17, AD-29, AD-30
+**Phụ thuộc:** 5.8, 3.4
+
+**Acceptance Criteria:**
+
+**Given** hộp thoại Thêm xe
+**When** Quản trị viên chọn Loại xe, mã xe, Bãi xe ban đầu rồi lưu
+**Then** hệ thống sinh `qr_token`, Mã thiết bị `dev-` + 12 ký tự và khóa bí mật; Xe thật thấy khóa đúng một lần trên màn, Xe có cờ `is_simulated` dùng khóa suy ra HMAC; CSDL chỉ lưu bản băm
+**And** màn hiện QR chứa `PUBLIC_BASE_URL/app/x/<qr_token>` tải về hoặc in được
+
+**Given** Xe mới có cờ `is_simulated`
+**When** lưu
+**Then** backend phát lại tin giữ lại `sim/control/fleet`, Trình giả lập kết nối Xe mới; quét QR của Xe mới bằng app thì mở đúng thẻ xe
+
+**Given** sửa hoặc xóa Xe
+**When** Xe đang có Chuyến
+**Then** xóa bị chặn kèm lý do; mọi thao tác thêm, sửa, xóa ghi nhật ký thao tác; token Nhân viên vận hành gọi `POST/PATCH/DELETE /api/v1/staff/vehicles` trả 403
+
+**Given** hộp thoại đã dựng xong trên bản chạy thật
+**When** giám đốc thẩm mỹ review
+**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
+
+### Story 5.9: 1.000 Chuyến mẫu và danh sách, chi tiết Chuyến bên quản trị
+
+*Gộp từ story 5.9 (Sinh 1.000 Chuyến mẫu qua service miền), 5.10 (Danh sách và chi tiết Chuyến bên quản trị) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** NFR-11 (dữ liệu 1.000 Chuyến), dữ liệu cho NFR-08, FR-36, FR-37; SM-3; AD-30 · FR-53, FR-15 (kiểm chứng: đánh giá hiện bên quản trị), NFR-11; UC47; màn QT-11, QT-12; AD-16 (`TripDetailStaff`, `TripDetailAdmin`)
+**Phụ thuộc (sau khi gộp):** 4.12, 4.14
+
+#### Phần 5.9: Sinh 1.000 Chuyến mẫu qua service miền
 
 Là người làm đồ án,
 tôi muốn sinh 1.000 Chuyến mẫu đi qua đúng hàm Cước và sổ cái Ví,
@@ -1736,7 +1934,7 @@ tôi muốn sinh 1.000 Chuyến mẫu đi qua đúng hàm Cước và sổ cái 
 **Then** sinh 1.000 Chuyến kết thúc trước "bây giờ" với đồng hồ giả truyền vào từng lời gọi, trải trên nhiều ngày, giờ, ba Loại xe, hai loại Người thuê; Cước và giao dịch đi qua `compute_fare` và `wallet.apply_txn`, không có SQL thô
 **And** bản ghi có cờ `is_seed`; không sinh Cảnh báo hay thông báo; chạy lại với cùng seed ra cùng dữ liệu
 
-### Story 5.10: Danh sách và chi tiết Chuyến bên quản trị
+#### Phần 5.10: Danh sách và chi tiết Chuyến bên quản trị
 
 Là Nhân viên vận hành hoặc Quản trị viên,
 tôi muốn xem và lọc mọi Chuyến, mở chi tiết để xem lộ trình và đánh giá,
@@ -1774,7 +1972,7 @@ tôi muốn tìm một Người thuê, xem hồ sơ và lịch sử, và khóa h
 
 **Giao diện:** `ui: true`
 **Phủ:** FR-31, NFR-10 (ghi nhật ký Khóa tài khoản), FR-10 (`ACCOUNT_LOCKED`); UC06, UC07; màn QT-13, QT-14; AD-15, AD-17
-**Phụ thuộc:** 5.10
+**Phụ thuộc:** 5.9 *(số cũ trước khi gộp: 5.10)*
 
 **Acceptance Criteria:**
 
@@ -1803,7 +2001,7 @@ tôi muốn bấm chạy kịch bản cho từng Xe ảo từ web quản trị,
 
 **Giao diện:** `ui: true`
 **Phủ:** công cụ demo PRD §4.12 (không phải FR); màn QT-30; AD-30
-**Phụ thuộc:** 3.6, 5.1
+**Phụ thuộc:** 3.5, 5.1 *(số cũ trước khi gộp: 3.6, 5.1)*
 
 **Acceptance Criteria:**
 
@@ -1818,38 +2016,17 @@ tôi muốn bấm chạy kịch bản cho từng Xe ảo từ web quản trị,
 
 ## Epic 6: Danh mục, Bảng giá, nhân viên, nhật ký và cấu hình
 
-Quản trị viên thêm Xe (QR và Mã thiết bị tự sinh), quản lý Bãi xe, đặt Bảng giá có ngày hiệu lực, tạo tài khoản nhân viên, xem nhật ký, sửa cấu hình hệ thống và vẽ vùng. Màn: QT-06, QT-19 đến QT-21, QT-27 đến QT-29. Story vẽ vùng (FR-30, Khó) để cuối epic. Sau epic này demo được phần danh mục và giá của hành trình Thảo (UJ-5).
+Quản trị viên thêm Xe (QR và Mã thiết bị tự sinh), quản lý Bãi xe, đặt Bảng giá có ngày hiệu lực, tạo tài khoản nhân viên, xem nhật ký, sửa cấu hình hệ thống và vẽ vùng. Màn: QT-06, QT-19 đến QT-21, QT-27 đến QT-29. Story vẽ vùng (FR-30, Khó) gộp vào 6.2 cùng quản lý Bãi xe; thêm, sửa, xóa Xe (6.1 cũ) gộp vào 5.8 (correct course 13/12/2026). Sau epic này demo được phần danh mục và giá của hành trình Thảo (UJ-5).
 
-### Story 6.1: Thêm, sửa, xóa Xe với QR và Mã thiết bị tự sinh
+### Story 6.2: Quản lý Bãi xe, vẽ Vùng hoạt động và Vùng cấm đỗ
 
-Là Quản trị viên,
-tôi muốn thêm Xe mới và nhận ngay mã QR in được cùng Mã thiết bị,
-để đưa xe vào khai thác mà không phải cấu hình tay.
+*Gộp từ story 6.2 (Quản lý Bãi xe), 6.7 (Vẽ Vùng hoạt động và Vùng cấm đỗ) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
 
 **Giao diện:** `ui: true`
-**Phủ:** FR-28; UC36; màn QT-06 (trên QT-05); AD-2 (Xe thuộc `fleet`), AD-6, AD-17, AD-29, AD-30
-**Phụ thuộc:** 5.8, 3.4
+**Phủ (cộng dồn):** FR-29; UC37; màn QT-19; AD-5, AD-17 · FR-30, FR-13 (từ chối kết thúc trong Vùng cấm đỗ), FR-27 (ra khỏi vùng dùng vùng đã vẽ); UC38; màn QT-20, NT-11; AD-5
+**Phụ thuộc (sau khi gộp):** 1.9, 4.12, 5.1, 5.5
 
-**Acceptance Criteria:**
-
-**Given** hộp thoại Thêm xe
-**When** Quản trị viên chọn Loại xe, mã xe, Bãi xe ban đầu rồi lưu
-**Then** hệ thống sinh `qr_token`, Mã thiết bị `dev-` + 12 ký tự và khóa bí mật; Xe thật thấy khóa đúng một lần trên màn, Xe có cờ `is_simulated` dùng khóa suy ra HMAC; CSDL chỉ lưu bản băm
-**And** màn hiện QR chứa `PUBLIC_BASE_URL/app/x/<qr_token>` tải về hoặc in được
-
-**Given** Xe mới có cờ `is_simulated`
-**When** lưu
-**Then** backend phát lại tin giữ lại `sim/control/fleet`, Trình giả lập kết nối Xe mới; quét QR của Xe mới bằng app thì mở đúng thẻ xe
-
-**Given** sửa hoặc xóa Xe
-**When** Xe đang có Chuyến
-**Then** xóa bị chặn kèm lý do; mọi thao tác thêm, sửa, xóa ghi nhật ký thao tác; token Nhân viên vận hành gọi `POST/PATCH/DELETE /api/v1/staff/vehicles` trả 403
-
-**Given** hộp thoại đã dựng xong trên bản chạy thật
-**When** giám đốc thẩm mỹ review
-**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
-
-### Story 6.2: Quản lý Bãi xe
+#### Phần 6.2: Quản lý Bãi xe
 
 Là Quản trị viên,
 tôi muốn thêm, sửa, xóa Bãi xe với tọa độ, bán kính và sức chứa trên bản đồ,
@@ -1869,6 +2046,35 @@ tôi muốn thêm, sửa, xóa Bãi xe với tọa độ, bán kính và sức c
 **When** bấm xóa
 **Then** bị chặn kèm lý do; bán kính hoặc sức chứa ngoài miền hợp lệ thì báo tại ô sai
 **And** mọi thay đổi ghi nhật ký; Nhân viên vận hành chỉ thấy Bãi xe trên bản đồ, API sửa trả 403
+
+**Given** màn đã dựng xong trên bản chạy thật
+**When** giám đốc thẩm mỹ review
+**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
+
+#### Phần 6.7: Vẽ Vùng hoạt động và Vùng cấm đỗ
+
+Là Quản trị viên,
+tôi muốn vẽ Vùng hoạt động theo Loại xe và Vùng cấm đỗ trên bản đồ,
+để scooter điện chỉ chạy trong khuôn viên và không ai kết thúc Chuyến ở chỗ cấm.
+
+**Giao diện:** `ui: true`
+**Phủ:** FR-30, FR-13 (từ chối kết thúc trong Vùng cấm đỗ), FR-27 (ra khỏi vùng dùng vùng đã vẽ); UC38; màn QT-20, NT-11; AD-5
+**Phụ thuộc:** 6.2, 5.5, 4.12
+
+**Acceptance Criteria:**
+
+**Given** màn Vùng hoạt động và cấm đỗ
+**When** Quản trị viên chọn loại vùng (hoạt động cho một Loại xe, hoặc cấm đỗ) và vẽ đa giác trên bản đồ
+**Then** đa giác không khép kín hoặc tự cắt thì báo vẽ lại; hợp lệ thì lưu `Polygon` geography và ghi nhật ký
+**And** Nhân viên vận hành thấy vùng trên bản đồ, API sửa trả 403
+
+**Given** một Vùng cấm đỗ nằm trong bán kính một Bãi xe
+**When** Người thuê kết thúc Chuyến khi Xe ở trong Vùng cấm đỗ
+**Then** bị từ chối với mã `IN_NO_PARKING_ZONE`; hộp thoại "Chưa trả xe ở đây được" chỉ bãi gần nhất ngoài vùng cấm
+
+**Given** Vùng hoạt động vừa vẽ lại
+**When** scooter điện chạy ra ngoài khuôn viên Cơ sở và xe đạp đi tới Cơ sở khác
+**Then** scooter điện sinh Cảnh báo ra khỏi vùng, xe đạp thì không
 
 **Given** màn đã dựng xong trên bản chạy thật
 **When** giám đốc thẩm mỹ review
@@ -1915,7 +2121,7 @@ tôi muốn tạo tài khoản nhân viên, gán vai trò và vô hiệu hóa kh
 
 **Giao diện:** `ui: true`
 **Phủ:** FR-32, NFR-10; UC07; màn QT-27 (dùng lại MĐ-06); AD-15, AD-17
-**Phụ thuộc:** 5.1, 2.5
+**Phụ thuộc:** 2.4, 5.1 *(số cũ trước khi gộp: 5.1, 2.5)*
 
 **Acceptance Criteria:**
 
@@ -1932,7 +2138,15 @@ tôi muốn tạo tài khoản nhân viên, gán vai trò và vô hiệu hóa kh
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 6.5: Nhật ký thao tác
+### Story 6.5: Nhật ký thao tác và màn Cấu hình hệ thống
+
+*Gộp từ story 6.5 (Nhật ký thao tác), 6.6 (Màn Cấu hình hệ thống) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-38, NFR-10, NFR-11; UC44; màn QT-28; AD-17 · FR-55, NFR-10; UC49; màn QT-29; AD-18
+**Phụ thuộc (sau khi gộp):** 4.6, 6.3
+
+#### Phần 6.5: Nhật ký thao tác
 
 Là Quản trị viên,
 tôi muốn lọc nhật ký theo người và thời gian, xem giá trị cũ và mới,
@@ -1956,7 +2170,7 @@ tôi muốn lọc nhật ký theo người và thời gian, xem giá trị cũ v
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 6.6: Màn Cấu hình hệ thống
+#### Phần 6.6: Màn Cấu hình hệ thống
 
 Là Quản trị viên,
 tôi muốn sửa trên một màn các giá trị vận hành (hạn OTP, thời gian giữ xe, khóa đăng nhập, mốc mất kết nối, trọng số Điểm lái, tốc độ giới hạn),
@@ -1986,40 +2200,19 @@ tôi muốn sửa trên một màn các giá trị vận hành (hạn OTP, thờ
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 6.7: Vẽ Vùng hoạt động và Vùng cấm đỗ
-
-Là Quản trị viên,
-tôi muốn vẽ Vùng hoạt động theo Loại xe và Vùng cấm đỗ trên bản đồ,
-để scooter điện chỉ chạy trong khuôn viên và không ai kết thúc Chuyến ở chỗ cấm.
-
-**Giao diện:** `ui: true`
-**Phủ:** FR-30, FR-13 (từ chối kết thúc trong Vùng cấm đỗ), FR-27 (ra khỏi vùng dùng vùng đã vẽ); UC38; màn QT-20, NT-11; AD-5
-**Phụ thuộc:** 6.2, 5.5, 4.12
-
-**Acceptance Criteria:**
-
-**Given** màn Vùng hoạt động và cấm đỗ
-**When** Quản trị viên chọn loại vùng (hoạt động cho một Loại xe, hoặc cấm đỗ) và vẽ đa giác trên bản đồ
-**Then** đa giác không khép kín hoặc tự cắt thì báo vẽ lại; hợp lệ thì lưu `Polygon` geography và ghi nhật ký
-**And** Nhân viên vận hành thấy vùng trên bản đồ, API sửa trả 403
-
-**Given** một Vùng cấm đỗ nằm trong bán kính một Bãi xe
-**When** Người thuê kết thúc Chuyến khi Xe ở trong Vùng cấm đỗ
-**Then** bị từ chối với mã `IN_NO_PARKING_ZONE`; hộp thoại "Chưa trả xe ở đây được" chỉ bãi gần nhất ngoài vùng cấm
-
-**Given** Vùng hoạt động vừa vẽ lại
-**When** scooter điện chạy ra ngoài khuôn viên Cơ sở và xe đạp đi tới Cơ sở khác
-**Then** scooter điện sinh Cảnh báo ra khỏi vùng, xe đạp thì không
-
-**Given** màn đã dựng xong trên bản chạy thật
-**When** giám đốc thẩm mỹ review
-**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
-
 ## Epic 7: Báo hỏng và bảo trì
 
 Người thuê báo hỏng kèm ảnh; Nhân viên vận hành nhận việc, phân loại, xử lý và đóng phiếu; Báo hỏng nặng chặn thuê và yêu cầu người đang đi trả xe, Báo hỏng nhẹ chỉ hiện ghi chú. Ở epic này loại lỗi và mức do người chọn; gợi ý của AI thêm ở story 9.3. Màn: NT-12, NT-22, QT-09, QT-10.
 
-### Story 7.1: Gửi Báo hỏng kèm ảnh
+### Story 7.1: Gửi Báo hỏng kèm ảnh và xử lý phiếu bên quản trị
+
+*Gộp từ story 7.1 (Gửi Báo hỏng kèm ảnh), 7.2 (Xử lý phiếu Báo hỏng bên quản trị) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-19, NFR-24 (quyền xem ảnh); UC31; màn NT-22; AD-21 (cột `ai_*` để trống), AD-24 · FR-19 (kiểm chứng: phiếu kèm ảnh hiện bên quản trị), FR-26 (nhận việc, trạng thái, ghi chú), FR-20 (loại `damage_resolved`), FR-23 (Báo hỏng trong chi tiết Xe), NFR-11; UC33; màn QT-09, QT-10
+**Phụ thuộc (sau khi gộp):** 4.16, 5.7
+
+#### Phần 7.1: Gửi Báo hỏng kèm ảnh
 
 Là Người thuê,
 tôi muốn báo hỏng một Xe với loại lỗi, mô tả và ảnh chụp,
@@ -2044,7 +2237,7 @@ tôi muốn báo hỏng một Xe với loại lỗi, mô tả và ảnh chụp,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html` và màn chụp ảnh của `mockups/app-flow.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 7.2: Xử lý phiếu Báo hỏng bên quản trị
+#### Phần 7.2: Xử lý phiếu Báo hỏng bên quản trị
 
 Là Nhân viên vận hành,
 tôi muốn xem danh sách phiếu Báo hỏng, nhận việc, cập nhật trạng thái, ghi chú và đóng phiếu,
@@ -2068,7 +2261,15 @@ tôi muốn xem danh sách phiếu Báo hỏng, nhận việc, cập nhật tr�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-desktop.html` màn báo hỏng) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 7.3: Báo hỏng nặng chặn thuê, Báo hỏng nhẹ hiện ghi chú
+### Story 7.3: Báo hỏng nặng chặn thuê, Báo hỏng nhẹ hiện ghi chú, và yêu cầu trả xe giữa Chuyến
+
+*Gộp từ story 7.3 (Báo hỏng nặng chặn thuê, Báo hỏng nhẹ hiện ghi chú), 7.4 (Yêu cầu trả xe khi Báo hỏng nặng giữa Chuyến) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-26 (chặn thuê, ghi chú nhẹ), FR-10 (lý do `MAJOR_DAMAGE_OPEN`), FR-25 (ra bảo trì bị chặn khi còn phiếu nặng); màn NT-02 (ghi chú), QT-02; AD-7 · FR-26 (yêu cầu trả xe), FR-20 (loại `return_requested`); màn NT-12; UX-DR15 (hộp thoại chen ngang), UX-DR25; AD-9
+**Phụ thuộc (sau khi gộp):** 4.6, 4.12, 7.1
+
+#### Phần 7.3: Báo hỏng nặng chặn thuê, Báo hỏng nhẹ hiện ghi chú
 
 Là người làm đồ án,
 tôi muốn Xe có Báo hỏng nặng chưa xong không cho thuê và tự vào bảo trì, còn Báo hỏng nhẹ vẫn cho thuê kèm ghi chú,
@@ -2096,7 +2297,7 @@ tôi muốn Xe có Báo hỏng nặng chưa xong không cho thuê và tự vào 
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` thẻ xe) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 7.4: Yêu cầu trả xe khi Báo hỏng nặng giữa Chuyến
+#### Phần 7.4: Yêu cầu trả xe khi Báo hỏng nặng giữa Chuyến
 
 Là Người thuê đang đi một Xe vừa bị xếp hỏng nặng,
 tôi muốn được báo ngay phải trả xe ở bãi gần nhất,
@@ -2154,7 +2355,15 @@ tôi muốn nạp hoặc hoàn tiền thủ công vào Ví của một Người 
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 8.2: Đơn nạp VNPay và IPN cộng tiền đúng một lần
+### Story 8.2: Nạp tiền VNPay sandbox trọn luồng: đơn nạp, IPN, màn nạp và kết quả
+
+*Gộp từ story 8.2 (Đơn nạp VNPay và IPN cộng tiền đúng một lần), 8.3 (Màn nạp tiền và kết quả với VNPay sandbox) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-16 (phần server), NFR-04 (IPN idempotent); UC19; AD-14 · FR-16; UC19; màn NT-20, NT-21; UJ-1
+**Phụ thuộc (sau khi gộp):** 1.11, 4.2
+
+#### Phần 8.2: Đơn nạp VNPay và IPN cộng tiền đúng một lần
 
 Là Người thuê,
 tôi muốn tiền nạp qua VNPay chỉ được cộng một lần dù VNPay gọi lại nhiều lần,
@@ -2180,7 +2389,7 @@ tôi muốn tiền nạp qua VNPay chỉ được cộng một lần dù VNPay g
 **Then** không cộng tiền; chỉ chuyển về màn kết quả, màn này hỏi trạng thái đơn qua `GET /api/v1/me/topups/<id>`
 **And** có adapter VNPay giả cho kiểm thử và demo khi không có tunnel
 
-### Story 8.3: Màn nạp tiền và kết quả với VNPay sandbox
+#### Phần 8.3: Màn nạp tiền và kết quả với VNPay sandbox
 
 Là Người thuê,
 tôi muốn nạp tiền bằng thẻ test VNPay rồi quay lại app thấy số dư tăng,
@@ -2205,7 +2414,15 @@ tôi muốn nạp tiền bằng thẻ test VNPay rồi quay lại app thấy s�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-desktop.html` ví và nạp tiền) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 8.4: Gửi khiếu nại Cước
+### Story 8.4: Gửi khiếu nại Cước, duyệt khiếu nại và hoàn tiền
+
+*Gộp từ story 8.4 (Gửi khiếu nại Cước), 8.5 (Duyệt khiếu nại và hoàn tiền) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-21; UC21; màn NT-18; AD-21 (cột `ai_*` để trống), AD-33 · FR-34, FR-20 (loại `complaint_result`), NFR-10; UC23; màn QT-17, QT-18; AD-12 (tổng hoàn ≤ Cước), AD-17
+**Phụ thuộc (sau khi gộp):** 4.16, 8.1
+
+#### Phần 8.4: Gửi khiếu nại Cước
 
 Là Người thuê,
 tôi muốn khiếu nại Cước của một Chuyến và yêu cầu hoàn tiền,
@@ -2230,7 +2447,7 @@ tôi muốn khiếu nại Cước của một Chuyến và yêu cầu hoàn ti�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 8.5: Duyệt khiếu nại và hoàn tiền
+#### Phần 8.5: Duyệt khiếu nại và hoàn tiền
 
 Là Quản trị viên,
 tôi muốn đọc khiếu nại kèm lộ trình và chấp nhận hoàn toàn bộ, một phần hoặc từ chối,
@@ -2260,7 +2477,15 @@ tôi muốn đọc khiếu nại kèm lộ trình và chấp nhận hoàn toàn 
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-desktop.html` màn xử lý khiếu nại) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 8.6: Người thuê theo dõi khiếu nại và Báo hỏng
+### Story 8.6: Người thuê theo dõi khiếu nại và Báo hỏng, đủ sáu loại thông báo
+
+*Gộp từ story 8.6 (Người thuê theo dõi khiếu nại và Báo hỏng), 8.7 (Đủ sáu loại thông báo) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-54; UC48; màn NT-23; AD-16, AD-21 · FR-20 (kiểm chứng trọn); UC46; màn NT-25; AD-33
+**Phụ thuộc (sau khi gộp):** 4.10, 7.1, 7.3, 8.4
+
+#### Phần 8.6: Người thuê theo dõi khiếu nại và Báo hỏng
 
 Là Người thuê,
 tôi muốn một danh sách các khiếu nại và phiếu Báo hỏng tôi đã gửi kèm trạng thái và kết quả,
@@ -2285,7 +2510,7 @@ tôi muốn một danh sách các khiếu nại và phiếu Báo hỏng tôi đ�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 8.7: Đủ sáu loại thông báo
+#### Phần 8.7: Đủ sáu loại thông báo
 
 Là Người thuê,
 tôi muốn nhận đúng một thông báo cho mỗi việc quan trọng,
@@ -2313,7 +2538,15 @@ tôi muốn nhận đúng một thông báo cho mỗi việc quan trọng,
 
 Năm tính năng mô hình ngôn ngữ đi qua một cổng `LlmPort`: phân loại ảnh Báo hỏng, Ảnh đội mũ trước khi mở khóa xe đạp điện, Ảnh trả xe và Cờ vi phạm, chatbot, phân loại và tóm tắt khiếu nại. Kết quả AI nằm ở cột riêng, người quyết cuối vẫn là nhân viên; ngoại lệ duy nhất là Ảnh đội mũ chặn mở khóa xe đạp điện. Màn: NT-08, NT-13, NT-24, QT-10, QT-12, QT-14, QT-17.
 
-### Story 9.1: Cổng AI dùng chung và đo độ trễ thật
+### Story 9.1: Cổng AI dùng chung, đo độ trễ thật và bộ đánh giá
+
+*Gộp từ story 9.1 (Cổng AI dùng chung và đo độ trễ thật), 9.2 (Bộ mẫu và script đánh giá cho chấm ảnh và khiếu nại) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: false`
+**Phủ (cộng dồn):** NFR-18 (đo), NFR-19 (khóa API ở server); AD-20; Câu hỏi mở 4 của spine (spike đo độ trễ chatbot 5 giây) · NFR-21 (phần chấm ảnh), FR-50 (bộ 30 khiếu nại); AD-22, AD-32; addendum (ảnh mẫu)
+**Phụ thuộc (sau khi gộp):** 1.3
+
+#### Phần 9.1: Cổng AI dùng chung và đo độ trễ thật
 
 Là người làm đồ án,
 tôi muốn mọi lời gọi mô hình ngôn ngữ đi qua một cổng có timeout, đầu ra có cấu trúc và bản giả, và biết độ trễ thật trước khi dựng tính năng,
@@ -2338,7 +2571,7 @@ tôi muốn mọi lời gọi mô hình ngôn ngữ đi qua một cổng có tim
 **When** chạy với model mặc định
 **Then** ghi trung vị và p95 của `chat` so với mốc 5 giây và của các hàm ảnh so với 10 giây vào `.memlog.md` kiến trúc; nếu p95 của `chat` vượt 5 giây thì ghi model thay thế đã đo và đề xuất đổi `AI_MODEL` (người làm đồ án quyết ở cổng 3)
 
-### Story 9.2: Bộ mẫu và script đánh giá cho chấm ảnh và khiếu nại
+#### Phần 9.2: Bộ mẫu và script đánh giá cho chấm ảnh và khiếu nại
 
 Là người làm đồ án,
 tôi muốn bộ 30 ảnh mẫu cho mỗi loại chấm ảnh và 30 khiếu nại gán nhãn tay, cùng script đo độ chính xác,
@@ -2363,7 +2596,7 @@ tôi muốn phiếu Báo hỏng có sẵn gợi ý loại lỗi và mức độ 
 
 **Giao diện:** `ui: true`
 **Phủ:** FR-42, NFR-18 (≤ 10 giây), NFR-20 (sửa loại lỗi), NFR-21 (≥ 70% trên 30 ảnh); UC32; màn QT-10; AD-20, AD-21
-**Phụ thuộc:** 9.2, 7.4
+**Phụ thuộc:** 7.3, 9.1 *(số cũ trước khi gộp: 9.2, 7.4)*
 
 **Acceptance Criteria:**
 
@@ -2392,7 +2625,7 @@ tôi muốn chụp một ảnh đang đội mũ bảo hiểm để mở khóa,
 
 **Giao diện:** `ui: true`
 **Phủ:** FR-48, NFR-02 (≤ 4 thao tác), NFR-18, NFR-20 (ngoại lệ chặn), NFR-21, NFR-24 (lưu ảnh); UC12; màn NT-08; UX-DR24; AD-9, AD-24
-**Phụ thuộc:** 9.2, 4.9
+**Phụ thuộc:** 4.8, 9.1 *(số cũ trước khi gộp: 9.2, 4.9)*
 
 **Acceptance Criteria:**
 
@@ -2414,7 +2647,15 @@ tôi muốn chụp một ảnh đang đội mũ bảo hiểm để mở khóa,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` chụp ảnh đội mũ) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 9.5: Ảnh trả xe và Cờ vi phạm
+### Story 9.5: Ảnh trả xe, Cờ vi phạm, xét cờ, hạn lưu và quyền xem ảnh
+
+*Gộp từ story 9.5 (Ảnh trả xe và Cờ vi phạm), 9.6 (Xét Cờ vi phạm và hồ sơ vi phạm), 9.7 (Hạn lưu và quyền xem ảnh) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-47 (chụp, chấm, chụp lại, gắn cờ), NFR-18, NFR-21, NFR-24 (lưu ảnh); UC14; màn NT-13; UX-DR24; AD-9, AD-21 · FR-47 (xét cờ, hồ sơ vi phạm), FR-53 (xét cờ trong chi tiết, ảnh và kết quả AI), FR-31 (vi phạm đã xác nhận trong hồ sơ), NFR-20 (bỏ cờ); UC34; màn QT-11, QT-12, QT-14; AD-2 (`trips.review_violation()`) · NFR-24; AD-23, AD-24
+**Phụ thuộc (sau khi gộp):** 4.12, 5.11, 8.4, 9.1, 9.4
+
+#### Phần 9.5: Ảnh trả xe và Cờ vi phạm
 
 Là Người thuê vừa tới bãi,
 tôi muốn chụp ảnh xe đã dựng để kết thúc Chuyến, được chụp lại nếu chưa đạt,
@@ -2443,7 +2684,7 @@ tôi muốn chụp ảnh xe đã dựng để kết thúc Chuyến, được ch�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` chụp ảnh trả xe) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 9.6: Xét Cờ vi phạm và hồ sơ vi phạm
+#### Phần 9.6: Xét Cờ vi phạm và hồ sơ vi phạm
 
 Là Nhân viên vận hành,
 tôi muốn lọc các Chuyến có Cờ vi phạm chưa xét, xem ảnh và xác nhận hoặc bỏ cờ,
@@ -2468,7 +2709,7 @@ tôi muốn lọc các Chuyến có Cờ vi phạm chưa xét, xem ảnh và xá
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (màn chỉ có spine, theo `mockups/sitemap.html` và khối gợi ý AI của `mockups/admin-desktop.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 9.7: Hạn lưu và quyền xem ảnh
+#### Phần 9.7: Hạn lưu và quyền xem ảnh
 
 Là Người thuê,
 tôi muốn ảnh có mặt tôi chỉ người có quyền xem được và tự xóa sau 30 ngày,
@@ -2526,7 +2767,7 @@ tôi muốn mỗi khiếu nại có sẵn loại gợi ý và tóm tắt 2–3 c
 
 **Giao diện:** `ui: true`
 **Phủ:** FR-50, NFR-20; UC22; màn QT-17, QT-18; AD-20, AD-21
-**Phụ thuộc:** 9.2, 8.5
+**Phụ thuộc:** 8.4, 9.1 *(số cũ trước khi gộp: 9.2, 8.5)*
 
 **Acceptance Criteria:**
 
@@ -2548,9 +2789,17 @@ tôi muốn mỗi khiếu nại có sẵn loại gợi ý và tóm tắt 2–3 c
 
 ## Epic 10: Tuyến gợi ý, Cước theo tuyến và Điểm lái
 
-Người thuê chọn điểm đến để thấy tuyến, thời gian và Cước ước tính trước khi mở khóa; đi đúng tuyến thì km tính theo tuyến; mỗi Chuyến có Điểm lái kèm Sự kiện lái trên lộ trình. Màn: NT-05, NT-15, NT-17, QT-12, QT-14. Sau epic này hành trình của Lan (UJ-2) chạy trọn với tuyến 0,5 km, Cước 3.500đ và Điểm lái 92.
+Người thuê chọn điểm đến để thấy tuyến, thời gian và Cước ước tính trước khi mở khóa; đi đúng tuyến thì km tính theo tuyến; mỗi Chuyến có Điểm lái kèm Sự kiện lái trên lộ trình. Màn: NT-05, NT-15, NT-17, QT-12, QT-14. Sau epic này hành trình của Lan (UJ-2) chạy trọn, gồm chặng giảng đường → tòa N1 với tuyến 0,5 km, Cước 3.500đ và Điểm lái 92.
 
-### Story 10.1: Dịch vụ tìm đường có cache và bản giả
+### Story 10.1: Tìm đường có cache, chọn điểm đến, Tuyến gợi ý và Cước ước tính
+
+*Gộp từ story 10.1 (Dịch vụ tìm đường có cache và bản giả), 10.2 (Chọn điểm đến, Tuyến gợi ý và Cước ước tính) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** AD-31 (routing); phục vụ FR-11, FR-14 · FR-11; UC09; màn NT-05; NFR-02 (bước tùy chọn, không tính thao tác); AD-13
+**Phụ thuộc (sau khi gộp):** 1.3, 4.8
+
+#### Phần 10.1: Dịch vụ tìm đường có cache và bản giả
 
 Là người làm đồ án,
 tôi muốn gọi OpenRouteService qua một cổng có cache, timeout và bản giả,
@@ -2570,7 +2819,7 @@ tôi muốn gọi OpenRouteService qua một cổng có cache, timeout và bản
 **When** hỏi tuyến
 **Then** trả "không có tuyến" và hệ thống sẽ tính km theo thực tế; có adapter giả trả tuyến cố định cho kiểm thử
 
-### Story 10.2: Chọn điểm đến, Tuyến gợi ý và Cước ước tính
+#### Phần 10.2: Chọn điểm đến, Tuyến gợi ý và Cước ước tính
 
 Là Người thuê,
 tôi muốn chọn Bãi xe điểm đến và thấy tuyến, thời gian, Cước ước tính trước khi mở khóa,
@@ -2607,7 +2856,7 @@ tôi muốn phần km được tính theo tuyến đó,
 
 **Giao diện:** `ui: false`
 **Phủ:** FR-14; UC15; AD-11, AD-13
-**Phụ thuộc:** 10.2
+**Phụ thuộc:** 10.1 *(số cũ trước khi gộp: 10.2)*
 
 **Acceptance Criteria:**
 
@@ -2623,7 +2872,15 @@ tôi muốn phần km được tính theo tuyến đó,
 **When** cả hai kết thúc
 **Then** Cước mỗi Chuyến khớp công thức tính tay; dòng cách tính ở màn Kết thúc chuyến ghi rõ km "theo đường app vẽ" hay "thực tế"
 
-### Story 10.4: Sự kiện lái từ thiết bị và quá tốc độ
+### Story 10.4: Sự kiện lái, Điểm lái và quyền xem
+
+*Gộp từ story 10.4 (Sự kiện lái từ thiết bị và quá tốc độ), 10.5 (Điểm lái ở màn kết thúc Chuyến và lịch sử), 10.6 (Điểm lái trong hồ sơ người thuê và quyền xem) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-52 (thu Sự kiện lái), FR-55 (tốc độ giới hạn theo Loại xe); AD-11, AD-18 · FR-52 (tính điểm, hiển thị cho người thuê), FR-55 (kiểm chứng trọng số: Chuyến mới 90, cũ giữ 92); UC16, UC18; màn NT-15, NT-17; AD-18 · FR-52 (phía nhân viên, quyền xem), FR-53 (Sự kiện lái và Điểm lái trong chi tiết Chuyến), FR-31; màn QT-12, QT-14; AD-16
+**Phụ thuộc (sau khi gộp):** 3.5, 4.10, 5.11, 6.5
+
+#### Phần 10.4: Sự kiện lái từ thiết bị và quá tốc độ
 
 Là người làm đồ án,
 tôi muốn lưu đúng các Sự kiện lái thiết bị gửi lên và tự tính quá tốc độ ở server,
@@ -2647,7 +2904,7 @@ tôi muốn lưu đúng các Sự kiện lái thiết bị gửi lên và tự t
 **When** Chuyến chạy xong
 **Then** CSDL có đúng 3 Sự kiện lái đúng loại và thời điểm
 
-### Story 10.5: Điểm lái ở màn kết thúc Chuyến và lịch sử
+#### Phần 10.5: Điểm lái ở màn kết thúc Chuyến và lịch sử
 
 Là Người thuê,
 tôi muốn thấy Điểm lái kèm từng Sự kiện lái trên lộ trình,
@@ -2676,7 +2933,7 @@ tôi muốn thấy Điểm lái kèm từng Sự kiện lái trên lộ trình,
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` kết thúc chuyến, `mockups/app-desktop.html` chi tiết chuyến) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 10.6: Điểm lái trong hồ sơ người thuê và quyền xem
+#### Phần 10.6: Điểm lái trong hồ sơ người thuê và quyền xem
 
 Là Quản trị viên,
 tôi muốn xem Điểm lái trung bình 10 Chuyến gần nhất của một Người thuê và Sự kiện lái trong chi tiết Chuyến,
@@ -2705,7 +2962,15 @@ tôi muốn xem Điểm lái trung bình 10 Chuyến gần nhất của một Ng
 
 Năm mô hình học máy chạy theo lịch trên dữ liệu Trình giả lập sinh ra: quãng đường còn đi được, phát hiện bất thường, Nguy cơ hỏng, dự báo lượt thuê, Nhóm hành vi. Mỗi mô hình có script đánh giá chạy một lệnh, seed cố định, thắng mốc đơn giản (SM-C2). Kết quả hiển thị là bảng; màn chỉ đọc lần chạy mới nhất. Màn: QT-08, NT-02, NT-05.
 
-### Story 11.1: Dữ liệu lịch sử cho học máy: hao mòn Xe và ba kiểu Người thuê
+### Story 11.1: Dữ liệu lịch sử và khung học máy
+
+*Gộp từ story 11.1 (Dữ liệu lịch sử cho học máy: hao mòn Xe và ba kiểu Người thuê), 11.2 (Khung học máy: lần chạy, lịch và script đánh giá) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: false`
+**Phủ (cộng dồn):** dữ liệu cho FR-43, FR-44, FR-45, FR-49, FR-51, FR-52; PRD §6 (Dữ liệu); addendum (Trình giả lập); AD-30 · AD-22, AD-23 (job ML); NFR-21, NFR-22 (hạ tầng đo)
+**Phụ thuộc (sau khi gộp):** 1.2, 5.9, 7.1, 10.4
+
+#### Phần 11.1: Dữ liệu lịch sử cho học máy: hao mòn Xe và ba kiểu Người thuê
 
 Là người làm đồ án,
 tôi muốn sinh vài nghìn Chuyến lịch sử có hao mòn Xe, Sự kiện lái và ba kiểu Người thuê gài sẵn,
@@ -2726,7 +2991,7 @@ tôi muốn sinh vài nghìn Chuyến lịch sử có hao mòn Xe, Sự kiện l
 **When** chạy lại
 **Then** ra cùng dữ liệu; luật sinh dữ liệu ghi vào `docs/` để đưa vào báo cáo (rủi ro "mô hình học lại đúng luật gài sẵn")
 
-### Story 11.2: Khung học máy: lần chạy, lịch và script đánh giá
+#### Phần 11.2: Khung học máy: lần chạy, lịch và script đánh giá
 
 Là người làm đồ án,
 tôi muốn mọi lần huấn luyện và chấm ghi lại tham số, seed, chỉ số và tệp mô hình,
@@ -2747,7 +3012,15 @@ tôi muốn mọi lần huấn luyện và chấm ghi lại tham số, seed, ch�
 **Then** job có `max_instances=1`, `coalesce=True`, chạy lại cùng chu kỳ không sinh dữ liệu đôi (upsert theo `run_id`)
 **And** `uv run python -m app.ml.eval <mô hình>` in bảng kết quả kèm mốc đơn giản, seed cố định
 
-### Story 11.3: Dự đoán quãng đường còn đi được
+### Story 11.3: Dự đoán quãng đường còn đi được và phát hiện bất thường
+
+*Gộp từ story 11.3 (Dự đoán quãng đường còn đi được), 11.4 (Phát hiện bất thường bằng Isolation Forest) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-45, FR-07 (thay ước lượng tạm), FR-11 (nhắc pin), NFR-22 (sai số ≤ 20%); màn NT-02, NT-05 · FR-44, NFR-22 (≥ 8/10 tình huống); AD-10, AD-22
+**Phụ thuộc (sau khi gộp):** 5.5, 10.1, 11.1
+
+#### Phần 11.3: Dự đoán quãng đường còn đi được
 
 Là Người thuê,
 tôi muốn thấy quãng đường còn đi được của Xe điện và được nhắc khi pin không đủ tới điểm đến,
@@ -2775,7 +3048,7 @@ tôi muốn thấy quãng đường còn đi được của Xe điện và đư�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html` thẻ xe, chọn điểm đến) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 11.4: Phát hiện bất thường bằng Isolation Forest
+#### Phần 11.4: Phát hiện bất thường bằng Isolation Forest
 
 Là Nhân viên vận hành,
 tôi muốn hệ thống tự phát hiện xe đổ, lộ trình lạ và hao pin bất thường,
@@ -2807,7 +3080,7 @@ tôi muốn danh sách Xe xếp theo Nguy cơ hỏng trong 7 ngày kèm 1–3 y�
 
 **Giao diện:** `ui: true`
 **Phủ:** FR-49, FR-25 (chuyển bảo trì từ danh sách); UC35; màn QT-08; AD-22; Deferred (cách tính yếu tố đóng góp)
-**Phụ thuộc:** 11.2, 5.4
+**Phụ thuộc:** 5.3, 11.1 *(số cũ trước khi gộp: 11.2, 5.4)*
 
 **Acceptance Criteria:**
 
@@ -2836,7 +3109,7 @@ tôi muốn dự báo lượt thuê 7 ngày tới theo Bãi xe và khung giờ k
 
 **Giao diện:** `ui: false`
 **Phủ:** FR-43 (mô hình và gợi ý; hiển thị ở story 12.2), NFR-21 (MAPE ≤ 30%); AD-22; Deferred (thuật toán dự báo)
-**Phụ thuộc:** 11.2
+**Phụ thuộc:** 11.1 *(số cũ trước khi gộp: 11.2)*
 
 **Acceptance Criteria:**
 
@@ -2856,7 +3129,7 @@ tôi muốn các Người thuê có cách đi giống nhau được gom thành n
 
 **Giao diện:** `ui: false`
 **Phủ:** FR-51 (mô hình, tên, đổi tên, gộp "Khác"; biểu đồ ở story 12.5); UC43; AD-22
-**Phụ thuộc:** 11.2
+**Phụ thuộc:** 11.1 *(số cũ trước khi gộp: 11.2)*
 
 **Acceptance Criteria:**
 
@@ -2873,7 +3146,15 @@ tôi muốn các Người thuê có cách đi giống nhau được gom thành n
 
 Nhân viên vận hành và Quản trị viên xem tab Vận hành có dự báo và khối "Trước cao điểm"; Quản trị viên xem tab Doanh thu, Nhóm hành vi và xuất Excel. Mỗi số có mốc so sánh hoặc ngưỡng và bấm được tới chỗ xử lý. Màn: QT-22 đến QT-26 và khối "Trước cao điểm" trên QT-01. Sau epic này demo được trọn hành trình của Thảo (UJ-5).
 
-### Story 12.1: Tab Vận hành
+### Story 12.1: Tab Vận hành, dự báo và khối "Trước cao điểm"
+
+*Gộp từ story 12.1 (Tab Vận hành), 12.2 (Dự báo trên tab Vận hành và khối "Trước cao điểm") theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-36 (phần vận hành), NFR-08, NFR-09 (API doanh thu 403 với nhân viên); UC40; màn QT-22, QT-23; UX-DR36, UX-DR39; EXPERIENCE.md K1, K8, K9, K10; AD-13 (định nghĩa ở `reports`) · FR-43 (hiển thị: biểu đồ dự báo cạnh dữ liệu thực, gợi ý), UX-DR34 (khối "Trước cao điểm"), UX-DR35 (dự báo trong panel bãi sẽ dùng lại); EXPERIENCE.md K4, K5, K6, K7
+**Phụ thuộc (sau khi gộp):** 5.9, 7.1, 11.5, 11.6
+
+#### Phần 12.1: Tab Vận hành
 
 Là Nhân viên vận hành,
 tôi muốn xem số Chuyến, giờ cao điểm, tỉ lệ sử dụng Xe, công suất Bãi xe và thời gian xử lý theo kỳ và Loại xe,
@@ -2898,7 +3179,7 @@ tôi muốn xem số Chuyến, giờ cao điểm, tỉ lệ sử dụng Xe, côn
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-reports.html` tab Vận hành) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 12.2: Dự báo trên tab Vận hành và khối "Trước cao điểm"
+#### Phần 12.2: Dự báo trên tab Vận hành và khối "Trước cao điểm"
 
 Là Nhân viên vận hành đầu ca,
 tôi muốn thấy dự báo cao điểm kế tiếp và bãi nào cần thêm hay bớt xe ngay trên màn giám sát,
@@ -2923,7 +3204,15 @@ tôi muốn thấy dự báo cao điểm kế tiếp và bãi nào cần thêm h
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-desktop.html` màn 1 khối "Trước cao điểm", `mockups/admin-reports.html` tab Vận hành) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 12.3: Tab Doanh thu
+### Story 12.3: Tab Doanh thu và xuất Excel
+
+*Gộp từ story 12.3 (Tab Doanh thu), 12.4 (Xuất báo cáo Chuyến và doanh thu ra Excel) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-36 (doanh thu theo ngày), NFR-08, NFR-09; UC41; màn QT-24; UX-DR37, UX-DR39; EXPERIENCE.md K11; AD-13 (doanh thu = Cước của Chuyến kết thúc trong kỳ trừ tiền hoàn ghi nhận trong kỳ) · FR-37; UC42; màn QT-26
+**Phụ thuộc (sau khi gộp):** 8.4, 12.1
+
+#### Phần 12.3: Tab Doanh thu
 
 Là Quản trị viên,
 tôi muốn xem doanh thu sau hoàn theo ngày và Loại xe, so với kỳ trước, cùng tỉ lệ hoàn tiền,
@@ -2948,7 +3237,7 @@ tôi muốn xem doanh thu sau hoàn theo ngày và Loại xe, so với kỳ trư
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-reports.html` tab Doanh thu) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 12.4: Xuất báo cáo Chuyến và doanh thu ra Excel
+#### Phần 12.4: Xuất báo cáo Chuyến và doanh thu ra Excel
 
 Là Quản trị viên,
 tôi muốn xuất Chuyến và doanh thu của một khoảng thời gian ra Excel,
@@ -2996,7 +3285,7 @@ tôi muốn biểu đồ số Người thuê, số Chuyến và doanh thu theo N
 
 ## Epic 13: Giám sát 3D Cơ sở N và mô hình xe
 
-Nhân viên vận hành bật cảnh 3D Cơ sở N, thấy Xe di chuyển theo thời gian thực, bấm Xe hoặc Bãi xe để thao tác; ba mô hình xe dựng bằng code, sinh lúc build ra GLB, dùng chung cho cảnh giám sát, app người thuê và trang mở đầu. Bản đồ 2D luôn là phương án chính (SM-C3): epic này không lấy thời gian của luồng chính. Màn: 3D-01 đến 3D-04.
+Nhân viên vận hành bật cảnh 3D Cơ sở N, thấy Xe di chuyển theo thời gian thực, bấm Xe hoặc Bãi xe để thao tác; ba mô hình xe dựng bằng code, sinh lúc build ra GLB, dùng chung cho cảnh giám sát, app người thuê và trang mở đầu. Bản đồ 2D luôn là phương án chính (SM-C3): epic này không lấy thời gian của luồng chính. Từ 13/12/2026 cảnh gồm cả khu ký túc xá Green Living Hub, dùng chung mô hình ký túc xá (14.9) và xe nâng cấp (14.10) với trang mở đầu. Màn: 3D-01 đến 3D-04.
 
 ### Story 13.1: Đường ống sinh mô hình 3D lúc build
 
@@ -3082,7 +3371,21 @@ tôi muốn sân trường Cơ sở N dựng từ dữ liệu bản đồ thật
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-3d.html`, `mockups/storyboard.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 13.5: Cảnh 3D giám sát với Xe thời gian thực
+### Story 13.5: Cảnh 3D giám sát Cơ sở N gồm khu ký túc xá, panel xe, panel bãi và cảnh báo trong cảnh
+
+*Gộp từ story 13.5 (Cảnh 3D giám sát với Xe thời gian thực), 13.6 (Panel xe, panel bãi và cảnh báo trong cảnh 3D) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** FR-46 (cảnh, Xe theo Loại xe, dữ liệu thời gian thực, chuyển qua lại 2D), NFR-23, NFR-07; UC26; màn 3D-01; UX-DR18 (`segmented-toggle`), UX-DR24 (không WebGL, đang tải), UX-DR26 (giảm chuyển động), UX-DR35 (thanh máy quay); AD-19, AD-28 · FR-46 (bấm Xe hoặc Bãi xe xem trạng thái và thao tác), FR-24, FR-25, FR-27 (cảnh báo trong cảnh); màn 3D-02, 3D-03, 3D-04; UX-DR14, UX-DR22, UX-DR26 (lối tương đương ngoài cảnh), UX-DR35
+**Phụ thuộc (sau khi gộp):** 5.7, 12.1, 13.3, 13.4, 14.9, 14.10 (ngoại lệ thứ tự số: 14.9 và 14.10 dựng mô hình ký túc xá và xe dùng chung, nên làm trước 13.5 theo sprint-status)
+
+**Bổ sung từ correct course 13/12/2026:**
+
+- AC đầu của phần 13.5 áp lên cảnh gồm cả khu ký túc xá Green Living Hub và Bãi ký túc xá, dùng chung hình học của story 14.9 (không dựng bản thứ hai).
+- Góc dựng sẵn của thanh máy quay là Toàn cảnh, Ký túc xá, Giảng đường, Tòa N1, Quảng trường.
+- Xe đạp điện và xe đạp trong cảnh dùng mô hình nâng cấp của story 14.10; vẫn ≥ 30 FPS với 50 Xe.
+
+#### Phần 13.5: Cảnh 3D giám sát với Xe thời gian thực
 
 Là Nhân viên vận hành,
 tôi muốn bật công tắc 3D trên màn giám sát và thấy 50 Xe di chuyển trong sân trường,
@@ -3104,7 +3407,7 @@ tôi muốn bật công tắc 3D trên màn giám sát và thấy 50 Xe di chuy�
 **And** bật bộ đếm FPS trên laptop demo thấy ≥ 30 FPS với 50 Xe
 
 **Given** thanh máy quay
-**When** chọn góc dựng sẵn Toàn cảnh, Giảng đường, Tòa N1, Quảng trường hoặc dùng nút xoay, phóng to, thu nhỏ
+**When** chọn góc dựng sẵn Toàn cảnh, Ký túc xá, Giảng đường, Tòa N1, Quảng trường hoặc dùng nút xoay, phóng to, thu nhỏ
 **Then** máy quay chuyển tới góc đó; bật giảm chuyển động thì chuyển tức thì
 
 **Given** máy không chạy được WebGL
@@ -3115,7 +3418,7 @@ tôi muốn bật công tắc 3D trên màn giám sát và thấy 50 Xe di chuy�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/admin-3d.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 13.6: Panel xe, panel bãi và cảnh báo trong cảnh 3D
+#### Phần 13.6: Panel xe, panel bãi và cảnh báo trong cảnh 3D
 
 Là Nhân viên vận hành,
 tôi muốn bấm một Xe trong cảnh 3D để khóa, bật còi hay chuyển bảo trì, và bấm bãi để xem tình hình bãi,
@@ -3167,26 +3470,24 @@ tôi muốn thấy chiếc xe 3D trong thẻ xe, lúc mở khóa và lúc kết 
 
 ## Epic 14: Trang mở đầu điện ảnh
 
-Khách mở trang và đi theo một cú máy liền bảy nhịp trên cùng chiếc scooter N-05, từ màn hình điện thoại tới bản đồ xe thật, rồi đăng nhập để thuê xe. Trang mở đầu bản tĩnh của story 4.3 giữ làm đường lùi khi không có WebGL. Thứ tự: spike WebGPU, mô hình riêng của trang, máy quay, từng cụm nhịp, rồi khổ dọc và hiệu năng.
+Khách mở trang và đi theo một buổi sáng của Lan, sinh viên ở ký túc xá Green Living Hub: lấy scooter ở Bãi ký túc xá, qua cầu tới lớp; buổi chiều lấy xe đạp điện ra đường lớn, biết trước số tiền sang Cơ sở B; cảnh đổi sang thang thành phố, nơi xe đạp điện và xe đạp nối Cơ sở N với B và A. Trang kết ở bản đồ xe thật, nơi Khách đăng nhập để thuê.
 
-### Story 14.1: Spike WebGPU tối đa 2 ngày cho cảnh xe trong studio
+Hai thang đo kể bằng hai cách khác nhau:
+- thang đi bộ là cảnh đời thường dày vật thể, theo ảnh thật;
+- thang thành phố là sa bàn tự phục vụ dựng bằng script, chọn sau các bản thử ở bước UX.
 
-Là người làm đồ án,
-tôi muốn thử `WebGPURenderer` trên cảnh scooter trong studio với giới hạn 2 ngày và tiêu chí đạt rõ,
-để quyết có bật WebGPU cho trang mở đầu hay giữ WebGL.
+Mọi lời hứa trên trang phải trỏ được tới FR hoặc dữ liệu seed. Mọi mô hình dựng bằng script theo ảnh thật, không tải hay mua mô hình, không Blender, không Google 3D; mỗi story giao diện qua audit thẩm mỹ khắt khe, chụp cùng góc với ảnh thật để so. Thứ tự build xen kẽ với luồng chính (một đơn vị trang mở đầu, rồi một đơn vị luồng chính).
 
-**Giao diện:** `ui: false`
-**Phủ:** AD-28, cổng 2 Q5 (WebGPU tối đa 2 ngày, có tiêu chí đạt); `.working/redo4/research-3d.md`
-**Phụ thuộc:** 13.2
-
-**Acceptance Criteria:**
-
-**Given** cảnh scooter N-05 trong nền studio dựng hai bản: WebGL (SMAA, N8AO) và WebGPU (RenderPipeline của three)
-**When** chạy trên laptop demo và một điện thoại tầm trung
-**Then** ghi FPS, thời gian tải, ảnh chụp so sánh và lỗi gặp phải; spike dừng khi hết 2 ngày làm việc dù chưa xong
-**And** chỉ bật WebGPU cho trang mở đầu khi đạt đủ tiêu chí ở câu Q5 cổng 2 và có đường lùi tự động về WebGL đã kiểm; kết luận ghi vào `.memlog.md` kiến trúc
+**Lịch sử (làm lại lần năm, correct course 13/12/2026):**
+- 14.1 (spike WebGPU): đóng, không làm; trang mở đầu dùng `WebGLRenderer` (AD-28).
+- 14.2–14.6: đã xong ở đợt E, F; giữ dưới đây làm lịch sử, mã và GLB là asset dùng lại (điện thoại, studio, mặt nổi A–B–N, rig máy quay, điện thoại nổi HTML).
+- 14.7: đóng do thay thế; asset hạ cánh MapLibre dùng lại ở 14.15.
+- 14.8 cũ và 4.3 (trang mở đầu bản tĩnh): gộp vào 14.16, giữ nguyên AC.
+- Kịch bản bảy nhịp trên chuyến Giảng đường → Tòa N1 thay bằng kịch bản theo chương ở các story 14.9–14.16.
 
 ### Story 14.2: Mô hình điện thoại và nền studio
+
+*Trạng thái: đã xong (đợt E, F), giữ làm lịch sử. Mã và GLB là asset dùng lại cho kịch bản mới.*
 
 Là Khách,
 tôi muốn chiếc điện thoại mở đầu phim trông như vật thật và chữ trên màn hình của nó nét khi máy đẩy sát,
@@ -3209,6 +3510,8 @@ tôi muốn chiếc điện thoại mở đầu phim trông như vật thật v�
 
 ### Story 14.3: Mặt nổi A–B–N, dải tuyến và chấm loại xe
 
+*Trạng thái: đã xong (đợt E, F), giữ làm lịch sử. Mã và GLB là asset dùng lại cho kịch bản mới.*
+
 Là Khách,
 tôi muốn thấy ba Cơ sở trên một mặt bản đồ nổi và dải tuyến vẽ dần theo cuộn,
 để hiểu xe đi được giữa các Cơ sở.
@@ -3229,6 +3532,8 @@ tôi muốn thấy ba Cơ sở trên một mặt bản đồ nổi và dải tuy
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/storyboard.html` nhịp 5, 6) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
 ### Story 14.4: Máy quay điều khiển bằng cuộn và khung bảy nhịp
+
+*Trạng thái: đã xong (đợt E, F), giữ làm lịch sử. Mã và GLB là asset dùng lại cho kịch bản mới.*
 
 Là Khách,
 tôi muốn cuộn trang để máy quay đi một mạch qua bảy nhịp, chậm lại ở mỗi nhịp đủ để đọc,
@@ -3259,6 +3564,8 @@ tôi muốn cuộn trang để máy quay đi một mạch qua bảy nhịp, ch�
 
 ### Story 14.5: Nhịp 0 tới 2b: mở trang, tìm xe, mở khóa, điểm đến
 
+*Trạng thái: đã xong (đợt E, F), giữ làm lịch sử. Mã và GLB là asset dùng lại cho kịch bản mới.*
+
 Là Khách,
 tôi muốn đoạn đầu phim cho thấy bản đồ trong điện thoại chính là sân trường thật, xe còn đi được bao xa và một lần quét là mở được xe,
 để hiểu cách thuê mà không cần đọc hướng dẫn.
@@ -3287,6 +3594,8 @@ tôi muốn đoạn đầu phim cho thấy bản đồ trong điện thoại ch�
 
 ### Story 14.6: Nhịp 3 và 4: đang đi và trả xe
 
+*Trạng thái: đã xong (đợt E, F), giữ làm lịch sử. Mã và GLB là asset dùng lại cho kịch bản mới.*
+
 Là Khách,
 tôi muốn thấy từ ghi đông rằng tiền tăng theo quãng đường và dừng lại khi xe khóa ở bãi,
 để tin rằng giá minh bạch.
@@ -3311,6 +3620,8 @@ tôi muốn thấy từ ghi đông rằng tiền tăng theo quãng đường và
 
 ### Story 14.7: Nhịp 5a tới 6: toàn cảnh, ba loại xe và hạ cánh vào bản đồ thật
 
+*Trạng thái: đóng do thay thế (correct course 13/12/2026). Kịch bản mới thay nhịp 5a, 5b, 6; lớp MapLibre hạ cánh (`landingView.ts` và test so điểm ảnh), `LandingMap.tsx`, thẻ xe dùng chung, `routes-abn.json`, `relief-abn.glb` giữ làm asset cho story 14.15.*
+
 Là Khách,
 tôi muốn phim kết ở bản đồ xe thật bấm được, thấy bãi nào còn xe và giá ba loại xe,
 để đăng nhập thuê xe ngay tại đó.
@@ -3334,7 +3645,229 @@ tôi muốn phim kết ở bản đồ xe thật bấm được, thấy bãi nà
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/storyboard.html` nhịp 5a–6, `mockups/landing-desktop.html` nhịp 6) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 14.8: Khổ dọc 390, đường lùi, hiệu năng và phần cuộn thường
+### Story 14.9: Mô hình ký túc xá Green Living Hub, rạch, cầu và đường nội bộ
+
+Là Khách và Nhân viên vận hành,
+tôi muốn ký túc xá và đường qua cầu trong cảnh 3D giống khuôn viên thật,
+để nhận ra ngay đây là ký túc xá của trường và chiếc xe đang ở đâu.
+
+**Giao diện:** `ui: true`
+**Phủ:** UX-DR32, UX-DR33; FR-46 (tòa nhà, Bãi xe trong khuôn viên mở rộng); AD-27, AD-28
+**Phụ thuộc:** 3.7, 13.4
+
+**Acceptance Criteria:**
+
+**Given** ảnh mặt tiền (`ux-designs/ux-ueh-escooter-sharing-2026-11-04/imports/photos/ueh-n-ktx-mat-tien-01.jpg`, `ueh-n-ktx-hoang-hon-01.png`), ảnh UEH ngày 5/6/2026 và ảnh vệ tinh Esri z19 trong `research/technical-ktx-green-living-hub-va-canh-lien-co-so-2026-12-13/imports/photos`
+**When** chuẩn bị dựng
+**Then** cắt phóng to ảnh (gấp 3), liệt kê từng chi tiết thấy trong ảnh, và người làm đồ án xác nhận bản liệt kê trước khi viết mã mô hình
+
+**Given** bản liệt kê đã xác nhận
+**When** build mô hình bằng script trong `tools/models`
+**Then** khối nhà đúng các số sau:
+- 1 trệt 7 tầng, khối gấp bậc bao ngoài khoảng 85 × 85 m, cánh sâu 18–20 m;
+- tầng trệt kính và đá tối; ô cửa vuông khung trắng xen mảng ốp xám nhạt; ban công hoa giấy; cánh có cửa kính liền dải và lan can kính;
+- chữ UEH teal trên mái khối giữa; mái hồng đất phủ pin mặt trời có tum thang.
+
+**And** quanh nhà có:
+- gò cỏ với bảng tên "UEH University | hub Green Living", bậc ngồi gỗ, hàng đèn đường đôi;
+- rạch có mặt nước, cầu nhỏ, đường nội bộ nối nút giao trước N1;
+- Bãi ký túc xá lệch dưới 1 m so với `geoToScene` của tọa độ trong CSDL.
+
+**And** chất lượng soát như sau:
+- xem trong cảnh R3F có nắng, bóng và AO, không xem trong studio;
+- chụp lại cùng góc với ảnh mẫu để so;
+- mức chi tiết đều với Cơ sở N.
+
+**And** dùng chung một hình học cho trang mở đầu và cảnh giám sát 3D, không dựng bản thứ hai; nằm trong ngân sách chương của story 14.11
+
+**Given** mô hình đã dựng xong trên bản chạy thật
+**When** giám đốc thẩm mỹ review
+**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md (kịch bản mới, bmad-ux tháng 12/2026), ảnh thật và bản thử đã chốt ở bước UX, chụp cùng góc với ảnh thật để so, và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
+
+### Story 14.10: Nâng cấp mô hình xe đạp điện kiểu Việt Nam và xe đạp
+
+Là Khách, Người thuê và nhân viên,
+tôi muốn xe đạp điện và xe đạp trông như xe thật của đội xe, đứng cạnh scooter N-05 không bị thô,
+để thấy hệ thống có đủ ba loại xe làm kỹ như nhau.
+
+**Giao diện:** `ui: true`
+**Phủ:** UX-DR32 (xe đạp điện, xe đạp, bản rút gọn), UX-DR33; AD-28 (một GLB dùng chung); NFR-23
+**Phụ thuộc:** 13.3
+
+**Acceptance Criteria:**
+
+**Given** ảnh xe đạp điện kiểu Việt Nam và xe đạp thật (ảnh chụp hoặc ảnh sản phẩm, cắt phóng to, liệt kê chi tiết và người làm đồ án xác nhận trước khi viết mã)
+**When** dựng bằng script trong `tools/models` (không tải, không mua mô hình)
+**Then** hai mô hình có các chi tiết sau:
+- xe đạp điện: gầm thấp như xe máy, có bàn đạp, ốp nhựa thân, giỏ trước, đèn pha, gương, yên và baga sau, motor ở moay-ơ sau;
+- xe đạp: chắn bùn, giỏ, yên, màu đội xe;
+- cả hai gắn phụ kiện chia sẻ (nhãn QR, khóa bánh có nút hoạt cảnh tên cố định, dải đèn trên xe đạp điện).
+
+**And** đặt cạnh N-05 ở cự ly 2–8 m thì mức chi tiết và vật liệu đồng đều; có bản vừa và bản rút gọn; thay `ebike*.glb`, `bike*.glb` dùng chung cho trang mở đầu, thẻ xe và giám sát 3D
+**And** audit thẩm mỹ chụp hai xe cùng góc với ảnh mẫu và đặt cạnh N-05 trong cảnh có ánh sáng; cảnh giám sát 50 xe vẫn ≥ 30 FPS trên laptop demo
+
+**Given** hai mô hình đã dựng xong trên bản chạy thật
+**When** giám đốc thẩm mỹ review
+**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md (kịch bản mới, bmad-ux tháng 12/2026), ảnh thật và bản thử đã chốt ở bước UX, chụp cùng góc với ảnh thật để so, và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
+
+### Story 14.11: Nền kỹ thuật cho cảnh dày: ánh sáng, vật thể lặp, chuyển động nền và tải theo chương
+
+Là Khách,
+tôi muốn mỗi cảnh có nhiều vật thể và chuyển động mà trang vẫn mở nhanh,
+để cảnh trông như nơi có người sống chứ không phải mô hình trưng bày.
+
+**Giao diện:** `ui: true`
+**Phủ:** UX-DR33; AD-28 (ánh sáng nướng bằng script, ngân sách theo chương); NFR-01 (trang chạy trên điện thoại)
+**Phụ thuộc:** 13.1; kết quả bản thử ở bước `bmad-ux`
+
+**Acceptance Criteria:**
+
+**Given** kỹ thuật đã chọn ở bản thử (ánh sáng nướng lúc build hoặc ánh sáng thời gian thực có AO; vật thể lặp; hệ hạt lá; xe và xe buýt nội bộ chạy theo làn)
+**When** chạy cảnh mẫu Cơ sở N cùng ký túc xá
+**Then** bước nướng, nếu có, viết bằng script trong `tools/models` (không Blender), chạy bằng một lệnh và cho kết quả tất định; cây, ghế, đèn, xe đỗ dùng `InstancedMesh`; chuyển động nền tắt khi bật giảm chuyển động
+**And** ngân sách theo chương: lượt tải đầu ≤ 4 MiB, chương sau tải nền trước khi máy quay tới; `verify` thoát 1 khi vượt
+**And** đo và ghi thời gian tải, FPS trên laptop demo và một điện thoại tầm trung
+
+**Given** cảnh mẫu đã dựng xong trên bản chạy thật
+**When** giám đốc thẩm mỹ review
+**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md (kịch bản mới, bmad-ux tháng 12/2026), ảnh thật và bản thử đã chốt ở bước UX, chụp cùng góc với ảnh thật để so, và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
+
+### Story 14.12: Máy quay theo chương và khung kịch bản mới
+
+Là Khách,
+tôi muốn cuộn trang để đi qua từng chương, mở link vào thẳng một chương, và cuộn ngược thì phim chạy ngược,
+để tự chủ tốc độ mà không lạc.
+
+**Giao diện:** `ui: true`
+**Phủ:** UX-DR30 (sửa), UX-DR26; AD-28 (máy quay cặp spline)
+**Phụ thuộc:** 14.11
+
+**Acceptance Criteria:**
+
+**Given** kịch bản phân cảnh mới trong EXPERIENCE.md (bmad-ux tháng 12/2026)
+**When** cuộn
+**Then** máy quay chạy theo đúng kịch bản:
+- thanh cuộn gốc giữ chương hiện tại và URL theo chương; mở link có mốc chương thì vào thẳng chương đó;
+- máy quay đọc một tiến độ làm mượt riêng; tới chương thì chậm lại và đứng đủ lâu để đọc;
+- cuộn ngược thì chạy ngược;
+- khổ dọc có điểm đặt máy riêng cho từng chương.
+
+**And** "Xem bản đồ xe" ở mọi chương chạy tới chương cuối; bật giảm chuyển động thì nhảy thẳng tới chương
+**And** cú chuyển từ thang đi bộ sang thang thành phố theo đúng cách bmad-ux đã chốt, không có khung trắng hay cảnh nhảy
+**And** các mốc tiến độ gom về một chỗ (`story.ts` hoặc tương đương) có test, không rải ở nhiều tệp (deferred đợt F)
+
+**Given** khung máy quay đã dựng xong trên bản chạy thật
+**When** giám đốc thẩm mỹ review
+**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md (kịch bản mới, bmad-ux tháng 12/2026), ảnh thật và bản thử đã chốt ở bước UX, chụp cùng góc với ảnh thật để so, và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
+
+### Story 14.13: Chương ký túc xá: buổi sáng ở Green Living Hub, tìm xe và mở khóa
+
+Là Khách,
+tôi muốn đoạn đầu phim cho thấy xe đứng ngay trước cửa ký túc xá và một lần quét là đi được,
+để hiểu dịch vụ giải quyết đúng quãng đường tôi đi mỗi sáng.
+
+**Giao diện:** `ui: true`
+**Phủ:** UX-DR31 (viết lại), UX-DR25; FR-06 (lối "Xem bản đồ xe", "Đăng nhập"); minh họa FR-07, FR-09, FR-10
+**Phụ thuộc:** 14.9, 14.10, 14.12
+
+**Acceptance Criteria:**
+
+**Given** các chương mở trang, Bãi ký túc xá và mở khóa theo kịch bản mới
+**When** cuộn qua
+**Then** nội dung từng chương như sau:
+- cảnh có ký túc xá dựng theo ảnh thật, buổi sáng;
+- Bãi ký túc xá mang số xe thật từ `GET /api/v1/public/map`, khớp bãi theo id; thẻ pin hiện trên từng xe; xe pin yếu mờ đi khi app ẩn nó;
+- mở khóa bằng quét hoặc nhập mã, kèm điều kiện ví từ 10.000đ.
+
+**And** chữ theo luật chữ trang mở đầu, qua `lint-copy.mjs`; người làm đồ án chọn chữ từ ít nhất 5 phương án cho mỗi tiêu đề
+**And** không lời hứa nào thiếu chỗ dựa: Bãi ký túc xá có trong CSDL; giá lấy từ `/public/tariffs`, không viết cứng (deferred đợt F)
+
+**Given** các chương đã dựng xong trên bản chạy thật
+**When** giám đốc thẩm mỹ review
+**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md (kịch bản mới, bmad-ux tháng 12/2026), ảnh thật và bản thử đã chốt ở bước UX, chụp cùng góc với ảnh thật để so, và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
+
+### Story 14.14: Chương qua cầu và tới lớp: đang đi, trả xe, tiền dừng
+
+*Cổng a bmad-ux ngày 13/12/2026 bỏ chương giữa hai tiết (Bãi giảng đường → Bãi tòa N1): hai bãi thật chỉ cách nhau chừng 100 m, số 0,5 km cũ đo trên bản thử khối xám. Ý biết trước số tiền và Điểm lái chuyển sang chương 6 (story 14.15).*
+
+Là Khách,
+tôi muốn thấy tiền tăng theo đường suốt chuyến qua cầu và dừng khi xe khóa ở Bãi giảng đường,
+để tin rằng giá minh bạch và đi xe thì kịp giờ.
+
+**Giao diện:** `ui: true`
+**Phủ:** UX-DR31 (viết lại), UX-DR25; minh họa FR-12, FR-13, FR-14, FR-47
+**Phụ thuộc:** 14.13
+
+**Acceptance Criteria:**
+
+**Given** tuyến thật Bãi ký túc xá → Bãi giảng đường qua cầu (dữ liệu tuyến sinh trong `tools/models/data`)
+**When** cuộn qua chương đang đi và chương tới lớp
+**Then** chương đang đi diễn đúng chuyến thật:
+- số tiền đếm theo hàm Cước của backend trên đúng quãng và thời gian của tuyến;
+- máy nhìn từ ghi đông N-05 ở tầm mắt người lái, không thấy người lái (cổng b);
+- xe có trần tốc độ, nên cuộn mạnh thì xe vẫn không nhanh hơn xe thật;
+- dọc đường có vật thể và chuyển động theo story 14.11.
+
+**And** chương tới lớp:
+- trả xe ở Bãi giảng đường, khác bãi lấy xe; có ảnh trả xe; ô đỗ sáng khi xe dựng ngay ngắn; xe khóa thì tiền dừng;
+- số chốt khớp chặng ký túc xá của UJ-2 (PRD bản 13/12/2026): 0,3 km, cước 2 phút, 3.300đ;
+- không có câu so thời gian đi bộ (bỏ ở cổng b, audit giọng 13/12/2026).
+
+**Given** các chương đã dựng xong trên bản chạy thật
+**When** giám đốc thẩm mỹ review
+**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md (kịch bản mới, bmad-ux tháng 12/2026), ảnh thật và bản thử đã chốt ở bước UX, chụp cùng góc với ảnh thật để so, và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
+
+### Story 14.15: Chương thành phố: ba loại xe, đường sang cơ sở B, A và hạ cánh vào bản đồ thật
+
+Là Khách,
+tôi muốn thấy scooter ở lại trong khuôn viên còn xe đạp điện và xe đạp đưa tôi sang cơ sở khác, rồi kết ở bản đồ xe bấm được,
+để biết hệ thống phục vụ cả chuyến liên cơ sở và thuê được ngay.
+
+**Giao diện:** `ui: true`
+**Phủ:** UX-DR31 (viết lại; khung cuối trùng lớp MapLibre), UX-DR32; FR-06 (bản đồ xe và Bảng giá cho Khách); minh họa FR-11, FR-14, FR-30, FR-48, FR-52; AD-27 (tự phục vụ)
+**Phụ thuộc:** 14.12, 14.14; phần Khách của 4.4 (đã xong)
+
+**Acceptance Criteria:**
+
+**Given** sa bàn bản C người làm đồ án chọn ở cổng b ngày 13/12/2026 (nền bản đồ in kín mặt bàn, ba cơ sở nhô thành bệ, dải phố dọc tuyến; tự phục vụ, dựng bằng script)
+**When** cuộn qua chương đổi thang và chương sang cơ sở B, A
+**Then** chương thành phố cho thấy đủ các ý sau:
+- scooter điện ở lại trong khuôn viên (vạch Vùng hoạt động thấy được);
+- xe đạp điện N-12 rời Bãi quảng trường ra đường lớn, kèm ảnh đội mũ trước khi mở khóa (mũ dựng bằng script, không có mặt người);
+- chọn Bãi cổng chính B thì tuyến gợi ý vẽ trước khi xe chạy, thẻ ước tính khớp UJ-2: 8,1 km, chừng 35 phút, 13.800đ; tới B thẻ chốt trừ đúng 13.800đ, Điểm lái 92/100 với một dấu phanh gấp trên tuyến (FR-11, FR-14, FR-52);
+- thời gian N → B và B → A lấy từ `routes-abn.json`;
+- Cơ sở A và B nhận ra được bằng hình khối và nhãn, không còn hộp xám không tên.
+
+**And** chạy không cần mạng ngoài (AD-27); nhà trong nội thành không còn là hộp xám đùn từ bản đồ vector
+
+**Given** chương cuối
+**When** cuộn tới 100%
+**Then** hạ cánh vào lớp MapLibre bấm được, dùng lại `landingView.ts`, lệch dưới khoảng 8 px ở 1440; bảng "bãi nào còn xe" có đủ 4 bãi Cơ sở N với số thật, giá ví dụ ba Loại xe và nút "Đăng nhập để thuê xe"; bấm chấm xe mở thẻ xe như app
+**And** bảng có dòng chờ và dòng báo không lấy được số khi API công khai chậm hoặc lỗi (deferred đợt F)
+
+**Given** các chương đã dựng xong trên bản chạy thật
+**When** giám đốc thẩm mỹ review
+**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md (kịch bản mới, bmad-ux tháng 12/2026), ảnh thật và bản thử đã chốt ở bước UX, chụp cùng góc với ảnh thật để so, và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
+
+### Story 14.16: Khổ dọc 390, đường lùi không WebGL, hiệu năng và phần cuộn thường
+
+*Gộp từ story 14.8 cũ (Khổ dọc 390, đường lùi, hiệu năng và phần cuộn thường) và 4.3 (Trang mở đầu bản tĩnh) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ, áp lên kịch bản mới: "bảy nhịp", "nhịp 6" trong các phần gốc đọc là các chương của kịch bản mới và chương cuối.*
+
+Là Khách trên điện thoại hoặc máy yếu,
+tôi muốn trang vẫn đẹp và dùng được ở khổ dọc, khi không có WebGL hay khi bật giảm chuyển động,
+để không ai bị bỏ lại ngoài cửa.
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** UX-DR27 (khổ 390 dọc), UX-DR30 (phần cuộn thường sau nhịp 6), UX-DR33 (đường lùi), UX-DR26; NFR-01 (trang chạy trên điện thoại) · FR-06 (lối vào); màn MĐ-01 (bản tĩnh); UX-DR9, UX-DR25 (chữ đã chốt nhịp 0, 3), UX-DR33 (đường lùi không WebGL); NFR-01
+**Phụ thuộc (sau khi gộp):** 14.15
+
+**Thêm từ correct course 13/12/2026:**
+
+- trang tĩnh dự phòng có bảng bãi (4 bãi Cơ sở N) và giá sinh viên như chương cuối (deferred đợt F, B5);
+- khổ dọc không thu nhỏ điện thoại nổi: màn app thành thẻ đáy, chữ từ 13 px; mỗi chương có điểm đặt máy dọc riêng để thẻ đáy không che chủ thể (cổng b bmad-ux 13/12/2026, UX-DR30);
+- ghi tổng MB mỗi lượt xem để đối chiếu hạn mức tunnel ngrok (câu hỏi mở 7 của kiến trúc).
+
+#### Phần 14.8 cũ: Khổ dọc 390, đường lùi, hiệu năng và phần cuộn thường
 
 Là Khách trên điện thoại hoặc máy yếu,
 tôi muốn trang mở đầu vẫn đẹp và dùng được ở khổ dọc, khi không có WebGL hay khi bật giảm chuyển động,
@@ -3363,11 +3896,44 @@ tôi muốn trang mở đầu vẫn đẹp và dùng được ở khổ dọc, k
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/storyboard.html` ghi chú khung dọc 390, `mockups/landing-desktop.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
+#### Phần 4.3: Trang mở đầu bản tĩnh
+
+Là Khách,
+tôi muốn một trang mở đầu nhẹ nói rõ dịch vụ là gì, giá từ bao nhiêu và dẫn vào bản đồ xe,
+để vào được app ngay cả trước khi có cảnh 3D, và có sẵn đường lùi cho máy không chạy được WebGL.
+
+**Giao diện:** `ui: true`
+**Phủ:** FR-06 (lối vào); màn MĐ-01 (bản tĩnh); UX-DR9, UX-DR25 (chữ đã chốt nhịp 0, 3), UX-DR33 (đường lùi không WebGL)
+**Phụ thuộc:** 1.8, 4.1
+
+**Acceptance Criteria:**
+
+**Given** Khách mở `/` ở khổ 1440 và 390
+**When** trang tải
+**Then** có thanh điều hướng viên thuốc (Cách thuê, Bản đồ xe, Bảng giá, Trợ giúp, Đăng ký, Đăng nhập là nút viền), tiêu đề "Mở khóa từ 500đ", câu phụ và nhãn bạc hà theo chữ đã chốt, nút chính "Xem bản đồ xe"
+**And** đủ tiêu đề, câu phụ, nút của bảy nhịp ở dạng chữ trên nền tĩnh, bảng giá ghi "giá ví dụ", chân trang ghi số liệu và hình chỉ để minh họa; không tràn ngang ở cả hai khổ
+
+**Given** nút "Xem bản đồ xe"
+**When** bấm
+**Then** mở bản đồ xe của app (phần chưa đăng nhập); "Đăng nhập", "Đăng ký" mở đúng màn của Epic 2
+
+**Given** trang đã dựng xong trên bản chạy thật
+**When** giám đốc thẩm mỹ review
+**Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/landing-desktop.html`, `mockups/storyboard.html` ghi chú khung dọc 390) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
+
 ## Epic 15: Sẵn sàng bảo vệ, đủ 79 kiểm chứng
 
 Người làm đồ án có bảng truy vết 79/79 yêu cầu có kiểm tra, số đo hiệu năng, bảng kết quả AI và học máy, kịch bản demo chạy trọn trên máy mới và trên điện thoại thật. Epic này không thêm tính năng; nó đo lại và sửa chỗ trượt.
 
-### Story 15.1: Đo hiệu năng theo các NFR
+### Story 15.1: Đo hiệu năng, kiểm trên điện thoại thật 360 px và toàn tiếng Việt
+
+*Gộp từ story 15.1 (Đo hiệu năng theo các NFR), 15.2 (Kiểm trên điện thoại thật 360 px và toàn tiếng Việt) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: true`
+**Phủ (cộng dồn):** NFR-03, NFR-07, NFR-08, NFR-18, NFR-23 · NFR-01, NFR-02, NFR-13
+**Phụ thuộc (sau khi gộp):** 9.9, 12.5, 13.5, 14.16
+
+#### Phần 15.1: Đo hiệu năng theo các NFR
 
 Là người làm đồ án,
 tôi muốn đo lại mọi mốc hiệu năng trên laptop demo với dữ liệu mẫu đầy đủ,
@@ -3384,7 +3950,7 @@ tôi muốn đo lại mọi mốc hiệu năng trên laptop demo với dữ li�
 **Then** ghi bảng: thuê, trả ≤ 2 giây (không tính chờ xe và chờ AI); vị trí Xe trên bản đồ quản trị trễ ≤ 10 giây; dashboard ≤ 3 giây; chatbot ≤ 5 giây; ba loại chấm ảnh ≤ 10 giây; cảnh 3D ≥ 30 FPS với 50 Xe và tải ≤ 5 giây
 **And** mốc nào trượt thì mở việc sửa và đo lại cho tới khi đạt; bảng lưu ở `docs/demo/`
 
-### Story 15.2: Kiểm trên điện thoại thật 360 px và toàn tiếng Việt
+#### Phần 15.2: Kiểm trên điện thoại thật 360 px và toàn tiếng Việt
 
 Là người làm đồ án,
 tôi muốn chạy lại toàn bộ app người thuê trên một điện thoại thật rộng 360 px qua HTTPS,
@@ -3405,7 +3971,15 @@ tôi muốn chạy lại toàn bộ app người thuê trên một điện tho�
 **When** giám đốc thẩm mỹ review
 **Then** qua review của giám đốc thẩm mỹ: đối chiếu DESIGN.md, EXPERIENCE.md, mockup tương ứng (`mockups/app-flow.html`, `mockups/app-desktop.html`) và chuẩn sản phẩm chuyên nghiệp; sửa xong mới đóng
 
-### Story 15.3: Bảng truy vết 79/79 và kịch bản demo trên máy mới
+### Story 15.3: Bảng truy vết 79/79, kịch bản demo và bảng kết quả AI, học máy
+
+*Gộp từ story 15.3 (Bảng truy vết 79/79 và kịch bản demo trên máy mới), 15.4 (Bảng kết quả AI và học máy cho báo cáo) theo cách 1 (correct course 13/12/2026). AC là hợp AC của các story gốc, giữ nguyên câu chữ; mỗi phần giữ dòng Phủ và Phụ thuộc gốc để truy vết.*
+
+**Giao diện:** `ui: false`
+**Phủ (cộng dồn):** AD-32, SM-1, SM-2, NFR-16, NFR-17; mọi FR và NFR · NFR-21, NFR-22, FR-43, FR-44, FR-45, FR-49, FR-50, FR-51, SM-4, SM-C2
+**Phụ thuộc (sau khi gộp):** 15.1
+
+#### Phần 15.3: Bảng truy vết 79/79 và kịch bản demo trên máy mới
 
 Là người làm đồ án,
 tôi muốn bảng truy vết báo đủ 79 yêu cầu có kiểm tra và một kịch bản demo chạy trọn trên máy mới,
@@ -3426,7 +4000,7 @@ tôi muốn bảng truy vết báo đủ 79 yêu cầu có kiểm tra và một 
 **Then** hệ thống lên đủ, `/docs` mở được, luồng SM-2 (đăng ký → nạp tiền → thuê → kết thúc Chuyến → Ví bị trừ đúng Cước tính tay) chạy trọn mỗi Loại xe một lần không lỗi
 **And** năm hành trình UJ-1 tới UJ-5 có kịch bản demo từng bước kèm kịch bản Trình giả lập cần bấm
 
-### Story 15.4: Bảng kết quả AI và học máy cho báo cáo
+#### Phần 15.4: Bảng kết quả AI và học máy cho báo cáo
 
 Là người làm đồ án,
 tôi muốn một lệnh xuất mọi bảng đánh giá AI và học máy từ cùng các lần chạy hiện trên màn,

@@ -1,6 +1,7 @@
 // Ranh giới ba Cơ sở UEH, sinh từ OpenStreetMap ngày 17/11/2026 (© OpenStreetMap contributors, ODbL).
 // Way 263170654 (A), 418922109 (B), 1098298110 (N). Tâm là tâm diện tích của ranh giới OSM gốc, giữ
-// cố định: ranh giới N đã bổ sung khu tòa N1 và quảng trường nhưng tâm (gốc của cảnh 3D) không đổi.
+// cố định: ranh giới N đã bổ sung khu tòa N1, quảng trường và phía nam tới ký túc xá (story 3.7) nhưng
+// tâm (gốc của cảnh 3D) không đổi.
 export type LngLat = [number, number];
 
 export type CampusKey = "A" | "B" | "N";
@@ -31,9 +32,24 @@ export const CAMPUS_POLYGONS: Record<CampusKey, LngLat[]> = {
     [106.639496, 10.706156],
     [106.638995, 10.705771],
     [106.639227, 10.705479],
-    // Bổ sung khu tòa N1, quảng trường (OSM chưa vẽ; đo trên ảnh flycam, khớp backend osm_data.py).
-    [106.640052, 10.704439],
-    [106.640543, 10.704826],
+    // Bổ sung khu tòa N1, quảng trường (OSM chưa vẽ; đo trên ảnh flycam, khớp backend osm_data.py),
+    // dời theo độ lệch mặt bằng đã sửa ở story 3.7.
+    [106.640454, 10.704846],
+    // Phía nam (story 3.7): hành lang theo đường nội bộ qua cầu, rồi lô đất ký túc xá Green Living Hub.
+    [106.640513, 10.704892],
+    [106.640513, 10.704397],
+    [106.64055, 10.704315],
+    [106.640627, 10.704239],
+    [106.64074, 10.704143],
+    [106.640497, 10.703958],
+    [106.640996, 10.703312],
+    [106.641752, 10.703883],
+    [106.641252, 10.704529],
+    [106.640848, 10.704223],
+    [106.64071, 10.704337],
+    [106.640641, 10.704415],
+    [106.640641, 10.704993],
+    [106.640945, 10.705233],
     [106.641016, 10.70539],
     [106.641012, 10.705813],
     [106.641092, 10.705819],

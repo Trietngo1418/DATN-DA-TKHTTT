@@ -10,7 +10,7 @@ import { beatCentre } from "@/three/landing/beats";
 import { LandingScene } from "@/three/landing/LandingScene";
 import { flightDuration } from "@/three/landing/progress";
 import { live, useLanding } from "@/three/landing/store";
-import { availableAtCampus, baysAt } from "./count";
+import { availableAtCampus, baysAt, landingQuota } from "./count";
 import type { Board } from "./Overlay";
 import { Overlay } from "./Overlay";
 import { StaticLanding } from "./StaticLanding";
@@ -39,18 +39,9 @@ export default function Landing() {
 
   // Số xe sẵn sàng ở Cơ sở N (đếm theo Bãi thuộc N). Cảnh dựng đúng số xe đó ở các bãi.
   const vehicles = useMemo(() => (map.data ? availableAtCampus(map.data, "N") : null), [map.data]);
-  // Đàn xe 3D chia theo số xe sẵn sàng thật của từng bãi Cơ sở N (không kể N-05, xe chính dựng riêng), để cảnh,
-  // màn điện thoại, ghim nhịp 0 và bảng nhịp 6 cùng một số.
-  const quota = useMemo(() => {
-    if (!map.data) return null;
-    const out: Record<string, number> = {};
-    for (const s of map.data.stations.filter((st) => st.campus === "N")) {
-      out[s.name] = map.data.vehicles.filter(
-        (v) => v.station_id === s.id && v.code !== "N-05",
-      ).length;
-    }
-    return out;
-  }, [map.data]);
+  // Đàn xe 3D chia theo số xe sẵn sàng thật của từng bãi Cơ sở N (N-05 chi tiết thay một xe ở Bãi giảng
+  // đường), để cảnh, màn điện thoại, ghim nhịp 0 và bảng nhịp 6 cùng một số.
+  const quota = useMemo(() => (map.data ? landingQuota(map.data) : null), [map.data]);
   // % pin các scooter sẵn sàng ở Bãi giảng đường (trừ N-05, xe chính có thẻ riêng), theo mã xe.
   const batteries = useMemo(() => {
     if (!map.data) return [];

@@ -12,6 +12,7 @@ import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { at, type ModelSpec, type Part, type PbrMaterial, type SceneNode } from "../gltf.ts";
 import { lodFlat, M, qrMaterial } from "../lib/materials.ts";
 import { decal, merge, place, rod, roundedBox } from "../lib/shapes.ts";
+import { heroCode } from "./codes.ts";
 
 type MeshPart = {
   name: string;
@@ -163,7 +164,7 @@ function controlBox(r: number, bevel: number) {
   return { box, c, size, geo };
 }
 
-export async function scooterModel(code = "N-05"): Promise<ModelSpec> {
+export async function scooterModel(code = heroCode("e_scooter")): Promise<ModelSpec> {
   await MeshoptSimplifier.ready;
   const qr = await qrMaterial(code);
 

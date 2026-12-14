@@ -1,5 +1,5 @@
 """Lệnh quản trị. Dùng: `uv run python -m app.cli export-openapi [--out PATH]`,
-`seed-catalog [--if-empty]`, `export-seed-geo [--campus N] [--out PATH]`.
+`seed-catalog [--if-empty | --sync]`, `export-seed-geo [--campus N] [--out PATH]`.
 
 Các lệnh create-admin, seed-history đến ở các story sau.
 """
@@ -47,7 +47,16 @@ def main(argv: list[str] | None = None) -> int:
     seed = commands.add_parser(
         "seed-catalog", help="nạp Cơ sở, Bãi xe, Dock sạc, vùng, Bảng giá, 50 Xe"
     )
-    seed.add_argument("--if-empty", action="store_true", help="bỏ qua nếu CSDL đã có dữ liệu")
+    mode = seed.add_mutually_exclusive_group()
+    mode.add_argument("--if-empty", action="store_true", help="bỏ qua nếu CSDL đã có dữ liệu")
+    mode.add_argument(
+        "--sync",
+        action="store_true",
+        help=(
+            "CSDL nạp theo dữ liệu cũ: thêm dòng thiếu, "
+            "ghi đè ranh, Bãi xe, Dock, vùng và Xe theo mã"
+        ),
+    )
 
     geo = commands.add_parser(
         "export-seed-geo", help="ghi ranh giới, Bãi xe, Dock sạc nạp sẵn của một Cơ sở ra JSON"
@@ -59,33 +68,43 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "export-openapi":
         export_openapi(args.out)
     elif args.command == "seed-catalog":
-        seed_catalog(if_empty=args.if_empty)
+        seed_catalog(if_empty=args.if_empty, sync=args.sync)
     elif args.command == "export-seed-geo":
         export_seed_geo(args.campus, args.out)
     return 0
 
 
-def seed_catalog(*, if_empty: bool) -> None:
+def seed_catalog(*, if_empty: bool, sync: bool = False) -> None:
     import asyncio
 
     from app.core.config import get_settings
     from app.core.db import dispose_engine, get_sessionmaker
-    from app.seed.catalog import seed_all
+    from app.seed.catalog import StaleSeedError, seed_all
 
     # Chỉ đòi khóa khi thật sự nạp (CSDL trống hoặc không có --if-empty).
     key = get_settings().require_sim_provision_key
 
     async def run() -> dict[str, int] | None:
         try:
-            return await seed_all(get_sessionmaker(), key, if_empty=if_empty)
+            return await seed_all(get_sessionmaker(), key, if_empty=if_empty, sync=sync)
         finally:
             await dispose_engine()
 
-    added = asyncio.run(run())
+    try:
+        added = asyncio.run(run())
+    except StaleSeedError as e:
+        print(f"seed-catalog: {e}", file=sys.stderr)
+        raise SystemExit(1) from e
     if added is None:
         print("seed-catalog: CSDL đã có dữ liệu, bỏ qua")
     else:
-        print("seed-catalog: đã thêm " + ", ".join(f"{k} {v}" for k, v in added.items()))
+        new = ", ".join(f"{k} {v}" for k, v in added.items() if not k.endswith("_doi"))
+        print("seed-catalog: đã thêm " + new)
+        if sync:
+            print(
+                "seed-catalog: đã đổi "
+                + ", ".join(f"{k[:-4]} {v}" for k, v in added.items() if k.endswith("_doi"))
+            )
 
 
 if __name__ == "__main__":

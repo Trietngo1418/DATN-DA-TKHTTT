@@ -4,7 +4,7 @@ description: Hệ thiết kế cho dịch vụ chia sẻ xe hai bánh của UEH,
 title: "DESIGN – Hệ thống chia sẻ xe hai bánh UEH"
 status: final
 created: 2026-11-04
-updated: 2026-11-29
+updated: 2026-12-13
 sources:
   - ../../prds/prd-ueh-escooter-sharing-2026-11-03/prd.md
   - imports/refero-ai-for-business.md
@@ -261,7 +261,17 @@ Tệp này ghi cách sản phẩm trông như thế nào. Cách sản phẩm ho�
 
 Style giao diện là Refero "AI for Business" (`imports/refero-ai-for-business.md`), một kiểu "phòng trưng bày biên tập" trên nền xám ấm. Người làm đồ án giữ style này khi đập bản v3 ngày 27/11/2026, và nó là thứ duy nhất được giữ lại từ v3. Bản chất của style gồm ba điều. Thứ nhất, nền xám ấm gần như đơn sắc, thẻ trắng phẳng, khối đen tương phản. Thứ hai, chữ display nén in hoa cỡ rất lớn đứng cạnh chữ thân cỡ thường, tạo độ chênh cỡ mạnh. Thứ ba, màu chỉ xuất hiện ở phần tử nhỏ: bạc hà cho nhãn, vàng cho chấm nhấn. Dự án đã chỉnh style gốc ở ba chỗ để hợp tiếng Việt và hợp sản phẩm: chữ display chỉ dùng cho câu ngắn, có đủ chỗ cho dấu; chữ phụ đậm hơn để đạt tương phản; và có thêm màu trạng thái cho xe.
 
-Hình ảnh chủ đạo là vật thể 3D tự dựng bằng code, đặt trong ánh sáng làm kỹ: chiếc scooter, điện thoại, sân trường Cơ sở N. Cảnh 3D phải có chất lượng cao ở bản hoàn thiện, độ chi tiết đều giữa các cảnh, không trông low-poly hay phẳng. Mô hình người hạn chế tối đa; cảnh vật, xe và thiết bị là chủ thể. Sơn thân scooter là teal UEH vì đó là màu sản phẩm. Trang mở đầu là trang sáng; người làm đồ án đã nói rõ không dùng nền tối.
+Hình ảnh chủ đạo là vật thể 3D tự dựng bằng code, đặt trong ánh sáng làm kỹ: chiếc scooter, điện thoại, sân trường Cơ sở N, ký túc xá Green Living Hub. Cảnh 3D phải có chất lượng cao ở bản hoàn thiện, độ chi tiết đều giữa các cảnh, không trông low-poly hay phẳng. Mô hình người hạn chế tối đa; cảnh vật, xe và thiết bị là chủ thể. Người chỉ xuất hiện khi dựng được chất lượng cao, đứng xa và không thấy mặt (mức đời sống thứ hai ở trang mở đầu, chờ bản thử).
+
+Hai luật dựng cảnh, áp từ lần làm lại thứ năm (13/12/2026):
+- **Ánh sáng nướng bằng script.**
+  - Ánh sáng tĩnh của cảnh (nắng, ánh sáng trời, AO) được nướng thành lightmap bằng script trong `tools/models`.
+  - Script chạy bằng một lệnh và cho kết quả tất định. Không nướng bằng Blender hay bằng công cụ có giao diện.
+  - Ánh sáng thời gian thực chỉ dành cho vật chuyển động và bóng của chúng.
+- **Soát mô hình bằng cách chụp cùng góc với ảnh thật.**
+  - Mỗi mô hình dựng theo ảnh (tòa nhà, xe, cầu, cây) được chụp lại trong cảnh R3F có nắng, bóng và AO, ở đúng góc máy và tiêu cự của ảnh mẫu.
+  - Hai ảnh đặt cạnh nhau để so; không soát trong studio trống.
+  - Mô hình dựng theo ảnh mặt đất được so cả dưới ánh sáng giống ảnh mẫu, rồi mới so dưới ánh sáng của kịch bản. Sơn thân scooter là teal UEH vì đó là màu sản phẩm. Trang mở đầu là trang sáng; người làm đồ án đã nói rõ không dùng nền tối.
 
 Bộ linh kiện gốc là shadcn/ui trên Tailwind v4. Những linh kiện shadcn không nhắc ở mục Components thì giữ nguyên hành vi gốc và chỉ nhận token màu, phông, bo góc của tệp này.
 
@@ -306,7 +316,7 @@ Ba phông, mỗi phông một vai. Cả ba đều có đủ dấu tiếng Việt
 
 - **Barlow Condensed 700** là chữ display: tiêu đề lớn của trang mở đầu, số tiền lớn, số KPI, nhãn ngắn trên cảnh 3D. Barlow Condensed được chọn sau khi so bốn phông nén có dấu; Anton và Oswald để dấu đè lên dòng trên.
 - **Be Vietnam Pro 400, 500, 600** là chữ thân: câu phụ, nút, bảng, hộp thoại, tiêu đề câu.
-- **JetBrains Mono 400** là chữ nhãn: nhãn mục in hoa nhỏ, bộ đếm nhịp ("04 / 07 · Đang đi"), mã xe, mã phiếu, giờ cập nhật.
+- **JetBrains Mono 400** là chữ nhãn: nhãn mục in hoa nhỏ, bộ đếm chương ("04 / 08 · Qua cầu"), mã xe, mã phiếu, giờ cập nhật.
 
 **Luật in hoa.** Chữ display in hoa chỉ dùng cho tiêu đề ngắn, tối đa khoảng 6 tiếng (quyết định 27/11/2026). Câu dài, tiêu đề hộp thoại và chữ thân luôn viết thường; tiêu đề hộp thoại dùng `{typography.title-dialog}`. Khi tiêu đề in hoa phải xuống dòng, chỗ ngắt nằm giữa hai cụm từ, không tách một cụm như "hết bao nhiêu".
 
@@ -318,8 +328,8 @@ Ba phông, mỗi phông một vai. Cả ba đều có đủ dấu tiếng Việt
 
 | Token | Cỡ | Dùng cho |
 | --- | --- | --- |
-| `display-xl` | 150px | Tiêu đề nhịp 0 của trang mở đầu ở khổ 1440 |
-| `display-lg` | 108px | Tiêu đề các nhịp khác của trang mở đầu (104–112px tùy độ dài) |
+| `display-xl` | 150px | Tiêu đề chương 0 của trang mở đầu ở khổ 1440 |
+| `display-lg` | 108px | Tiêu đề các chương khác của trang mở đầu (104–112px tùy độ dài) |
 | `display-md` | 76px | Số tiền lớn: cước tạm tính, cước chốt, cước ước tính |
 | `display-sm` | 56px | Tiêu đề bảng lớn (bảng "Bãi nào còn xe"), số lớn trên thẻ |
 | `display-xs` | 44px | Số KPI trên web quản trị |
@@ -328,7 +338,7 @@ Ba phông, mỗi phông một vai. Cả ba đều có đủ dấu tiếng Việt
 | `body-md` | 14px | Chữ thân web quản trị, bảng |
 | `body-sm` | 13px | Hàng việc, chú thích bản đồ |
 | `help` | 12px | Câu ghi chú dưới nút, chữ thường |
-| `label-mono` | 12px | Nhãn in hoa, bộ đếm nhịp |
+| `label-mono` | 12px | Nhãn in hoa, bộ đếm chương |
 | `label-mono-sm` | 11px | Chip trạng thái, đầu bảng, huy hiệu số |
 
 Ở khổ điện thoại, cỡ display co theo bề ngang màn hình nhưng tiêu đề vẫn chiếm ít nhất hai dòng chữ lớn. Chữ nhỏ nhất trên mọi màn là 11px, kể cả nhãn trục biểu đồ khi dựng thật. Số luôn dùng chữ số đều bề (`tabular-nums`) ở chỗ số thay đổi theo thời gian.
@@ -337,7 +347,7 @@ Ba phông, mỗi phông một vai. Cả ba đều có đủ dấu tiếng Việt
 
 Thang khoảng cách lấy bước 8px của style gốc, thêm 4px và 12px cho chỗ chật: 4, 8, 12, 16, 24, 40, 64, 80. Thẻ đệm `{spacing.card-padding}` (24px); bảng nổi trên bản đồ đệm `{spacing.panel-padding}` (16px). Khoảng giữa các khối lớn của trang thường là `{spacing.section-gap}` (80px).
 
-**Trang mở đầu** là một sân khấu 3D phủ toàn màn hình, chữ và nút là HTML đè lên. Chữ đứng ở vùng trống mà máy quay chừa sẵn cho từng nhịp, thường là nửa trái ở khổ ngang và mép trên ở khổ dọc. Thanh điều hướng là một viên thuốc trắng nổi ở trên, cách mép `{spacing.gutter-desktop}`. Ở nhịp cuối, bảng "Bãi nào còn xe" nằm bên trái và bản đồ chiếm phần còn lại.
+**Trang mở đầu** là một sân khấu 3D phủ toàn màn hình, chữ và nút là HTML đè lên. Chữ đứng ở vùng trống mà máy quay chừa sẵn cho từng chương, thường là nửa trái ở khổ ngang và mép trên ở khổ dọc. Thanh điều hướng là một viên thuốc trắng nổi ở trên, cách mép `{spacing.gutter-desktop}`. Ở chương cuối, bảng "Bãi nào còn xe" nằm bên trái và bản đồ chiếm phần còn lại.
 
 **App người thuê** theo kiểu "bản đồ là nhà": bản đồ phủ toàn màn hình, các lớp khác (thẻ xe, bảng trượt, hộp thoại) nổi trên bản đồ. Mép trái phải trên điện thoại là `{spacing.gutter-mobile}`. Màn chuyến đang chạy xếp dọc theo thứ tự: số cước lớn, thời gian và quãng đường, bản đồ tuyến thu gọn, nút kết thúc to ở đáy. Trên laptop, menu ảnh đại diện đổi thành thanh bên trái; khi mở thẻ xe thì danh sách xe thu thành dải hẹp để bản đồ vẫn chiếm phần lớn màn.
 
@@ -382,13 +392,13 @@ Phần này ghi hình thức. Hành vi của cùng các linh kiện nằm ở `E
 - **Bảng trượt** (`bottom-sheet`): thẻ trắng bo hai góc trên, dùng cho bảng của trang mở đầu ở khổ dọc và cho thẻ xe trên điện thoại.
 - **Công tắc 2D/3D và chip lọc** (`segmented-toggle`, `filter-chip`): viên thuốc trắng hoặc xám nhạt, mục đang chọn tô mực.
 - **Thanh bên quản trị** (`admin-rail`): thẻ trắng bo 28px, nhãn nhóm mono, mục đang ở tô mực, ô người dùng ở đáy.
-- **Số tiền lớn** (`money-figure`): chữ display, số đều bề, chữ đ thường. Dưới số luôn có một dòng cách tính viết bằng tiền, ví dụ "2.000đ mở khóa + 1.000đ (2 phút) + 500đ (0,5 km)".
+- **Số tiền lớn** (`money-figure`): chữ display, số đều bề, chữ đ thường. Dưới số luôn có một dòng cách tính viết bằng tiền, ví dụ "2.000đ mở khóa + 1.000đ (2 phút) + 300đ (0,3 km)".
 - **Ghim bãi xe**: viên thuốc trắng gồm số đỗ trên sức chứa (mono) và tên bãi (display nhỏ); bãi hết xe hoặc thiếu xe có số trên nền vàng. Trên bản đồ người thuê, ghim là chữ P kèm số xe sẵn sàng.
 - **Cảnh báo trong cảnh 3D**: cột sáng đỏ đứng trên xe, vòng quầng dưới chân, nhãn khối mực ghi mã xe và việc.
 - **Biểu tượng:** một bộ 15 biểu tượng nét mảnh kiểu Lucide (chuông, đèn pin, đóng, quay lại, mũi tên phải, mũi tên xuống, sao, dấu kiểm, định vị, cộng, trừ, xoay, cảnh báo, khóa, tìm), vẽ inline. Không dùng emoji hay ký tự thay biểu tượng.
 - **Điện thoại** (`phone-device`): vỏ kim loại bo, kính phản chiếu, đảo camera; màn hình vẽ ở độ phân giải gấp đôi để chữ nét khi máy quay đẩy sát.
 
-Tham chiếu hình: trang mở đầu ở `mockups/landing-desktop.html` và `mockups/storyboard.html`; app người thuê ở `mockups/app-flow.html` (điện thoại) và `mockups/app-desktop.html` (laptop); web quản trị ở `mockups/admin-desktop.html`, `mockups/admin-reports.html`, `mockups/admin-3d.html`.
+Tham chiếu hình: trang mở đầu ở bản thử lần năm trong `.working/redo5/` (hai tệp `mockups/landing-desktop.html` và `mockups/storyboard.html` là kịch bản bảy nhịp cũ); app người thuê ở `mockups/app-flow.html` (điện thoại) và `mockups/app-desktop.html` (laptop); web quản trị ở `mockups/admin-desktop.html`, `mockups/admin-reports.html`, `mockups/admin-3d.html`.
 
 ## Do's and Don'ts
 
@@ -402,6 +412,8 @@ Tham chiếu hình: trang mở đầu ở `mockups/landing-desktop.html` và `mo
 | Dùng bạc hà và vàng cho phần tử nhỏ, mỗi khung một hai chỗ | Tô mảng lớn bằng bạc hà, vàng hay teal |
 | Đặt chữ trên cảnh 3D ở vùng máy chừa sẵn, có màn mờ từ mép và quầng sáng | Bọc chữ trên cảnh bằng khung hay kính mờ |
 | Dựng cảnh 3D đủ chi tiết: bo và vát cạnh, vật liệu có vân, ánh sáng có hướng | Để vật thể đứng một mình trên nền sáng trống; để bản hoàn thiện trông low-poly |
+| Nướng ánh sáng tĩnh bằng script trong `tools/models`: một lệnh, kết quả tất định | Nướng bằng Blender hay công cụ có giao diện; tải, mua mô hình hay dùng Google 3D |
+| Soát mô hình bằng ảnh chụp trong cảnh có nắng, bóng, AO, cùng góc và tiêu cự với ảnh thật, đặt cạnh nhau | Soát mô hình trong studio trống hay bằng khối xám; soát bằng mắt mà không có ảnh mẫu cùng góc |
 | Dùng bộ biểu tượng nét mảnh vẽ inline | Dùng emoji hoặc ký tự thay biểu tượng |
 | Dùng ảnh thật chất lượng cao khi cần, luôn ghi nguồn (`imports/photos/credits.json`) | Bịa số liệu, lời khen, ảnh; đưa ảnh không rõ nguồn |
 | Biểu đồ luôn có nhãn tên chuỗi và bảng số | Dựa vào màu biểu đồ để người xem tự đoán chuỗi |

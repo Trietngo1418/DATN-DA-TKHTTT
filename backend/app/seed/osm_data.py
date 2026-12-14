@@ -32,10 +32,29 @@ CAMPUS_BOUNDARY: dict[str, list[Coord]] = {
         (106.639496, 10.706156),
         (106.638995, 10.705771),
         (106.639227, 10.705479),
-        # Bổ sung khu tòa N1, quảng trường (OSM chưa vẽ; đo trên ảnh flycam 2026, xem
-        # tools/models/src/campus/plan.ts): thay 5 đỉnh của vết lõm cũ.
-        (106.640052, 10.704439),
-        (106.640543, 10.704826),
+        # Bổ sung khu tòa N1, quảng trường (OSM chưa vẽ; đo trên ảnh flycam 2026 qua
+        # tools/models/src/campus/plan.ts): thay 5 đỉnh của vết lõm cũ. Story 3.7 dời hai đỉnh này
+        # (44 m đông, 45 m bắc) theo độ lệch đã sửa của mặt bằng (LECH_3_7 trong plan.ts).
+        (106.640454, 10.704846),
+        # Phía nam (story 3.7): hành lang 14 m theo đường nội bộ qua cầu trên rạch, rồi lô đất
+        # ký túc xá Green Living Hub (u −12..92 m, v −10..80 m theo trục nhà, góc 37,4°), để
+        # scooter điện đi ký túc xá → giảng đường không ra khỏi vùng. Đo trên ảnh vệ tinh Esri z19:
+        # _bmad-output/planning-artifacts/research/technical-ktx-green-living-hub-va-canh-lien-
+        # co-so-2026-12-13/imports/photos/ve-tinh-esri-ktx-z19.png (vạch ZONE của bản thử cổng b).
+        (106.640513, 10.704892),
+        (106.640513, 10.704397),
+        (106.64055, 10.704315),
+        (106.640627, 10.704239),
+        (106.64074, 10.704143),
+        (106.640497, 10.703958),
+        (106.640996, 10.703312),
+        (106.641752, 10.703883),
+        (106.641252, 10.704529),
+        (106.640848, 10.704223),
+        (106.64071, 10.704337),
+        (106.640641, 10.704415),
+        (106.640641, 10.704993),
+        (106.640945, 10.705233),
         (106.641016, 10.70539),
         (106.641012, 10.705813),
         (106.641092, 10.705819),

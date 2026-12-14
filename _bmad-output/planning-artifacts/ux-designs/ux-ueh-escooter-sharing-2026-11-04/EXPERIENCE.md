@@ -3,16 +3,18 @@ name: Xe hai bánh UEH
 title: "EXPERIENCE – Hệ thống chia sẻ xe hai bánh UEH"
 status: final
 created: 2026-11-04
-updated: 2026-11-28
+updated: 2026-12-13
 sources:
   - ../../prds/prd-ueh-escooter-sharing-2026-11-03/prd.md
   - ../../prds/prd-ueh-escooter-sharing-2026-11-03/addendum.md
   - .working/redo4/sitemap.md
+  - ../../sprint-change-proposal-2026-12-13.md
+  - ../../research/technical-ktx-green-living-hub-va-canh-lien-co-so-2026-12-13/research.md
 ---
 
 # Xe hai bánh UEH: trải nghiệm
 
-Tệp này ghi cách sản phẩm hoạt động: bề mặt, điều hướng, chữ, hành vi linh kiện, trạng thái, tương tác, trợ năng và các hành trình chính. Hình thức nằm ở `DESIGN.md`; token được gọi theo tên, ví dụ `{colors.mint}`. Chỉ ghi những gì còn hiệu lực sau lần làm lại thứ tư (từ 27/11/2026); lịch sử nằm ở `.memlog.md`. Mã FR, UC chỉ dùng trong tài liệu để truy vết, không bao giờ xuất hiện trên giao diện. Các điểm còn chờ người làm đồ án quyết định nằm ở `gate1-ux-open.md`.
+Tệp này ghi cách sản phẩm hoạt động: bề mặt, điều hướng, chữ, hành vi linh kiện, trạng thái, tương tác, trợ năng và các hành trình chính. Hình thức nằm ở `DESIGN.md`; token được gọi theo tên, ví dụ `{colors.mint}`. Chỉ ghi những gì còn hiệu lực sau lần làm lại thứ tư (từ 27/11/2026); riêng trang mở đầu theo lần làm lại thứ năm (từ 13/12/2026, thêm ký túc xá Green Living Hub). Lịch sử nằm ở `.memlog.md`. Mã FR, UC chỉ dùng trong tài liệu để truy vết, không bao giờ xuất hiện trên giao diện. Các điểm còn chờ người làm đồ án quyết định nằm ở `gate1-ux-open.md`.
 
 ## Foundation
 
@@ -48,7 +50,7 @@ Tệp này ghi cách sản phẩm hoạt động: bề mặt, điều hướng, 
 
 | Bề mặt | Có hình mẫu | Chỉ có spine |
 | --- | --- | --- |
-| Trang mở đầu | Trang mở đầu: `mockups/storyboard.html` (7 nhịp), `mockups/landing-desktop.html` (nhịp 0, 3, 6 ở khổ 1440) | Đăng nhập, đăng ký, kích hoạt, quên mật khẩu, đặt mật khẩu mới, điều khoản |
+| Trang mở đầu | Kịch bản chương lần năm: bản thử từng chương ở `.working/redo5/` (cổng b). `mockups/storyboard.html` và `mockups/landing-desktop.html` là kịch bản bảy nhịp cũ, chỉ còn giá trị tham khảo cho điện thoại nổi và chương bản đồ xe | Đăng nhập, đăng ký, kích hoạt, quên mật khẩu, đặt mật khẩu mới, điều khoản |
 | App người thuê, điện thoại | `mockups/app-flow.html`: bản đồ xe, thẻ xe, chọn điểm đến, quét QR, chụp ảnh đội mũ, đang mở khóa (cả thất bại), chuyến đang chạy, chụp ảnh trả xe, đang khóa (cả thất bại), kết thúc chuyến, ba hộp thoại, menu | Xe đang giữ, bảng giá, lịch sử, chi tiết chuyến, gửi khiếu nại, ví, nạp tiền, kết quả nạp, báo hỏng, khiếu nại và báo hỏng, trợ giúp (chatbot), thông báo, hồ sơ, đổi mật khẩu |
 | App người thuê, laptop | `mockups/app-desktop.html`: bản đồ và thẻ xe, chuyến đang chạy, ví và nạp tiền, lịch sử và chi tiết chuyến | Các màn còn lại theo bản điện thoại |
 | Web quản trị | `mockups/admin-desktop.html`: giám sát (bản đồ, panel xe, cảnh báo, hàng việc), báo hỏng, xử lý khiếu nại; `mockups/admin-reports.html`: ba tab báo cáo | Danh sách cảnh báo, danh sách xe, thêm và sửa xe, chi tiết xe, nguy cơ hỏng, danh sách và chi tiết chuyến, người thuê, hồ sơ người thuê, điều chỉnh số dư, giao dịch, bãi xe, vùng, bảng giá, xuất Excel, tài khoản nhân viên, nhật ký, cấu hình, trình giả lập |
@@ -68,29 +70,35 @@ Giọng thương hiệu và tư thế hình ảnh nằm ở `DESIGN.md`. Phần 
 - Không lộ từ nội bộ lên màn: không "máy quay", "panel", "use case", mã FR, "chuyến được tạo". Kết quả AI luôn ghi "chỉ để tham khảo" và người dùng sửa được.
 - Nút nói việc sẽ xảy ra, có động từ và vật: "Giữ xe 10 phút", "Đăng nhập để thuê xe", "Chấp nhận, hoàn 1.600đ", "Khóa N-08". Một việc chỉ có một tên ở mọi nơi.
 - Hộp thoại "chưa được" nói lý do bằng một câu và cách gỡ bằng nút; nút chính là việc người dùng làm được ngay.
-- Số: tiền viết "3.500đ" (dấu chấm hàng nghìn, chữ đ thường); số lẻ dùng dấu phẩy ("0,5 km"); số lớn viết đủ ("9,2 triệu", không "9,2 TR" hay "900k"); thời gian chờ viết "chờ 2 giờ 10"; tỉ lệ đội xe viết dạng "33/37". Cách tính cước viết bằng tiền: "2.000đ mở khóa + 1.000đ (2 phút) + 500đ (0,5 km)".
+- Số: tiền viết "3.500đ" (dấu chấm hàng nghìn, chữ đ thường); số lẻ dùng dấu phẩy ("0,5 km"); số lớn viết đủ ("9,2 triệu", không "9,2 TR" hay "900k"); thời gian chờ viết "chờ 2 giờ 10"; tỉ lệ đội xe viết dạng "33/37". Cách tính cước viết bằng tiền: "2.000đ mở khóa + 1.000đ (2 phút) + 300đ (0,3 km)".
 - Giá trên trang mở đầu và trong màn mẫu là giá ví dụ và luôn ghi "giá ví dụ". Chân trang mở đầu ghi số liệu và hình chỉ để minh họa.
 
-**Luật riêng của trang mở đầu** (từ `copy2.md`): tiêu đề nói lý do, không kể bước thao tác, vì phim đã chiếu thao tác; tiêu đề tối đa khoảng 7 tiếng; câu phụ một đến hai câu và chỉ nói điều hình không nói được; cả trang chỉ có một câu hai vế (tiêu đề nhịp 3); mỗi chuyện tiền xuất hiện một lần, mỗi lần một khía cạnh.
+**Luật riêng của trang mở đầu** (từ `copy2.md`): tiêu đề nói lý do, không kể bước thao tác, vì phim đã chiếu thao tác; tiêu đề tối đa khoảng 7 tiếng; câu phụ chỉ một câu, một ý, tối đa 18 tiếng, nhiều nhất một con số, gọi đúng một nỗi lo mà hình và tiêu đề chưa nói, không thuật lại thẻ hay màn đang hiện (audit giọng 13/12/2026); cả trang chỉ có một câu hai vế (tiêu đề chương qua cầu); mỗi chuyện tiền xuất hiện một lần, mỗi lần một khía cạnh. Mỗi tiêu đề của kịch bản chương lần năm có ít nhất 5 phương án, viết theo giọng người thật, qua `lint-copy.mjs`, người làm đồ án chọn ở cổng b.
 
 **Chữ đã chốt**
 
+Chữ trang mở đầu dưới đây chốt ở cổng b ngày 13/12/2026 cho kịch bản tám chương; phương án và lý do ở `.working/redo5/chu-cac-chuong.md`. Chữ các nhịp của kịch bản bảy nhịp (27/11–30/11) đã thay hẳn.
+
 | Chỗ | Chữ | Trạng thái |
 | --- | --- | --- |
-| Trang mở đầu, nhịp 0, tiêu đề | Mở khóa từ 500đ | Người làm đồ án chọn 27/11 |
-| Nhịp 0, câu phụ | Xe đạp mở khóa 500đ, scooter điện 2.000đ. Từ giảng đường sang tòa N1 đi scooter mất chừng 2 phút, hết 3.500đ. | Chọn 30/11 (audit, phương án ★) |
-| Nhịp 0, nhãn bạc hà | Còn 26 xe ở Cơ sở N | Chọn 28/11 |
-| Nhịp 0, nút chính | Xem bản đồ xe | Chốt 27/11 |
-| Nhịp 3, tiêu đề | Đi tới đâu biết tiền tới đó | Chọn 28/11 |
-| Nhịp 3, câu phụ | Màn chuyến hiện số tiền cỡ lớn suốt đường đi. Đi đúng đường app vẽ tới bãi đã chọn thì GPS có nhảy cũng không cộng thêm km nào. | Chọn 30/11 |
-| Nhịp 1 | Xe nào hiện cũng đi được · Xe điện dưới 20% pin không hiện trên bản đồ. Thẻ xe ghi sẵn pin và quãng còn đi được, như N-05: pin 82%, chừng 24 km. | Chọn 30/11 |
-| Nhịp 2a | Không quét được thì nhập mã · Nhãn trầy hay dính nước thì gõ mã in ngay dưới QR, như N-05. Ví cần có từ 10.000đ mới mở khóa được. | Chọn 30/11 |
-| Nhịp 4 | Khỏi dắt xe về bãi cũ · Ba bãi của Cơ sở N đều nhận trả xe. Số tiền ngừng tăng từ lúc xe khóa: chuyến này chốt 3.500đ, đúng số app ước tính lúc đầu. | Chọn 30/11 |
-| Nhịp 5b | Sang cơ sở B chừng 35 phút · Scooter điện chỉ chạy trong khuôn viên, nên quãng ra đường lớn dùng xe đạp điện. Trước khi mở khóa, bạn chụp một ảnh đang đội mũ bảo hiểm. | Chọn 30/11 |
-| Nhịp 6 | Bãi nào còn xe · Số xe ở từng bãi lấy từ hệ thống lúc bạn mở trang. Đăng nhập bằng email trường để thuê. | Chọn 30/11 |
+| Chương 0, tiêu đề | Mở khóa từ 500đ | Chọn 27/11, giữ ở cổng b |
+| Chương 0, câu phụ | Từ ký túc xá sang giảng đường bằng scooter điện hết 3.300đ. | Chốt 13/12 |
+| Chương 0, nhãn bạc hà | Còn {n} xe ở Cơ sở N (số thật) | Chọn 28/11 |
+| Chương 0, nhãn bãi | Bãi ký túc xá · {n} xe (số thật) | Chốt 13/12 |
+| Chương 0, nút chính | Xem bản đồ xe | Chốt 27/11 |
+| Chương 1 | Xe nào hiện cũng đi được · Bạn chỉ thấy xe điện còn từ 20% pin trở lên. | Tiêu đề chọn 29/11; câu phụ chốt 13/12 |
+| Chương 2 | Không quét được thì nhập mã · Ví cần còn từ 10.000đ mới mở khóa được, tiền chỉ trừ lúc bạn khóa xe. | Tiêu đề chọn 29/11; câu phụ chốt 13/12 |
+| Chương 3 | Đi tới đâu biết tiền tới đó · Chuyến đi tốn tới 80% số dư là app nhắc, để bạn tìm bãi trả xe sớm. | Tiêu đề chọn 28/11; câu phụ chốt 13/12 |
+| Chương 4 | Khóa xe là tiền dừng · Đỗ ngoài bãi thì chưa khóa được, app sẽ báo bãi gần nhất. | Chốt 13/12 |
+| Chương 5 | Ra khỏi trường thì đi xe đạp điện · Nhớ mang mũ bảo hiểm, app không thấy mũ trong ảnh thì không mở khóa. | Chốt 13/12 |
+| Chương 5, nhãn cú cẩu | Scooter điện chỉ chạy trong vạch | Chốt 13/12 |
+| Chương 6 | Biết giá trước khi mở khóa · Đi đúng đường app vẽ thì tiền km không đổi, đi lệch thì tính theo km thật. | Chốt 13/12 |
+| Chương 6, nhãn tuyến | Xe đạp điện · chừng 35 phút · B → A · xe đạp chừng 20 phút · Phanh gấp (chỉ khổ ngang) | Chốt 13/12 |
+| Chương 6, thẻ chốt | Đã khóa xe · 13.800đ · 35 phút · 8,1 km · Điểm lái 92/100 | Chốt 13/12 |
+| Chương 7 | Bãi nào còn xe · Xem xe không cần đăng nhập, lúc thuê mới cần email trường. | Tiêu đề chọn 29/11; câu phụ chốt 13/12 |
 | Tiêu đề trang mở đầu | Không có dấu chấm cuối | Chốt 30/11 |
 | Tên loại xe | Scooter điện · Xe đạp điện · Xe đạp | Dùng mọi nơi |
-| Tên bãi ở Cơ sở N | Bãi giảng đường · Bãi tòa N1 · Bãi quảng trường | Chốt 28/11 |
+| Tên bãi ở Cơ sở N | Bãi ký túc xá · Bãi giảng đường · Bãi tòa N1 · Bãi quảng trường | Chốt 28/11; thêm Bãi ký túc xá theo correct course 13/12 |
 | Menu người thuê | Lịch sử chuyến · Ví · Khiếu nại và báo hỏng · Bảng giá · Trợ giúp · Hồ sơ, đổi mật khẩu · Đăng xuất | Đã áp, chờ duyệt ở cổng 1 |
 | Chờ mở khóa | Xe mở xong mới tính tiền, có khi phải chờ tới 30 giây. | Đã áp, chờ duyệt ở cổng 1 |
 | Mở khóa thất bại | Chưa mở khóa được N-05 · Đã chờ 30 giây mà xe chưa mở. Chuyến chưa bắt đầu nên bạn không bị trừ tiền. · [Thử lại] [Chọn xe khác] | Đã áp |
@@ -107,7 +115,7 @@ Phần này ghi hành vi. Hình thức của cùng linh kiện nằm ở `DESIGN
 
 | Linh kiện | Dùng ở | Luật hành vi |
 | --- | --- | --- |
-| Thẻ xe | App người thuê (bản đồ), nhịp 6 trang mở đầu | Mở khi chạm một chấm xe; trên điện thoại là bảng trượt, trên laptop là thẻ cạnh bản đồ và danh sách xe thu thành dải hẹp. Giá hiện trước nút quét. Ba lối: giữ xe 10 phút, chọn điểm đến (tùy chọn), quét để mở khóa. Với Khách, nút chính là "Đăng nhập để thuê xe" và dẫn tới màn đăng nhập. Trên laptop, nút chính là "Mở khóa" bằng ô nhập mã xe [ASSUMPTION, xem cổng 1]. Mô hình xe 3D trong thẻ xoay chậm, dừng khi bật giảm chuyển động. |
+| Thẻ xe | App người thuê (bản đồ), chương bản đồ xe của trang mở đầu | Mở khi chạm một chấm xe; trên điện thoại là bảng trượt, trên laptop là thẻ cạnh bản đồ và danh sách xe thu thành dải hẹp. Giá hiện trước nút quét. Ba lối: giữ xe 10 phút, chọn điểm đến (tùy chọn), quét để mở khóa. Với Khách, nút chính là "Đăng nhập để thuê xe" và dẫn tới màn đăng nhập. Trên laptop, nút chính là "Mở khóa" bằng ô nhập mã xe [ASSUMPTION, xem cổng 1]. Mô hình xe 3D trong thẻ xoay chậm, dừng khi bật giảm chuyển động. |
 | Panel xe | Bản đồ đội xe 2D và cảnh 3D | Cùng một nội dung ở cả hai chế độ: trạng thái, chuyến hiện tại, tốc độ và pin, bản tin gần nhất, các lệnh khóa, mở, bật còi, vào và ra bảo trì. Mỗi lệnh chờ xe xác nhận tối đa 30 giây, quá hạn thì báo thất bại ngay trong panel. Khóa xe đang chạy thì mở bước hỏi lại tại chỗ. Vào bảo trì bị chặn khi xe đang có chuyến; ra bảo trì bị chặn khi còn phiếu báo hỏng nặng. |
 | Panel bãi | Cảnh 3D | Mở khi bấm ghim bãi: đang đỗ trên sức chứa, số sẵn sàng và thời gian hết xe, dự báo cao điểm kế tiếp, danh sách xe ở bãi. Lối duy nhất ra ngoài là "Xem bảng bãi ở tab Vận hành". |
 | Bảng nổi số liệu | Bản đồ đội xe, cảnh 3D | Ba ô có ngưỡng (xem mục "Dashboard và KPI"). Mỗi ô bấm được tới đúng danh sách cần xử lý. Khối "Trước cao điểm" mở sẵn đầu ca và 30 phút trước mỗi cao điểm, thu thành một dòng khi đã xem. |
@@ -120,7 +128,7 @@ Phần này ghi hành vi. Hình thức của cùng linh kiện nằm ở `DESIGN
 | Công tắc 2D/3D | Thanh trên của màn giám sát | Đổi chế độ hiển thị, giữ nguyên bộ lọc, xe đang chọn và các bảng nổi. |
 | Bộ lọc loại xe | Bản đồ người thuê, bản đồ đội xe, báo cáo | Chip "Tất cả" và ba loại xe kèm số xe; một lựa chọn tại một thời điểm. |
 | Chuông | App người thuê, web quản trị | Số chưa đọc. Bấm mở danh sách thông báo (người thuê: 6 loại) hoặc danh sách cảnh báo (quản trị). |
-| Số tiền lớn | Thẻ chọn điểm đến, chuyến đang chạy, kết thúc chuyến, nhịp 2b, 3, 4 | Cước tạm tính làm mới mỗi 10 giây. Khi cước tạm tính đạt 80% số dư thì app nhắc. Kết thúc chuyến luôn hiện dòng cách tính và số dư mới. |
+| Số tiền lớn | Thẻ chọn điểm đến, chuyến đang chạy, kết thúc chuyến, chương qua cầu và tới lớp của trang mở đầu | Cước tạm tính làm mới mỗi 10 giây. Khi cước tạm tính đạt 80% số dư thì app nhắc. Kết thúc chuyến luôn hiện dòng cách tính và số dư mới. |
 | Chấm xe và ghim bãi | Mọi bản đồ | Chấm theo loại xe (người thuê) hoặc theo trạng thái kèm dấu hình (quản trị). Xe điện dưới 20% pin, xe đã giữ và xe bảo trì không có chấm trên bản đồ người thuê. Ghim bãi hiện số xe sẵn sàng (người thuê) hoặc đỗ trên sức chứa (quản trị). |
 
 ## State Patterns
@@ -150,11 +158,19 @@ Hình tham chiếu: ba hộp thoại và hai màn thất bại ở `mockups/app-
 
 ## Interaction Primitives
 
-**Cuộn điều khiển máy quay (trang mở đầu).** Một giá trị tiến độ từ 0 tới 1 lấy từ thanh cuộn điều khiển máy quay, ánh sáng, chữ và số. Trang không chiếm quyền cuộn của trình duyệt. Giữa hai nhịp máy đi nhanh; tới nhịp thì chậm lại và đứng yên đủ lâu để đọc. Hình dùng tiến độ đã làm mượt; điều hướng, đường dẫn và trợ năng dùng tiến độ chính xác. Ở góc nhìn từ ghi đông (nhịp 3), xe có trần tốc độ và giảm rung, nên cuộn mạnh thì xe vẫn không nhanh hơn xe thật. Cuộn ngược thì chuyến đi chạy ngược về điện thoại ở nhịp 0. Ở mọi nhịp, thanh trên có nút "Xem bản đồ xe" để bỏ qua phim; nút này chạy cùng cú máy tới nhịp 6.
+**Cuộn điều khiển máy quay (trang mở đầu).** Thanh cuộn điều khiển máy quay, ánh sáng, chữ và số, qua một giá trị tiến độ từ 0 tới 1.
+- Trang không chiếm quyền cuộn của trình duyệt. Thanh cuộn gốc giữ chương hiện tại.
+- Mỗi chương có URL riêng dạng `/#<mã chương>`. Khi cuộn, địa chỉ đổi bằng `history.replaceState`; mở link có mã chương thì vào thẳng chương đó.
+- Giữa hai chương máy đi nhanh; tới chương thì chậm lại và đứng yên đủ lâu để đọc.
+- Hình dùng tiến độ đã làm mượt; điều hướng, đường dẫn và trợ năng dùng tiến độ chính xác.
+- Ở chương qua cầu, xe có trần 15 km/h và giảm rung, nên cuộn mạnh thì xe vẫn không nhanh hơn xe thật.
+- Cuộn ngược thì phim chạy ngược về chương mở trang.
+- Ở mọi chương, thanh trên có nút "Xem bản đồ xe" để bỏ qua phim; nút này chạy cùng cú máy tới chương bản đồ xe.
+- Danh sách chương và mã URL nằm ở mục "Trang mở đầu: kịch bản điện ảnh".
 
 **Bản đồ là nhà (app người thuê).** Bản đồ phủ toàn màn là màn chủ. Chạm chấm xe thì mở thẻ xe; chạm ghim bãi thì xem bãi. Nút "Quét để mở khóa" lớn ở đáy, ngay trên đó là thẻ số dư có lối nạp tiền. Mọi màn ngoài luồng thuê xe vào từ menu ảnh đại diện. Từ bản đồ tới lúc mở khóa không quá 3 thao tác, riêng xe đạp điện không quá 4 vì có bước chụp ảnh đội mũ; bước chọn điểm đến là tùy chọn và không tính vào số thao tác. Màn chuyến đang chạy được thiết kế để liếc: vài khối chữ to, không có thao tác nhỏ.
 
-**Công tắc 2D/3D (web quản trị).** Cùng dữ liệu, cùng bảng nổi, chỉ đổi cách hiển thị. Ở chế độ 3D có thanh máy quay với các góc dựng sẵn (Toàn cảnh, Giảng đường, Tòa N1, Quảng trường) và nút xoay, phóng to, thu nhỏ. Bấm xe hoặc ghim bãi trong cảnh thì mở panel; bấm thông báo nổi thì máy quay bay tới xe. Vị trí xe trên bản đồ làm mới mỗi 10 giây.
+**Công tắc 2D/3D (web quản trị).** Cùng dữ liệu, cùng bảng nổi, chỉ đổi cách hiển thị. Ở chế độ 3D có thanh máy quay với các góc dựng sẵn (Toàn cảnh, Ký túc xá, Giảng đường, Tòa N1, Quảng trường) và nút xoay, phóng to, thu nhỏ. Góc "Ký túc xá" nhìn từ đầu cầu về phía sân trong, thấy Bãi ký túc xá và đường qua cầu; cảnh giám sát dùng chung mô hình KTX với trang mở đầu. Bấm xe hoặc ghim bãi trong cảnh thì mở panel; bấm thông báo nổi thì máy quay bay tới xe. Vị trí xe trên bản đồ làm mới mỗi 10 giây.
 
 **Chuẩn chung.** Chạm và bấm là thao tác chính. Danh sách quản trị trên 50 dòng thì phân trang, không cuộn vô tận. [ASSUMPTION: không có thao tác chỉ dùng được khi rê chuột; hộp thoại không chồng lên hộp thoại; Esc đóng hộp thoại hoặc panel trên cùng.]
 
@@ -166,7 +182,7 @@ Tương phản chữ và màu nằm ở `DESIGN.md`. Phần này là luật hàn
 
 - **Vùng chạm** tối thiểu 44×44px cho mọi nút, chip, liên kết chữ, ô sao đánh giá trên điện thoại (dùng `{spacing.touch-target}`); khi hình nhìn thấy nhỏ hơn thì mở rộng vùng chạm bằng đệm. Trên web quản trị dùng chuột, mục tiêu tối thiểu 24px và nên đạt 44px với nút chính.
 - **Màu không là tín hiệu duy nhất.** Trạng thái xe có dấu hình; loại xe có hình chấm; chip trạng thái có chữ; biểu đồ có nhãn chuỗi và bảng số; ghim bãi có số.
-- **Giảm chuyển động.** Người bật giảm chuyển động thì trang mở đầu nhảy thẳng tới từng nhịp theo vị trí cuộn, không có máy quay trượt (quyết định 27/11). Cùng tinh thần đó, mô hình xe trong thẻ xe đứng yên, máy quay giám sát 3D chuyển tức thì thay cho bay tới, và thông báo nổi hiện không trượt [ASSUMPTION: phần mở rộng sang app và web quản trị].
+- **Giảm chuyển động.** Người bật giảm chuyển động thì trang mở đầu nhảy thẳng tới từng chương theo vị trí cuộn, không có máy quay trượt (quyết định 27/11). Cùng tinh thần đó, mô hình xe trong thẻ xe đứng yên, máy quay giám sát 3D chuyển tức thì thay cho bay tới, và thông báo nổi hiện không trượt [ASSUMPTION: phần mở rộng sang app và web quản trị].
 - **Đường lùi khi không có WebGL.** Cảnh 3D là lớp nâng lên. Mọi tiêu đề, câu phụ và nút của trang mở đầu phải đọc được và bấm được khi tắt WebGL, không tràn ngang ở 1440 và 390. Web quản trị vẫn dùng đủ chức năng với bản đồ 2D. Việc này phải kiểm lại trên bản dựng thật bằng công cụ tắt WebGL.
 - **Đọc màn hình và bàn phím.** Hai mục này là đề xuất của lượt chốt spine, chưa có quyết định hay màn mẫu riêng [ASSUMPTION]. Trang khai báo tiếng Việt. Thông báo nổi đọc bằng `aria-live` mức lịch sự; cảnh báo nặng vẫn nằm trong danh sách để đọc lại. Số cước tạm tính không đọc lại mỗi 10 giây, chỉ đọc khi người dùng tới. Màn chờ đọc câu "tối đa 30 giây" một lần.
 - **Bàn phím** (web quản trị và trang mở đầu trên laptop): thứ tự Tab theo thứ tự đọc; vòng sáng tập trung thấy rõ trên cả nền xám lẫn thẻ trắng; mọi thao tác trong cảnh 3D có lối tương đương trong bảng nổi hoặc danh sách.
@@ -177,7 +193,7 @@ Tương phản chữ và màu nằm ở `DESIGN.md`. Phần này là luật hàn
 
 | Bề mặt | Khổ chuẩn | Hành vi |
 | --- | --- | --- |
-| Trang mở đầu | 1440 ngang và 390 dọc | Khổ dọc theo ghi chú "Khung dọc 390" của từng nhịp trong `mockups/storyboard.html`: chữ lên mép trên, điện thoại và thẻ xuống dưới, máy quay lùi để chủ thể vừa khung. Nhịp 6 ở khổ dọc: bản đồ nửa trên, bảng trượt từ đáy giữ bộ lọc, một dòng bảng giá và nút đăng nhập. |
+| Trang mở đầu | 1440 ngang và 390 dọc | Khổ dọc theo dòng "Khổ dọc 390" của từng chương ở mục kịch bản: chữ lên mép trên, điện thoại và thẻ xuống dưới, máy quay lùi hoặc đổi điểm đặt để chủ thể vừa khung. Chương bản đồ xe ở khổ dọc: bản đồ nửa trên, bảng trượt từ đáy giữ bộ lọc, một dòng bảng giá và nút đăng nhập. |
 | App người thuê, điện thoại | Từ 360px | Bản đồ phủ màn, thẻ xe là bảng trượt, menu từ ảnh đại diện. |
 | App người thuê, laptop | 1440 (màn mẫu) | Thanh bên trái thay menu; thẻ xe đặt cạnh bản đồ; mở khóa bằng nhập mã xe; kết thúc chuyến phải làm trên điện thoại vì cần chụp ảnh xe trong bãi [ASSUMPTION, xem cổng 1]. Điểm chuyển giữa bố cục điện thoại và laptop chưa chốt [ASSUMPTION: 1024px]. |
 | Web quản trị và giám sát 3D | Từ 1366px | Chỉ dành cho laptop. Không làm bản điện thoại. |
@@ -186,54 +202,300 @@ Sản phẩm chỉ có chế độ sáng [ASSUMPTION, xem cổng 1]. PWA đượ
 
 ## Trang mở đầu: kịch bản điện ảnh
 
-Xương sống là hướng A "Một cú máy liền", người làm đồ án chọn ngày 27/11/2026 và duyệt bảng phân cảnh cùng ngày. Một chuyến đi trên cùng một chiếc scooter N-05, kể bằng một cú máy không cắt cảnh: mở trang là bản đồ trong điện thoại, kết trang là bản đồ xe thật, khép thành vòng. Máy đi từ ngôi ba sang ngôi nhất (nhịp 3, từ ghi đông) rồi về ngôi ba. Mỗi nhịp một ý và nhiều nhất một con số lớn. Trang mở đầu nói chủ yếu với người thuê và bắt buộc có cảnh cho thấy hệ thống có cả xe đạp điện và xe đạp (nhịp 5).
+Đây là lần làm lại thứ năm, theo correct course ngày 13/12/2026 (`../../sprint-change-proposal-2026-12-13.md`, mục 4.3). Bản này thay kịch bản bảy nhịp ngày 27/11; những gì của bản cũ còn dùng lại được ghi ở cuối mục. Người làm đồ án duyệt kịch bản tám chương ở cổng a ngày 13/12/2026. Cổng b cùng ngày duyệt bản thử từng chương: sa bàn bản C, mức đời sống 1, tám tiêu đề, và các chỗ kịch bản đổi sau soát (ghi thẳng vào từng chương dưới đây). Câu phụ viết lại sau khi người làm đồ án chê bản đầu dài dòng, qua hai lượt audit giọng, chốt cùng ngày; bản chốt ghi ở bảng "Chữ đã chốt" và dòng "Chữ" của từng chương.
 
-Tham chiếu: bảng phân cảnh `mockups/storyboard.html` (khung từng nhịp, đường máy nhìn từ trên xuống, bảng mô hình), giao diện khổ 1440 `mockups/landing-desktop.html`, bản thử khối xám đã duyệt `.working/landing/v4.html` (mã nguồn `src/v4/`, chạy bằng Vite).
+**Câu chuyện.** Trang kể một ngày của Lan, sinh viên năm hai ở ký túc xá Green Living Hub:
+- 7:52 sáng, Lan xuống sân, lấy scooter N-05 ở Bãi ký túc xá rồi qua cầu tới Bãi giảng đường cho kịp tiết;
+- buổi chiều, Lan có tiết ở Cơ sở B. Lan lấy xe đạp điện ở Bãi quảng trường, chọn Cơ sở B làm điểm đến và biết trước số tiền, rồi đi sang đó. Cảnh đổi sang thang thành phố.
 
-**Tuyến của chuyến đi.** Từ Bãi giảng đường vòng quanh quảng trường chữ UEH tới Bãi tòa N1, khoảng 0,5 km, 2 phút. Cước ví dụ: ước tính 3.500đ, giữa đường 3.300đ (01:12, 0,3 km; phút làm tròn lên theo công thức backend), chốt 3.500đ. Cơ sở N được phép to hơn thực tế nhưng phải giống ảnh flycam: hai hồ, đại lộ Nguyễn Văn Linh có dải cây, mái cam lắp pin mặt trời, chữ UEH trên quảng trường, sân bóng, sân tennis, cây xanh dày.
+Trang kết ở bản đồ xe thật, nơi Khách đăng nhập để thuê. Các quãng đường khớp UJ-2 trong PRD.
 
-| Nhịp | Cuộn | Máy quay | Ý của nhịp | Chữ trên cảnh |
-| --- | --- | --- | --- | --- |
-| 0 · Mở trang | 0% | Đứng yên tới khi cuộn, rồi đẩy thẳng vào chấm sáng trên màn điện thoại, 50 → 24 mm, đi xuyên mặt kính | App thuê xe của UEH; bản đồ trong máy chính là sân trường thật | **Mở khóa từ 500đ**; câu phụ và nhãn "Còn 26 xe ở Cơ sở N" như mục Voice and Tone; nút "Xem bản đồ xe", nút viền "Đăng nhập" (đã chốt) |
-| 1 · Tìm xe | ~15% | Cẩu xuống từ độ cao bản đồ tới ngang tầm mắt 1,6 m, 35 mm, xoay nhẹ sang phải cho mặt bắc giảng đường vào hậu cảnh | Xe ở ngay cạnh giảng đường; chưa bước tới đã biết xe còn đi được bao xa | **Không thuê nhầm xe sắp hết pin.** Xe điện dưới 20% pin không hiện trên bản đồ, kể cả khi đang đứng ngay trong bãi. Thẻ "24 km còn đi được · pin 82%" (chờ cổng 1) |
-| 2a · Mở khóa | ~30% | Dolly vào hộp pin, 65 mm, đứng yên khi khung quét khớp mã QR; điện thoại bay vào, không có tay | Một lần quét mở được xe | **Mã QR mờ vẫn mở được xe.** Không quét được thì nhập mã in trên xe. Ví cần có từ 10.000đ mới mở khóa được. (chờ cổng 1) |
-| 2b · Điểm đến | ~30% | Lùi nửa bước, hạ thấp, kéo nét từ hộp pin ra mặt đường, 35 mm (bản thử dùng 26 mm) | Chọn điểm đến thì biết trước đường đi và cước | Không thêm chữ; thẻ "Ước tính tới Bãi tòa N1 · 3.500đ · 0,5 km · 2 phút" và nút "Bỏ qua, chọn sau" |
-| 3 · Đang đi | ~45–60% | Góc nhìn từ ghi đông, 24 mm, cao 1,1 m, lắc rất nhẹ; điện thoại trên giá kẹp ghi đông hiện màn chuyến | Đang đi vẫn thấy mình đã tiêu bao nhiêu | **Đi tới đâu biết tiền tới đó** và câu phụ về GPS (đã chốt); số "2.900đ · 01:12 · 0,3 km" đếm theo cuộn |
-| 4 · Trả xe | ~72% | Nhấc khỏi ghi đông, vòng ra sau lưng xe, dừng ở góc cao khoảng 4 m, 35 mm (bản thử nhìn từ đông nam); nhịp đứng yên lâu nhất trang | Trả ở bãi khác bãi lấy xe cũng được; xe khóa thì thôi tính tiền | **Trả ở bãi nào cũng được.** Ảnh trả xe cần thấy xe dựng ngay ngắn trong bãi. Số tiền ngừng tăng từ lúc xe khóa. Thẻ "Cước chốt 3.500đ · 0,5 km theo đường app vẽ · 2 phút tính thật · Điểm lái 92" (chờ cổng 1) |
-| 5a · Toàn cảnh | ~86% | Cẩu thẳng lên trên Cơ sở N (bảng phân cảnh ghi khoảng 120 m, bản thử khoảng 200 m), quay dần về hướng bắc, đứng yên | Cả Cơ sở N có nhiều xe ở các bãi; một xe đạp điện rời bãi ra cổng | Nhãn "Đi cơ sở B" (chờ cổng 1) |
-| 5b · Ba loại xe | ~86% | Bám dải tuyến xe đạp điện, kéo lùi tới tầm thành phố, 35 → 50 mm | Scooter điện chạy trong khuôn viên; xe đạp điện và xe đạp đi giữa các cơ sở | **Đi xe sang tận cơ sở B.** Quãng này đi xe đạp điện, mở khóa phải kèm một ảnh bạn đang đội mũ bảo hiểm. Nhãn "Scooter điện: trong khuôn viên · Xe đạp điện: chừng 35 phút · Xe đạp: chừng 20 phút" (chờ cổng 1) |
-| 6 · Hạ cánh | 100% | Chúc dần tới thẳng đứng; khối nhà lún xuống thành mặt phẳng, chuyển sang chiếu song song (bản thử thu hẹp trường nhìn) rồi dừng hẳn | Trang kết ở việc người xem cần làm tiếp: xe còn ở đâu, giá bao nhiêu, đăng nhập để thuê | **Bãi nào còn xe**; bảng giá "giá ví dụ" cho ba loại xe; nút "Đăng nhập để thuê xe" (chờ cổng 1) |
+**Luật chung.**
+- **Mỗi chương nói một ý** và có nhiều nhất một con số lớn.
+- **Lời hứa có chỗ dựa.** Mỗi lời hứa trên cảnh phải trỏ được tới một FR hoặc tới dữ liệu seed, ghi ở dòng "Lời hứa và chỗ dựa". Không có chỗ dựa thì bỏ lời hứa.
+- **Số trên cảnh là số thật.**
+  - Số tiền tính bằng đúng hàm Cước của backend (`backend/app/modules/catalog/pricing.py`), trên quãng đường và thời gian của tuyến dựng trong `tools/models/data`.
+  - Số xe ở các bãi lấy từ `GET /api/v1/public/map`; giá lấy từ `/public/tariffs`.
+  - Bản thử dùng số mẫu và ghi rõ "số tạm".
+- **Mỗi chương có URL riêng** dạng `/#<mã chương>`.
+  - Thanh cuộn gốc của trình duyệt giữ chương hiện tại.
+  - Khi cuộn, địa chỉ đổi bằng `history.replaceState`, nên không thêm bước vào lịch sử trình duyệt.
+  - Mở link có mã chương thì vào thẳng chương đó, máy đứng sẵn ở điểm đọc.
+- **Máy quay** đọc một tiến độ làm mượt riêng, tới chương thì chậm lại và đứng đủ lâu để đọc. Cuộn ngược thì phim chạy ngược. Khổ dọc có điểm đặt máy riêng cho từng chương.
+- **"Xem bản đồ xe"** nằm trên thanh trên ở mọi chương và chạy thẳng tới chương cuối. Người bật giảm chuyển động thì nhảy thẳng tới từng chương.
+- **Điện thoại nổi** dựng bằng HTML đè lên cảnh (quyết định 30/11), không có tay, không có giá kẹp. Ở khổ ngang nó luôn đứng bên phải.
+- **Khổ dọc dùng thẻ đáy, không thu nhỏ điện thoại** (cổng b). Điện thoại thu còn 0,38 lần thì chữ trên màn chỉ 5–8 px. Ở khổ dọc, màn app hiện thành thẻ đáy giống bảng trượt của app: một số lớn, tối đa hai dòng, chữ từ 13 px, chạm đáy màn hình. Thẻ ước tính và thẻ chốt ở chương 6 cũng neo ở đáy.
 
-**Bản dựng 30/11 (audit `audit-landing-2026-11-30.md`, người làm đồ án duyệt làm hết danh sách).** Chữ trong bảng trên là chữ cũ; chữ đang dùng nằm ở mục Voice and Tone. Khác bảng trên:
-- Một điện thoại nổi dùng chung, dựng bằng HTML đè trên cảnh (chữ nét, màu đúng token; bản vẽ lên texture 3D bị bạc màu và giật, bỏ 30/11), cùng chỗ trên màn (bên phải khổ ngang, giữa đáy khổ dọc), không có tay, không giá kẹp. Lúc chụp ảnh trả xe, máy dời tới trên chiếc xe và màn trong suốt làm khung ngắm. Màn đổi theo cuộn: thẻ xe (nhịp 1), quét QR trầy rồi nhập mã N-05 rồi đã mở khóa (2a), ước tính 3.500đ (2b), chuyến đếm tiền theo công thức backend (3), chụp ảnh trả xe rồi "Đã khóa xe · 3.500đ · Bãi giảng đường → Bãi tòa N1" (4), chụp ảnh đội mũ (5a → 5b).
-- Nhịp 0: bệ trưng bày giữa khối chữ và điện thoại (chọn 30/11): một xe 3D xoay chậm trên bệ tròn, công tắc ba Loại xe đổi mô hình và giá mở khóa sinh viên lấy từ API; điện thoại khổng lồ dạt phải. Thanh điều hướng viên thuốc giữ suốt các cảnh ở khổ ngang, liên kết của nhịp đang xem tô nền (khổ dọc vẫn đổi sang thanh gọn). Bóng lá cau trên sàn studio; ghim P phẳng trên màn mang số xe thật (ghim P nổi 3D đã thử và bị bác 30/11); màn điện thoại 3D được bù tone mapping để ra đúng màu giao diện.
-- Nhịp 1: thẻ pin số thật trên các scooter; một chiếc pin yếu 14% cạnh N-05 mờ đi khi app ẩn nó.
-- Nhịp 2a: máy nhìn chéo xuống nhãn QR từ trước bên phải, 50 mm; nhãn trầy; đèn sàn đỏ sang bạc hà, chốt khóa bánh nhấc.
-- Nhịp 2b: máy sau xe nhìn dọc tuyến; dải tuyến vẽ trên mặt đất cùng lúc với tuyến trên màn ước tính.
-- Nhịp 3: ngôi thứ ba chéo sau (người làm đồ án chọn 29/11), đổi góc theo phần chuyến (vệt GPS đỏ lệch quanh tuyến đã thử và bị bác 30/11).
-- Nhịp 5b: máy bay theo xe đạp điện (chọn 29/11).
-- Nhịp 6: bảng nổi gồm ba bãi kèm số xe thật và giá sinh viên, khổ dọc thành bảng trượt.
-- Không có thanh tiến trình ở góc dưới (bỏ 29/11).
+**Hai thang đo, hai cách kể.**
 
-Ba nhịp 0, 3 và câu phụ nhịp 0 là chữ đã chốt. Chữ của các nhịp còn lại do agent giám đốc thẩm mỹ chọn ngày 28/11 và đã áp vào bảng phân cảnh, màn mẫu và bản thử, nhưng còn chờ duyệt ở cổng 1 (lý do và phương án ở `.working/redo4/copy2.md`). Nhịp máy và mạch 7 nhịp đã chốt khi người làm đồ án duyệt bản thử khối xám ngày 27/11; ở bốn chỗ bản thử khác bảng phân cảnh (tiêu cự 2b, hướng máy nhịp 4, độ cao 5a, cách ép phẳng nhịp 6), bản thử là bản đã duyệt.
+| | Thang đi bộ (chương 0–4 và đầu chương 5) | Thang thành phố (cuối chương 5 và chương 6) |
+| --- | --- | --- |
+| Cảm giác | Đứng trong khuôn viên một buổi sáng thật | Nhìn sa bàn thành phố từ trên cao |
+| Dựng theo | Ảnh thật: ảnh Tuổi Trẻ, ảnh UEH, flycam, vệ tinh Esri; bản liệt kê `.working/redo5/ktx-chi-tiet.md` | Bản sa bàn người làm đồ án chọn ở cổng b |
+| Máy quay | Từ ngang tầm mắt tới vài chục mét; 26–50 mm; độ sâu trường ảnh nhẹ | Từ vài trăm mét tới vài km; tiêu cự dài, từ 85 mm; tilt-shift |
+| Ánh sáng | Nắng 7:52 sáng tháng 12 (chương 0–4), nắng chiều (đầu chương 5), nướng sẵn vào lightmap bằng script; bóng thời gian thực chỉ cho vật chuyển động | Nắng chiều chếch, nướng sẵn; AO; sương xa |
+| Vật thể | Dày: xe đỗ, cây, đèn, ghế, bồn hoa, lá rơi, xe buýt nội bộ, xe đội ta đang chạy; không có người (mức đời sống 1) | Gọn: khối nhà, cây theo cụm, đường, kênh; xe chạy theo làn |
 
-**Cú chuyển giữa các nhịp.** 0 → 1: mép điện thoại trượt ra khỏi khung, bản đồ phẳng dựng lên thành Cơ sở N, chấm sáng thành chiếc N-05; bản đồ phẳng và campus 3D dùng chung hình học. 1 → 2: dolly vào hộp pin, hậu cảnh mờ dần, thẻ xe thu nhỏ bám vào cạnh hộp pin. 2 → 3: máy lướt dọc thân xe lên ghi đông rồi quay về phía trước; điện thoại bay vào giá trên ghi đông. 3 → 4: tới đầu Bãi tòa N1 xe giảm tốc, máy nhấc ra; điện thoại rời giá bay lên làm khung chụp. 4 → 5: máy cẩu thẳng lên, ô đỗ thu thành một chấm sáng. 5 → 6: máy chúc tới thẳng đứng, nét vẽ thành bản đồ thật, giao diện bản đồ trượt vào từ mép trái. Sau nhịp 6, trang cuộn như trang thường: bảng giá chi tiết, câu hỏi thường gặp, chân trang.
+**Cú đổi thang ở chương 5.** Máy cẩu một cú liền từ Bãi quảng trường lên trên Cơ sở N, không cắt, không khung trắng. Trong lúc máy lên:
+- tiêu cự dài dần từ 35 lên 85 mm, nên khuôn viên dẹt lại như sa bàn;
+- tilt-shift tăng dần từ 0, hai mép ảnh nhòe trước;
+- Cơ sở N giữ nguyên hình học, chỉ đổi mức chi tiết dưới lớp nhòe; vật nhỏ như xe đỗ, ghế, lá tắt dần theo khoảng cách;
+- nền thành phố mọc dần từ mép khuôn viên ra ngoài, như từng mảnh sa bàn được ghép thêm;
+- nắng đã là nắng chiều từ đầu chương; trong lúc máy lên chỉ có sương xa dày dần.
 
-**Mô hình 3D cần dựng** (mức chi tiết theo cự ly gần nhất mà máy chạm tới):
+Nắng đổi từ sáng sang chiều trong cú chuyển 4 → 5, lúc máy lướt từ Bãi giảng đường sang Bãi quảng trường. Cách nối hai bộ ánh sáng nướng sẽ chốt qua bản thử. Có hai cách: trộn hai lightmap theo tiến độ, hoặc nướng sẵn khung giữa rồi trộn ba bộ.
 
-| Mô hình | Nhịp | Mức chi tiết | Ghi chú |
+### Chương 0 · Mở trang · `/#sang-nay`
+
+- **Thông điệp:** UEH có xe hai bánh cho thuê ngay trong khuôn viên Cơ sở N, mở khóa từ 500đ. Sáng nay mọi thứ bắt đầu ở ký túc xá.
+- **Lời hứa và chỗ dựa:**
+  - "mở khóa từ 500đ": giá xe đạp cho sinh viên trong seed, lấy qua `/public/tariffs` (FR-06, FR-35);
+  - số xe đang có ở Cơ sở N: `/public/map` (FR-06, FR-07);
+  - nút "Xem bản đồ xe" và "Đăng nhập": FR-06.
+- **Máy quay:** cùng hướng với ảnh Tuổi Trẻ. Máy đứng trên gò cỏ ở sân trong, cao 4,2 m, nhìn về đông nam, tiêu cự chừng 26 mm, đứng yên tới khi người xem cuộn. Bản thử ở 1,6 m bị gò cỏ che hết bãi; bốn phương án máy thấp hoặc gần hơn đều bị gò che, nên giữ 4,2 m (cổng b). Khung soát hình học vẫn chụp ở góc ảnh Tuổi Trẻ.
+- **Vật thể và chuyển động:**
+  - KTX đủ ba khối theo bản liệt kê, cùng gò cỏ, bậc ngồi gỗ, bảng tên chữ khối trên bệ đá (bản B), hàng đèn đường đôi, cây non có cọc chống và hoa giấy. Không dựng standee và poster tạm.
+  - Bãi ký túc xá ở trung cảnh, trước sảnh trái, đúng chỗ xe máy sinh viên đang đỗ trong ảnh thật. Xe trong bãi chỉ cao chừng 15 px ở 1440, nên một nhãn nổi "Bãi ký túc xá · {n} xe" neo trên biển P nói thay (cổng b). Đây là nhãn chữ trên cột biển có thật, không phải ghim P nổi.
+  - Ba cây non trước bãi dời khỏi đường ngắm từ máy tới hàng xe.
+  - Nắng 7:52 chiếu ngược: sân trong nằm trong bóng mát, nắng rọi các tầng trên của khối tây nam, chữ UEH chỉ sáng viền. Giữ đúng nắng thật, không "ăn gian" (cổng a).
+  - Lá rơi chậm qua khung.
+  - Chương này chưa có điện thoại nổi.
+- **Chữ:**
+  - tiêu đề "Mở khóa từ 500đ";
+  - câu phụ "Từ ký túc xá sang giảng đường bằng scooter điện hết 3.300đ." Câu phụ chương 4 không nhắc số, nên số này khớp đúng số chốt trên màn chương 4;
+  - nhãn bạc hà "Còn {n} xe ở Cơ sở N", lấy số thật;
+  - nhãn bãi "Bãi ký túc xá · {n} xe" trên biển P, số thật của bãi;
+  - nút chính "Xem bản đồ xe" và nút viền "Đăng nhập", đã chốt.
+- **Khổ dọc 390:** chữ đặt ở vùng trời phía trên, không đè chữ UEH trên mái. Máy lùi và ngẩng nhẹ để KTX chiếm nửa dưới. Hai nút xếp dọc ở đáy, trên vùng an toàn.
+
+### Chương 1 · Bãi ký túc xá · `/#bai-ky-tuc-xa`
+
+- **Thông điệp:** Xe đứng ngay trước sảnh ký túc xá, và app chỉ cho thuê xe còn đi được.
+- **Lời hứa và chỗ dựa:**
+  - Bãi ký túc xá có thật trong hệ thống và số xe ở bãi là số thật: seed của story 3.7, lấy qua `/public/map`;
+  - xe điện dưới 20% pin không hiện trên bản đồ: FR-07, FR-10;
+  - thẻ xe hiện pin và quãng còn đi được: FR-07, FR-45.
+- **Máy quay:** từ góc chương 0, máy đi xuống dốc gò cỏ, hạ dần tới cao 1,4 m. Máy dừng cách hàng xe 4 m, nhìn chéo dọc hàng xe, tiêu cự 35 mm. Sảnh KTX ở hậu cảnh, hơi nhòe.
+- **Vật thể và chuyển động:**
+  - Hàng xe lúc 7:52 (số tạm), đủ ba loại xe đứng cạnh nhau:
+    - N-05, scooter điện, pin 82%;
+    - N-04, scooter điện, pin 57%;
+    - N-03, scooter điện, pin 14%;
+    - N-07, xe đạp điện, pin 76%;
+    - N-08, xe đạp.
+  - Mỗi xe điện có một thẻ pin nhỏ nổi phía trên. N-03 mờ dần khi app ẩn nó, và thẻ của nó đổi thành "Pin yếu, không cho thuê".
+  - Đầu bãi có dock sạc; bãi có vạch sơn ô đỗ và biển bãi.
+  - Điện thoại nổi đi vào khung. Màn đầu là bản đồ app có ghim Bãi ký túc xá; màn sau là thẻ xe N-05 "Pin 82% · còn khoảng 21 km", kèm giá. Quãng còn đi tính bằng `range_m` của backend: scooter điện đầy pin đi được 25 km, nên 82% là 20,5 km, thẻ xe làm tròn thành 21 km.
+- **Chữ:** tiêu đề "Xe nào hiện cũng đi được". Câu phụ "Bạn chỉ thấy xe điện còn từ 20% pin trở lên." Thẻ xe đã ghi pin, quãng còn đi và giá, nên câu phụ không nhắc lại.
+- **Khổ dọc 390:** chữ ở trên, hàng xe chạy ngang nửa dưới khung (cổng b), máy lùi thêm 1,5 m. Thẻ đáy hiện thẻ xe N-05: "Pin 82%", thanh pin, "Còn khoảng 21 km", dòng giá; không che N-05.
+
+### Chương 2 · Mở khóa · `/#mo-khoa`
+
+- **Thông điệp:** Quét một lần là xe mở; nhãn QR trầy thì nhập mã in trên xe.
+- **Lời hứa và chỗ dựa:**
+  - mở bằng quét QR hoặc nhập mã: FR-09;
+  - ví cần từ 10.000đ mới mở khóa được: FR-10, Số dư tối thiểu;
+  - mở khóa chưa phát sinh tiền, ví chỉ bị trừ khi kết thúc chuyến: FR-13, NFR-20;
+  - xe xác nhận mở trong tối đa 30 giây, xe chưa mở thì chưa tính tiền: FR-40.
+- **Máy quay:** dolly vào nhãn QR trên hộp điều khiển N-05, đúng chỗ CAD đặt nhãn (cổng b chọn theo CAD, không dời nhãn lên cổ lái). Máy nhìn chéo xuống từ phía trước bên phải, tiêu cự 50 mm, như bản 30/11, và đứng yên khi khung quét khớp mã.
+- **Vật thể và chuyển động:**
+  - N-05 dựng từ CAD, mức chi tiết cao nhất, có nhãn QR trầy;
+  - chốt khóa bánh nhấc lên, dải đèn đổi từ đỏ sang bạc hà;
+  - nền là tường trắng và kính sảnh KTX, nhòe;
+  - một chiếc lá rơi qua tiền cảnh.
+- **Chữ:** tiêu đề "Không quét được thì nhập mã". Câu phụ "Ví cần còn từ 10.000đ mới mở khóa được, tiền chỉ trừ lúc bạn khóa xe." Điện thoại lần lượt hiện: màn quét QR trầy, màn nhập mã N-05, "Đang mở khóa N-05", "Đã mở khóa".
+- **Khổ dọc 390:** nhãn QR và chốt khóa ở nửa trên, thẻ đáy hiện màn nhập mã "N-05".
+
+### Chương 3 · Qua cầu · `/#qua-cau`
+
+- **Thông điệp:** Đang đi vẫn thấy tiền tăng theo từng đoạn đường.
+- **Lời hứa và chỗ dựa:**
+  - màn chuyến hiện cước tạm tính, thời gian và quãng đường: FR-12;
+  - cước gồm 2.000đ mở khóa, 500đ mỗi phút (làm tròn lên) và 1.000đ mỗi km: FR-35 và hàm Cước;
+  - app nhắc khi cước tạm tính chạm 80% số dư: FR-12.
+- **Máy quay:** nhìn từ ghi đông N-05, ở tầm mắt người lái (chừng 1,6 m), không thấy người lái (cổng b). Góc này thay góc bám chéo sau xe cao 2,2 m chọn ngày 29/11, vì bám sau thì phải thấy người lái ở cự ly gần, trái luật đời sống. Khung đọc đặt ngay đầu cầu phía KTX: dốc cầu, lan can, mặt rạch hai bên, hàng cây, tháp N1 phía trước và xe buýt nội bộ đỗ trước N1; tiêu cự chừng 35 mm (khổ dọc chừng 24 mm). Máy đi theo tuyến mà không cắt:
+  1. ra khỏi sân trong: KTX lùi khỏi hai mép khung;
+  2. dọc đường bao về phía tây: rạch và hàng cây chạy bên trái;
+  3. lên cầu: lan can hai bên, mặt nước dưới cầu;
+  4. xuống cầu, rẽ về bắc: N1 lớn dần phía trước, xe buýt nội bộ đứng ở trạm cạnh N1.
+
+  Xe có trần 15 km/h, nên cuộn mạnh thì xe vẫn không chạy nhanh hơn.
+- **Vật thể và chuyển động:**
+  - Đường bao; rạch có mặt nước gợn, phản chiếu cây; cầu nhỏ có lan can; cây hai bờ rạch; nhà mái tôn xanh cạnh đầu cầu.
+  - Xe buýt nội bộ UEH đỗ rồi chạy ở trạm cạnh N1 (theo ảnh `ueh-n-toa-n1-xe-buyt-01.jpg`); một xe đạp của đội xe chạy ngược chiều; lá rơi trên mặt nước.
+- **Chữ:** tiêu đề "Đi tới đâu biết tiền tới đó". Câu phụ "Chuyến đi tốn tới 80% số dư là app nhắc, để bạn tìm bãi trả xe sớm." Màn chuyến trên điện thoại đếm tiền theo hàm Cước, từ 2.000đ lúc mở khóa tới đúng 3.300đ khi vào bãi. Màn khổ ngang ghi "N-05 · Scooter điện", số tiền lớn và dòng cách tính; không có nhãn "Đang đi" và dòng đếm phút, km lặp lại (audit 13/12).
+- **Khổ dọc 390:** cùng điểm đặt máy, tiêu cự ngắn hơn để ghi đông hiện trọn phía trên thẻ đáy. Chữ ở trên, thẻ đáy hiện màn chuyến "2.700đ · 1 phút · 0,2 km".
+
+### Chương 4 · Tới lớp · `/#toi-lop`
+
+- **Thông điệp:** Trả xe ở bãi khác bãi lấy xe cũng được. Xe khóa là tiền dừng, và Lan tới lớp kịp giờ.
+- **Lời hứa và chỗ dựa:**
+  - trả ở bãi nào cũng được, miễn xe nằm trong bán kính bãi; ngoài bãi chưa kết thúc được chuyến, app báo bãi gần nhất: FR-13;
+  - ảnh trả xe cho thấy xe dựng ngay ngắn: FR-47;
+  - tiền dừng khi xe khóa, ví bị trừ đúng số trên màn: FR-13, FR-35, FR-40;
+- **Máy quay:** xe giảm tốc vào Bãi giảng đường. Máy nhả khỏi vị trí bám, vòng ra sau rồi lên cao chừng 4 m, nhìn xuống ô đỗ, tiêu cự 35 mm. Đây là chương máy đứng yên lâu nhất trang.
+- **Vật thể và chuyển động:**
+  - Bãi giảng đường có mái che xanh (thấy trên ảnh vệ tinh), dock sạc và chừng mười xe đỗ.
+  - Mặt bắc giảng đường có băng cửa kính và lõi thang kính xanh.
+  - Ô đỗ của N-05 sáng màu bạc hà khi xe dựng ngay ngắn.
+  - Điện thoại dời tới phía trên xe; màn trong suốt làm khung chụp có bốn góc.
+- **Chữ:**
+  - tiêu đề "Khóa xe là tiền dừng";
+  - câu phụ "Đỗ ngoài bãi thì chưa khóa được, app sẽ báo bãi gần nhất.";
+  - thẻ chốt "Đã khóa xe · 3.300đ · Bãi ký túc xá → Bãi giảng đường", dưới là dòng cách tính "2.000đ mở khóa + 1.000đ (2 phút) + 300đ (0,3 km)";
+  - bỏ câu so thời gian đi bộ (audit 13/12): app thật không có dòng này, và đặt 3.300đ cạnh 4 phút đi bộ dễ phản tác dụng.
+- **Khổ dọc 390:** góc cao giữ ô đỗ và xe trong nửa trên khung. Thẻ đáy hiện thẻ chốt "Đã khóa xe · 3.300đ" và dòng tuyến.
+
+### Chương 5 · Ra đường lớn · `/#ra-duong-lon`
+
+- **Thông điệp:** Scooter điện chỉ chạy trong khuôn viên. Muốn sang cơ sở khác thì đi xe đạp điện hoặc xe đạp.
+- **Lời hứa và chỗ dựa:**
+  - Vùng hoạt động theo loại xe: scooter điện chỉ trong khuôn viên từng Cơ sở, còn xe đạp điện và xe đạp gồm cả tuyến giữa các Cơ sở (FR-30);
+  - mở khóa xe đạp điện phải kèm ảnh đội mũ bảo hiểm, có AI chấm (FR-48).
+- **Máy quay:**
+  - Cảnh mở ở buổi chiều, máy ngang tầm mắt ở Bãi quảng trường, nhìn về sảnh N1. Xe đạp điện N-12 đứng trọn giữa khung, trước điện thoại (cổng b đổi mã N-07 cũ cho khớp bộ số); điện thoại hiện màn chụp ảnh đội mũ.
+  - Máy cẩu một cú liền lên trên Cơ sở N, như đã tả ở mục "Cú đổi thang".
+  - Ở độ cao chừng 150 m, vạch Vùng hoạt động của scooter điện hiện thành một đường sáng chạy theo ranh khuôn viên, kể cả nhánh qua cầu sang KTX. Xe đạp điện vượt qua vạch, đi ra đường Nguyễn Văn Linh.
+- **Vật thể và chuyển động:** Bãi quảng trường và chữ UEH ở quảng trường; scooter đỗ lại trong bãi; xe đạp điện N-12; xe buýt nội bộ đỗ trước sảnh N1; ranh khuôn viên; nền thành phố mọc dần.
+- **Chữ:**
+  - tiêu đề "Ra khỏi trường thì đi xe đạp điện";
+  - câu phụ "Nhớ mang mũ bảo hiểm, app không thấy mũ trong ảnh thì không mở khóa.";
+  - trên cú cẩu chỉ một nhãn "Scooter điện chỉ chạy trong vạch", neo trên vạch; không gắn nhãn mã xe cho xe đạp điện;
+  - điện thoại hiện màn chụp ảnh đội mũ, có khung hình chiếc mũ, không có mặt người. Đầu màn có dòng nhỏ "Đi tới: Bãi cổng chính B", vì Lan đã chọn điểm đến từ trước khi mở khóa; con số của chuyến để dành cho chương 6.
+- **Khổ dọc 390:** chữ ở trên. Thẻ đáy hiện màn chụp ảnh đội mũ: vòng tròn có mũ, "Đi tới: Bãi cổng chính B", nhãn "Đã thấy mũ". Khi máy lên cao, Cơ sở N nằm giữa khung dọc; thẻ đáy rời khung lúc máy bắt đầu cẩu.
+
+### Chương 6 · Sang cơ sở B, A · `/#sang-co-so-b-a`
+
+- **Thông điệp:** Chọn điểm đến thì biết trước đường đi, thời gian và số tiền, trước cả khi mở khóa. Sang Cơ sở B là 8,1 km, chừng 35 phút, 13.800đ. Đi đúng đường app vẽ thì tiền km giữ như báo trước; tiền phút theo thời gian đi thật.
+- **Lời hứa và chỗ dựa:**
+  - tuyến gợi ý, thời gian và cước ước tính hiện trước khi mở khóa: FR-11;
+  - đi đúng tuyến thì km tính theo tuyến gợi ý: FR-14;
+  - tuyến lấy từ `routes-abn.json`: xe đạp điện N → B dài 8.099 m;
+  - cước tính bằng hàm Cước với giá sinh viên của xe đạp điện: 1.000đ mở khóa + 8.750đ (35 phút × 250đ) + 4.050đ (8,1 km × 500đ) = 13.800đ;
+  - 35 phút là ước tính với tốc độ trung bình chừng 14 km/h, nên ghi "chừng". Con số thật do cách ước tính thời gian của FR-11 quyết. Ví bị trừ đúng số ước tính vì chuyến trong truyện hết đúng 35 phút; trang không viết điều này thành cam kết, vì FR-14 chỉ giữ phần km;
+  - điểm lái 92/100 vì một lần phanh gấp: FR-52;
+  - xe đạp B → A dài 4,3 km, chừng 20 phút: `routes-abn.json`;
+  - Bãi cổng chính B và Bãi cổng chính A có trong seed.
+- **Máy quay:**
+  - Mở ở cuối cú cẩu, máy đứng trên Cơ sở N. Tuyến gợi ý vẽ dần trên sa bàn từ N tới B trước khi xe chạy, cùng lúc thẻ ước tính hiện ở đầu tuyến.
+  - Máy bay theo xe đạp điện trên sa bàn (chọn 29/11), ở tầm vài trăm mét, có tilt-shift. Xe đi đúng đường đã vẽ.
+  - Tới B, máy vòng quanh cụm nhà B một phần tư vòng; thẻ chốt hiện. Sau đó xe đạp nối sang A.
+- **Vật thể và chuyển động:** sa bàn bản C (lai), người làm đồ án chọn ngày 13/12/2026 trong ba bản thử:
+  - nền bản đồ in phủ kín mặt bàn: đường trắng, sông kênh, mảng xanh, khối nhà trắng ngà kiểu mô hình kiến trúc, thấp dần khi xa tuyến; dải phố dọc tuyến N → B → A có màu và chi tiết hơn nền;
+  - ba Cơ sở N, B, A nhô lên thành bệ có vách đất, đặt đúng vị trí thật; tuyến leo theo vách lên bệ;
+  - nhà quanh B, A hạ thấp để tháp cơ sở nổi lên; chữ UEH trên nóc B phóng gần gấp đôi thật để đọc được từ máy bay;
+  - OSM thiếu số tầng, nên chiều cao nhà gán theo diện tích; mái giảm bão hòa để tuyến nổi lên;
+  - xe trên sa bàn phóng to so với thật để nhìn thấy được ở tầm vài trăm mét;
+  - tuyến là nét mảnh có quầng cùng màu, không viền trắng;
+  - dựng bằng script từ dữ liệu OSM trong `tools/models`, cùng hình học với lớp bản đồ ở chương 7.
+  Bỏ bản A (đảo trên nền trống, nén quãng đường) và bản B (dải phố trên nền trống, nhìn từ cao bị trống trang). Phải có:
+  - Cơ sở N, B, A nhận ra ngay nhờ hình khối và nhãn;
+  - kênh và cầu;
+  - đường lớn có xe chạy theo làn;
+  - một dấu nhỏ trên tuyến ở chỗ phanh gấp, ngay trước B, không đặt giữa vòng xoay (dễ đọc thành đảo giao thông); khổ ngang có nhãn "Phanh gấp";
+  - không còn hộp xám không tên.
+- **Chữ:**
+  - tiêu đề "Biết giá trước khi mở khóa";
+  - câu phụ "Đi đúng đường app vẽ thì tiền km không đổi, đi lệch thì tính theo km thật.";
+  - thẻ ước tính ở đầu tuyến: "Bãi cổng chính B · 8,1 km · chừng 35 phút · 13.800đ";
+  - tới B, thẻ chốt "Đã khóa xe · 13.800đ", dòng dưới "35 phút · 8,1 km" như biên lai, rồi "Điểm lái 92/100"; không ghi "đúng số ước tính";
+  - nhãn trên tuyến: "Xe đạp điện · chừng 35 phút", "B → A · xe đạp chừng 20 phút", và "Phanh gấp" ở dấu phanh (chỉ khổ ngang).
+- **Khổ dọc 390:** máy xoay để tuyến N → B chạy dọc khung, mỗi khung có điểm đặt máy riêng để thẻ đáy không che N, B hay tháp B. Khung bay theo xe bám gần để xe cao chừng 75 px. Chữ ở trên, thẻ ước tính và thẻ chốt ở đáy.
+
+### Chương 7 · Bản đồ xe · `/#ban-do-xe`
+
+- **Thông điệp:** Xem ngay bãi nào còn xe, giá bao nhiêu, rồi đăng nhập để thuê.
+- **Lời hứa và chỗ dựa:**
+  - số xe từng bãi, lấy lúc mở trang: `/public/map`;
+  - giá ví dụ của ba loại xe: `/public/tariffs`;
+  - "Đăng nhập để thuê xe": FR-06;
+  - bấm chấm xe thì mở thẻ xe như trong app: FR-07.
+- **Máy quay:** máy chúc dần tới thẳng đứng, chuyển sang chiếu song song rồi dừng hẳn. Khung cuối trùng lớp MapLibre bấm được, lệch dưới 8 px ở 1440 (dùng lại `landingView.ts`).
+- **Vật thể:** bốn ghim bãi của Cơ sở N (Bãi ký túc xá, Bãi giảng đường, Bãi tòa N1, Bãi quảng trường) và các bãi ở A, B, đều mang số thật; chấm xe theo loại. Theo cổng b:
+  - không vẽ tuyến của chương 6 trên bản đồ;
+  - chấm xe xếp thành lưới nhỏ quanh tâm bãi, vì ô đỗ thật cách nhau 0,78 m, chưa tới 2 px ở mức phóng này, nên vẽ đúng chỗ thì chấm chồng thành vệt;
+  - ghim mỗi bãi đứng ngay trên cụm xe của chính bãi đó, nhấc lên theo bán kính cụm;
+  - khổ dọc phóng xa hơn để cụm Cơ sở N không đè nút đăng nhập.
+- **Chữ:**
+  - tiêu đề "Bãi nào còn xe";
+  - câu phụ "Xem xe không cần đăng nhập, lúc thuê mới cần email trường." (FR-06);
+  - bảng bốn bãi;
+  - giá ví dụ của ba loại xe;
+  - nút "Đăng nhập để thuê xe".
+- **Khổ dọc 390:** bản đồ ở nửa trên. Bảng trượt từ đáy giữ bộ lọc, một dòng giá và nút đăng nhập.
+
+Sau chương 7, trang cuộn như trang thường: bảng giá chi tiết, câu hỏi thường gặp, chân trang.
+
+**Mức đời sống: chốt mức 1 ở cổng b** (agent giám đốc thẩm mỹ cũng khuyên mức 1).
+- **Mức 1, dùng:** chỉ có xe và đồ vật: xe đội ta chạy theo làn, xe buýt nội bộ, lá rơi, mặt nước gợn, bóng lá lay.
+- **Mức 2, bỏ:** thêm người đi bộ. Bản thử mức 2 có người ma-nơ-canh ở chương 4 và người lái ở cự ly gần, đều bị soát đánh trượt. Luật dưới đây giữ lại cho lần sau nếu cần người:
+  - Người phải dựng chất lượng cao, đứng cách máy từ 15 m trở lên.
+  - Không thấy mặt: người quay lưng, đi nghiêng hoặc ngược sáng; mặc đồ sinh viên thường.
+  - Dựng bằng script, có dáng đi bộ. Không có người lái xe ở cự ly gần.
+- Ở cả hai mức, chuyển động nền tắt khi người xem bật giảm chuyển động.
+
+**Bộ số trên trang (số tạm cho bản thử).**
+- **Chương 1, lúc 7:52:** Bãi ký túc xá có 5 xe đỗ: N-03 pin yếu 14%, N-04 scooter điện 57%, N-05 scooter điện 82%, N-07 xe đạp điện 76%, N-08 xe đạp.
+- **Chương 3–4:** N-05 chạy 0,3 km trong chừng 1 phút 15 giây; cước tính 2 phút, thành 3.300đ. Pin còn 81% khi tới Bãi giảng đường.
+- **Chương 5–6:** buổi chiều, xe đạp điện N-12 ở Bãi quảng trường, pin 82%, còn khoảng 33 km (40 km khi đầy pin). Tuyến tới Bãi cổng chính B dài 8.099 m, chừng 35 phút, cước 13.800đ; điểm lái 92/100.
+- **Chương 7:** số thật lúc mở trang. Bản thử dùng mục "Bộ số mẫu thống nhất".
+- **Mã xe:** đánh theo seed của story 3.7. Bãi ký túc xá đứng đầu danh sách bãi, nên N-01 tới N-08 nằm ở KTX. Seed chưa sửa, nên các số trên ghi là "số tạm".
+
+**Cú chuyển giữa các chương.**
+- **0 → 1:** máy đi xuống gò cỏ; chữ chương 0 mờ đi trong lúc máy đi; điện thoại trượt vào từ mép.
+- **1 → 2:** máy dolly vào hộp điều khiển N-05, nơi có nhãn QR, hậu cảnh nhòe dần, thẻ xe trên điện thoại đổi thành màn quét.
+- **2 → 3:** máy lùi ra sau xe và nâng lên tầm bám; xe lăn bánh.
+- **3 → 4:** xe giảm tốc vào bãi; máy nhả khỏi xe và lên cao.
+- **4 → 5:** máy lướt từ Bãi giảng đường sang Bãi quảng trường, chừng 100 m dọc đường bắc; nắng xoay từ sáng sang chiều.
+- **5 → 6:** cú cẩu đổi thang kết thúc trên Cơ sở N; tuyến gợi ý vẽ dần, rồi máy bắt đầu bám xe đạp điện.
+- **6 → 7:** máy chúc thẳng đứng, sa bàn ép phẳng thành bản đồ, giao diện bản đồ trượt vào từ mép trái.
+
+**Mô hình cần dựng.** Mức chi tiết tính theo cự ly gần nhất mà máy chạm tới. Mọi mô hình dựng bằng script trong `tools/models` theo ảnh thật; riêng scooter lấy từ CAD.
+
+| Mô hình | Chương | Mức chi tiết | Ghi chú |
 | --- | --- | --- | --- |
-| Điện thoại | 0, 2, 3, 4 | Cao nhất | Vỏ kim loại bo và vát cạnh, kính phản chiếu, cụm camera, nút bên; màn hình là texture vẽ gấp đôi, đổi theo nhịp (bản đồ, quét QR, chuyến, khung chụp) |
-| Scooter điện N-05 | 1, 2, 3, 4 | Cao | Hộp pin có nhãn QR đọc được, chữ UEH, dải đèn đỏ sang bạc hà; khóa bánh nhấc và hạ; ghi đông đủ tay nắm, cần phanh, tay ga, giá kẹp điện thoại; kèm bản rút gọn cho xe ở xa |
-| Xe đạp điện | 1, 5 | Vừa | Khung thấp, pin trên ống chéo, giỏ trước; bản rút gọn cho đàn xe |
-| Xe đạp | 1, 5 | Vừa thấp | Khung kim cương; nan hoa và xích là texture |
-| Cơ sở N | 0 tới 5 | Cao dọc tuyến, thấp phần còn lại | Mặt bắc giảng đường (băng cửa kính, lõi thang kính xanh), chữ UEH ở quảng trường, cây cau, đèn đĩa, mái che bãi, chân tòa N1; có dạng phẳng và dạng khối cùng hình học |
-| Bãi xe, ô đỗ, khóa | 1, 2, 4 | Vừa | Mái che, vạch sơn, ô sáng bạc hà khi đỗ ngay ngắn, khung chụp bốn góc |
-| Mặt nổi A–B–N | 5, 6 | Thấp | Lưới đường OSM nổi nhẹ, kênh, ba cơ sở nổi khối; chung hình học với bản đồ 2D của nhịp 6 |
-| Dải tuyến, chấm loại xe | 0 tới 6 | Vừa | Dải tuyến vẽ dần theo cuộn; chấm tròn, tam giác, vuông luôn quay về phía máy quay |
-| Nền studio | 0 | Thấp | Mặt cong xám ấm, nắng có hướng, bóng mềm |
+| KTX Green Living Hub | 0–3 | Cao ở mặt sân trong; giản lược mặt đông nam | Theo `.working/redo5/ktx-chi-tiet.md` (story 14.9) |
+| Sân trong KTX: gò cỏ, bậc gỗ, bảng tên, đèn, cây, bồn hoa | 0, 1 | Cao | Vật lặp dùng instancing |
+| Rạch, cầu, đường bao, đường nội bộ | 3, 5 | Vừa | Mặt nước có gợn và phản chiếu |
+| Scooter điện N-05 | 1–4 | Cao nhất | Từ CAD STEP "#12 xe điện"; có bản rút gọn cho xe ở xa |
+| Xe đạp điện kiểu Việt Nam | 1, 5, 6 | Cao | Theo `.working/redo5/xdd-chi-tiet.md` (story 14.10) |
+| Xe đạp | 1, 6 | Vừa | Chắn bùn, giỏ, yên, màu đội xe |
+| Xe buýt nội bộ UEH | 3, 5 | Vừa | Theo ảnh xe buýt ở N1 |
+| Cơ sở N | 3–6 | Cao dọc tuyến; thấp ở phần còn lại | Mô hình đã có, dời về đúng vị trí (độ lệch 63 m, xem `deferred-work.md`) |
+| Bãi xe, dock, ô đỗ | 1, 2, 4 | Vừa | Bãi giảng đường có mái che xanh |
+| Sa bàn thành phố A–B–N, bản C | 5, 6, 7 | Bệ ba cơ sở và dải phố dọc tuyến cao; nền bản đồ in thấp | Script từ OSM (`saban-tuyen`, `saban-nen`); chung hình học với lớp bản đồ ở chương 7 |
+| Điện thoại nổi | 1–5 | HTML | Đã có (PhoneHud) |
 
-**Rủi ro cần soát khi dựng:** nhịp 0 sang 1 khó nhất (hai dạng bản đồ phải chung hình học, chữ trên màn hình phải nét khi máy đẩy sát); góc ghi đông dễ gây chóng mặt; nhịp 5 nhảy cỡ từ vài trăm mét lên vài km nên phải đổi mức chi tiết và có sương xa; khung cuối của cảnh 3D ở nhịp 6 phải trùng từng điểm với lớp bản đồ bấm được (chốt ở bước kiến trúc); khung dọc 390 chật ở nhịp 2b và 4.
+**Rủi ro cần soát khi dựng.**
+- **Ngược sáng lúc 7:52:** mặt sân trong dễ thành phẳng và tối. Phải nướng đủ ánh sáng trời và nắng dội, rồi soát cùng góc với ảnh Tuổi Trẻ, kể cả dưới ánh sáng giống ảnh.
+- **Cú đổi thang ở chương 5** là chỗ khó nhất trang. Hai bộ ánh sáng, việc đổi mức chi tiết và phần nền thành phố mọc thêm đều phải giấu dưới lớp tilt-shift.
+- **Trần 4 MiB cho lượt tải đầu:** KTX, sân trong và N-05 đều rơi vào chương 0–2.
+- **Khung dọc 390 chật** ở chương 1 (năm xe đứng cạnh nhau) và chương 4.
+- **Khung cuối chương 7** phải trùng lớp MapLibre.
+
+**Phần giữ lại từ bản 27/11–30/11:**
+- điện thoại nổi HTML;
+- rig máy quay;
+- máy bay theo xe đạp điện;
+- hạ cánh vào MapLibre và `landingView.ts`;
+- mặt nổi và tuyến A–B–N;
+- thanh điều hướng viên thuốc giữ suốt các cảnh;
+- nhãn QR trầy, khóa bánh và dải đèn của N-05.
+
+**Phần bỏ:**
+- studio và bệ trưng bày ba loại xe ở nhịp 0 (ba loại xe nay đứng thật ở Bãi ký túc xá, chương 1);
+- điện thoại khổng lồ ở nhịp 0;
+- chương "Giữa hai tiết" và chuyến Bãi giảng đường → Bãi tòa N1 (0,5 km, 3.500đ), bỏ ở cổng a ngày 13/12/2026. Trên mặt bằng thật hai bãi chỉ cách nhau chừng 100 m, còn số 0,5 km đo trên bản thử khối xám, vốn to gấp 1,7 lần thật. Ý biết trước số tiền và điểm lái chuyển sang chương 6.
+
+**Bản thử ở cổng b (13/12/2026).** Bản thử nằm ở `/dev/thu-chuong?c=<mã>` và `/dev/thu-ban-do` trong `web/`, không đụng trang `/`. Mỗi chương có một khung hình thật, đủ ánh sáng, bóng và vật thể, chụp ở 1440×900 và 390×844; ảnh và hai lượt soát nằm ở `.working/redo5/cong-b/`. Mọi khung qua ba lượt soát của agent giám đốc thẩm mỹ trước khi trình. Sáu lỗi chặn đã gỡ hết.
+
+Điểm còn yếu, không chặn, chuyển vào story dựng cảnh:
+- phố ở khung bay theo xe (chương 6) còn là hộp có ô cửa đóng dấu giống nhau;
+- N1 ở chương 3 và chương 5 dùng hai vật liệu khác nhau, vì nằm trong `campus-n.glb` mà bản thử không được sửa;
+- chương 0: lưới cửa và nắng 7:52 mới sửa được một phần so với ảnh thật;
+- chương 2 chưa có tường trắng và kính sảnh phía sau, chưa có chốt khóa bánh;
+- chương 3 chưa thấy rõ rạch, chưa có xe đạp chạy ngược chiều;
+- bản thử dùng ánh sáng thời gian thực; bản dựng thật nướng ánh sáng bằng script theo luật trong DESIGN.md.
 
 ## Dashboard và KPI
 
@@ -267,7 +529,35 @@ Web quản trị theo dõi số hành động được, không phải số phù 
 
 **Bố cục màn giám sát.** Dải ba số luôn hiện: K1, K2, và số việc quá hạn kèm việc cũ nhất. Khối "Trước cao điểm" ghi giờ cao điểm kế tiếp và dự báo, rồi các dòng K4, K5, K7, K6. Hàng việc chiếm góc phải. Tab Vận hành có bộ lọc cơ sở, loại xe và kỳ; hàng số K8, K9, K1 lúc cao điểm, K10; biểu đồ chuyến theo giờ (thực tế nét liền, dự báo nét đứt phủ cả giờ đã qua, đường cùng thứ tuần trước, dải cao điểm); bảng bãi; lưới dự báo 7 ngày theo bãi. Tab Doanh thu: doanh thu sau hoàn so kỳ trước, K11 theo loại xe, tỉ lệ hoàn tiền kèm số khiếu nại chờ, cột chồng theo ngày có đường tổng kỳ trước, bảng loại xe, nút xuất Excel. Tab Nhóm hành vi: K12 kèm "Đọc nhanh" gợi ý điều bảng giá làm được và nút "Mở bảng giá".
 
-**Bộ số mẫu thống nhất** cho mọi màn mẫu và bảng phân cảnh: 50 xe toàn hệ thống, Cơ sở N có 37 xe; buổi sáng 27/11 (thứ Sáu) có 26 xe sẵn sàng (17 scooter điện, 5 xe đạp điện, 4 xe đạp), 2 đặt giữ, 5 đang chạy, 1 pin yếu, 2 bảo trì, 1 mất kết nối; ba bãi Giảng đường 16/16 (14 sẵn sàng), Tòa N1 3/12 (hết xe sẵn sàng 25 phút), Quảng trường 12/12 (12 sẵn sàng). Đây là số minh họa.
+**Bộ số mẫu thống nhất** cho mọi màn mẫu, bảng phân cảnh và bản thử (bản 13/12/2026, thay bộ ba bãi cũ). Đây là số minh họa; seed thật do story 3.7 sửa.
+
+Toàn hệ thống có 50 xe. Cơ sở N có 37 xe ở 4 bãi; theo loại xe vẫn là 15 scooter điện, 12 xe đạp điện, 10 xe đạp.
+
+*Lúc nạp seed, đầu ngày:*
+
+| Bãi | Sức chứa | Xe | Scooter điện | Xe đạp điện | Xe đạp |
+| --- | --- | --- | --- | --- | --- |
+| Bãi ký túc xá | 16 | 8 | 5 | 2 | 1 |
+| Bãi giảng đường | 20 | 10 | 4 | 3 | 3 |
+| Bãi tòa N1 | 16 | 10 | 3 | 4 | 3 |
+| Bãi quảng trường | 16 | 9 | 3 | 3 | 3 |
+
+*Lúc 8:10 sáng thứ Sáu 27/11, khi Hùng mở ca* (sau đợt sinh viên ký túc xá đi học):
+- 26 xe sẵn sàng: 11 scooter điện, 8 xe đạp điện, 7 xe đạp;
+- 2 đặt giữ, 5 đang chạy, 1 pin yếu, 2 bảo trì, 1 mất kết nối;
+- K1 là 33/37.
+
+Theo loại xe:
+- scooter điện 15 = 11 sẵn sàng + 1 đặt giữ + 2 đang chạy + 1 pin yếu (N-03);
+- xe đạp điện 12 = 8 sẵn sàng + 1 đặt giữ + 2 đang chạy + 1 bảo trì;
+- xe đạp 10 = 7 sẵn sàng + 1 đang chạy + 1 bảo trì + 1 mất kết nối.
+
+| Bãi | Đỗ / sức chứa | Sẵn sàng (scooter điện, xe đạp điện, xe đạp) | Còn lại |
+| --- | --- | --- | --- |
+| Bãi ký túc xá | 4/16 | 3 (1, 1, 1) | N-03 pin yếu |
+| Bãi giảng đường | 16/20 | 14 (6, 4, 4), có N-05 Lan vừa trả | 1 đặt giữ, 1 bảo trì |
+| Bãi tòa N1 | 3/16 | 0; hết xe sẵn sàng 25 phút | 1 đặt giữ, 1 bảo trì, 1 mất kết nối |
+| Bãi quảng trường | 9/16 | 9 (4, 3, 2) | — |
 
 ## Inspiration & Anti-patterns
 
@@ -302,20 +592,40 @@ Năm hành trình theo PRD §2.3, giữ đúng tên nhân vật. Bối cảnh v�
 
 Lỗi: đăng ký bằng Gmail thì bị từ chối kèm lời nhắc dùng email trường. Mã OTP sai hoặc hết hạn thì có lời báo và nút gửi lại. Nạp tiền thất bại thì giao dịch bị hủy, số dư giữ nguyên.
 
-### Flow 2: Lan, sinh viên năm hai, sắp trễ giờ học ở tòa nhà khác (UJ-2)
+### Flow 2: Lan, sinh viên năm hai ở ký túc xá, đi học buổi sáng và sang Cơ sở B buổi chiều (UJ-2)
 
-Bối cảnh của màn mẫu: 7:52 sáng, Lan đang ở giảng đường và có tiết ở tòa N1; số dư 41.300đ. (PRD kể Lan đi xe đạp điện tới tòa B; màn mẫu dùng scooter N-05 để khớp với trang mở đầu. Nhánh xe đạp điện nằm ở bước 5a. Chỗ lệch này ghi ở cổng 1.)
+Lan đi hai chuyến. Chuyến 1 bằng scooter N-05, trang mở đầu kể ở chương 0–4. Chuyến 2 bằng xe đạp điện, trang mở đầu kể ở chương 5–6. Màn mẫu `mockups/app-flow.html` và `mockups/app-desktop.html` còn vẽ chuyến cũ Bãi giảng đường → Bãi tòa N1 (0,5 km, 3.500đ) lúc 7:52; spine thắng, màn mẫu chỉ để tham khảo bố cục. Số dư đầu ngày là 44.600đ.
 
-1. Lan mở app; bản đồ xe hiện ba bãi với ghim P và số xe, các chấm xe theo loại.
-2. Lan chạm chấm N-05 ở Bãi giảng đường, cách 40 m. Thẻ xe hiện "Pin 82% · còn khoảng 24 km", vị trí, và giá "2.000đ mở khóa, 500đ/phút · 1.000đ/km".
-3. Lan bấm "Chọn điểm đến", chọn Bãi tòa N1. Bản đồ vẽ tuyến gợi ý; cước ước tính 3.500đ hiện cỡ lớn, kèm "0,5 km · khoảng 2 phút" và câu "Đi đúng đường này và trả ở Bãi tòa N1 thì km tính theo đường gợi ý."
-4. Lan bấm "Quét để mở khóa"; camera mở ngay, Lan đưa mã QR trên xe vào khung.
-5. Màn "Đang mở khóa N-05" hiện vòng chờ và câu "Xe mở xong mới tính tiền, có khi phải chờ tới 30 giây"; khóa bánh 3D nhấc lên, đèn chuyển từ đỏ sang bạc hà.
-   - 5a. Nếu Lan thuê xe đạp điện như trong PRD, trước bước này có màn "Đội mũ bảo hiểm rồi chụp một ảnh"; AI chấm trong tối đa 10 giây, chưa thấy mũ thì mời chụp lại hoặc hủy.
-6. Màn chuyến đang chạy hiện cước tạm tính cỡ lớn (3.300đ lúc 01:12, 0,3 km), nhãn "Đúng tuyến", và bản đồ tuyến thu gọn tới Bãi tòa N1.
-7. Tới bãi, Lan bấm "Kết thúc chuyến". GPS nằm trong bán kính bãi nên màn chụp ảnh trả xe mở ra; Lan dựng xe ngay ngắn và chụp cả chiếc xe.
-8. Màn "Đang khóa xe" chờ xe xác nhận, tối đa 30 giây.
-9. **Cao trào:** Màn kết thúc chuyến hiện "Đã khóa · đỗ ngay ngắn", cước chuyến 3.500đ, đúng bằng số ước tính, kèm cách tính "2.000đ mở khóa + 1.000đ (2 phút) + 500đ (0,5 km)" và "Đã trừ từ ví, còn 37.800đ". Lan thấy điểm lái 92/100 vì một lần phanh gấp, bấm "Xem chỗ phanh gấp trên lộ trình", rồi đánh giá chuyến hoặc bỏ qua.
+**Chuyến 1, buổi sáng: Bãi ký túc xá → Bãi giảng đường, không chọn điểm đến**
+
+1. 7:52, Lan xuống sảnh ký túc xá và mở app. Bản đồ xe hiện bốn bãi có ghim P và số xe. Ghim Bãi ký túc xá ghi 4: N-03 pin 14% không hiện.
+2. Lan chạm chấm N-05, cách khoảng 30 m. Thẻ xe hiện "Pin 82% · còn khoảng 21 km" và giá "2.000đ mở khóa, 500đ/phút · 1.000đ/km".
+3. Lan không chọn điểm đến mà bấm luôn "Quét để mở khóa". Nhãn QR bị trầy, nên Lan nhập mã N-05 in ngay dưới nhãn.
+4. Màn "Đang mở khóa N-05" chờ xe xác nhận, tối đa 30 giây; đèn trên xe chuyển từ đỏ sang bạc hà.
+5. Lan đi theo đường bao, qua cầu, lên đường bắc. Màn chuyến hiện cước tạm tính cỡ lớn, tăng theo thời gian và mét đã đi: 2.500đ ngay sau khi mở khóa, 3.300đ khi vào bãi (01:15, 0,3 km).
+6. Tới Bãi giảng đường, Lan bấm "Kết thúc chuyến", chụp ảnh xe đã dựng ngay ngắn. Màn "Đang khóa xe" chờ xe xác nhận.
+7. Màn kết thúc chuyến hiện:
+   - "Đã khóa · đỗ ngay ngắn";
+   - cước 3.300đ, cách tính "2.000đ mở khóa + 1.000đ (2 phút) + 300đ (0,3 km)";
+   - "Đã trừ từ ví, còn 41.300đ".
+
+   Lan vào lớp kịp giờ.
+
+**Chuyến 2, buổi chiều: Bãi quảng trường → Bãi cổng chính B, có chọn điểm đến**
+
+8. Buổi chiều, Lan có tiết ở Cơ sở B. Lan mở app ở quảng trường. Scooter điện chỉ chạy trong khuôn viên, nên Lan chạm vào một xe đạp điện ở Bãi quảng trường. Thẻ xe hiện "Pin 82% · còn khoảng 33 km" và giá "1.000đ mở khóa, 250đ/phút · 500đ/km".
+9. Lan bấm "Chọn điểm đến", chọn Bãi cổng chính B. Bản đồ vẽ tuyến gợi ý. Cước ước tính 13.800đ hiện cỡ lớn, kèm "8,1 km · khoảng 35 phút" và câu "Đi đúng đường này và trả ở Bãi cổng chính B thì km tính theo đường gợi ý."
+10. Lan bấm "Quét để mở khóa". Vì là xe đạp điện, app mở màn "Đội mũ bảo hiểm rồi chụp một ảnh". AI chấm trong tối đa 10 giây; chưa thấy mũ thì mời chụp lại hoặc hủy.
+11. Ảnh qua, camera quét mở ra, Lan đưa mã QR vào khung. Màn "Đang mở khóa" chờ xe xác nhận, tối đa 30 giây.
+12. Màn chuyến hiện cước tạm tính cỡ lớn, nhãn "Đúng tuyến" và bản đồ tuyến thu gọn tới Bãi cổng chính B. Lan ra đường Nguyễn Văn Linh, đi đúng đường app vẽ.
+13. Tới bãi, Lan bấm "Kết thúc chuyến". GPS nằm trong bán kính bãi nên màn chụp ảnh trả xe mở ra; Lan chụp cả chiếc xe. Màn "Đang khóa xe" chờ xe xác nhận, tối đa 30 giây.
+14. **Cao trào:** màn kết thúc chuyến hiện:
+    - "Đã khóa · đỗ ngay ngắn";
+    - cước chuyến 13.800đ, đúng bằng số ước tính, kèm cách tính "1.000đ mở khóa + 8.750đ (35 phút) + 4.050đ (8,1 km)";
+    - "Đã trừ từ ví, còn 27.467đ";
+    - điểm lái 92/100 vì một lần phanh gấp.
+
+    Lan bấm "Xem chỗ phanh gấp trên lộ trình", rồi đánh giá chuyến hoặc bỏ qua.
 
 Lỗi: dừng ngoài bán kính bãi hoặc trong vùng cấm đỗ thì hộp thoại "Chưa trả xe ở đây được" chỉ bãi gần nhất và cho tiếp tục chuyến. Số dư dưới 10.000đ thì hộp thoại từ chối mở khóa có nút nạp tiền. Xe không phản hồi sau 30 giây thì màn thất bại cho thử lại hoặc chọn xe khác, không trừ tiền. Xe bị xếp báo hỏng nặng giữa chuyến thì hộp thoại "Trả xe này ở bãi gần nhất" chen ngang màn chuyến.
 
@@ -350,8 +660,8 @@ Lỗi: sau 30 giây xe không xác nhận lệnh khóa thì panel báo thất b�
 
 1. Thảo mở Báo cáo thống kê, tab Nhóm hành vi, lọc loại người thuê "Sinh viên" và loại xe "Xe đạp điện". Dòng "Đọc nhanh" cho thấy nhóm đi liên cơ sở giờ cao điểm tuy ít người nhưng chiếm phần lớn số chuyến xe đạp điện.
 2. Thảo bấm "Mở bảng giá", tạo bảng giá mới cho Sinh viên với ngày hiệu lực là ngày đầu học kỳ.
-3. Thảo chuyển sang tab Vận hành, xem lưới dự báo 7 ngày theo bãi và khung giờ; các ô có dấu "+" cho biết bãi nên thêm xe.
-4. Thảo mở Danh sách xe, thêm 5 xe đạp; mã QR và mã thiết bị được sinh tự động.
+3. Thảo chuyển sang tab Vận hành, xem lưới dự báo 7 ngày theo bãi và khung giờ; các ô có dấu "+" cho biết bãi nên thêm xe. Dấu "+" dày nhất nằm ở Bãi ký túc xá trong khung 6:45–7:30 các ngày học, lúc sinh viên rời ký túc xá đi học; sau khung này bãi chỉ còn vài xe (8:10 sáng thứ Sáu còn 3 xe sẵn sàng, theo bộ số mẫu).
+4. Thảo mở Danh sách xe, thêm 5 xe đạp để nhân viên đưa ra Bãi ký túc xá; mã QR và mã thiết bị được sinh tự động.
 5. Cuối tháng, Thảo mở tab Doanh thu và bấm xuất Excel; tệp có mỗi dòng một chuyến.
 6. **Cao trào:** Thảo mở Nhật ký thao tác, lọc theo thao tác đổi giá, và thấy chỉ có tên mình, kèm giá trị cũ, giá trị mới và thời điểm.
 

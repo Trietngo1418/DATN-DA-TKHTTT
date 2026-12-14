@@ -1,0 +1,454 @@
+/* Bản thử cổng b (ThuChuong, ThuPhone): chỉ phần riêng của bản thử; khung, chữ, thẻ pin lấy landing.css và hud.css. */
+.landing.thu {
+  height: 100vh;
+  overflow: hidden;
+}
+.landing.thu .blk {
+  opacity: 1;
+  visibility: visible;
+}
+.landing.thu .thu-batt {
+  visibility: hidden;
+}
+.landing.thu .thu-note {
+  position: fixed;
+  right: 16px;
+  bottom: 12px;
+  z-index: 5;
+  padding: 4px 10px;
+  border-radius: var(--radius-tag);
+  background: rgba(20, 20, 19, 0.55);
+  color: var(--color-card);
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.2;
+}
+/* Khổ dọc: chip nằm giữa logo và nút trên thanh trên, không chạm tiêu đề (soát lượt hai). */
+html.is-portrait .landing.thu .thu-note {
+  bottom: auto;
+  top: 30px;
+  right: auto;
+  left: 76px;
+}
+
+/* Bản đồ trong điện thoại: MapLibre thật, không tương tác, phủ cả màn sau thẻ xe. */
+.hud .thu-phone-map {
+  position: absolute;
+  inset: 0;
+}
+.hud .thu-phone-map .maplibregl-canvas {
+  outline: none;
+}
+
+/* Ghim bãi kiểu app người thuê: ô P mực, số xe sẵn sàng, tên bãi khi được chọn. */
+.thu-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 10px;
+  background: var(--color-card);
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+  font-family: var(--font-display);
+  color: var(--color-ink);
+  line-height: 1;
+  white-space: nowrap;
+}
+.thu-pin .p {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--color-ink);
+  color: var(--color-card);
+  font-weight: 700;
+  font-size: 16px;
+}
+.thu-pin .n {
+  font-weight: 700;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.thu-pin .name {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 15px;
+  padding-left: 2px;
+}
+.thu-pin[data-big="1"] {
+  padding: 6px 14px 6px 6px;
+}
+html:not(.is-portrait) .landing.thu .blk .scrim.l {
+  width: 52vw;
+}
+/* Chương 0 khổ dọc: hai nút xếp dọc ở đáy, trên vùng an toàn (kịch bản), chữ UEH trên mái lộ giữa câu phụ và KTX. */
+.landing.thu .thu-cta-dock {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 4;
+  margin: 0;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.landing.thu .thu-cta-dock > * {
+  width: 100%;
+  min-height: 48px;
+}
+.landing.thu .thu-cta-dock > :last-child {
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--color-ink);
+}
+/* Khổ dọc: màn mờ chỉ phủ vùng chữ (cảnh thật, không phải nền studio); thẻ pin nổi trên màn mờ. */
+html.is-portrait .landing.thu .blk .scrim {
+  height: 44vh;
+}
+.landing.thu .chips {
+  z-index: 3;
+}
+/* Chấm vị trí N-05 trên bản đồ màn chuyến (giữa màn, trên tuyến). */
+.hud .thu-dot {
+  position: absolute;
+  left: 50%;
+  top: 191px;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: var(--color-vehicle-teal);
+  box-shadow: 0 0 0 4px var(--color-card);
+  z-index: 2;
+}
+.hud .thu-goto {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 64px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* Màn chụp ảnh đội mũ: khung ngắm như ảnh camera trước (nền nhòe sẫm), mũ thật dựng bằng script ở giữa vòng. */
+.hud .thu-ring {
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #4a5550 0%, #2b3230 55%, #1b201f 100%);
+}
+.hud .thu-ring .thu-helmet {
+  position: absolute !important;
+  inset: 0;
+}
+
+/* Sa bàn chương 6: thẻ ước tính, thẻ chốt (thẻ trắng bo 16, số lớn chữ hiển thị), nhãn Cơ sở và nhãn thời gian. */
+.landing.thu .thu-card,
+.landing.thu .thu-place,
+.landing.thu .thu-time {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+.landing.thu .thu-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 0 calc(18px + var(--lx, 0px));
+  translate: 0 calc(-100% - 14px - var(--ly, 0px));
+  padding: 16px 20px 15px;
+  border-radius: 16px;
+  transform-origin: 0 0;
+  box-shadow: 0 10px 30px rgba(20, 28, 36, 0.18);
+}
+/* Chấm neo ở đúng điểm 3D và cuống chéo nối lên góc thẻ. */
+.landing.thu .thu-card::before,
+.landing.thu .thu-card::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.landing.thu .thu-card::after {
+  left: calc(-25px - var(--lx, 0px));
+  bottom: calc(-21px - var(--ly, 0px));
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #0b7f88;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(20, 28, 36, 0.3);
+}
+.landing.thu .thu-card::before {
+  left: calc(-18px - var(--lx, 0px));
+  bottom: calc(-14px - var(--ly, 0px));
+  width: var(--sw, 23px);
+  height: 2px;
+  background: #fff;
+  transform-origin: 0 50%;
+  transform: rotate(var(--sa, -37.9deg));
+}
+.landing.thu .thu-card b {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.landing.thu .thu-card em {
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--color-ink-secondary, #4a5560);
+}
+.landing.thu .thu-place {
+  margin: -46px 0 0 -40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+.landing.thu .thu-time {
+  margin: -18px 0 0 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+}
+html.is-portrait .landing.thu .thu-card b {
+  font-size: 24px;
+}
+html.is-portrait .landing.thu .thu-card em {
+  font-size: 13px;
+}
+
+/* Chương 7 (bản thử): bản đồ thật phủ cả màn, bảng ở trái (khổ ngang) hoặc trượt từ đáy (khổ dọc). */
+.landing.thu-map7 .thu-map7-map {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+.landing.thu-map7 .thu-map7-board {
+  position: fixed;
+  left: 56px;
+  top: 112px;
+  z-index: 3;
+}
+html.is-portrait .landing.thu-map7 .thu-map7-board {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: 0;
+}
+.landing.thu-map7 .thu-price-line {
+  font-size: var(--text-body-md);
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+/* Nhãn bản thử không đè ghi nguồn bản đồ (góc phải dưới) và nút phóng (góc phải trên). */
+.landing.thu-map7 .thu-note {
+  right: auto;
+  left: 56px;
+  bottom: 16px;
+  top: auto;
+}
+html.is-portrait .landing.thu-map7 .thu-note {
+  left: 16px;
+  right: auto;
+  top: auto;
+  bottom: 252px;
+}
+
+/* Thẻ đỏ "Pin yếu, không cho thuê": cùng cỡ thẻ pin (chữ thân 15px đậm), không to hơn câu phụ. */
+.landing.thu .batt.low {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 10px;
+  margin-top: -36px;
+}
+html.is-portrait .landing.thu .batt.low {
+  font-size: 13px;
+  padding: 6px 8px;
+}
+
+/* Khổ dọc: thẻ đáy thay điện thoại thu nhỏ (soát lượt hai: chữ trong điện thoại chỉ 5–8 px). */
+.thu-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  /* Chạm đáy màn hình như bảng trượt của app: không để cảnh ló ra khe dưới thẻ (soát lượt ba). */
+  padding: 18px 22px calc(22px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: rgb(250 250 247 / 0.96);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  box-shadow: 0 18px 40px -12px rgb(16 24 32 / 0.35);
+}
+.thu-sheet[data-dark="1"] {
+  background: rgb(28 30 29 / 0.96);
+  color: #fafaf7;
+}
+.thu-sheet p {
+  margin: 0;
+}
+.thu-sheet .sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink-secondary);
+}
+.thu-sheet[data-dark="1"] .sub {
+  color: rgb(250 250 247 / 0.72);
+}
+.thu-sheet .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.thu-sheet .big {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+/* Chỉ "PIN 82%" viết hoa; số tiền giữ chữ "đ" thường. */
+.thu-sheet[data-mode="card"] .big {
+  text-transform: uppercase;
+}
+.thu-sheet .line {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.thu-sheet .go {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: #fafaf7;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.thu-sheet .bar {
+  margin-top: 10px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-mist);
+  overflow: hidden;
+}
+.thu-sheet .bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-vehicle-teal);
+}
+.thu-sheet .ok i {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.thu-sheet .ok svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--color-mint);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.thu-sheet .boxes {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.thu-sheet .boxes span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 52px;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-mint);
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 600;
+}
+.thu-sheet .helmet {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.thu-sheet .helmet .ring {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 2.5px solid var(--color-mint);
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.06);
+}
+.thu-sheet .helmet .ring canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+.thu-sheet .title {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.thu-sheet .tag {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: var(--radius-tag);
+  background: var(--color-mint);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-transform: uppercase;
+}
+html.is-portrait .landing.thu .thu-card {
+  display: none;
+}
+.thu-card-sheet .title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.thu-card-sheet .line {
+  margin-top: 6px;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+.thu-sheet .note {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--color-ink-secondary);
+}
+.thu-sheet[data-dark="1"] .note {
+  color: rgb(250 250 247 / 0.72);
+}
+html.is-portrait .landing.thu .thu-wide-only {
+  display: none;
+}

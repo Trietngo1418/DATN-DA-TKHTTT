@@ -11,6 +11,7 @@ import uuid
 from dataclasses import dataclass
 
 from geoalchemy2 import WKTElement
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.enums import VehicleStatus, VehicleType
@@ -39,6 +40,19 @@ class VehicleSeed:
     position: tuple[float, float]
 
 
+# Đồng bộ một Xe đã có với dữ liệu nạp (story 3.7): chỉ ghi khi có trường khác, nên chạy lần hai
+# không đổi gì.
+# Mã thiết bị, mã QR và bản băm khóa giữ nguyên: Trình giả lập và nhãn QR đã in vẫn dùng được.
+_SYNC_VEHICLE = text(
+    "UPDATE vehicle SET vehicle_type = :t, campus_id = :c, station_id = :s, status = :st, "
+    "battery_pct = :b, last_location = ST_GeogFromText(:w) "
+    "WHERE code = :code AND (vehicle_type <> :t OR campus_id <> :c "
+    "OR station_id IS DISTINCT FROM :s OR status <> :st OR battery_pct <> :b "
+    "OR last_location IS NULL "
+    "OR NOT ST_Equals(last_location::geometry, ST_GeomFromText(:w, 4326)))"
+)
+
+
 async def seed_vehicles(session: AsyncSession, provision_key: str, plan: list[VehicleSeed]) -> int:
     """Thêm Xe giả lập theo danh sách; Xe đã có (theo mã) thì bỏ qua. Trả số Xe thêm mới."""
     added = 0
@@ -63,6 +77,28 @@ async def seed_vehicles(session: AsyncSession, provision_key: str, plan: list[Ve
         added += 1
     await session.flush()
     return added
+
+
+async def sync_vehicles(session: AsyncSession, plan: list[VehicleSeed]) -> int:
+    """Ghi đè Loại xe, Cơ sở, Bãi, trạng thái, pin, vị trí của các Xe đã có theo danh sách nạp
+    (theo mã), khi dữ liệu nạp đổi cách chia xe (story 3.7). Trả số Xe thật sự đổi; không thêm,
+    không xóa."""
+    changed = 0
+    for v in plan:
+        res = await session.execute(
+            _SYNC_VEHICLE,
+            {
+                "code": v.code,
+                "t": v.vehicle_type.value,
+                "c": v.campus_id,
+                "s": v.station_id,
+                "st": v.status.value,
+                "b": v.battery_pct,
+                "w": f"POINT({v.position[0]} {v.position[1]})",
+            },
+        )
+        changed += int(res.rowcount or 0)
+    return changed
 
 
 async def public_vehicles(session: AsyncSession) -> list[repo.VehicleRow]:

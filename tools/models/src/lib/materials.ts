@@ -2,7 +2,7 @@
 // Màu lấy từ tokens.css; vân nhám tự sinh để sơn, nhựa, nhôm không phẳng lì.
 import type { PbrMaterial } from "../gltf.ts";
 import { token } from "../tokens.ts";
-import { chain, grainRoughness, qrLabel, spokes, treadNormal, wordDecal } from "./textures.ts";
+import { grainRoughness, qrLabel, treadNormal, wordDecal } from "./textures.ts";
 
 const grainSoft = grainRoughness("grain-soft", { base: 0.34, amp: 0.05, metal: 0, seed: 11 });
 const grainMatte = grainRoughness("grain-matte", { base: 0.62, amp: 0.08, metal: 0, seed: 23 });
@@ -108,24 +108,6 @@ export const M = {
     metalness: 0,
     map: wordDecal("tex-ueh", "UEH", token("card"), 256),
     transparent: true,
-  } satisfies PbrMaterial,
-  spokes: {
-    name: "spokes",
-    color: token("card"),
-    roughness: 0.25,
-    metalness: 1,
-    map: spokes("tex-spokes", token("line")),
-    transparent: true,
-    doubleSided: true,
-  } satisfies PbrMaterial,
-  chain: {
-    name: "chain",
-    color: token("card"),
-    roughness: 0.35,
-    metalness: 1,
-    map: chain("tex-chain", token("ink-tertiary")),
-    transparent: true,
-    doubleSided: true,
   } satisfies PbrMaterial,
 };
 

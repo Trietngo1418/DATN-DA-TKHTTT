@@ -14,7 +14,10 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import type { Part, PbrMaterial } from "../gltf.ts";
+import { M } from "../lib/materials.ts";
 import { merge, roundedBox, tube } from "../lib/shapes.ts";
+import { token } from "../tokens.ts";
 
 export function rng(seed: number) {
   let s = seed;
@@ -638,4 +641,43 @@ export function place(x: number, z: number, yaw = 0, s = 1, sy = s, y = 0): Matr
     .makeTranslation(x, y, z)
     .multiply(new Matrix4().makeRotationY(yaw))
     .multiply(new Matrix4().makeScale(s, sy, s));
+}
+
+/** Đèn báo của Dock sạc: bạc hà phát sáng. */
+const DOCK_LED: PbrMaterial = {
+  name: "c-dock-led",
+  color: token("mint"),
+  roughness: 0.3,
+  metalness: 0,
+  emissive: token("mint"),
+  emissiveStrength: 2.2,
+};
+
+/**
+ * Dock sạc của mọi Bãi xe (Cơ sở N, ký túc xá): đế, thân than chì, nắp teal, dải đèn bạc hà quay về +x. Gốc ở
+ * chân Dock trên mặt bãi; `prefix` đặt tên các phần (vd. `bai_giang_duong_dock_1`).
+ */
+export function dockParts(prefix: string): Part[] {
+  return [
+    {
+      name: `${prefix}_base`,
+      geometry: roundedBox(0.5, 0.06, 0.4, 0.08, 0.02).translate(0, 0.03, 0),
+      material: M.graphite,
+    },
+    {
+      name: `${prefix}_body`,
+      geometry: roundedBox(0.26, 1.05, 0.2, 0.06, 0.02).translate(0, 0.585, 0),
+      material: M.graphite,
+    },
+    {
+      name: `${prefix}_cap`,
+      geometry: roundedBox(0.28, 0.08, 0.22, 0.06, 0.02).translate(0, 1.14, 0),
+      material: M.teal,
+    },
+    {
+      name: `${prefix}_led`,
+      geometry: roundedBox(0.02, 0.22, 0.12, 0.01, 0.004).translate(0.131, 0.82, 0),
+      material: DOCK_LED,
+    },
+  ];
 }

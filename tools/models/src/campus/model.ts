@@ -28,8 +28,8 @@ import {
 } from "three";
 import { geoToScene } from "../../../../web/src/three/geo.ts";
 import { at, type ModelSpec, type Part, type PbrMaterial, type SceneNode } from "../gltf.ts";
-import { M } from "../lib/materials.ts";
-import { decal, merge, rod, roundedBox, tube } from "../lib/shapes.ts";
+import { BANK, canalDistScene } from "../ktx/canal.ts";
+import { clipZ, decal, merge, rod, roundedBox, tube } from "../lib/shapes.ts";
 import {
   blossomCard,
   glassPanes,
@@ -57,6 +57,7 @@ import {
   LETTERS,
   MAP_GREENS,
   N05_POLY,
+  OFF_PLAN_BAYS,
   PAL,
   PANELS,
   PARK,
@@ -71,6 +72,7 @@ import {
   ROOF,
   ROUNDABOUT,
   SIGN_LINE,
+  SOUTH_EDGE_Z,
   STATUES,
   sceneToPlan,
   TENNIS,
@@ -85,6 +87,7 @@ import {
   bangTreeGeometry,
   benchGeometry,
   bollardGeometry,
+  dockParts,
   flowerBushGeometry,
   hedgeGeometry,
   lampGeometry,
@@ -328,14 +331,6 @@ const MAT = {
   canopyGrey: flat("c-canopy-grey", PAL.canopyGrey, 0.5, 0.35),
   canopyTeal: flat("c-canopy-teal", PAL.canopyTeal, 0.5, 0.35),
   canopyBlue: flat("c-canopy-blue", PAL.canopyBlue, 0.5, 0.35),
-  dockLed: {
-    name: "c-dock-led",
-    color: token("mint"),
-    roughness: 0.3,
-    metalness: 0,
-    emissive: token("mint"),
-    emissiveStrength: 2.2,
-  } satisfies PbrMaterial,
 };
 const roofMat = Object.fromEntries(
   Object.entries(ROOF).map(([k, c]) => [k, flat(`c-roof-${k}`, c, 0.8)]),
@@ -347,6 +342,16 @@ const pngWidth = (png: Uint8Array) => new DataView(png.buffer, png.byteOffset).g
 // ---------- hình học phẳng trong hệ cảnh (x đông, z nam) ----------
 const S = (p: V2): V2 => planToScene(p);
 const SP = (pts: V2[]): V2[] => pts.map(S);
+/** Chân đế (hệ cảnh) có điểm nào cách tim rạch dưới `BANK` (trên bờ dốc hay trong lòng rạch) không. */
+function onCanal(pts: V2[]): boolean {
+  for (let k = 0; k < pts.length; k++) {
+    const [ax, az] = pts[k];
+    const [bx, bz] = pts[(k + 1) % pts.length];
+    for (let t = 0; t <= 1; t += 0.05)
+      if (canalDistScene(ax + (bx - ax) * t, az + (bz - az) * t) < BANK) return true;
+  }
+  return false;
+}
 const toShapePts = (pts: V2[]) => pts.map(([x, z]) => new Vector2(x, -z));
 
 /** UV phẳng theo tọa độ cảnh: một ô texture phủ `tile` mét. */
@@ -1188,6 +1193,8 @@ function props(): Part[] {
     const light = 0.88 + r() * 0.24;
     const warm = (r() - 0.5) * 0.16;
     const c: [number, number, number] = [light * (1 + warm), light, light * (1 - warm * 1.4)];
+    // Bỏ cây sát mép nam sau khi đã rút đủ số ngẫu nhiên, để cây ở chỗ khác giữ nguyên loài, hướng, sắc.
+    if (z > SOUTH_EDGE_Z - 4) continue;
     inst[nearRoute([t.x, t.y]) ? 1 : 0][species][t.flame ? 1 : 0].push({ m, c });
   }
   for (const hi of [0, 1])
@@ -2056,6 +2063,9 @@ function blocks(): { block: Part[]; flatParts: Part[] } {
     // Khối "n1_sanh" của bản thử thực ra là sảnh đón nâng cao giữa hai đường dốc: dựng ở n1Ramps,
     // và không có chân đế ở dạng phẳng (để hai dạng cùng chân đế).
     if (b.name === "n1_sanh") continue;
+    // Khối của mặt bằng chạm bờ dốc hay lòng rạch (mép ảnh flycam, đo lệch so với vệ tinh): chỗ đó thuộc
+    // lienket.glb, đã có nhà mái tôn xanh đo trên ảnh vệ tinh.
+    if (onCanal(pts)) continue;
     footprints.push(polyAt(pts, 0.14));
     outlines.push(ribbon([...pts, pts[0]], 0.35, 0.15));
     const { roof, wall } = prism(pts, 0, b.h, b.h > 6 ? 0.08 : 0.06);
@@ -2473,94 +2483,75 @@ const slug = (s: string) =>
 
 function stations(): SceneNode[] {
   const bollard = bollardGeometry();
-  return catalog.stations.map((st) => {
-    const bay = BAYS[st.name as keyof typeof BAYS];
-    if (!bay)
-      throw new Error(`Bãi "${st.name}" có trong catalog-n.json nhưng không có trên mặt bằng`);
-    if (!st.row_axis) throw new Error(`Bãi "${st.name}" thiếu row_axis`);
-    const c = geoToScene(st.center[0], st.center[1]);
-    const len = (bay[1][0] - bay[0][0]) * PX;
-    const wid = (bay[2][1] - bay[1][1]) * PX;
-    const yaw = -Math.atan2(st.row_axis[1], st.row_axis[0]);
-    const pad = roundedBox(len, 0.06, wid, 0.4, 0.02).translate(0, 0.12, 0);
-    const edge = roundedBox(len + 0.5, 0.05, wid + 0.5, 0.5, 0.02).translate(0, 0.1, 0);
-    // Đúng `capacity` ô, chia đều chiều dài bãi.
-    const n = st.capacity;
-    const slotW = len / n;
-    const lines: BufferGeometry[] = [];
-    for (let i = 0; i <= n; i++) {
-      const x = -((n * slotW) / 2) + i * slotW;
-      lines.push(new BoxGeometry(0.08, 0.012, wid * 0.72).translate(x, 0.156, 0));
-    }
-    lines.push(new BoxGeometry(n * slotW, 0.012, 0.08).translate(0, 0.156, wid * 0.36));
-    const bollards: Matrix4[] = [];
-    if (st.name !== "Bãi giảng đường")
-      for (let x = -len / 2 + 0.6; x <= len / 2 - 0.6; x += 2.4)
-        bollards.push(new Matrix4().makeTranslation(x, 0.15, wid / 2 + 0.6));
-    const cos = Math.cos(yaw);
-    const sin = Math.sin(yaw);
-    const docks: SceneNode[] = st.docks.map((d, i) => {
-      const p = geoToScene(d[0], d[1]);
-      const dx = p.x - c.x;
-      const dz = p.z - c.z;
-      const lx = dx * cos - dz * sin;
-      const lz = dx * sin + dz * cos;
+  return catalog.stations
+    .filter((st) => !OFF_PLAN_BAYS.includes(st.name))
+    .map((st) => {
+      const bay = BAYS[st.name as keyof typeof BAYS];
+      if (!bay)
+        throw new Error(`Bãi "${st.name}" có trong catalog-n.json nhưng không có trên mặt bằng`);
+      if (!st.row_axis) throw new Error(`Bãi "${st.name}" thiếu row_axis`);
+      const c = geoToScene(st.center[0], st.center[1]);
+      const len = (bay[1][0] - bay[0][0]) * PX;
+      const wid = (bay[2][1] - bay[1][1]) * PX;
+      const yaw = -Math.atan2(st.row_axis[1], st.row_axis[0]);
+      const pad = roundedBox(len, 0.06, wid, 0.4, 0.02).translate(0, 0.12, 0);
+      const edge = roundedBox(len + 0.5, 0.05, wid + 0.5, 0.5, 0.02).translate(0, 0.1, 0);
+      // Đúng `capacity` ô, chia đều chiều dài bãi.
+      const n = st.capacity;
+      const slotW = len / n;
+      const lines: BufferGeometry[] = [];
+      for (let i = 0; i <= n; i++) {
+        const x = -((n * slotW) / 2) + i * slotW;
+        lines.push(new BoxGeometry(0.08, 0.012, wid * 0.72).translate(x, 0.156, 0));
+      }
+      lines.push(new BoxGeometry(n * slotW, 0.012, 0.08).translate(0, 0.156, wid * 0.36));
+      const bollards: Matrix4[] = [];
+      if (st.name !== "Bãi giảng đường")
+        for (let x = -len / 2 + 0.6; x <= len / 2 - 0.6; x += 2.4)
+          bollards.push(new Matrix4().makeTranslation(x, 0.15, wid / 2 + 0.6));
+      const cos = Math.cos(yaw);
+      const sin = Math.sin(yaw);
+      const docks: SceneNode[] = st.docks.map((d, i) => {
+        const p = geoToScene(d[0], d[1]);
+        const dx = p.x - c.x;
+        const dz = p.z - c.z;
+        const lx = dx * cos - dz * sin;
+        const lz = dx * sin + dz * cos;
+        return {
+          name: `${slug(st.name)}_dock_${i + 1}`,
+          matrix: at(lx, 0.15, lz),
+          extras: { lon: d[0], lat: d[1] },
+          parts: dockParts(`${slug(st.name)}_dock_${i + 1}`),
+        };
+      });
+      const id = slug(st.name);
+      const parts: Part[] = [
+        { name: `${id}_edge`, geometry: edge, material: MAT.bayEdge },
+        { name: `${id}_pad`, geometry: uvXZ(pad, 2.4), material: MAT.bayPad },
+        { name: `${id}_lines`, geometry: merge(lines), material: MAT.bayLine },
+      ];
+      if (bollards.length)
+        parts.push({
+          name: `${id}_bollards`,
+          geometry: bollard,
+          material: MAT.pole,
+          instances: bollards,
+        });
       return {
-        name: `${slug(st.name)}_dock_${i + 1}`,
-        matrix: at(lx, 0.15, lz),
-        extras: { lon: d[0], lat: d[1] },
-        parts: [
-          {
-            name: `${slug(st.name)}_dock_${i + 1}_base`,
-            geometry: roundedBox(0.5, 0.06, 0.4, 0.08, 0.02).translate(0, 0.03, 0),
-            material: M.graphite,
-          },
-          {
-            name: `${slug(st.name)}_dock_${i + 1}_body`,
-            geometry: roundedBox(0.26, 1.05, 0.2, 0.06, 0.02).translate(0, 0.585, 0),
-            material: M.graphite,
-          },
-          {
-            name: `${slug(st.name)}_dock_${i + 1}_cap`,
-            geometry: roundedBox(0.28, 0.08, 0.22, 0.06, 0.02).translate(0, 1.14, 0),
-            material: M.teal,
-          },
-          {
-            name: `${slug(st.name)}_dock_${i + 1}_led`,
-            geometry: roundedBox(0.02, 0.22, 0.12, 0.01, 0.004).translate(0.131, 0.82, 0),
-            material: MAT.dockLed,
-          },
-        ],
+        name: `station_${id}`,
+        matrix: at(c.x, 0, c.z).multiply(new Matrix4().makeRotationY(yaw)),
+        extras: {
+          name: st.name,
+          lon: st.center[0],
+          lat: st.center[1],
+          capacity: st.capacity,
+          length: len,
+          width: wid,
+        },
+        parts,
+        children: docks,
       };
     });
-    const id = slug(st.name);
-    const parts: Part[] = [
-      { name: `${id}_edge`, geometry: edge, material: MAT.bayEdge },
-      { name: `${id}_pad`, geometry: uvXZ(pad, 2.4), material: MAT.bayPad },
-      { name: `${id}_lines`, geometry: merge(lines), material: MAT.bayLine },
-    ];
-    if (bollards.length)
-      parts.push({
-        name: `${id}_bollards`,
-        geometry: bollard,
-        material: MAT.pole,
-        instances: bollards,
-      });
-    return {
-      name: `station_${id}`,
-      matrix: at(c.x, 0, c.z).multiply(new Matrix4().makeRotationY(yaw)),
-      extras: {
-        name: st.name,
-        lon: st.center[0],
-        lat: st.center[1],
-        capacity: st.capacity,
-        length: len,
-        width: wid,
-      },
-      parts,
-      children: docks,
-    };
-  });
 }
 
 /**
@@ -2579,7 +2570,8 @@ const RAISED = new Set([
 ]);
 
 export function campusModel(): ModelSpec {
-  const groundParts = ground();
+  // Mặt đất dừng ở mép nam (SOUTH_EDGE_Z): lòng rạch của lienket.glb và sân KTX nằm phía nam.
+  const groundParts = ground().map((q) => ({ ...q, geometry: clipZ(q.geometry, SOUTH_EDGE_Z) }));
   const { block, flatParts } = blocks();
   return {
     name: "campus-n",

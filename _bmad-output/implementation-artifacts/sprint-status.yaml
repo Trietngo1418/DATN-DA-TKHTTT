@@ -29,12 +29,18 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-28-2026 17:13
-last_updated: 2026-11-30 17:44
+last_updated: 2026-12-14 17:00
 project: UEH E-Scooter Sharing
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
 # 28/11/2026: ưu tiên trình giao diện thứ Tư 2/12, xem plan-trinh-giao-dien-2026-12-02.md (đợt A–G gộp story).
+# 13/12/2026: correct course sau buổi trình 2/12 (planning-artifacts/sprint-change-proposal-2026-12-13.md, đã duyệt).
+#   119 story gộp theo cách 1 còn 88 mục (20 đã xong + 68 đơn vị). Đơn vị gộp giữ khóa của story đầu, tên theo tiêu đề mới.
+#   Đã xóa: khóa của story bị gộp vào đơn vị khác; 14-1 (spike WebGPU, đóng không làm); 14-8 và 4-3 (gộp vào 14-16).
+#   Bước kế: bmad-ux (kịch bản mới, bản thử từng cảnh). Build sau đó xen kẽ: một đơn vị Epic 14 rồi một đơn vị luồng chính; 3-7 làm trước.
+# 13/12/2026 tối: bmad-ux xong (cổng a, b). Đợt build trang mở đầu làm liền một mạch theo kickoff-landing-epic-14.md:
+#   tạm bỏ nhịp xen kẽ G1 cho đợt này (3-7 rồi 14-9 → 14-16); luồng chính trở lại xen kẽ sau khi trang / mới thay xong.
 development_status:
   epic-1: in-progress
   1-1-khung-repo-và-docker-compose-một-lệnh: done
@@ -47,128 +53,94 @@ development_status:
   1-8-linh-kiện-lớp-nổi: backlog
   1-9-bộ-bọc-bản-đồ-maplibre-nền-pmtiles-tự-phục-vụ-và-phép-quy-đổ: done
   1-10-khung-kiểm-thử-theo-cột-kiểm-chứng-và-bảng-truy-vết: backlog
-  1-11-https-công-khai-qua-tunnel-tên-miền-cố-định: backlog
-  1-12-sao-lưu-csdl-hằng-ngày-và-khôi-phục: backlog
+  1-11-https-công-khai-qua-tunnel-tên-miền-cố-định-và-sao-lưu-csdl: backlog  # gộp từ 1.11 + 1.12 (correct course 13/12/2026)
   epic-1-retrospective: optional
 
   epic-2: backlog
   2-1-phiên-đăng-nhập-jwt-và-ma-trận-quyền-ở-api: backlog
-  2-2-đăng-ký-bằng-email-trường: backlog
-  2-3-kích-hoạt-tài-khoản-bằng-mã-otp: backlog
-  2-4-đăng-nhập-đăng-xuất-rẽ-theo-vai-trò-và-khóa-đăng-nhập-tạm-th: backlog
-  2-5-quên-mật-khẩu-và-đặt-mật-khẩu-mới: backlog
-  2-6-vỏ-app-người-thuê-và-pwa: backlog
-  2-7-hồ-sơ-cá-nhân-và-đổi-mật-khẩu: backlog
+  2-2-đăng-ký-bằng-email-trường-và-kích-hoạt-bằng-mã-otp: backlog  # gộp từ 2.2 + 2.3 (correct course 13/12/2026)
+  2-4-đăng-nhập-đăng-xuất-rẽ-theo-vai-trò-khóa-đăng-nhập-tạm-thời: backlog  # gộp từ 2.4 + 2.5 (correct course 13/12/2026)
+  2-6-vỏ-app-người-thuê-pwa-hồ-sơ-cá-nhân-và-đổi-mật-khẩu: backlog  # gộp từ 2.6 + 2.7 (correct course 13/12/2026)
   epic-2-retrospective: optional
 
   epic-3: in-progress
   3-1-danh-mục-nạp-sẵn-cơ-sở-bãi-xe-dock-sạc-vùng-và-50-xe: done
-  3-2-emqx-xác-thực-thiết-bị-bằng-mã-thiết-bị: backlog
-  3-3-nhận-bản-tin-thiết-bị-và-suy-ra-trạng-thái-xe: backlog
+  3-2-emqx-xác-thực-mã-thiết-bị-nhận-bản-tin-và-suy-ra-trạng-thái: backlog  # gộp từ 3.2 + 3.3 (correct course 13/12/2026)
   3-4-trình-giả-lập-50-xe-gửi-bản-tin-đúng-chu-kỳ: backlog
-  3-5-lệnh-xe-có-hạn-30-giây-do-server-giữ: backlog
-  3-6-kịch-bản-trình-giả-lập-điều-khiển-qua-backend: backlog
+  3-5-lệnh-xe-có-hạn-30-giây-và-kịch-bản-trình-giả-lập-điều-khiển: backlog  # gộp từ 3.5 + 3.6 (correct course 13/12/2026)
+  3-7-bãi-ký-túc-xá-và-ranh-cơ-sở-n-mở-rộng-về-phía-nam: review  # mới, correct course 13/12/2026
   epic-3-retrospective: optional
 
   epic-4: in-progress
   4-1-bảng-giá-mẫu-và-một-hàm-cước: done
   4-2-sổ-cái-ví-idempotent-và-nợ-cước: backlog
-  4-3-trang-mở-đầu-bản-tĩnh: backlog
-  4-4-bản-đồ-xe-và-thẻ-xe-cho-khách-và-người-thuê: review
-  4-5-màn-bảng-giá: backlog
-  4-6-đặt-giữ-xe-10-phút: backlog
-  4-7-kiểm-tra-điều-kiện-mở-khóa-và-hộp-thoại-từ-chối: backlog
-  4-8-màn-quét-qr-hoặc-nhập-mã-xe: backlog
-  4-9-mở-khóa-và-bắt-đầu-chuyến-khi-xe-xác-nhận: backlog
-  4-10-thông-báo-trong-app-và-chuông: backlog
-  4-11-màn-chuyến-đang-chạy-và-nhắc-80-số-dư: backlog
-  4-12-kiểm-vị-trí-trả-xe-trong-bán-kính-bãi-xe: backlog
-  4-13-khóa-xe-tính-cước-và-trừ-ví-đúng-một-lần: backlog
-  4-14-màn-kết-thúc-chuyến: backlog
-  4-15-đánh-giá-chuyến: backlog
-  4-16-màn-ví-của-người-thuê: backlog
-  4-17-lịch-sử-chuyến-và-xem-lại-lộ-trình: backlog
+  4-4-bản-đồ-xe-và-thẻ-xe-cho-khách-và-người-thuê: done  # đóng 13/12: phần Khách xong ở đợt G; phần Người thuê và link QR sang 4.5
+  4-5-bản-đồ-xe-cho-người-thuê-link-qr-trên-xe-và-màn-bảng-giá: backlog  # gộp phần Người thuê + link QR của 4.4 với 4.5 (correct course 13/12/2026)
+  4-6-đặt-giữ-xe-10-phút-và-kiểm-tra-điều-kiện-mở-khóa: backlog  # gộp từ 4.6 + 4.7 (correct course 13/12/2026)
+  4-8-quét-qr-hoặc-nhập-mã-xe-mở-khóa-và-bắt-đầu-chuyến: backlog  # gộp từ 4.8 + 4.9 (correct course 13/12/2026)
+  4-10-thông-báo-trong-app-chuông-màn-chuyến-đang-chạy-và-nhắc-80: backlog  # gộp từ 4.10 + 4.11 (correct course 13/12/2026)
+  4-12-kiểm-vị-trí-trả-xe-khóa-xe-tính-cước-và-trừ-ví-đúng-một-lần: backlog  # gộp từ 4.12 + 4.13 (correct course 13/12/2026)
+  4-14-màn-kết-thúc-chuyến-và-đánh-giá-chuyến: backlog  # gộp từ 4.14 + 4.15 (correct course 13/12/2026)
+  4-16-màn-ví-lịch-sử-chuyến-và-xem-lại-lộ-trình: backlog  # gộp từ 4.16 + 4.17 (correct course 13/12/2026)
   4-18-app-người-thuê-trên-laptop: backlog
   epic-4-retrospective: optional
 
   epic-5: backlog
-  5-1-vỏ-web-quản-trị-theo-vai-trò: backlog
-  5-2-bản-đồ-đội-xe-2d-thời-gian-thực: backlog
-  5-3-panel-xe-và-lệnh-xe-từ-xa: backlog
-  5-4-chuyển-xe-vào-và-ra-bảo-trì: backlog
-  5-5-cảnh-báo-tự-động-theo-ngưỡng: backlog
-  5-6-danh-sách-cảnh-báo-nhận-việc-đóng-và-thông-báo-nổi: backlog
+  5-1-vỏ-web-quản-trị-theo-vai-trò-và-bản-đồ-đội-xe-2d-thời-gian-t: backlog  # gộp từ 5.1 + 5.2 (correct course 13/12/2026)
+  5-3-panel-xe-lệnh-xe-từ-xa-và-chuyển-xe-vào-ra-bảo-trì: backlog  # gộp từ 5.3 + 5.4 (correct course 13/12/2026)
+  5-5-cảnh-báo-tự-động-theo-ngưỡng-danh-sách-cảnh-báo-và-thông-báo: backlog  # gộp từ 5.5 + 5.6 (correct course 13/12/2026)
   5-7-hàng-việc-và-dải-số-giám-sát: backlog
-  5-8-danh-sách-xe-và-chi-tiết-xe: backlog
-  5-9-sinh-1-000-chuyến-mẫu-qua-service-miền: backlog
-  5-10-danh-sách-và-chi-tiết-chuyến-bên-quản-trị: backlog
+  5-8-danh-sách-xe-chi-tiết-xe-và-thêm-sửa-xóa-xe-với-qr-và-mã-thi: backlog  # gộp từ 5.8 + 6.1 (correct course 13/12/2026)
+  5-9-1000-chuyến-mẫu-và-danh-sách-chi-tiết-chuyến-bên-quản-trị: backlog  # gộp từ 5.9 + 5.10 (correct course 13/12/2026)
   5-11-tra-cứu-người-thuê-và-khóa-tài-khoản: backlog
   5-12-màn-điều-khiển-trình-giả-lập: backlog
   epic-5-retrospective: optional
 
   epic-6: backlog
-  6-1-thêm-sửa-xóa-xe-với-qr-và-mã-thiết-bị-tự-sinh: backlog
-  6-2-quản-lý-bãi-xe: backlog
+  6-2-quản-lý-bãi-xe-vẽ-vùng-hoạt-động-và-vùng-cấm-đỗ: backlog  # gộp từ 6.2 + 6.7 (correct course 13/12/2026)
   6-3-bảng-giá-có-ngày-hiệu-lực: backlog
   6-4-tài-khoản-nhân-viên: backlog
-  6-5-nhật-ký-thao-tác: backlog
-  6-6-màn-cấu-hình-hệ-thống: backlog
-  6-7-vẽ-vùng-hoạt-động-và-vùng-cấm-đỗ: backlog
+  6-5-nhật-ký-thao-tác-và-màn-cấu-hình-hệ-thống: backlog  # gộp từ 6.5 + 6.6 (correct course 13/12/2026)
   epic-6-retrospective: optional
 
   epic-7: backlog
-  7-1-gửi-báo-hỏng-kèm-ảnh: backlog
-  7-2-xử-lý-phiếu-báo-hỏng-bên-quản-trị: backlog
-  7-3-báo-hỏng-nặng-chặn-thuê-báo-hỏng-nhẹ-hiện-ghi-chú: backlog
-  7-4-yêu-cầu-trả-xe-khi-báo-hỏng-nặng-giữa-chuyến: backlog
+  7-1-gửi-báo-hỏng-kèm-ảnh-và-xử-lý-phiếu-bên-quản-trị: backlog  # gộp từ 7.1 + 7.2 (correct course 13/12/2026)
+  7-3-báo-hỏng-nặng-chặn-thuê-báo-hỏng-nhẹ-hiện-ghi-chú-và-yêu-cầu: backlog  # gộp từ 7.3 + 7.4 (correct course 13/12/2026)
   epic-7-retrospective: optional
 
   epic-8: backlog
   8-1-nạp-và-hoàn-tiền-thủ-công-xem-giao-dịch-của-người-thuê: backlog
-  8-2-đơn-nạp-vnpay-và-ipn-cộng-tiền-đúng-một-lần: backlog
-  8-3-màn-nạp-tiền-và-kết-quả-với-vnpay-sandbox: backlog
-  8-4-gửi-khiếu-nại-cước: backlog
-  8-5-duyệt-khiếu-nại-và-hoàn-tiền: backlog
-  8-6-người-thuê-theo-dõi-khiếu-nại-và-báo-hỏng: backlog
-  8-7-đủ-sáu-loại-thông-báo: backlog
+  8-2-nạp-tiền-vnpay-sandbox-trọn-luồng-đơn-nạp-ipn-màn-nạp-và-kết: backlog  # gộp từ 8.2 + 8.3 (correct course 13/12/2026)
+  8-4-gửi-khiếu-nại-cước-duyệt-khiếu-nại-và-hoàn-tiền: backlog  # gộp từ 8.4 + 8.5 (correct course 13/12/2026)
+  8-6-người-thuê-theo-dõi-khiếu-nại-và-báo-hỏng-đủ-sáu-loại-thông: backlog  # gộp từ 8.6 + 8.7 (correct course 13/12/2026)
   epic-8-retrospective: optional
 
   epic-9: backlog
-  9-1-cổng-ai-dùng-chung-và-đo-độ-trễ-thật: backlog
-  9-2-bộ-mẫu-và-script-đánh-giá-cho-chấm-ảnh-và-khiếu-nại: backlog
+  9-1-cổng-ai-dùng-chung-đo-độ-trễ-thật-và-bộ-đánh-giá: backlog  # gộp từ 9.1 + 9.2 (correct course 13/12/2026)
   9-3-ai-phân-loại-ảnh-báo-hỏng: backlog
   9-4-ảnh-đội-mũ-trước-khi-mở-khóa-xe-đạp-điện: backlog
-  9-5-ảnh-trả-xe-và-cờ-vi-phạm: backlog
-  9-6-xét-cờ-vi-phạm-và-hồ-sơ-vi-phạm: backlog
-  9-7-hạn-lưu-và-quyền-xem-ảnh: backlog
+  9-5-ảnh-trả-xe-cờ-vi-phạm-xét-cờ-hạn-lưu-và-quyền-xem-ảnh: backlog  # gộp từ 9.5 + 9.6 + 9.7 (correct course 13/12/2026)
   9-8-chatbot-hỗ-trợ-người-thuê: backlog
   9-9-ai-phân-loại-và-tóm-tắt-khiếu-nại: backlog
   epic-9-retrospective: optional
 
   epic-10: backlog
-  10-1-dịch-vụ-tìm-đường-có-cache-và-bản-giả: backlog
-  10-2-chọn-điểm-đến-tuyến-gợi-ý-và-cước-ước-tính: backlog
+  10-1-tìm-đường-có-cache-chọn-điểm-đến-tuyến-gợi-ý-và-cước-ước-tí: backlog  # gộp từ 10.1 + 10.2 (correct course 13/12/2026)
   10-3-lệch-tuyến-và-cước-theo-tuyến-gợi-ý: backlog
-  10-4-sự-kiện-lái-từ-thiết-bị-và-quá-tốc-độ: backlog
-  10-5-điểm-lái-ở-màn-kết-thúc-chuyến-và-lịch-sử: backlog
-  10-6-điểm-lái-trong-hồ-sơ-người-thuê-và-quyền-xem: backlog
+  10-4-sự-kiện-lái-điểm-lái-và-quyền-xem: backlog  # gộp từ 10.4 + 10.5 + 10.6 (correct course 13/12/2026)
   epic-10-retrospective: optional
 
   epic-11: backlog
-  11-1-dữ-liệu-lịch-sử-cho-học-máy-hao-mòn-xe-và-ba-kiểu-người-thuê: backlog
-  11-2-khung-học-máy-lần-chạy-lịch-và-script-đánh-giá: backlog
-  11-3-dự-đoán-quãng-đường-còn-đi-được: backlog
-  11-4-phát-hiện-bất-thường-bằng-isolation-forest: backlog
+  11-1-dữ-liệu-lịch-sử-và-khung-học-máy: backlog  # gộp từ 11.1 + 11.2 (correct course 13/12/2026)
+  11-3-dự-đoán-quãng-đường-còn-đi-được-và-phát-hiện-bất-thường: backlog  # gộp từ 11.3 + 11.4 (correct course 13/12/2026)
   11-5-bảo-trì-dự-đoán-danh-sách-nguy-cơ-hỏng: backlog
   11-6-dự-báo-lượt-thuê-theo-bãi-xe-và-khung-giờ: backlog
   11-7-phân-cụm-nhóm-hành-vi-người-thuê: backlog
   epic-11-retrospective: optional
 
   epic-12: backlog
-  12-1-tab-vận-hành: backlog
-  12-2-dự-báo-trên-tab-vận-hành-và-khối-trước-cao-điểm: backlog
-  12-3-tab-doanh-thu: backlog
-  12-4-xuất-báo-cáo-chuyến-và-doanh-thu-ra-excel: backlog
+  12-1-tab-vận-hành-dự-báo-và-khối-trước-cao-điểm: backlog  # gộp từ 12.1 + 12.2 (correct course 13/12/2026)
+  12-3-tab-doanh-thu-và-xuất-excel: backlog  # gộp từ 12.3 + 12.4 (correct course 13/12/2026)
   12-5-tab-nhóm-hành-vi: backlog
   epic-12-retrospective: optional
 
@@ -177,25 +149,28 @@ development_status:
   13-2-mô-hình-scooter-điện-n-05: done
   13-3-mô-hình-xe-đạp-điện-và-xe-đạp: done
   13-4-mô-hình-cơ-sở-n-bãi-xe-và-dock-sạc: done
-  13-5-cảnh-3d-giám-sát-với-xe-thời-gian-thực: backlog
-  13-6-panel-xe-panel-bãi-và-cảnh-báo-trong-cảnh-3d: backlog
+  13-5-cảnh-3d-giám-sát-cơ-sở-n-gồm-khu-ký-túc-xá-panel-xe-panel-b: backlog  # gộp từ 13.5 + 13.6 (correct course 13/12/2026)
   13-7-điểm-nhấn-3d-trong-app-người-thuê: backlog
   epic-13-retrospective: optional
 
   epic-14: in-progress
-  14-1-spike-webgpu-tối-đa-2-ngày-cho-cảnh-xe-trong-studio: backlog
   14-2-mô-hình-điện-thoại-và-nền-studio: done
   14-3-mặt-nổi-a-b-n-dải-tuyến-và-chấm-loại-xe: done
   14-4-máy-quay-điều-khiển-bằng-cuộn-và-khung-bảy-nhịp: done
   14-5-nhịp-0-tới-2b-mở-trang-tìm-xe-mở-khóa-điểm-đến: done
   14-6-nhịp-3-và-4-đang-đi-và-trả-xe: done
-  14-7-nhịp-5a-tới-6-toàn-cảnh-ba-loại-xe-và-hạ-cánh-vào-bản-đồ-thậ: review
-  14-8-khổ-dọc-390-đường-lùi-hiệu-năng-và-phần-cuộn-thường: backlog
+  14-7-nhịp-5a-tới-6-toàn-cảnh-ba-loại-xe-và-hạ-cánh-vào-bản-đồ-thậ: done  # đóng do thay thế, correct course 13/12/2026; asset dùng lại ở 14.15
+  14-9-mô-hình-ký-túc-xá-green-living-hub-rạch-cầu-và-đường-nội-bộ: review  # mới, correct course 13/12/2026
+  14-10-nâng-cấp-mô-hình-xe-đạp-điện-kiểu-việt-nam-và-xe-đạp: in-progress  # mới, correct course 13/12/2026
+  14-11-nền-kỹ-thuật-cho-cảnh-dày-ánh-sáng-vật-thể-lặp-chuyển-động: backlog  # mới, correct course 13/12/2026
+  14-12-máy-quay-theo-chương-và-khung-kịch-bản-mới: backlog  # mới, correct course 13/12/2026
+  14-13-chương-ký-túc-xá-buổi-sáng-ở-green-living-hub-tìm-xe-và-mở: backlog  # mới, correct course 13/12/2026
+  14-14-chương-qua-cầu-và-tới-lớp-đang-đi-trả-xe-tiền-dừng: backlog  # mới, correct course 13/12/2026; đổi tên 13/12 khi bỏ chương giữa hai tiết (cổng a bmad-ux)
+  14-15-chương-thành-phố-ba-loại-xe-đường-sang-cơ-sở-b-a-và-hạ-cán: backlog  # mới, correct course 13/12/2026
+  14-16-khổ-dọc-390-đường-lùi-không-webgl-hiệu-năng-và-phần-cuộn-t: backlog  # gộp từ 14.8 cũ + 4.3 (correct course 13/12/2026)
   epic-14-retrospective: optional
 
   epic-15: backlog
-  15-1-đo-hiệu-năng-theo-các-nfr: backlog
-  15-2-kiểm-trên-điện-thoại-thật-360-px-và-toàn-tiếng-việt: backlog
-  15-3-bảng-truy-vết-79-79-và-kịch-bản-demo-trên-máy-mới: backlog
-  15-4-bảng-kết-quả-ai-và-học-máy-cho-báo-cáo: backlog
+  15-1-đo-hiệu-năng-kiểm-trên-điện-thoại-thật-360-px-và-toàn-tiếng: backlog  # gộp từ 15.1 + 15.2 (correct course 13/12/2026)
+  15-3-bảng-truy-vết-7979-kịch-bản-demo-và-bảng-kết-quả-ai-học-máy: backlog  # gộp từ 15.3 + 15.4 (correct course 13/12/2026)
   epic-15-retrospective: optional

@@ -41,7 +41,7 @@ def test_ban_do_chi_co_xe_san_sang_va_bai_kem_so_xe(run_db) -> None:
     assert {v["status"] for v in body["vehicles"]} == {"available"}
     # 50 Xe trừ 2 pin yếu và 1 bảo trì.
     assert len(body["vehicles"]) == 47
-    assert len(body["stations"]) == 5
+    assert len(body["stations"]) == 6
     assert sum(s["available"] for s in body["stations"]) == 47
     for field in SECRET_FIELDS:
         assert field not in r.text
@@ -70,7 +70,7 @@ def test_xe_theo_ma(run_db) -> None:
         "/api/v1/public/vehicles/N-99",
     )
     assert ok.status_code == 200 and ok.json()["code"] == "N-01"
-    assert ok.json()["station_name"] == "Bãi giảng đường"
+    assert ok.json()["station_name"] == "Bãi ký túc xá"
     assert lower.status_code == 200
     assert missing.status_code == 404
     assert missing.json()["error"]["code"] == "VEHICLE_NOT_FOUND"
@@ -96,6 +96,9 @@ def test_so_xe_san_sang_dung_tung_bai(run_db) -> None:
     for st in body["stations"]:
         assert st["available"] == per_station.get(st["id"], 0), st["name"]
     by_name = {st["name"]: st["available"] for st in body["stations"]}
-    # Bãi giảng đường 14 xe trừ N-03 pin yếu; Bãi tòa N1 11 xe trừ N-17 pin yếu và N-23 bảo trì.
-    assert by_name["Bãi giảng đường"] == 13
-    assert by_name["Bãi tòa N1"] == 9
+    # Story 3.7: Bãi ký túc xá 8 xe trừ N-03 pin yếu; Bãi tòa N1 10 xe trừ N-29 pin yếu và N-36
+    # bảo trì.
+    assert by_name["Bãi ký túc xá"] == 7
+    assert by_name["Bãi quảng trường"] == 9
+    assert by_name["Bãi giảng đường"] == 10
+    assert by_name["Bãi tòa N1"] == 8

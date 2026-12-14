@@ -114,3 +114,27 @@ def test_json_khop_csdl_sau_khi_nap(run_db) -> None:
         assert len(db) == len(js)
         for (a, b), (c, d) in zip(sorted(db), sorted(js), strict=True):
             assert abs(a - c) < EPS and abs(b - d) < EPS
+
+
+def test_ma_xe_trong_tep_xuat_khop_ke_hoach_nap() -> None:
+    # Nhãn mã trên mô hình xe (story 14.10) đọc mã ở tệp xuất: phải trùng mã, Loại xe, bãi
+    # của 50 Xe nạp vào CSDL.
+    from app.seed.catalog import vehicle_codes
+
+    geo = seed_geo(CampusCode.N)
+    exported = [
+        (st["name"], v["code"], v["type"]) for st in geo["stations"] for v in st["vehicles"]
+    ]
+    expected = [
+        (spec.name, code, vt.value)
+        for spec, rows in vehicle_codes()
+        if spec.campus is CampusCode.N
+        for code, vt in rows
+    ]
+    assert exported == expected
+    assert len({c for _, c, _ in exported}) == len(exported)
+    # Xe chính của trang mở đầu (EXPERIENCE.md, "Bộ số mẫu thống nhất").
+    by_code = {c: (name, t) for name, c, t in exported}
+    assert by_code["N-05"] == ("Bãi ký túc xá", "e_scooter")
+    assert by_code["N-08"] == ("Bãi ký túc xá", "bike")
+    assert by_code["N-12"] == ("Bãi quảng trường", "e_bike")

@@ -44,6 +44,18 @@ if (import.meta.env.DEV) {
       lazy: () => import("./routes/dev/PhoneDemo").then((m) => ({ Component: m.default })),
     },
     {
+      path: "/dev/thu-ktx",
+      lazy: () => import("./routes/dev/ThuKtx").then((m) => ({ Component: m.default })),
+    },
+    {
+      path: "/dev/thu-chuong",
+      lazy: () => import("./routes/dev/thu/ThuChuong").then((m) => ({ Component: m.default })),
+    },
+    {
+      path: "/dev/thu-ban-do",
+      lazy: () => import("./routes/dev/thu/ThuBanDo").then((m) => ({ Component: m.default })),
+    },
+    {
       path: "/dev/ban-do-man-dien-thoai",
       lazy: () => import("./routes/dev/PhoneMapSnap").then((m) => ({ Component: m.default })),
     },

@@ -2,7 +2,7 @@
 // Quy ước: mét, Y lên; xe hướng +X; trục bánh xe song song Z.
 import {
   BufferAttribute,
-  type BufferGeometry,
+  BufferGeometry,
   CatmullRomCurve3,
   CylinderGeometry,
   ExtrudeGeometry,
@@ -197,4 +197,58 @@ export function tr(x: number, y: number, z: number, rx = 0, ry = 0, rz = 0): Mat
     .multiply(new Matrix4().makeRotationY(ry))
     .multiply(new Matrix4().makeRotationZ(rz))
     .multiply(new Matrix4().makeRotationX(rx));
+}
+
+/**
+ * Giữ phần hình học có z ≤ zMax (hệ của chính hình, chưa nhân ma trận). Tam giác vắt qua mặt z = zMax bị cắt đúng
+ * tại mặt đó, mọi thuộc tính (UV, màu đỉnh, pháp tuyến) nội suy tuyến tính, pháp tuyến chuẩn hóa lại. Không đỉnh nào
+ * vượt thì trả lại chính hình đó, để phần không bị cắt giữ nguyên từng byte. Kết quả không có chỉ mục (toGlb hàn lại).
+ */
+export function clipZ(g: BufferGeometry, zMax: number): BufferGeometry {
+  const pos = g.getAttribute("position");
+  let over = false;
+  for (let i = 0; i < pos.count && !over; i++) over = pos.getZ(i) > zMax;
+  if (!over) return g;
+  if (g.groups.length) throw new Error("clipZ: chưa hỗ trợ hình có nhóm vật liệu");
+  const src = g.index ? g.toNonIndexed() : g;
+  const names = Object.keys(src.attributes);
+  const attrs = names.map((n) => src.getAttribute(n));
+  const zi = names.indexOf("position");
+  type Vert = number[][];
+  const vert = (i: number): Vert =>
+    attrs.map((a) => Array.from({ length: a.itemSize }, (_, k) => a.getComponent(i, k)));
+  const lerp = (a: Vert, b: Vert, t: number): Vert =>
+    a.map((arr, j) => arr.map((x, k) => x + (b[j][k] - x) * t));
+  const out: number[][] = names.map(() => []);
+  const n = src.getAttribute("position").count;
+  for (let t = 0; t < n; t += 3) {
+    const tri = [vert(t), vert(t + 1), vert(t + 2)];
+    const poly: Vert[] = [];
+    for (let i = 0; i < 3; i++) {
+      const a = tri[i];
+      const b = tri[(i + 1) % 3];
+      const za = a[zi][2];
+      const zb = b[zi][2];
+      if (za <= zMax) poly.push(a);
+      // Chỉ thêm giao điểm khi cạnh cắt hẳn qua mặt phẳng (đỉnh nằm đúng mặt phẳng đã có ở trên).
+      if ((za < zMax && zb > zMax) || (za > zMax && zb < zMax))
+        poly.push(lerp(a, b, (zMax - za) / (zb - za)));
+    }
+    for (let i = 1; i + 1 < poly.length; i++)
+      for (const v of [poly[0], poly[i], poly[i + 1]])
+        for (let j = 0; j < v.length; j++) out[j].push(...v[j]);
+  }
+  const ni = names.indexOf("normal");
+  if (ni >= 0)
+    for (let i = 0; i < out[ni].length; i += 3) {
+      const l = Math.hypot(out[ni][i], out[ni][i + 1], out[ni][i + 2]) || 1;
+      out[ni][i] /= l;
+      out[ni][i + 1] /= l;
+      out[ni][i + 2] /= l;
+    }
+  const res = new BufferGeometry();
+  names.forEach((name, j) => {
+    res.setAttribute(name, new BufferAttribute(new Float32Array(out[j]), attrs[j].itemSize));
+  });
+  return res;
 }
