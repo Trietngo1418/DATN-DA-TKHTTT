@@ -381,6 +381,8 @@ class AiRun:
 
 
 def photo_count(task: str, data_dir: Path) -> tuple[int, int]:
+    if not (data_dir / f"{task}.csv").is_file():  # trong image không có tests/fixtures
+        return 0, eval_llm.SAMPLES_REQUIRED
     samples = eval_llm.load_photo_samples(task, data_dir)
     have = sum((data_dir / "images" / task / s.file).is_file() for s in samples)
     return have, len(samples)

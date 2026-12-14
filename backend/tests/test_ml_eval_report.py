@@ -181,3 +181,12 @@ def test_co_khoa_thi_dien_so_ai(tmp_path: Path) -> None:
     assert latency["Chấm Ảnh trả xe"][3].endswith("giây")
     assert latency["Chatbot trả lời"][5] == "Chưa đo"
     assert latency["Phân loại ảnh Báo hỏng"][3:] == ("Chưa có mẫu nào để chấm", "—", "Chưa đo")
+
+
+def test_khong_co_bo_mau_thi_van_in_bang(tmp_path: Path) -> None:
+    """Trong image không có tests/fixtures: bảng AI vẫn in, báo thiếu ảnh thay vì lỗi."""
+    ai = report.AiRun("fake", "m", "low", data_dir=tmp_path)
+    assert report.photo_count("damage", tmp_path) == (0, 30)
+    rows = {r[0]: r for r in report.ai_rows(ai)}
+    assert rows["Phân loại ảnh Báo hỏng đúng loại lỗi"][3] == "30 ảnh chụp (đang có 0/30)"
+    assert "--synthetic" in rows["Chấm Ảnh đội mũ đúng có/không mũ"][4]
