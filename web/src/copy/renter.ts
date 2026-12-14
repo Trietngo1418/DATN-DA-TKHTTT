@@ -98,6 +98,7 @@ export const UNLOCK_TEXT = {
   topup: "Nạp tiền",
   debt: "Xem nợ cước",
   help: "Hỏi trợ giúp",
+  toTrip: "Về chuyến đang đi",
   otherVehicle: "Chọn xe khác",
   later: "Để sau",
   close: "Đóng",

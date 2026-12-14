@@ -16,8 +16,8 @@ import { TRIP_COMPLAINT_TEXT } from "@/copy/support";
 import { TRIP_DETAIL_TEXT as T, TRIP_DONE_TEXT } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { caseSlug } from "@/lib/cases";
-import { formatDistance } from "@/lib/format";
-import { fareBreakdown, formatTripClock, trackBounds, tripSeconds } from "@/lib/trip";
+import { formatDistance, formatDuration } from "@/lib/format";
+import { fareBreakdown, trackBounds } from "@/lib/trip";
 import { formatWhen } from "@/lib/when";
 import type { LngLat } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
@@ -82,7 +82,6 @@ export default function TripDetail() {
 
 function Detail({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare"]> }) {
   const km = formatDistance(fare.billed_m);
-  const seconds = tripSeconds(trip) ?? 0;
   return (
     <AppPage
       wide
@@ -103,7 +102,7 @@ function Detail({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare
             {trip.billed_by_route ? TRIP_DONE_TEXT.byRoute(km) : TRIP_DONE_TEXT.byActual(km)}
           </p>
           <dl className="m-0 flex flex-col">
-            <Row label={T.time} value={formatTripClock(seconds)} />
+            <Row label={T.time} value={formatDuration(fare.minutes)} />
             <Row label={T.distance} value={formatDistance(trip.actual_m)} />
             {trip.end_station_name ? <Row label={T.station} value={trip.end_station_name} /> : null}
             <Row

@@ -13,6 +13,7 @@ import { UNLOCKING_TEXT as T } from "@/copy/trip";
 import { APP_PATHS, helmetPath, unlockingPath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
+import { useCommandStuck } from "./useCommandStuck";
 
 export default function Unlocking() {
   const { commandId = "" } = useParams();
@@ -23,6 +24,7 @@ export default function Unlocking() {
   const cmd = useUnlockCommand(commandId, streamOpen);
   const retry = useStartUnlock();
   const c = cmd.data;
+  const stuck = useCommandStuck(c?.deadline_at, c?.status === "pending");
 
   useStreamEvents((type, data) => {
     const d = (data ?? {}) as { id?: string; command_id?: string };
@@ -111,8 +113,15 @@ export default function Unlocking() {
       title={
         code ? withCode(c?.status === "succeeded" ? T.opened(code) : T.pending(code), code) : ""
       }
-      note={T.pendingNote}
+      note={stuck ? T.stuck : T.pendingNote}
       error={cmd.isError ? T.error : null}
+      actions={
+        stuck ? (
+          <Button variant="ghost" className="w-full" onClick={() => navigate(APP_PATHS.map)}>
+            {T.toMap}
+          </Button>
+        ) : null
+      }
     />
   );
 }

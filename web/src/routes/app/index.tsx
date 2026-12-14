@@ -271,7 +271,17 @@ export default function VehicleMap() {
             }
             signInTo={signInTo}
             actions={
-              renter && !unavailable ? (
+              renter && trip ? (
+                // Đang có chuyến: không giữ hay mở thêm xe, lối duy nhất là về chuyến đó.
+                <div className="flex flex-col gap-2">
+                  <Button asChild className="w-full">
+                    <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
+                  </Button>
+                  <Button asChild variant="text" className="self-center">
+                    <Link to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</Link>
+                  </Button>
+                </div>
+              ) : renter && !unavailable ? (
                 <div className="flex flex-col gap-2">
                   {heldThis && left !== null ? (
                     <p className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">

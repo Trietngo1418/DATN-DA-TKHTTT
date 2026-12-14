@@ -56,6 +56,28 @@ export const CASE_STATE_TEXT = {
   other: "Đang xử lý",
 } as const;
 
+/** Màn Trợ giúp (NT-24): gọi đội vận hành, về chuyến đang đi, các lối tự xử lý. Khung trò chuyện
+ *  với trợ lý gắn sau khi có API chatbot. */
+export const HELP_TEXT = {
+  documentTitle: `Trợ giúp · ${ACCOUNT_BRAND}`,
+  headline: "Trợ giúp",
+  lede: "Xe không mở, không khóa hay hỏng giữa đường thì gọi đội vận hành.",
+  back: "Về bản đồ xe",
+  tripOpen: (code: string) => `Bạn đang đi xe ${code}.`,
+  tripNote: "Chuyến vẫn tính tiền tới khi xe khóa.",
+  toTrip: "Về chuyến đang đi",
+  hotline: "Đội vận hành",
+  call: "Gọi đội vận hành",
+  callLabel: (n: string) => `Gọi đội vận hành số ${n}`,
+  self: "Tự xử lý",
+  complaint: "Khiếu nại cước một chuyến",
+  complaintNote: "Mở chuyến trong lịch sử rồi bấm khiếu nại.",
+  cases: "Khiếu nại và báo hỏng đã gửi",
+  casesNote: "Xem phiếu đang xử lý và kết quả.",
+  tariffs: "Bảng giá",
+  tariffsNote: "Phí mở khóa, giá mỗi phút, mỗi km.",
+} as const;
+
 export const CASES_TEXT = {
   documentTitle: `Khiếu nại và báo hỏng · ${ACCOUNT_BRAND}`,
   headline: "Khiếu nại và báo hỏng",

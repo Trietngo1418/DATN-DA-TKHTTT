@@ -83,6 +83,7 @@ export const ERROR_TEXT = {
   DAMAGE_STATUS_BACKWARD: "Trạng thái phiếu chỉ đi tới, không lùi lại được.",
   DAMAGE_SEVERITY_REQUIRED: "Chọn mức độ nhẹ hay nặng trước khi đóng phiếu.",
   MEDIA_NOT_FOUND: "Ảnh này không còn trên máy chủ.",
+  NOTIFICATION_NOT_FOUND: "Thông báo này không còn nữa.",
 } as const;
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;

@@ -32,11 +32,12 @@ export function groupReasons(reasons: readonly UnlockReason[]): ReasonGroups {
 }
 
 /** Lối gỡ của nhóm Người thuê: hỏi trợ giúp (tài khoản bị khóa thì nạp tiền cũng không mở được),
- *  nạp tiền, xem nợ cước. Đang có chuyến khác thì không có lối gỡ nào ngoài kết thúc chuyến đó. */
-export type RenterWayOut = "topup" | "debt" | "help" | null;
+ *  về chuyến đang đi (phải kết thúc chuyến đó trước), nạp tiền, xem nợ cước. */
+export type RenterWayOut = "topup" | "debt" | "help" | "trip" | null;
 
 export function renterWayOut(renter: readonly UnlockReason[]): RenterWayOut {
   if (renter.includes("ACCOUNT_LOCKED")) return "help";
+  if (renter.includes("HAS_ACTIVE_TRIP")) return "trip";
   if (renter.includes("BALANCE_LOW")) return "topup";
   if (renter.includes("HAS_DEBT")) return "debt";
   return null;

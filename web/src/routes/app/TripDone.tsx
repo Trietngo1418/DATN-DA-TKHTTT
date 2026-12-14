@@ -13,8 +13,8 @@ import { Icon } from "@/components/Icon";
 import { MoneyFigure } from "@/components/MoneyFigure";
 import { errorText } from "@/copy/errors";
 import { TRIP_DONE_TEXT as T } from "@/copy/trip";
-import { formatDistance, formatMoney } from "@/lib/format";
-import { fareBreakdown, formatTripClock } from "@/lib/trip";
+import { formatDistance, formatDuration, formatMoney } from "@/lib/format";
+import { fareBreakdown } from "@/lib/trip";
 import { cn } from "@/lib/utils";
 import { OfflineBanner } from "./AccountBar";
 import { DrivingScore } from "./DrivingScore";
@@ -71,20 +71,11 @@ export default function TripDone() {
       />
     );
   }
-  return <Done trip={t} fare={t.fare} endedAt={t.ended_at} />;
+  return <Done trip={t} fare={t.fare} />;
 }
 
-function Done({
-  trip,
-  fare,
-  endedAt,
-}: {
-  trip: TripOut;
-  fare: NonNullable<TripOut["fare"]>;
-  endedAt: string;
-}) {
+function Done({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare"]> }) {
   const wallet = useWallet();
-  const seconds = (new Date(endedAt).getTime() - new Date(trip.started_at).getTime()) / 1000;
   const km = formatDistance(fare.billed_m);
   const w = wallet.data;
 
@@ -102,7 +93,7 @@ function Done({
         </p>
 
         <dl className="m-0 flex flex-col">
-          <Row label={T.time} value={formatTripClock(seconds)} />
+          <Row label={T.time} value={formatDuration(fare.minutes)} />
           <Row label={T.distance} value={formatDistance(trip.actual_m)} />
           {w ? <Row label={T.balance} value={formatMoney(w.balance)} strong /> : null}
           {w && w.debt > 0 ? (

@@ -35,6 +35,7 @@ export const UNLOCKING_TEXT = {
   missing: "Không tìm thấy lượt mở khóa này.",
   toMap: "Về bản đồ xe",
   error: "Chưa hỏi được trạng thái xe, bạn kiểm tra mạng nhé. App vẫn hỏi lại.",
+  stuck: "Xe chưa trả lời lệnh mở. Chuyến chưa bắt đầu nên bạn chưa bị trừ tiền.",
 } as const;
 
 /** Nút ở đáy bản đồ khi đang có Chuyến mở. */
@@ -116,6 +117,7 @@ export const LOCKING_TEXT = {
   toTrip: "Về chuyến đang đi",
   missing: "Không tìm thấy lượt khóa xe này.",
   toMap: "Về bản đồ xe",
+  stuck: "Xe chưa trả lời lệnh khóa. Chuyến vẫn mở, bạn về màn chuyến để khóa lại.",
 } as const;
 
 /** Màn Kết thúc chuyến (NT-15) và đánh giá chuyến. */

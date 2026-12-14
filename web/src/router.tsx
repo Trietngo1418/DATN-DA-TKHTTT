@@ -160,6 +160,12 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/Notifications").then((m) => ({ Component: m.default })),
   },
+  // Trợ giúp (NT-24, phần gọi đội vận hành; khung chatbot gắn sau).
+  {
+    path: "/app/tro-giup",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Help").then((m) => ({ Component: m.default })),
+  },
   {
     path: "/app/:section",
     loader: requireSection,

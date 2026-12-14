@@ -37,6 +37,17 @@ export function commandPollMs(
   return streamOpen ? 3_000 : 1_000;
 }
 
+/** Lệnh quá hạn (`deadline_at`) thêm chừng này mà vẫn `pending` thì coi như bộ xử lý lệnh đang kẹt:
+ *  màn chờ hiện lối ra. App vẫn không tự kết luận thất bại, chỉ cho người dùng rời màn. */
+export const COMMAND_STUCK_GRACE_MS = 10_000;
+
+/** Còn bao nhiêu mili giây nữa thì lệnh coi là kẹt (≤ 0 là đã kẹt); mốc hỏng thì không bao giờ kẹt. */
+export function commandStuckInMs(deadlineAt: string | undefined, now: number): number {
+  const t = deadlineAt ? Date.parse(deadlineAt) : Number.NaN;
+  if (!Number.isFinite(t)) return Number.POSITIVE_INFINITY;
+  return t + COMMAND_STUCK_GRACE_MS - now;
+}
+
 /** Đồng hồ chuyến từ số giây server gửi: "01:12", quá một giờ thì "1:01:12". */
 export function formatTripClock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
