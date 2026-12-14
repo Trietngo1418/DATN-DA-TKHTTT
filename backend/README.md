@@ -219,3 +219,6 @@ nên màn hình chỉ đọc lần chạy thành công mới nhất và không t
   số dư, Nợ cước và 5 Chuyến gần nhất của chính người hỏi rồi gọi `LlmPort.chat`. Không có khóa AI
   thì `FakeLlm` trả lời theo từ khóa. `reply = null` nghĩa là AI lỗi hay quá 5 giây; màn
   `/app/tro-giup` hiện "Chatbot đang tạm bận".
+- Khiếu nại (story 9.9, FR-50): `app/modules/wallet/complaint_ai.py` nghe `wallet.complaint_submitted`,
+  gọi `triage_complaint` với dữ liệu đúng Chuyến (kể cả Báo hỏng trong Chuyến) rồi ghi
+  `ai_category`, `ai_summary` trong giao dịch riêng. AI lỗi thì giữ "chưa phân loại".

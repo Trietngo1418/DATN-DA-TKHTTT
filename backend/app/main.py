@@ -45,6 +45,7 @@ from app.modules.trips.driving_api import me as driving_me
 from app.modules.trips.driving_api import staff as driving_staff
 from app.modules.trips.router import me as trips_me
 from app.modules.trips.router import staff as trips_staff
+from app.modules.wallet import complaint_ai
 from app.modules.wallet.router import me as wallet_me
 from app.modules.wallet.router import pay as wallet_pay
 from app.modules.wallet.router import staff as wallet_staff
@@ -127,11 +128,15 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # MQTT, scheduler, SSE hub khởi động ở đây từ các story sau (AD-1).
     sse_hub.start()
+    # AI phân loại khiếu nại chạy nền sau khi Người thuê gửi (story 9.9).
+    stop_complaint_ai = complaint_ai.install()
     try:
         # Cổng nội bộ cho EMQX, bộ nhận MQTT, lịch chạy (story 3.2); mỗi phần tự bỏ qua khi tắt.
         async with internal.serve(), app_mqtt.run(), job_registry.run():
             yield
     finally:
+        stop_complaint_ai()
+        await complaint_ai.shutdown()
         sse_hub.close()
         # Engine gắn với event loop; đóng pool khi app tắt để loop sau (TestClient mới) tạo lại.
         await dispose_engine()
