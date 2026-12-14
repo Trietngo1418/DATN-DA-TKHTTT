@@ -95,8 +95,13 @@ type HeroData = {
   unit: string | null;
   title: string;
   line: string | null;
+  /** Dòng phụ dưới `line`, nhỏ và nhạt hơn. */
+  sub?: string | null;
   tone: "alert" | "warn" | "calm";
 };
+
+/** Khung giờ, tên ngày không bị ngắt dòng giữa chừng ("15h–18h", "Thứ Ba 15/12"). */
+const keep = (t: string) => t.replaceAll("–", "\u2060–\u2060").replaceAll(" ", "\u00a0");
 
 function heroOf(
   t: TodoItem | undefined,
@@ -105,8 +110,10 @@ function heroOf(
   availableOf: (id: string) => number,
   daysAhead: number,
 ): HeroData {
-  const donorLine = (d: { station: string; spare: number } | null) =>
-    d ? O.heroDonor(d.station, d.spare) : O.heroNoDonor;
+  const donorLines = (d: { station: string; spare: number } | null) =>
+    d
+      ? { line: O.heroDonor(d.station), sub: O.heroDonorSpare(d.spare) }
+      : { line: O.heroNoDonor, sub: null };
   if (!t)
     return {
       figure: O.heroCalm,
@@ -121,8 +128,11 @@ function heroOf(
       return {
         figure: formatNumber(-(g.gap ?? 0)),
         unit: O.heroUnitVehicles,
-        title: O.heroShort(g.station.name, g.slot ? slotText(vnHourOf(g.slot.slot_start)) : O.dash),
-        line: donorLine(donorNow(gaps, g.station.station_id)),
+        title: O.heroShort(
+          g.station.name,
+          g.slot ? keep(slotText(vnHourOf(g.slot.slot_start))) : O.dash,
+        ),
+        ...donorLines(donorNow(gaps, g.station.station_id)),
         tone: "alert",
       };
     }
@@ -130,13 +140,12 @@ function heroOf(
       return {
         figure: formatNumber(t.item.gap),
         unit: O.heroUnitVehicles,
-        // Không để "Thứ Ba 15/12" bị ngắt giữa chừng.
         title: O.heroUpcoming(
           t.item.station,
-          slotText(t.peakHour),
-          dayName(t.item.day).replaceAll(" ", "\u00a0"),
+          keep(slotText(t.peakHour)),
+          keep(dayName(t.item.day)),
         ),
-        line: donorLine(
+        ...donorLines(
           donorAtPeak(forecasts, t.peakHour, availableOf, t.item.day, t.item.stationId),
         ),
         tone: "warn",
@@ -175,38 +184,43 @@ function heroOf(
 /** Khối đen đầu trang: việc quan trọng nhất to nhất, tối đa hai việc sau xếp bên dưới. */
 function Hero({ hero, rest }: { hero: HeroData; rest: TodoItem[] }) {
   return (
-    <section className="flex flex-col justify-center rounded-2xl bg-ink px-8 py-7 text-card">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-8">
-        <p className="m-0 whitespace-nowrap font-display-type text-display-lg uppercase leading-none num">
-          {hero.figure}
-          {hero.unit ? <span className="ml-3 text-display-sm">{hero.unit}</span> : null}
-        </p>
-        <div className="flex min-w-0 flex-col items-start gap-2">
-          <h2 className="m-0 flex items-start gap-3 text-pretty font-semibold text-title-dialog">
-            {hero.tone === "calm" ? null : (
-              <span
-                aria-hidden
-                className={cn(
-                  "mt-2 size-3 shrink-0 rounded-full",
-                  hero.tone === "alert" ? "bg-danger" : "bg-warning",
-                )}
-              />
-            )}
-            {hero.title}
-          </h2>
-          {hero.line ? <p className="m-0 text-body-lg text-card/70">{hero.line}</p> : null}
+    <section className="flex flex-col justify-between gap-6 rounded-2xl bg-ink p-8 text-card">
+      <div className="flex items-start justify-between gap-6">
+        <h2 className="m-0 flex max-w-[34ch] items-start gap-3 text-pretty font-semibold text-title-dialog">
           {hero.tone === "calm" ? null : (
-            <Link
-              to={ADMIN_PATHS.fleetMap}
-              className="mt-3 inline-flex h-11 items-center whitespace-nowrap rounded-lg bg-card px-5 font-medium text-body-lg text-ink transition-colors hover:bg-mist"
-            >
-              {O.heroCta}
-            </Link>
+            <span
+              aria-hidden
+              className={cn(
+                "mt-2 size-3 shrink-0 rounded-full",
+                hero.tone === "alert" ? "bg-danger" : "bg-warning",
+              )}
+            />
           )}
-        </div>
+          {hero.title}
+        </h2>
+        {hero.tone === "calm" ? null : (
+          <Link
+            to={ADMIN_PATHS.fleetMap}
+            className="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-lg bg-card px-5 font-medium text-body-lg text-ink transition-colors hover:bg-mist"
+          >
+            {O.heroCta}
+          </Link>
+        )}
+      </div>
+      <div className="flex items-end justify-between gap-8">
+        <p className="m-0 whitespace-nowrap font-display-type text-display-xl uppercase num">
+          {hero.figure}
+          {hero.unit ? <span className="ml-4 text-display-md">{hero.unit}</span> : null}
+        </p>
+        {hero.line ? (
+          <div className="mb-2 flex max-w-[34ch] flex-col items-end gap-1 text-right">
+            <p className="m-0 text-pretty font-medium text-body-lg text-card">{hero.line}</p>
+            {hero.sub ? <p className="m-0 text-body-md text-card/70">{hero.sub}</p> : null}
+          </div>
+        ) : null}
       </div>
       {rest.length ? (
-        <ul className="m-0 mt-6 flex list-none flex-col gap-1 border-card/15 border-t p-0 pt-4">
+        <ul className="m-0 flex list-none flex-col gap-1 border-card/15 border-t p-0 pt-4">
           {rest.map((t) => (
             <li key={todoText(t)}>
               <Link

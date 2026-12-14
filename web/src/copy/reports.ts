@@ -64,7 +64,8 @@ export const OPS_TEXT = {
   heroShort: (station: string, slot: string) => `${station} thiếu xe cho khung ${slot}`,
   heroUpcoming: (station: string, slot: string, day: string) =>
     `${station} thiếu xe lúc ${slot}, ${day}`,
-  heroDonor: (station: string, n: number) => `Lấy từ ${station}, bãi này còn dư ${n} xe lúc đó.`,
+  heroDonor: (station: string) => `Lấy từ ${station}`,
+  heroDonorSpare: (n: number) => `Bãi này còn dư ${n} xe lúc đó.`,
   heroNoDonor: "Lúc đó các bãi khác cũng không dư xe.",
   heroUnlock: (code: string, tries: number) =>
     `Xe ${code} mở khóa hỏng trong ${tries} lần thử, 24 giờ qua`,
