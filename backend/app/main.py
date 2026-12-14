@@ -33,6 +33,7 @@ from app.modules.fleet.alerts_api import staff as fleet_alerts_staff
 from app.modules.fleet.router import public as fleet_public
 from app.modules.fleet.router import staff as fleet_commands_staff
 from app.modules.fleet.staff_api import staff as fleet_staff
+from app.modules.maintenance import damage_ai
 from app.modules.maintenance.panel_api import staff as maintenance_panel_staff
 from app.modules.maintenance.router import me as maintenance_me
 from app.modules.maintenance.router import staff as maintenance_staff
@@ -130,6 +131,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     sse_hub.start()
     # AI phân loại khiếu nại chạy nền sau khi Người thuê gửi (story 9.9).
     stop_complaint_ai = complaint_ai.install()
+    # AI phân loại ảnh Báo hỏng chạy nền sau khi Người thuê gửi phiếu (story 9.3).
+    stop_damage_ai = damage_ai.install()
     try:
         # Cổng nội bộ cho EMQX, bộ nhận MQTT, lịch chạy (story 3.2); mỗi phần tự bỏ qua khi tắt.
         async with internal.serve(), app_mqtt.run(), job_registry.run():
@@ -137,6 +140,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     finally:
         stop_complaint_ai()
         await complaint_ai.shutdown()
+        stop_damage_ai()
+        await damage_ai.shutdown()
         sse_hub.close()
         # Engine gắn với event loop; đóng pool khi app tắt để loop sau (TestClient mới) tạo lại.
         await dispose_engine()

@@ -223,5 +223,10 @@ nên màn hình chỉ đọc lần chạy thành công mới nhất và không t
   gọi `triage_complaint` với dữ liệu đúng Chuyến (kể cả Báo hỏng trong Chuyến) rồi ghi
   `ai_category`, `ai_summary` trong giao dịch riêng. AI lỗi thì giữ "chưa phân loại".
 - Đánh giá Ảnh đội mũ, Ảnh trả xe (story 9.4, 9.5; NFR-21): `uv run python -m app.ml.eval.llm --task
-  helmet --synthetic` (hoặc `return`) chấm 30 ảnh vẽ tổng hợp có nhãn, ghi `model_run`; dưới 70%
-  thì thoát mã 3. Không có khóa AI thì `FakeLlm` chấm theo tên tệp (chỉ kiểm khung).
+  helmet --synthetic` (hoặc `return`) chấm 30 ảnh vẽ tổng hợp có nhãn, ghi `model_run`; thiếu
+  mẫu hay dưới 70% thì thoát mã 3. Không có khóa AI thì `FakeLlm` chấm theo tên tệp: 30/30 chỉ kiểm
+  khung, `metrics.passed = null`.
+- Báo hỏng (story 9.3, FR-42): `app/modules/maintenance/damage_ai.py` nghe
+  `maintenance.damage_report_created`, gửi ảnh đầu và lời mô tả tới `classify_damage_photo`, ghi
+  `ai_category`, `ai_severity`; trường loại, mức nào nhân viên chưa sửa thì chép sang cột chính
+  thức, mức nặng thì Xe vào bảo trì theo luật story 7.3. AI lỗi thì phiếu giữ "chưa phân loại".
