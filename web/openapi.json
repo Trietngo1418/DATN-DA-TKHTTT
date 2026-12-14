@@ -10178,7 +10178,7 @@
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Risk",
-            "description": "Xác suất có Báo hỏng trong 7 ngày tới"
+            "description": "Điểm xếp hạng 0–1 (hồi quy logistic, hệ số chặn hiệu chỉnh về tỉ lệ nền). Không phải xác suất đã hiệu chỉnh từng Xe: màn hình hiện `rank` và tỉ lệ trúng của 10 Xe đầu (`evaluation.top10_hits`), không hiện phần trăm này."
           },
           "factors": {
             "items": {

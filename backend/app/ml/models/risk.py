@@ -12,6 +12,15 @@ yếu tố dương nào (Nguy cơ thấp) thì ghi đặc trưng có hệ số �
 đẩy Nguy cơ lên nhiều nhất so với một Xe vừa bảo trì. Mã yếu tố là tên đặc trưng
 (`RISK_FEATURES`), chữ hiển thị ở `RISK_FEATURE_LABELS`.
 
+**Điểm là thứ hạng, không phải xác suất.** Cân lớp làm mô hình học như thể nửa đội Xe hỏng mỗi
+tuần, nên điểm thô của Xe đầu bảng lên 97–99%. Hệ số chặn được trả lại về tỉ lệ nền của dữ liệu
+học (hiệu chỉnh tiên nghiệm, King và Zeng 2001): thứ hạng giữ nguyên, Brier giảm ở mọi seed thử.
+Nhưng kể cả vậy (và cả khi thử Platt, isotonic trên tuần gần nhất), điểm Brier chỉ ngang dự báo
+bằng tỉ lệ nền, và 10 Xe đầu có điểm trung bình khoảng 0,9 trong khi chỉ khoảng 6 Xe hỏng thật.
+50 Xe và vài tuần nhãn không đủ để hiệu chỉnh xác suất từng Xe. Vì vậy màn hình nên ghi hạng và tỉ
+lệ trúng đo được của nhóm 10 Xe đầu (`top10_hits`), không ghi phần trăm từng Xe. `evaluate` báo
+Brier và khoảng cách "điểm trung bình 10 Xe đầu so với tỉ lệ hỏng thật" để thấy điều này.
+
 **Đánh giá cuốn chiếu.** Một mốc chụp chỉ có 50 Xe nên số "Xe hỏng thật trong 10 Xe đầu" dao động
 mạnh theo seed. Vì vậy chấm ở 7 mốc liên tiếp (0 giờ mỗi ngày, từ 13 tới 7 ngày trước khi hết
 lịch sử). Ở mỗi mốc, mô hình chỉ học từ ảnh chụp có nhãn kết thúc trước mốc đó, rồi lấy trung bình.
@@ -109,7 +118,10 @@ class NonNegativeLogit(ClassifierMixin, BaseEstimator):
         res = minimize(loss, np.zeros(d + 1), jac=True, method="L-BFGS-B", bounds=bounds)
         self.converged_ = bool(res.success)
         self.n_iter_ = int(res.nit)
-        self.intercept_ = np.array([res.x[0]])
+        # Cân lớp đặt tỉ lệ nền ngầm là 1/2; cộng log-odds của tỉ lệ nền thật để điểm quay về thang
+        # của dữ liệu (hiệu chỉnh tiên nghiệm). Chỉ dời hệ số chặn nên thứ hạng không đổi.
+        self.prior_shift_ = float(np.log(pos / (n - pos)))
+        self.intercept_ = np.array([res.x[0] + self.prior_shift_])
         self.coef_ = res.x[1:].reshape(1, -1)
         self.classes_ = np.array([0, 1])
         self.n_features_in_ = d
@@ -164,16 +176,20 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
     snaps = snapshots(frames, end - timedelta(days=HORIZON_DAYS))
     require(len(snaps.days) >= ORIGINS + 14, "Cần ít nhất 5 tuần lịch sử để chấm Nguy cơ hỏng")
     origins = snaps.days[-ORIGINS:]
-    hits, rule_hits, base, n_kms = [], [], [], []
+    hits, rule_hits, base, n_kms, top_scores = [], [], [], [], []
     pooled_y: list[int] = []
     pooled_p: list[float] = []
+    pooled_prior: list[float] = []  # dự báo bằng tỉ lệ nền của dữ liệu học (mốc cho Brier)
     risk = pd.Series(dtype=float)
     for origin in origins:
-        model = _model().fit(*snaps.training(origin))
+        x, y = snaps.training(origin)
+        model = _model().fit(x, y)
         snap, label = snaps.x[origin], snaps.y[origin]
         risk = pd.Series(model.predict_proba(snap[FEATURES])[:, 1], index=snap.index)
         rule = snap.km_since_maintenance
         hits.append(int(label[_top(risk)].sum()))
+        top_scores.append(float(risk[_top(risk)].mean()))
+        pooled_prior += [float(y.mean())] * len(label)
         rule_hits.append(int(label[_top(rule)].sum()))
         base.append(float(label.mean()))
         n_kms.append(float(rule.sort_values(ascending=False).iloc[TOP_K - 1]))
@@ -182,6 +198,9 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
     mean_hits, mean_rule = float(np.mean(hits)), float(np.mean(rule_hits))
     base_rate = float(np.mean(base))
     auc = float(roc_auc_score(pooled_y, pooled_p)) if 0 < sum(pooled_y) < len(pooled_y) else None
+    yy = np.asarray(pooled_y, dtype=float)
+    brier = float(np.mean((np.asarray(pooled_p) - yy) ** 2))
+    brier_prior = float(np.mean((np.asarray(pooled_prior) - yy) ** 2))
     last = origins[-1]
     return Evaluation(
         model=NAME,
@@ -195,7 +214,7 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
         params={
             "algorithm": "NonNegativeLogit (hồi quy logistic, hệ số ≥ 0)",
             "features": FEATURES,
-            "class_weight": "balanced",
+            "class_weight": "balanced, hệ số chặn hiệu chỉnh về tỉ lệ nền",
             "horizon_days": HORIZON_DAYS,
             "origins": ORIGINS,
             "train_rows_last": int(len(snaps.training(last)[0])),
@@ -224,6 +243,19 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
                 "base_rate", "Tỉ lệ nền: Xe có Báo hỏng trong 7 ngày", round(base_rate, 4), unit="%"
             ),
             Metric("auc", "AUC trên các mốc chấm", None if auc is None else round(auc, 4)),
+            Metric(
+                "brier",
+                "Brier của điểm (mốc: dự báo bằng tỉ lệ nền của dữ liệu học)",
+                round(brier, 4),
+                round(brier_prior, 4),
+            ),
+            Metric(
+                "top10_score_vs_hit",
+                "10 Xe đầu: điểm trung bình (mô hình) so với tỉ lệ hỏng thật (mốc)",
+                round(float(np.mean(top_scores)), 4),
+                round(mean_hits / TOP_K, 4),
+                unit="%",
+            ),
         ],
         notes=[
             f"Từng mốc, mô hình: {hits}; luật N km: {rule_hits}",

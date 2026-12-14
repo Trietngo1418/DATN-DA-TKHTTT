@@ -93,7 +93,15 @@ class FailureRiskItemOut(BaseModel):
     campus: CampusCode
     battery_pct: int
     rank: int = Field(ge=1)
-    risk: float = Field(ge=0, le=1, description="Xác suất có Báo hỏng trong 7 ngày tới")
+    risk: float = Field(
+        ge=0,
+        le=1,
+        description=(
+            "Điểm xếp hạng 0–1 (hồi quy logistic, hệ số chặn hiệu chỉnh về tỉ lệ nền). Không phải "
+            "xác suất đã hiệu chỉnh từng Xe: màn hình hiện `rank` và tỉ lệ trúng của 10 Xe đầu "
+            "(`evaluation.top10_hits`), không hiện phần trăm này."
+        ),
+    )
     factors: list[RiskFactorOut] = Field(description="1–3 yếu tố đóng góp lớn nhất")
 
 
