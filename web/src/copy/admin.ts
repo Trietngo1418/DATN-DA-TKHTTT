@@ -58,6 +58,7 @@ export const TOOLBAR_TEXT = {
   typeFilter: "Lọc theo loại xe",
   allTypes: "Tất cả loại",
   refreshed: (seconds: number, time: string) => `Làm mới ${seconds} giây · ${time}`,
+  live: (time: string) => `Trực tiếp · ${time}`,
 } as const;
 
 export const FLEET_TEXT = {

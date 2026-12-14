@@ -1,8 +1,17 @@
 // Truy vấn của web quản trị. Đặt riêng khỏi `@/api/queries` để các khu dựng song song không đụng nhau;
 // vẫn bọc client sinh từ OpenAPI và dùng chung `queryClient`.
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { api, unwrap } from "@/api/client";
 import type { components } from "@/api/schema";
+import { openStream } from "@/lib/sse";
+import {
+  applyStatus,
+  applyTelemetry,
+  type FleetSnapshot,
+  type VehicleStatusEvent,
+  type VehicleTelemetryEvent,
+} from "./fleet/fleetData";
 
 export type UserRole = components["schemas"]["UserRole"];
 
@@ -11,9 +20,13 @@ export const adminKeys = {
   fleet: ["staff", "fleet"] as const,
 };
 
-/** Hỏi lại ảnh chụp đội xe mỗi 5 giây: chấm đổi màu, di chuyển trong ≤ 10 giây (NFR-07).
- *  Bus sự kiện chưa có sự kiện vị trí hay trạng thái Xe (`core/sse_events.py`), nên chưa mở SSE ở đây. */
+/** Không có luồng SSE thì hỏi lại ảnh chụp đội xe mỗi 5 giây: chấm đổi trong ≤ 10 giây (NFR-07). */
 export const FLEET_POLL_MS = 5_000;
+/** Luồng SSE đang mở: vẫn tải lại ảnh chụp thưa để số đỗ ở bãi và Xe mới khớp (AD-19). */
+export const FLEET_LIVE_POLL_MS = 30_000;
+/** Trạng thái Xe đổi thì tải lại ảnh chụp (số đỗ ở bãi), gộp nhiều sự kiện trong khoảng này. */
+const STATUS_REFRESH_MS = 2_000;
+const FLEET_EVENTS = ["fleet.telemetry_received", "fleet.vehicle_status_changed"] as const;
 
 /** Vai trò và tập quyền của người đang đăng nhập (AD-16). */
 export function usePermissions() {
@@ -24,12 +37,46 @@ export function usePermissions() {
   });
 }
 
-/** Ảnh chụp toàn đội xe (mọi trạng thái) và Bãi xe kèm số đang đỗ. */
-export function useFleet() {
+/** Ảnh chụp toàn đội xe (mọi trạng thái) và Bãi xe kèm số đang đỗ. `live`: luồng SSE đang mở. */
+export function useFleet(live = false) {
   return useQuery({
     queryKey: adminKeys.fleet,
     queryFn: () => unwrap(api.GET("/api/v1/staff/fleet")),
-    refetchInterval: FLEET_POLL_MS,
+    refetchInterval: live ? FLEET_LIVE_POLL_MS : FLEET_POLL_MS,
     staleTime: 0,
   });
+}
+
+/** Nghe bản tin và trạng thái Xe qua `GET /api/v1/stream` (cookie phiên), vá thẳng vào cache ảnh
+ *  chụp đội xe. Trả `true` khi luồng đang mở; rớt luồng thì `useFleet` tự về hỏi lại 5 giây. */
+export function useFleetStream(): boolean {
+  const qc = useQueryClient();
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    let refresh: ReturnType<typeof setTimeout> | null = null;
+    const patch = (fn: (d: FleetSnapshot) => FleetSnapshot) =>
+      qc.setQueryData<FleetSnapshot>(adminKeys.fleet, (d) => (d ? fn(d) : d));
+    const stream = openStream({
+      url: "/api/v1/stream",
+      events: FLEET_EVENTS,
+      onStatus: (s) => setLive(s === "open"),
+      onEvent: (type, data) => {
+        if (typeof data !== "object" || data === null) return;
+        if (type === "fleet.telemetry_received") {
+          patch((d) => applyTelemetry(d, data as VehicleTelemetryEvent));
+        } else if (type === "fleet.vehicle_status_changed") {
+          patch((d) => applyStatus(d, data as VehicleStatusEvent));
+          refresh ??= setTimeout(() => {
+            refresh = null;
+            qc.invalidateQueries({ queryKey: adminKeys.fleet });
+          }, STATUS_REFRESH_MS);
+        }
+      },
+    });
+    return () => {
+      stream.close();
+      if (refresh) clearTimeout(refresh);
+    };
+  }, [qc]);
+  return live;
 }

@@ -16,7 +16,7 @@ import { formatTime } from "@/lib/format";
 import { VEHICLE_STATUSES, VEHICLE_TYPES } from "@/lib/vehicleDot";
 import type { CampusKey } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
-import { FLEET_POLL_MS, useFleet } from "../queries";
+import { FLEET_POLL_MS, useFleet, useFleetStream } from "../queries";
 import { AdminToolbar } from "../shell";
 import {
   CAMPUS_ORDER,
@@ -126,7 +126,8 @@ function VehicleSummary({
 }
 
 export function FleetMap() {
-  const fleet = useFleet();
+  const live = useFleetStream();
+  const fleet = useFleet(live);
   const [view, setView] = useState<View>("2d");
   const [campus, setCampus] = useState<CampusKey>("N");
   const [type, setType] = useState<TypeFilter>("all");
@@ -173,7 +174,9 @@ export function FleetMap() {
       <AdminToolbar
         status={
           fleet.dataUpdatedAt
-            ? TB.refreshed(FLEET_POLL_MS / 1000, formatClock(fleet.dataUpdatedAt))
+            ? live
+              ? TB.live(formatClock(fleet.dataUpdatedAt))
+              : TB.refreshed(FLEET_POLL_MS / 1000, formatClock(fleet.dataUpdatedAt))
             : null
         }
       >

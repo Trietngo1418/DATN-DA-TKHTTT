@@ -31,9 +31,15 @@ Nhân viên vận hành và Quản trị viên vào `/admin` thấy thanh bên c
 - [x] "Đăng xuất" dùng `useLogout` chung (`POST /auth/logout`, xóa cache) rồi về `/app/dang-nhap`; nút khóa khi đang gửi.
 - [x] 401: loader `requireStaff` của router chặn trước khi tải gói; trong phiên, truy vấn nào gặp 401 thì `useSignInOn401` chuyển `/app/dang-nhap?next=<màn đang mở>`.
 
+## SSE đội xe (sau khi gộp 5323f6b)
+
+- [x] `core/sse_events.py` đã có `fleet.telemetry_received`, `fleet.vehicle_status_changed`. `useFleetStream` (routes/admin/queries.ts) mở `openStream("/api/v1/stream")` bằng cookie phiên, vá thẳng cache ảnh chụp (`applyTelemetry`, `applyStatus` trong fleetData.ts, có test); đổi trạng thái thì tải lại ảnh chụp sau 2 giây (số đỗ ở bãi).
+- [x] Luồng mở: hỏi lại thưa 30 giây, thanh công cụ ghi "Trực tiếp · giờ"; luồng rớt: về hỏi lại 5 giây, ghi "Làm mới 5 giây · giờ".
+- [x] Chạy thật: giữ một xe bằng API Người thuê, chú thích trạng thái trên bản đồ đổi sau khoảng 10 ms (không chờ lần hỏi lại).
+
 ## Hoãn
 
-- **SSE vị trí và trạng thái xe**: đợt 3 (nền d6100b3) soát lại, `core/sse_events.py` vẫn chưa có sự kiện fleet; bản đồ giữ hỏi lại 5 giây. Khi gộp: khai `fleet.telemetry_received`, `fleet.vehicle_status_changed` là sự kiện SSE cho nhân viên, rồi trong `FleetMap` mở `openStream` nghe hai tên đó và gọi `queryClient.invalidateQueries({ queryKey: adminKeys.fleet })`; giữ hỏi lại 10 giây khi luồng đứt quá 15 giây (AD-19).
+- (Đã nối sau khi gộp 5323f6b, xem mục SSE bên trên.)
 - **Cảnh 3D**: công tắc có, chọn "Cảnh 3D" hiện câu chờ và nút về 2D (cảnh giám sát thuộc epic 13).
 - **Chuông** chưa có số (Cảnh báo ở story 5.5); dải KPI, hàng việc (5.7), panel lệnh xe (5.3) chưa có.
 - Review thẩm mỹ gộp ở phiên chính.

@@ -84,3 +84,36 @@ const clock = new Intl.DateTimeFormat("vi-VN", {
 export function formatClock(at: Date | number): string {
   return clock.format(typeof at === "number" ? new Date(at) : at);
 }
+
+export type VehicleTelemetryEvent = components["schemas"]["VehicleTelemetry"];
+export type VehicleStatusEvent = components["schemas"]["VehicleStatusChanged"];
+
+function patchVehicle(
+  data: FleetSnapshot,
+  id: string,
+  patch: (v: StaffVehicle) => StaffVehicle,
+): FleetSnapshot {
+  const i = data.vehicles.findIndex((v) => v.id === id);
+  if (i < 0) return data;
+  const vehicles = data.vehicles.slice();
+  vehicles[i] = patch(vehicles[i]);
+  return { ...data, vehicles };
+}
+
+/** Bản tin SSE `fleet.telemetry_received`: dời chấm, đổi màu, pin, giờ bản tin của đúng Xe đó.
+ *  Xe lạ (chưa có trong ảnh chụp) thì giữ nguyên; lần hỏi lại kế tiếp sẽ có. */
+export function applyTelemetry(data: FleetSnapshot, e: VehicleTelemetryEvent): FleetSnapshot {
+  return patchVehicle(data, e.id, (v) => ({
+    ...v,
+    lat: e.lat,
+    lon: e.lon,
+    status: e.status,
+    battery_pct: e.battery_pct ?? v.battery_pct,
+    last_seen_at: e.at,
+  }));
+}
+
+/** Sự kiện `fleet.vehicle_status_changed`: đổi màu chấm ngay; số đỗ ở bãi cập nhật ở lần tải lại. */
+export function applyStatus(data: FleetSnapshot, e: VehicleStatusEvent): FleetSnapshot {
+  return patchVehicle(data, e.id, (v) => ({ ...v, status: e.status }));
+}
