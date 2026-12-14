@@ -7,9 +7,10 @@ import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { REVENUE_TEXT as R, REPORTS_TEXT as T } from "@/copy/reports";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { formatMoney, formatMoneyShort, formatNumber, formatPercentFromRatio } from "@/lib/format";
+import { formatMoney, formatMoneyShort, formatPercentFromRatio } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { VEHICLE_TYPES } from "@/lib/vehicleDot";
+import { heroButtonClass } from "../hero";
 import { ADMIN_PATHS } from "../nav";
 import { Card, tableClass, tdClass, thClass } from "../ui";
 import { Legend, StackedDays, TableToggle } from "./charts";
@@ -68,12 +69,7 @@ function perVehicleSentence(r: RevenueData): string | null {
   const gap = 1 - lo.per_vehicle_day / hi.per_vehicle_day;
   return gap < SAME
     ? R.perVehicleSame
-    : R.perVehicleGap(
-        lower(lo.vehicle_type),
-        formatMoney(lo.per_vehicle_day),
-        lower(hi.vehicle_type),
-        pct(gap),
-      );
+    : R.perVehicleGap(lower(lo.vehicle_type), lower(hi.vehicle_type), pct(gap));
 }
 
 /** Câu nói loại xe mang về nhiều doanh thu nhất. */
@@ -173,65 +169,77 @@ export function Revenue() {
     }
   };
 
+  // "2,1 triệu" → số "2,1", đơn vị "triệu" (đơn vị nhỏ hơn số, như khối đen tab Vận hành).
+  const [figure, ...unitParts] = formatMoneyShort(r.total).split(" ");
+  const perVehicle = [...r.by_type].sort((a, b) => b.per_vehicle_day - a.per_vehicle_day);
+  const perVehicleMax = Math.max(1, ...perVehicle.map((t) => t.per_vehicle_day));
   return frame(
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2">
-      <div className="grid shrink-0 grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-3">
-        <section className="flex flex-col justify-center rounded-2xl bg-ink px-8 py-7 text-card">
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-8">
-            <p className="m-0 whitespace-nowrap font-display-type text-display-md uppercase leading-none num">
-              {formatMoneyShort(r.total)}
-            </p>
-            <div className="flex min-w-0 flex-col gap-2">
-              <h2 className="m-0 text-pretty font-semibold text-title-dialog">{total.head}</h2>
-              {total.why ? <p className="m-0 text-body-lg text-card/70">{total.why}</p> : null}
-            </div>
-          </div>
-          <div className="mt-6 flex items-center justify-between gap-6 border-card/15 border-t pt-4">
-            {refunds.length ? (
-              <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                {refunds.map((line) => (
-                  <li key={line} className="flex items-center gap-3 text-body-lg text-card/85">
-                    <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-warning" />
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="m-0 text-body-lg text-card/70">{R.refundsCalm}</p>
-            )}
+    <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-12 content-start gap-4 overflow-y-auto pb-2">
+      {/* Hàng A: khối đen 8 cột (luật R3) và thẻ thu một xe mỗi ngày 4 cột, cùng cao 256. */}
+      <section className="col-span-8 flex h-64 min-w-0 flex-col gap-4 rounded-2xl bg-ink p-7 text-card">
+        <div className="flex min-h-0 flex-1 items-center gap-8">
+          <p className="m-0 shrink-0 whitespace-nowrap font-display-type text-display-lg uppercase leading-none num">
+            {figure}
+            {unitParts.length ? (
+              <span className="ml-3 text-display-sm">{unitParts.join(" ")}</span>
+            ) : null}
+          </p>
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+            <h2 className="m-0 text-pretty font-semibold text-title-dialog">{total.head}</h2>
+            {total.why ? <p className="m-0 text-body-lg text-card/75">{total.why}</p> : null}
             {r.pending_complaints > 0 ? (
-              <Link
-                to={ADMIN_PATHS.money}
-                className="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-lg bg-card px-5 font-medium text-body-lg text-ink transition-colors hover:bg-mist"
-              >
+              <Link to={ADMIN_PATHS.money} className={cn(heroButtonClass, "mt-2 no-underline")}>
                 {R.openComplaints}
               </Link>
             ) : null}
           </div>
-        </section>
-        <Card className="min-w-0">
-          <Headline>{perVehicleSentence(r) ?? R.perVehicle}</Headline>
-          <ul className="m-0 grid list-none grid-cols-3 gap-4 p-0">
-            {r.by_type.map((t) => (
-              <li key={t.vehicle_type} className="flex min-w-0 flex-col gap-1.5">
-                <span className="whitespace-nowrap font-display-type text-display-2xs text-ink num">
-                  {formatMoney(t.per_vehicle_day)}
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-body-md text-ink-secondary">
-                  <span
-                    aria-hidden
-                    className="size-2.5 shrink-0 rounded-xs"
-                    style={{ background: TYPE_COLOR[t.vehicle_type] }}
-                  />
+        </div>
+        <ul className="m-0 flex list-none gap-6 border-card/15 border-t p-0 pt-3">
+          {refunds.length ? (
+            refunds.slice(0, 2).map((line) => (
+              <li
+                key={line}
+                title={line}
+                className="flex min-w-0 flex-1 items-center gap-2.5 text-body-md text-card/80"
+              >
+                <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
+                <span className="truncate">{line}</span>
+              </li>
+            ))
+          ) : (
+            <li className="text-body-md text-card/70">{R.refundsCalm}</li>
+          )}
+        </ul>
+      </section>
+      <Card className="col-span-4 flex h-64 min-w-0 flex-col">
+        <Headline>{perVehicleSentence(r) ?? R.perVehicle}</Headline>
+        <ul className="m-0 mt-auto flex list-none flex-col gap-3 p-0">
+          {perVehicle.map((t) => (
+            <li key={t.vehicle_type} className="flex flex-col gap-1.5">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="text-body-md text-ink-secondary">
                   {VEHICLE_TYPE_TEXT[t.vehicle_type]}
                 </span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
+                <span className="font-semibold text-body-lg text-ink num">
+                  {formatMoney(t.per_vehicle_day)}
+                </span>
+              </span>
+              <span aria-hidden className="block h-1.5 w-full rounded-full bg-mist">
+                <span
+                  className="block h-full rounded-full"
+                  style={{
+                    width: `${(t.per_vehicle_day / perVehicleMax) * 100}%`,
+                    background: TYPE_COLOR[t.vehicle_type],
+                  }}
+                />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
 
-      <Card className="shrink-0">
+      {/* Hàng B: doanh thu theo ngày 8 cột, loại xe và nút xuất 4 cột, cùng cao tối thiểu 348. */}
+      <Card className="col-span-8 min-h-[348px] min-w-0">
         <Headline>{dayTitle}</Headline>
         <div className="flex items-center justify-between gap-3">
           <Legend
@@ -254,6 +262,7 @@ export function Revenue() {
             label={`${R.byDay}, ${R.byDayAside}`}
             dayLabel={shortDay}
             fmt={formatMoneyShort}
+            height={220}
             tip={(i) =>
               R.dayTip(
                 shortDay(r.days[i].day),
@@ -300,8 +309,7 @@ export function Revenue() {
           </div>
         ) : null}
       </Card>
-
-      <Card className="shrink-0">
+      <Card className="col-span-4 flex min-h-[348px] min-w-0 flex-col">
         <Headline>{topShareSentence(r) ?? R.byType}</Headline>
         <table className={tableClass}>
           <thead>
@@ -309,47 +317,32 @@ export function Revenue() {
               <th className={thClass}>{R.type}</th>
               <th className={cn(thClass, "text-right")}>{R.revenue}</th>
               <th className={cn(thClass, "text-right")}>{R.share}</th>
-              <th className={cn(thClass, "text-right")}>{R.trips}</th>
-              <th className={cn(thClass, "text-right")}>{R.refunds}</th>
-              <th className={cn(thClass, "text-right")}>{R.perVehicleDay}</th>
-              {r.prev_comparable ? <th className={cn(thClass, "text-right")}>{R.vsPrev}</th> : null}
             </tr>
           </thead>
           <tbody>
-            {r.by_type.map((t) => (
-              <tr key={t.vehicle_type}>
-                <td className={tdClass}>
-                  <span className="font-medium text-ink">{VEHICLE_TYPE_TEXT[t.vehicle_type]}</span>
-                  <span className="ml-2 text-help text-ink-tertiary">
-                    {R.vehicles(t.usable_vehicles)}
-                  </span>
-                </td>
-                <td className={cn(tdClass, "text-right num")}>{formatMoney(t.revenue)}</td>
-                <td className={cn(tdClass, "text-right num")}>
-                  {r.total > 0 ? formatPercentFromRatio(t.revenue / r.total) : "—"}
-                </td>
-                <td className={cn(tdClass, "text-right num")}>{formatNumber(t.trips)}</td>
-                <td className={cn(tdClass, "text-right num")}>{formatMoney(t.refunds)}</td>
-                <td className={cn(tdClass, "text-right num")}>{formatMoney(t.per_vehicle_day)}</td>
-                {r.prev_comparable ? (
-                  <td className={cn(tdClass, "text-right num text-ink-secondary")}>
-                    {(() => {
-                      const prevRev = t.prev_fares - t.prev_refunds;
-                      const c = change(t.revenue, prevRev);
-                      return c === null ? "—" : `${c >= 0 ? "+" : "−"}${pct(c)}`;
-                    })()}
+            {r.by_type.map((t) => {
+              return (
+                <tr key={t.vehicle_type}>
+                  <td className={cn(tdClass, "whitespace-nowrap font-medium text-ink")}>
+                    {VEHICLE_TYPE_TEXT[t.vehicle_type]}
                   </td>
-                ) : null}
-              </tr>
-            ))}
+                  <td className={cn(tdClass, "whitespace-nowrap text-right num")}>
+                    {formatMoneyShort(t.revenue)}
+                  </td>
+                  <td className={cn(tdClass, "text-right num")}>
+                    {r.total > 0 ? formatPercentFromRatio(t.revenue / r.total) : "—"}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-        <div className="mt-4 flex items-center gap-3">
+        <div className="mt-auto flex flex-col items-start gap-2 pt-4">
           <Button size="md" onClick={onExport} disabled={exporting}>
             {exporting ? R.exporting : R.export(T.periods[filters.period].toLowerCase())}
           </Button>
           {exportError ? (
-            <p role="alert" className="text-body-sm text-danger-strong">
+            <p role="alert" className="text-body-md text-danger-strong">
               {R.exportFailed}
             </p>
           ) : null}

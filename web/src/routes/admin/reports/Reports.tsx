@@ -83,7 +83,8 @@ export function ReportsFrame({
   return (
     <>
       <title>{SHELL_TEXT.title(T.screen)}</title>
-      <AdminToolbar title={T.screen} status={rangeText}>
+      {/* Có chọn kỳ thì khoảng ngày nằm ngay trong nhãn kỳ ("7 ngày · 08/12–14/12"). */}
+      <AdminToolbar title={T.screen} status={periodFilter ? undefined : rangeText}>
         {tabs.length > 1 ? <PillTabs label={T.tabs} items={tabs} /> : null}
       </AdminToolbar>
       <div className="flex shrink-0 flex-wrap items-center gap-2 pb-3">
@@ -111,7 +112,10 @@ export function ReportsFrame({
           <PillSelect<ReportPeriod>
             label={T.periodLabel}
             value={filters.period}
-            options={REPORT_PERIODS.map((p) => ({ value: p, label: T.periods[p] }))}
+            options={REPORT_PERIODS.map((p) => ({
+              value: p,
+              label: p === filters.period ? `${T.periods[p]} · ${rangeText}` : T.periods[p],
+            }))}
             onChange={(v) => onFilters({ period: v })}
           />
         ) : null}

@@ -8,11 +8,11 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
-import { Icon } from "@/components/Icon";
 import { hourLabel, minutesText, OPS_TEXT as O, REPORTS_TEXT as T } from "@/copy/reports";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDecimal, formatNumber, formatPercentFromRatio, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { heroButtonClass, NumberRow } from "../hero";
 import { ADMIN_PATHS } from "../nav";
 import { Card, tableClass, tdClass, thClass } from "../ui";
 import { HourlyChart, Legend, TableToggle } from "./charts";
@@ -34,7 +34,6 @@ import {
   stationGaps,
   type TodoItem,
   todoItems,
-  type Upcoming,
   upcomingShortages,
   vehiclesNeeded,
   vnDate,
@@ -170,72 +169,75 @@ function heroOf(
         tone: "warn",
       };
     }
-    case "idle":
+    case "idle": {
+      // "3 ngày" → số "3", đơn vị "ngày", để số lớn không tràn khối.
+      const [n, ...u] = hoursText(t.vehicle.hours ?? 0).split(" ");
       return {
-        figure: hoursText(t.vehicle.hours ?? 0),
-        unit: null,
+        figure: n,
+        unit: u.join(" ") || null,
         title: O.heroIdle(t.vehicle.code, t.vehicle.station ?? O.dash),
         line: O.heroIdleDo,
         tone: "warn",
       };
+    }
   }
 }
 
-/** Khối đen đầu trang: việc quan trọng nhất to nhất, tối đa hai việc sau xếp bên dưới. */
+/**
+ * Khối đen đầu trang (luật bố cục R3, R7): 8 cột, cao 256. Số lớn và câu kết luận chung một dải
+ * ngang, nút ngay dưới câu; tối đa hai việc sau nằm một hàng ở đáy, mỗi việc một dòng.
+ */
 function Hero({ hero, rest }: { hero: HeroData; rest: TodoItem[] }) {
   return (
-    <section className="flex flex-col justify-between gap-6 rounded-2xl bg-ink p-8 text-card">
-      <div className="flex items-start justify-between gap-6">
-        <h2 className="m-0 flex max-w-[34ch] items-start gap-3 text-pretty font-semibold text-title-dialog">
-          {hero.tone === "calm" ? null : (
-            <span
-              aria-hidden
-              className={cn(
-                "mt-2 size-3 shrink-0 rounded-full",
-                hero.tone === "alert" ? "bg-danger" : "bg-warning",
-              )}
-            />
-          )}
-          {hero.title}
-        </h2>
-        {hero.tone === "calm" ? null : (
-          <Link
-            to={ADMIN_PATHS.fleetMap}
-            className="inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-lg bg-card px-5 font-medium text-body-lg text-ink transition-colors hover:bg-mist"
-          >
-            {O.heroCta}
-          </Link>
-        )}
-      </div>
-      <div className="flex items-end justify-between gap-8">
-        <p className="m-0 whitespace-nowrap font-display-type text-display-xl uppercase num">
+    <section className="col-span-8 flex h-64 min-w-0 flex-col gap-4 rounded-2xl bg-ink p-7 text-card">
+      <div className="flex min-h-0 flex-1 items-center gap-8">
+        <p className="m-0 shrink-0 whitespace-nowrap font-display-type text-display-lg uppercase leading-none num">
           {hero.figure}
-          {hero.unit ? <span className="ml-4 text-display-md">{hero.unit}</span> : null}
+          {hero.unit ? <span className="ml-3 text-display-sm">{hero.unit}</span> : null}
         </p>
-        {hero.line ? (
-          <div className="mb-2 flex max-w-[34ch] flex-col items-end gap-1 text-right">
-            <p className="m-0 text-pretty font-medium text-body-lg text-card">{hero.line}</p>
-            {hero.sub ? <p className="m-0 text-body-md text-card/70">{hero.sub}</p> : null}
-          </div>
-        ) : null}
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+          <h2 className="m-0 flex items-start gap-3 text-pretty font-semibold text-title-dialog">
+            {hero.tone === "calm" ? null : (
+              <span
+                aria-hidden
+                className={cn(
+                  "mt-2 size-3 shrink-0 rounded-full",
+                  hero.tone === "alert" ? "bg-danger" : "bg-warning",
+                )}
+              />
+            )}
+            {hero.title}
+          </h2>
+          {hero.line ? (
+            <p className="m-0 max-w-full text-pretty text-body-lg">
+              <span className="font-medium">{hero.line}</span>
+              {hero.sub ? <span className="text-card/70"> {hero.sub}</span> : null}
+            </p>
+          ) : null}
+          {hero.tone === "calm" ? null : (
+            <Link to={ADMIN_PATHS.fleetMap} className={cn(heroButtonClass, "mt-2 no-underline")}>
+              {O.heroCta}
+            </Link>
+          )}
+        </div>
       </div>
       {rest.length ? (
-        <ul className="m-0 flex list-none flex-col gap-1 border-card/15 border-t p-0 pt-4">
+        <ul className="m-0 flex list-none gap-6 border-card/15 border-t p-0 pt-3">
           {rest.map((t) => (
-            <li key={todoText(t)}>
+            <li key={todoText(t)} className="min-w-0 flex-1">
               <Link
                 to={ADMIN_PATHS.fleetMap}
-                className="-mx-3 flex items-center gap-3 rounded-lg px-3 py-2 text-body-lg text-card/85 hover:bg-card/10"
+                title={todoText(t)}
+                className="flex items-center gap-2.5 text-body-md text-card/80 no-underline hover:text-card"
               >
                 <span
                   aria-hidden
                   className={cn(
-                    "size-2.5 shrink-0 rounded-full",
+                    "size-2 shrink-0 rounded-full",
                     URGENT.has(t.kind) ? "bg-danger" : "bg-warning",
                   )}
                 />
-                <span className="flex-1">{todoText(t)}</span>
-                <Icon name="chev" size={16} className="shrink-0 text-card/50" />
+                <span className="truncate">{todoText(t)}</span>
               </Link>
             </li>
           ))}
@@ -245,42 +247,20 @@ function Hero({ hero, rest }: { hero: HeroData; rest: TodoItem[] }) {
   );
 }
 
-/** Một dòng của danh sách Đội xe: nhãn trái, số phải; dòng có vấn đề nổi, dòng bằng 0 nhạt. */
-function FleetRow({
-  label,
-  value,
-  detail,
-  tone,
-}: {
+type FleetMetric = {
   label: string;
+  /** Cụm từ khi chỉ số bằng 0, để gom vào câu "Không có xe …". */
+  none: string | null;
   value: string;
-  detail?: string | null;
+  detail: string | null;
   tone: "alert" | "warn" | "ok" | "zero";
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-line border-t py-3 first:border-t-0 first:pt-0">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className={cn("text-body-lg", tone === "zero" ? "text-ink-tertiary" : "text-ink")}>
-          {label}
-        </span>
-        {detail ? <span className="text-body-md text-ink-secondary">{detail}</span> : null}
-      </div>
-      <span
-        className={cn(
-          "shrink-0 whitespace-nowrap font-display-type text-display-2xs num",
-          tone === "alert"
-            ? "text-danger-strong"
-            : tone === "zero"
-              ? "text-ink-tertiary"
-              : "text-ink",
-        )}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
+};
+const RANK = { alert: 3, warn: 2, ok: 1, zero: 0 } as const;
 
+/**
+ * Thẻ Đội xe (luật R6, R7): tối đa hai dòng số 32px, chọn theo mức cần làm; các chỉ số còn lại,
+ * kể cả số 0, gom thành một dòng 14px nhạt ở đáy.
+ */
 function FleetCard({ o }: { o: Operations }) {
   const nr = o.not_rentable;
   const longest = nr.longest;
@@ -290,45 +270,78 @@ function FleetCard({ o }: { o: Operations }) {
   const b = o.busiest;
   const verdict =
     peakUse >= PEAK_SHORT ? O.verdictShort : peakUse < PEAK_SPARE ? O.verdictSpare : O.verdictOk;
-  const downTone =
-    nr.count === 0 ? "zero" : nr.count >= Math.max(2, Math.ceil(nr.total * 0.2)) ? "alert" : "warn";
+  const metrics: FleetMetric[] = [
+    {
+      label: O.down,
+      none: O.noneDown,
+      value: `${nr.count}/${nr.total}`,
+      tone:
+        nr.count === 0
+          ? "zero"
+          : nr.count >= Math.max(2, Math.ceil(nr.total * 0.2))
+            ? "alert"
+            : "warn",
+      detail: longest
+        ? O.downNote(
+            longest.code,
+            O.why(longest.status),
+            longest.hours == null ? "" : hoursText(longest.hours),
+          )
+        : null,
+    },
+    {
+      label: O.unlock,
+      none: O.noneUnlock,
+      value: formatNumber(o.unlock_failures.length),
+      tone: fail ? "alert" : "zero",
+      detail: fail ? O.unlockNote(fail.code, fail.failed, fail.tries) : null,
+    },
+    {
+      label: O.idle,
+      none: O.noneIdle,
+      value: formatNumber(o.idle_count),
+      tone: o.idle_count ? "warn" : "zero",
+      detail: idle
+        ? O.idleNote(idle.code, hoursText(idle.hours ?? 0), idle.station ?? O.dash)
+        : null,
+    },
+    {
+      label: O.busiest,
+      none: null,
+      value: `${b.median_vehicles}/${b.fleet}`,
+      tone: b.hour == null ? "zero" : peakUse >= PEAK_SHORT ? "warn" : "ok",
+      detail: b.hour == null ? null : verdict,
+    },
+  ];
+  const ranked = [...metrics].sort((x, y) => RANK[y.tone] - RANK[x.tone]);
+  const shown = ranked.filter((m) => m.tone !== "zero").slice(0, 2);
+  const others = metrics.filter((m) => !shown.includes(m));
+  const zeros = others.filter((m) => m.tone === "zero" && m.none).map((m) => m.none as string);
+  const othersText = [
+    ...others.filter((m) => m.tone !== "zero").map((m) => `${m.label}: ${m.value}`),
+    ...(zeros.length ? [O.noneOf(zeros)] : []),
+  ].join(" · ");
   return (
-    <Card className="min-w-0">
+    <Card className="col-span-4 flex h-64 min-w-0 flex-col">
       <Headline>{O.fleet}</Headline>
-      <FleetRow
-        label={O.down}
-        value={`${nr.count}/${nr.total}`}
-        tone={downTone}
-        detail={
-          longest
-            ? O.downNote(
-                longest.code,
-                O.why(longest.status),
-                longest.hours == null ? "" : hoursText(longest.hours),
-              )
-            : null
-        }
-      />
-      <FleetRow
-        label={O.idle}
-        value={formatNumber(o.idle_count)}
-        tone={o.idle_count ? "warn" : "zero"}
-        detail={
-          idle ? O.idleNote(idle.code, hoursText(idle.hours ?? 0), idle.station ?? O.dash) : null
-        }
-      />
-      <FleetRow
-        label={O.unlock}
-        value={formatNumber(o.unlock_failures.length)}
-        tone={fail ? "alert" : "zero"}
-        detail={fail ? O.unlockNote(fail.code, fail.failed, fail.tries) : null}
-      />
-      <FleetRow
-        label={O.busiest}
-        value={`${b.median_vehicles}/${b.fleet}`}
-        tone={b.hour == null ? "zero" : "ok"}
-        detail={b.hour == null ? null : verdict}
-      />
+      {shown.map((m) => (
+        <NumberRow
+          key={m.label}
+          label={m.label}
+          value={m.value}
+          detail={m.detail}
+          tone={m.tone === "alert" ? "alert" : "ok"}
+          dense
+        />
+      ))}
+      {othersText ? (
+        <p
+          title={othersText}
+          className="m-0 mt-auto shrink-0 truncate border-line border-t pt-2.5 text-body-md text-ink-tertiary"
+        >
+          {othersText}
+        </p>
+      ) : null}
     </Card>
   );
 }
@@ -351,18 +364,38 @@ function hourlyTitle(
   return O.hourlyPeak(hourLabel(o.by_hour.indexOf(top)), formatDecimal(top));
 }
 
+/** Ô thiếu xe: nền đỏ nhạt, số âm đậm; ô đủ để trống (luật R10). */
+function ShortCell({ n }: { n: number }) {
+  return n > 0 ? (
+    <td
+      title={O.gapShort(n)}
+      className={cn(
+        tdClass,
+        "whitespace-nowrap bg-danger-surface text-right font-semibold text-danger-strong num",
+      )}
+    >
+      <span className="sr-only">{O.gapShort(n)}</span>
+      <span aria-hidden>−{n}</span>
+    </td>
+  ) : (
+    <td className={tdClass} />
+  );
+}
+
+/**
+ * Bảng bãi xe (hàng B, 12 cột, cao 348): khung kế tiếp và cao điểm các ngày tới, bãi thiếu nhiều
+ * nhất lên đầu; đầu cột một tầng, tiêu đề nói khung cao điểm đang xem.
+ */
 function StationsTable({
   gaps,
   forecasts,
   peakHour,
-  upcoming,
   highlight,
   today,
 }: {
   gaps: StationGap[];
   forecasts: Forecasts["stations"];
   peakHour: number | null;
-  upcoming: Upcoming[];
   highlight: string | null;
   today: string;
 }) {
@@ -375,20 +408,13 @@ function StationsTable({
       : slotsAtHour(forecasts[0]?.slots ?? [], peakHour)
           .map((s) => vnDate(s.slot_start))
           .filter((d) => d > today);
-  // Bãi thiếu nhiều ngày nhất trong các ngày tới.
-  const shortDays = new Map<string, { name: string; n: number }>();
-  for (const u of upcoming) {
-    const cur = shortDays.get(u.stationId) ?? { name: u.station, n: 0 };
-    shortDays.set(u.stationId, { name: cur.name, n: cur.n + 1 });
-  }
-  const repeat = [...shortDays.values()].sort((a, b) => b.n - a.n)[0];
   const title =
-    slotH === null
-      ? O.noForecast
-      : worst && worst.gap !== null && worst.gap < 0
-        ? O.stationsShort(worst.station.name, -worst.gap, slotText(slotH))
-        : repeat && peakHour !== null
-          ? O.stationsUpcoming(repeat.name, repeat.n, days.length)
+    days.length && peakHour !== null
+      ? O.peakCol(slotText(peakHour), days.length)
+      : slotH === null
+        ? O.noForecast
+        : worst && worst.gap !== null && worst.gap < 0
+          ? O.stationsShort(worst.station.name, -worst.gap, slotText(slotH))
           : O.stationsOk(slotText(slotH));
   const peakOf = (id: string) => {
     const st = forecasts.find((f) => f.station_id === id);
@@ -396,6 +422,8 @@ function StationsTable({
       ? slotsAtHour(st.slots, peakHour).filter((s) => vnDate(s.slot_start) > today)
       : [];
   };
+  const dayHead = (d: string) =>
+    `${WEEKDAY_SHORT.format(new Date(`${d}T00:00:00Z`))} ${shortDay(d)}`;
   // Gợi ý tính từ cả khung kế tiếp lẫn cao điểm các ngày tới, để không bảo bớt xe ở bãi sắp thiếu.
   const rows = gaps.map((g) => {
     const peaks = peakOf(g.station.station_id).map((s) => ({
@@ -408,46 +436,43 @@ function StationsTable({
     let hint: { text: string; strong: boolean } | null = null;
     if (g.gap !== null && g.gap < 0) hint = { text: O.addNow(-g.gap), strong: true };
     else if (short.length)
-      hint = {
-        text: O.addBefore(
-          worstPeak,
-          `${WEEKDAY_SHORT.format(new Date(`${short[0].day}T00:00:00Z`))} ${shortDay(short[0].day)}`,
-        ),
-        strong: true,
-      };
+      hint = { text: O.addBefore(worstPeak, dayHead(short[0].day)), strong: true };
     else if (g.slot?.suggestion === "remove") hint = { text: O.canRemove, strong: false };
-    return { g, peaks, hint, nowShort: g.gap !== null && g.gap < 0 ? -g.gap : 0, worstPeak };
+    return {
+      g,
+      peaks,
+      hint,
+      nowShort: g.gap !== null && g.gap < 0 ? -g.gap : 0,
+      firstShort: short[0]?.day ?? "9999",
+      worstPeak,
+    };
   });
-  rows.sort((a, b) => b.nowShort - a.nowShort || b.worstPeak - a.worstPeak);
+  // Cùng thứ tự với khối đen: thiếu ngay trước, rồi bãi thiếu sớm nhất, rồi bãi thiếu nhiều nhất.
+  rows.sort(
+    (a, b) =>
+      b.nowShort - a.nowShort ||
+      a.firstShort.localeCompare(b.firstShort) ||
+      b.worstPeak - a.worstPeak,
+  );
+  // Cột khung kế tiếp chỉ hiện khi có bãi thiếu trong khung đó.
+  const showNext = rows.some((r) => r.nowShort > 0);
+  const th = cn(thClass, "sticky top-0 z-10 bg-card");
   return (
-    <Card className="shrink-0">
+    <Card className="col-span-12 flex h-[348px] min-w-0 flex-col">
       <Headline>{title}</Headline>
-      <div className="overflow-x-auto">
+      <div className="min-h-0 flex-1 overflow-auto">
         <table className={tableClass}>
           <thead>
             <tr>
-              <th className={thClass} rowSpan={2}>
-                {O.station}
-              </th>
-              <th className={cn(thClass, "text-right")} rowSpan={2}>
-                {O.nowCol}
-              </th>
-              <th className={cn(thClass, "text-right")} rowSpan={2}>
-                {slotH === null ? O.dash : O.nextCol(slotText(slotH))}
-              </th>
-              <th className={thClass} rowSpan={2}>
-                {O.suggestion}
-              </th>
-              {days.length && peakHour !== null ? (
-                <th className={cn(thClass, "border-b-0 pb-0 text-center")} colSpan={days.length}>
-                  {O.peakCol(slotText(peakHour), days.length)}
-                </th>
+              <th className={th}>{O.station}</th>
+              <th className={cn(th, "text-right")}>{O.nowCol}</th>
+              {showNext && slotH !== null ? (
+                <th className={cn(th, "text-right")}>{O.nextCol(slotText(slotH))}</th>
               ) : null}
-            </tr>
-            <tr>
+              <th className={th}>{O.suggestion}</th>
               {days.map((d) => (
-                <th key={d} className={cn(thClass, "text-right")}>
-                  {WEEKDAY_SHORT.format(new Date(`${d}T00:00:00Z`))} {shortDay(d)}
+                <th key={d} className={cn(th, "text-right")}>
+                  {dayHead(d)}
                 </th>
               ))}
             </tr>
@@ -468,13 +493,13 @@ function StationsTable({
                     {formatNumber(g.station.available)}
                     <span className="text-ink-tertiary">/{g.station.capacity}</span>
                   </td>
-                  <td className={cn(tdClass, "whitespace-nowrap text-right num")}>
-                    {g.gap === null ? (
-                      <span className="text-ink-tertiary">{O.dash}</span>
-                    ) : g.gap < 0 ? (
-                      <span className="font-semibold text-danger-strong">{O.gapShort(-g.gap)}</span>
-                    ) : null}
-                  </td>
+                  {showNext && slotH !== null ? (
+                    g.gap === null ? (
+                      <td className={cn(tdClass, "text-right text-ink-tertiary")}>{O.dash}</td>
+                    ) : (
+                      <ShortCell n={g.gap < 0 ? -g.gap : 0} />
+                    )
+                  ) : null}
                   <td
                     className={cn(
                       tdClass,
@@ -485,16 +510,7 @@ function StationsTable({
                     {hint ? hint.text : ""}
                   </td>
                   {peaks.map((p) => (
-                    <td
-                      key={p.slotStart}
-                      className={cn(
-                        tdClass,
-                        "whitespace-nowrap text-right num",
-                        p.gap > 0 ? "font-semibold text-danger-strong" : "text-ink-tertiary",
-                      )}
-                    >
-                      {p.gap > 0 ? O.gapShort(p.gap) : null}
-                    </td>
+                    <ShortCell key={p.slotStart} n={p.gap} />
                   ))}
                 </tr>
               );
@@ -517,7 +533,7 @@ function TypesCard({ o }: { o: Operations }) {
       <Headline>
         {lowest
           ? O.typesLowest(
-              VEHICLE_TYPE_TEXT[lowest.vehicle_type].toLowerCase(),
+              VEHICLE_TYPE_TEXT[lowest.vehicle_type],
               formatDecimal(lowest.trips_per_vehicle_day),
             )
           : O.types}
@@ -528,26 +544,26 @@ function TypesCard({ o }: { o: Operations }) {
             <th className={thClass}>{O.type}</th>
             <th className={cn(thClass, "text-right")}>{O.trips}</th>
             <th className={cn(thClass, "text-right")}>{O.perVehicleDay}</th>
-            <th className={cn(thClass, "text-right")}>{O.peakUse}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((t) => (
             <tr key={t.vehicle_type}>
-              <td className={cn(tdClass, "text-ink")}>{VEHICLE_TYPE_TEXT[t.vehicle_type]}</td>
+              <td className={cn(tdClass, "whitespace-nowrap text-ink")}>
+                {VEHICLE_TYPE_TEXT[t.vehicle_type]}
+              </td>
               <td className={cn(tdClass, "text-right num")}>{formatNumber(t.trips)}</td>
               <td className={cn(tdClass, "text-right num")}>
                 {formatDecimal(t.trips_per_vehicle_day)}
-              </td>
-              <td className={cn(tdClass, "text-right num")}>
-                {formatPercentFromRatio(o.peak_utilization[t.vehicle_type] ?? 0)}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
       {o.prev_comparable ? null : (
-        <p className="mt-3 text-help text-ink-tertiary">{O.noCompare(o.prev_days_with_trips)}</p>
+        <p className="mt-3 text-body-md text-ink-secondary">
+          {O.noCompare(o.prev_days_with_trips)}
+        </p>
       )}
     </Card>
   );
@@ -618,7 +634,7 @@ function HandlingCard({ o }: { o: Operations }) {
                     <span className={isLate ? "font-semibold text-danger-strong" : "text-ink"}>
                       {median === null ? O.dash : minutesText(median)}
                     </span>
-                    <span className="block text-help text-ink-tertiary">
+                    <span className="block text-body-md text-ink-tertiary">
                       {deadline === null ? O.noDeadline : O.deadline(minutesText(deadline))}
                     </span>
                   </td>
@@ -704,111 +720,104 @@ export function Operations() {
   const ev = forecasts.data?.evaluation ?? null;
 
   return frame(
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2">
-      <div className="grid shrink-0 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3">
-        <Hero
-          hero={heroOf(todo[0], gaps, fcStations, availableOf, daysAhead)}
-          rest={todo.slice(1)}
-        />
-        <FleetCard o={o} />
-      </div>
+    <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-12 content-start gap-4 overflow-y-auto pb-2">
+      <Hero
+        hero={heroOf(todo[0], gaps, fcStations, availableOf, daysAhead)}
+        rest={todo.slice(1, 3)}
+      />
+      <FleetCard o={o} />
       <StationsTable
         gaps={gaps}
         forecasts={fcStations}
         peakHour={peakHour}
-        upcoming={upcoming}
         highlight={highlight}
         today={todayStr}
       />
-
-      <div className="grid shrink-0 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3">
-        <Card>
-          <Headline>{hourlyTitle(o, forecastLine, nowHour)}</Headline>
-          <Legend
-            items={[
-              { label: O.actual, swatch: "solid" },
-              ...(forecastLine ? [{ label: O.forecast, swatch: "dash" as const }] : []),
-              { label: O.lastWeek, swatch: "light" },
-              ...(o.peak_hours.length ? [{ label: O.peakBand, swatch: "band" as const }] : []),
-            ]}
+      <Card className="col-span-8 min-w-0">
+        <Headline>{hourlyTitle(o, forecastLine, nowHour)}</Headline>
+        <Legend
+          items={[
+            { label: O.actual, swatch: "solid" },
+            ...(forecastLine ? [{ label: O.forecast, swatch: "dash" as const }] : []),
+            { label: O.lastWeek, swatch: "light" },
+            ...(o.peak_hours.length ? [{ label: O.peakBand, swatch: "band" as const }] : []),
+          ]}
+        />
+        <div className="mt-2">
+          <HourlyChart
+            actual={o.by_hour}
+            lastWeek={o.by_hour_last_week}
+            forecast={forecastLine}
+            peaks={o.peak_hours}
+            nowHour={nowHour}
+            nowLabel={today ? O.now(formatTime(now)) : null}
+            label={`${O.hourly}, ${O.hourlyAside(days)}`}
+            fmt={(n) => formatDecimal(n)}
+            tip={(h) =>
+              O.tip(
+                hourLabel(h),
+                formatDecimal(o.by_hour[h] ?? 0),
+                forecastLine?.[h] == null ? null : formatDecimal(forecastLine[h] as number),
+                formatDecimal(o.by_hour_last_week[h] ?? 0),
+              )
+            }
           />
-          <div className="mt-2">
-            <HourlyChart
-              actual={o.by_hour}
-              lastWeek={o.by_hour_last_week}
-              forecast={forecastLine}
-              peaks={o.peak_hours}
-              nowHour={nowHour}
-              nowLabel={today ? O.now(formatTime(now)) : null}
-              label={`${O.hourly}, ${O.hourlyAside(days)}`}
-              fmt={(n) => formatDecimal(n)}
-              tip={(h) =>
-                O.tip(
-                  hourLabel(h),
-                  formatDecimal(o.by_hour[h] ?? 0),
-                  forecastLine?.[h] == null ? null : formatDecimal(forecastLine[h] as number),
-                  formatDecimal(o.by_hour_last_week[h] ?? 0),
-                )
-              }
-            />
-          </div>
-          <div className="mt-1 flex items-center justify-between gap-3">
-            <p className="text-help text-ink-tertiary">
-              {ev && forecastLine ? O.accuracy(pct(ev.mape), pct(ev.baseline_mape)) : null}
-            </p>
-            <TableToggle
-              open={showHourTable}
-              onToggle={() => setShowHourTable((v) => !v)}
-              show={T.showTable}
-              hide={T.hideTable}
-            />
-          </div>
-          {showHourTable ? (
-            <div className="mt-2 max-h-64 overflow-y-auto">
-              <table className={tableClass}>
-                <thead>
-                  <tr>
-                    <th className={thClass}>{O.hourCol}</th>
-                    <th className={cn(thClass, "text-right")}>{O.actual}</th>
-                    {forecastLine ? (
-                      <th className={cn(thClass, "text-right")}>{O.forecast}</th>
-                    ) : null}
-                    <th className={cn(thClass, "text-right")}>{O.lastWeek}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {o.by_hour.map((v, h) =>
-                    v || o.by_hour_last_week[h] || forecastLine?.[h] ? (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: giờ trong ngày là khóa ổn định
-                      <tr key={h}>
-                        <td className={tdClass}>{hourLabel(h)}</td>
-                        <td className={cn(tdClass, "text-right num")}>{formatDecimal(v)}</td>
-                        {forecastLine ? (
-                          <td className={cn(tdClass, "text-right num")}>
-                            {forecastLine[h] == null
-                              ? O.dash
-                              : formatDecimal(forecastLine[h] as number)}
-                          </td>
-                        ) : null}
-                        <td className={cn(tdClass, "text-right num")}>
-                          {formatDecimal(o.by_hour_last_week[h] ?? 0)}
-                        </td>
-                      </tr>
-                    ) : null,
-                  )}
-                </tbody>
-              </table>
-              {forecastLine ? (
-                <p className="mt-2 text-help text-ink-tertiary">{O.forecastNote}</p>
-              ) : null}
-            </div>
-          ) : null}
-        </Card>
-
-        <div className="flex min-w-0 flex-col gap-3">
-          {today ? null : <TypesCard o={o} />}
-          <HandlingCard o={o} />
         </div>
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <p className="text-body-md text-ink-secondary">
+            {ev && forecastLine ? O.accuracy(pct(ev.mape), pct(ev.baseline_mape)) : null}
+          </p>
+          <TableToggle
+            open={showHourTable}
+            onToggle={() => setShowHourTable((v) => !v)}
+            show={T.showTable}
+            hide={T.hideTable}
+          />
+        </div>
+        {showHourTable ? (
+          <div className="mt-2 max-h-64 overflow-y-auto">
+            <table className={tableClass}>
+              <thead>
+                <tr>
+                  <th className={thClass}>{O.hourCol}</th>
+                  <th className={cn(thClass, "text-right")}>{O.actual}</th>
+                  {forecastLine ? (
+                    <th className={cn(thClass, "text-right")}>{O.forecast}</th>
+                  ) : null}
+                  <th className={cn(thClass, "text-right")}>{O.lastWeek}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {o.by_hour.map((v, h) =>
+                  v || o.by_hour_last_week[h] || forecastLine?.[h] ? (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: giờ trong ngày là khóa ổn định
+                    <tr key={h}>
+                      <td className={tdClass}>{hourLabel(h)}</td>
+                      <td className={cn(tdClass, "text-right num")}>{formatDecimal(v)}</td>
+                      {forecastLine ? (
+                        <td className={cn(tdClass, "text-right num")}>
+                          {forecastLine[h] == null
+                            ? O.dash
+                            : formatDecimal(forecastLine[h] as number)}
+                        </td>
+                      ) : null}
+                      <td className={cn(tdClass, "text-right num")}>
+                        {formatDecimal(o.by_hour_last_week[h] ?? 0)}
+                      </td>
+                    </tr>
+                  ) : null,
+                )}
+              </tbody>
+            </table>
+            {forecastLine ? (
+              <p className="mt-2 text-body-md text-ink-secondary">{O.forecastNote}</p>
+            ) : null}
+          </div>
+        ) : null}
+      </Card>
+      <div className="col-span-4 flex min-w-0 flex-col gap-4">
+        {today ? null : <TypesCard o={o} />}
+        <HandlingCard o={o} />
       </div>
     </div>,
   );

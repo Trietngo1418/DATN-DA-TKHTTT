@@ -80,11 +80,13 @@ type HourlyProps = {
   label: string;
   tip: (h: number) => string;
   fmt: (n: number) => string;
+  /** Chiều cao khung (px), để vừa hàng cố định của lưới. */
+  height?: number;
 };
 
 const H0 = 5;
 const H1 = 23;
-const HEIGHT = 280;
+const DEFAULT_HEIGHT = 280;
 
 /** Chuyến theo giờ: thực tế nét liền mực, dự báo nét đứt, cùng thứ tuần trước nét nhạt, dải cao điểm. */
 export function HourlyChart({
@@ -97,6 +99,7 @@ export function HourlyChart({
   label,
   tip,
   fmt,
+  height: HEIGHT = DEFAULT_HEIGHT,
 }: HourlyProps) {
   const [hover, setHover] = useState<number | null>(null);
   const [box, W] = useWidth();
@@ -263,10 +266,20 @@ type StackedProps = {
   dayLabel: (day: string) => string;
   tip: (i: number) => string;
   fmt: (n: number) => string;
+  /** Chiều cao khung (px), để vừa hàng cố định của lưới. */
+  height?: number;
 };
 
 /** Cột chồng theo ngày (mỗi loại xe một màu theo thứ tự cố định) và đường tổng kỳ trước. */
-export function StackedDays({ days, stacks, label, dayLabel, tip, fmt }: StackedProps) {
+export function StackedDays({
+  days,
+  stacks,
+  label,
+  dayLabel,
+  tip,
+  fmt,
+  height: HEIGHT = DEFAULT_HEIGHT,
+}: StackedProps) {
   const [hover, setHover] = useState<number | null>(null);
   const [box, W] = useWidth();
   const totals = days.map((d) => stacks.reduce((s, k) => s + (d.values[k.key] ?? 0), 0));

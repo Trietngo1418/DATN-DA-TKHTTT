@@ -64,7 +64,7 @@ export const OPS_TEXT = {
   heroShort: (station: string, slot: string) => `${station} thiếu xe cho khung ${slot}`,
   heroUpcoming: (station: string, slot: string, day: string) =>
     `${station} thiếu xe lúc ${slot}, ${day}`,
-  heroDonor: (station: string) => `Lấy từ ${station}`,
+  heroDonor: (station: string) => `Lấy từ ${station}.`,
   heroDonorSpare: (n: number) => `Bãi này còn dư ${n} xe lúc đó.`,
   heroNoDonor: "Lúc đó các bãi khác cũng không dư xe.",
   heroUnlock: (code: string, tries: number) =>
@@ -81,14 +81,20 @@ export const OPS_TEXT = {
   fleet: "Đội xe",
   down: "Không cho thuê được",
   downNote: (code: string, why: string, dur: string) =>
-    dur ? `Lâu nhất là ${code}, ${why} đã ${dur}` : `Lâu nhất là ${code}, ${why}`,
+    dur ? `Lâu nhất: ${code} ${why} ${dur}` : `Lâu nhất: ${code} ${why}`,
   idle: "Nằm yên quá 2 ngày",
   idleNote: (code: string, dur: string, station: string) =>
-    `Lâu nhất là ${code}, nằm ${dur} ở ${station}`,
+    `Lâu nhất: ${code} nằm ${dur} ở ${station}`,
   unlock: "Mở khóa hỏng, 24 giờ qua",
   unlockNote: (code: string, failed: number, tries: number) =>
-    `${code} hỏng ${failed} trong ${tries} lần, nên kiểm tra kết nối`,
+    `${code} hỏng ${failed} trong ${tries} lần`,
   busiest: "Xe chạy cùng lúc nhiều nhất",
+  // Các chỉ số bằng 0 gom thành một câu ở đáy thẻ Đội xe.
+  noneDown: "không cho thuê được",
+  noneUnlock: "mở khóa hỏng",
+  noneIdle: "nằm yên lâu",
+  noneOf: (items: string[]) =>
+    `Không có xe ${items.length > 1 ? `${items.slice(0, -1).join(", ")} hay ${items[items.length - 1]}` : items[0]}.`,
   verdictShort: "Gần hết xe lúc cao điểm, nên thêm xe",
   verdictOk: "Đội xe vừa đủ cho lúc đông nhất",
   verdictSpare: "Lúc đông nhất vẫn dư nhiều xe",
@@ -122,8 +128,6 @@ export const OPS_TEXT = {
   stationsShort: (station: string, gap: number, slot: string) =>
     `${station} thiếu ${gap} xe cho khung ${slot}`,
   stationsOk: (slot: string) => `Mọi bãi đủ xe cho khung ${slot}`,
-  stationsUpcoming: (station: string, n: number, days: number) =>
-    `Khung kế tiếp đủ xe, nhưng ${station} thiếu xe lúc cao điểm ${n} trong ${days} ngày tới`,
   nowCol: "Đang sẵn sàng",
   nextCol: (slot: string) => `Khung ${slot}`,
   peakCol: (slot: string, days: number) => `Cao điểm ${slot}, ${days} ngày tới`,
@@ -136,12 +140,10 @@ export const OPS_TEXT = {
   canRemove: "Có thể bớt xe",
   // Theo loại xe (kỳ từ 7 ngày).
   types: "Theo loại xe",
-  typesLowest: (type: string, n: string) =>
-    `Mỗi chiếc ${type} chạy ${n} chuyến một ngày, ít nhất trong ba loại`,
+  typesLowest: (type: string, n: string) => `${type} chạy ít nhất: mỗi xe ${n} chuyến một ngày`,
   type: "Loại xe",
   trips: "Chuyến",
   perVehicleDay: "Chuyến/xe/ngày",
-  peakUse: "Dùng lúc cao điểm",
   noCompare: (days: number) => `Kỳ trước chỉ có chuyến trong ${days} ngày nên chưa so được.`,
   // Thời gian xử lý: một dòng, bảng mở khi cần.
   handlingLine: (claim: string) => `Thường mất ${claim} để có người nhận việc.`,
@@ -192,8 +194,8 @@ export const REVENUE_TEXT = {
   whyFewerRefunds: "Chủ yếu nhờ hoàn tiền ít hơn.",
   noCompare: (days: number) => `Kỳ trước chỉ có chuyến trong ${days} ngày nên chưa so được.`,
   perVehicle: "Bình quân một xe mỗi ngày",
-  perVehicleGap: (low: string, amount: string, high: string, pct: string) =>
-    `Mỗi chiếc ${low} một ngày thu ${amount}, ít hơn ${high} ${pct}`,
+  perVehicleGap: (low: string, high: string, pct: string) =>
+    `Một ${low} mỗi ngày thu ít hơn ${high} ${pct}`,
   topShare: (type: string, pct: string) => `${type} mang về ${pct} doanh thu kỳ này`,
   perVehicleSame: "Tính trên mỗi chiếc, ba loại xe thu gần bằng nhau",
   refundsCalm: "Kỳ này không hoàn tiền, không khiếu nại nào chờ xét.",
@@ -208,7 +210,6 @@ export const REVENUE_TEXT = {
   byDayWeekend: (pct: string) => `Thứ Bảy, Chủ nhật chỉ thu bằng ${pct} ngày thường`,
   byDayTop: (day: string, amount: string) => `Ngày thu nhiều nhất là ${day}, được ${amount}`,
   byDayEmpty: "Kỳ này chưa có doanh thu",
-  vsPrev: "So kỳ trước",
   byDay: "Doanh thu theo ngày",
   byDayAside: "chia theo loại xe",
   prevTotal: "Tổng kỳ trước",
@@ -216,12 +217,8 @@ export const REVENUE_TEXT = {
   dayTip: (day: string, total: string, prev: string) => `${day} · ${total} · kỳ trước ${prev}`,
   byType: "Theo loại xe",
   type: "Loại xe",
-  vehicles: (n: number) => `${n} xe`,
   revenue: "Doanh thu",
   share: "Tỉ trọng",
-  trips: "Chuyến",
-  perVehicleDay: "Thu/xe/ngày",
-  refunds: "Tiền hoàn",
   export: (period: string) => `Xuất Excel ${period}`,
   exporting: "Đang xuất tệp",
   exportFailed: "Chưa xuất được tệp Excel, bạn thử lại sau ít giây nhé.",

@@ -116,20 +116,30 @@ export function NumberRow({
   value,
   detail,
   tone,
+  dense = false,
 }: {
   label: string;
   value: string;
   detail?: string | null;
   tone: "alert" | "ok" | "zero";
+  /** Đệm dọc 10px thay vì 12px, cho thẻ có chiều cao cố định. */
+  dense?: boolean;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 border-line border-t py-3 first:border-t-0 first:pt-0">
+    <div
+      className={cn(
+        "flex items-baseline justify-between gap-4 border-line border-t first:border-t-0 first:pt-0",
+        dense ? "py-2.5" : "py-3",
+      )}
+    >
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className={cn("text-body-lg", tone === "zero" ? "text-ink-tertiary" : "text-ink")}>
           {label}
         </span>
         {detail && tone !== "zero" ? (
-          <span className="text-body-md text-ink-secondary">{detail}</span>
+          <span title={detail} className="truncate text-body-md text-ink-secondary">
+            {detail}
+          </span>
         ) : null}
       </div>
       <span
