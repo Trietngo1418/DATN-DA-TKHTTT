@@ -1,6 +1,6 @@
 """API báo cáo: `/staff/reports/*` (FR-36, FR-37). Doanh thu chỉ Quản trị viên (NFR-09)."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -10,11 +10,13 @@ from starlette.concurrency import run_in_threadpool
 from app.core.deps import SessionDep
 from app.core.enums import CampusCode, VehicleType
 from app.core.permissions import CurrentUser, Perm, require
+from app.modules.reports import monitor, xlsx
 from app.modules.reports import operations as ops
 from app.modules.reports import revenue as rev
-from app.modules.reports import xlsx
 
 staff = APIRouter(prefix="/staff/reports", tags=["reports"])
+monitor_api = APIRouter(prefix="/staff", tags=["reports"])
+Watcher = Annotated[CurrentUser, Depends(require(Perm.FLEET_VIEW))]
 Revenuer = Annotated[CurrentUser, Depends(require(Perm.REPORTS_REVENUE))]
 Operator = Annotated[CurrentUser, Depends(require(Perm.REPORTS_OPS))]
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -221,4 +223,105 @@ async def operations(
             )
             for st in r.stations
         ],
+    )
+
+
+# --- Hàng việc và dải số màn giám sát (story 5.7; K1, K2, K3) --------------------------------
+
+
+class WorkItemOut(BaseModel):
+    kind: str = Field(description="alert | damage | violation")
+    id: str
+    subtype: str = Field(description="Loại Cảnh báo, mức Báo hỏng, hoặc pending với Cờ vi phạm")
+    vehicle_id: str
+    vehicle_code: str
+    station_name: str | None
+    opened_at: datetime
+    age_minutes: int
+    status: str = Field(description="new | in_progress")
+    assignee_name: str | None
+    deadline_at: datetime | None = Field(description="Hạn theo bảng K3 (nhận việc hoặc xong)")
+    overdue: bool
+    urgent: bool = Field(description="Di chuyển khi không có Chuyến hoặc ra khỏi vùng")
+
+
+class K1Out(BaseModel):
+    campus: CampusCode
+    usable: int
+    total: int
+    need: int = Field(description="Cần ít nhất 90% tổng xe")
+    red: bool = Field(description="Dưới 85%")
+
+
+class K2Out(BaseModel):
+    station_id: str
+    station_name: str
+    campus: CampusCode
+    minutes: int | None = Field(description="Phút hết xe liên tục; None khi chưa rõ lúc bắt đầu")
+    level: str = Field(description="ok | warn | alert theo ngưỡng cao điểm hay ngoài cao điểm")
+
+
+class StripOut(BaseModel):
+    k1: list[K1Out]
+    k2: K2Out | None = Field(description="Bãi hết xe lâu nhất")
+    empty_stations: int
+    in_peak: bool
+    overdue: int
+    oldest_overdue_minutes: int | None
+
+
+@monitor_api.get(
+    "/work-queue",
+    response_model=list[WorkItemOut],
+    summary="Hàng việc: Cảnh báo, Báo hỏng, Cờ vi phạm có tuổi và hạn",
+)
+async def work_queue(session: SessionDep, _: Watcher) -> list[WorkItemOut]:
+    async with session.begin():
+        items = await monitor.work_queue(session)
+    return [
+        WorkItemOut(
+            kind=i.kind,
+            id=i.id,
+            subtype=i.subtype,
+            vehicle_id=i.vehicle_id,
+            vehicle_code=i.vehicle_code,
+            station_name=i.station_name,
+            opened_at=i.opened_at,
+            age_minutes=i.age_minutes,
+            status=i.status,
+            assignee_name=i.assignee_name,
+            deadline_at=i.deadline_at,
+            overdue=i.overdue,
+            urgent=i.urgent,
+        )
+        for i in items
+    ]
+
+
+@monitor_api.get(
+    "/monitor-strip",
+    response_model=StripOut,
+    summary="Dải số màn giám sát: K1 Xe dùng được, K2 Bãi hết xe, việc quá hạn",
+)
+async def monitor_strip(session: SessionDep, _: Watcher) -> StripOut:
+    async with session.begin():
+        s = await monitor.strip(session)
+    return StripOut(
+        k1=[
+            K1Out(campus=k.campus, usable=k.usable, total=k.total, need=k.need, red=k.red)
+            for k in s.k1
+        ],
+        k2=K2Out(
+            station_id=s.k2.station_id,
+            station_name=s.k2.station_name,
+            campus=s.k2.campus,
+            minutes=s.k2.minutes,
+            level=s.k2.level,
+        )
+        if s.k2
+        else None,
+        empty_stations=s.empty_stations,
+        in_peak=s.in_peak,
+        overdue=s.overdue,
+        oldest_overdue_minutes=s.oldest_overdue_minutes,
     )

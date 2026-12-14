@@ -4150,6 +4150,82 @@
         }
       }
     },
+    "/api/v1/staff/work-queue": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Hàng việc: Cảnh báo, Báo hỏng, Cờ vi phạm có tuổi và hạn",
+        "operationId": "work_queue_api_v1_staff_work_queue_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WorkItemOut"
+                  },
+                  "type": "array",
+                  "title": "Response Work Queue Api V1 Staff Work Queue Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/monitor-strip": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Dải số màn giám sát: K1 Xe dùng được, K2 Bãi hết xe, việc quá hạn",
+        "operationId": "monitor_strip_api_v1_staff_monitor_strip_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StripOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/staff/alerts": {
       "get": {
         "tags": [
@@ -6538,6 +6614,81 @@
         ],
         "title": "HelmetCheckOut"
       },
+      "K1Out": {
+        "properties": {
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "usable": {
+            "type": "integer",
+            "title": "Usable"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "need": {
+            "type": "integer",
+            "title": "Need",
+            "description": "Cần ít nhất 90% tổng xe"
+          },
+          "red": {
+            "type": "boolean",
+            "title": "Red",
+            "description": "Dưới 85%"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campus",
+          "usable",
+          "total",
+          "need",
+          "red"
+        ],
+        "title": "K1Out"
+      },
+      "K2Out": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "title": "Station Id"
+          },
+          "station_name": {
+            "type": "string",
+            "title": "Station Name"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes",
+            "description": "Phút hết xe liên tục; None khi chưa rõ lúc bắt đầu"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level",
+            "description": "ok | warn | alert theo ngưỡng cao điểm hay ngoài cao điểm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "station_name",
+          "campus",
+          "minutes",
+          "level"
+        ],
+        "title": "K2Out"
+      },
       "LoginIn": {
         "properties": {
           "email": {
@@ -8736,6 +8887,61 @@
         "title": "StationPatch",
         "description": "Ô bỏ trống giữ nguyên. Cơ sở không đổi được (xóa rồi thêm lại)."
       },
+      "StripOut": {
+        "properties": {
+          "k1": {
+            "items": {
+              "$ref": "#/components/schemas/K1Out"
+            },
+            "type": "array",
+            "title": "K1"
+          },
+          "k2": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/K2Out"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bãi hết xe lâu nhất"
+          },
+          "empty_stations": {
+            "type": "integer",
+            "title": "Empty Stations"
+          },
+          "in_peak": {
+            "type": "boolean",
+            "title": "In Peak"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          },
+          "oldest_overdue_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Overdue Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "k1",
+          "k2",
+          "empty_stations",
+          "in_peak",
+          "overdue",
+          "oldest_overdue_minutes"
+        ],
+        "title": "StripOut"
+      },
       "TariffAdminOut": {
         "properties": {
           "renter_kind": {
@@ -9711,6 +9917,107 @@
           "page_size"
         ],
         "title": "WalletTxnPage"
+      },
+      "WorkItemOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "alert | damage | violation"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "subtype": {
+            "type": "string",
+            "title": "Subtype",
+            "description": "Loại Cảnh báo, mức Báo hỏng, hoặc pending với Cờ vi phạm"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "age_minutes": {
+            "type": "integer",
+            "title": "Age Minutes"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "new | in_progress"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At",
+            "description": "Hạn theo bảng K3 (nhận việc hoặc xong)"
+          },
+          "overdue": {
+            "type": "boolean",
+            "title": "Overdue"
+          },
+          "urgent": {
+            "type": "boolean",
+            "title": "Urgent",
+            "description": "Di chuyển khi không có Chuyến hoặc ra khỏi vùng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "subtype",
+          "vehicle_id",
+          "vehicle_code",
+          "station_name",
+          "opened_at",
+          "age_minutes",
+          "status",
+          "assignee_name",
+          "deadline_at",
+          "overdue",
+          "urgent"
+        ],
+        "title": "WorkItemOut"
       },
       "ZoneIn": {
         "properties": {
