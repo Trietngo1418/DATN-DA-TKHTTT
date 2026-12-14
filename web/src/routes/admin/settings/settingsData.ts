@@ -38,6 +38,28 @@ export function diffDraft(
   return { values, errors, changed };
 }
 
+/** Các ô đã đổi, theo thứ tự trên màn, cho thẻ "Thay đổi chưa lưu": nhãn, giá trị đang lưu, giá trị mới. */
+export function changedItems(
+  groups: readonly SettingGroup[],
+  draft: Record<string, string>,
+): { key: string; label: string; from: string; to: string }[] {
+  const out: { key: string; label: string; from: string; to: string }[] = [];
+  for (const g of groups) {
+    for (const i of g.items) {
+      const raw = (draft[i.key] ?? String(i.value)).trim();
+      if (raw === String(i.value) || parseWhole(raw) === i.value) continue;
+      const n = parseWhole(raw);
+      out.push({
+        key: i.key,
+        label: T.keys[i.key] ?? i.key,
+        from: withUnit(i.value, i.unit),
+        to: n === null ? raw || T.blank : withUnit(n, i.unit),
+      });
+    }
+  }
+  return out;
+}
+
 export function unitText(unit: string): string {
   return T.units[unit] ?? unit;
 }

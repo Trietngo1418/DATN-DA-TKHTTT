@@ -1,17 +1,21 @@
-// Dải số góc trên trái màn giám sát (story 5.7; K1 Xe dùng được, K2 Bãi hết xe, việc quá hạn). Luật
-// trình bày 14/12/2026: việc gấp nhất thành số lớn kèm một câu 16px; việc khác là dòng 16px có chấm
-// dưới đường kẻ mảnh; số trong ngưỡng không ghi; không có gì thì một câu yên tâm. Mỗi việc bấm được
-// tới chỗ xử lý.
+// Khối Tình hình, đầu cột panel bên trái màn giám sát (story 5.7: K1 Xe dùng được, K2 Bãi hết xe, việc
+// quá hạn; story 12.1: bãi sẽ thiếu ở cao điểm kế tiếp). Luật trình bày 14/12/2026 và luật bố cục
+// R7, R11.4: việc gấp nhất thành số lớn kèm một câu 16px; tối đa hai việc sau là dòng 16px có chấm dưới
+// đường kẻ mảnh; số trong ngưỡng không ghi; không có gì thì một câu yên tâm. Mỗi việc bấm được tới chỗ
+// xử lý. Số xe sẵn sàng ở bãi đếm từ ảnh chụp đội xe đang sống, dự báo từ `/staff/forecasts`.
 import { type ReactNode, useMemo } from "react";
 import { Link } from "react-router";
 import { MONITOR_TEXT as T } from "@/copy/admin";
 import { cn } from "@/lib/utils";
 import type { CampusKey } from "@/map/campuses";
 import { ADMIN_PATHS } from "../nav";
+import { useForecasts } from "../reports/queries";
+import { usePerms } from "../shell";
 import { tripPath } from "../trips/tripData";
 import type { StaffVehicle } from "./fleetData";
 import { campusLabel, type StripLine, stripView, type Target } from "./monitorData";
 import { useMonitorStrip, useWorkQueue } from "./monitorQueries";
+import { peakView, situation } from "./peakData";
 
 export type Pickers = {
   onPickVehicle: (id: string) => void;
@@ -19,11 +23,29 @@ export type Pickers = {
   onPickCampus: (campus: CampusKey) => void;
 };
 
-/** Bảng nổi trên bản đồ có tiêu đề 16px đậm (không nhãn mono). */
-export function OverlayCard({ title, children }: { title: string; children: ReactNode }) {
+/** Bảng nổi trong cột panel của bản đồ: rộng cả cột, đệm 16, tiêu đề 16px đậm (không nhãn mono). */
+export function OverlayCard({
+  title,
+  aside,
+  className,
+  children,
+}: {
+  title: string;
+  aside?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <section className="pointer-events-auto w-full rounded-xl bg-card p-panel text-ink">
-      <h2 className="m-0 mb-2 font-semibold text-body-lg text-ink">{title}</h2>
+    <section
+      className={cn(
+        "pointer-events-auto w-full shrink-0 rounded-xl bg-card p-4 text-ink",
+        className,
+      )}
+    >
+      <header className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="m-0 font-semibold text-body-lg text-ink">{title}</h2>
+        {aside}
+      </header>
       {children}
     </section>
   );
@@ -54,13 +76,13 @@ export function DotLine({ tone, children }: { tone: "alert" | "warn"; children: 
           tone === "alert" ? "bg-danger" : "bg-warning",
         )}
       />
-      <span className="min-w-0 num">{children}</span>
+      <span className="line-clamp-2 min-w-0 num">{children}</span>
     </>
   );
 }
 
 const ROW =
-  "flex w-full items-start gap-2.5 rounded-md px-1 py-1.5 text-left text-body-lg text-ink no-underline hover:bg-mist";
+  "flex w-full items-start gap-2.5 rounded-md px-1 py-1.5 text-left text-body-md text-ink no-underline hover:bg-mist";
 
 export function MonitorStrip({
   campus,
@@ -73,13 +95,25 @@ export function MonitorStrip({
 } & Pickers) {
   const strip = useMonitorStrip();
   const queue = useWorkQueue();
-  const view = useMemo(
-    () =>
-      strip.data ? stripView(strip.data, campus, vehicles, queue.data ?? [], Date.now()) : null,
-    [strip.data, campus, vehicles, queue.data],
-  );
+  const perms = usePerms();
+  const forecasts = useForecasts(perms.has("forecast.view"));
+  const stations = forecasts.data?.stations;
+  const view = useMemo(() => {
+    if (!strip.data) return null;
+    const now = Date.now();
+    const lines = stripView(strip.data, campus, vehicles, queue.data ?? [], now).lines;
+    const available = new Map<string, number>();
+    for (const v of vehicles)
+      if (v.station_id && v.status === "available")
+        available.set(v.station_id, (available.get(v.station_id) ?? 0) + 1);
+    const peak =
+      stations && vehicles.length
+        ? peakView(stations, campus, (id) => available.get(id) ?? 0, now)
+        : null;
+    return situation(lines, peak, campus);
+  }, [strip.data, campus, vehicles, queue.data, stations]);
   if (!view) return null;
-  const [lead, ...rest] = view.lines;
+  const { lead, rest } = view;
 
   return (
     <OverlayCard title={T.strip(campusLabel(campus))}>
@@ -100,7 +134,7 @@ export function MonitorStrip({
           ) : null}
         </>
       ) : (
-        <p className="m-0 text-body-lg text-ink">{T.calm}</p>
+        <p className="m-0 text-body-lg text-ink">{view.calm}</p>
       )}
     </OverlayCard>
   );

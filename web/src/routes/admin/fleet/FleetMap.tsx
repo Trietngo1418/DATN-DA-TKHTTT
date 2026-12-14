@@ -1,12 +1,14 @@
 // Bản đồ đội xe 2D (story 5.1 phần 5.2, màn QT-01, FR-22): mọi Xe với màu và dấu hình của 6 trạng thái,
-// hình chấm theo Loại xe; ghim bãi hiện số đang đỗ trên sức chứa; chú thích trạng thái góc dưới trái.
+// hình chấm theo Loại xe; ghim bãi hiện số đang đỗ trên sức chứa. Luật bố cục R11.4 (14/12/2026): mọi
+// panel (Tình hình, Hàng việc, chú giải) xếp một cột bên trái rộng 340, cách mép 16; bản đồ đặt Cơ sở
+// vừa khung chừa 372 bên trái; phóng to, thu nhỏ góc dưới phải. Số theo Loại xe chỉ trên chip (kèm
+// dấu hình), số theo trạng thái chỉ trong chú giải.
 // Thanh công cụ: công tắc 2D/3D, chọn Cơ sở, lọc Loại xe, giờ làm mới, chuông. Dữ liệu hỏi lại mỗi 5 giây
 // (NFR-07); luồng SSE vị trí xe nối khi gộp story 3.2. Bấm chấm mở thẻ tóm tắt xe (panel xe của story 5.3, `VehiclePanel`).
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
-import { FloatingPanel } from "@/components/FloatingPanel";
 import { Icon } from "@/components/Icon";
 import { SegmentedToggle } from "@/components/SegmentedToggle";
 import { ToastViewport } from "@/components/Toast";
@@ -14,6 +16,7 @@ import { VehicleDot } from "@/components/VehicleDot";
 import { NAV_TEXT, SHELL_TEXT, FLEET_TEXT as T, TOOLBAR_TEXT as TB } from "@/copy/admin";
 import { SCENE_TEXT } from "@/copy/scene";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
+import { cn } from "@/lib/utils";
 import { VEHICLE_STATUSES, VEHICLE_TYPES } from "@/lib/vehicleDot";
 import { hasWebGL } from "@/lib/webgl";
 import type { CampusKey } from "@/map/campuses";
@@ -33,8 +36,7 @@ import {
   toMapVehicles,
   typeCounts,
 } from "./fleetData";
-import { MonitorStrip } from "./MonitorStrip";
-import { PeakBlock } from "./PeakBlock";
+import { MonitorStrip, OverlayCard } from "./MonitorStrip";
 import { StationPanel } from "./StationPanel";
 import { VehiclePanel } from "./VehiclePanel";
 import { WorkQueue } from "./WorkQueue";
@@ -43,6 +45,9 @@ import { WorkQueue } from "./WorkQueue";
 const FleetScene = lazy(() => import("./FleetScene"));
 
 type View = "2d" | "3d";
+
+/** Lề khi đặt Cơ sở vừa khung: chừa cột panel bên trái (16 + 340 + 16). */
+const FIT_PADDING = { top: 48, right: 64, bottom: 48, left: 372 };
 
 export function CampusSelect({
   value,
@@ -70,27 +75,26 @@ export function CampusSelect({
   );
 }
 
+/** Chú giải trạng thái: chỗ duy nhất đếm xe theo trạng thái. Số 0 nhạt đi. */
 function Legend({ counts }: { counts: Record<(typeof VEHICLE_STATUSES)[number], number> }) {
   return (
-    <FloatingPanel title={T.legend} className="pointer-events-auto w-[460px] max-w-full">
-      <ul className="grid grid-cols-3 gap-x-4 gap-y-1.5">
+    <OverlayCard title={T.legend} className="mt-auto">
+      <ul className="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-2 p-0">
         {VEHICLE_STATUSES.map((s) => (
-          <li key={s} className="flex items-center gap-2 text-body-sm text-ink">
+          <li
+            key={s}
+            className={cn(
+              "flex items-center gap-2 text-body-md",
+              counts[s] ? "text-ink" : "text-ink-tertiary",
+            )}
+          >
             <VehicleDot vehicleType="e_scooter" status={s} size={16} />
-            <span className="num">{T.legendCount(VEHICLE_STATUS_TEXT[s], counts[s])}</span>
+            <span className="min-w-0 flex-1 truncate">{VEHICLE_STATUS_TEXT[s]}</span>
+            <span className="num">{counts[s]}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-label-mono-sm text-ink-tertiary uppercase">
-        <span>{T.shapes}:</span>
-        {VEHICLE_TYPES.map((t) => (
-          <span key={t} className="inline-flex items-center gap-1.5">
-            <VehicleDot vehicleType={t} status="in_trip" size={12} />
-            {VEHICLE_TYPE_TEXT[t]}
-          </span>
-        ))}
-      </p>
-    </FloatingPanel>
+    </OverlayCard>
   );
 }
 
@@ -188,7 +192,12 @@ export function FleetMap() {
 
   const typeOptions = [
     { value: "all", label: TB.allTypes, count: byType.all },
-    ...VEHICLE_TYPES.map((t) => ({ value: t, label: VEHICLE_TYPE_TEXT[t], count: byType[t] })),
+    ...VEHICLE_TYPES.map((t) => ({
+      value: t,
+      label: VEHICLE_TYPE_TEXT[t],
+      count: byType[t],
+      icon: <VehicleDot vehicleType={t} status="available" size={14} />,
+    })),
   ];
 
   return (
@@ -244,7 +253,8 @@ export function FleetMap() {
             selectedVehicleId={selected}
             onSelectVehicle={setSelected}
             fitCampus={campus}
-            controlsClassName="bottom-10 right-3"
+            fitPadding={FIT_PADDING}
+            controlsClassName="bottom-10 right-4"
             onReady={() => setMapReady(true)}
             noWebglExtra={
               <Button size="md" asChild>
@@ -293,33 +303,8 @@ export function FleetMap() {
             />
           </Suspense>
         )}
-        <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col items-start gap-2">
-          {fleet.error && !fleet.data ? (
-            <p
-              role="alert"
-              className="pointer-events-auto rounded-lg bg-card px-4 py-3 text-body-sm"
-            >
-              {T.error}
-            </p>
-          ) : null}
-          {fleet.isPending ? (
-            <p
-              role="status"
-              className="rounded-tag bg-card px-3 py-1.5 font-mono text-label-mono-sm uppercase"
-            >
-              {T.loading}
-            </p>
-          ) : null}
-          {fleet.data && shown.length === 0 ? (
-            <p role="status" className="rounded-lg bg-card px-4 py-3 text-body-sm">
-              {T.empty}
-            </p>
-          ) : null}
-          <Legend counts={byStatus} />
-        </div>
-        {/* Dải số góc trên trái (khối "Trước cao điểm" xếp tiếp bên dưới), hàng việc góc trên phải; nổi
-            trên cả bản đồ 2D và cảnh 3D. */}
-        <div className="pointer-events-none absolute top-3 left-3 z-20 flex w-[380px] max-w-[calc(100%-24px)] flex-col gap-2">
+        {/* Cột panel bên trái (R11.4): Tình hình, Hàng việc, chú giải; nổi trên cả bản đồ 2D và cảnh 3D. */}
+        <div className="pointer-events-none absolute top-4 bottom-4 left-4 z-20 flex w-[340px] max-w-[calc(100%-32px)] flex-col gap-4">
           <MonitorStrip
             campus={campus}
             vehicles={fleet.data?.vehicles ?? []}
@@ -330,22 +315,32 @@ export function FleetMap() {
             }}
             onPickCampus={pickCampus}
           />
-          <PeakBlock
+          <WorkQueue
             campus={campus}
             vehicles={fleet.data?.vehicles ?? []}
-            onPickStation={(id) => onSelectStation(id)}
+            onPickVehicle={focusVehicle}
+            onPickCampus={pickCampus}
           />
+          {fleet.error && !fleet.data ? (
+            <p
+              role="alert"
+              className="pointer-events-auto m-0 rounded-xl bg-card p-4 text-body-md text-ink"
+            >
+              {T.error}
+            </p>
+          ) : null}
+          {fleet.isPending ? (
+            <p role="status" className="m-0 rounded-xl bg-card p-4 text-body-md text-ink-secondary">
+              {T.loading}
+            </p>
+          ) : null}
+          {fleet.data && shown.length === 0 ? (
+            <p role="status" className="m-0 rounded-xl bg-card p-4 text-body-md text-ink">
+              {T.empty}
+            </p>
+          ) : null}
+          <Legend counts={byStatus} />
         </div>
-        {picked || pickedStationRow ? null : (
-          <div className="pointer-events-none absolute top-3 right-3 bottom-36 z-20 flex flex-col items-end">
-            <WorkQueue
-              campus={campus}
-              vehicles={fleet.data?.vehicles ?? []}
-              onPickVehicle={focusVehicle}
-              onPickCampus={pickCampus}
-            />
-          </div>
-        )}
         <ToastViewport className="absolute top-3 left-1/2 z-30 -translate-x-1/2" />
         {/* Chừa chỗ cho nút phóng to, thu nhỏ ở góc dưới phải: panel dài thì cuộn bên trong. */}
         {picked ? (

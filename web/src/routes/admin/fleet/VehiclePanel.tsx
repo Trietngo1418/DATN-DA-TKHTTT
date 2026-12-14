@@ -66,8 +66,6 @@ function PanelBody({ vehicleId, onClose }: { vehicleId: string; onClose: () => v
     <FloatingPanel
       aria-label={p ? T.label(p.code) : T.loading}
       aria-busy={panel.isPending}
-      title={p ? VEHICLE_TYPE_TEXT[p.vehicle_type] : null}
-      aside={p && p.speed_kmh != null && p.speed_kmh > MOVING_KMH ? T.moving : null}
       onClose={onClose}
       className="pointer-events-auto flex max-h-full w-[340px] flex-col overflow-y-auto"
     >
@@ -119,13 +117,18 @@ function PanelContent({ p }: { p: VehiclePanelData }) {
         <b className="font-display-type text-display-xs uppercase leading-none">{p.code}</b>
         <StatusChip status={p.status}>{VEHICLE_STATUS_TEXT[p.status]}</StatusChip>
       </div>
+      {/* Loại xe ở dòng phụ dưới mã, không làm nhãn mono trên đầu panel (luật chữ R8). */}
+      <p className="m-0 mt-2 text-body-md text-ink-secondary">
+        {VEHICLE_TYPE_TEXT[p.vehicle_type]}
+        {p.speed_kmh != null && p.speed_kmh > MOVING_KMH ? ` · ${T.moving}` : ""}
+      </p>
       <dl className="mt-3 flex flex-col text-body-md">
         <Row label={T.trip}>
           {p.trip ? (
             <>
               {T.tripOf(p.trip.renter_name ?? T.someRenter, when(p.trip.started_at))}
               {p.trip.return_requested_at ? (
-                <span className="block text-help font-normal text-danger-strong">
+                <span className="block text-body-md font-normal text-danger-strong">
                   {T.returnAsked}
                 </span>
               ) : null}
@@ -152,9 +155,11 @@ function PanelContent({ p }: { p: VehiclePanelData }) {
           <Row label={T.maintenance}>
             {T.inMaintenance(when(p.maintenance.since), p.maintenance.started_by_name)}
             {damageIdOfNote(p.maintenance.note) ? (
-              <span className="block font-normal text-help text-ink-secondary">{T.byDamage}</span>
+              <span className="block font-normal text-body-md text-ink-secondary">
+                {T.byDamage}
+              </span>
             ) : p.maintenance.note ? (
-              <span className="block font-normal text-help text-ink-secondary">
+              <span className="block font-normal text-body-md text-ink-secondary">
                 {p.maintenance.note}
               </span>
             ) : null}
@@ -281,26 +286,26 @@ function Commands({ p }: { p: VehiclePanelData }) {
         />
       ) : null}
       {sendError ? (
-        <p role="alert" className="text-help text-danger-strong">
+        <p role="alert" className="text-body-md text-danger-strong">
           {sendError}
         </p>
       ) : null}
       <div aria-live="polite" className="empty:hidden">
         {shownKind && (sending || phase === "pending") ? (
-          <p className="flex items-start gap-2 text-body-sm">
+          <p className="flex items-start gap-2 text-body-md">
             <span
               aria-hidden
               className="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-ink motion-reduce:animate-none"
             />
             <span>
               <b className="font-medium">{T.pending[shownKind](p.code)}</b>
-              <span className="block text-help text-ink-secondary">{T.waitUpTo}</span>
+              <span className="block text-body-md text-ink-secondary">{T.waitUpTo}</span>
             </span>
           </p>
         ) : c && phase === "succeeded" ? (
-          <p className="text-body-sm text-ink-secondary">{T.done[c.kind](p.code)}</p>
+          <p className="text-body-md text-ink-secondary">{T.done[c.kind](p.code)}</p>
         ) : c && (phase === "timeout" || phase === "refused") ? (
-          <p className="rounded-lg bg-danger-surface p-3 text-body-sm">
+          <p className="rounded-lg bg-danger-surface p-3 text-body-md">
             {phase === "timeout" ? T.failed[c.kind](p.code) : T.refused[c.kind](p.code)}
           </p>
         ) : null}
@@ -346,7 +351,7 @@ function useMaintenanceButton({ p }: { p: VehiclePanelData }) {
     ),
     note:
       reasons.length || error ? (
-        <div id={reasonId} className="flex flex-col gap-1 text-help">
+        <div id={reasonId} className="flex flex-col gap-1 text-body-md">
           {reasons.map((r) => (
             <p key={r} className="text-ink-secondary">
               {MAINTENANCE_BLOCK_TEXT[r]}
@@ -368,10 +373,8 @@ function OpenWork({ p }: { p: VehiclePanelData }) {
     <>
       {p.alerts.length ? (
         <section className="mt-3 border-line border-t pt-3">
-          <h3 className="font-mono text-label-mono-sm text-ink uppercase">
-            {T.alerts(p.alerts.length)}
-          </h3>
-          <ul className="mt-1 flex flex-col text-body-sm">
+          <h3 className="m-0 font-semibold text-body-lg text-ink">{T.alerts(p.alerts.length)}</h3>
+          <ul className="mt-1 flex flex-col text-body-md">
             {p.alerts.map((a) => (
               <li key={a.id} className="flex justify-between gap-3 py-1">
                 <span className="first-letter:uppercase">{ALERT_KIND_TEXT[a.kind]}</span>
@@ -383,10 +386,10 @@ function OpenWork({ p }: { p: VehiclePanelData }) {
       ) : null}
       {p.damage_reports.length ? (
         <section className="mt-3 border-line border-t pt-3">
-          <h3 className="font-mono text-label-mono-sm text-ink uppercase">
+          <h3 className="m-0 font-semibold text-body-lg text-ink">
             {T.damage(p.damage_reports.length)}
           </h3>
-          <ul className="mt-1 flex flex-col text-body-sm">
+          <ul className="mt-1 flex flex-col text-body-md">
             {p.damage_reports.map((d) => (
               <li key={d.id} className="flex items-baseline justify-between gap-3 py-1">
                 <span>
@@ -401,14 +404,14 @@ function OpenWork({ p }: { p: VehiclePanelData }) {
                       {` · ${DAMAGE_SEVERITY_TEXT[d.severity].toLowerCase()}`}
                     </span>
                   ) : null}
-                  <span className="block text-help text-ink-tertiary num">
+                  <span className="block text-body-md text-ink-tertiary num">
                     {T.dueBy(when(d.due_at))}
                   </span>
                 </span>
                 {perms.has("damage.handle") ? (
                   <Link
                     to={`${ADMIN_PATHS.damage}?phieu=${d.id}`}
-                    className="shrink-0 text-body-sm text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
+                    className="shrink-0 text-body-md text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
                   >
                     {T.openDamage}
                   </Link>

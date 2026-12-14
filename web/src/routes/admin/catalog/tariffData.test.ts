@@ -46,7 +46,8 @@ const draft = (over: Partial<TariffDraft> = {}): TariffDraft => ({
   unlock_fee: "2.500",
   per_minute: "600",
   per_km: "1200",
-  effective_from: "2027-01-01T07:00",
+  effective_date: "01/01/2027",
+  effective_time: "07:00",
   ...over,
 });
 
@@ -54,8 +55,20 @@ describe("kiểm ô Bảng giá trước khi gửi", () => {
   const now = new Date("2026-12-14T00:00:00Z");
 
   it("giá âm và ngày quá khứ báo tại ô sai", () => {
-    const out = checkDraft(draft({ per_km: "-1", effective_from: "2026-01-01T07:00" }), now);
+    const out = checkDraft(draft({ per_km: "-1", effective_date: "01/01/2026" }), now);
     expect(out).toEqual({ errors: { per_km: "greater_than_equal", effective_from: "in_past" } });
+  });
+
+  it("ngày giờ gõ sai dạng báo đúng ô, bỏ trống cả hai thì báo cần nhập", () => {
+    expect(checkDraft(draft({ effective_date: "31/02/2027" }), now)).toEqual({
+      errors: { effective_from: "date_format" },
+    });
+    expect(checkDraft(draft({ effective_time: "25:00" }), now)).toEqual({
+      errors: { effective_from: "date_format" },
+    });
+    expect(checkDraft(draft({ effective_date: "", effective_time: "" }), now)).toEqual({
+      errors: { effective_from: "required" },
+    });
   });
 
   it("ô trống báo cần nhập", () => {
@@ -114,7 +127,7 @@ describe("nhóm dòng giá và chữ lỗi", () => {
   });
 
   it("chữ lỗi theo ô", () => {
-    expect(tariffFieldText("effective_from", "required")).toBe("Chọn ngày giờ hiệu lực.");
+    expect(tariffFieldText("effective_from", "required")).toBe("Nhập ngày giờ hiệu lực.");
     expect(tariffFieldText("per_km", "greater_than_equal")).toBe("Giá không được âm.");
     expect(tariffFieldText("per_km", "la")).toBe("Giá trị chưa hợp lệ.");
   });

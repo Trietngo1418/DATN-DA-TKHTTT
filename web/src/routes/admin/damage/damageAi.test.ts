@@ -11,14 +11,14 @@ const r = {
 };
 
 describe("gợi ý AI của phiếu báo hỏng", () => {
-  it("chưa nhân viên nào sửa: phiếu đang dùng gợi ý, mức nặng thì nói xe đã vào bảo trì", () => {
+  it("chưa nhân viên nào sửa: một dòng, mức nặng thì nói xe đã vào bảo trì", () => {
     expect(damageAiView(r)).toEqual({
       title: "AI đoán lỗi gãy vỡ, mức nặng",
-      lines: [
-        "Phiếu đang dùng loại và mức này vì chưa nhân viên nào sửa.",
-        "Xe đã vào bảo trì theo mức nặng. AI đoán sai thì đổi mức ở dưới.",
-      ],
+      lines: ["Xe đã vào bảo trì theo mức này tới khi nhân viên chốt."],
     });
+    expect(damageAiView({ ...r, ai_severity: "minor", severity: "minor" }).lines).toEqual([
+      "Phiếu tạm dùng kết quả này tới khi nhân viên chốt.",
+    ]);
   });
 
   it("nhân viên chốt khác thì ghi nhân viên chốt gì", () => {
@@ -41,7 +41,7 @@ describe("gợi ý AI của phiếu báo hỏng", () => {
     const none = { ...r, ai_category: null, ai_severity: null, changes: [] };
     expect(damageAiView(none)).toEqual({
       title: "AI chưa phân loại được ảnh này",
-      lines: ["Nhân viên tự chọn loại và mức ở dưới."],
+      lines: ["Chọn loại và mức ở dưới."],
     });
     expect(damageAiView({ ...none, status: "resolved" }).lines).toEqual([]);
   });

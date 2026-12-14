@@ -224,6 +224,7 @@ def _staff_complaint(v: complaints.StaffComplaint) -> StaffComplaintOut:
         trip_id=c.trip_id,
         renter_id=c.renter_id,
         renter_email=v.renter_email,
+        renter_name=v.renter_name,
         vehicle_code=v.vehicle_code,
         content=c.content,
         requested_amount=c.requested_amount,

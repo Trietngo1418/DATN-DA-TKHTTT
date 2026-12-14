@@ -61,6 +61,11 @@ type MapViewProps = {
    * quản trị). Bỏ qua khi có `initialView`.
    */
   fitCampus?: CampusKey;
+  /**
+   * Lề khi đặt Cơ sở vừa khung (khổ rộng). Mặc định 48 mỗi bề; bản đồ đội xe chừa bề trái cho cột panel.
+   * Khổ hẹp vẫn 12.
+   */
+  fitPadding?: { top: number; right: number; bottom: number; left: number };
   /** Thêm dưới câu báo khi máy không chạy được WebGL (MapLibre cần WebGL 2), ví dụ lối sang danh sách. */
   noWebglExtra?: ReactNode;
   /** Giữ điểm này ở giữa khung (màn Chuyến đang chạy: vị trí Xe); đổi giá trị thì bản đồ trượt theo. */
@@ -112,6 +117,7 @@ export function MapView({
   routes,
   controlsClassName = "top-3 right-3",
   fitCampus,
+  fitPadding,
   noWebglExtra,
   follow,
   followOffset,
@@ -155,7 +161,7 @@ export function MapView({
                   : { top: 104, bottom: 72, left: 72, right: 72 }
                 : narrow
                   ? 12
-                  : 48,
+                  : (fitPadding ?? 48),
               maxZoom: 17.5,
             },
           }),
@@ -303,13 +309,16 @@ export function MapView({
 
   // Đổi Cơ sở: bay tới khung của Cơ sở mới (lần tạo bản đồ đã đặt khung đầu).
   const fittedCampus = useRef(fitCampus);
+  // Lề chỉ đọc lúc bay: đổi lề (đối tượng mới mỗi lần vẽ) không tự bay lại.
+  const fitPaddingRef = useRef(fitPadding);
+  fitPaddingRef.current = fitPadding;
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !fitCampus || initialView || fittedCampus.current === fitCampus) return;
     fittedCampus.current = fitCampus;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     map.fitBounds(campusBounds(fitCampus), {
-      padding: map.getContainer().clientWidth < 640 ? 12 : 48,
+      padding: map.getContainer().clientWidth < 640 ? 12 : (fitPaddingRef.current ?? 48),
       maxZoom: 17.5,
       duration: reduce ? 0 : 600,
     });

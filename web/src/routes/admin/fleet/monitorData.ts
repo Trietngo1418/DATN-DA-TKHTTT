@@ -139,16 +139,14 @@ export function stripView(
     if (gap > 0) {
       const counts = UNUSABLE.map((s) => [s, here.filter((v) => v.status === s).length] as const);
       const [worst, n] = counts.reduce((a, b) => (b[1] > a[1] ? b : a));
-      const text =
-        n > 0
-          ? `${T.short(gap, k1.usable, k1.total, k1.need)} · ${T.cause[worst](n)}`
-          : T.short(gap, k1.usable, k1.total, k1.need);
+      const cause = n > 0 ? T.cause[worst] : null;
+      const text = T.short(gap, cause);
       lines.push({
         key: "k1",
         tone: k1.red ? "alert" : "warn",
         text,
         figure: T.leadShort(gap),
-        lead: T.leadShortLine(k1.usable, k1.total, k1.need, n > 0 ? T.cause[worst](n) : null),
+        lead: T.leadShortLine(k1.usable, k1.need, cause),
         target: { kind: "vehicles", status: worst },
       });
     }

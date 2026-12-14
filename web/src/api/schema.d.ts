@@ -4400,6 +4400,11 @@ export interface components {
             renter_id: string;
             /** Renter Email */
             renter_email: string;
+            /**
+             * Renter Name
+             * @description Họ tên người thuê, trống nếu chưa khai
+             */
+            renter_name?: string | null;
             /** Vehicle Code */
             vehicle_code: string;
             /** Content */

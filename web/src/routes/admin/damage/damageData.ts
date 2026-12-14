@@ -182,7 +182,6 @@ export function damageAiView(
     r.category === r.ai_category && (r.ai_severity === null || r.severity === r.ai_severity);
   if (!same) return { title, lines: [T.aiDiff(DAMAGE_CATEGORY_TEXT[r.category], sev(r.severity))] };
   if (staffEdited) return { title, lines: [T.aiAgreed] };
-  const lines: string[] = [T.aiPrefilled];
-  if (open && r.ai_severity === "major") lines.push(T.aiMajor);
-  return { title, lines };
+  // Một dòng: mức nặng còn mở thì nói hệ quả (xe đã vào bảo trì), còn lại nói phiếu đang tạm dùng.
+  return { title, lines: [open && r.ai_severity === "major" ? T.aiMajor : T.aiPrefilled] };
 }

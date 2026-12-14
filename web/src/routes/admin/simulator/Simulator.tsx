@@ -3,7 +3,7 @@
 // chuyển khi không có chuyến, về bình thường), gửi `POST /staff/sim/scenarios`; trạng thái máy giả
 // lập và kịch bản đang có hiệu lực hỏi lại `GET /staff/sim/status` mỗi 3 giây.
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
@@ -22,6 +22,7 @@ import {
   checkDraft,
   type Draft,
   type DraftIssues,
+  routeOpensAlert,
   routesFor,
   SCENARIOS,
   type Scenario,
@@ -82,15 +83,15 @@ export function Simulator() {
           {T.openMap}
         </Link>
       </AdminToolbar>
-      <p className="-mt-1 mb-3 text-body-sm text-ink-secondary">{T.demoNote}</p>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_380px] gap-3">
+      {/* R11.5: biểu mẫu 8 cột, cột phụ 4 cột cao bằng biểu mẫu (thẻ cuối giãn tới đáy). */}
+      <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
         <SendCard
           vehicles={vehicles.data}
           vehiclesLoading={vehicles.isPending}
           routes={routes.data ?? []}
           onSent={record}
         />
-        <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto">
+        <div className="col-span-4 flex min-h-0 min-w-0 flex-col gap-4">
           <StatusCard st={st} loading={status.isPending} error={status.error} />
           <ActiveCard
             active={st?.active}
@@ -98,22 +99,21 @@ export function Simulator() {
             onSent={record}
             disabled={!st?.mqtt_connected}
           />
-          <Card>
+          <Card className="flex min-h-0 flex-1 flex-col">
             <CardTitle>{T.history}</CardTitle>
             {history.length === 0 ? (
-              <p className="text-body-md text-ink-tertiary">{T.noHistory}</p>
+              <p className="text-body-md text-ink-secondary">{T.noHistory}</p>
             ) : (
-              <ol className="m-0 flex list-none flex-col p-0">
+              <ol className="m-0 flex min-h-0 list-none flex-col overflow-y-auto p-0">
                 {history.map((h) => (
                   <li
                     key={h.id}
-                    className="flex items-baseline justify-between gap-3 border-line border-t py-1.5"
+                    className="flex items-baseline justify-between gap-3 border-line border-t py-2"
                   >
-                    <span className="min-w-0 truncate text-body-sm">
-                      <b className="font-mono text-label-mono font-semibold">{h.code}</b>{" "}
-                      {T.names[h.scenario]}
+                    <span className="min-w-0 truncate text-body-md">
+                      <b className="font-semibold">{h.code}</b> {T.names[h.scenario]}
                     </span>
-                    <span className="shrink-0 text-help text-ink-tertiary num">
+                    <span className="shrink-0 text-body-md text-ink-secondary num">
                       {formatTime(h.at)}
                     </span>
                   </li>
@@ -149,6 +149,13 @@ function SendCard({
   const [done, setDone] = useState<string | null>(null);
   const vehicle = vehicles?.find((v) => v.id === draft.vehicleId);
   const choices = routesFor(routes, vehicle);
+  const effect = (s: Scenario) => {
+    if (blocked(s, vehicle)) return T.bikeNoBattery;
+    if (s !== "route" || !vehicle) return T.effects[s];
+    return routeOpensAlert(vehicle)
+      ? T.routeNoTrip(vehicle.code)
+      : T.routeNoAlert(vehicle.code, vehicle.status === "maintenance");
+  };
 
   const send = useMutation({
     mutationFn: (code: string) =>
@@ -181,8 +188,8 @@ function SendCard({
   }, {});
 
   return (
-    <Card className="flex min-h-0 flex-col overflow-y-auto">
-      <CardTitle>{T.send}</CardTitle>
+    <Card className="col-span-8 flex min-h-0 flex-col overflow-y-auto">
+      <CardTitle aside={T.demoNote}>{T.send}</CardTitle>
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Field
           label={T.vehicle}
@@ -218,11 +225,11 @@ function SendCard({
           )}
         </Field>
         {vehicles && vehicles.length === 0 ? (
-          <p className="text-body-sm text-ink-secondary">{T.noVehicles}</p>
+          <p className="text-body-md text-ink-secondary">{T.noVehicles}</p>
         ) : null}
 
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="mb-1 text-body-sm font-medium text-ink">{T.scenario}</legend>
+          <legend className="mb-1 font-medium text-body-md text-ink">{T.scenario}</legend>
           <div className="grid grid-cols-2 gap-2">
             {SCENARIOS.map((s) => {
               const off = blocked(s, vehicle);
@@ -231,7 +238,7 @@ function SendCard({
                 <label
                   key={s}
                   className={cn(
-                    "flex cursor-pointer gap-3 rounded-md border px-3 py-2.5",
+                    "flex cursor-pointer gap-3 rounded-md border px-3 py-2",
                     on ? "border-ink bg-mist" : "border-line hover:border-ink-tertiary",
                     off && "cursor-not-allowed opacity-50",
                   )}
@@ -247,9 +254,7 @@ function SendCard({
                   />
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="text-body-md font-semibold text-ink">{T.names[s]}</span>
-                    <span className="text-help text-ink-secondary">
-                      {off ? T.bikeNoBattery : T.effects[s]}
-                    </span>
+                    <span className="text-body-md text-ink-secondary">{effect(s)}</span>
                   </span>
                 </label>
               );
@@ -320,12 +325,12 @@ function SendCard({
           ) : null}
         </div>
         {done ? (
-          <p role="status" className="text-body-sm text-ink">
+          <p role="status" className="text-body-md text-ink">
             {done}
           </p>
         ) : null}
         {send.isError ? (
-          <p role="alert" className="text-body-sm text-danger-strong">
+          <p role="alert" className="text-body-md text-danger-strong">
             {adminErrorText(send.error)}
           </p>
         ) : null}
@@ -363,15 +368,6 @@ function NumberField({
   );
 }
 
-function Stat({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="font-mono text-label-mono-sm text-ink-tertiary uppercase">{label}</dt>
-      <dd className="m-0 font-semibold text-title-dialog text-ink num">{children}</dd>
-    </div>
-  );
-}
-
 function StatusCard({
   st,
   loading,
@@ -396,7 +392,7 @@ function StatusCard({
         <p className="text-body-md text-danger-strong">{adminErrorText(error)}</p>
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="flex items-center gap-2 text-body-md font-semibold">
+          <p className="m-0 flex items-center gap-2 font-semibold text-body-lg">
             <span
               aria-hidden="true"
               className={cn(
@@ -406,13 +402,15 @@ function StatusCard({
             />
             {st.online ? T.online : T.offline}
           </p>
-          {st.online ? null : <p className="text-help text-ink-secondary">{T.offlineNote}</p>}
-          {st.mqtt_connected ? null : <p className="text-help text-danger-strong">{T.mqttDown}</p>}
-          <dl className="m-0 grid grid-cols-3 gap-3 border-line border-t pt-3">
-            <Stat label={T.counts.vehicles}>{st.vehicles}</Stat>
-            <Stat label={T.counts.connected}>{st.connected}</Stat>
-            <Stat label={T.counts.moving}>{st.moving}</Stat>
-          </dl>
+          {st.online ? null : (
+            <p className="m-0 text-body-md text-ink-secondary">{T.offlineNote}</p>
+          )}
+          {st.mqtt_connected ? null : (
+            <p className="m-0 text-body-md text-danger-strong">{T.mqttDown}</p>
+          )}
+          <p className="m-0 border-line border-t pt-3 text-body-md text-ink num">
+            {T.counts(st.vehicles, st.connected, st.moving)}
+          </p>
         </div>
       )}
     </Card>
@@ -446,7 +444,7 @@ function ActiveCard({
     <Card>
       <CardTitle aside={rows.length > 0 ? String(rows.length) : undefined}>{T.active}</CardTitle>
       {rows.length === 0 ? (
-        <p className="text-body-md text-ink-tertiary">{T.noActive}</p>
+        <p className="m-0 text-body-md text-ink-secondary">{T.noActive}</p>
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
           {rows.map(([code, list]) => {
@@ -457,14 +455,14 @@ function ActiveCard({
                   {id ? (
                     <Link
                       to={`${ADMIN_PATHS.vehicles}/${id}`}
-                      className="font-mono text-label-mono font-semibold text-ink no-underline hover:underline"
+                      className="font-semibold text-body-md text-ink no-underline hover:underline"
                     >
                       {code}
                     </Link>
                   ) : (
-                    <b className="font-mono text-label-mono font-semibold">{code}</b>
+                    <b className="font-semibold text-body-md">{code}</b>
                   )}
-                  <span className="truncate text-help text-ink-secondary">
+                  <span className="truncate text-body-md text-ink-secondary">
                     {list.map((s) => (s in T.names ? T.names[s as Scenario] : s)).join(", ")}
                   </span>
                 </span>
@@ -482,7 +480,7 @@ function ActiveCard({
         </ul>
       )}
       {reset.isError ? (
-        <p role="alert" className="mt-2 text-help text-danger-strong">
+        <p role="alert" className="mt-2 text-body-md text-danger-strong">
           {adminErrorText(reset.error)}
         </p>
       ) : null}

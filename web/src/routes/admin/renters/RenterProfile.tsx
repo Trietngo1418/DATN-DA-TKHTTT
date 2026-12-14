@@ -1,7 +1,8 @@
 // QT-14 Hồ sơ người thuê (story 5.11; FR-31, FR-10, AD-16, AD-17): thông tin tài khoản, khóa hoặc mở
 // tài khoản (chỉ Quản trị viên, hỏi lại tại chỗ trước khi khóa), lịch sử Chuyến (nhân viên không thấy
 // cột Cước), số vi phạm đã xác nhận, thẻ Điểm lái (story 10.4), khối Ví và giao dịch (story 8.1,
-// chỉ Quản trị viên).
+// chỉ Quản trị viên). Bố cục R11.3: 8 cột trái là định danh và dòng thời gian (Chuyến, giao dịch ví),
+// 4 cột phải là trạng thái tài khoản, vi phạm, điểm lái và nút khóa.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -52,23 +53,9 @@ export function RenterProfile() {
           <p className="text-body-md text-danger-strong">{adminErrorText(renter.error)}</p>
         </Card>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[320px_minmax(0,1fr)] gap-3">
-          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-            <AccountCard r={renter.data} canLock={perms.has("renters.lock")} />
-            <Card>
-              <CardTitle>{T.violations}</CardTitle>
-              <p className="font-display-type text-display-xs text-ink num">
-                {T.violationCount(renter.data.confirmed_violations)}
-              </p>
-            </Card>
-            <RenterDrivingCard renterId={renter.data.id} />
-          </div>
-          <div
-            className={cn(
-              "grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] gap-3",
-              perms.has("wallet.manage") ? "grid-rows-2" : "grid-rows-1",
-            )}
-          >
+        <div className="grid min-h-0 flex-1 grid-cols-12 items-start gap-4 overflow-y-auto">
+          <div className="col-span-8 flex min-w-0 flex-col gap-4">
+            <IdentityCard r={renter.data} />
             <TripHistory
               filter={{ renter_id: id }}
               withFare={perms.has("trips.fare")}
@@ -77,12 +64,37 @@ export function RenterProfile() {
             />
             {perms.has("wallet.manage") ? <WalletBlock renterId={id} /> : null}
           </div>
+          <div className="col-span-4 flex min-w-0 flex-col gap-4">
+            <AccountCard r={renter.data} canLock={perms.has("renters.lock")} />
+            <RenterDrivingCard renterId={renter.data.id} />
+          </div>
         </div>
       )}
     </>
   );
 }
 
+/** Định danh: họ tên, email, điện thoại, loại, ngày đăng ký và kích hoạt. */
+function IdentityCard({ r }: { r: RenterDetail }) {
+  return (
+    <Card className="flex flex-col gap-4">
+      <h2 className="m-0 font-display-type text-display-xs uppercase leading-none text-ink">
+        {displayName(r)}
+      </h2>
+      <dl className="m-0 grid grid-cols-2 gap-x-8">
+        <Item label={T.fields.email}>{r.email}</Item>
+        <Item label={T.fields.phone}>{r.phone ?? T.noPhone}</Item>
+        <Item label={T.fields.kind}>{TARIFF_TEXT.renterKind[r.renter_kind]}</Item>
+        <Item label={T.fields.created}>{formatDate(r.created_at)}</Item>
+        <Item label={T.fields.activated}>
+          {r.activated_at ? formatDate(r.activated_at) : T.notActivated}
+        </Item>
+      </dl>
+    </Card>
+  );
+}
+
+/** Trạng thái tài khoản, số vi phạm đã xác nhận và nút khóa, mở. */
 function AccountCard({ r, canLock }: { r: RenterDetail; canLock: boolean }) {
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
@@ -107,25 +119,25 @@ function AccountCard({ r, canLock }: { r: RenterDetail; canLock: boolean }) {
 
   return (
     <Card className="flex flex-col gap-3">
-      <CardTitle>{T.account}</CardTitle>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-title-dialog font-semibold text-ink">{displayName(r)}</h2>
-        <span>
+      <CardTitle
+        aside={
           <StatusChip tone={state === "locked" ? "overdue" : "default"}>
             {T.state[state]}
           </StatusChip>
-        </span>
-      </div>
+        }
+      >
+        {T.account}
+      </CardTitle>
       <dl className="m-0 flex flex-col">
-        <Item label={T.fields.email}>{r.email}</Item>
-        <Item label={T.fields.phone}>{r.phone ?? T.noPhone}</Item>
-        <Item label={T.fields.kind}>{TARIFF_TEXT.renterKind[r.renter_kind]}</Item>
-        <Item label={T.fields.created}>{formatDate(r.created_at)}</Item>
-        <Item label={T.fields.activated}>
-          {r.activated_at ? formatDate(r.activated_at) : T.notActivated}
+        <Item label={T.violations}>
+          <span className={cn(r.confirmed_violations > 0 && "font-semibold text-danger-strong")}>
+            {T.violationCount(r.confirmed_violations)}
+          </span>
         </Item>
       </dl>
-      {r.account_locked ? <p className="text-help text-ink-secondary">{T.lockedNote}</p> : null}
+      {r.account_locked ? (
+        <p className="m-0 text-body-md text-ink-secondary">{T.lockedNote}</p>
+      ) : null}
       {canLock ? (
         asking ? (
           <InlineConfirm
@@ -153,7 +165,7 @@ function AccountCard({ r, canLock }: { r: RenterDetail; canLock: boolean }) {
         )
       ) : null}
       {toggle.isError ? (
-        <p role="alert" className="text-body-sm text-danger-strong">
+        <p role="alert" className="m-0 text-body-md text-danger-strong">
           {adminErrorText(toggle.error)}
         </p>
       ) : null}
@@ -163,8 +175,8 @@ function AccountCard({ r, canLock }: { r: RenterDetail; canLock: boolean }) {
 
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-line border-b py-2">
-      <dt className="text-body-sm text-ink-secondary">{label}</dt>
+    <div className="flex items-baseline justify-between gap-3 border-line border-t py-2">
+      <dt className="shrink-0 text-body-md text-ink-secondary">{label}</dt>
       <dd className="m-0 min-w-0 truncate text-right text-body-md text-ink num">{children}</dd>
     </div>
   );

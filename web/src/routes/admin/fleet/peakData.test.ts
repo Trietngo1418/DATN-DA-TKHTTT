@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { peakView } from "./peakData";
+import type { StripLine } from "./monitorData";
+import { peakView, situation } from "./peakData";
 
 // 14/12/2026 12:50 giờ Việt Nam.
 const NOW = Date.parse("2026-12-14T05:50:00Z");
@@ -70,5 +71,43 @@ describe("trước cao điểm", () => {
 
   it("chưa có dự báo thì không có khối", () => {
     expect(peakView([], "N", () => 0, NOW)).toBeNull();
+  });
+});
+
+describe("khối tình hình", () => {
+  const peak = peakView(forecasts, "N", (id) => available[id] ?? 0, NOW);
+  const line = (key: string, tone: "alert" | "warn"): StripLine => ({
+    key,
+    tone,
+    text: key,
+    figure: key,
+    lead: key,
+    target: { kind: "campus", campus: "N" },
+  });
+
+  it("không có việc lúc này: bãi thiếu nhiều nhất ở cao điểm lên số lớn, kèm bãi lấy xe", () => {
+    const s = situation([], peak, "N");
+    expect(s.lead?.figure).toBe("Thiếu 4 xe");
+    expect(s.lead?.lead).toBe(
+      "Bãi tòa N1 thiếu xe cho cao điểm 15h–18h, còn 2 giờ 10. Lấy từ Bãi giảng đường, bãi này dư 7 xe.",
+    );
+    expect(s.rest.map((l) => l.text)).toEqual([
+      "Bãi ký túc xá thiếu 2 xe lúc 15h–18h, còn 2 giờ 10",
+    ]);
+  });
+
+  it("đỏ trước vàng, việc lúc này trước cao điểm, tối đa hai việc sau", () => {
+    const s = situation([line("k1", "warn"), line("overdue", "alert")], peak, "N");
+    expect([s.lead?.key, ...s.rest.map((l) => l.key)]).toEqual(["overdue", "k1", "peak-n1"]);
+  });
+
+  it("không có gì: một câu yên tâm có khung cao điểm", () => {
+    const calm = situation(
+      [],
+      { ...(peak as NonNullable<typeof peak>), short: [], donor: null },
+      "N",
+    );
+    expect(calm.lead).toBeNull();
+    expect(calm.calm).toBe("Chưa có việc gì cần làm ngay, các bãi đủ xe cho cao điểm 15h–18h.");
   });
 });

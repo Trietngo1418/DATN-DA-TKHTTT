@@ -2,10 +2,10 @@
 // có trạng thái, người nhận việc và thời điểm từng lần đổi. "Nhận việc" chuyển mới → đang xử lý;
 // "Đã xử lý" chỉ hiện cho người đã nhận. Người khác đã nhận thì dòng chỉ đọc. Bộ lọc nằm trên URL.
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/Button";
-import { FilterChips } from "@/components/FilterChips";
+import { SegmentedToggle } from "@/components/SegmentedToggle";
 import { StatusChip } from "@/components/StatusChip";
 import { SHELL_TEXT } from "@/copy/admin";
 import { ALERT_KIND_TEXT, ALERT_STATUS_TEXT, ALERT_TEXT as T } from "@/copy/alerts";
@@ -13,9 +13,19 @@ import { errorText } from "@/copy/errors";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDate, formatDuration, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ADMIN_PATHS } from "../nav";
 import { useFleet, usePermissions } from "../queries";
 import { AdminToolbar } from "../shell";
-import { Card, Field, inputClass, tableClass, tdClass, thClass } from "../ui";
+import {
+  FilterSelect,
+  ListBody,
+  ListCard,
+  ListEmpty,
+  ListFilters,
+  ListPager,
+  tdClass,
+  thClass,
+} from "../ui";
 import {
   ALERT_KINDS,
   type Alert,
@@ -53,131 +63,97 @@ export function Alerts() {
   const data = alerts.data;
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
 
+  const clear = (
+    <Button variant="text" size="md" onClick={() => setParams({}, { replace: true })}>
+      {T.clear}
+    </Button>
+  );
+
   return (
     <>
       <title>{SHELL_TEXT.title(T.screen)}</title>
       <AdminToolbar title={T.screen} />
-      <Card className="flex min-h-0 flex-1 flex-col">
-        <fieldset className="m-0 flex flex-wrap items-end gap-3 border-0 p-0">
-          <legend className="sr-only">{T.filters}</legend>
-          <div className="rounded-nav bg-mist p-1">
-            <FilterChips
-              label={T.show}
-              value={filter.show}
-              onValueChange={(v) => update({ show: v as Show })}
-              options={[
-                { value: "open", label: T.open },
-                { value: "resolved", label: T.resolved },
-                { value: "all", label: T.all },
-              ]}
-              className="flex-nowrap gap-1"
-            />
-          </div>
-          <Field label={T.kind} className="w-[240px]">
-            {(p) => (
-              <select
-                {...p}
-                className={inputClass}
-                value={filter.kind}
-                onChange={(e) => update({ kind: e.target.value as AlertFilter["kind"] })}
-              >
-                <option value="">{T.allKinds}</option>
-                {ALERT_KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {capital(ALERT_KIND_TEXT[k])}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field label={T.vehicle} className="w-[160px]">
-            {(p) => (
-              <select
-                {...p}
-                className={inputClass}
-                value={filter.vehicle}
-                onChange={(e) => update({ vehicle: e.target.value })}
-              >
-                <option value="">{T.allVehicles}</option>
-                {vehicles.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.code}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          {filtered ? (
-            <Button variant="text" size="md" onClick={() => setParams({}, { replace: true })}>
-              {T.clear}
-            </Button>
-          ) : null}
-          <p className="mb-3 ml-auto font-mono text-label-mono-sm text-ink-tertiary uppercase num">
-            {data ? T.count(data.total) : null}
+      {/* R11.2: một thẻ 12 cột kéo tới đáy; thanh lọc cao 40, số đếm cuối thanh; hàng cao 44. */}
+      <ListCard>
+        <ListFilters count={data ? T.count(data.total) : null}>
+          <SegmentedToggle
+            label={T.show}
+            value={filter.show}
+            onValueChange={(v) => v && update({ show: v as Show })}
+            className="bg-mist"
+            options={[
+              { value: "open", label: T.open },
+              { value: "resolved", label: T.resolved },
+              { value: "all", label: T.all },
+            ]}
+          />
+          <FilterSelect
+            label={T.kind}
+            value={filter.kind}
+            all={T.allKinds}
+            options={ALERT_KINDS.map((k) => ({ value: k, label: capital(ALERT_KIND_TEXT[k]) }))}
+            onChange={(v) => update({ kind: v as AlertFilter["kind"] })}
+          />
+          <FilterSelect
+            label={T.vehicle}
+            value={filter.vehicle}
+            all={T.allVehicles}
+            options={vehicles.map((v) => ({ value: v.id, label: v.code }))}
+            onChange={(v) => update({ vehicle: v })}
+          />
+          {filtered ? clear : null}
+        </ListFilters>
+
+        {alerts.isError && !data ? (
+          <p role="alert" className="mt-4 text-body-md text-danger-strong">
+            {T.loadError}
           </p>
-        </fieldset>
-
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
-          {alerts.isPending ? (
-            <p className="text-body-md text-ink-secondary">{T.loading}</p>
-          ) : alerts.isError && !data ? (
-            <p role="alert" className="text-body-md text-danger-strong">
-              {T.loadError}
-            </p>
-          ) : data && data.items.length === 0 ? (
-            <p className="text-body-md text-ink-secondary">
-              {filter.show === "open" && !filter.kind && !filter.vehicle ? T.emptyOpen : T.empty}
-            </p>
-          ) : data ? (
-            <table className={cn(tableClass, alerts.isPlaceholderData && "opacity-60")}>
-              <thead className="sticky top-0 z-10 bg-card">
-                <tr>
-                  <th className={thClass}>{T.col.vehicle}</th>
-                  <th className={thClass}>{T.col.alert}</th>
-                  <th className={thClass}>{T.col.opened}</th>
-                  <th className={thClass}>{T.col.status}</th>
-                  <th className={thClass}>{T.col.assignee}</th>
-                  <th className={cn(thClass, "text-right")}>{T.col.action}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((a) => (
-                  <AlertRow key={a.id} alert={a} me={me} />
-                ))}
-              </tbody>
-            </table>
-          ) : null}
-        </div>
-
-        {data && pages > 1 ? (
-          <footer className="mt-3 flex items-center gap-3 border-line border-t pt-3">
-            <nav
-              aria-label={T.page(filter.page, pages)}
-              className="ml-auto flex items-center gap-3"
-            >
-              <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase num">
-                {T.page(filter.page, pages)}
-              </span>
-              <Button
-                variant="ghost"
-                size="md"
-                disabled={filter.page <= 1}
-                onClick={() => update({ page: filter.page - 1 })}
-              >
-                {T.prev}
-              </Button>
-              <Button
-                variant="ghost"
-                size="md"
-                disabled={filter.page >= pages}
-                onClick={() => update({ page: filter.page + 1 })}
-              >
-                {T.next}
-              </Button>
-            </nav>
-          </footer>
-        ) : null}
-      </Card>
+        ) : (
+          <ListBody
+            dim={alerts.isPlaceholderData}
+            head={
+              <>
+                <th className={thClass}>{T.col.vehicle}</th>
+                <th className={thClass}>{T.col.alert}</th>
+                <th className={thClass}>{T.col.opened}</th>
+                <th className={thClass}>{T.col.status}</th>
+                <th className={thClass}>{T.col.assignee}</th>
+                <th className={cn(thClass, "text-right")}>{T.col.action}</th>
+              </>
+            }
+            empty={
+              !data ? (
+                <p className="m-0 text-body-md text-ink-secondary">{T.loading}</p>
+              ) : data.items.length === 0 ? (
+                filter.show === "open" && !filter.kind && !filter.vehicle ? (
+                  <ListEmpty
+                    text={T.emptyOpen}
+                    action={
+                      <Link
+                        to={ADMIN_PATHS.fleetMap}
+                        className="text-body-md text-ink underline decoration-1 underline-offset-4"
+                      >
+                        {T.toMap}
+                      </Link>
+                    }
+                  />
+                ) : (
+                  <ListEmpty text={T.empty} action={filtered ? clear : undefined} />
+                )
+              ) : null
+            }
+          >
+            {data?.items.map((a) => (
+              <AlertRow key={a.id} alert={a} me={me} />
+            ))}
+          </ListBody>
+        )}
+        <ListPager
+          page={filter.page}
+          pages={pages}
+          onPage={(page) => setParams(writeFilter({ ...filter, page }), { replace: true })}
+        />
+      </ListCard>
     </>
   );
 }
@@ -204,46 +180,46 @@ function AlertRow({ alert: a, me }: { alert: Alert; me: string | null }) {
   };
 
   return (
-    <tr>
+    <tr className="h-11">
       <td className={cn(tdClass, "whitespace-nowrap")}>
-        <b className="font-display-type text-[18px] uppercase leading-none">{a.vehicle_code}</b>
-        <span className="block text-help text-ink-tertiary">
-          {VEHICLE_TYPE_TEXT[a.vehicle_type]}
-        </span>
+        <b className="font-semibold" title={VEHICLE_TYPE_TEXT[a.vehicle_type]}>
+          {a.vehicle_code}
+        </b>
       </td>
-      <td className={tdClass}>
-        <span className="font-medium">{capital(alertWhat(a))}</span>
-        <span className="block text-help text-ink-tertiary">{notes.join(" · ")}</span>
+      {/* Ô giãn hết phần còn lại và cắt bằng "…" để hàng giữ một dòng (R7). */}
+      <td className={cn(tdClass, "w-full max-w-px")}>
+        <span className="block truncate">
+          <span className="font-medium">{capital(alertWhat(a))}</span>
+          <span className="text-ink-secondary"> · {notes.join(" · ")}</span>
+        </span>
       </td>
       <td className={cn(tdClass, "whitespace-nowrap num")}>
         {stamp(a.opened_at)}
         {a.status !== "resolved" ? (
-          <span className="block text-help text-ink-tertiary">
+          <span className="text-ink-secondary">
+            {" · "}
             {T.wait(formatDuration(ageMinutes(a.opened_at, Date.now())))}
           </span>
         ) : null}
       </td>
-      <td className={tdClass}>
+      <td className={cn(tdClass, "whitespace-nowrap num")}>
         <StatusChip
           tone={a.status === "new" ? "overdue" : a.status === "in_progress" ? "warning" : "default"}
         >
           {ALERT_STATUS_TEXT[a.status]}
         </StatusChip>
-      </td>
-      <td className={cn(tdClass, "num")}>
-        {a.assignee_name ?? <span className="text-ink-tertiary">{T.nobody}</span>}
-        {a.claimed_at ? (
-          <span className="block text-help text-ink-tertiary">
-            {T.claimedAt(stamp(a.claimed_at))}
-          </span>
-        ) : null}
         {a.resolved_at ? (
-          <span className="block text-help text-ink-tertiary">
-            {T.resolvedAt(stamp(a.resolved_at))}
-          </span>
+          <span className="ml-2 text-ink-secondary">{stamp(a.resolved_at)}</span>
         ) : null}
       </td>
-      <td className={cn(tdClass, "text-right")}>
+      <td className={cn(tdClass, "whitespace-nowrap num")}>
+        {a.assignee_name ?? <span className="text-ink-secondary">{T.nobody}</span>}
+        {a.claimed_at ? (
+          <span className="text-ink-secondary"> · {T.claimedAt(formatTime(a.claimed_at))}</span>
+        ) : null}
+      </td>
+      {/* Nút cao 40: ô hành động đệm 2px để hàng giữ cao 44. */}
+      <td className={cn(tdClass, "whitespace-nowrap py-0.5 text-right")}>
         {step === "claim" ? (
           <Button size="md" disabled={action.isPending} onClick={() => run("claim")}>
             {T.claim}
@@ -258,14 +234,12 @@ function AlertRow({ alert: a, me }: { alert: Alert; me: string | null }) {
             {T.resolve}
           </Button>
         ) : step === "other" ? (
-          <span className="text-body-sm text-ink-secondary">
-            {T.otherHas(a.assignee_name ?? "")}
-          </span>
+          <span className="text-ink-secondary">{T.otherHas}</span>
         ) : (
-          <span className="text-body-sm text-ink-tertiary">{T.done}</span>
+          <span className="text-ink-secondary">{T.done}</span>
         )}
         {error ? (
-          <span role="alert" className="mt-1 block text-help text-danger-strong">
+          <span role="alert" className="block text-body-md text-danger-strong">
             {error}
           </span>
         ) : null}

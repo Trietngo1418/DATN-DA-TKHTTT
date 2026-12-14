@@ -194,11 +194,9 @@ export function AdminToolbar({ title, children, status, className }: ToolbarProp
         <h1 className="mr-2 font-display-type text-display-xs uppercase text-ink">{title}</h1>
       ) : null}
       {children}
-      <div className="ml-auto flex items-center gap-4">
+      <div className="ml-auto flex items-center gap-3">
         {status ? (
-          <span className="whitespace-nowrap font-mono text-label-mono-sm text-ink-tertiary uppercase num">
-            {status}
-          </span>
+          <span className="whitespace-nowrap text-body-md text-ink-secondary num">{status}</span>
         ) : null}
         {perms.has("alert.handle") ? (
           <Link

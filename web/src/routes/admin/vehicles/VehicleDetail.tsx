@@ -1,6 +1,8 @@
 // QT-07 Chi tiết xe (story 5.8, FR-23, FR-28): thông tin, trạng thái, bản tin gần nhất, lệnh khóa,
 // mở, bật còi (chờ xe xác nhận tối đa 30 giây, như panel xe), nhãn QR, lịch sử Chuyến có phân trang,
 // mục Báo hỏng (rỗng tới Epic 7). Quản trị viên có thêm Sửa xe, Xóa xe; Nhân viên vận hành không thấy.
+// Bố cục R11.3: 8 cột trái là định danh xe và dòng thời gian (Chuyến, Báo hỏng), 4 cột phải là trạng
+// thái (bản tin gần nhất) và hành động (sửa, xóa, điều khiển từ xa, nhãn QR).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -70,17 +72,9 @@ export function VehicleDetail() {
           <p className="text-body-md text-danger-strong">{adminErrorText(vehicle.error)}</p>
         </Card>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[360px_minmax(0,1fr)] gap-3">
-          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-            <InfoCard v={vehicle.data} canEdit={perms.has("catalog.manage")} />
-            {perms.has("fleet.command") ? <ControlCard v={vehicle.data} /> : null}
-            <Card>
-              <CardTitle>{T.qr}</CardTitle>
-              <QrLabel id={vehicle.data.id} code={vehicle.data.code} url={vehicle.data.qr_url} />
-            </Card>
-          </div>
-          <div className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-3">
-            <TelemetryCard v={vehicle.data} />
+        <div className="grid min-h-0 flex-1 grid-cols-12 items-start gap-4 overflow-y-auto">
+          <div className="col-span-8 flex min-w-0 flex-col gap-4">
+            <IdentityCard v={vehicle.data} />
             <TripHistory
               filter={{ vehicle_id: vehicle.data.id }}
               withFare={perms.has("trips.fare")}
@@ -89,7 +83,15 @@ export function VehicleDetail() {
             />
             <Card>
               <CardTitle>{T.damage}</CardTitle>
-              <p className="text-body-md text-ink-tertiary">{T.noDamage}</p>
+              <p className="text-body-md text-ink-secondary">{T.noDamage}</p>
+            </Card>
+          </div>
+          <div className="col-span-4 flex min-w-0 flex-col gap-4">
+            <StatusCard v={vehicle.data} canEdit={perms.has("catalog.manage")} />
+            {perms.has("fleet.command") ? <ControlCard v={vehicle.data} /> : null}
+            <Card>
+              <CardTitle>{T.qr}</CardTitle>
+              <QrLabel id={vehicle.data.id} code={vehicle.data.code} url={vehicle.data.qr_url} />
             </Card>
           </div>
         </div>
@@ -98,23 +100,37 @@ export function VehicleDetail() {
   );
 }
 
-function Item({ label, children, mono }: { label: string; children: ReactNode; mono?: boolean }) {
+function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-line border-t py-2">
-      <dt className="shrink-0 text-body-sm text-ink-secondary">{label}</dt>
-      <dd
-        className={cn(
-          "m-0 min-w-0 truncate text-right text-ink num",
-          mono ? "font-mono text-label-mono" : "text-body-md",
-        )}
-      >
-        {children}
-      </dd>
+      <dt className="shrink-0 text-body-md text-ink-secondary">{label}</dt>
+      <dd className="m-0 min-w-0 truncate text-right text-body-md text-ink num">{children}</dd>
     </div>
   );
 }
 
-function InfoCard({ v, canEdit }: { v: Detail; canEdit: boolean }) {
+/** Định danh xe: mã, loại, bãi và thiết bị. Trạng thái và hành động nằm ở cột phải. */
+function IdentityCard({ v }: { v: Detail }) {
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <b className="font-display-type text-display-xs uppercase leading-none">{v.code}</b>
+        <span className="text-body-md text-ink-secondary">{VEHICLE_TYPE_TEXT[v.vehicle_type]}</span>
+      </div>
+      <dl className="m-0 grid grid-cols-2 gap-x-8">
+        <Item label={T.fields.station}>
+          {v.station_name ? T.stationName(v.campus, v.station_name) : T.noStation}
+        </Item>
+        <Item label={T.fields.device}>{v.device_code}</Item>
+        <Item label={T.fields.kind}>{v.is_simulated ? T.simDevice : T.realDevice}</Item>
+        <Item label={T.fields.added}>{formatDate(v.added_at)}</Item>
+      </dl>
+    </Card>
+  );
+}
+
+/** Trạng thái lúc này (chip, pin, khóa, bản tin gần nhất) và hành động Sửa xe, Xóa xe. */
+function StatusCard({ v, canEdit }: { v: Detail; canEdit: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [editing, setEditing] = useState(false);
@@ -137,31 +153,20 @@ function InfoCard({ v, canEdit }: { v: Detail; canEdit: boolean }) {
 
   return (
     <Card className="flex flex-col gap-3">
-      <div className="flex items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <b className="font-display-type text-display-xs uppercase leading-none">{v.code}</b>
-          <span className="text-body-md text-ink-secondary">
-            {VEHICLE_TYPE_TEXT[v.vehicle_type]}
-          </span>
-        </div>
-        <StatusChip status={v.status}>{VEHICLE_STATUS_TEXT[v.status]}</StatusChip>
-      </div>
+      <CardTitle aside={<StatusChip status={v.status}>{VEHICLE_STATUS_TEXT[v.status]}</StatusChip>}>
+        {T.col.status}
+      </CardTitle>
       <dl className="m-0 flex flex-col">
-        <Item label={T.fields.station}>
-          {v.station_name ? T.stationName(v.campus, v.station_name) : T.noStation}
-        </Item>
         <Item label={T.fields.battery}>
           {hasBattery(v.vehicle_type) ? `${v.battery_pct}%` : T.noBattery}
         </Item>
         <Item label={T.fields.lock}>{v.lock_state ? T.lock[v.lock_state] : T.noLock}</Item>
-        <Item label={T.fields.device} mono>
-          {v.device_code}
-        </Item>
-        <Item label={T.fields.kind}>{v.is_simulated ? T.simDevice : T.realDevice}</Item>
-        <Item label={T.fields.added}>{formatDate(v.added_at)}</Item>
+        <TelemetryItems v={v} />
       </dl>
-      {v.in_trip ? <p className="text-help text-ink-secondary">{T.inTrip}</p> : null}
-      {v.in_maintenance ? <p className="text-help text-ink-secondary">{T.inMaintenance}</p> : null}
+      {v.in_trip ? <p className="m-0 text-body-md text-ink-secondary">{T.inTrip}</p> : null}
+      {v.in_maintenance ? (
+        <p className="m-0 text-body-md text-ink-secondary">{T.inMaintenance}</p>
+      ) : null}
       {canEdit ? (
         asking ? (
           <InlineConfirm
@@ -173,7 +178,7 @@ function InfoCard({ v, canEdit }: { v: Detail; canEdit: boolean }) {
             onCancel={() => setAsking(false)}
           />
         ) : (
-          <div className="flex gap-2">
+          <div className="mt-1 flex gap-2">
             <Button variant="ghost" size="md" onClick={() => setEditing(true)}>
               {T.edit}
             </Button>
@@ -191,7 +196,7 @@ function InfoCard({ v, canEdit }: { v: Detail; canEdit: boolean }) {
         )
       ) : null}
       {remove.isError ? (
-        <p role="alert" className="text-body-sm text-danger-strong">
+        <p role="alert" className="m-0 text-body-md text-danger-strong">
           {adminErrorText(remove.error)}
         </p>
       ) : null}
@@ -284,14 +289,14 @@ function ControlCard({ v }: { v: Detail }) {
         </div>
       )}
       {send.isError ? (
-        <p role="alert" className="text-body-sm text-danger-strong">
+        <p role="alert" className="m-0 text-body-md text-danger-strong">
           {adminErrorText(send.error)}
         </p>
       ) : c && outcome ? (
         <p
           role="status"
           className={cn(
-            "text-body-sm",
+            "m-0 text-body-md",
             outcome === "waiting" && "text-ink-secondary",
             outcome === "done" && "text-ink",
             (outcome === "refused" || outcome === "timeout") && "text-danger-strong",
@@ -310,33 +315,17 @@ function ControlCard({ v }: { v: Detail }) {
   );
 }
 
-function TelemetryCard({ v }: { v: Detail }) {
+/** Bản tin gần nhất trong thẻ trạng thái: giờ trên xe, giờ máy chủ nhận, vị trí, tốc độ. */
+function TelemetryItems({ v }: { v: Detail }) {
   const t = v.telemetry;
+  if (!t) return <Item label={T.telemetry}>{T.never}</Item>;
   return (
-    <Card>
-      <CardTitle>{T.telemetry}</CardTitle>
-      {t ? (
-        <dl className="m-0 flex flex-wrap gap-x-8 gap-y-3">
-          {[
-            [T.tele.at, `${formatDate(t.device_ts)} ${formatTime(t.device_ts)}`],
-            [T.tele.received, formatTime(t.received_at)],
-            [T.tele.position, `${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}`],
-            [T.tele.speed, T.speed(t.speed_kmh)],
-            [T.tele.lock, T.lock[t.lock_state] ?? T.noLock],
-            [
-              t.battery_pct === null ? T.tele.tilt : T.tele.battery,
-              t.battery_pct === null ? T.tilt(t.tilt_deg) : `${t.battery_pct}%`,
-            ],
-          ].map(([k, val]) => (
-            <div key={k} className="flex flex-col gap-0.5">
-              <dt className="font-mono text-label-mono-sm text-ink-tertiary uppercase">{k}</dt>
-              <dd className="m-0 whitespace-nowrap text-body-md text-ink num">{val}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <p className="text-body-md text-ink-tertiary">{T.noTelemetry}</p>
-      )}
-    </Card>
+    <>
+      <Item label={T.tele.at}>{`${formatDate(t.device_ts)} ${formatTime(t.device_ts)}`}</Item>
+      <Item label={T.tele.received}>{formatTime(t.received_at)}</Item>
+      <Item label={T.tele.position}>{`${t.lat.toFixed(5)}, ${t.lon.toFixed(5)}`}</Item>
+      <Item label={T.tele.speed}>{T.speed(t.speed_kmh)}</Item>
+      {t.battery_pct === null ? <Item label={T.tele.tilt}>{T.tilt(t.tilt_deg)}</Item> : null}
+    </>
   );
 }
