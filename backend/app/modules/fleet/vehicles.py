@@ -62,6 +62,7 @@ class VehicleFilter:
     campus: CampusCode | None = None
     station_id: uuid.UUID | None = None
     q: str | None = None
+    simulated: bool | None = None
 
 
 def _field(field: str, kind: str, code: str, status_code: int) -> AppError:
@@ -108,6 +109,8 @@ def _filtered(stmt: Select, f: VehicleFilter, campus_ids: dict[str, uuid.UUID]) 
         stmt = stmt.where(Vehicle.station_id == f.station_id)
     if f.q:
         stmt = stmt.where(Vehicle.code.icontains(f.q.strip(), autoescape=True))
+    if f.simulated is not None:
+        stmt = stmt.where(Vehicle.is_simulated.is_(f.simulated))
     return stmt
 
 

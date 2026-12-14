@@ -1461,6 +1461,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/sim/routes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tuyến lưu sẵn của Xe ảo (tham số `route` của kịch bản chạy theo tuyến) */
+        get: operations["sim_route_list_api_v1_staff_sim_routes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2842,6 +2859,35 @@ export interface components {
         SettingsOut: {
             /** Groups */
             groups: components["schemas"]["SettingGroupOut"][];
+        };
+        /** SimRouteOut */
+        SimRouteOut: {
+            /**
+             * Name
+             * @example n-n1-n2
+             */
+            name: string;
+            /**
+             * Campus
+             * @description Mã Cơ sở; `*` là tuyến liên cơ sở
+             */
+            campus: string;
+            /** From Station */
+            from_station: string;
+            /**
+             * From Campus
+             * @description Cơ sở của Bãi xuất phát
+             */
+            from_campus: string;
+            /** To Station */
+            to_station: string;
+            /**
+             * Types
+             * @description Loại xe được chạy tuyến này
+             */
+            types: string[];
+            /** Length M */
+            length_m: number;
         };
         /** SimStatusOut */
         SimStatusOut: {
@@ -7570,6 +7616,8 @@ export interface operations {
                 station_id?: string | null;
                 /** @description Tìm theo mã xe */
                 q?: string | null;
+                /** @description Chỉ xe giả lập (true) hay chỉ xe thật (false) */
+                simulated?: boolean | null;
                 page?: number;
                 page_size?: number;
             };
@@ -8142,6 +8190,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimStatusOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    sim_route_list_api_v1_staff_sim_routes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimRouteOut"][];
                 };
             };
             /** @description Lỗi */

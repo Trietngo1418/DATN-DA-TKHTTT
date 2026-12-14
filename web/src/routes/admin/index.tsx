@@ -16,6 +16,7 @@ import { RenterProfile } from "./renters/RenterProfile";
 import { Renters } from "./renters/Renters";
 import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
+import { Simulator } from "./simulator/Simulator";
 import { TripDetail } from "./trips/TripDetail";
 import { Trips } from "./trips/Trips";
 import { VehicleDetail } from "./vehicles/VehicleDetail";
@@ -64,10 +65,7 @@ export default function AdminArea() {
           <Route path="*" element={<Navigate to={ADMIN_PATHS.staffAccounts} replace />} />
         </Route>
         <Route path="cau-hinh" element={gate(["settings.manage"], <Settings />)} />
-        <Route
-          path="gia-lap"
-          element={gate(["simulator.control"], <Pending title={N.simulator} />)}
-        />
+        <Route path="gia-lap" element={gate(["simulator.control"], <Simulator />)} />
         <Route path="*" element={<Navigate to={ADMIN_PATHS.fleetMap} replace />} />
       </Route>
     </Routes>

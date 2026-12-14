@@ -3,6 +3,7 @@ giả lập còn sống. Backend kiểm rồi publish `sim/control/<kịch bản
 
 import uuid
 from datetime import datetime
+from functools import lru_cache
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -97,3 +98,45 @@ async def sim_status() -> SimStatusOut:
         moving=st.moving,
         active=st.active,
     )
+
+
+# --- Tuyến lưu sẵn cho kịch bản `route` (màn QT-30, story 5.12) ---------------------------------
+
+
+class SimRouteOut(BaseModel):
+    name: str = Field(examples=["n-n1-n2"])
+    campus: str = Field(description="Mã Cơ sở; `*` là tuyến liên cơ sở")
+    from_station: str
+    from_campus: str = Field(description="Cơ sở của Bãi xuất phát")
+    to_station: str
+    types: list[str] = Field(description="Loại xe được chạy tuyến này")
+    length_m: int
+
+
+@lru_cache(maxsize=1)
+def _routes() -> tuple[SimRouteOut, ...]:
+    from app.seed.catalog import catalog_seed
+    from app.seed.sim_routes import sim_routes
+
+    campus_of = {s.name: s.campus.value for s in catalog_seed().stations}
+    return tuple(
+        SimRouteOut(
+            name=r["name"],
+            campus=r["campus"],
+            from_station=r["from"],
+            from_campus=campus_of.get(r["from"], r["campus"]),
+            to_station=r["to"],
+            types=list(r["types"]),
+            length_m=r["length_m"],
+        )
+        for r in sim_routes()["routes"]
+    )
+
+
+@staff.get(
+    "/routes",
+    response_model=list[SimRouteOut],
+    summary="Tuyến lưu sẵn của Xe ảo (tham số `route` của kịch bản chạy theo tuyến)",
+)
+async def sim_route_list() -> list[SimRouteOut]:
+    return list(_routes())

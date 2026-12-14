@@ -46,6 +46,9 @@ async def list_vehicles(
     campus: CampusCode | None = None,
     station_id: uuid.UUID | None = None,
     q: Annotated[str | None, Query(max_length=12, description="Tìm theo mã xe")] = None,
+    simulated: Annotated[
+        bool | None, Query(description="Chỉ xe giả lập (true) hay chỉ xe thật (false)")
+    ] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=VEHICLE_PAGE_MAX)] = VEHICLE_PAGE_SIZE,
 ) -> VehiclePage:
@@ -57,6 +60,7 @@ async def list_vehicles(
         campus=campus,
         station_id=station_id,
         q=q,
+        simulated=simulated,
     )
     async with session.begin():
         return await vehicles.list_vehicles(session, f, page=page, page_size=page_size)
