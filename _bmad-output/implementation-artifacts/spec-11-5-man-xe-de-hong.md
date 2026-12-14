@@ -24,4 +24,9 @@ Nhân viên đầu ca mở `/admin/nguy-co-hong` là biết xe nào kiểm tra t
 
 ## Hoãn
 
+- Làm lại theo luật trình bày 14/12/2026:
+  - Khối đen có mã xe dễ hỏng nhất làm số lớn, vì sao, việc nên làm và nút đảo màu "Vào bảo trì". Hai xe kế tiếp nằm ở dòng dưới, có nút riêng.
+  - Thẻ độ trúng là hai dòng số (danh sách so với xếp theo km) cùng câu "Kết quả AI chỉ để tham khảo".
+  - Cột trạng thái để trống khi xe sẵn sàng.
+
 - Không có khối mô hình riêng trên panel xe; bấm dòng mở chi tiết Xe.

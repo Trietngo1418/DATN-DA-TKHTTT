@@ -39,19 +39,25 @@ export const RISK_TEXT = {
   rerun: "Chạy lại",
   rerunning: "Đang chạy lại",
   rerunFailed: "Lần chạy lại chưa xong nên danh sách vẫn là kết quả cũ.",
-  // Khối đầu
-  focusLabel: "Nên kiểm tra trước",
-  focusAside: "7 ngày tới",
-  focusTitle: (codes: string) => `Kiểm tra ${codes} trước khi cho thuê.`,
-  calm: "Các xe dễ hỏng nhất đều đang bảo trì.",
+  // Khối đen đầu trang
+  heroTitle: (pct: string) => `Dễ hỏng nhất, ${pct} khả năng có báo hỏng trong 7 ngày tới`,
+  heroDo: (factors: string, check: string) =>
+    `${factors.charAt(0).toUpperCase()}${factors.slice(1)}. Nên ${check} trước khi cho thuê.`,
+  heroRow: (code: string, pct: string, check: string, factors: string) =>
+    `${code}, ${pct}: ${check} vì ${factors}`,
+  calmFigure: "0",
+  calmUnit: "xe",
+  calm: "Các xe dễ hỏng nhất đều đang bảo trì",
   noRun: "Chưa có kết quả. Mô hình chạy mỗi ngày, Quản trị viên bấm Chạy lại để có ngay.",
-  chance: (pct: string) => `${pct} khả năng có báo hỏng`,
-  why: (check: string, factors: string) => `${check}: ${factors}`,
-  trust: (hits: number, base: number) =>
-    `Lần kiểm gần nhất: 10 xe đầu danh sách có ${hits} xe hỏng thật trong 7 ngày sau, kiểm theo số km chỉ trúng ${base} xe.`,
+  // Thẻ độ trúng
+  trustBetter: "Danh sách này trúng hơn kiểm theo số km",
+  trustWorse: "Danh sách này chưa trúng hơn kiểm theo số km",
+  trustNone: "Chưa có lần kiểm độ trúng nào",
+  trustModel: "Xe hỏng thật trong 10 xe đầu",
+  trustBase: "Nếu xếp theo số km",
+  trustOf: (n: number) => `${n}/10`,
   reference: "Kết quả AI chỉ để tham khảo. Hệ thống không tự chuyển xe vào bảo trì.",
   // Bảng
-  allLabel: "Mọi xe",
   allTitle: (count: number) => `${count} xe, khả năng hỏng cao trước`,
   campus: "Cơ sở",
   allCampuses: "Tất cả cơ sở",

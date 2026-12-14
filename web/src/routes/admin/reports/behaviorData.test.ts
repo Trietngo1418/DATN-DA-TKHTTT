@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { type Behavior, type Group, headline, share, todoOf, whoText } from "./behaviorData";
+import {
+  type Behavior,
+  behaviorHero,
+  type Group,
+  share,
+  todoOf,
+  todoText,
+  whoText,
+} from "./behaviorData";
 
 function group(over: Partial<Group> = {}): Group {
   return {
@@ -37,20 +45,36 @@ function report(groups: Group[]): Behavior {
 
 describe("tab nhóm người thuê", () => {
   it("câu kết luận nêu nhóm trả nhiều hơn hẳn số người", () => {
-    expect(
-      headline(report([group(), group({ cluster_id: "c2", name: "Đi ngắn", revenue_share: 0.3 })])),
-    ).toBe("Đi liên cơ sở giờ cao điểm chiếm 28% số người nhưng trả 47% doanh thu.");
+    const h = behaviorHero(
+      report([
+        group(),
+        group({
+          cluster_id: "c2",
+          name: "Đi ngắn",
+          revenue_share: 0.3,
+          inter_campus_share: 0,
+          trips_per_week: 0.5,
+        }),
+      ]),
+    );
+    expect(h.figure).toBe("47%");
+    expect(h.title).toBe("Doanh thu đến từ Đi liên cơ sở giờ cao điểm, nhóm chỉ có 28% số người");
+    expect(h.pays).toBe(true);
+    // Nhóm đã lên số lớn không lặp lại ở dòng dưới.
+    expect(h.rows.map((r) => r.text)).toEqual([
+      "Đi ngắn: nhắc khi có xe ở bãi gần nơi họ hay thuê.",
+    ]);
   });
 
   it("doanh thu chia đều thì câu yên tâm; nhóm Khác không tính", () => {
-    expect(
-      headline(
-        report([
-          group({ revenue_share: 0.3 }),
-          group({ cluster_id: null, name: null, renter_share: 0.03, revenue_share: 0.5 }),
-        ]),
-      ),
-    ).toBe("Doanh thu chia khá đều theo số người, chưa nhóm nào nổi bật.");
+    const h = behaviorHero(
+      report([
+        group({ revenue_share: 0.3 }),
+        group({ cluster_id: null, name: null, renter_share: 0.03, revenue_share: 0.5 }),
+      ]),
+    );
+    expect(h.pays).toBe(false);
+    expect(h.title).toBe("Doanh thu chia khá đều theo số người, chưa nhóm nào trả nổi bật");
   });
 
   it("câu là ai có số người, nhịp đi, quãng đường, nơi và lúc đi", () => {
@@ -69,12 +93,19 @@ describe("tab nhóm người thuê", () => {
   });
 
   it("việc nên làm theo thứ tự tiền, đi nhiều, giờ đi, quãng đi", () => {
-    expect(todoOf(group())?.kind).toBe("tariff");
-    expect(todoOf(group())?.text).toContain("Trả 47% doanh thu dù chỉ 28% số người");
+    const pays = todoOf(group());
+    expect(pays?.kind).toBe("tariff");
+    expect(pays ? todoText(pays) : "").toBe(
+      "Trả 47% doanh thu dù chỉ 28% số người: xem nhóm này trước khi đổi giá theo km.",
+    );
     expect(todoOf(group({ inter_campus_share: 0, standout: true }))?.kind).toBe("tariff");
     expect(
       todoOf(group({ inter_campus_share: 0, revenue_share: 0.15 }), [feat("weekend_share", 0.94)]),
-    ).toEqual({ kind: "remind", text: "Đi chủ yếu cuối tuần: nhắc có xe sẵn vào sáng thứ Bảy." });
+    ).toEqual({
+      kind: "remind",
+      why: "Đi chủ yếu cuối tuần",
+      act: "nhắc có xe sẵn vào sáng thứ Bảy",
+    });
     expect(
       todoOf(
         group({

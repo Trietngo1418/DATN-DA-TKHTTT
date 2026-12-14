@@ -33,5 +33,7 @@ Quản trị viên mở `/admin/bao-cao/nhom-hanh-vi` khi đặt giá cho học 
 
 ## Hoãn
 
+- Làm lại theo luật trình bày 14/12/2026 (khối đen đầu trang, không nhãn mono, không chú thích nhỏ). Khối đen có số lớn là tỉ trọng doanh thu của nhóm trả nổi bật, việc nên làm và nút "Mở bảng giá"; hai dòng dưới là việc của hai nhóm khác. Biểu đồ bỏ nhãn lặp ở từng thanh. Thẻ nhóm bỏ dòng số chuyến, tiền cỡ 12px.
+
 - Tên gợi ý của backend có thể trùng (ví dụ "Đi ngắn trong khuôn viên 2"). Quản trị viên đổi tên trên tab.
 - Không có so sánh với kỳ trước vì mỗi lần chia nhóm là một cửa sổ 30 ngày (luật KPI số 6).

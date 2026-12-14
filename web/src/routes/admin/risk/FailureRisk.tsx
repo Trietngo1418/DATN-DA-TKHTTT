@@ -1,7 +1,8 @@
-// Màn xe dễ hỏng (QT-08, story 11.5, FR-49, FR-25): khối đầu nêu tối đa 3 xe chưa bảo trì cần kiểm
-// tra trước, mỗi xe kèm việc nên làm và vì sao; bảng mọi xe xếp theo khả năng hỏng trong 7 ngày. Bấm
-// dòng mở chi tiết Xe; "Vào bảo trì" chuyển xe ngay từ danh sách (hệ thống không tự chuyển). Quản
-// trị viên bấm "Chạy lại" để tính ngay. Bộ lọc Cơ sở trên URL.
+// Màn xe dễ hỏng (QT-08, story 11.5, FR-49, FR-25). Khối đen đầu trang: xe chưa bảo trì dễ hỏng nhất
+// thành số lớn, kèm vì sao và việc nên làm, hai xe kế tiếp ở dòng dưới (luật trình bày 14/12/2026).
+// Thẻ bên cạnh: độ trúng của lần kiểm gần nhất so với kiểm theo km. Bảng mọi xe xếp theo khả năng
+// hỏng trong 7 ngày; bấm dòng mở chi tiết Xe; "Vào bảo trì" chuyển xe ngay từ danh sách (hệ thống
+// không tự chuyển). Quản trị viên bấm "Chạy lại" để tính ngay. Bộ lọc Cơ sở trên URL.
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
@@ -15,6 +16,7 @@ import { MAINTENANCE_BLOCK_TEXT } from "@/copy/vehiclePanel";
 import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { blockReasons } from "../fleet/panelData";
+import { HeroBlock, heroButtonClass, NumberRow } from "../hero";
 import { ADMIN_PATHS } from "../nav";
 import { Headline } from "../reports/Headline";
 import { AdminToolbar, usePerms } from "../shell";
@@ -23,7 +25,6 @@ import { mlKeys, useEnterMaintenance, useFailureRisk, useRerun } from "./queries
 import {
   chancePct,
   checkText,
-  codesText,
   factorsText,
   focusItems,
   type RiskItem,
@@ -80,8 +81,25 @@ export function FailureRisk() {
   const finished = list.data?.finished_at;
   const status = finished ? T.updated(`${formatTime(finished)} ${formatDate(finished)}`) : null;
 
+  const canEnter = (i: RiskItem) =>
+    canCommand && i.status !== "maintenance" && i.status !== "in_trip";
+  const heroAction = (i: RiskItem) =>
+    canEnter(i) ? (
+      <button
+        type="button"
+        className={heroButtonClass}
+        disabled={enter.isPending}
+        onClick={() => toMaintenance(i)}
+      >
+        {enter.isPending && enter.variables === i.vehicle_id ? T.entering : T.enter}
+      </button>
+    ) : (
+      <Link to={vehiclePath(i.vehicle_id)} className={heroButtonClass}>
+        {T.open}
+      </Link>
+    );
   const action = (i: RiskItem, variant: "ghost" | "text" = "ghost") =>
-    canCommand && i.status !== "maintenance" && i.status !== "in_trip" ? (
+    canEnter(i) ? (
       <Button
         variant={variant}
         size="md"
@@ -136,64 +154,68 @@ export function FailureRisk() {
         </p>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2">
-          <Card className="shrink-0">
-            <Headline label={T.focusLabel} aside={T.focusAside}>
-              {list.data.items.length === 0
-                ? T.noRun
-                : focus.length === 0
-                  ? T.calm
-                  : T.focusTitle(codesText(focus.map((i) => i.code)))}
-            </Headline>
-            {focus.length ? (
-              <ol className="m-0 flex list-none flex-col p-0">
-                {focus.map((i, n) => (
-                  <li
-                    key={i.vehicle_id}
-                    className={cn(
-                      "flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5",
-                      n && "border-line border-t",
-                    )}
-                  >
-                    <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-danger" />
-                    <Link
-                      to={vehiclePath(i.vehicle_id)}
-                      className="w-16 font-mono text-label-mono font-semibold text-ink no-underline hover:underline"
-                    >
-                      {i.code}
-                    </Link>
-                    <span className="min-w-0 flex-1 text-body-md text-ink">
-                      {cap(T.why(checkText(i), factorsText(i)))}
-                      <span className="block text-help text-ink-tertiary num">
-                        {VEHICLE_TYPE_TEXT[i.vehicle_type]} · {T.chance(chancePct(i.risk))}
-                      </span>
-                    </span>
-                    {action(i)}
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-            {note ? (
-              <p
-                role={note.ok ? "status" : "alert"}
-                className={cn(
-                  "mt-2 text-body-sm",
-                  note.ok ? "text-ink-secondary" : "text-danger-strong",
-                )}
-              >
-                {note.text}
-              </p>
-            ) : null}
-            <p className="mt-3 border-line border-t pt-3 text-help text-ink-tertiary">
-              {trust ? `${T.trust(trust.hits, trust.base)} ` : ""}
-              {T.reference}
+          {list.data.items.length === 0 ? (
+            <Card className="shrink-0">
+              <p className="text-body-lg text-ink">{T.noRun}</p>
+            </Card>
+          ) : (
+            <div className="grid shrink-0 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3">
+              {focus[0] ? (
+                <HeroBlock
+                  figure={focus[0].code}
+                  title={T.heroTitle(chancePct(focus[0].risk))}
+                  line={T.heroDo(factorsText(focus[0]), checkText(focus[0]))}
+                  tone="alert"
+                  action={heroAction(focus[0])}
+                  rows={focus.slice(1).map((i) => ({
+                    key: i.vehicle_id,
+                    tone: "alert" as const,
+                    to: vehiclePath(i.vehicle_id),
+                    text: T.heroRow(i.code, chancePct(i.risk), checkText(i), factorsText(i)),
+                    action: canEnter(i) ? (
+                      <button
+                        type="button"
+                        disabled={enter.isPending}
+                        onClick={() => toMaintenance(i)}
+                        className="shrink-0 cursor-pointer whitespace-nowrap text-body-md text-card underline decoration-1 underline-offset-4 hover:text-card/80 disabled:opacity-60"
+                      >
+                        {enter.isPending && enter.variables === i.vehicle_id ? T.entering : T.enter}
+                      </button>
+                    ) : null,
+                  }))}
+                />
+              ) : (
+                <HeroBlock figure={T.calmFigure} unit={T.calmUnit} title={T.calm} tone="calm" />
+              )}
+              <Card className="min-w-0">
+                <Headline>
+                  {!trust ? T.trustNone : trust.hits > trust.base ? T.trustBetter : T.trustWorse}
+                </Headline>
+                {trust ? (
+                  <>
+                    <NumberRow label={T.trustModel} value={T.trustOf(trust.hits)} tone="ok" />
+                    <NumberRow label={T.trustBase} value={T.trustOf(trust.base)} tone="zero" />
+                  </>
+                ) : null}
+                <p className="mt-3 text-body-md text-ink-secondary">{T.reference}</p>
+              </Card>
+            </div>
+          )}
+          {note ? (
+            <p
+              role={note.ok ? "status" : "alert"}
+              className={cn(
+                "shrink-0 text-body-md",
+                note.ok ? "text-ink-secondary" : "text-danger-strong",
+              )}
+            >
+              {note.text}
             </p>
-          </Card>
+          ) : null}
 
           {items.length || list.data.items.length ? (
             <Card className="shrink-0">
-              <Headline label={T.allLabel}>
-                {items.length ? T.allTitle(items.length) : T.empty}
-              </Headline>
+              <Headline>{items.length ? T.allTitle(items.length) : T.empty}</Headline>
               {items.length ? (
                 <table className={tableClass}>
                   <thead>
@@ -242,7 +264,12 @@ export function FailureRisk() {
                           {cap(factorsText(i))}
                         </td>
                         <td className={cn(tdClass, "whitespace-nowrap")}>
-                          <StatusChip status={i.status}>{VEHICLE_STATUS_TEXT[i.status]}</StatusChip>
+                          {/* Chỉ ghi trạng thái khác thường; "Sẵn sàng" để trống. */}
+                          {i.status === "available" ? null : (
+                            <StatusChip status={i.status}>
+                              {VEHICLE_STATUS_TEXT[i.status]}
+                            </StatusChip>
+                          )}
                         </td>
                         <td className={cn(tdClass, "text-right")}>{action(i, "text")}</td>
                       </tr>

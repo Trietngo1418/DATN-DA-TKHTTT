@@ -11,19 +11,21 @@ import { Button } from "@/components/Button";
 import { StatusChip } from "@/components/StatusChip";
 import { RENTER_KIND_TEXT } from "@/copy/account";
 import { BEHAVIOR_TEXT as B } from "@/copy/behavior";
-import { formatMoneyShort, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { adminErrorText } from "../forms";
+import { HeroBlock, heroButtonClass } from "../hero";
 import { ADMIN_PATHS } from "../nav";
 import { useRerun } from "../risk/queries";
 import { Card, inputClass, PillSelect } from "../ui";
 import {
+  behaviorHero,
+  type CentroidOf,
   type Group,
-  headline,
   type Behavior as Report,
   share,
   standoutLine,
   todoOf,
+  todoText,
   whoText,
 } from "./behaviorData";
 import { Headline } from "./Headline";
@@ -154,16 +156,30 @@ export function Behavior() {
       </Card>,
     );
 
+  const hero = behaviorHero(r, centroidOf);
   return frame(
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2">
-      <Card className="shrink-0">
-        <Headline label={B.headLabel} aside={B.headAside(clusters.data?.renters ?? r.renters)}>
-          {r.trips ? headline(r) : B.noTrips}
-        </Headline>
-        <Button variant="ghost" size="md" asChild>
-          <Link to={ADMIN_PATHS.tariffs}>{B.openTariffs}</Link>
-        </Button>
-      </Card>
+      {r.trips ? (
+        <HeroBlock
+          figure={hero.figure}
+          title={hero.title}
+          line={hero.line}
+          tone={hero.pays ? "warn" : "calm"}
+          figureClass={hero.pays ? "text-display-lg" : "text-display-md"}
+          action={
+            hero.pays ? (
+              <Link to={ADMIN_PATHS.tariffs} className={heroButtonClass}>
+                {B.openTariffs}
+              </Link>
+            ) : null
+          }
+          rows={hero.rows.map((x) => ({ ...x, tone: "warn" as const }))}
+        />
+      ) : (
+        <Card>
+          <p className="text-body-lg text-ink">{B.noTrips}</p>
+        </Card>
+      )}
       {r.trips ? (
         <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-3">
           <ShareChart r={r} />
@@ -177,45 +193,38 @@ export function Behavior() {
 function ShareChart({ r }: { r: Report }) {
   return (
     <Card>
-      <Headline label={B.chartLabel} aside={B.chartAside}>
-        {standoutLine(r)}
-      </Headline>
-      <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 pb-3">
+      <Headline>{standoutLine(r)}</Headline>
+      <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 pb-4">
         {SERIES.map((s) => (
-          <li key={s.key} className="flex items-center gap-2 text-help text-ink-secondary">
+          <li key={s.key} className="flex items-center gap-2 text-body-md text-ink-secondary">
             <span aria-hidden className={cn("h-2.5 w-4 rounded-xs", s.bar)} />
             {s.label}
           </li>
         ))}
       </ul>
-      <ul className="m-0 flex list-none flex-col gap-4 p-0">
+      <ul className="m-0 flex list-none flex-col gap-5 p-0">
         {r.groups.map((g) => (
-          <li key={g.cluster_id ?? "other"} className="flex flex-col gap-1.5">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-body-md text-ink">{g.name ?? B.other}</span>
+          <li key={g.cluster_id ?? "other"} className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 pb-1">
+              <span className="font-semibold text-body-lg text-ink">{g.name ?? B.other}</span>
               {g.standout ? <StatusChip tone="warning">{B.standout}</StatusChip> : null}
             </div>
             {SERIES.map((s) => (
-              <div
-                key={s.key}
-                className="grid grid-cols-[72px_minmax(0,1fr)_44px] items-center gap-2"
-              >
-                <span className="text-help text-ink-tertiary">{s.label}</span>
+              <div key={s.key} className="grid grid-cols-[minmax(0,1fr)_44px] items-center gap-3">
                 <span className="h-2.5 rounded-xs bg-mist">
                   <span
+                    role="img"
+                    aria-label={`${s.label} ${share(g[s.key])}`}
                     className={cn("block h-full rounded-xs", s.bar)}
                     style={{ width: `${Math.max(1, g[s.key] * 100)}%` }}
                   />
                 </span>
-                <span className="text-right text-help text-ink num">{share(g[s.key])}</span>
+                <span className="text-right text-body-sm text-ink num">{share(g[s.key])}</span>
               </div>
             ))}
           </li>
         ))}
       </ul>
-      {r.groups.some((g) => g.standout) ? (
-        <p className="mt-3 text-help text-ink-tertiary">{B.standoutNote}</p>
-      ) : null}
     </Card>
   );
 }
@@ -226,12 +235,13 @@ function Groups({
   suggestedOf,
 }: {
   r: Report;
-  centroidOf: (id: string | null) => Parameters<typeof whoText>[1];
+  centroidOf: CentroidOf;
   suggestedOf: (id: string | null) => string | null;
 }) {
+  const withTodo = r.groups.filter((g) => todoOf(g, centroidOf(g.cluster_id))).length;
   return (
     <Card>
-      <Headline label={B.groupsLabel}>{B.groupsTitle(r.groups.length)}</Headline>
+      <Headline>{withTodo ? B.groupsTitle(withTodo) : B.groupsNone}</Headline>
       <ol className="m-0 flex list-none flex-col p-0">
         {r.groups.map((g, i) => (
           <GroupRow
@@ -333,14 +343,11 @@ function GroupRow({
         </div>
       )}
       <p className="text-body-md text-ink-secondary">{whoText(g, centroid)}</p>
-      <p className="text-help text-ink-tertiary num">
-        {B.stats(formatNumber(g.trips), formatMoneyShort(g.revenue))}
-      </p>
       {todo ? (
         <p className="flex items-start gap-2 text-body-md text-ink">
           <StatusChip className="mt-0.5">{B.todo[todo.kind]}</StatusChip>
           <span className="min-w-0">
-            {todo.text}
+            {todoText(todo)}
             {todo.kind === "tariff" ? (
               <>
                 {" "}
