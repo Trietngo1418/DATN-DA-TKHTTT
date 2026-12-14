@@ -20,7 +20,7 @@ Luật sinh (chi tiết, kèm rủi ro "mô hình học lại đúng luật gài
 import math
 import uuid
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -81,6 +81,8 @@ class Profile:
     days: int
     personas: dict[str, int]
     scenarios: bool = True
+    # Phân tích độ nhạy (C3): xác suất một ngày là ngày mưa. Mặc định 0 để dữ liệu y hệt trước.
+    rain_p: float = 0.0
 
 
 PROFILES: dict[str, Profile] = {
@@ -196,6 +198,8 @@ class History:
     # Lượt thuê bị mất (C1): yêu cầu không tìm được Xe phù hợp. Chỉ ghi lại, không rút thêm số
     # ngẫu nhiên, nên Chuyến và mọi bảng khác giữ nguyên. Nhu cầu thật = đã phục vụ + bị mất.
     lost: list[dict[str, Any]] = field(default_factory=list)
+    # Ngày mưa (C3), giờ Việt Nam; rỗng khi rain_p = 0.
+    rain_days: list[date] = field(default_factory=list)
 
 
 @dataclass(order=True)
@@ -216,6 +220,8 @@ class _Request:
 RUSH_STATION = "Bãi tòa N1"
 RUSH_RENTERS = 14
 RUSH_P = 0.9
+# Ngày mưa giữ mỗi yêu cầu với xác suất này (làm mỏng quá trình đến; Lewis và Shedler, 1979).
+RAIN_KEEP = 0.6
 RUSH_HOURS = (16.0, 16.9)
 
 
@@ -247,6 +253,7 @@ class Generator:
         self.renters = self._renters()
         self.scenarios = self._scenarios() if profile.scenarios else []
         self.demo_rng = np.random.default_rng([seed, 2])
+        self.rain_rng = np.random.default_rng([seed, 3])
         if demo:
             self._rush_renters()
 
@@ -470,7 +477,7 @@ class Generator:
     def run(self) -> History:
         day = self.start
         while day < self.end:
-            for req in self._requests(day):
+            for req in self._rain(day, self._requests(day)):
                 if req.strict:
                     self._strict_trip(req)
                 else:
@@ -478,6 +485,14 @@ class Generator:
             self._night(day)
             day += timedelta(days=1)
         return self.history
+
+    def _rain(self, day: datetime, reqs: list[_Request]) -> list[_Request]:
+        """Ngày mưa bỏ bớt yêu cầu. Mọi lần rút lấy từ `rain_rng`, nên rain_p = 0 không đổi gì."""
+        if self.profile.rain_p <= 0 or self.rain_rng.random() >= self.profile.rain_p:
+            return reqs
+        self.history.rain_days.append(day.date())
+        keep = self.rain_rng.random(len(reqs)) < RAIN_KEEP
+        return [r for r, k in zip(reqs, keep, strict=True) if k]
 
     def _strict_trip(self, req: _Request) -> None:
         """Chuyến của kịch bản demo: mọi lần rút số trong Chuyến lấy từ `demo_rng`."""
@@ -727,10 +742,21 @@ def default_end() -> date:
 
 
 def generate(
-    profile: str = "ml", seed: int = DEFAULT_SEED, end: date | None = None, *, demo: bool = False
+    profile: str = "ml",
+    seed: int = DEFAULT_SEED,
+    end: date | None = None,
+    *,
+    demo: bool = False,
+    rain_p: float = 0.0,
 ) -> History:
-    """`demo` bật kịch bản "Bãi tòa N1 hết xe 16–17 giờ ngày thường" (luồng số riêng)."""
-    return Generator(PROFILES[profile], seed, end or default_end(), demo=demo).run()
+    """`demo` bật kịch bản "Bãi tòa N1 hết xe 16–17 giờ ngày thường" (luồng số riêng).
+
+    `rain_p` > 0 bật ngày mưa cho phân tích độ nhạy (C3), cũng trên luồng số riêng.
+    """
+    chosen = PROFILES[profile]
+    if rain_p:
+        chosen = replace(chosen, rain_p=rain_p)
+    return Generator(chosen, seed, end or default_end(), demo=demo).run()
 
 
 def to_utc(at: datetime) -> datetime:

@@ -113,10 +113,10 @@ def summarize(rows: list[dict]) -> Summary:
     )
 
 
-def run(seeds: list[int], folds: int, end: date) -> list[dict]:
+def run(seeds: list[int], folds: int, end: date, *, rain_p: float = 0.0) -> list[dict]:
     rows = []
     for s in seeds:
-        frames = frames_from_history(generate("ml", s, end))
+        frames = frames_from_history(generate("ml", s, end, rain_p=rain_p))
         for r in forecast.backtest(frames, ML_SEED, folds):
             rows.append({"seed": s, **r})
     return rows

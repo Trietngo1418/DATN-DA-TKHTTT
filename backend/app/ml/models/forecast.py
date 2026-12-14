@@ -217,7 +217,7 @@ def backtest(frames: HistoryFrames, seed: int, folds: int = 3) -> list[dict]:
             "base_mape_demand": None,
         }
         row["coverage"], row["coverage_nominal"] = coverage(actual, pred)
-        row["actual"], row["pred"] = actual, pred
+        row["actual"], row["pred"], row["days"] = actual, pred, test.day.to_numpy()
         if not frames.lost.empty:
             demand = actual + lost_counts(frames, test)
             row["lost_share"] = float((demand - actual).sum() / max(1.0, demand.sum()))
