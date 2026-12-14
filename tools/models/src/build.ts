@@ -4,8 +4,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { campusModel } from "./campus/model.ts";
 import { type ModelSpec, toGlb } from "./gltf.ts";
+import { baigdModel } from "./ktx/baigd.ts";
 import { ktxModel } from "./ktx/ktx.ts";
 import { lienketModel } from "./ktx/lienket.ts";
+import { muModel } from "./ktx/mu.ts";
+import { sabanDaoModel, sabanNenModel, sabanTuyenModel } from "./ktx/saban.ts";
+import { xebuytModel } from "./ktx/xebuyt.ts";
 import { phoneModel, studioModel } from "./phone/phone.ts";
 import { probeModel } from "./probe.ts";
 import { reliefModel, reliefRoutes } from "./relief/relief.ts";
@@ -34,6 +38,14 @@ const MODELS: (() => ModelSpec | Promise<ModelSpec>)[] = [
   phoneModel,
   studioModel,
   reliefModel,
+  // Trang mở đầu dạng phim (epic 14): xe buýt, mũ bảo hiểm, bãi giảng đường và ba lớp sa bàn ở khung tọa độ hiện
+  // hành (story 3.7). Bản thử đóng băng của chúng nằm ở models/thu/ (build-thu.ts), không dựng lại từ đây.
+  xebuytModel,
+  muModel,
+  baigdModel,
+  sabanNenModel,
+  sabanTuyenModel,
+  sabanDaoModel,
 ];
 
 // triangles: tam giác của lưới (bản vẽ nhiều lần đếm một lần); drawn: số GPU thật sự vẽ.

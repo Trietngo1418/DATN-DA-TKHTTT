@@ -1,17 +1,34 @@
 // Chuyển cây mô hình (BufferGeometry của three) sang glTF rồi nén meshopt, không cần
 // GLTFExporter (vốn cần API trình duyệt). Hỗ trợ UV, texture PNG nhúng, PBR có clearcoat và
 // phát sáng, cây nút nhiều cấp có tên (nút có trục quay riêng cho hoạt cảnh), ngân sách tam giác.
-import { Document, type Material, type Node, NodeIO, type Texture } from "@gltf-transform/core";
+import {
+  type Accessor,
+  Document,
+  type Material,
+  type Node,
+  NodeIO,
+  type Texture,
+} from "@gltf-transform/core";
 import {
   EXTMeshGPUInstancing,
   EXTMeshoptCompression,
+  type InstancedMesh,
   KHRMaterialsClearcoat,
   KHRMaterialsEmissiveStrength,
   KHRMeshQuantization,
+  KHRTextureTransform,
 } from "@gltf-transform/extensions";
-import { dedup, meshopt, prune, weld } from "@gltf-transform/functions";
+import { dedup, listTextureInfoByMaterial, meshopt, prune, weld } from "@gltf-transform/functions";
 import { MeshoptEncoder } from "meshoptimizer";
-import { type BufferGeometry, Matrix4, Quaternion, Vector3 } from "three";
+import { PNG } from "pngjs";
+import {
+  Box3,
+  type BufferGeometry,
+  type Float32BufferAttribute,
+  Matrix4,
+  Quaternion,
+  Vector3,
+} from "three";
 
 export type Tex = { name: string; png: Uint8Array };
 
@@ -103,6 +120,226 @@ function countTree(nodes: SceneNode[], drawn = false): number {
   return n;
 }
 
+/**
+ * Nén lại PNG không mất điểm ảnh: ảnh không trong suốt bỏ kênh alpha, ảnh xám chỉ giữ một kênh, thử mọi bộ lọc
+ * dòng và chiến lược deflate rồi lấy tệp nhỏ nhất. Điểm ảnh sau giải mã giống hệt ảnh gốc.
+ */
+function packPng(src: Uint8Array): Uint8Array {
+  const png = PNG.sync.read(Buffer.from(src));
+  const d = png.data;
+  let opaque = true;
+  let gray = true;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] !== 255) opaque = false;
+    if (d[i] !== d[i + 1] || d[i] !== d[i + 2]) gray = false;
+  }
+  const colorType = opaque ? (gray ? 0 : 2) : gray ? 4 : 6;
+  let best = src;
+  for (const filterType of [-1, 0, 1, 2, 3, 4])
+    for (const deflateStrategy of [0, 1, 2, 3]) {
+      const out = PNG.sync.write(png, {
+        colorType,
+        inputColorType: 6,
+        inputHasAlpha: true,
+        filterType,
+        deflateStrategy,
+        deflateLevel: 9,
+      });
+      if (out.byteLength < best.byteLength) best = new Uint8Array(out);
+    }
+  return best;
+}
+
+/**
+ * UV ngoài [0, 1] (texture lặp: ô cửa, lát nền) không lượng tử hóa được nên bị giữ số thực 32 bit. Co dời mọi UV
+ * của một nhóm vật liệu về [0, 1] và ghi phép ngược vào KHR_texture_transform của từng texture: three dựng lại
+ * đúng UV gốc khi vẽ. Nhóm gồm các vật liệu dùng chung một accessor UV (sau dedup).
+ */
+function packTexcoords(doc: Document): void {
+  type Group = { mats: Set<Material>; uvs: Set<Accessor> };
+  const groups: Group[] = [];
+  const byMat = new Map<Material, Group>();
+  const byUv = new Map<Accessor, Group>();
+  const merge = (a: Group, b: Group): Group => {
+    if (a === b) return a;
+    for (const m of b.mats) {
+      a.mats.add(m);
+      byMat.set(m, a);
+    }
+    for (const u of b.uvs) {
+      a.uvs.add(u);
+      byUv.set(u, a);
+    }
+    groups.splice(groups.indexOf(b), 1);
+    return a;
+  };
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const prim of mesh.listPrimitives()) {
+      const uv = prim.getAttribute("TEXCOORD_0");
+      const mat = prim.getMaterial();
+      if (!uv || !mat) continue;
+      let g = byMat.get(mat) ?? byUv.get(uv);
+      if (!g) {
+        g = { mats: new Set(), uvs: new Set() };
+        groups.push(g);
+      }
+      const gm = byMat.get(mat);
+      const gu = byUv.get(uv);
+      if (gm) g = merge(g, gm);
+      if (gu) g = merge(g, gu);
+      g.mats.add(mat);
+      g.uvs.add(uv);
+      byMat.set(mat, g);
+      byUv.set(uv, g);
+    }
+  let ext: KHRTextureTransform | null = null;
+  const e = [0, 0];
+  for (const g of groups) {
+    const infos = [...g.mats].flatMap((m) => listTextureInfoByMaterial(m));
+    if (!infos.length || infos.some((i) => i.getTexCoord() !== 0)) continue;
+    const lo = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+    const hi = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
+    for (const a of g.uvs)
+      for (let i = 0; i < a.getCount(); i++) {
+        a.getElement(i, e);
+        for (const k of [0, 1]) {
+          lo[k] = Math.min(lo[k], e[k]);
+          hi[k] = Math.max(hi[k], e[k]);
+        }
+      }
+    if (lo[0] >= 0 && lo[1] >= 0 && hi[0] <= 1 && hi[1] <= 1) continue;
+    const scale = [0, 1].map((k) => (hi[k] > lo[k] ? hi[k] - lo[k] : 1));
+    for (const a of g.uvs)
+      for (let i = 0; i < a.getCount(); i++) {
+        a.getElement(i, e);
+        a.setElement(i, [(e[0] - lo[0]) / scale[0], (e[1] - lo[1]) / scale[1]]);
+      }
+    ext ??= doc.createExtension(KHRTextureTransform);
+    for (const info of infos) {
+      if (info.getExtension("KHR_texture_transform"))
+        throw new Error("Texture đã có KHR_texture_transform");
+      info.setExtension(
+        "KHR_texture_transform",
+        ext.createTransform().setOffset([lo[0], lo[1]]).setScale([scale[0], scale[1]]),
+      );
+    }
+  }
+}
+
+/** Làm tròn số thực 32 bit còn `bits` bit phần định trị: byte thấp thành 0, meshopt nén gọn hơn. */
+function roundMantissa(a: Float32Array, bits: number): void {
+  const u = new Uint32Array(a.buffer, a.byteOffset, a.length);
+  const drop = 23 - bits;
+  const half = 1 << (drop - 1);
+  const mask = ~((1 << drop) - 1) >>> 0;
+  for (let i = 0; i < u.length; i++) u[i] = ((u[i] + half) & mask) >>> 0;
+}
+
+/**
+ * Dữ liệu từng bản vẽ (EXT_mesh_gpu_instancing) sau lượng tử hóa: góc quay thành số nguyên 16 bit chuẩn hóa (đặc tả
+ * cho phép, sai số dưới 0,002°), màu từng bản làm tròn phần định trị còn 12 bit (sai số dưới 0,02 %). Dời và cỡ giữ
+ * nguyên số thực: làm tròn dời của cây trên sa bàn rộng 10 km lệch tới vài xăng-ti-mét, thấy được ở mép tán.
+ */
+async function compactInstances(doc: Document): Promise<void> {
+  const done = new Set<Accessor>();
+  for (const node of doc.getRoot().listNodes()) {
+    const batch = node.getExtension<InstancedMesh>("EXT_mesh_gpu_instancing");
+    if (!batch) continue;
+    for (const key of ["TRANSLATION", "ROTATION", "SCALE", "_COLOR_0"]) {
+      const a = batch.getAttribute(key);
+      if (!a || done.has(a) || a.getComponentType() !== 5126) continue;
+      done.add(a);
+      const f = a.getArray() as Float32Array;
+      if (key === "ROTATION") {
+        a.setArray(
+          new Int16Array(Array.from(f, (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767))),
+        ).setNormalized(true);
+      } else if (key === "_COLOR_0") {
+        // GLTFLoader đọc _COLOR_0 thẳng từ mảng: số nguyên 16 bit VEC3 bị đệm thành 8 byte mỗi phần tử (xen kẽ) nên
+        // ra màu sai; giữ số thực, chỉ làm tròn phần định trị.
+        roundMantissa(f, 12);
+      }
+    }
+  }
+  // dedup() của gltf-transform bỏ qua accessor của EXT_mesh_gpu_instancing: gộp tay các mảng trùng byte.
+  const seen = new Map<string, Accessor[]>();
+  for (const node of doc.getRoot().listNodes()) {
+    const batch = node.getExtension<InstancedMesh>("EXT_mesh_gpu_instancing");
+    if (!batch) continue;
+    for (const key of batch.listSemantics()) {
+      const a = batch.getAttribute(key) as Accessor;
+      const arr = a.getArray() as Float32Array;
+      const bytes = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+      const id = `${a.getType()}:${a.getComponentType()}:${a.getNormalized()}:${a.getCount()}`;
+      const list = seen.get(id) ?? [];
+      seen.set(id, list);
+      const twin = list.find((b) => {
+        const x = b.getArray() as Float32Array;
+        const y = new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
+        return y.length === bytes.length && y.every((v, i) => v === bytes[i]);
+      });
+      if (twin && twin !== a) batch.setAttribute(key, twin);
+      else if (!twin) list.push(a);
+    }
+  }
+  // Chỉ dọn accessor mồ côi; giữ thuộc tính đỉnh không texture nào dùng (UV màn điện thoại thay texture lúc chạy).
+  await doc.transform(prune({ keepLeaves: true, keepAttributes: true }));
+}
+
+/** Nhóm các phần vẽ nhiều bản có cùng danh sách ma trận (xe máy, bánh, người lái, mũ): cùng một hộp bao. */
+function sharedInstanceBoxes(roots: SceneNode[]): Map<Part, Box3> {
+  const parts: Part[] = [];
+  const walk = (n: SceneNode) => {
+    for (const p of n.parts ?? []) if (p.instances && p.instances.length > 1) parts.push(p);
+    for (const c of n.children ?? []) walk(c);
+  };
+  roots.forEach(walk);
+  const same = (a: Matrix4[], b: Matrix4[]) =>
+    a === b ||
+    (a.length === b.length &&
+      a.every((m, i) => m.elements.every((v, k) => v === b[i].elements[k])));
+  const groups: Part[][] = [];
+  for (const p of parts) {
+    const g = groups.find((x) => same(x[0].instances as Matrix4[], p.instances as Matrix4[]));
+    if (g) g.push(p);
+    else groups.push([p]);
+  }
+  const out = new Map<Part, Box3>();
+  for (const g of groups) {
+    if (g.length < 2) continue;
+    const box = new Box3();
+    for (const p of g) {
+      const geo = p.geometry.clone();
+      if (p.matrix) geo.applyMatrix4(p.matrix);
+      geo.computeBoundingBox();
+      box.union(geo.boundingBox as Box3);
+    }
+    for (const p of g) out.set(p, box);
+  }
+  return out;
+}
+
+/**
+ * Thêm hai đỉnh ở hai góc hộp bao chung và một tam giác suy biến (không vẽ ra điểm ảnh nào): mọi lưới trong nhóm có
+ * cùng khung lượng tử hóa, nên dữ liệu từng bản vẽ sau lượng tử hóa trùng nhau và dedup gộp lại làm một.
+ */
+function addBoxSentinels(g: BufferGeometry, box: Box3): void {
+  const n = g.getAttribute("position").count;
+  const index = g.getIndex();
+  const idx = index ? Array.from(index.array) : Array.from({ length: n }, (_, i) => i);
+  for (const name of Object.keys(g.attributes)) {
+    const a = g.getAttribute(name);
+    const k = a.itemSize;
+    const arr = new Float32Array((n + 2) * k);
+    for (let i = 0; i < n * k; i++) arr[i] = a.array[i] as number;
+    for (const [j, v] of [box.min, box.max].entries())
+      for (let c = 0; c < k; c++)
+        arr[(n + j) * k + c] = name === "position" ? v.getComponent(c) : (a.array[c] as number);
+    g.setAttribute(name, new (a.constructor as typeof Float32BufferAttribute)(arr, k));
+  }
+  g.setIndex([...idx, n, n, n + 1]);
+}
+
 export async function toGlb(
   spec: ModelSpec,
 ): Promise<{ glb: Uint8Array; triangles: number; drawn: number }> {
@@ -133,7 +370,7 @@ export async function toGlb(
   const texture = (t: Tex): Texture => {
     let tx = textures.get(t.name);
     if (!tx) {
-      tx = doc.createTexture(t.name).setImage(t.png).setMimeType("image/png");
+      tx = doc.createTexture(t.name).setImage(packPng(t.png)).setMimeType("image/png");
       textures.set(t.name, tx);
     }
     return tx;
@@ -195,12 +432,20 @@ export async function toGlb(
   const accessor = (
     type: "VEC2" | "VEC3" | "SCALAR",
     array: Float32Array<ArrayBuffer> | Uint32Array<ArrayBuffer>,
-  ) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  ) => {
+    // −0 và +0 khác nhau từng byte nên weld() coi là hai đỉnh (tích có hướng của computeVertexNormals hay sinh −0):
+    // đưa về +0 để đỉnh trùng được gộp. Giá trị khi vẽ không đổi.
+    if (array instanceof Float32Array) for (let i = 0; i < array.length; i++) array[i] += 0;
+    return doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  };
 
+  const sentinel = sharedInstanceBoxes(spec.roots);
   const meshNode = (part: Part): Node => {
     const g = part.geometry.clone();
     if (part.matrix) g.applyMatrix4(part.matrix);
     if (!g.getAttribute("normal")) g.computeVertexNormals();
+    const box = sentinel.get(part);
+    if (box) addBoxSentinels(g, box);
     const prim = doc.createPrimitive().setMaterial(material(part.material));
     prim.setAttribute(
       "POSITION",
@@ -273,12 +518,11 @@ export async function toGlb(
   doc.createExtension(EXTMeshoptCompression).setRequired(true);
   doc.createExtension(KHRMeshQuantization).setRequired(true);
   // weld/dedup giữ tên nút; prune bỏ phần không dùng. Không gộp nút để hoạt cảnh còn tìm theo tên.
-  await doc.transform(
-    dedup(),
-    weld(),
-    prune({ keepLeaves: true }),
-    meshopt({ encoder: MeshoptEncoder, level: "medium" }),
-  );
+  await doc.transform(dedup(), weld(), prune({ keepLeaves: true }));
+  packTexcoords(doc);
+  // Mức "high": pháp tuyến mã hóa bát diện 8 bit và bộ lọc meshopt, nhỏ hơn 10–25 % so với "medium".
+  await doc.transform(meshopt({ encoder: MeshoptEncoder, level: "high" }));
+  await compactInstances(doc);
 
   const io = new NodeIO()
     .registerExtensions([
@@ -287,6 +531,7 @@ export async function toGlb(
       KHRMeshQuantization,
       KHRMaterialsClearcoat,
       KHRMaterialsEmissiveStrength,
+      KHRTextureTransform,
     ])
     .registerDependencies({ "meshopt.encoder": MeshoptEncoder });
   return { glb: await io.writeBinary(doc), triangles, drawn };

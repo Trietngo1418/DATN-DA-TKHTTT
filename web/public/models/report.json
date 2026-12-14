@@ -3,90 +3,126 @@
     "file": "probe.glb",
     "triangles": 2508,
     "drawn": 2508,
-    "kb": 21.7
+    "kb": 17.6
   },
   {
     "file": "scooter-n05.glb",
     "triangles": 56702,
     "drawn": 56702,
-    "kb": 960.7
+    "kb": 692.5
   },
   {
     "file": "scooter-lod.glb",
     "triangles": 1386,
     "drawn": 1386,
-    "kb": 36.6
+    "kb": 28.5
   },
   {
     "file": "ebike.glb",
     "triangles": 74526,
     "drawn": 74526,
-    "kb": 1024.1
+    "kb": 729
   },
   {
     "file": "ebike-lod.glb",
     "triangles": 1036,
     "drawn": 1036,
-    "kb": 14.3
+    "kb": 12.2
   },
   {
     "file": "bike.glb",
     "triangles": 39216,
     "drawn": 39216,
-    "kb": 455.5
+    "kb": 313.1
   },
   {
     "file": "bike-lod.glb",
     "triangles": 1274,
     "drawn": 1274,
-    "kb": 19.9
+    "kb": 17.6
   },
   {
     "file": "ebike-mid.glb",
     "triangles": 6809,
     "drawn": 6809,
-    "kb": 155.8
+    "kb": 118.7
   },
   {
     "file": "bike-mid.glb",
     "triangles": 8873,
     "drawn": 8873,
-    "kb": 145.5
+    "kb": 112.7
   },
   {
     "file": "campus-n.glb",
-    "triangles": 92334,
-    "drawn": 896158,
-    "kb": 2067.8
+    "triangles": 92306,
+    "drawn": 888934,
+    "kb": 1538.8
   },
   {
     "file": "ktx.glb",
     "triangles": 121650,
     "drawn": 130742,
-    "kb": 1693.6
+    "kb": 1149.5
   },
   {
     "file": "lienket.glb",
     "triangles": 110924,
     "drawn": 258836,
-    "kb": 1263.7
+    "kb": 847.3
   },
   {
     "file": "phone.glb",
     "triangles": 8590,
     "drawn": 8590,
-    "kb": 222.8
+    "kb": 147.9
   },
   {
     "file": "studio.glb",
     "triangles": 2560,
     "drawn": 2560,
-    "kb": 23.4
+    "kb": 18.2
   },
   {
     "file": "relief-abn.glb",
     "triangles": 57923,
     "drawn": 57923,
-    "kb": 388.3
+    "kb": 344.2
+  },
+  {
+    "file": "xebuyt.glb",
+    "triangles": 15528,
+    "drawn": 15528,
+    "kb": 203.8
+  },
+  {
+    "file": "mu.glb",
+    "triangles": 16276,
+    "drawn": 16276,
+    "kb": 80.5
+  },
+  {
+    "file": "baigd.glb",
+    "triangles": 1350,
+    "drawn": 1350,
+    "kb": 29.4
+  },
+  {
+    "file": "saban-nen.glb",
+    "triangles": 260929,
+    "drawn": 260929,
+    "kb": 2105
+  },
+  {
+    "file": "saban-tuyen.glb",
+    "triangles": 476117,
+    "drawn": 6383617,
+    "kb": 8192.1
+  },
+  {
+    "file": "saban-dao.glb",
+    "triangles": 57946,
+    "drawn": 787610,
+    "kb": 1241.5
   }
 ]

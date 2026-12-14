@@ -28,12 +28,11 @@ import {
 } from "three";
 import { geoToScene } from "../../../../web/src/three/geo.ts";
 import { at, type ModelSpec, type Part, type PbrMaterial, type SceneNode } from "../gltf.ts";
+import { buiParts } from "../ktx/bui.ts";
 import { BANK, canalDistScene } from "../ktx/canal.ts";
 import { clipZ, decal, merge, rod, roundedBox, tube } from "../lib/shapes.ts";
 import {
-  blossomCard,
   glassPanes,
-  hexRgb,
   leafCard,
   octagonPaver,
   signDecal,
@@ -88,7 +87,6 @@ import {
   benchGeometry,
   bollardGeometry,
   dockParts,
-  flowerBushGeometry,
   hedgeGeometry,
   lampGeometry,
   palmGeometry,
@@ -154,22 +152,8 @@ function leafMat(
   };
 }
 
-/** Màu sRGB "#rrggbb" → RGB tuyến tính (màu riêng của bản vẽ). */
-const lin = (hex: string) =>
-  hexRgb(hex).map((c) => {
-    const v = c / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
-/** Màu hoa của bụi hoa: trang đỏ, trang cam, hoa vàng, hoa giấy hồng sen, hoa trắng. */
-const BLOOM = {
-  red: lin("#e4482a"),
-  orange: lin("#f08a2c"),
-  yellow: lin("#f2c93a"),
-  magenta: lin("#d23f8f"),
-  white: lin("#f6f3ec"),
-  // Bụi lá: thẻ chùm nhuộm xanh sẫm thành lớp lá nhỏ trên thân bụi (không có hoa).
-  leaf: lin("#4f7f36"),
-};
+/** Màu hoa ghi theo từng chỗ trồng (bụi tròn cũ nhuộm theo màu này); bụi hoa giấy hiện dùng một màu vật liệu. */
+type Bloom = "red" | "orange" | "yellow" | "magenta" | "white" | "leaf";
 
 const MAT = {
   floor: { ...flat("c-floor", "#a8bf8c", 1), map: TEX.mottle },
@@ -302,15 +286,6 @@ const MAT = {
   ],
   hedge: flat("c-hedge", "#86b565", 0.95),
   shrub: flat("c-shrub", "#97c172", 0.95),
-  bushLeaf: flat("c-bush-leaf", "#6b9a4d", 0.95),
-  blossom: {
-    name: "c-blossom",
-    color: "#ffffff",
-    roughness: 0.8,
-    metalness: 0,
-    map: blossomCard("tex-blossom", { seed: 17 }),
-    alphaTest: 0.5,
-  } satisfies PbrMaterial,
   palm: { ...flat("c-palm", "#9bca78", 0.8), doubleSided: true },
   palmShaft: flat("c-palm-shaft", "#8db36a", 0.7),
   palmTrunk: flat("c-palm-trunk", "#b4aa9a", 0.95),
@@ -1311,15 +1286,13 @@ function props(): Part[] {
     const [x, z] = S(p);
     shrubInst.push(place(x, z, r() * 6.28, s * (0.8 + r() * 0.5), s * (0.8 + r() * 0.4), y));
   };
-  // Bụi hoa: thân lá chung một lưới, chùm hoa nhuộm màu riêng từng bụi.
+  // Bụi hoa: bụi hoa giấy dựng bằng thẻ lá, thẻ hoa (ktx/bui.ts), một màu vật liệu cho mọi bụi. Tham số màu và
+  // số rút cho sắc chùm hoa của bụi tròn cũ vẫn giữ để chuỗi ngẫu nhiên của các vật trồng sau không đổi chỗ.
   const flowerInst: Matrix4[] = [];
-  const flowerCol: [number, number, number][] = [];
-  const flowerAt = (p: V2, colour: keyof typeof BLOOM, s = 1, y = 0.1) => {
+  const flowerAt = (p: V2, _colour: Bloom, s = 1, y = 0.1) => {
     const [x, z] = S(p);
     flowerInst.push(place(x, z, r() * 6.28, s * (0.85 + r() * 0.35), s * (0.85 + r() * 0.3), y));
-    const k = 0.88 + r() * 0.24;
-    const c = BLOOM[colour];
-    flowerCol.push([c[0] * k, c[1] * k, c[2] * k]);
+    r();
   };
   const mixed = ["red", "orange", "yellow", "magenta", "red", "yellow"] as const;
   /** Trồng dày một vùng: các gốc cách nhau tối thiểu `gap` điểm ảnh; phần `share` là bụi hoa, còn lại bụi lá
@@ -1460,17 +1433,7 @@ function props(): Part[] {
     shrubAt(q, 1);
   }
   parts.push({ name: "shrubs", geometry: shrub, material: MAT.shrub, instances: shrubInst });
-  const fb = flowerBushGeometry();
-  parts.push(
-    { name: "flower_bush_body", geometry: fb.body, material: MAT.bushLeaf, instances: flowerInst },
-    {
-      name: "flower_bush_blooms",
-      geometry: fb.blooms,
-      material: MAT.blossom,
-      instances: flowerInst,
-      instanceColors: flowerCol,
-    },
-  );
+  parts.push(...buiParts().map((p) => ({ ...p, instances: flowerInst })));
   // Cây bàng sân trong giảng đường: tán xếp tầng nằm ngang.
   const bang = bangTreeGeometry();
   const bangInst = COURT_BANG.map(([x, y], i) => {
