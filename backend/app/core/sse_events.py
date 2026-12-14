@@ -31,6 +31,9 @@ from app.core.enums import (
     CommandKind,
     CommandPurpose,
     CommandStatus,
+    DamageCategory,
+    DamageSeverity,
+    DamageStatus,
     DrivingEventKind,
     LockState,
     NotificationKind,
@@ -135,6 +138,18 @@ class AlertEvent(SsePayload):
     status: AlertStatus
     assignee_id: uuid.UUID | None
     cleared: bool
+
+
+@sse_event("maintenance.damage_report_created")
+@sse_event("maintenance.damage_report_changed")
+class DamageReportEvent(SsePayload):
+    """Báo hỏng mới hoặc vừa được sửa (nhân viên). `id` là mã phiếu; danh sách tải lại."""
+
+    vehicle_id: uuid.UUID
+    code: str
+    category: DamageCategory
+    severity: DamageSeverity | None
+    status: DamageStatus
 
 
 @sse_event("trips.trip_started")

@@ -69,6 +69,14 @@ class DamageSeverity(StrEnum):
     MAJOR = "major"
 
 
+class DamageStatus(StrEnum):
+    """Trạng thái phiếu Báo hỏng (D8, FR-26): mới, đang xử lý, đã xong."""
+
+    NEW = "new"
+    IN_PROGRESS = "in_progress"
+    RESOLVED = "resolved"
+
+
 class ComplaintCategory(StrEnum):
     GPS_ROUTE = "gps_route"
     WRONG_TIME = "wrong_time"
