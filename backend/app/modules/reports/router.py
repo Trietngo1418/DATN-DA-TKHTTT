@@ -1,5 +1,6 @@
 """API báo cáo: `/staff/reports/*` (FR-36, FR-37). Doanh thu chỉ Quản trị viên (NFR-09)."""
 
+from dataclasses import asdict
 from datetime import date, datetime
 from typing import Annotated
 
@@ -155,6 +156,21 @@ class StationLoadOut(BaseModel):
     load: float = Field(description="Công suất Bãi: parked ÷ capacity")
 
 
+class HandlingOut(BaseModel):
+    kind: str = Field(description="alert | damage | violation")
+    subtype: str = Field(
+        description="Cảnh báo: moving_without_trip, out_of_zone, other; "
+        "Báo hỏng: major, minor (chưa đặt mức tính là minor); Cờ vi phạm: pending"
+    )
+    opened: int = Field(description="Việc mở trong kỳ")
+    claimed: int
+    closed: int
+    median_claim_minutes: float | None = Field(description="K10: trung vị phút tới lúc nhận")
+    median_close_minutes: float | None = Field(description="K10: trung vị phút tới lúc xong")
+    claim_deadline_minutes: int | None = Field(description="Hạn nhận theo bảng K3")
+    close_deadline_minutes: int | None = Field(description="Hạn xong theo bảng K3")
+
+
 class OperationsOut(BaseModel):
     start: date
     end: date
@@ -168,6 +184,7 @@ class OperationsOut(BaseModel):
     vehicles_at_peak: int | None
     by_type: list[TypeOpsOut]
     stations: list[StationLoadOut]
+    handling: list[HandlingOut] = Field(description="K10 theo loại việc, thứ tự cố định")
 
 
 @staff.get(
@@ -223,6 +240,7 @@ async def operations(
             )
             for st in r.stations
         ],
+        handling=[HandlingOut(**asdict(h)) for h in r.handling],
     )
 
 

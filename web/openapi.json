@@ -8318,6 +8318,94 @@
         ],
         "title": "ForecastSlotOut"
       },
+      "HandlingOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "alert | damage | violation"
+          },
+          "subtype": {
+            "type": "string",
+            "title": "Subtype",
+            "description": "Cảnh báo: moving_without_trip, out_of_zone, other; Báo hỏng: major, minor (chưa đặt mức tính là minor); Cờ vi phạm: pending"
+          },
+          "opened": {
+            "type": "integer",
+            "title": "Opened",
+            "description": "Việc mở trong kỳ"
+          },
+          "claimed": {
+            "type": "integer",
+            "title": "Claimed"
+          },
+          "closed": {
+            "type": "integer",
+            "title": "Closed"
+          },
+          "median_claim_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Claim Minutes",
+            "description": "K10: trung vị phút tới lúc nhận"
+          },
+          "median_close_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Close Minutes",
+            "description": "K10: trung vị phút tới lúc xong"
+          },
+          "claim_deadline_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Deadline Minutes",
+            "description": "Hạn nhận theo bảng K3"
+          },
+          "close_deadline_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Deadline Minutes",
+            "description": "Hạn xong theo bảng K3"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "subtype",
+          "opened",
+          "claimed",
+          "closed",
+          "median_claim_minutes",
+          "median_close_minutes",
+          "claim_deadline_minutes",
+          "close_deadline_minutes"
+        ],
+        "title": "HandlingOut"
+      },
       "HealthOut": {
         "properties": {
           "status": {
@@ -8884,6 +8972,14 @@
             },
             "type": "array",
             "title": "Stations"
+          },
+          "handling": {
+            "items": {
+              "$ref": "#/components/schemas/HandlingOut"
+            },
+            "type": "array",
+            "title": "Handling",
+            "description": "K10 theo loại việc, thứ tự cố định"
           }
         },
         "type": "object",
@@ -8899,7 +8995,8 @@
           "usable_at_peak",
           "vehicles_at_peak",
           "by_type",
-          "stations"
+          "stations",
+          "handling"
         ],
         "title": "OperationsOut"
       },

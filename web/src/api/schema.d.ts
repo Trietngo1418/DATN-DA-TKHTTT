@@ -2504,6 +2504,48 @@ export interface components {
              */
             suggestion_label: string;
         };
+        /** HandlingOut */
+        HandlingOut: {
+            /**
+             * Kind
+             * @description alert | damage | violation
+             */
+            kind: string;
+            /**
+             * Subtype
+             * @description Cảnh báo: moving_without_trip, out_of_zone, other; Báo hỏng: major, minor (chưa đặt mức tính là minor); Cờ vi phạm: pending
+             */
+            subtype: string;
+            /**
+             * Opened
+             * @description Việc mở trong kỳ
+             */
+            opened: number;
+            /** Claimed */
+            claimed: number;
+            /** Closed */
+            closed: number;
+            /**
+             * Median Claim Minutes
+             * @description K10: trung vị phút tới lúc nhận
+             */
+            median_claim_minutes: number | null;
+            /**
+             * Median Close Minutes
+             * @description K10: trung vị phút tới lúc xong
+             */
+            median_close_minutes: number | null;
+            /**
+             * Claim Deadline Minutes
+             * @description Hạn nhận theo bảng K3
+             */
+            claim_deadline_minutes: number | null;
+            /**
+             * Close Deadline Minutes
+             * @description Hạn xong theo bảng K3
+             */
+            close_deadline_minutes: number | null;
+        };
         /** HealthOut */
         HealthOut: {
             /**
@@ -2757,6 +2799,11 @@ export interface components {
             by_type: components["schemas"]["TypeOpsOut"][];
             /** Stations */
             stations: components["schemas"]["StationLoadOut"][];
+            /**
+             * Handling
+             * @description K10 theo loại việc, thứ tự cố định
+             */
+            handling: components["schemas"]["HandlingOut"][];
         };
         /** OtherGroupOut */
         OtherGroupOut: {
