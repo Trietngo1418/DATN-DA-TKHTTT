@@ -1071,6 +1071,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/behavior-clusters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhóm hành vi Người thuê (số tổng hợp, nhóm dưới 5 người gộp vào "Khác") */
+        get: operations["behavior_clusters_api_v1_staff_behavior_clusters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/behavior-clusters/{cluster_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Đổi tên một Nhóm hành vi (ghi Nhật ký thao tác); job tuần sau giữ tên đã đặt */
+        patch: operations["rename_behavior_cluster_api_v1_staff_behavior_clusters__cluster_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/staff/behavior-clusters/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy lại phân nhóm hành vi ngay (chỉ Quản trị viên); theo dõi bằng run_id */
+        post: operations["rerun_behavior_clusters_api_v1_staff_behavior_clusters_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1130,6 +1181,67 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** BehaviorClusterOut */
+        BehaviorClusterOut: {
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @description Tên Quản trị viên đặt, chưa đặt thì là tên gợi ý
+             */
+            name: string;
+            /**
+             * Suggested Name
+             * @example Đi liên cơ sở giờ cao điểm
+             */
+            suggested_name: string;
+            /** Renamed */
+            renamed: boolean;
+            /**
+             * Size
+             * @description Số Người thuê trong nhóm
+             */
+            size: number;
+            /** Share */
+            share: number;
+            /** Centroid */
+            centroid: components["schemas"]["ClusterFeatureOut"][];
+        };
+        /** BehaviorClusterRename */
+        BehaviorClusterRename: {
+            /**
+             * Name
+             * @description Tên mới; null thì về lại tên gợi ý
+             */
+            name: string | null;
+        };
+        /** BehaviorClustersOut */
+        BehaviorClustersOut: {
+            /**
+             * Run Id
+             * @description Lần chạy thành công mới nhất; null khi chưa chạy
+             */
+            run_id: string | null;
+            /** Trigger */
+            trigger: ("schedule" | "manual" | "cli") | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Data End */
+            data_end: string | null;
+            /**
+             * Renters
+             * @description Số Người thuê đủ ≥ 3 Chuyến trong 30 ngày được phân nhóm
+             */
+            renters: number;
+            /**
+             * Groups
+             * @description Nhóm từ 5 người, đông nhất trước
+             */
+            groups: components["schemas"]["BehaviorClusterOut"][];
+            other: components["schemas"]["OtherGroupOut"] | null;
+            /** Running Run Id */
+            running_run_id: string | null;
+        };
         /**
          * CampusCode
          * @enum {string}
@@ -1177,6 +1289,29 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** ClusterFeatureOut */
+        ClusterFeatureOut: {
+            /**
+             * Code
+             * @example peak_share
+             */
+            code: string;
+            /**
+             * Label
+             * @example Tỉ lệ giờ cao điểm
+             */
+            label: string;
+            /**
+             * Value
+             * @description Giá trị tâm cụm; đơn vị % thì là tỉ lệ 0–1
+             */
+            value: number;
+            /**
+             * Unit
+             * @example %
+             */
+            unit: string;
         };
         /** CommandIn */
         CommandIn: {
@@ -1671,6 +1806,28 @@ export interface components {
         OkOut: {
             /** Ok */
             ok: boolean;
+        };
+        /** OtherGroupOut */
+        OtherGroupOut: {
+            /**
+             * Name
+             * @default Khác
+             */
+            name: string;
+            /** Size */
+            size: number;
+            /** Share */
+            share: number;
+            /**
+             * Groups
+             * @description Số nhóm nhỏ đã gộp
+             */
+            groups: number;
+            /**
+             * Centroid
+             * @description Trung bình có trọng số của các nhóm; null khi cả nhóm Khác dưới 5 người (tâm cụm khi đó là của một nhóm quá nhỏ)
+             */
+            centroid: components["schemas"]["ClusterFeatureOut"][] | null;
         };
         /** OtpSentOut */
         OtpSentOut: {
@@ -5538,6 +5695,129 @@ export interface operations {
         };
     };
     rerun_forecast_api_v1_staff_forecasts_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunStartedOut"];
+                };
+            };
+            /** @description Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    behavior_clusters_api_v1_staff_behavior_clusters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviorClustersOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    rename_behavior_cluster_api_v1_staff_behavior_clusters__cluster_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BehaviorClusterRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviorClusterOut"];
+                };
+            };
+            /** @description Không có nhóm, hoặc nhóm nằm trong Khác (BEHAVIOR_CLUSTER_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nhóm của lần chạy cũ, đã có lần chạy mới (BEHAVIOR_CLUSTER_STALE) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    rerun_behavior_clusters_api_v1_staff_behavior_clusters_runs_post: {
         parameters: {
             query?: never;
             header?: never;

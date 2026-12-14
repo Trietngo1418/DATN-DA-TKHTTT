@@ -3926,6 +3926,155 @@
           }
         ]
       }
+    },
+    "/api/v1/staff/behavior-clusters": {
+      "get": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Nhóm hành vi Người thuê (số tổng hợp, nhóm dưới 5 người gộp vào \"Khác\")",
+        "operationId": "behavior_clusters_api_v1_staff_behavior_clusters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BehaviorClustersOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/behavior-clusters/{cluster_id}": {
+      "patch": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Đổi tên một Nhóm hành vi (ghi Nhật ký thao tác); job tuần sau giữ tên đã đặt",
+        "operationId": "rename_behavior_cluster_api_v1_staff_behavior_clusters__cluster_id__patch",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cluster_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cluster Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BehaviorClusterRename"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BehaviorClusterOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có nhóm, hoặc nhóm nằm trong Khác (BEHAVIOR_CLUSTER_NOT_FOUND)"
+          },
+          "409": {
+            "description": "Nhóm của lần chạy cũ, đã có lần chạy mới (BEHAVIOR_CLUSTER_STALE)"
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/behavior-clusters/runs": {
+      "post": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Chạy lại phân nhóm hành vi ngay (chỉ Quản trị viên); theo dõi bằng run_id",
+        "operationId": "rerun_behavior_clusters_api_v1_staff_behavior_clusters_runs_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStartedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS)"
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4090,6 +4239,185 @@
         ],
         "title": "AuditLogPage"
       },
+      "BehaviorClusterOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Tên Quản trị viên đặt, chưa đặt thì là tên gợi ý"
+          },
+          "suggested_name": {
+            "type": "string",
+            "title": "Suggested Name",
+            "examples": [
+              "Đi liên cơ sở giờ cao điểm"
+            ]
+          },
+          "renamed": {
+            "type": "boolean",
+            "title": "Renamed"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 5.0,
+            "title": "Size",
+            "description": "Số Người thuê trong nhóm"
+          },
+          "share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share"
+          },
+          "centroid": {
+            "items": {
+              "$ref": "#/components/schemas/ClusterFeatureOut"
+            },
+            "type": "array",
+            "title": "Centroid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "suggested_name",
+          "renamed",
+          "size",
+          "share",
+          "centroid"
+        ],
+        "title": "BehaviorClusterOut"
+      },
+      "BehaviorClusterRename": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Tên mới; null thì về lại tên gợi ý"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "BehaviorClusterRename"
+      },
+      "BehaviorClustersOut": {
+        "properties": {
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id",
+            "description": "Lần chạy thành công mới nhất; null khi chưa chạy"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "schedule",
+                  "manual",
+                  "cli"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "data_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data End"
+          },
+          "renters": {
+            "type": "integer",
+            "title": "Renters",
+            "description": "Số Người thuê đủ ≥ 3 Chuyến trong 30 ngày được phân nhóm"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/BehaviorClusterOut"
+            },
+            "type": "array",
+            "title": "Groups",
+            "description": "Nhóm từ 5 người, đông nhất trước"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OtherGroupOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "running_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "trigger",
+          "finished_at",
+          "data_end",
+          "renters",
+          "groups",
+          "other",
+          "running_run_id"
+        ],
+        "title": "BehaviorClustersOut"
+      },
       "CampusCode": {
         "type": "string",
         "enum": [
@@ -4182,6 +4510,44 @@
           "new_password"
         ],
         "title": "ChangePasswordIn"
+      },
+      "ClusterFeatureOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "peak_share"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "examples": [
+              "Tỉ lệ giờ cao điểm"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "Giá trị tâm cụm; đơn vị % thì là tỉ lệ 0–1"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "examples": [
+              "%"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "value",
+          "unit"
+        ],
+        "title": "ClusterFeatureOut"
       },
       "CommandIn": {
         "properties": {
@@ -5362,6 +5728,53 @@
           "ok"
         ],
         "title": "OkOut"
+      },
+      "OtherGroupOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": "Khác"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share"
+          },
+          "groups": {
+            "type": "integer",
+            "title": "Groups",
+            "description": "Số nhóm nhỏ đã gộp"
+          },
+          "centroid": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ClusterFeatureOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centroid",
+            "description": "Trung bình có trọng số của các nhóm; null khi cả nhóm Khác dưới 5 người (tâm cụm khi đó là của một nhóm quá nhỏ)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "size",
+          "share",
+          "groups",
+          "centroid"
+        ],
+        "title": "OtherGroupOut"
       },
       "OtpSentOut": {
         "properties": {

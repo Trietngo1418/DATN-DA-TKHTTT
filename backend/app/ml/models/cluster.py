@@ -123,6 +123,23 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
 def fit(frames: HistoryFrames, seed: int) -> Fitted:
     feats = renter_features(frames, frames.end)
     labels, centers, scores = cluster(feats, seed)
+    # Tên gợi ý duy nhất trong một lần chạy (nhóm đông hơn giữ tên gốc, nhóm sau thêm " 2", " 3"),
+    # để đổi tên và mang tên sang tuần sau khớp đúng một nhóm.
+    seen: dict[str, int] = {}
+    unique: dict[int, str] = {}
+    for no, c in centers.sort_values("size", ascending=False, kind="stable").iterrows():
+        seen[c["name"]] = seen.get(c["name"], 0) + 1
+        unique[int(no)] = c["name"] if seen[c["name"]] == 1 else f"{c['name']} {seen[c['name']]}"
+    outputs = [
+        {
+            "cluster_no": int(no),
+            "suggested_name": unique[int(no)],
+            "size": int(c["size"]),
+            "centroid": {f: round(float(c[f]), 4) for f in CLUSTER_FEATURES},
+            "members": sorted(str(r) for r in labels.index[labels == no]),
+        }
+        for no, c in centers.iterrows()
+    ]
     return Fitted(
         artifact={
             "features": list(CLUSTER_FEATURES),
@@ -131,4 +148,5 @@ def fit(frames: HistoryFrames, seed: int) -> Fitted:
         },
         params={"algorithm": "KMeans", "k": len(centers), "silhouette": scores},
         summary={"renters": int(len(feats))},
+        outputs=outputs,
     )

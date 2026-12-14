@@ -1,4 +1,5 @@
-"""Mã yếu tố đóng góp của Nguy cơ hỏng (FR-49, AD-33): tên đặc trưng, chữ tiếng Việt, đơn vị.
+"""Mã đặc trưng hiển thị trên màn hình (AD-33): yếu tố đóng góp của Nguy cơ hỏng (FR-49) và đặc
+trưng tâm cụm của Nhóm hành vi (FR-51), kèm chữ tiếng Việt và đơn vị.
 
 Tách khỏi `features.py` (nạp pandas) để router đọc được mà không nạp thư viện học máy lúc khởi động.
 """
@@ -37,4 +38,22 @@ RISK_FEATURE_UNITS: dict[str, str] = {
     "damage_reports_90d": "lần",
     "days_since_added": "ngày",
     "battery_drain_per_km": "%/km",
+}
+
+# Đặc trưng tâm cụm Nhóm hành vi (FR-51); thứ tự và tên trùng `features.CLUSTER_FEATURES`.
+CLUSTER_FEATURE_LABELS: dict[str, str] = {
+    "inter_campus_share": "Tỉ lệ Chuyến giữa các Cơ sở",
+    "avg_distance_km": "Quãng đường trung bình",
+    "avg_duration_min": "Thời gian trung bình",
+    "peak_share": "Tỉ lệ giờ cao điểm",
+    "weekend_share": "Tỉ lệ cuối tuần",
+    "active_days": "Số ngày có Chuyến (30 ngày)",
+}
+CLUSTER_FEATURE_UNITS: dict[str, str] = {
+    "inter_campus_share": "%",
+    "avg_distance_km": "km",
+    "avg_duration_min": "phút",
+    "peak_share": "%",
+    "weekend_share": "%",
+    "active_days": "ngày",
 }

@@ -1,5 +1,5 @@
 """Bảng kết quả học máy mà màn hình đọc (AD-22): D15 Nguy cơ hỏng (`failure_risk`), D16 dự báo
-lượt thuê (`demand_forecast`).
+lượt thuê (`demand_forecast`), D17 Nhóm hành vi (`behavior_cluster`, `cluster_member`).
 
 Mỗi dòng gắn với một `model_run`. Bảng được ghi trong cùng giao dịch với lúc lần chạy chuyển sang
 `succeeded`, nên màn hình đọc lần chạy thành công mới nhất không bao giờ thấy danh sách dở dang.
@@ -21,6 +21,7 @@ from sqlalchemy import (
     Index,
     Integer,
     Text,
+    UniqueConstraint,
     delete,
     exists,
     func,
@@ -221,10 +222,102 @@ async def write_demand_forecast(
     return len(values)
 
 
+class BehaviorCluster(Base):
+    """D17: một Nhóm hành vi của một lần chạy: tâm cụm (đơn vị gốc), tên gợi ý, tên Quản trị viên
+    đặt."""
+
+    __tablename__ = "behavior_cluster"
+    __table_args__ = (
+        UniqueConstraint("run_id", "cluster_no", name="uq_behavior_cluster_run_no"),
+        CheckConstraint("size >= 0", name="ck_behavior_cluster_size"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("model_run.run_id", ondelete="CASCADE"), nullable=False
+    )
+    cluster_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    suggested_name: Mapped[str] = mapped_column(Text, nullable=False)
+    # Tên Quản trị viên đặt (PATCH); null thì màn hình dùng tên gợi ý.
+    name: Mapped[str | None] = mapped_column(Text)
+    size: Mapped[int] = mapped_column(Integer, nullable=False)
+    centroid: Mapped[dict[str, float]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+
+class ClusterMember(Base):
+    """D17: Người thuê thuộc nhóm nào. `renter_id` hiện là `hist_renter.id` (lịch sử giả lập);
+    khi nối Chuyến thật sẽ là `user_account.id`, nên không đặt khóa ngoại. API không bao giờ trả
+    cột này (chỉ số tổng hợp)."""
+
+    __tablename__ = "cluster_member"
+    __table_args__ = (Index("ix_cluster_member_renter", "renter_id"),)
+
+    cluster_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("behavior_cluster.id", ondelete="CASCADE"), primary_key=True
+    )
+    renter_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+
+
+async def write_behavior_clusters(
+    session: AsyncSession, run_id: str, clusters: list[dict[str, Any]]
+) -> int:
+    """Ghi các nhóm của `run_id` cùng thành viên.
+
+    Tên Quản trị viên đã đặt được mang sang lần chạy mới cho nhóm có cùng tên gợi ý ở lần chạy
+    trước gần nhất, để đổi tên một lần không mất sau job hằng tuần (tên gợi ý là duy nhất trong
+    một lần chạy, xem `cluster.fit`).
+    """
+    # Lần chạy đang hiển thị (có thể chính `run_id` này nếu đang chạy lại cùng chu kỳ).
+    previous = await latest_published(session, "cluster", BehaviorCluster)
+    carried: dict[str, str] = {}
+    if previous is not None:
+        # Khóa dòng của lần chạy đang hiển thị: PATCH đổi tên đang dở thì đợi nó xong rồi mới đọc.
+        stmt = (
+            select(BehaviorCluster.suggested_name, BehaviorCluster.name)
+            .where(BehaviorCluster.run_id == previous.run_id, BehaviorCluster.name.is_not(None))
+            .with_for_update()
+        )
+        carried = {s: n for s, n in await session.execute(stmt)}
+    await session.execute(delete(BehaviorCluster).where(BehaviorCluster.run_id == run_id))
+    for c in clusters:
+        cid = uuid.uuid4()
+        await session.execute(
+            insert(BehaviorCluster).values(
+                id=cid,
+                run_id=run_id,
+                cluster_no=int(c["cluster_no"]),
+                suggested_name=str(c["suggested_name"]),
+                name=carried.get(str(c["suggested_name"])),
+                size=int(c["size"]),
+                centroid={k: float(v) for k, v in c["centroid"].items()},
+                created_at=clock.now(),
+            )
+        )
+        members = [{"cluster_id": cid, "renter_id": uuid.UUID(r)} for r in c["members"]]
+        if members:
+            await session.execute(insert(ClusterMember), members)
+    # Thành viên chỉ giữ cho lần chạy này và lần đang hiển thị trước đó (không ai đọc bản cũ hơn).
+    keep = [run_id] + ([previous.run_id] if previous is not None else [])
+    await session.execute(
+        delete(ClusterMember).where(
+            ClusterMember.cluster_id.in_(
+                select(BehaviorCluster.id).where(BehaviorCluster.run_id.not_in(keep))
+            )
+        )
+    )
+    return len(clusters)
+
+
 Publisher = Callable[[AsyncSession, str, Any], Awaitable[int]]
 
 # Mô hình → hàm ghi bảng kết quả từ `outputs` của lần chạy (runner gọi khi thành công).
 PUBLISHERS: dict[str, Publisher] = {
     "risk": write_failure_risk,
     "forecast": write_demand_forecast,
+    "cluster": write_behavior_clusters,
 }

@@ -4,6 +4,9 @@
 - `POST /staff/failure-risk/runs`: Quản trị viên bấm "Chạy lại"; trả `run_id` để theo dõi.
 - `GET /staff/forecasts` (FR-43): lượt thuê dự báo 7 ngày theo Bãi xe và khung 3 giờ, kèm gợi ý
   thêm hoặc bớt Xe so với số Xe sẵn sàng đang đỗ lúc gọi; `POST /staff/forecasts/runs` chạy lại.
+- `GET /staff/behavior-clusters` (FR-51, chỉ Quản trị viên, `behavior.view`): Nhóm hành vi tổng
+  hợp, nhóm dưới 5 người gộp vào "Khác", không có tên hay mã Người thuê; `PATCH` đổi tên nhóm,
+  `POST .../runs` chạy lại.
 - `GET /staff/ml/runs/{run_id}`: trạng thái một lần chạy (running, succeeded, failed).
 
 Quyền: xem cần `forecast.view` (Nhân viên vận hành và Quản trị viên). Chạy lại cần thêm
@@ -17,18 +20,24 @@ from typing import Annotated, Any
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel, Field
-from sqlalchemy import select
+from pydantic import BaseModel, Field, StringConstraints
+from sqlalchemy import func, select
 
-from app.core import clock
+from app.core import audit, clock
 from app.core.deps import SessionDep
 from app.core.enums import CampusCode, VehicleStatus, VehicleType
 from app.core.errors import AppError
 from app.core.permissions import CurrentUser, Perm, require
 from app.ml import manual
-from app.ml.factors import RISK_FEATURE_LABELS, RISK_FEATURE_UNITS
+from app.ml.factors import (
+    CLUSTER_FEATURE_LABELS,
+    CLUSTER_FEATURE_UNITS,
+    RISK_FEATURE_LABELS,
+    RISK_FEATURE_UNITS,
+)
 from app.ml.results import (
     SUGGESTION_LABELS,
+    BehaviorCluster,
     DemandForecast,
     FailureRisk,
     Suggestion,
@@ -355,4 +364,194 @@ async def forecasts(
 )
 async def rerun_forecast(session: SessionDep, _: MlRunner) -> RunStartedOut:
     record = await manual.start(session, "forecast")
+    return RunStartedOut(run_id=record.run_id, model=record.model, status=record.status)
+
+
+# --- Nhóm hành vi (story 11.7) ----------------------------------------------------------------
+
+BehaviorViewer = Annotated[CurrentUser, Depends(require(Perm.BEHAVIOR_VIEW))]
+MIN_GROUP = 5  # nhóm dưới 5 người gộp vào "Khác" (FR-51), để không lộ nhóm quá nhỏ
+OTHER_NAME = "Khác"
+
+
+class ClusterFeatureOut(BaseModel):
+    code: str = Field(examples=["peak_share"])
+    label: str = Field(examples=["Tỉ lệ giờ cao điểm"])
+    value: float = Field(description="Giá trị tâm cụm; đơn vị % thì là tỉ lệ 0–1")
+    unit: str = Field(examples=["%"])
+
+
+class BehaviorClusterOut(BaseModel):
+    id: str
+    name: str = Field(description="Tên Quản trị viên đặt, chưa đặt thì là tên gợi ý")
+    suggested_name: str = Field(examples=["Đi liên cơ sở giờ cao điểm"])
+    renamed: bool
+    size: int = Field(ge=MIN_GROUP, description="Số Người thuê trong nhóm")
+    share: float = Field(ge=0, le=1)
+    centroid: list[ClusterFeatureOut]
+
+
+class OtherGroupOut(BaseModel):
+    name: str = Field(default=OTHER_NAME)
+    size: int
+    share: float = Field(ge=0, le=1)
+    groups: int = Field(description="Số nhóm nhỏ đã gộp")
+    centroid: list[ClusterFeatureOut] | None = Field(
+        description="Trung bình có trọng số của các nhóm; null khi cả nhóm Khác dưới 5 người "
+        "(tâm cụm khi đó là của một nhóm quá nhỏ)"
+    )
+
+
+class BehaviorClustersOut(BaseModel):
+    run_id: str | None = Field(description="Lần chạy thành công mới nhất; null khi chưa chạy")
+    trigger: RunTrigger | None
+    finished_at: datetime | None
+    data_end: datetime | None
+    renters: int = Field(description="Số Người thuê đủ ≥ 3 Chuyến trong 30 ngày được phân nhóm")
+    groups: list[BehaviorClusterOut] = Field(description="Nhóm từ 5 người, đông nhất trước")
+    other: OtherGroupOut | None
+    running_run_id: str | None
+
+
+ClusterName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+
+
+class BehaviorClusterRename(BaseModel):
+    name: ClusterName | None = Field(description="Tên mới; null thì về lại tên gợi ý")
+
+
+def _centroid(values: dict[str, float]) -> list[ClusterFeatureOut]:
+    return [
+        ClusterFeatureOut(
+            code=code,
+            label=label,
+            value=round(values.get(code, 0.0), 4),
+            unit=CLUSTER_FEATURE_UNITS[code],
+        )
+        for code, label in CLUSTER_FEATURE_LABELS.items()
+    ]
+
+
+def _cluster_out(c: BehaviorCluster, total: int) -> BehaviorClusterOut:
+    return BehaviorClusterOut(
+        id=str(c.id),
+        name=c.name or c.suggested_name,
+        suggested_name=c.suggested_name,
+        renamed=c.name is not None,
+        size=c.size,
+        share=round(c.size / total, 4) if total else 0.0,
+        centroid=_centroid(c.centroid),
+    )
+
+
+@staff.get(
+    "/behavior-clusters",
+    response_model=BehaviorClustersOut,
+    summary='Nhóm hành vi Người thuê (số tổng hợp, nhóm dưới 5 người gộp vào "Khác")',
+)
+async def behavior_clusters(session: SessionDep, _: BehaviorViewer) -> BehaviorClustersOut:
+    async with session.begin():
+        run = await latest_published(session, "cluster", BehaviorCluster)
+        clusters: list[BehaviorCluster] = []
+        if run is not None:
+            stmt = select(BehaviorCluster).where(BehaviorCluster.run_id == run.run_id)
+            clusters = list((await session.execute(stmt)).scalars())
+    total = sum(c.size for c in clusters)
+    big = sorted(
+        (c for c in clusters if c.size >= MIN_GROUP), key=lambda c: (-c.size, c.cluster_no)
+    )
+    small = [c for c in clusters if c.size < MIN_GROUP]
+    other = None
+    if small:
+        size = sum(c.size for c in small)
+        mean = {
+            code: sum(c.centroid.get(code, 0.0) * c.size for c in small) / size if size else 0.0
+            for code in CLUSTER_FEATURE_LABELS
+        }
+        other = OtherGroupOut(
+            size=size,
+            share=round(size / total, 4) if total else 0.0,
+            groups=len(small),
+            centroid=_centroid(mean) if size >= MIN_GROUP else None,
+        )
+    return BehaviorClustersOut(
+        run_id=run.run_id if run else None,
+        trigger=run.trigger if run else None,  # type: ignore[arg-type]
+        finished_at=run.finished_at if run else None,
+        data_end=_data_end(run) if run else None,
+        renters=total,
+        groups=[_cluster_out(c, total) for c in big],
+        other=other,
+        running_run_id=manual.running("cluster"),
+    )
+
+
+@staff.patch(
+    "/behavior-clusters/{cluster_id}",
+    response_model=BehaviorClusterOut,
+    summary="Đổi tên một Nhóm hành vi (ghi Nhật ký thao tác); job tuần sau giữ tên đã đặt",
+    responses={
+        404: {
+            "description": "Không có nhóm, hoặc nhóm nằm trong Khác (BEHAVIOR_CLUSTER_NOT_FOUND)"
+        },
+        409: {"description": "Nhóm của lần chạy cũ, đã có lần chạy mới (BEHAVIOR_CLUSTER_STALE)"},
+    },
+)
+async def rename_behavior_cluster(
+    cluster_id: uuid.UUID, body: BehaviorClusterRename, session: SessionDep, user: BehaviorViewer
+) -> BehaviorClusterOut:
+    name = body.name
+    if name is not None and name.casefold() == OTHER_NAME.casefold():
+        raise AppError(
+            "VALIDATION_FAILED",
+            "name is reserved",
+            status_code=422,
+            details={"fields": [{"loc": ["body", "name"], "type": "reserved"}]},
+        )
+    async with session.begin():
+        row = await session.get(BehaviorCluster, cluster_id, with_for_update=True)
+        # Nhóm dưới 5 người không hiện riêng trên màn hình: coi như không có.
+        if row is None or row.size < MIN_GROUP:
+            raise AppError(
+                "BEHAVIOR_CLUSTER_NOT_FOUND", "behavior cluster not found", status_code=404
+            )
+        current = await latest_published(session, "cluster", BehaviorCluster)
+        if current is None or current.run_id != row.run_id:
+            # Trang mở từ trước lần chạy mới: đổi tên nhóm cũ thì không hiện và không mang sang.
+            raise AppError(
+                "BEHAVIOR_CLUSTER_STALE",
+                "behavior cluster belongs to an older run",
+                status_code=409,
+            )
+        old = row.name
+        if old != name:
+            row.name = name
+            snapshot = {"run_id": row.run_id, "cluster_no": row.cluster_no}
+            await audit.record(
+                session,
+                user.id,
+                "behavior_cluster.rename",
+                "behavior_cluster",
+                row.id,
+                {**snapshot, "name": old, "suggested_name": row.suggested_name},
+                {**snapshot, "name": name, "suggested_name": row.suggested_name},
+            )
+        total = await session.scalar(
+            select(func.coalesce(func.sum(BehaviorCluster.size), 0)).where(
+                BehaviorCluster.run_id == row.run_id
+            )
+        )
+        out = _cluster_out(row, int(total or 0))
+    return out
+
+
+@staff.post(
+    "/behavior-clusters/runs",
+    response_model=RunStartedOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Chạy lại phân nhóm hành vi ngay (chỉ Quản trị viên); theo dõi bằng run_id",
+    responses={409: {"description": "Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS)"}},
+)
+async def rerun_behavior_clusters(session: SessionDep, _: BehaviorViewer) -> RunStartedOut:
+    record = await manual.start(session, "cluster")
     return RunStartedOut(run_id=record.run_id, model=record.model, status=record.status)

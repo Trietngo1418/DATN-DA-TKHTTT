@@ -204,3 +204,8 @@ nên màn hình chỉ đọc lần chạy thành công mới nhất và không t
   (quyền `forecast.view`) trả 7 ngày × 6 khung 3 giờ cho mỗi Bãi xe, kèm gợi ý `add` (Thêm xe),
   `remove` (Bớt xe), `keep` (Giữ) so với số Xe sẵn sàng đang đỗ lúc gọi.
   `POST /api/v1/staff/forecasts/runs` chạy lại như Nguy cơ hỏng.
+- Nhóm hành vi (story 11.7, bảng `behavior_cluster`, `cluster_member`): chỉ Quản trị viên
+  (`behavior.view`). `GET /api/v1/staff/behavior-clusters` trả số tổng hợp và tâm cụm, nhóm dưới
+  5 người gộp vào "Khác", không có tên hay mã Người thuê. `PATCH /api/v1/staff/behavior-clusters/{id}`
+  đổi tên (ghi Nhật ký thao tác; job tuần sau giữ tên cho nhóm cùng tên gợi ý).
+  `POST /api/v1/staff/behavior-clusters/runs` chạy lại.
