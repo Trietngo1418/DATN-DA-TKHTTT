@@ -5,7 +5,6 @@ export const HELP_TEXT = {
   documentTitle: `Trợ giúp · ${ACCOUNT_BRAND}`,
   headline: "Trợ giúp",
   lede: "Hỏi về giá, cách thuê, trả xe, số dư hay chuyến gần đây.",
-  scope: "Chatbot chỉ trả lời. Nạp tiền, mở khóa hay báo hỏng thì bạn tự làm trong app.",
   suggestionsLabel: "Câu hỏi hay gặp",
   suggestions: [
     "Số dư của tôi bao nhiêu?",
@@ -22,7 +21,9 @@ export const HELP_TEXT = {
   rateLimited: "Bạn chờ một phút rồi hỏi tiếp nhé.",
   inputLabel: "Câu hỏi của bạn",
   remaining: (n: number) => `Còn ${n} ký tự`,
-  send: "Gửi câu hỏi",
+  send: "Gửi",
+  /** Lối Báo hỏng khi câu trả lời hay câu hỏi nhắc mã xe. */
+  damageFor: (code: string) => `Báo hỏng xe ${code}`,
 } as const;
 
 /** Lối mở màn đi kèm câu trả lời. */

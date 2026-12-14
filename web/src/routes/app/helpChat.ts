@@ -2,10 +2,11 @@
 // "tạm bận". Tách riêng để kiểm thử không cần dựng màn.
 import type { ChatIn, ChatLink } from "@/api/chat";
 import { ApiError } from "@/api/client";
+import { normalizeVehicleCode } from "@/lib/unlock";
 
 export type Turn =
   | { id: number; role: "user"; text: string }
-  | { id: number; role: "assistant"; text: string; link: ChatLink }
+  | { id: number; role: "assistant"; text: string; link: ChatLink; code?: string | null }
   | { id: number; role: "busy"; question: string };
 
 /** Server chỉ dùng 6 lượt cuối. Bỏ lượt "tạm bận" cùng câu hỏi chưa được trả lời của nó, và lượt
@@ -33,4 +34,16 @@ export function isBusyError(error: unknown): boolean {
 export function lastAnswer(turns: readonly Turn[]): Turn | undefined {
   const t = turns.at(-1);
   return t && t.role !== "user" ? t : undefined;
+}
+
+// Mã in trên xe có gạch nối ("N-05", "b-12"); "bãi N1" hay "4G" không phải mã xe.
+const CODE_IN_TEXT = /(?<![\p{L}\p{N}])([A-Za-z])\s?-\s?(\d{1,3})(?![\p{L}\p{N}])/u;
+
+/** Mã xe đầu tiên nhắc trong câu trả lời, không có thì trong câu hỏi; lối Báo hỏng mở thẳng xe đó. */
+export function vehicleCodeOf(...texts: readonly string[]): string | null {
+  for (const text of texts) {
+    const m = CODE_IN_TEXT.exec(text);
+    if (m) return normalizeVehicleCode(`${m[1]}-${m[2]}`);
+  }
+  return null;
 }
