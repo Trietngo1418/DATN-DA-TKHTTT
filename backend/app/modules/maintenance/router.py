@@ -56,7 +56,11 @@ class DamageReportOut(BaseModel):
     description: str
     photos: list[str] = Field(description="Đường dẫn `GET /api/v1/media/<khóa>`")
     category: DamageCategory = Field(
-        description="Loại lỗi chính thức (Người thuê chọn, nhân viên sửa)"
+        description="Loại lỗi chính thức: lúc gửi bằng loại Người thuê chọn; AI chép gợi ý vào "
+        "nếu phiếu chưa xong và chưa nhân viên nào sửa loại; nhân viên sửa thì giữ theo nhân viên"
+    )
+    reported_category: DamageCategory = Field(
+        description="Loại Người thuê chọn lúc gửi; không đổi khi AI, nhân viên đổi loại (AD-21)"
     )
     severity: DamageSeverity | None = Field(description="Mức do nhân viên đặt; null là chưa đặt")
     ai_category: DamageCategory | None = Field(description="Gợi ý AI; null là chưa phân loại")
@@ -119,6 +123,7 @@ def _out(item: damage.Listed, names: dict[uuid.UUID, str]) -> dict[str, Any]:
         "description": r.description,
         "photos": [media_url(k) for k in r.media_keys],
         "category": r.category,
+        "reported_category": r.reported_category,
         "severity": r.severity,
         "ai_category": r.ai_category,
         "ai_severity": r.ai_severity,

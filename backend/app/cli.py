@@ -6,6 +6,9 @@
 `export-sim-routes [--out PATH]`,
 `seed-history [--profile ml|report] [--seed N] [--end YYYY-MM-DD] [--demo]`,
 `seed-trips [--seed N] [--days 63] [--end YYYY-MM-DD] [--demo] [--reset]`.
+`demo-init [--skip-trips] [--refresh-trips] [--skip-history] [--skip-models]` (khởi tạo stack
+demo, chạy lại an toàn), `demo-check [--api URL] [--vehicle N-01] [--timeout 240]` (kiểm kịch bản
+đổ xe mở Cảnh báo).
 """
 
 import argparse
@@ -129,6 +132,24 @@ def main(argv: list[str] | None = None) -> int:
     )
     trips.add_argument("--demo", action="store_true", help="như seed-history --demo")
     trips.add_argument("--reset", action="store_true", help="xóa mọi dữ liệu mẫu cũ rồi ghi lại")
+    init = commands.add_parser(
+        "demo-init",
+        help="khởi tạo stack demo: migrate, danh mục, tài khoản, Chuyến mẫu, lịch sử, năm mô hình",
+    )
+    init.add_argument("--skip-trips", action="store_true", help="không ghi Chuyến mẫu")
+    init.add_argument(
+        "--refresh-trips",
+        action="store_true",
+        help="xóa Chuyến mẫu cũ rồi ghi lại theo giờ chạy (như seed-trips --reset)",
+    )
+    init.add_argument("--skip-history", action="store_true", help="không sinh lại lịch sử hist_*")
+    init.add_argument("--skip-models", action="store_true", help="không huấn luyện mô hình")
+    check = commands.add_parser(
+        "demo-check", help="gửi kịch bản đổ xe qua API Trình giả lập, chờ Cảnh báo đổ xe"
+    )
+    check.add_argument("--api", default="http://127.0.0.1:8000", help="gốc URL của api")
+    check.add_argument("--vehicle", default=None, help="mã Xe ảo; mặc định Xe sẵn sàng đầu tiên")
+    check.add_argument("--timeout", type=int, default=240, help="số giây chờ Cảnh báo tối đa")
 
     args = parser.parse_args(argv)
     if args.command == "create-admin":
@@ -152,7 +173,42 @@ def main(argv: list[str] | None = None) -> int:
         seed_history(args.profile, args.seed, args.end, args.demo)
     elif args.command == "seed-trips":
         return seed_trips(args.seed, args.days, args.end, demo=args.demo, reset=args.reset)
+    elif args.command == "demo-init":
+        from app import demo_init
+
+        _utf8_console()
+        return demo_init.run_init(
+            trips=not args.skip_trips,
+            refresh_trips=args.refresh_trips,
+            history=not args.skip_history,
+            models=not args.skip_models,
+        )
+    elif args.command == "demo-check":
+        import asyncio
+
+        from app import demo_init
+
+        _utf8_console()
+        return asyncio.run(
+            demo_init.run_check(api=args.api, code=args.vehicle, timeout_s=args.timeout)
+        )
     return 0
+
+
+def _load_models() -> None:
+    """Nạp đủ các model vào `Base.metadata` như `migrations/env.py`. Lệnh CLI chạy trong tiến trình
+    riêng, không import `app.main`: thiếu bảng được khóa ngoại trỏ tới (ví dụ `wallet_txn.trip_id`
+    → `trip`) thì lúc ghi SQLAlchemy báo `NoReferencedTableError`."""
+    from app.core import audit  # noqa: F401
+    from app.ml import history_models, results, runs  # noqa: F401
+    from app.modules.accounts import models as _accounts  # noqa: F401
+    from app.modules.catalog import models as _catalog  # noqa: F401
+    from app.modules.discovery import models as _discovery  # noqa: F401
+    from app.modules.fleet import models as _fleet  # noqa: F401
+    from app.modules.maintenance import models as _maintenance  # noqa: F401
+    from app.modules.support import models as _support  # noqa: F401
+    from app.modules.trips import models as _trips  # noqa: F401
+    from app.modules.wallet import models as _wallet  # noqa: F401
 
 
 def wallet_credit(email: str, amount: int, reason: str) -> int:
@@ -166,6 +222,8 @@ def wallet_credit(email: str, amount: int, reason: str) -> int:
     from app.modules.accounts import repo as accounts_repo
     from app.modules.accounts.service import normalize_email
     from app.modules.wallet import service as wallet
+
+    _load_models()
 
     async def run() -> tuple[int, int]:
         try:

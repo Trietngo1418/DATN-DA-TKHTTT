@@ -98,7 +98,7 @@ async function stubApi(page: Page) {
   await page.route("**/api/v1/public/tariffs", (r) => r.fulfill({ json: TARIFFS }));
 }
 
-test.describe("bản đồ xe cho Khách", () => {
+test.describe("FR-06, FR-07 bản đồ xe cho Khách", () => {
   test.beforeEach(async ({ page }) => {
     await stubApi(page);
     await page.goto("/app");

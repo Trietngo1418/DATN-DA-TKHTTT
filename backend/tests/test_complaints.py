@@ -82,6 +82,7 @@ def test_gui_khieu_nai_chuyen_cua_minh_mot_lan_cho_nguoi_khac_403(run_db) -> Non
 
 @pytest.mark.req("FR-34")
 @pytest.mark.req("NFR-10")
+@pytest.mark.req("FR-54")
 def test_chap_nhan_hoan_mot_phan_cong_vi_tra_no_truoc_va_thong_bao(run_db) -> None:
     async def body(sm):
         await seed_all(sm, KEY)

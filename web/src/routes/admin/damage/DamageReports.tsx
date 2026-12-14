@@ -426,6 +426,7 @@ function ReportFacts({ r, className }: { r: DamageDetail; className?: string }) 
       <Fact label={T.reporter}>
         {T.reporterValue(r.reporter_name ?? T.someone, when(r.created_at))}
       </Fact>
+      <Fact label={T.reportedCategory}>{DAMAGE_CATEGORY_TEXT[r.reported_category]}</Fact>
       {vehicle ? <Fact label={T.vehicleStatus}>{VEHICLE_STATUS_TEXT[vehicle.status]}</Fact> : null}
       {r.status !== "resolved" ? (
         <Fact label={T.due}>

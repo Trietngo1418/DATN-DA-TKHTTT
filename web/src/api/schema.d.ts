@@ -2741,8 +2741,10 @@ export interface components {
              * @description Đường dẫn `GET /api/v1/media/<khóa>`
              */
             photos: string[];
-            /** @description Loại lỗi chính thức (Người thuê chọn, nhân viên sửa) */
+            /** @description Loại lỗi chính thức: lúc gửi bằng loại Người thuê chọn; AI chép gợi ý vào nếu phiếu chưa xong và chưa nhân viên nào sửa loại; nhân viên sửa thì giữ theo nhân viên */
             category: components["schemas"]["DamageCategory"];
+            /** @description Loại Người thuê chọn lúc gửi; không đổi khi AI, nhân viên đổi loại (AD-21) */
+            reported_category: components["schemas"]["DamageCategory"];
             /** @description Mức do nhân viên đặt; null là chưa đặt */
             severity: components["schemas"]["DamageSeverity"] | null;
             /** @description Gợi ý AI; null là chưa phân loại */
@@ -2809,8 +2811,10 @@ export interface components {
              * @description Đường dẫn `GET /api/v1/media/<khóa>`
              */
             photos: string[];
-            /** @description Loại lỗi chính thức (Người thuê chọn, nhân viên sửa) */
+            /** @description Loại lỗi chính thức: lúc gửi bằng loại Người thuê chọn; AI chép gợi ý vào nếu phiếu chưa xong và chưa nhân viên nào sửa loại; nhân viên sửa thì giữ theo nhân viên */
             category: components["schemas"]["DamageCategory"];
+            /** @description Loại Người thuê chọn lúc gửi; không đổi khi AI, nhân viên đổi loại (AD-21) */
+            reported_category: components["schemas"]["DamageCategory"];
             /** @description Mức do nhân viên đặt; null là chưa đặt */
             severity: components["schemas"]["DamageSeverity"] | null;
             /** @description Gợi ý AI; null là chưa phân loại */

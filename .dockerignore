@@ -7,4 +7,6 @@
 !infra/caddy
 web/node_modules
 web/dist
+# Mô hình của các trang thử /dev (chỉ có khi chạy dev), 27 MB: không đưa vào ảnh web.
+web/public/models/thu
 tools/models/node_modules

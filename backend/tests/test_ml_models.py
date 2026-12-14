@@ -19,8 +19,13 @@ def frames() -> HistoryFrames:
     return frames_from_history(generate("ml", DEFAULT_SEED, date(2026, 12, 14)))
 
 
-@pytest.mark.parametrize("name", list(MODELS))
-def test_mo_hinh_dat_muc_tieu_tren_tap_kiem_thu(frames: HistoryFrames, name: str) -> None:
+# Mỗi mô hình kiểm ở đúng một hàm, để mã yêu cầu chỉ gắn cho mô hình kiểm chứng nó:
+# NFR-21 là MAPE dự báo, NFR-22 là bất thường và quãng đường, FR-49 và FR-51 là xếp hạng, nhóm.
+_BY_REQ = {"forecast": "NFR-21", "anomaly": "NFR-22", "range": "NFR-22"}
+_RANKED = ["risk", "cluster"]
+
+
+def _dat_muc_tieu(frames: HistoryFrames, name: str) -> None:
     ev = MODELS[name].evaluate(frames, ML_SEED)
     failed = [m.key for m in ev.metrics if m.passed is False]
     assert ev.passed, failed
@@ -29,6 +34,28 @@ def test_mo_hinh_dat_muc_tieu_tren_tap_kiem_thu(frames: HistoryFrames, name: str
     assert again.metrics_dict() == ev.metrics_dict()  # seed cố định: chạy lại ra cùng số
 
 
+def test_moi_mo_hinh_co_mot_ham_kiem_muc_tieu() -> None:
+    assert set(MODELS) == set(_BY_REQ) | set(_RANKED)
+
+
+@pytest.mark.req("NFR-21")
+def test_du_bao_dat_mape_tren_tap_kiem_thu(frames: HistoryFrames) -> None:
+    _dat_muc_tieu(frames, "forecast")
+
+
+@pytest.mark.parametrize("name", ["anomaly", "range"])
+@pytest.mark.req("NFR-22")
+def test_mo_hinh_dat_muc_tieu_tren_tap_kiem_thu(frames: HistoryFrames, name: str) -> None:
+    _dat_muc_tieu(frames, name)
+
+
+@pytest.mark.parametrize("name", _RANKED)
+@pytest.mark.req("FR-49", "FR-51")
+def test_xep_hang_va_nhom_dat_muc_tieu(frames: HistoryFrames, name: str) -> None:
+    _dat_muc_tieu(frames, name)
+
+
+@pytest.mark.req("FR-49")
 def test_nguy_co_hong_du_xe_va_mot_toi_ba_yeu_to(frames: HistoryFrames) -> None:
     scores = MODELS["risk"].fit(frames, ML_SEED).artifact["scores"]
     assert len(scores) == 50
@@ -39,6 +66,7 @@ def test_nguy_co_hong_du_xe_va_mot_toi_ba_yeu_to(frames: HistoryFrames) -> None:
     assert set(RISK_FEATURE_LABELS) == set(RISK_FEATURES) == set(RISK_FEATURE_UNITS)
 
 
+@pytest.mark.req("FR-49")
 def test_nguy_co_hong_xe_chay_nhieu_do_nhieu_len_dau(frames: HistoryFrames) -> None:
     """AC 11.5: Xe chạy nhiều km và đổ nhiều nằm trong 10 Xe đầu; yếu tố không ngược chiều."""
     fitted = MODELS["risk"].fit(frames, ML_SEED)
@@ -70,6 +98,7 @@ def test_nguy_co_hong_xe_chay_nhieu_do_nhieu_len_dau(frames: HistoryFrames) -> N
             assert coef[code] > 0 and r["features"][code] > mean[code] - 1e-3
 
 
+@pytest.mark.req("FR-43")
 def test_du_bao_7_ngay_moi_bai_moi_khung(frames: HistoryFrames) -> None:
     forecast = MODELS["forecast"].fit(frames, ML_SEED).artifact["forecast"]
     assert len(forecast) == 7 * 6 * 6
@@ -78,6 +107,7 @@ def test_du_bao_7_ngay_moi_bai_moi_khung(frames: HistoryFrames) -> None:
     assert (forecast.predicted >= 0).all()
 
 
+@pytest.mark.req("FR-45")
 def test_quang_duong_con_di_duoc_hop_ly(frames: HistoryFrames) -> None:
     artifact = MODELS["range"].fit(frames, ML_SEED).artifact
     scooter = predict_range_km(artifact, "N-01", "e_scooter", 100)

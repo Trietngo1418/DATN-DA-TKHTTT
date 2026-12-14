@@ -11,6 +11,10 @@
 
 	@api path /api /api/*
 	handle @api {
+		# Nén JSON (story 15.1: dự báo, đội xe, bản đồ công khai gửi thô 10-40 KB mỗi lần hỏi).
+		# Luồng SSE thì không nén, để sự kiện tới trình duyệt ngay.
+		@compressible not path /api/v1/stream /api/v1/stream/*
+		encode @compressible zstd gzip
 		reverse_proxy api:8000 {
 			# Tắt buffer để luồng SSE /api/v1/stream tới trình duyệt ngay.
 			flush_interval -1
@@ -20,6 +24,7 @@
 	# NFR-17: Swagger và tài liệu OpenAPI của backend mở được ngay trên tên miền demo.
 	@apidocs path /docs /docs/* /redoc /openapi.json
 	handle @apidocs {
+		encode zstd gzip
 		reverse_proxy api:8000
 	}
 
@@ -33,11 +38,31 @@
 	}
 
 	# Tệp tĩnh lớn của bản đồ và cảnh 3D: thiếu thì 404 (không trả index.html, vì MapLibre và
-	# GLTFLoader sẽ đọc nhầm HTML); file_server hỗ trợ Range cho PMTiles.
-	@mapassets path /tiles/* /glyphs/* /models/*
-	handle @mapassets {
+	# GLTFLoader sẽ đọc nhầm HTML).
+	# PMTiles đọc theo Range và ô đã nén sẵn bên trong tệp, nên không nén lại.
+	handle /tiles/* {
 		root * /srv/web
 		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+
+	# Glyph chữ bản đồ và mô hình 3D thì nén khi gửi (story 15.1: glyph là phần nặng nhất của
+	# màn bản đồ, gần 550 KB gửi thô). Đặt sẵn Content-Type để encode nhận: .pbf không có trong
+	# bảng kiểu tệp, .glb chỉ có khi ảnh Caddy kèm /etc/mime.types.
+	@meshglyphs path /glyphs/* /models/*
+	handle @meshglyphs {
+		root * /srv/web
+		header Cache-Control "public, max-age=86400"
+		header /glyphs/* Content-Type application/x-protobuf
+		header *.glb Content-Type model/gltf-binary
+		encode {
+			zstd
+			gzip
+			match {
+				header Content-Type application/x-protobuf*
+				header Content-Type model/gltf-binary*
+			}
+		}
 		file_server
 	}
 

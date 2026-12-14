@@ -72,12 +72,45 @@ def test_quet_marker_describe_va_checklist(trace, tmp_path) -> None:
     assert "**THIẾU**" in trace.render(rows)
 
 
-def test_repo_hien_tai_bao_thieu_va_tra_ma_loi(trace, capsys) -> None:
+def test_repo_du_79_yeu_cau_co_kiem_tra(trace, capsys) -> None:
+    """Story 15.3: cả 79 yêu cầu có ít nhất một kiểm tra, mã thoát 0."""
     code = trace.main(["--missing"])
     out = capsys.readouterr().out
-    assert code == 1
-    assert "NFR-17" not in out.split("Thiếu:")[-1]
-    covered = int(out.split("Có kiểm tra: ")[1].split("/")[0])
-    missing = int(out.split("Còn thiếu: ")[1].split(".")[0])
-    assert covered + missing == 79
-    assert covered >= 3  # NFR-17 (pytest), NFR-01 (Playwright), NFR-16 (thủ công)
+    assert "Có kiểm tra: 79/79. Còn thiếu: 0." in out
+    assert code == 0
+
+
+JUNIT_PYTEST = """<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest">
+<testcase classname="tests.test_a" name="test_tra_xe[e_bike]" />
+<testcase classname="tests.test_a" name="test_tra_xe[bike]"><failure message="x" /></testcase>
+<testcase classname="tests.test_b" name="test_mot" />
+<testcase classname="tests.test_b" name="test_hai"><skipped message="no db" /></testcase>
+</testsuite></testsuites>"""
+
+JUNIT_TS = """<?xml version="1.0" encoding="UTF-8" ?><testsuites>
+<testsuite name="x.spec.ts"><testcase classname="x.spec.ts" name="FR-24 khóa › hỏi lại" />
+<testcase classname="x.spec.ts" name="FR-24 khóa › hủy" /></testsuite></testsuites>"""
+
+
+def test_cot_lan_chay_tu_junit(trace, tmp_path) -> None:
+    (tmp_path / "py.xml").write_text(JUNIT_PYTEST, encoding="utf-8")
+    (tmp_path / "e2e.xml").write_text(JUNIT_TS, encoding="utf-8")
+    results = trace.read_junit(
+        [f"backend={tmp_path / 'py.xml'}", f"web/e2e={tmp_path / 'e2e.xml'}"]
+    )
+    found = [
+        ("FR-13", "backend/tests/test_a.py::test_tra_xe"),
+        ("FR-55", "backend/tests/test_b.py"),
+        ("FR-24", "web/e2e/x.spec.ts:1"),
+        ("NFR-13", "docs/demo/checklist.md:1 (thủ công)"),
+        ("NFR-13", "web/e2e/khong-chay.spec.ts:3"),
+    ]
+    rows, _ = trace.build(trace.read_requirements(), found)
+    by_id = {r.id: r for r in rows}
+    assert trace.run_status(by_id["FR-13"], results) == ("trượt 1/2", True)
+    assert trace.run_status(by_id["FR-55"], results) == ("qua 1, bỏ qua 1", False)
+    assert trace.run_status(by_id["FR-24"], results) == ("qua 2", False)
+    assert trace.run_status(by_id["NFR-13"], results) == ("chưa chạy 1, thủ công 1", False)
+    table = trace.render(rows, results=results)
+    assert "| Yêu cầu | Số kiểm tra | Lần chạy | Kiểm tra |" in table
+    assert "| FR-13 | 1 | trượt 1/2 | backend/tests/test_a.py::test_tra_xe |" in table

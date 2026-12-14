@@ -9610,7 +9610,11 @@
           },
           "category": {
             "$ref": "#/components/schemas/DamageCategory",
-            "description": "Loại lỗi chính thức (Người thuê chọn, nhân viên sửa)"
+            "description": "Loại lỗi chính thức: lúc gửi bằng loại Người thuê chọn; AI chép gợi ý vào nếu phiếu chưa xong và chưa nhân viên nào sửa loại; nhân viên sửa thì giữ theo nhân viên"
+          },
+          "reported_category": {
+            "$ref": "#/components/schemas/DamageCategory",
+            "description": "Loại Người thuê chọn lúc gửi; không đổi khi AI, nhân viên đổi loại (AD-21)"
           },
           "severity": {
             "anyOf": [
@@ -9741,6 +9745,7 @@
           "description",
           "photos",
           "category",
+          "reported_category",
           "severity",
           "ai_category",
           "ai_severity",
@@ -9818,7 +9823,11 @@
           },
           "category": {
             "$ref": "#/components/schemas/DamageCategory",
-            "description": "Loại lỗi chính thức (Người thuê chọn, nhân viên sửa)"
+            "description": "Loại lỗi chính thức: lúc gửi bằng loại Người thuê chọn; AI chép gợi ý vào nếu phiếu chưa xong và chưa nhân viên nào sửa loại; nhân viên sửa thì giữ theo nhân viên"
+          },
+          "reported_category": {
+            "$ref": "#/components/schemas/DamageCategory",
+            "description": "Loại Người thuê chọn lúc gửi; không đổi khi AI, nhân viên đổi loại (AD-21)"
           },
           "severity": {
             "anyOf": [
@@ -9942,6 +9951,7 @@
           "description",
           "photos",
           "category",
+          "reported_category",
           "severity",
           "ai_category",
           "ai_severity",

@@ -154,3 +154,27 @@ def test_cli_wallet_credit_qua_apply_txn_va_ghi_nhat_ky(run_db, migrated_db, mon
     assert txn.kind == "manual_topup" and txn.idempotency_key.startswith("manual:")
     assert txn.reason == "nạp thử demo" and txn.balance_after == 20_000
     assert log.action == "wallet.manual_topup" and log.new_value["balance"] == 20_000
+
+
+def test_cli_wallet_credit_chay_duoc_trong_tien_trinh_rieng(run_db, migrated_db) -> None:
+    """Tiến trình mới chỉ có các import của lệnh CLI: phải nạp đủ model, không thì khóa ngoại
+    `wallet_txn.trip_id` → `trip` làm lệnh hỏng (lỗi thấy khi chạy `docker compose exec`)."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    run_db(lambda sm: make_user(sm, "sv2@st.ueh.edu.vn"))
+    env = dict(os.environ, DATABASE_URL=migrated_db.render_as_string(hide_password=False))
+    env["PYTHONIOENCODING"] = "utf-8"
+    done = subprocess.run(
+        [sys.executable, "-m", "app.cli", "wallet-credit", "sv2@st.ueh.edu.vn", "5000", "thử"],
+        cwd=Path(__file__).resolve().parents[1],
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr[-500:]
+    assert "số dư 5000đ" in done.stdout

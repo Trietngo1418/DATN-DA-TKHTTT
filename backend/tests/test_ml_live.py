@@ -82,6 +82,7 @@ def _fix(vehicle_id, at, *, tilt: float = 3.0, battery: int | None = 80) -> Tele
     )
 
 
+@pytest.mark.req("FR-45")
 def test_quang_duong_tu_mo_hinh_nap_san(run_db, history: History, models_dir: Path) -> None:
     async def go(sm):
         async with client_for(sm) as c:
@@ -105,6 +106,7 @@ def test_quang_duong_tu_mo_hinh_nap_san(run_db, history: History, models_dir: Pa
     assert missing.status_code == 404
 
 
+@pytest.mark.req("FR-44")
 def test_bat_thuong_mo_canh_bao_qua_open_alert(run_db, history: History, models_dir: Path) -> None:
     async def go(sm):
         await _trained(sm, history, "anomaly")
@@ -204,6 +206,7 @@ def _row(**kw):
     return SimpleNamespace(**{**base, **kw})
 
 
+@pytest.mark.req("FR-44")
 def test_chuyen_binh_thuong_khong_bi_cham_nham(history: History) -> None:
     """Đầu Chuyến một bậc làm tròn % pin, và đổi điểm đến giữa Chuyến, không thành bất thường."""
     artifact = MODELS["anomaly"].fit(frames_from_history(history), ML_SEED).artifact
@@ -228,6 +231,7 @@ def test_chuyen_binh_thuong_khong_bi_cham_nham(history: History) -> None:
     assert live.kinds_of(odd[0], artifact["normal_p99"]) == ["odd_route"]
 
 
+@pytest.mark.req("FR-44")
 def test_loai_canh_bao_theo_tung_dac_trung() -> None:
     scale = {"max_tilt_deg": 16.0, "route_ratio": 1.1, "drain_ratio": 1.3}
     both = {"max_tilt_deg": 5.0, "route_ratio": 3.0, "drain_ratio": 2.0}

@@ -1,6 +1,7 @@
 """API công khai cho Khách (không token): bản đồ, Bảng giá, Xe theo mã."""
 
 import httpx
+import pytest
 from sqlalchemy import select, update
 
 from app.core.deps import get_session
@@ -34,6 +35,7 @@ def _call(run_db, *paths: str, in_trip: str | None = None) -> list[httpx.Respons
     return run_db(body)
 
 
+@pytest.mark.req("FR-06")
 def test_ban_do_chi_co_xe_san_sang_va_bai_kem_so_xe(run_db) -> None:
     (r,) = _call(run_db, "/api/v1/public/map")
     assert r.status_code == 200
@@ -51,6 +53,7 @@ def test_ban_do_chi_co_xe_san_sang_va_bai_kem_so_xe(run_db) -> None:
     assert bike["range_m"] is None
 
 
+@pytest.mark.req("FR-06")
 def test_bang_gia_cong_khai_du_sau_dong(run_db) -> None:
     (r,) = _call(run_db, "/api/v1/public/tariffs")
     assert r.status_code == 200

@@ -64,6 +64,7 @@ def test_luat_goi_y(predicted: float, available: int, expected: str) -> None:
     assert suggest(predicted, available) == expected
 
 
+@pytest.mark.req("FR-43")
 def test_job_du_bao_ghi_bang_va_api_tra_goi_y(
     run_db, history: History, models_dir: Path, fake_clock
 ) -> None:
