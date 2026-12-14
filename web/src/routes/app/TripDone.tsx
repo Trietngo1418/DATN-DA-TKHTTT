@@ -252,7 +252,13 @@ function Rating({ trip }: { trip: TripOut }) {
 function StarGlyph({ on }: { on: boolean }) {
   return (
     <span aria-hidden className={cn("inline-flex", on ? "text-ink" : "text-ink-tertiary")}>
-      <svg width="28" height="28" viewBox="0 0 24 24" fill={on ? "currentColor" : "none"}>
+      <svg
+        aria-hidden
+        width="28"
+        height="28"
+        viewBox="0 0 24 24"
+        fill={on ? "currentColor" : "none"}
+      >
         <path
           d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"
           stroke="currentColor"
