@@ -3987,6 +3987,86 @@
         }
       }
     },
+    "/api/v1/staff/reports/behavior": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Số Người thuê, Chuyến, doanh thu theo Nhóm hành vi (chỉ số tổng hợp)",
+        "operationId": "behavior_report_api_v1_staff_reports_behavior_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "renter_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RenterKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Renter Kind"
+            }
+          },
+          {
+            "name": "vehicle_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VehicleType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BehaviorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/staff/work-queue": {
       "get": {
         "tags": [
@@ -6405,6 +6485,175 @@
           "running_run_id"
         ],
         "title": "BehaviorClustersOut"
+      },
+      "BehaviorGroupOut": {
+        "properties": {
+          "cluster_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cluster Id",
+            "description": "None với nhóm \"Khác\" (gộp nhóm dưới 5 người)"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Tên đang dùng; None với nhóm \"Khác\""
+          },
+          "renamed": {
+            "type": "boolean",
+            "title": "Renamed"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size",
+            "description": "Cỡ nhóm lúc phân cụm"
+          },
+          "renters": {
+            "type": "integer",
+            "title": "Renters",
+            "description": "Thành viên có Chuyến khớp bộ lọc"
+          },
+          "trips": {
+            "type": "integer",
+            "title": "Trips"
+          },
+          "revenue": {
+            "type": "integer",
+            "title": "Revenue",
+            "description": "Tổng Cước (đồng)"
+          },
+          "renter_share": {
+            "type": "number",
+            "title": "Renter Share"
+          },
+          "trip_share": {
+            "type": "number",
+            "title": "Trip Share"
+          },
+          "revenue_share": {
+            "type": "number",
+            "title": "Revenue Share"
+          },
+          "trips_per_week": {
+            "type": "number",
+            "title": "Trips Per Week",
+            "description": "Chuyến mỗi tuần mỗi người"
+          },
+          "avg_distance_km": {
+            "type": "number",
+            "title": "Avg Distance Km"
+          },
+          "inter_campus_share": {
+            "type": "number",
+            "title": "Inter Campus Share",
+            "description": "Tỉ lệ Chuyến liên cơ sở"
+          },
+          "standout": {
+            "type": "boolean",
+            "title": "Standout",
+            "description": "Tỉ trọng Chuyến từ gấp đôi tỉ trọng người"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cluster_id",
+          "name",
+          "renamed",
+          "size",
+          "renters",
+          "trips",
+          "revenue",
+          "renter_share",
+          "trip_share",
+          "revenue_share",
+          "trips_per_week",
+          "avg_distance_km",
+          "inter_campus_share",
+          "standout"
+        ],
+        "title": "BehaviorGroupOut"
+      },
+      "BehaviorOut": {
+        "properties": {
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "data_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Start"
+          },
+          "data_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data End"
+          },
+          "renters": {
+            "type": "integer",
+            "title": "Renters"
+          },
+          "trips": {
+            "type": "integer",
+            "title": "Trips"
+          },
+          "revenue": {
+            "type": "integer",
+            "title": "Revenue"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/BehaviorGroupOut"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "data_start",
+          "data_end",
+          "renters",
+          "trips",
+          "revenue",
+          "groups"
+        ],
+        "title": "BehaviorOut"
       },
       "Body_create_damage_report_api_v1_me_damage_reports_post": {
         "properties": {
