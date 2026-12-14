@@ -7,6 +7,7 @@ import { Stations } from "./catalog/Stations";
 import { Tariffs } from "./catalog/Tariffs";
 import { Zones } from "./catalog/Zones";
 import { FleetMap } from "./fleet/FleetMap";
+import { Complaints } from "./money/Complaints";
 import { ADMIN_PATHS, type Perm } from "./nav";
 import { Pending } from "./Pending";
 import { AuditLog } from "./people/AuditLog";
@@ -32,10 +33,7 @@ export default function AdminArea() {
         <Route path="chuyen" element={gate(["trips.view"], <Pending title={N.trips} />)} />
         <Route path="nguoi-thue" element={gate(["renters.view"], <Pending title={N.renters} />)} />
         <Route path="bao-cao" element={gate(["reports.ops"], <Pending title={N.reports} />)} />
-        <Route
-          path="tien"
-          element={gate(["complaint.decide", "wallet.manage"], <Pending title={N.money} />)}
-        />
+        <Route path="tien" element={gate(["complaint.decide", "wallet.manage"], <Complaints />)} />
         <Route path="danh-muc">
           <Route index element={<Navigate to={ADMIN_PATHS.stations} replace />} />
           <Route path="bai-xe" element={gate(["fleet.view"], <Stations />)} />

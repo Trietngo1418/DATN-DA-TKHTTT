@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import {
+  amountProblem,
+  amountProblemOf,
+  fareParts,
+  maxRefund,
+  readFilter,
+  renterName,
+  type StaffComplaint,
+  shortId,
+  suggestedRefund,
+  waitingText,
+  writeFilter,
+} from "./complaintData";
+
+function complaint(over: Partial<StaffComplaint> = {}): StaffComplaint {
+  return {
+    id: "6bb9fcc9-6ddc-4a15-a34f-f3a8b57bd7dc",
+    trip_id: "t",
+    renter_id: "r",
+    renter_email: "minh.tran@ueh.edu.vn",
+    vehicle_code: "E-05",
+    content: "Đường bị chặn nên tôi đi vòng.",
+    requested_amount: 1_600,
+    ai_category: "gps_route",
+    ai_summary: null,
+    category: "gps_route",
+    status: "pending",
+    refund_amount: null,
+    decided_by: null,
+    decided_at: null,
+    internal_note: null,
+    created_at: "2026-11-25T00:00:00Z",
+    trip_started_at: "2026-11-24T23:40:00Z",
+    trip_ended_at: "2026-11-25T00:32:00Z",
+    actual_m: 13_100,
+    fare: {
+      unlock_fee: 1_000,
+      minutes: 52,
+      minute_fee: 13_000,
+      billed_m: 13_100,
+      distance_fee: 6_550,
+      total: 20_550,
+    },
+    refunded_for_trip: 0,
+    track: [],
+    ...over,
+  };
+}
+
+describe("khiếu nại cước", () => {
+  it("cước tách khoản đúng dòng của mockup", () => {
+    const c = complaint();
+    expect(c.fare && fareParts(c.fare)).toBe(
+      "1.000đ mở khóa + 13.000đ (52 phút) + 6.550đ (13,1 km)",
+    );
+  });
+
+  it("còn hoàn được bằng cước trừ phần đã hoàn; gợi ý không vượt phần đó", () => {
+    expect(maxRefund(complaint())).toBe(20_550);
+    expect(maxRefund(complaint({ refunded_for_trip: 20_000 }))).toBe(550);
+    expect(suggestedRefund(complaint({ refunded_for_trip: 20_000 }))).toBe(550);
+    expect(suggestedRefund(complaint())).toBe(1_600);
+    expect(maxRefund(complaint({ fare: null }))).toBe(0);
+  });
+
+  it("kiểm ô số tiền: trống, bằng 0, vượt phần còn hoàn được", () => {
+    const c = complaint({ refunded_for_trip: 20_000 });
+    expect(amountProblem("", c)).toBe("empty");
+    expect(amountProblem("abc", c)).toBe("empty");
+    expect(amountProblem("0", c)).toBe("zero");
+    expect(amountProblem("551", c)).toBe("over");
+    expect(amountProblem("550", c)).toBeNull();
+    expect(amountProblem("1.600", complaint())).toBeNull();
+  });
+
+  it("lỗi 422 của backend đổi thành lỗi tại ô số tiền", () => {
+    expect(amountProblemOf("refund_exceeds_fare")).toBe("over");
+    expect(amountProblemOf("refund_amount_invalid")).toBe("zero");
+    expect(amountProblemOf("greater_than_equal")).toBe("empty");
+    expect(amountProblemOf(undefined)).toBeNull();
+  });
+
+  it("thời gian chờ theo đơn vị lớn nhất", () => {
+    const now = new Date("2026-11-27T00:00:00Z");
+    expect(waitingText("2026-11-26T23:15:00Z", now)).toBe("45 phút");
+    expect(waitingText("2026-11-26T19:00:00Z", now)).toBe("5 giờ");
+    expect(waitingText("2026-11-25T00:00:00Z", now)).toBe("2 ngày");
+  });
+
+  it("bộ lọc trên URL: mặc định chờ xử lý, giá trị lạ bị bỏ", () => {
+    expect(readFilter(new URLSearchParams("status=xyz&category=abc"))).toEqual({
+      status: "pending",
+      category: "",
+      id: "",
+    });
+    const f = readFilter(new URLSearchParams("status=accepted&category=other&id=k1"));
+    expect(f).toEqual({ status: "accepted", category: "other", id: "k1" });
+    expect(writeFilter(f).toString()).toBe("status=accepted&category=other&id=k1");
+    expect(writeFilter({ status: "pending", category: "", id: "" }).toString()).toBe("");
+  });
+
+  it("mã ngắn và tên hiển thị", () => {
+    expect(shortId("6bb9fcc9-6ddc-4a15-a34f-f3a8b57bd7dc")).toBe("6BB9FC");
+    expect(renterName("minh.tran@ueh.edu.vn")).toBe("minh.tran");
+  });
+});
