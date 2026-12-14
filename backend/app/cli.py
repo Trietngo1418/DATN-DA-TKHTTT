@@ -182,6 +182,22 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _load_models() -> None:
+    """Nạp đủ các model vào `Base.metadata` như `migrations/env.py`. Lệnh CLI chạy trong tiến trình
+    riêng, không import `app.main`: thiếu bảng được khóa ngoại trỏ tới (ví dụ `wallet_txn.trip_id`
+    → `trip`) thì lúc ghi SQLAlchemy báo `NoReferencedTableError`."""
+    from app.core import audit  # noqa: F401
+    from app.ml import history_models, results, runs  # noqa: F401
+    from app.modules.accounts import models as _accounts  # noqa: F401
+    from app.modules.catalog import models as _catalog  # noqa: F401
+    from app.modules.discovery import models as _discovery  # noqa: F401
+    from app.modules.fleet import models as _fleet  # noqa: F401
+    from app.modules.maintenance import models as _maintenance  # noqa: F401
+    from app.modules.support import models as _support  # noqa: F401
+    from app.modules.trips import models as _trips  # noqa: F401
+    from app.modules.wallet import models as _wallet  # noqa: F401
+
+
 def wallet_credit(email: str, amount: int, reason: str) -> int:
     """Nạp thủ công qua `wallet.apply_txn` (khóa `manual:<uuid>`), có nhật ký thao tác."""
     import asyncio
@@ -193,6 +209,8 @@ def wallet_credit(email: str, amount: int, reason: str) -> int:
     from app.modules.accounts import repo as accounts_repo
     from app.modules.accounts.service import normalize_email
     from app.modules.wallet import service as wallet
+
+    _load_models()
 
     async def run() -> tuple[int, int]:
         try:

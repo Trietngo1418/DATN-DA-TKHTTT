@@ -1,8 +1,10 @@
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
+import { keepForRenter, renterFiles } from "./src/lib/precache";
 
 // Luật proxy dùng chung với test (proxy.test.ts) để chắc /api, /docs, /redoc, /openapi.json
 // đi tới backend như Caddy làm khi chạy compose.
@@ -54,8 +56,16 @@ const pwa = VitePWA({
   workbox: {
     // Biểu tượng trong manifest được plugin tự thêm vào danh sách lưu sẵn.
     globPatterns: ["index.html", "assets/*.{js,css,woff2}", "pwa/apple-touch-icon.png"],
-    // Gói cảnh 3D của trang mở đầu không thuộc vỏ app.
-    globIgnores: ["assets/*{three,landing,Scene,Canvas,postprocessing}*"],
+    // Chỉ giữ gói JS, CSS mà app người thuê nạp, lần theo manifest build (src/lib/precache.ts):
+    // gói three.js (1,4 MB), web quản trị, trang mở đầu không thuộc vỏ app (story 15.1).
+    manifestTransforms: [
+      async (entries) => {
+        const path = fileURLToPath(new URL("./dist/.vite/manifest.json", import.meta.url));
+        if (!existsSync(path)) return { manifest: entries, warnings: [`thiếu ${path}`] };
+        const files = renterFiles(JSON.parse(readFileSync(path, "utf8")));
+        return { manifest: entries.filter((e) => keepForRenter(e.url, files)) };
+      },
+    ],
     maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
     navigateFallback: "/index.html",
     navigateFallbackAllowlist: [/^\/app\//],
