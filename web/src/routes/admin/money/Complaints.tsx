@@ -12,6 +12,7 @@ import { StatusChip } from "@/components/StatusChip";
 import { SHELL_TEXT, COMPLAINT_TEXT as T } from "@/copy/admin";
 import { formatDate, formatDistance, formatMoney, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { AiSuggestion } from "../AiSuggestion";
 import { adminErrorText, fieldErrorTypes, parseWhole } from "../forms";
 import { AdminToolbar } from "../shell";
 import { Card, Field, inputClass, PillSelect, tableClass, tdClass, thClass } from "../ui";
@@ -25,6 +26,7 @@ import {
   type ComplaintFilter,
   type ComplaintStatus,
   categoryLabel,
+  complaintAiView,
   fareParts,
   maxRefund,
   readFilter,
@@ -369,9 +371,8 @@ function DecisionCard({
       <blockquote className="m-0 border-ink border-l-2 pl-3 text-body-md text-ink">
         {c.content}
       </blockquote>
-      <div className="flex flex-col gap-2 rounded-lg bg-mist p-3">
-        <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase">{T.ai}</span>
-        <p className="text-body-sm text-ink">{c.ai_summary ?? T.aiPending}</p>
+      <AiSuggestion view={complaintAiView(c)} note={T.aiNote} />
+      <div className="flex flex-col gap-2">
         <Field label={T.categoryField}>
           {(p) => (
             <select
@@ -390,7 +391,7 @@ function DecisionCard({
           )}
         </Field>
         {recategorize.isError ? (
-          <p className="text-help text-danger-strong">{adminErrorText(recategorize.error)}</p>
+          <p className="text-body-sm text-danger-strong">{adminErrorText(recategorize.error)}</p>
         ) : null}
       </div>
 

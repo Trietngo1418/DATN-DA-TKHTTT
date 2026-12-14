@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   amountProblem,
   amountProblemOf,
+  complaintAiView,
   fareParts,
   maxRefund,
   readFilter,
@@ -103,5 +104,26 @@ describe("khiếu nại cước", () => {
   it("mã ngắn và tên hiển thị", () => {
     expect(shortId("6bb9fcc9-6ddc-4a15-a34f-f3a8b57bd7dc")).toBe("6BB9FC");
     expect(renterName("minh.tran@ueh.edu.vn")).toBe("minh.tran");
+  });
+});
+
+describe("gợi ý AI của khiếu nại", () => {
+  it("loại AI xếp, tóm tắt, và loại Quản trị viên đã đổi", () => {
+    expect(complaintAiView(complaint({ ai_summary: "Đi vòng vì đường bị chặn." }))).toEqual({
+      title: "AI xếp khiếu nại này vào loại GPS nhiễu hoặc lộ trình sai",
+      lines: ["Đi vòng vì đường bị chặn."],
+    });
+    expect(complaintAiView(complaint({ category: "double_charge" })).lines).toEqual([
+      "Quản trị viên đã đổi sang loại trừ tiền hai lần.",
+    ]);
+  });
+
+  it("AI chưa phân loại: Quản trị viên tự chọn khi khiếu nại còn chờ", () => {
+    const c = complaint({ ai_category: "unclassified", category: "unclassified" });
+    expect(complaintAiView(c)).toEqual({
+      title: "AI chưa phân loại khiếu nại này",
+      lines: ["Quản trị viên tự chọn loại ở dưới."],
+    });
+    expect(complaintAiView({ ...c, status: "rejected" }).lines).toEqual([]);
   });
 });

@@ -118,3 +118,15 @@ export function amountProblemOf(type: string | undefined): AmountProblem | null 
 export function amountText(p: AmountProblem, c: StaffComplaint): string {
   return p === "over" ? T.amountOver(formatMoney(maxRefund(c))) : T.amountError[p];
 }
+
+/** Khối gợi ý AI của khiếu nại (story 9.9): AI xếp loại gì, tóm tắt, và loại Quản trị viên đã đổi. */
+export function complaintAiView(
+  c: Pick<StaffComplaint, "ai_category" | "ai_summary" | "category" | "status">,
+): { title: string; lines: string[] } {
+  if (c.ai_category === "unclassified" && !c.ai_summary)
+    return { title: T.aiPending, lines: c.status === "pending" ? [T.aiPendingDo] : [] };
+  const lines = c.ai_summary ? [c.ai_summary] : [];
+  if (c.category !== c.ai_category && c.category !== "unclassified")
+    lines.push(T.aiChanged(categoryLabel(c.category)));
+  return { title: T.aiGuess(categoryLabel(c.ai_category)), lines };
+}

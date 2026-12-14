@@ -2,6 +2,7 @@
 // màn Báo hỏng của web quản trị (QT-09 danh sách, QT-10 chi tiết phiếu).
 // Tên loại lỗi theo AC story 7.1: lốp, phanh, tay lái, xích/bàn đạp, gãy vỡ, khác.
 import type { components } from "@/api/schema";
+import { lowerFirst } from "@/lib/format";
 
 type DamageCategory = components["schemas"]["DamageCategory"];
 type DamageSeverity = components["schemas"]["DamageSeverity"];
@@ -90,8 +91,18 @@ export const DAMAGE_TEXT = {
   assignee: "Người xử lý",
   nobody: "Chưa ai nhận",
   otherStaff: "Nhân viên khác",
-  ai: "Gợi ý của AI · chỉ để tham khảo",
-  aiSeverity: (s: string) => `Mức ${s.toLowerCase()}`,
+  aiGuess: (category: string, severity: string | null) =>
+    severity
+      ? `AI đoán lỗi ${lowerFirst(category)}, mức ${lowerFirst(severity)}`
+      : `AI đoán lỗi ${lowerFirst(category)}`,
+  aiPrefilled: "Phiếu đang dùng loại và mức này vì chưa nhân viên nào sửa.",
+  aiMajor: "Xe đã vào bảo trì theo mức nặng. AI đoán sai thì đổi mức ở dưới.",
+  aiAgreed: "Nhân viên đã chốt đúng như gợi ý.",
+  aiDiff: (category: string, severity: string | null) =>
+    `Nhân viên đã chốt lỗi ${lowerFirst(category)}${severity ? `, mức ${lowerFirst(severity)}` : ""}.`,
+  aiNone: "AI chưa phân loại được ảnh này",
+  aiNoneDo: "Nhân viên tự chọn loại và mức ở dưới.",
+  aiNote: "Kết quả AI chỉ để tham khảo. Loại và mức do nhân viên chốt mới là kết quả của phiếu.",
   category: "Loại lỗi",
   severity: "Mức độ",
   status: "Trạng thái phiếu",

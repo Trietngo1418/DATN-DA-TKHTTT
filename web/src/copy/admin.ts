@@ -1,6 +1,8 @@
 // Chữ của web quản trị (vỏ, bản đồ đội xe, danh mục, nhật ký, cấu hình). Chỉ chữ chức năng: nhãn,
 // nút, cột, thông báo. Tên mục thanh bên theo mockups/admin-desktop.html và EXPERIENCE.md.
 
+import { lowerFirst } from "@/lib/format";
+
 export const ADMIN_BRAND = "Quản trị xe UEH";
 
 export const ROLE_TEXT = {
@@ -492,8 +494,11 @@ export const COMPLAINT_TEXT = {
   refunded: "Đã hoàn cho chuyến",
   requested: "Mong hoàn",
   head: (id: string, name: string) => `#${id} · ${name}`,
-  ai: "AI tóm tắt và xếp loại · có thể sửa",
-  aiPending: "AI chưa phân loại khiếu nại này.",
+  aiGuess: (category: string) => `AI xếp khiếu nại này vào loại ${lowerFirst(category)}`,
+  aiPending: "AI chưa phân loại khiếu nại này",
+  aiPendingDo: "Quản trị viên tự chọn loại ở dưới.",
+  aiChanged: (category: string) => `Quản trị viên đã đổi sang loại ${lowerFirst(category)}.`,
+  aiNote: "Kết quả AI chỉ để tham khảo. Quản trị viên là người quyết định có hoàn tiền hay không.",
   categoryField: "Loại khiếu nại",
   decision: "Quyết định",
   accept: "Chấp nhận",

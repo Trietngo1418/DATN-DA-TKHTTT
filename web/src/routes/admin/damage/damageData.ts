@@ -1,6 +1,7 @@
 // Logic thuần của màn Báo hỏng (QT-09, QT-10): bộ lọc trên URL, mã phiếu ngắn, quá hạn, việc tiếp theo
 // của người đang xem, thân PATCH từ bản nháp, đọc lịch sử sửa. Không gọi mạng, có test.
 import type { components } from "@/api/schema";
+import { DAMAGE_CATEGORY_TEXT, DAMAGE_SEVERITY_TEXT, DAMAGE_TEXT as T } from "@/copy/damage";
 
 export type DamageReport = components["schemas"]["DamageReportOut"];
 export type DamageDetail = components["schemas"]["DamageReportDetailOut"];
@@ -155,4 +156,33 @@ export function changeBits(changes: Record<string, unknown>): ChangeBit[] {
   if (isOneOf(STATUSES, status)) bits.push({ kind: "status", to: status });
   if ("internal_note" in changes) bits.push({ kind: "note" });
   return bits;
+}
+
+const AI_FIELDS = ["category", "severity"] as const;
+
+/**
+ * Khối gợi ý AI của phiếu (story 9.3): AI đoán gì, và so với loại, mức đang ghi trên phiếu. Chưa
+ * nhân viên nào sửa hai trường đó thì phiếu đang dùng đúng gợi ý (AI chép sang); nhân viên sửa rồi
+ * thì ghi nhân viên chốt gì.
+ */
+export function damageAiView(
+  r: Pick<
+    DamageDetail,
+    "ai_category" | "ai_severity" | "category" | "severity" | "status" | "changes"
+  >,
+): { title: string; lines: string[] } {
+  const open = r.status !== "resolved";
+  if (!r.ai_category) return { title: T.aiNone, lines: open ? [T.aiNoneDo] : [] };
+  const sev = (s: DamageSeverity | null) => (s ? DAMAGE_SEVERITY_TEXT[s] : null);
+  const title = T.aiGuess(DAMAGE_CATEGORY_TEXT[r.ai_category], sev(r.ai_severity));
+  const staffEdited = r.changes.some(
+    (c) => c.actor_id !== null && AI_FIELDS.some((f) => f in c.changes),
+  );
+  const same =
+    r.category === r.ai_category && (r.ai_severity === null || r.severity === r.ai_severity);
+  if (!same) return { title, lines: [T.aiDiff(DAMAGE_CATEGORY_TEXT[r.category], sev(r.severity))] };
+  if (staffEdited) return { title, lines: [T.aiAgreed] };
+  const lines: string[] = [T.aiPrefilled];
+  if (open && r.ai_severity === "major") lines.push(T.aiMajor);
+  return { title, lines };
 }
