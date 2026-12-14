@@ -3,7 +3,9 @@
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { NAV_TEXT as N } from "@/copy/admin";
+import { Stations } from "./catalog/Stations";
 import { Tariffs } from "./catalog/Tariffs";
+import { Zones } from "./catalog/Zones";
 import { FleetMap } from "./fleet/FleetMap";
 import { ADMIN_PATHS, type Perm } from "./nav";
 import { Pending } from "./Pending";
@@ -36,8 +38,10 @@ export default function AdminArea() {
         />
         <Route path="danh-muc">
           <Route index element={<Navigate to={ADMIN_PATHS.stations} replace />} />
+          <Route path="bai-xe" element={gate(["fleet.view"], <Stations />)} />
+          <Route path="vung" element={gate(["fleet.view"], <Zones />)} />
           <Route path="bang-gia" element={gate(["fleet.view"], <Tariffs />)} />
-          <Route path="*" element={gate(["fleet.view"], <Pending title={N.catalog} />)} />
+          <Route path="*" element={<Navigate to={ADMIN_PATHS.stations} replace />} />
         </Route>
         <Route path="tai-khoan">
           <Route index element={<Navigate to={ADMIN_PATHS.auditLog} replace />} />

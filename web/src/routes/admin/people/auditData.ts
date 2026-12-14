@@ -1,7 +1,7 @@
 // Luật của màn Nhật ký thao tác (QT-28, FR-38): đổi bộ lọc trên URL thành truy vấn API, rút gọn giá
 // trị cũ và mới thành các trường đã đổi, nhãn tiếng Việt cho thao tác và đối tượng. Hàm thuần, có test.
 import type { components } from "@/api/schema";
-import { SETTINGS_TEXT, AUDIT_TEXT as T, TARIFF_TEXT } from "@/copy/admin";
+import { SETTINGS_TEXT, AUDIT_TEXT as T, TARIFF_TEXT, ZONE_TEXT } from "@/copy/admin";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDate, formatNumber, formatTime } from "@/lib/format";
 
@@ -68,17 +68,28 @@ export function settingLabel(key: string): string {
   return SETTINGS_TEXT.keys[key] ?? key;
 }
 
+const KIND_TEXT: Record<string, string> = {
+  operating: ZONE_TEXT.operating,
+  no_parking: ZONE_TEXT.noParking,
+};
+
 const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
 /** Một giá trị trong nhật ký thành chữ: số có dấu chấm ngăn nghìn, ngày giờ, tên loại. */
 export function formatAuditValue(key: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return T.blank;
-  if (typeof value === "number") return formatNumber(value);
+  if (typeof value === "number") {
+    // Tọa độ là số lẻ: giữ 6 chữ số sau dấu phẩy, không làm tròn về số nguyên.
+    return Number.isInteger(value)
+      ? formatNumber(value)
+      : value.toLocaleString("vi-VN", { maximumFractionDigits: 6 });
+  }
   if (typeof value === "boolean") return String(value);
   if (typeof value === "string") {
     if (key === "vehicle_type" && value in VEHICLE_TYPE_TEXT) {
       return VEHICLE_TYPE_TEXT[value as keyof typeof VEHICLE_TYPE_TEXT];
     }
+    if (key === "kind" && value in KIND_TEXT) return KIND_TEXT[value];
     if (key === "renter_kind" && value in TARIFF_TEXT.renterKind) {
       return TARIFF_TEXT.renterKind[value as keyof typeof TARIFF_TEXT.renterKind];
     }

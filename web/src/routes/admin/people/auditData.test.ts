@@ -70,6 +70,23 @@ describe("giá trị cũ và mới", () => {
     ]);
   });
 
+  it("dời bãi: tọa độ giữ số lẻ, loại vùng ra chữ", () => {
+    const lines = changeLines({
+      entity: "station",
+      entity_id: "s1",
+      old_value: { lon: 106.640074, radius_m: 15 },
+      new_value: { lon: 106.6405, radius_m: 15 },
+    });
+    expect(lines).toEqual([{ key: "lon", label: "Kinh độ", old: "106,640074", new: "106,6405" }]);
+    const zone = changeLines({
+      entity: "zone",
+      entity_id: "z1",
+      old_value: null,
+      new_value: { kind: "no_parking" },
+    });
+    expect(zone[0].new).toBe("Vùng cấm đỗ");
+  });
+
   it("thao tác, đối tượng lạ giữ mã gốc", () => {
     expect(actionLabel("tariff.update")).toBe("Sửa dòng giá");
     expect(actionLabel("x.y")).toBe("x.y");
