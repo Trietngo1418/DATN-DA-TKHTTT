@@ -7,7 +7,7 @@ lúc nạp. Nghiệp vụ phiếu (gửi, sửa, vào bảo trì, yêu cầu tr�
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.enums import DamageSeverity, DamageStatus
@@ -46,11 +46,17 @@ async def open_minor_categories(
     """Loại lỗi (không trùng, theo thứ tự gửi) của Báo hỏng chưa xong không nặng, theo Xe.
 
     Gồm cả phiếu chưa đặt mức: Xe vẫn thuê được, Người thuê sau nên biết lỗi vừa được báo.
+    Ghi chú này công khai cho Người thuê (AD-21): phiếu chưa ai nhận thì lấy loại Người thuê báo,
+    không lấy loại AI đã chép sang cột chính thức; nhân viên nhận việc là đã xác nhận loại.
     """
     if not vehicle_ids:
         return {}
+    shown = case(
+        (DamageReport.status == DamageStatus.NEW.value, DamageReport.reported_category),
+        else_=DamageReport.category,
+    )
     rows = await session.execute(
-        select(DamageReport.vehicle_id, DamageReport.category)
+        select(DamageReport.vehicle_id, shown)
         .where(
             DamageReport.vehicle_id.in_(vehicle_ids),
             or_(

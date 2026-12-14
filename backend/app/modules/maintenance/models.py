@@ -6,10 +6,20 @@ from typing import Any
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Text, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
+from sqlalchemy.engine.default import DefaultExecutionContext
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
 from app.core.enums import DamageCategory, DamageSeverity, DamageStatus, check_sql
+
+
+def _reported_default(ctx: DefaultExecutionContext) -> str:
+    """Không ghi `reported_category` thì lấy đúng loại lúc tạo (dữ liệu mẫu, kiểm thử).
+
+    Chạy với `session.add` và `insert(DamageReport)` kèm danh sách dict; dạng multi-VALUES
+    (`.values([...])`) không có tham số `category` theo tên này nên phải ghi rõ cột.
+    """
+    return ctx.get_current_parameters()["category"]
 
 
 def _uuid_pk() -> Mapped[uuid.UUID]:
@@ -19,13 +29,18 @@ def _uuid_pk() -> Mapped[uuid.UUID]:
 
 
 class DamageReport(Base):
-    """Phiếu Báo hỏng (D8). Người thuê chọn loại lỗi; AI (story 9.3) ghi `ai_*` một lần rồi chép
-    sang cột chính thức trường nào nhân viên chưa sửa; nhân viên sửa thì chỉ cột chính thức đổi
-    (AD-21)."""
+    """Phiếu Báo hỏng (D8). Người thuê chọn loại lỗi, giữ nguyên ở `reported_category` và chép
+    sang cột chính thức `category`; AI (story 9.3) ghi `ai_*` một lần rồi chép sang cột chính thức
+    trường nào nhân viên chưa sửa; nhân viên sửa thì chỉ cột chính thức đổi (AD-21). Người thuê chỉ
+    thấy `reported_category`."""
 
     __tablename__ = "damage_report"
     __table_args__ = (
         CheckConstraint(check_sql("category", DamageCategory), name="ck_damage_report_category"),
+        CheckConstraint(
+            check_sql("reported_category", DamageCategory),
+            name="ck_damage_report_reported_category",
+        ),
         CheckConstraint(
             check_sql("severity", DamageSeverity, nullable=True), name="ck_damage_report_severity"
         ),
@@ -68,6 +83,7 @@ class DamageReport(Base):
     )
     ai_category: Mapped[str | None] = mapped_column(Text)
     ai_severity: Mapped[str | None] = mapped_column(Text)
+    reported_category: Mapped[str] = mapped_column(Text, nullable=False, default=_reported_default)
     category: Mapped[str] = mapped_column(Text, nullable=False)
     severity: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, nullable=False)

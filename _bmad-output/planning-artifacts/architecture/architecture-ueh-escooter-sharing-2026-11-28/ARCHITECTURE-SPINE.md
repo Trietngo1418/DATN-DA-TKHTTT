@@ -294,7 +294,7 @@ sequenceDiagram
 
 - **Binds:** FR-42, FR-47, FR-50, FR-54, NFR-20, D6, D8, D12
 - **Prevents:** gợi ý của AI ghi đè lựa chọn của nhân viên; Người thuê thấy loại hay tóm tắt AI.
-- **Rule:** Mỗi bảng có kết quả AI giữ cặp cột `ai_*` (do AI ghi, không sửa sau đó) và cột chính thức (do người xác nhận; ban đầu chép từ `ai_*`). Ví dụ `damage_report.ai_category`/`category`, `complaint.ai_category`/`category`, `trip_photo.ai_verdict` và `trip.violation_status`. Schema của `/me/*` không có trường `ai_*`, ghi chú nội bộ hay tên người xử lý. Ngoại lệ duy nhất cho AI tự quyết: ảnh đội mũ chặn mở khóa xe đạp điện (FR-48). Báo hỏng mức nặng do AI xếp vẫn tự chuyển Xe sang bảo trì như FR-42 ghi.
+- **Rule:** Mỗi bảng có kết quả AI giữ cặp cột `ai_*` (do AI ghi, không sửa sau đó) và cột chính thức (do người xác nhận; ban đầu chép từ `ai_*`). Ví dụ `damage_report.ai_category`/`category` (loại Người thuê tự chọn giữ riêng ở `reported_category`, Người thuê chỉ thấy cột này), `complaint.ai_category`/`category`, `trip_photo.ai_verdict` và `trip.violation_status`. Schema của `/me/*` không có trường `ai_*`, ghi chú nội bộ hay tên người xử lý. Ngoại lệ duy nhất cho AI tự quyết: ảnh đội mũ chặn mở khóa xe đạp điện (FR-48). Báo hỏng mức nặng do AI xếp vẫn tự chuyển Xe sang bảo trì như FR-42 ghi.
 - **Lý do:** NFR-20 và FR-54.
 - **Đã loại:** một cột duy nhất có cờ "do AI".
 
@@ -585,7 +585,7 @@ erDiagram
 | D5 Bảng giá | `tariff` | renter_kind, vehicle_type, unlock_fee, per_minute, per_km, effective_from | `catalog` |
 | D6 Chuyến | `trip`, `trip_photo`, `helmet_check` | renter_id, vehicle_id, tariff_id, unlock_command_id, lock_command_id (UNIQUE), helmet_check_id, fare_warned_at, return_requested_at, started_at, ended_at, destination_station_id, end_station_id, suggested_route, suggested_route_m, actual_m, off_route, billed_m, billed_minutes, fare, driving_score, score_weights, rating, comment, violation_status, reviewed_by, reviewed_at, is_seed; kind, attempt, media_key, ai_verdict, ai_detail; helmet_check: renter_id, vehicle_id, media_key, ai_verdict, expires_at | `trips` |
 | D7 Ví và giao dịch | `wallet`, `wallet_txn`, `payment_order` | balance, debt; kind (nạp, trừ cước, hoàn, nạp thủ công, hoàn thủ công), amount, balance_after, debt_after, idempotency_key, reason, actor_id, trip_id, complaint_id; vnp_txn_ref, amount, status | `wallet` |
-| D8 Báo hỏng | `damage_report` | vehicle_id, trip_id, reporter_id, description, media_keys, ai_category, ai_severity, category, severity, status, assignee_id, internal_note, closed_at | `maintenance` |
+| D8 Báo hỏng | `damage_report` | vehicle_id, trip_id, reporter_id, description, media_keys, reported_category, ai_category, ai_severity, category, severity, status, assignee_id, internal_note, closed_at | `maintenance` |
 | D9 Thông báo | `notification` | recipient_id, kind (6 loại FR-20), payload, read_at | `support` |
 | D10 Nhật ký thao tác | `audit_log` | actor_id, action, entity, entity_id, old_value, new_value (jsonb) | `core.audit` (ghi), `reports` (đọc) |
 | D11 Đặt giữ | `reservation` | renter_id, vehicle_id, expires_at, status (đang giữ, đã dùng, hết hạn, đã hủy) | `trips` |
