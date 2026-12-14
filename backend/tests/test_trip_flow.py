@@ -1,0 +1,464 @@
+"""Story 4.8–4.13 (FR-09, FR-12, FR-13, NFR-03, NFR-04; AD-9, AD-11, AD-13): Chuyến chỉ bắt đầu
+khi xe xác nhận mở, km cộng dồn ở server, trả xe trong Bãi xe, trừ Ví đúng một lần khi xe đã khóa.
+
+MQTT thay bằng `RecordingPublisher`; bản tin và ack đi qua đúng bộ xử lý cầu nối MQTT dùng.
+"""
+
+import uuid
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from authutil import bearer, client_for, make_user
+from fleetutil import KEY, ack, telemetry
+from sqlalchemy import func, select
+
+from app.core import clock, events
+from app.core.enums import CommandStatus, VehicleStatus, WalletTxnKind
+from app.integrations import mqtt as mqtt_port
+from app.modules.catalog import repo as catalog_repo
+from app.modules.catalog import settings as catalog_settings
+from app.modules.catalog.models import Tariff
+from app.modules.catalog.pricing import compute_fare
+from app.modules.fleet import commands, device
+from app.modules.fleet.models import Vehicle, VehicleCommand
+from app.modules.fleet.mqtt import ack_handler, telemetry_handler
+from app.modules.support.models import Notification
+from app.modules.trips import rides
+from app.modules.trips.models import Reservation, Trip
+from app.modules.wallet import service as wallet
+from app.modules.wallet.models import WalletTxn
+from app.seed.catalog import seed_all
+
+UNLOCK = "/api/v1/me/unlocks"
+END = "/api/v1/me/trips/current/end"
+CURRENT = "/api/v1/me/trips/current"
+FAR = (106.7000, 10.7800)  # cách Cơ sở N vài km, ngoài mọi Bãi xe
+
+
+@pytest.fixture
+def now_clock() -> Iterator[clock.FakeClock]:
+    """Đồng hồ giả đứng ở giờ thật (token JWT và Bảng giá đang hiệu lực), tự tiến bằng tay."""
+    fc = clock.FakeClock(datetime.now(UTC).replace(microsecond=0))
+    clock.set_clock(fc)
+    catalog_settings.clear_cache()
+    yield fc
+    clock.reset_clock()
+    catalog_settings.clear_cache()
+
+
+@pytest.fixture
+def rec() -> Iterator[mqtt_port.RecordingPublisher]:
+    r = mqtt_port.RecordingPublisher()
+    mqtt_port.set_publisher(r)
+    yield r
+    mqtt_port.set_publisher(None)
+
+
+@pytest.fixture
+def seen() -> Iterator[list[events.Event]]:
+    got: list[events.Event] = []
+    off = events.subscribe("trips.*", got.append)
+    yield got
+    off()
+
+
+async def _vehicle(sm, vehicle_type: str = "e_scooter") -> Vehicle:
+    async with sm() as s:
+        return (
+            await s.execute(
+                select(Vehicle)
+                .where(Vehicle.vehicle_type == vehicle_type, Vehicle.status == "available")
+                .order_by(Vehicle.code)
+                .limit(1)
+            )
+        ).scalar_one()
+
+
+async def _fund(sm, user, amount: int) -> None:
+    async with sm() as s, s.begin():
+        await wallet.apply_txn(s, user.id, WalletTxnKind.TOPUP, amount, f"vnp:{uuid.uuid4()}")
+
+
+async def _station_of(sm, v: Vehicle) -> tuple[float, float]:
+    async with sm() as s:
+        rows = await catalog_repo.list_stations(s)
+    st = next(r for r in rows if r.id == v.station_id)
+    return st.lon, st.lat
+
+
+def _cmds(rec, v: Vehicle) -> list[dict]:
+    return [m.json() for m in rec.on(device.cmd_topic(v.device_code))]
+
+
+async def _ack_last(sm, rec, v: Vehicle, *, ok: bool = True, lock: str = "unlocked") -> None:
+    cmd = _cmds(rec, v)[-1]
+    await ack_handler(sm)(
+        device.ack_topic(v.device_code), ack(cmd["cmd_id"], clock.now(), ok=ok, lock=lock)
+    )
+
+
+async def _ping(sm, v: Vehicle, lon: float, lat: float, lock: str = "unlocked") -> None:
+    await telemetry_handler(sm)(
+        device.telemetry_topic(v.device_code),
+        telemetry(clock.now(), lon=lon, lat=lat, lock=lock, speed=12.0),
+    )
+
+
+async def _count(sm, model, *where) -> int:
+    async with sm() as s:
+        return (await s.execute(select(func.count()).select_from(model).where(*where))).scalar_one()
+
+
+@pytest.mark.req("FR-09")
+def test_chuyen_chi_bat_dau_khi_xe_xac_nhan_ack_trung_khong_tao_hai(
+    run_db, now_clock, rec, seen
+) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 50_000)
+        v = await _vehicle(sm)
+        async with client_for(sm) as c:
+            await c.post("/api/v1/me/reservations", json={"vehicle_code": v.code}, headers=hu)
+            r = await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            again = await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            trips_before = await _count(sm, Trip)
+            now_clock.advance(timedelta(seconds=3))
+            acked_at = clock.now()
+            await _ack_last(sm, rec, v)
+            # QoS 1 gửi lại ack: không tạo Chuyến thứ hai.
+            await _ack_last(sm, rec, v)
+            st = await c.get(f"{UNLOCK}/{r.json()['command_id']}", headers=hu)
+            cur = await c.get(CURRENT, headers=hu)
+        async with sm() as s:
+            trip = (await s.execute(select(Trip))).scalar_one()
+            held = (await s.execute(select(Reservation))).scalar_one()
+            vstatus = await s.scalar(select(Vehicle.status).where(Vehicle.id == v.id))
+            tariff = await s.get(Tariff, trip.tariff_id)
+        return r, again, trips_before, acked_at, st, cur, trip, held, vstatus, tariff
+
+    r, again, before, acked_at, st, cur, trip, held, vstatus, tariff = run_db(body)
+    assert r.status_code == 202 and r.json()["status"] == "pending"
+    # Bấm lại khi lệnh mở đang chờ: trả đúng lệnh đó.
+    assert again.json()["command_id"] == r.json()["command_id"]
+    assert before == 0
+    assert trip.started_at == acked_at and trip.unlock_command_id == uuid.UUID(
+        r.json()["command_id"]
+    )
+    assert (tariff.renter_kind, tariff.vehicle_type) == ("student", "e_scooter")
+    assert held.status == "used"
+    assert vstatus == VehicleStatus.IN_TRIP
+    assert st.json()["status"] == "succeeded" and st.json()["trip_id"] == str(trip.id)
+    assert cur.status_code == 200 and cur.json()["fare"]["total"] == tariff.unlock_fee
+    assert [e.name for e in seen] == ["trips.trip_started"]
+
+
+@pytest.mark.req("FR-40")
+def test_xe_khong_xac_nhan_qua_30_giay_khong_co_chuyen_khong_tru_tien(
+    run_db, now_clock, rec, seen
+) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 50_000)
+        v = await _vehicle(sm, "bike")
+        async with client_for(sm) as c:
+            r = await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            now_clock.advance(timedelta(seconds=31))
+            async with sm() as s, s.begin():
+                await commands.expire_overdue(s)
+            st = await c.get(f"{UNLOCK}/{r.json()['command_id']}", headers=hu)
+            cur = await c.get(CURRENT, headers=hu)
+            retry = await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+        return (
+            r,
+            st,
+            cur,
+            retry,
+            await _count(sm, Trip),
+            await _count(sm, WalletTxn, WalletTxn.kind == "trip_charge"),
+        )
+
+    r, st, cur, retry, trips, charges = run_db(body)
+    assert st.json()["status"] == "failed" and st.json()["trip_id"] is None
+    assert cur.status_code == 404
+    assert trips == 0 and charges == 0
+    # Thử lại được ngay: lệnh mới.
+    assert retry.status_code == 202 and retry.json()["command_id"] != r.json()["command_id"]
+    assert [e.name for e in seen] == ["trips.unlock_failed"]
+
+
+@pytest.mark.req("FR-10")
+def test_mo_khoa_kiem_lai_dieu_kien_thieu_tien_thi_409_khong_gui_lenh(
+    run_db, now_clock, rec
+) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        v = await _vehicle(sm)
+        async with client_for(sm) as c:
+            r = await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+        return r, _cmds(rec, v)
+
+    r, sent = run_db(body)
+    assert r.status_code == 409 and r.json()["error"]["details"]["reasons"] == ["BALANCE_LOW"]
+    assert sent == []
+
+
+@pytest.mark.req("FR-12")
+def test_km_cong_don_o_server_bo_buoc_nhay_va_nhac_80_mot_lan(run_db, now_clock, rec, seen) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 12_000)
+        v = await _vehicle(sm)
+        lon, lat = await _station_of(sm, v)
+        async with client_for(sm) as c:
+            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await _ack_last(sm, rec, v)
+            # Đi về phía bắc 0,001° vĩ độ (~111 m) mỗi 10 giây: ~40 km/h là quá nhanh với
+            # scooter; 0,0003° (~33 m / 10 s ≈ 12 km/h) là hợp lệ.
+            pts = [(lon, lat + 0.0003 * i) for i in range(1, 6)]
+            for p in pts:
+                now_clock.advance(timedelta(seconds=10))
+                await _ping(sm, v, *p)
+            # Bước nhảy 5 km trong 10 giây: bỏ.
+            now_clock.advance(timedelta(seconds=10))
+            await _ping(sm, v, lon + 0.05, lat)
+            now_clock.advance(timedelta(minutes=20))
+            await _ping(sm, v, lon + 0.05, lat)
+            now_clock.advance(timedelta(minutes=10))
+            await _ping(sm, v, lon + 0.05, lat)
+            cur = await c.get(CURRENT, headers=hu)
+        return cur, await _count(sm, Notification, Notification.kind == "fare_80")
+
+    cur, warned = run_db(body)
+    body = cur.json()
+    # 5 bước ~33 m; bước nhảy không cộng.
+    assert 160 <= body["actual_m"] <= 175, body["actual_m"]
+    assert body["fare_warned"] is True and warned == 1
+    names = [e.name for e in seen]
+    assert names.count("trips.trip_updated") == 8
+
+
+@pytest.mark.req("FR-13")
+@pytest.mark.req("NFR-04")
+def test_tra_xe_ngoai_bai_bao_bai_gan_nhat_trong_bai_khoa_va_tru_dung_mot_lan(
+    run_db, now_clock, rec, seen
+) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 50_000)
+        v = await _vehicle(sm)
+        lon, lat = await _station_of(sm, v)
+        async with client_for(sm) as c:
+            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await _ack_last(sm, rec, v)
+            now_clock.advance(timedelta(seconds=30))
+            await _ping(sm, v, *FAR)
+            outside = await c.post(END, headers=hu)
+            # Quay về bãi (bước nhảy, không cộng km) rồi đi thêm hai bước hợp lệ.
+            now_clock.advance(timedelta(seconds=10))
+            await _ping(sm, v, lon, lat)
+            # Đi ra 2 bước ~22 m rồi quay về tâm bãi: ~89 m.
+            for i in (1, 2, 1, 0):
+                now_clock.advance(timedelta(seconds=10))
+                await _ping(sm, v, lon, lat + 0.0002 * i)
+            now_clock.advance(timedelta(seconds=75))
+            await _ping(sm, v, lon, lat)
+            ends = [await c.post(END, headers=hu) for _ in range(5)]
+            now_clock.advance(timedelta(seconds=2))
+            ended_at = clock.now()
+            await _ack_last(sm, rec, v, lock="locked")
+            await _ack_last(sm, rec, v, lock="locked")
+            cur = await c.get(CURRENT, headers=hu)
+            hist = await c.get("/api/v1/me/trips", headers=hu)
+        async with sm() as s:
+            trip = (await s.execute(select(Trip))).scalar_one()
+            tariff = await s.get(Tariff, trip.tariff_id)
+            charges = list(
+                (
+                    await s.execute(select(WalletTxn).where(WalletTxn.kind == "trip_charge"))
+                ).scalars()
+            )
+            bal = await wallet.balance_of(s, u.id)
+            vstatus = await s.scalar(select(Vehicle.status).where(Vehicle.id == v.id))
+            kinds = list((await s.execute(select(Notification.kind))).scalars())
+            locks = await s.scalar(
+                select(func.count())
+                .select_from(VehicleCommand)
+                .where(VehicleCommand.kind == "lock")
+            )
+        return outside, ends, ended_at, cur, hist, trip, tariff, charges, bal, vstatus, kinds, locks
+
+    outside, ends, ended_at, cur, hist, trip, tariff, charges, bal, vstatus, kinds, locks = run_db(
+        body
+    )
+    err = outside.json()["error"]
+    assert outside.status_code == 409 and err["code"] == "OUTSIDE_STATION"
+    assert err["details"]["station_name"] and err["details"]["distance_m"] > 100
+    assert {e.status_code for e in ends} == {202}
+    # Bấm kết thúc 5 lần: một lệnh khóa duy nhất.
+    assert len({e.json()["command_id"] for e in ends}) == 1 and locks == 1
+    assert trip.ended_at == ended_at and trip.end_station_id is not None
+    seconds = int((ended_at - trip.started_at).total_seconds())
+    want = compute_fare(tariff, seconds, trip.actual_m)
+    assert trip.billed_m == trip.actual_m and 85 <= trip.actual_m <= 92, trip.actual_m
+    assert trip.fare == want.total and trip.billed_minutes == want.minutes
+    assert [c.amount for c in charges] == [want.total]
+    assert charges[0].idempotency_key == f"trip:{trip.id}"
+    assert bal.balance == 50_000 - want.total
+    assert vstatus == VehicleStatus.AVAILABLE
+    assert "trip_ended" in kinds
+    assert cur.status_code == 404
+    assert hist.json()["total"] == 1 and hist.json()["items"][0]["fare"]["total"] == want.total
+    assert "trips.trip_ended" in [e.name for e in seen]
+
+
+@pytest.mark.req("NFR-04")
+def test_cuoc_lon_hon_so_du_thi_so_du_ve_0_va_no_cuoc(run_db, now_clock, rec) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 10_000)
+        v = await _vehicle(sm)
+        lon, lat = await _station_of(sm, v)
+        async with client_for(sm) as c:
+            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await _ack_last(sm, rec, v)
+            now_clock.advance(timedelta(hours=2))
+            await _ping(sm, v, lon, lat)
+            await c.post(END, headers=hu)
+            await _ack_last(sm, rec, v, lock="locked")
+        async with sm() as s:
+            trip = (await s.execute(select(Trip))).scalar_one()
+            bal = await wallet.balance_of(s, u.id)
+            kinds = list((await s.execute(select(Notification.kind))).scalars())
+        return trip, bal, kinds
+
+    trip, bal, kinds = run_db(body)
+    assert trip.fare > 10_000
+    assert bal.balance == 0 and bal.debt == trip.fare - 10_000
+    assert "balance_low" in kinds
+
+
+@pytest.mark.req("FR-40")
+def test_khoa_that_bai_chuyen_van_mo_khoa_lai_duoc(run_db, now_clock, rec, seen) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 50_000)
+        v = await _vehicle(sm)
+        lon, lat = await _station_of(sm, v)
+        async with client_for(sm) as c:
+            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await _ack_last(sm, rec, v)
+            now_clock.advance(timedelta(minutes=3))
+            await _ping(sm, v, lon, lat)
+            first = await c.post(END, headers=hu)
+            now_clock.advance(timedelta(seconds=31))
+            async with sm() as s, s.begin():
+                await commands.expire_overdue(s)
+            st = await c.get(f"/api/v1/me/trip-ends/{first.json()['command_id']}", headers=hu)
+            cur = await c.get(CURRENT, headers=hu)
+            await _ping(sm, v, lon, lat)
+            again = await c.post(END, headers=hu)
+        return first, st, cur, again, await _count(sm, WalletTxn, WalletTxn.kind == "trip_charge")
+
+    first, st, cur, again, charges = run_db(body)
+    assert st.json()["status"] == CommandStatus.FAILED
+    assert cur.status_code == 200 and cur.json()["fare"]["minutes"] == 4
+    assert charges == 0
+    assert again.status_code == 202 and again.json()["command_id"] != first.json()["command_id"]
+    assert "trips.lock_failed" in [e.name for e in seen]
+
+
+def test_ban_tin_cu_thi_coi_roi_bao_location_stale(run_db, now_clock, rec) -> None:
+    async def never(session, vehicle_id, since) -> bool:
+        return False
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 50_000)
+        v = await _vehicle(sm)
+        lon, lat = await _station_of(sm, v)
+        async with client_for(sm) as c:
+            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await _ack_last(sm, rec, v)
+            await _ping(sm, v, lon, lat)
+            now_clock.advance(timedelta(seconds=61))
+        user = await _current_user(sm, u)
+        async with sm() as s:
+            try:
+                await rides.end(s, user, waiter=never)
+            except Exception as e:  # noqa: BLE001
+                err = e
+            else:
+                err = None
+        return err, [m["kind"] for m in _cmds(rec, v)]
+
+    err, kinds = run_db(body)
+    assert err is not None and err.code == "LOCATION_STALE"
+    assert kinds == ["unlock", "beep"]
+
+
+async def _current_user(sm, u):
+    from app.core.permissions import CurrentUser
+
+    return CurrentUser(
+        id=u.id,
+        email=u.email,
+        role=u.role,
+        renter_kind=u.renter_kind,
+        account_locked=False,
+        token_version=u.token_version,
+    )
+
+
+@pytest.mark.req("FR-15")
+def test_danh_gia_chuyen_da_ket_thuc_cua_minh(run_db, now_clock, rec) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        other = await make_user(sm, "ban@st.ueh.edu.vn")
+        ho = bearer(other)
+        await _fund(sm, u, 50_000)
+        v = await _vehicle(sm)
+        lon, lat = await _station_of(sm, v)
+        async with client_for(sm) as c:
+            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await _ack_last(sm, rec, v)
+            trip_id = (await c.get(CURRENT, headers=hu)).json()["id"]
+            early = await c.post(
+                f"/api/v1/me/trips/{trip_id}/rating", json={"rating": 5}, headers=hu
+            )
+            now_clock.advance(timedelta(minutes=5))
+            await _ping(sm, v, lon, lat)
+            await c.post(END, headers=hu)
+            await _ack_last(sm, rec, v, lock="locked")
+            rated = await c.post(
+                f"/api/v1/me/trips/{trip_id}/rating",
+                json={"rating": 4, "comment": "Xe êm"},
+                headers=hu,
+            )
+            theirs = await c.get(f"/api/v1/me/trips/{trip_id}", headers=ho)
+            bad = await c.post(f"/api/v1/me/trips/{trip_id}/rating", json={"rating": 6}, headers=hu)
+        return early, rated, theirs, bad
+
+    early, rated, theirs, bad = run_db(body)
+    assert early.status_code == 409
+    assert rated.status_code == 200 and rated.json()["rating"] == 4
+    assert rated.json()["end_station_name"]
+    assert theirs.status_code == 404 and bad.status_code == 422

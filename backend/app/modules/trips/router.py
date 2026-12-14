@@ -1,15 +1,24 @@
-"""Endpoint của trips: Đặt giữ `/me/reservations`, kiểm điều kiện mở khóa `/me/unlock-checks`."""
+"""Endpoint của trips: Đặt giữ `/me/reservations`, kiểm điều kiện mở khóa `/me/unlock-checks`,
+mở khóa `/me/unlocks`, Chuyến `/me/trips`."""
 
+import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.core.deps import SessionDep
 from app.core.permissions import CurrentUser, Perm, require
-from app.modules.trips import service
+from app.modules.catalog.pricing import Fare
+from app.modules.trips import rides, service
 from app.modules.trips.schemas import (
+    CommandStateOut,
+    CurrentTripOut,
+    FareOut,
+    RatingIn,
     ReservationIn,
     ReservationOut,
+    TripOut,
+    TripPage,
     UnlockCheckIn,
     UnlockCheckOut,
 )
@@ -61,3 +70,130 @@ async def unlock_check(session: SessionDep, user: Renter, body: UnlockCheckIn) -
     return UnlockCheckOut(
         vehicle_code=r.vehicle_code, vehicle_type=r.vehicle_type, helmet_required=r.helmet_required
     )
+
+
+# --- Chuyến (story 4.8–4.16) -----------------------------------------------------------------
+
+Rider = Annotated[CurrentUser, Depends(require(Perm.TRIPS_OWN))]
+
+
+def _cmd(v: rides.CommandView) -> CommandStateOut:
+    return CommandStateOut(
+        command_id=v.command_id,
+        vehicle_code=v.vehicle_code,
+        status=v.status,
+        deadline_at=v.deadline_at,
+        trip_id=v.trip_id,
+    )
+
+
+def _fare(f: Fare) -> FareOut:
+    return FareOut(
+        unlock_fee=f.unlock_fee,
+        minutes=f.minutes,
+        minute_fee=f.minute_fee,
+        billed_m=f.billed_m,
+        distance_fee=f.distance_fee,
+        total=f.total,
+    )
+
+
+def _trip(d: rides.TripDetail) -> TripOut:
+    t = d.trip
+    return TripOut(
+        id=t.id,
+        vehicle_code=d.vehicle_code,
+        vehicle_type=d.vehicle_type,
+        started_at=t.started_at,
+        ended_at=t.ended_at,
+        actual_m=t.actual_m,
+        fare=_fare(d.fare) if d.fare else None,
+        end_station_name=d.end_station_name,
+        rating=t.rating,
+        comment=t.comment,
+    )
+
+
+@me.post(
+    "/unlocks",
+    response_model=CommandStateOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Mở khóa: kiểm lại FR-10, gửi lệnh mở; Chuyến bắt đầu khi xe xác nhận",
+)
+async def unlock(session: SessionDep, user: Renter, body: UnlockCheckIn) -> CommandStateOut:
+    return _cmd(await rides.unlock(session, user, code=body.vehicle_code, qr_token=body.qr_token))
+
+
+@me.get(
+    "/unlocks/{command_id}",
+    response_model=CommandStateOut,
+    summary="Trạng thái lệnh mở khóa của tôi (hỏi lại mỗi giây khi mất SSE)",
+)
+async def unlock_status(
+    command_id: uuid.UUID, session: SessionDep, user: Renter
+) -> CommandStateOut:
+    return _cmd(await rides.unlock_status(session, user, command_id))
+
+
+@me.get("/trips/current", response_model=CurrentTripOut, summary="Chuyến đang chạy của tôi")
+async def current_trip(session: SessionDep, user: Renter) -> CurrentTripOut:
+    c = await rides.current(session, user)
+    t = c.trip
+    return CurrentTripOut(
+        id=t.id,
+        vehicle_code=c.vehicle_code,
+        vehicle_type=c.vehicle_type,
+        started_at=t.started_at,
+        seconds=c.seconds,
+        actual_m=t.actual_m,
+        fare=_fare(c.fare),
+        balance=c.balance,
+        fare_warned=t.fare_warned_at is not None,
+        return_requested=t.return_requested_at is not None,
+        battery_pct=c.battery_pct,
+        lon=c.lon,
+        lat=c.lat,
+        end_command_id=c.end_command_id,
+    )
+
+
+@me.post(
+    "/trips/current/end",
+    response_model=CommandStateOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Kết thúc Chuyến: kiểm Xe trong Bãi xe rồi gửi lệnh khóa; tiền trừ khi xe đã khóa",
+)
+async def end_trip(session: SessionDep, user: Renter) -> CommandStateOut:
+    return _cmd(await rides.end(session, user))
+
+
+@me.get(
+    "/trip-ends/{command_id}",
+    response_model=CommandStateOut,
+    summary="Trạng thái lệnh khóa kết thúc Chuyến của tôi",
+)
+async def end_status(command_id: uuid.UUID, session: SessionDep, user: Renter) -> CommandStateOut:
+    return _cmd(await rides.end_status(session, user, command_id))
+
+
+@me.get("/trips", response_model=TripPage, summary="Lịch sử Chuyến của tôi, mới nhất trước")
+async def my_trips(
+    session: SessionDep,
+    user: Rider,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=rides.PAGE_MAX)] = 20,
+) -> TripPage:
+    items, total = await rides.my_trips(session, user, page=page, page_size=page_size)
+    return TripPage(items=[_trip(d) for d in items], total=total, page=page, page_size=page_size)
+
+
+@me.get("/trips/{trip_id}", response_model=TripOut, summary="Một Chuyến của tôi")
+async def my_trip(trip_id: uuid.UUID, session: SessionDep, user: Rider) -> TripOut:
+    return _trip(await rides.my_trip(session, user, trip_id))
+
+
+@me.post("/trips/{trip_id}/rating", response_model=TripOut, summary="Đánh giá Chuyến đã đi")
+async def rate_trip(
+    trip_id: uuid.UUID, body: RatingIn, session: SessionDep, user: Rider
+) -> TripOut:
+    return _trip(await rides.rate(session, user, trip_id, body.rating, body.comment))

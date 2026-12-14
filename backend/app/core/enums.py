@@ -107,6 +107,15 @@ class NotificationKind(StrEnum):
     RETURN_REQUESTED = "return_requested"
 
 
+class ViolationStatus(StrEnum):
+    """Cờ vi phạm của Chuyến (FR-47): xét từ Ảnh trả xe và Ảnh đội mũ."""
+
+    NONE = "none"
+    PENDING = "pending"
+    CONFIRMED = "confirmed"
+    DISMISSED = "dismissed"
+
+
 class DrivingEventKind(StrEnum):
     HARD_BRAKE = "hard_brake"
     HARD_ACCEL = "hard_accel"

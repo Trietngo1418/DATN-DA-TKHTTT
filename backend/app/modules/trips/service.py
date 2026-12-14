@@ -1,4 +1,5 @@
 """Nghiệp vụ trips. Story 4.6: Đặt giữ Xe (FR-08) và kiểm điều kiện mở khóa (FR-10).
+Chuyến (mở khóa, bản tin, trả xe, Cước) ở `rides.py`.
 
 Trạng thái Xe "đã đặt giữ" do fleet suy ra (AD-7): trips đăng ký nguồn
 `has_active_reservation` rồi gọi `fleet.status.recompute_status` sau mỗi thay đổi.
@@ -41,8 +42,8 @@ fleet_status.register_reservation_source(has_active_reservation)
 
 
 async def has_open_trip(session: AsyncSession, renter_id: uuid.UUID) -> bool:
-    """Người thuê có Chuyến đang mở không. Bảng `trip` đến ở story 4.8, tới đó luôn `False`."""
-    return False
+    """Người thuê có Chuyến đang mở không (FR-10 `HAS_ACTIVE_TRIP`)."""
+    return await repo.open_trip_for_renter(session, renter_id) is not None
 
 
 async def _vehicle(session: AsyncSession, code: str | None, qr_token: str | None) -> RentVehicle:
