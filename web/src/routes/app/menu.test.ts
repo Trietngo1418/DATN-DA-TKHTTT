@@ -23,7 +23,8 @@ describe("menu ảnh đại diện", () => {
     expect(sectionOf("ho-so")).toBeNull();
     expect(sectionOf("khong-co")).toBeNull();
     const last = (p: string) => matchRoutes(routes, p)?.at(-1)?.route.path;
-    expect(last(RENTER_PATHS.wallet)).toBe("/app/:section");
+    expect(last(RENTER_PATHS.wallet)).toBe("/app/vi");
+    expect(last(RENTER_PATHS.trips)).toBe("/app/:section");
     expect(last(RENTER_PATHS.profile)).toBe("/app/ho-so");
     expect(last(RENTER_PATHS.notifications)).toBe("/app/thong-bao");
     expect(last("/app/dang-nhap")).toBe("/app/dang-nhap");

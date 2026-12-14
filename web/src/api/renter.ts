@@ -2,6 +2,7 @@
 // khóa, …) và tra Xe theo mã QR (công khai). Mỗi endpoint một hook, khóa ổn định. Hook cần đăng
 // nhập nhận `enabled` để Khách không gọi API trả 401.
 import { type QueryClient, useMutation, useQuery } from "@tanstack/react-query";
+import { TXN_PAGE_SIZE } from "@/lib/wallet";
 import { ApiError, api, unwrap } from "./client";
 import { queryKeys } from "./queries";
 import type { components } from "./schema";
@@ -21,6 +22,7 @@ export const renterKeys = {
   vehicle: (code: string) => ["public", "vehicle", code] as const,
   topup: (id: string) => ["me", "topup", id] as const,
   notifications: ["me", "notifications"] as const,
+  transactions: (page: number) => ["me", "wallet", "transactions", page] as const,
 };
 
 /** Số dư và Nợ cước của tôi. */
@@ -30,6 +32,22 @@ export function useWallet(enabled = true) {
     queryFn: () => unwrap(api.GET("/api/v1/me/wallet")),
     enabled,
     // Số dư đổi khi nạp, trừ cước: làm mới khi quay lại màn.
+    staleTime: 10_000,
+  });
+}
+
+/** Giao dịch Ví của tôi, mới nhất trước, theo trang (bắt đầu từ 1). Đổi trang giữ danh sách cũ
+ *  tới khi trang mới về, để danh sách không nháy trống. */
+export function useTransactions(page: number) {
+  return useQuery({
+    queryKey: renterKeys.transactions(page),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/me/wallet/transactions", {
+          params: { query: { page, page_size: TXN_PAGE_SIZE } },
+        }),
+      ),
+    placeholderData: (prev) => prev,
     staleTime: 10_000,
   });
 }

@@ -58,6 +58,12 @@ export const routes: RouteObject[] = [
     path: "/app/bang-gia",
     lazy: () => import("./routes/app/Tariffs").then((m) => ({ Component: m.default })),
   },
+  // Ví: số dư, Nợ cước, lịch sử giao dịch (story 4.16).
+  {
+    path: "/app/vi",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Wallet").then((m) => ({ Component: m.default })),
+  },
   // Nạp tiền VNPay và màn kết quả VNPay trả về (story 8.2).
   {
     path: "/app/vi/nap-tien",

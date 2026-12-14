@@ -55,3 +55,38 @@ export const TOPUP_RESULT_TEXT = {
   toWallet: "Xem ví",
   again: "Nạp lại",
 } as const;
+
+export const WALLET_TEXT = {
+  documentTitle: `Ví · ${ACCOUNT_BRAND}`,
+  headline: "Ví",
+  back: "Về bản đồ xe",
+  balance: "Số dư",
+  debt: "Nợ cước",
+  loading: "Đang tải ví.",
+  error: "Chưa tải được ví, bạn kiểm tra mạng rồi thử lại nhé.",
+  retry: "Tải lại",
+  state: {
+    ok: "Không có nợ cước, đủ mở khóa (từ 10.000đ).",
+    low: "Cần từ 10.000đ mới mở khóa được xe.",
+    debt: "Nạp tiền thì trả nợ trước, hết nợ mới mở khóa được xe.",
+  },
+  topup: "Nạp tiền",
+  txns: "Giao dịch",
+  txnsLoading: "Đang tải giao dịch.",
+  txnsError: "Chưa tải được giao dịch.",
+  empty: "Ví chưa có giao dịch nào, bạn nạp tiền rồi đi chuyến đầu tiên nhé.",
+  kind: {
+    topup: "Nạp tiền qua VNPay",
+    trip_charge: "Cước chuyến",
+    refund: "Hoàn tiền khiếu nại",
+    manual_topup: "Nạp tiền qua phòng quản lý xe",
+    manual_refund: "Hoàn tiền từ phòng quản lý xe",
+  },
+  debtAdded: (n: number) => `${formatMoney(n)} thành nợ cước`,
+  debtPaid: (n: number) => `trả nợ ${formatMoney(n)}`,
+  balanceAfter: (n: number) => `số dư ${formatMoney(n)}`,
+  tripLink: "Xem chuyến",
+  page: (page: number, pages: number) => `Trang ${page}/${pages}`,
+  prev: "Trang trước",
+  next: "Trang sau",
+} as const;
