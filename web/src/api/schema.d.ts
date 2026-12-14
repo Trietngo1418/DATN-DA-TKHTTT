@@ -1241,6 +1241,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/failure-risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nguy cơ hỏng trong 7 ngày của mọi Xe, xếp giảm dần (lần chạy thành công mới nhất) */
+        get: operations["failure_risk_api_v1_staff_failure_risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/failure-risk/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy lại mô hình Nguy cơ hỏng ngay (chỉ Quản trị viên); theo dõi bằng run_id */
+        post: operations["rerun_failure_risk_api_v1_staff_failure_risk_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/ml/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái một lần chạy mô hình */
+        get: operations["ml_run_api_v1_staff_ml_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/forecasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dự báo lượt thuê 7 ngày theo Bãi xe và khung 3 giờ, kèm gợi ý thêm hoặc bớt Xe */
+        get: operations["forecasts_api_v1_staff_forecasts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/forecasts/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy lại dự báo lượt thuê ngay (chỉ Quản trị viên); theo dõi bằng run_id */
+        post: operations["rerun_forecast_api_v1_staff_forecasts_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/behavior-clusters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nhóm hành vi Người thuê (số tổng hợp, nhóm dưới 5 người gộp vào "Khác") */
+        get: operations["behavior_clusters_api_v1_staff_behavior_clusters_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/behavior-clusters/{cluster_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Đổi tên một Nhóm hành vi (ghi Nhật ký thao tác); job tuần sau giữ tên đã đặt */
+        patch: operations["rename_behavior_cluster_api_v1_staff_behavior_clusters__cluster_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/staff/behavior-clusters/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy lại phân nhóm hành vi ngay (chỉ Quản trị viên); theo dõi bằng run_id */
+        post: operations["rerun_behavior_clusters_api_v1_staff_behavior_clusters_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1390,6 +1526,67 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** BehaviorClusterOut */
+        BehaviorClusterOut: {
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @description Tên Quản trị viên đặt, chưa đặt thì là tên gợi ý
+             */
+            name: string;
+            /**
+             * Suggested Name
+             * @example Đi liên cơ sở giờ cao điểm
+             */
+            suggested_name: string;
+            /** Renamed */
+            renamed: boolean;
+            /**
+             * Size
+             * @description Số Người thuê trong nhóm
+             */
+            size: number;
+            /** Share */
+            share: number;
+            /** Centroid */
+            centroid: components["schemas"]["ClusterFeatureOut"][];
+        };
+        /** BehaviorClusterRename */
+        BehaviorClusterRename: {
+            /**
+             * Name
+             * @description Tên mới; null thì về lại tên gợi ý
+             */
+            name: string | null;
+        };
+        /** BehaviorClustersOut */
+        BehaviorClustersOut: {
+            /**
+             * Run Id
+             * @description Lần chạy thành công mới nhất; null khi chưa chạy
+             */
+            run_id: string | null;
+            /** Trigger */
+            trigger: ("schedule" | "manual" | "cli") | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Data End */
+            data_end: string | null;
+            /**
+             * Renters
+             * @description Số Người thuê đủ ≥ 3 Chuyến trong 30 ngày được phân nhóm
+             */
+            renters: number;
+            /**
+             * Groups
+             * @description Nhóm từ 5 người, đông nhất trước
+             */
+            groups: components["schemas"]["BehaviorClusterOut"][];
+            other: components["schemas"]["OtherGroupOut"] | null;
+            /** Running Run Id */
+            running_run_id: string | null;
+        };
         /** Body_helmet_check_api_v1_me_helmet_checks_post */
         Body_helmet_check_api_v1_me_helmet_checks_post: {
             /** Vehicle Code */
@@ -1455,6 +1652,29 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** ClusterFeatureOut */
+        ClusterFeatureOut: {
+            /**
+             * Code
+             * @example peak_share
+             */
+            code: string;
+            /**
+             * Label
+             * @example Tỉ lệ giờ cao điểm
+             */
+            label: string;
+            /**
+             * Value
+             * @description Giá trị tâm cụm; đơn vị % thì là tỉ lệ 0–1
+             */
+            value: number;
+            /**
+             * Unit
+             * @example %
+             */
+            unit: string;
         };
         /** CommandIn */
         CommandIn: {
@@ -1692,6 +1912,56 @@ export interface components {
             /** Email */
             email: string;
         };
+        /** FailureRiskItemOut */
+        FailureRiskItemOut: {
+            /** Vehicle Id */
+            vehicle_id: string;
+            /**
+             * Code
+             * @example N-12
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** @description Trạng thái hiện tại; hệ thống không tự đổi */
+            status: components["schemas"]["VehicleStatus"];
+            campus: components["schemas"]["CampusCode"];
+            /** Battery Pct */
+            battery_pct: number;
+            /** Rank */
+            rank: number;
+            /**
+             * Risk
+             * @description Xác suất có Báo hỏng trong 7 ngày tới
+             */
+            risk: number;
+            /**
+             * Factors
+             * @description 1–3 yếu tố đóng góp lớn nhất
+             */
+            factors: components["schemas"]["RiskFactorOut"][];
+        };
+        /** FailureRiskListOut */
+        FailureRiskListOut: {
+            /**
+             * Run Id
+             * @description Lần chạy thành công mới nhất; null khi chưa chạy
+             */
+            run_id: string | null;
+            /** Trigger */
+            trigger: ("schedule" | "manual" | "cli") | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Data End */
+            data_end: string | null;
+            evaluation: components["schemas"]["RiskEvaluationOut"] | null;
+            /**
+             * Running Run Id
+             * @description Lần chạy lại đang chạy, nếu có
+             */
+            running_run_id: string | null;
+            /** Items */
+            items: components["schemas"]["FailureRiskItemOut"][];
+        };
         /** FareBreakdownOut */
         FareBreakdownOut: {
             /** Unlock Fee */
@@ -1758,6 +2028,77 @@ export interface components {
              * @description Số Xe đang đỗ ở bãi (mọi trạng thái trừ đang chạy)
              */
             parked: number;
+        };
+        /** ForecastEvaluationOut */
+        ForecastEvaluationOut: {
+            /**
+             * Mape
+             * @description MAPE trên tập kiểm thử (ô có ≥ 5 lượt thật)
+             */
+            mape: number;
+            /**
+             * Baseline Mape
+             * @description MAPE của mốc cùng khung giờ tuần trước
+             */
+            baseline_mape: number;
+            /** Passed */
+            passed: boolean;
+        };
+        /** ForecastListOut */
+        ForecastListOut: {
+            /**
+             * Run Id
+             * @description Lần chạy thành công mới nhất; null khi chưa chạy
+             */
+            run_id: string | null;
+            /** Trigger */
+            trigger: ("schedule" | "manual" | "cli") | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Data End
+             * @description Lịch sử dùng để học kết thúc lúc này
+             */
+            data_end: string | null;
+            /**
+             * Forecast Start
+             * @description Ngày đầu của 7 ngày dự báo (giờ Việt Nam): hết lịch sử, hoặc ngày chạy job
+             */
+            forecast_start: string | null;
+            evaluation: components["schemas"]["ForecastEvaluationOut"] | null;
+            /** Running Run Id */
+            running_run_id: string | null;
+            /** Stations */
+            stations: components["schemas"]["StationForecastOut"][];
+        };
+        /** ForecastSlotOut */
+        ForecastSlotOut: {
+            /**
+             * Slot Start
+             * Format: date-time
+             */
+            slot_start: string;
+            /**
+             * Slot End
+             * Format: date-time
+             */
+            slot_end: string;
+            /**
+             * Predicted Rentals
+             * @description Lượt thuê dự báo trong khung 3 giờ
+             */
+            predicted_rentals: number;
+            /**
+             * Suggestion
+             * @description add: lượt dự báo lớn hơn số Xe sẵn sàng; remove: số Xe từ gấp đôi lượt dự báo trở lên; keep: còn lại
+             * @enum {string}
+             */
+            suggestion: "add" | "remove" | "keep";
+            /**
+             * Suggestion Label
+             * @example Thêm xe
+             */
+            suggestion_label: string;
         };
         /** HealthOut */
         HealthOut: {
@@ -1832,6 +2173,42 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** ModelRunOut */
+        ModelRunOut: {
+            /** Run Id */
+            run_id: string;
+            /** Model */
+            model: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "succeeded" | "failed";
+            /**
+             * Trigger
+             * @enum {string}
+             */
+            trigger: "schedule" | "manual" | "cli";
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Error
+             * @description Lý do khi `failed`
+             */
+            error: string | null;
+            /**
+             * Data End
+             * @description Lịch sử dùng để học kết thúc lúc này
+             */
+            data_end: string | null;
         };
         /**
          * NotificationKind
@@ -1918,6 +2295,28 @@ export interface components {
             by_type: components["schemas"]["TypeOpsOut"][];
             /** Stations */
             stations: components["schemas"]["StationLoadOut"][];
+        };
+        /** OtherGroupOut */
+        OtherGroupOut: {
+            /**
+             * Name
+             * @default Khác
+             */
+            name: string;
+            /** Size */
+            size: number;
+            /** Share */
+            share: number;
+            /**
+             * Groups
+             * @description Số nhóm nhỏ đã gộp
+             */
+            groups: number;
+            /**
+             * Centroid
+             * @description Trung bình có trọng số của các nhóm; null khi cả nhóm Khác dưới 5 người (tâm cụm khi đó là của một nhóm quá nhỏ)
+             */
+            centroid: components["schemas"]["ClusterFeatureOut"][] | null;
         };
         /** OtpSentOut */
         OtpSentOut: {
@@ -2235,6 +2634,51 @@ export interface components {
              */
             per_vehicle_day: number;
         };
+        /** RiskEvaluationOut */
+        RiskEvaluationOut: {
+            /**
+             * Top10 Hits
+             * @description Xe hỏng thật trong 10 Xe đầu (trung bình các mốc)
+             */
+            top10_hits: number;
+            /**
+             * Baseline Hits
+             * @description Như trên, luật kiểm tra sau mỗi N km
+             */
+            baseline_hits: number;
+            /**
+             * Base Rate
+             * @description Tỉ lệ Xe có Báo hỏng trong 7 ngày
+             */
+            base_rate: number;
+            /** Passed */
+            passed: boolean;
+        };
+        /** RiskFactorOut */
+        RiskFactorOut: {
+            /**
+             * Code
+             * @description Tên đặc trưng ở `app/ml/features.py`
+             * @example falls
+             */
+            code: string;
+            /**
+             * Label
+             * @example Số lần đổ xe
+             */
+            label: string;
+            /**
+             * Value
+             * @description Giá trị đặc trưng lúc chấm
+             * @example 4
+             */
+            value: number;
+            /**
+             * Unit
+             * @example lần
+             */
+            unit: string;
+        };
         /** RouteEstimateIn */
         RouteEstimateIn: {
             /** Vehicle Code */
@@ -2273,6 +2717,24 @@ export interface components {
             length_m: number;
             /** Duration S */
             duration_s: number;
+        };
+        /** RunStartedOut */
+        RunStartedOut: {
+            /**
+             * Run Id
+             * @example ml.risk.run:manual:20261214T083000-a1b2c3
+             */
+            run_id: string;
+            /**
+             * Model
+             * @example risk
+             */
+            model: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "succeeded" | "failed";
         };
         /**
          * Scenario
@@ -2534,6 +2996,23 @@ export interface components {
              * @description Số Dock sạc của bãi
              */
             docks: number;
+        };
+        /** StationForecastOut */
+        StationForecastOut: {
+            /** Station Id */
+            station_id: string;
+            /** Name */
+            name: string;
+            campus: components["schemas"]["CampusCode"];
+            /** Capacity */
+            capacity: number;
+            /**
+             * Available
+             * @description Số Xe sẵn sàng đang đỗ ở bãi lúc gọi API
+             */
+            available: number;
+            /** Slots */
+            slots: components["schemas"]["ForecastSlotOut"][];
         };
         /**
          * StationIn
@@ -6598,6 +7077,325 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SimStatusOut"];
                 };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    failure_risk_api_v1_staff_failure_risk_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailureRiskListOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    rerun_failure_risk_api_v1_staff_failure_risk_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunStartedOut"];
+                };
+            };
+            /** @description Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    ml_run_api_v1_staff_ml_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelRunOut"];
+                };
+            };
+            /** @description Không có lần chạy này (ML_RUN_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    forecasts_api_v1_staff_forecasts_get: {
+        parameters: {
+            query?: {
+                /** @description Chỉ một Bãi xe */
+                station_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastListOut"];
+                };
+            };
+            /** @description Không có Bãi xe này (STATION_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    rerun_forecast_api_v1_staff_forecasts_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunStartedOut"];
+                };
+            };
+            /** @description Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    behavior_clusters_api_v1_staff_behavior_clusters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviorClustersOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    rename_behavior_cluster_api_v1_staff_behavior_clusters__cluster_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cluster_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BehaviorClusterRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BehaviorClusterOut"];
+                };
+            };
+            /** @description Không có nhóm, hoặc nhóm nằm trong Khác (BEHAVIOR_CLUSTER_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nhóm của lần chạy cũ, đã có lần chạy mới (BEHAVIOR_CLUSTER_STALE) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    rerun_behavior_clusters_api_v1_staff_behavior_clusters_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunStartedOut"];
+                };
+            };
+            /** @description Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Lỗi */
             default: {

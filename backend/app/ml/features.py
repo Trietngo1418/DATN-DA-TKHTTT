@@ -9,34 +9,12 @@ import numpy as np
 import pandas as pd
 
 from app.ml.data import HistoryFrames
+from app.ml.factors import RISK_FEATURE_LABELS as RISK_FEATURE_LABELS  # tên cũ, dùng lại được
+from app.ml.factors import RISK_FEATURES
 
 TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 # Giờ cao điểm (giờ Việt Nam): sáng 6:30–8:30, chiều 16:30–18:30.
 PEAK_HOURS = ((6.5, 8.5), (16.5, 18.5))
-
-RISK_FEATURES: tuple[str, ...] = (
-    "km_since_maintenance",
-    "trips_since_maintenance",
-    "hard_brakes",
-    "hard_accels",
-    "overspeeds",
-    "falls",
-    "damage_reports_90d",
-    "days_since_added",
-    "battery_drain_per_km",
-)
-# Chữ tiếng Việt của yếu tố đóng góp (màn Nguy cơ hỏng, story 11.5).
-RISK_FEATURE_LABELS: dict[str, str] = {
-    "km_since_maintenance": "Quãng đường từ lần bảo trì gần nhất",
-    "trips_since_maintenance": "Số Chuyến từ lần bảo trì gần nhất",
-    "hard_brakes": "Phanh gấp",
-    "hard_accels": "Tăng tốc gấp",
-    "overspeeds": "Quá tốc độ",
-    "falls": "Số lần đổ xe",
-    "damage_reports_90d": "Báo hỏng 90 ngày qua",
-    "days_since_added": "Số ngày từ khi thêm Xe",
-    "battery_drain_per_km": "Tốc độ hao pin",
-}
 
 CLUSTER_FEATURES: tuple[str, ...] = (
     "inter_campus_share",

@@ -4807,6 +4807,399 @@
           }
         ]
       }
+    },
+    "/api/v1/staff/failure-risk": {
+      "get": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Nguy cơ hỏng trong 7 ngày của mọi Xe, xếp giảm dần (lần chạy thành công mới nhất)",
+        "operationId": "failure_risk_api_v1_staff_failure_risk_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FailureRiskListOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/failure-risk/runs": {
+      "post": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Chạy lại mô hình Nguy cơ hỏng ngay (chỉ Quản trị viên); theo dõi bằng run_id",
+        "operationId": "rerun_failure_risk_api_v1_staff_failure_risk_runs_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStartedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS)"
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/ml/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Trạng thái một lần chạy mô hình",
+        "operationId": "ml_run_api_v1_staff_ml_runs__run_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelRunOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có lần chạy này (ML_RUN_NOT_FOUND)"
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/forecasts": {
+      "get": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Dự báo lượt thuê 7 ngày theo Bãi xe và khung 3 giờ, kèm gợi ý thêm hoặc bớt Xe",
+        "operationId": "forecasts_api_v1_staff_forecasts_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Chỉ một Bãi xe",
+              "title": "Station Id"
+            },
+            "description": "Chỉ một Bãi xe"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastListOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có Bãi xe này (STATION_NOT_FOUND)"
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/forecasts/runs": {
+      "post": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Chạy lại dự báo lượt thuê ngay (chỉ Quản trị viên); theo dõi bằng run_id",
+        "operationId": "rerun_forecast_api_v1_staff_forecasts_runs_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStartedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS)"
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/behavior-clusters": {
+      "get": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Nhóm hành vi Người thuê (số tổng hợp, nhóm dưới 5 người gộp vào \"Khác\")",
+        "operationId": "behavior_clusters_api_v1_staff_behavior_clusters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BehaviorClustersOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/behavior-clusters/{cluster_id}": {
+      "patch": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Đổi tên một Nhóm hành vi (ghi Nhật ký thao tác); job tuần sau giữ tên đã đặt",
+        "operationId": "rename_behavior_cluster_api_v1_staff_behavior_clusters__cluster_id__patch",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cluster_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Cluster Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BehaviorClusterRename"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BehaviorClusterOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có nhóm, hoặc nhóm nằm trong Khác (BEHAVIOR_CLUSTER_NOT_FOUND)"
+          },
+          "409": {
+            "description": "Nhóm của lần chạy cũ, đã có lần chạy mới (BEHAVIOR_CLUSTER_STALE)"
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/behavior-clusters/runs": {
+      "post": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Chạy lại phân nhóm hành vi ngay (chỉ Quản trị viên); theo dõi bằng run_id",
+        "operationId": "rerun_behavior_clusters_api_v1_staff_behavior_clusters_runs_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStartedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS)"
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -5177,6 +5570,185 @@
         ],
         "title": "AuditLogPage"
       },
+      "BehaviorClusterOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Tên Quản trị viên đặt, chưa đặt thì là tên gợi ý"
+          },
+          "suggested_name": {
+            "type": "string",
+            "title": "Suggested Name",
+            "examples": [
+              "Đi liên cơ sở giờ cao điểm"
+            ]
+          },
+          "renamed": {
+            "type": "boolean",
+            "title": "Renamed"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 5.0,
+            "title": "Size",
+            "description": "Số Người thuê trong nhóm"
+          },
+          "share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share"
+          },
+          "centroid": {
+            "items": {
+              "$ref": "#/components/schemas/ClusterFeatureOut"
+            },
+            "type": "array",
+            "title": "Centroid"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "suggested_name",
+          "renamed",
+          "size",
+          "share",
+          "centroid"
+        ],
+        "title": "BehaviorClusterOut"
+      },
+      "BehaviorClusterRename": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Tên mới; null thì về lại tên gợi ý"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "BehaviorClusterRename"
+      },
+      "BehaviorClustersOut": {
+        "properties": {
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id",
+            "description": "Lần chạy thành công mới nhất; null khi chưa chạy"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "schedule",
+                  "manual",
+                  "cli"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "data_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data End"
+          },
+          "renters": {
+            "type": "integer",
+            "title": "Renters",
+            "description": "Số Người thuê đủ ≥ 3 Chuyến trong 30 ngày được phân nhóm"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/BehaviorClusterOut"
+            },
+            "type": "array",
+            "title": "Groups",
+            "description": "Nhóm từ 5 người, đông nhất trước"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OtherGroupOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "running_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "trigger",
+          "finished_at",
+          "data_end",
+          "renters",
+          "groups",
+          "other",
+          "running_run_id"
+        ],
+        "title": "BehaviorClustersOut"
+      },
       "Body_helmet_check_api_v1_me_helmet_checks_post": {
         "properties": {
           "vehicle_code": {
@@ -5306,6 +5878,44 @@
           "new_password"
         ],
         "title": "ChangePasswordIn"
+      },
+      "ClusterFeatureOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "peak_share"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "examples": [
+              "Tỉ lệ giờ cao điểm"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "Giá trị tâm cụm; đơn vị % thì là tỉ lệ 0–1"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "examples": [
+              "%"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "value",
+          "unit"
+        ],
+        "title": "ClusterFeatureOut"
       },
       "CommandIn": {
         "properties": {
@@ -5836,6 +6446,164 @@
         ],
         "title": "EmailIn"
       },
+      "FailureRiskItemOut": {
+        "properties": {
+          "vehicle_id": {
+            "type": "string",
+            "title": "Vehicle Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "N-12"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus",
+            "description": "Trạng thái hiện tại; hệ thống không tự đổi"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct"
+          },
+          "rank": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Rank"
+          },
+          "risk": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Risk",
+            "description": "Xác suất có Báo hỏng trong 7 ngày tới"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/RiskFactorOut"
+            },
+            "type": "array",
+            "title": "Factors",
+            "description": "1–3 yếu tố đóng góp lớn nhất"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_id",
+          "code",
+          "vehicle_type",
+          "status",
+          "campus",
+          "battery_pct",
+          "rank",
+          "risk",
+          "factors"
+        ],
+        "title": "FailureRiskItemOut"
+      },
+      "FailureRiskListOut": {
+        "properties": {
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id",
+            "description": "Lần chạy thành công mới nhất; null khi chưa chạy"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "schedule",
+                  "manual",
+                  "cli"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "data_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data End"
+          },
+          "evaluation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiskEvaluationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "running_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Run Id",
+            "description": "Lần chạy lại đang chạy, nếu có"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FailureRiskItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "trigger",
+          "finished_at",
+          "data_end",
+          "evaluation",
+          "running_run_id",
+          "items"
+        ],
+        "title": "FailureRiskListOut"
+      },
       "FareBreakdownOut": {
         "properties": {
           "unlock_fee": {
@@ -5992,6 +6760,187 @@
         ],
         "title": "FleetStationOut"
       },
+      "ForecastEvaluationOut": {
+        "properties": {
+          "mape": {
+            "type": "number",
+            "title": "Mape",
+            "description": "MAPE trên tập kiểm thử (ô có ≥ 5 lượt thật)"
+          },
+          "baseline_mape": {
+            "type": "number",
+            "title": "Baseline Mape",
+            "description": "MAPE của mốc cùng khung giờ tuần trước"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mape",
+          "baseline_mape",
+          "passed"
+        ],
+        "title": "ForecastEvaluationOut"
+      },
+      "ForecastListOut": {
+        "properties": {
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id",
+            "description": "Lần chạy thành công mới nhất; null khi chưa chạy"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "schedule",
+                  "manual",
+                  "cli"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "data_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data End",
+            "description": "Lịch sử dùng để học kết thúc lúc này"
+          },
+          "forecast_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Start",
+            "description": "Ngày đầu của 7 ngày dự báo (giờ Việt Nam): hết lịch sử, hoặc ngày chạy job"
+          },
+          "evaluation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastEvaluationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "running_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Run Id"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/StationForecastOut"
+            },
+            "type": "array",
+            "title": "Stations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "trigger",
+          "finished_at",
+          "data_end",
+          "forecast_start",
+          "evaluation",
+          "running_run_id",
+          "stations"
+        ],
+        "title": "ForecastListOut"
+      },
+      "ForecastSlotOut": {
+        "properties": {
+          "slot_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Slot Start"
+          },
+          "slot_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Slot End"
+          },
+          "predicted_rentals": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Predicted Rentals",
+            "description": "Lượt thuê dự báo trong khung 3 giờ"
+          },
+          "suggestion": {
+            "type": "string",
+            "enum": [
+              "add",
+              "remove",
+              "keep"
+            ],
+            "title": "Suggestion",
+            "description": "add: lượt dự báo lớn hơn số Xe sẵn sàng; remove: số Xe từ gấp đôi lượt dự báo trở lên; keep: còn lại"
+          },
+          "suggestion_label": {
+            "type": "string",
+            "title": "Suggestion Label",
+            "examples": [
+              "Thêm xe"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot_start",
+          "slot_end",
+          "predicted_rentals",
+          "suggestion",
+          "suggestion_label"
+        ],
+        "title": "ForecastSlotOut"
+      },
       "HealthOut": {
         "properties": {
           "status": {
@@ -6139,6 +7088,95 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "ModelRunOut": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "schedule",
+              "manual",
+              "cli"
+            ],
+            "title": "Trigger"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Lý do khi `failed`"
+          },
+          "data_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data End",
+            "description": "Lịch sử dùng để học kết thúc lúc này"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "model",
+          "kind",
+          "status",
+          "trigger",
+          "started_at",
+          "finished_at",
+          "error",
+          "data_end"
+        ],
+        "title": "ModelRunOut"
       },
       "NotificationKind": {
         "enum": [
@@ -6360,6 +7398,53 @@
           "stations"
         ],
         "title": "OperationsOut"
+      },
+      "OtherGroupOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": "Khác"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share"
+          },
+          "groups": {
+            "type": "integer",
+            "title": "Groups",
+            "description": "Số nhóm nhỏ đã gộp"
+          },
+          "centroid": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ClusterFeatureOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Centroid",
+            "description": "Trung bình có trọng số của các nhóm; null khi cả nhóm Khác dưới 5 người (tâm cụm khi đó là của một nhóm quá nhỏ)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "size",
+          "share",
+          "groups",
+          "centroid"
+        ],
+        "title": "OtherGroupOut"
       },
       "OtpSentOut": {
         "properties": {
@@ -7069,6 +8154,79 @@
         ],
         "title": "RevenueTypeOut"
       },
+      "RiskEvaluationOut": {
+        "properties": {
+          "top10_hits": {
+            "type": "number",
+            "title": "Top10 Hits",
+            "description": "Xe hỏng thật trong 10 Xe đầu (trung bình các mốc)"
+          },
+          "baseline_hits": {
+            "type": "number",
+            "title": "Baseline Hits",
+            "description": "Như trên, luật kiểm tra sau mỗi N km"
+          },
+          "base_rate": {
+            "type": "number",
+            "title": "Base Rate",
+            "description": "Tỉ lệ Xe có Báo hỏng trong 7 ngày"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "top10_hits",
+          "baseline_hits",
+          "base_rate",
+          "passed"
+        ],
+        "title": "RiskEvaluationOut"
+      },
+      "RiskFactorOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Tên đặc trưng ở `app/ml/features.py`",
+            "examples": [
+              "falls"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "examples": [
+              "Số lần đổ xe"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "Giá trị đặc trưng lúc chấm",
+            "examples": [
+              4
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit",
+            "examples": [
+              "lần"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "value",
+          "unit"
+        ],
+        "title": "RiskFactorOut"
+      },
       "RouteEstimateIn": {
         "properties": {
           "vehicle_code": {
@@ -7169,6 +8327,40 @@
           "duration_s"
         ],
         "title": "RouteOut"
+      },
+      "RunStartedOut": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id",
+            "examples": [
+              "ml.risk.run:manual:20261214T083000-a1b2c3"
+            ]
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "examples": [
+              "risk"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "model",
+          "status"
+        ],
+        "title": "RunStartedOut"
       },
       "Scenario": {
         "type": "string",
@@ -7791,6 +8983,47 @@
           "docks"
         ],
         "title": "StationAdminOut"
+      },
+      "StationForecastOut": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "title": "Station Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available",
+            "description": "Số Xe sẵn sàng đang đỗ ở bãi lúc gọi API"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastSlotOut"
+            },
+            "type": "array",
+            "title": "Slots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "name",
+          "campus",
+          "capacity",
+          "available",
+          "slots"
+        ],
+        "title": "StationForecastOut"
       },
       "StationIn": {
         "properties": {

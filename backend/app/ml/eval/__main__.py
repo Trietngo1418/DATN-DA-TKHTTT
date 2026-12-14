@@ -33,7 +33,7 @@ def _value(m: Metric, v: float | None) -> str:
         return "có" if v else "không"
     if m.unit == "%":
         return f"{v * 100:.1f}%"
-    return f"{v:.0f}" if float(v).is_integer() else f"{v:.3f}"
+    return f"{v:.0f}" if float(v).is_integer() else f"{v:.2f}"
 
 
 def format_table(ev: Evaluation, source: str) -> str:
