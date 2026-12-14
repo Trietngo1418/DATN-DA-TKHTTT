@@ -135,6 +135,8 @@ class Settings(BaseSettings):
     reservation_expire_seconds: int = 15
     # FR-10: số dư tối thiểu để mở khóa (đồng). Ngoài danh sách FR-55 nên nằm ở .env.
     min_unlock_balance: int = 10_000
+    # FR-12: Cước tạm tính chạm phần trăm này của số dư thì nhắc người thuê một lần mỗi Chuyến.
+    fare_warn_pct: int = 80
     # Hạn link đặt lại mật khẩu trong thư (FR-04). Không thuộc danh sách FR-55 nên ở .env (AD-18).
     password_reset_ttl_minutes: int = 30
 

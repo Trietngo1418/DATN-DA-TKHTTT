@@ -21,6 +21,21 @@ class TariffListOut(BaseModel):
     items: list[TariffOut]
 
 
+class PublicRulesOut(BaseModel):
+    """Luật thuê Khách thấy trên trang mở đầu (story 14.13).
+
+    Chữ trang mở đầu lấy số từ đây, không viết cứng.
+    """
+
+    min_unlock_balance: int = Field(description="Số dư tối thiểu để mở khóa (đồng)")
+    low_battery_pct: int = Field(
+        description="Xe điện dưới mức pin này không cho thuê và không hiện trên bản đồ (%)"
+    )
+    fare_warn_pct: int = Field(
+        description="Cước tạm tính chạm phần trăm này của số dư thì app nhắc (%)"
+    )
+
+
 class StationOut(BaseModel):
     id: str
     campus: CampusCode

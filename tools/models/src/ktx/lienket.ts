@@ -11,34 +11,27 @@ import { LECH_3_7 } from "../campus/plan.ts";
 import { palmGeometry, rng, treeGeometry } from "../campus/props.ts";
 import { at, type ModelSpec, type Part, type PbrMaterial, type SceneNode } from "../gltf.ts";
 import { merge, rod, roundedBox, tube } from "../lib/shapes.ts";
-import { BANK, CANAL, canalDist, WATER_HALF } from "./canal.ts";
+import {
+  BANK,
+  BW,
+  BX,
+  BZ0,
+  BZ1,
+  CANAL,
+  canalDist,
+  deckY,
+  linkGround,
+  linkRoadY,
+  ROAD_N,
+  ROAD_S,
+  smooth,
+  WATER_HALF,
+} from "./canal.ts";
 import { add, type Bag, bagParts, box, M, mat, quad, TEX } from "./ktx.ts";
 
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
 const WATER_Y = -0.85;
-
-const smooth = (a: number, b: number, x: number) => {
-  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-/** Cao độ mặt đất: lòng rạch sâu 2 m, bờ dốc. */
-export function linkGround(x: number, z: number): number {
-  const d = canalDist(x, z);
-  return -0.03 - 2.0 * (1 - smooth(WATER_HALF - 1.5, BANK, d));
-}
-
-/** Cầu: dọc trục z ở x = BX, từ Z0 (bắc) tới Z1 (nam), mặt cầu vồng nhẹ. */
-const BX = -44;
-const BZ0 = 182;
-const BZ1 = 222;
-const BW = 8;
-/** Dài dốc nối hai đầu cầu (m), mẫu đường 1,5 m trùng mép dốc. */
-const RAMP = 3;
-export function deckY(z: number): number {
-  const t = Math.max(0, Math.min(1, (z - BZ0) / (BZ1 - BZ0)));
-  return 0.12 + 0.6 * Math.sin(Math.PI * t);
-}
 
 const MW = {
   water: mat("l-water", "#2f4a43", 0.06, 0.0, { clearcoat: 1, clearcoatRoughness: 0.02 }),
@@ -532,26 +525,6 @@ function bankTrees(parts: Part[]): void {
     );
 }
 
-/**
- * Tim đường nhựa (hệ cũ). Phía KTX: đầu đường nằm trong lòng đường bao KTX (cách tim 1,8 m, đường bao bê tông
- * thấp hơn nhựa 2 cm; gò sân đã hạ phẳng quanh đường bao nên không còn phủ mất cuối đường nhựa). Vào cầu thẳng
- * 5 m: bẻ góc ngay đầu cầu làm gãy vạch mép, mố đè nhựa.
- */
-const ROAD_S: [number, number][] = [
-  [-22, 246],
-  [-34, 236],
-  [BX, BZ1 + 6],
-  [BX, BZ1],
-];
-const ROAD_N: [number, number][] = [
-  [BX, BZ0],
-  // Ra khỏi cầu thẳng 6 m như đầu phía KTX: nắp đường vuông góc với mép cầu, không hở khe chéo.
-  [BX, BZ0 - 6],
-  [-44.5, 170],
-  [-46, 152],
-  [-50, 140],
-  [-58, 131],
-];
 /** Cột đèn (x, z, góc xoay): tay đèn chĩa ra lòng đường. */
 const LAMPS: [number, number, number][] = [
   [-39.5, 160, Math.PI],
@@ -565,14 +538,7 @@ export function lienketModel(): ModelSpec {
   // Đường: từ đường bao KTX (−22, 244) xuống đầu cầu nam, qua cầu, lên phía tây nam tòa N1.
   // Mặt cầu, và dốc 3 m ở hai đầu cầu từ mặt đường (0) lên mặt cầu: đường nhựa tự lên dốc tới mép cầu nên vạch mép
   // chạy tới gờ cầu (bản trước có tấm dốc riêng đè lên cuối đường, vạch dừng cụt trước cầu).
-  const yRoad = (x: number, z: number) => {
-    if (Math.abs(x - BX) < BW) {
-      if (z >= BZ0 && z <= BZ1) return deckY(z);
-      if (z > BZ0 - RAMP && z < BZ0) return deckY(BZ0) * (1 - (BZ0 - z) / RAMP);
-      if (z > BZ1 && z < BZ1 + RAMP) return deckY(BZ1) * (1 - (z - BZ1) / RAMP);
-    }
-    return Math.max(0, linkGround(x, z));
-  };
+  const yRoad = linkRoadY;
   road(bag, ROAD_S, 7, yRoad, { end: BW - 1.8 });
   road(bag, ROAD_N, 7, yRoad, { start: BW - 1.8 });
   bridge(bag);

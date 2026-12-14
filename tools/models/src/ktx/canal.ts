@@ -68,3 +68,59 @@ export function canalDistScene(x: number, z: number): number {
 export function canalSideScene(x: number, z: number): number {
   return canalSide(x - CANAL_SHIFT[0], z - CANAL_SHIFT[1]);
 }
+
+// ---------------------------------------------------------------- Mặt đất, cầu, đường của đoạn nối (hệ cũ)
+// Đặt ở đây (tệp không nhập gì) để web nhập được: trang mở đầu chạy xe theo làn trên tim đường này (story 14.11).
+
+export const smooth = (a: number, b: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** Cao độ mặt đất: lòng rạch sâu 2 m, bờ dốc. */
+export function linkGround(x: number, z: number): number {
+  const d = canalDist(x, z);
+  return -0.03 - 2.0 * (1 - smooth(WATER_HALF - 1.5, BANK, d));
+}
+
+/** Cầu: dọc trục z ở x = BX, từ Z0 (bắc) tới Z1 (nam), mặt cầu vồng nhẹ. */
+export const BX = -44;
+export const BZ0 = 182;
+export const BZ1 = 222;
+export const BW = 8;
+/** Dài dốc nối hai đầu cầu (m), mẫu đường 1,5 m trùng mép dốc. */
+export const RAMP = 3;
+export function deckY(z: number): number {
+  const t = Math.max(0, Math.min(1, (z - BZ0) / (BZ1 - BZ0)));
+  return 0.12 + 0.6 * Math.sin(Math.PI * t);
+}
+
+/**
+ * Tim đường nhựa (hệ cũ). Phía KTX: đầu đường nằm trong lòng đường bao KTX (cách tim 1,8 m, đường bao bê tông
+ * thấp hơn nhựa 2 cm; gò sân đã hạ phẳng quanh đường bao nên không còn phủ mất cuối đường nhựa). Vào cầu thẳng
+ * 5 m: bẻ góc ngay đầu cầu làm gãy vạch mép, mố đè nhựa.
+ */
+export const ROAD_S: [number, number][] = [
+  [-22, 246],
+  [-34, 236],
+  [BX, BZ1 + 6],
+  [BX, BZ1],
+];
+export const ROAD_N: [number, number][] = [
+  [BX, BZ0],
+  // Ra khỏi cầu thẳng 6 m như đầu phía KTX: nắp đường vuông góc với mép cầu, không hở khe chéo.
+  [BX, BZ0 - 6],
+  [-44.5, 170],
+  [-46, 152],
+  [-50, 140],
+  [-58, 131],
+];
+
+/** Cao độ mặt đường nhựa (hệ cũ): mặt cầu, dốc 3 m hai đầu cầu, ngoài cầu là mặt đất. Trang mở đầu dùng cho làn xe. */
+export function linkRoadY(x: number, z: number): number {
+  if (Math.abs(x - BX) < BW) {
+    if (z >= BZ0 && z <= BZ1) return deckY(z);
+    if (z > BZ0 - RAMP && z < BZ0) return deckY(BZ0) * (1 - (BZ0 - z) / RAMP);
+    if (z > BZ1 && z < BZ1 + RAMP) return deckY(BZ1) * (1 - (z - BZ1) / RAMP);
+  }
+  return Math.max(0, linkGround(x, z));
+}

@@ -7,11 +7,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, status
 
 from app.core import clock
+from app.core.config import get_settings
 from app.core.deps import SessionDep
 from app.core.permissions import CurrentUser, Perm, require
 from app.modules.catalog import places, service, tariffs
 from app.modules.catalog import settings as system_settings
 from app.modules.catalog.schemas import (
+    PublicRulesOut,
     SettingsIn,
     SettingsOut,
     StationAdminOut,
@@ -53,6 +55,16 @@ async def public_tariffs(session: SessionDep) -> TariffListOut:
             )
             for r in rows
         ]
+    )
+
+
+@public.get("/rules", response_model=PublicRulesOut, summary="Luật thuê công khai")
+async def public_rules() -> PublicRulesOut:
+    s = get_settings()
+    return PublicRulesOut(
+        min_unlock_balance=s.min_unlock_balance,
+        low_battery_pct=s.low_battery_pct,
+        fare_warn_pct=s.fare_warn_pct,
     )
 
 

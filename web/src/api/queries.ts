@@ -12,6 +12,7 @@ export const queryKeys = {
   health: ["health"] as const,
   publicMap: ["public", "map"] as const,
   publicTariffs: ["public", "tariffs"] as const,
+  publicRules: ["public", "rules"] as const,
 };
 
 export function useHealth() {
@@ -26,6 +27,15 @@ export function usePublicTariffs() {
   return useQuery({
     queryKey: queryKeys.publicTariffs,
     queryFn: () => unwrap(api.GET("/api/v1/public/tariffs")),
+    staleTime: 10 * 60_000,
+  });
+}
+
+/** Luật thuê công khai (số dư tối thiểu, ngưỡng pin, ngưỡng nhắc cước) cho chữ trang mở đầu. */
+export function usePublicRules() {
+  return useQuery({
+    queryKey: queryKeys.publicRules,
+    queryFn: () => unwrap(api.GET("/api/v1/public/rules")),
     staleTime: 10 * 60_000,
   });
 }

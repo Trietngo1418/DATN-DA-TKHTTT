@@ -1,0 +1,53 @@
+/* Trang mở đầu mới (story 14.12): cảnh 3D cố định sau rãnh cuộn, thanh trên. Chữ từng chương ở story 14.13. */
+.modau {
+  position: relative;
+  background: var(--color-mist);
+}
+.modau .stage {
+  position: fixed;
+  inset: 0;
+}
+.modau .track {
+  position: relative;
+  pointer-events: none;
+}
+
+/* Thanh trên: tên dịch vụ trên viên thuốc trắng 48 px, "Xem bản đồ xe" nút đen bo 8 px (như trang 30/11). */
+.modau .bar {
+  position: fixed;
+  z-index: 5;
+  top: 24px;
+  left: 32px;
+  right: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.modau .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--color-card);
+  padding: 6px 20px 6px 6px;
+  border-radius: var(--radius-nav);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.04;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+@media (max-width: 599px) {
+  .modau .bar {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+  }
+  .modau .brand {
+    font-size: 18px;
+    padding-right: 14px;
+  }
+}

@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Luật thuê công khai */
+        get: operations["public_rules_api_v1_public_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/vehicles/{code}": {
         parameters: {
             query?: never;
@@ -3715,6 +3732,29 @@ export interface components {
             /** Stations */
             stations: components["schemas"]["StationOut"][];
         };
+        /**
+         * PublicRulesOut
+         * @description Luật thuê Khách thấy trên trang mở đầu (story 14.13).
+         *
+         *     Chữ trang mở đầu lấy số từ đây, không viết cứng.
+         */
+        PublicRulesOut: {
+            /**
+             * Min Unlock Balance
+             * @description Số dư tối thiểu để mở khóa (đồng)
+             */
+            min_unlock_balance: number;
+            /**
+             * Low Battery Pct
+             * @description Xe điện dưới mức pin này không cho thuê và không hiện trên bản đồ (%)
+             */
+            low_battery_pct: number;
+            /**
+             * Fare Warn Pct
+             * @description Cước tạm tính chạm phần trăm này của số dư thì app nhắc (%)
+             */
+            fare_warn_pct: number;
+        };
         /** PublicVehicleOut */
         PublicVehicleOut: {
             /**
@@ -6135,6 +6175,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TariffListOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    public_rules_api_v1_public_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicRulesOut"];
                 };
             };
             /** @description Lỗi */

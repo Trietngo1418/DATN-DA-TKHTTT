@@ -99,7 +99,9 @@ function SkyDome({ sun, clouds = true }: { sun: Vector3; clouds?: boolean }) {
             vec3 d = normalize(vDir);
             float h = clamp(d.y, 0.0, 1.0);
             vec2 flatDir = normalize(d.xz + 1e-5);
-            float towardSun = dot(flatDir, normalize(uSun.xz)) * 0.5 + 0.5;
+            // Kẹp về [0, 1]: hướng ngược nắng cho dot sai số dưới −1, pow của số âm ra NaN làm hỏng ánh môi trường
+            // ở vài góc nắng (trang mở đầu, lúc nắng xoay từ sáng sang chiều).
+            float towardSun = clamp(dot(flatDir, normalize(uSun.xz)) * 0.5 + 0.5, 0.0, 1.0);
             vec3 horizon = mix(uHorizon, uHorizonSun, pow(towardSun, 2.5));
             vec3 col = mix(horizon, uZenith, pow(h, 0.5));
             float mu = max(dot(d, uSun), 0.0);

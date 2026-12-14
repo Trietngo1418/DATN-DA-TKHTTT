@@ -1,0 +1,254 @@
+/* Điện thoại nổi và thẻ đáy của trang mở đầu mới (story 14.13), chuyển từ bản thử cổng b (dev/thu/thu.css). */
+/* Bản đồ trong điện thoại: MapLibre thật, không tương tác, phủ cả màn sau thẻ xe. */
+.hud .md-phone-map {
+  position: absolute;
+  inset: 0;
+}
+.hud .md-phone-map .maplibregl-canvas {
+  outline: none;
+}
+
+/* Ghim bãi kiểu app người thuê: ô P mực, số xe sẵn sàng, tên bãi khi được chọn. */
+.md-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 10px;
+  background: var(--color-card);
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+  font-family: var(--font-display);
+  color: var(--color-ink);
+  line-height: 1;
+  white-space: nowrap;
+}
+.md-pin .p {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--color-ink);
+  color: var(--color-card);
+  font-weight: 700;
+  font-size: 16px;
+}
+.md-pin .n {
+  font-weight: 700;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.md-pin .name {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 15px;
+  padding-left: 2px;
+}
+.md-pin[data-big="1"] {
+  padding: 6px 14px 6px 6px;
+}
+/* Chấm vị trí N-05 trên bản đồ màn chuyến (giữa màn, trên tuyến). */
+.hud .md-dot {
+  position: absolute;
+  left: 50%;
+  top: 191px;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: var(--color-vehicle-teal);
+  box-shadow: 0 0 0 4px var(--color-card);
+  z-index: 2;
+}
+.hud .md-goto {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 64px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* Màn chụp ảnh đội mũ: khung ngắm như ảnh camera trước (nền nhòe sẫm), mũ thật dựng bằng script ở giữa vòng. */
+.hud .md-ring {
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #4a5550 0%, #2b3230 55%, #1b201f 100%);
+}
+.hud .md-ring .md-helmet {
+  /* biome-ignore lint/complexity/noImportantStyles: R3F đặt cỡ canvas bằng style inline */
+  position: absolute !important;
+  inset: 0;
+}
+
+.md-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  /* Chạm đáy màn hình như bảng trượt của app: không để cảnh ló ra khe dưới thẻ (soát lượt ba). */
+  padding: 18px 22px calc(22px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: rgb(250 250 247 / 0.96);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  box-shadow: 0 18px 40px -12px rgb(16 24 32 / 0.35);
+}
+.md-sheet[data-dark="1"] {
+  background: rgb(28 30 29 / 0.96);
+  color: var(--color-card);
+}
+.md-sheet p {
+  margin: 0;
+}
+.md-sheet .sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink-secondary);
+}
+.md-sheet[data-dark="1"] .sub {
+  color: rgb(250 250 247 / 0.72);
+}
+.md-sheet .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.md-sheet .big {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+/* Chỉ "PIN 82%" viết hoa; số tiền giữ chữ "đ" thường. */
+.md-sheet[data-mode="card"] .big {
+  text-transform: uppercase;
+}
+.md-sheet .line {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.md-sheet .go {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--color-ink);
+  color: var(--color-card);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.md-sheet .bar {
+  margin-top: 10px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-mist);
+  overflow: hidden;
+}
+.md-sheet .bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-vehicle-teal);
+}
+.md-sheet .ok i {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-ink);
+}
+.md-sheet .ok svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--color-mint);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.md-sheet .boxes {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.md-sheet .boxes span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 52px;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-mint);
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 600;
+}
+.md-sheet .helmet {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.md-sheet .helmet .ring {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  border: 2.5px solid var(--color-mint);
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.06);
+}
+.md-sheet .helmet .ring canvas {
+  /* biome-ignore lint/complexity/noImportantStyles: R3F đặt cỡ canvas bằng style inline */
+  width: 100% !important;
+  /* biome-ignore lint/complexity/noImportantStyles: R3F đặt cỡ canvas bằng style inline */
+  height: 100% !important;
+}
+.md-sheet .title {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.md-sheet .tag {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: var(--radius-tag);
+  background: var(--color-mint);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-transform: uppercase;
+}
+.md-card-sheet .title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.md-card-sheet .line {
+  margin-top: 6px;
+  color: var(--color-ink-secondary);
+  font-size: 14px;
+}
+.md-sheet .note {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--color-ink-secondary);
+}
+.md-sheet[data-dark="1"] .note {
+  color: rgb(250 250 247 / 0.72);
+}

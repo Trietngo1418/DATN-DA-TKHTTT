@@ -249,8 +249,8 @@ async def on_telemetry(
     fare = await running_fare(session, trip, at)
     if trip.fare_warned_at is None:
         bal = await wallet.balance_of(session, trip.renter_id)
-        # Cước tạm tính chạm 80% số dư: nhắc đúng một lần mỗi Chuyến (FR-12, AD-33).
-        if bal.balance > 0 and fare.total * 5 >= bal.balance * 4:
+        # Cước tạm tính chạm `fare_warn_pct` (80%) số dư: nhắc một lần mỗi Chuyến (FR-12, AD-33).
+        if bal.balance > 0 and fare.total * 100 >= bal.balance * get_settings().fare_warn_pct:
             trip.fare_warned_at = at
             await support.notify(
                 session,

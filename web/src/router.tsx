@@ -16,6 +16,8 @@ const admin = () => import("./routes/admin").then((m) => ({ Component: m.default
 
 export const routes: RouteObject[] = [
   { path: "/", lazy: landing },
+  // Trang mở đầu mới (Epic 14 lần năm), dựng song song; thay "/" ở story 14.16.
+  { path: "/mo-dau", lazy: () => import("./routes/modau").then((m) => ({ Component: m.default })) },
   {
     path: "/app/dang-nhap",
     loader: skipIfSignedIn,

@@ -1,0 +1,83 @@
+/* Lớp chữ trang mở đầu mới (story 14.13): dùng khối chữ, thẻ pin của landing.css; phần riêng chuyển từ bản thử
+   cổng b (dev/thu/thu.css). Lớp chữ nằm trên cảnh, không chặn cuộn; chỉ nút và điện thoại nhận chuột. */
+.landing.md-copy {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: none;
+  pointer-events: none;
+}
+.md-copy .blk {
+  visibility: hidden;
+}
+.md-copy .chips {
+  z-index: 3;
+}
+.md-copy .batt.low {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 8px 10px;
+  margin-top: -36px;
+}
+html.is-portrait .md-copy .batt.low {
+  font-size: 13px;
+  padding: 6px 8px;
+}
+.md-copy .md-place,
+.md-copy .md-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  background: var(--color-card);
+  color: var(--color-ink);
+  visibility: hidden;
+}
+.md-copy .md-place {
+  margin: -46px 0 0 -40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1;
+}
+.md-copy .md-label {
+  margin: -18px 0 0 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+}
+/* Khổ dọc: hai nút xếp dọc ở đáy, trên vùng an toàn. */
+.md-copy .md-cta-dock {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 4;
+  margin: 0;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 10px;
+  pointer-events: auto;
+}
+.md-copy .md-cta-dock > * {
+  width: 100%;
+  min-height: 48px;
+}
+.md-copy .md-cta-dock > :last-child {
+  background: rgb(255 255 255 / 0.88);
+  color: var(--color-ink);
+}
+html.is-portrait .md-copy .blk .scrim {
+  height: 44vh;
+}
+.md-copy .md-phone-box {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  visibility: hidden;
+}

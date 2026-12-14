@@ -98,6 +98,37 @@
         }
       }
     },
+    "/api/v1/public/rules": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Luật thuê công khai",
+        "operationId": "public_rules_api_v1_public_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicRulesOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/vehicles/{code}": {
       "get": {
         "tags": [
@@ -11986,6 +12017,33 @@
         ],
         "title": "PublicMapOut",
         "description": "Bản đồ cho Khách và Người thuê: chỉ Xe sẵn sàng, Bãi xe kèm số xe sẵn sàng."
+      },
+      "PublicRulesOut": {
+        "properties": {
+          "min_unlock_balance": {
+            "type": "integer",
+            "title": "Min Unlock Balance",
+            "description": "Số dư tối thiểu để mở khóa (đồng)"
+          },
+          "low_battery_pct": {
+            "type": "integer",
+            "title": "Low Battery Pct",
+            "description": "Xe điện dưới mức pin này không cho thuê và không hiện trên bản đồ (%)"
+          },
+          "fare_warn_pct": {
+            "type": "integer",
+            "title": "Fare Warn Pct",
+            "description": "Cước tạm tính chạm phần trăm này của số dư thì app nhắc (%)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_unlock_balance",
+          "low_battery_pct",
+          "fare_warn_pct"
+        ],
+        "title": "PublicRulesOut",
+        "description": "Luật thuê Khách thấy trên trang mở đầu (story 14.13).\n\nChữ trang mở đầu lấy số từ đây, không viết cứng."
       },
       "PublicVehicleOut": {
         "properties": {
