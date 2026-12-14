@@ -46,6 +46,21 @@ export const ERROR_TEXT = {
   UNLOCK_REFUSED: "Chưa đủ điều kiện mở khóa xe này.",
   // Ví: nạp tiền VNPay
   TOPUP_NOT_FOUND: "Không tìm thấy đơn nạp này.",
+  // Chuyến: mở khóa, trả xe, ảnh
+  TRIP_NOT_FOUND: "Bạn không có chuyến nào đang đi.",
+  COMMAND_NOT_FOUND: "Không tìm thấy lệnh gửi tới xe này.",
+  OUTSIDE_STATION: "Xe đang ở ngoài bãi nên chưa trả được. Bạn dắt xe vào bãi gần nhất nhé.",
+  IN_NO_PARKING_ZONE:
+    "Xe đang trong vùng cấm đỗ nên chưa trả được. Bạn dắt xe tới bãi gần nhất nhé.",
+  LOCATION_STALE: "Xe chưa gửi vị trí mới nên chưa trả được, bạn thử lại sau ít giây nhé.",
+  STATION_NOT_FOUND: "Không tìm thấy bãi xe này.",
+  HELMET_CHECK_REQUIRED: "Xe đạp điện cần ảnh đội mũ bảo hiểm trước khi mở khóa.",
+  HELMET_CHECK_INVALID: "Ảnh đội mũ đã hết hạn hoặc đã dùng rồi, bạn chụp lại nhé.",
+  HELMET_NOT_NEEDED: "Xe này không cần ảnh đội mũ.",
+  RETURN_PHOTO_LIMIT: "Bạn đã chụp đủ 3 lần, giờ khóa xe được rồi.",
+  MEDIA_INVALID: "App chưa đọc được ảnh này, bạn chụp lại bằng máy ảnh nhé.",
+  MEDIA_TOO_LARGE: "Ảnh lớn quá 10 MB, bạn chụp lại ảnh nhỏ hơn nhé.",
+  TRIP_NOT_ENDED: "Chuyến này chưa kết thúc.",
 } as const;
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;

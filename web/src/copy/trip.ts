@@ -42,3 +42,109 @@ export const MAP_TRIP_TEXT = {
   current: (code: string) => `Về chuyến đang đi · ${code}`,
   offline: "Đang mất mạng nên chưa mở khóa được.",
 } as const;
+
+/** Màn Chuyến đang chạy (NT-10) và hộp thoại Yêu cầu trả xe (NT-12). */
+export const TRIP_TEXT = {
+  documentTitle: `Chuyến đang đi · ${ACCOUNT_BRAND}`,
+  riding: (code: string) => `Đang đi · ${code}`,
+  onRoute: "Đúng tuyến",
+  offRoute: "Lệch tuyến",
+  fare: "Cước tạm tính",
+  time: "thời gian",
+  distance: "quãng đường",
+  to: (name: string) => `Tới ${name}`,
+  noDestination: "Chưa chọn điểm đến",
+  offRouteNote: "Bạn đã đi lệch tuyến app vẽ nên quãng đường tính theo thực tế.",
+  changedNote: "Bạn đã đổi điểm đến giữa chuyến nên quãng đường tính theo thực tế.",
+  balance: "Số dư",
+  warnTitle: "Cước đã tới 80% số dư",
+  warnBody: "Đi tiếp quá số dư thì phần thiếu thành nợ cước, bạn nạp thêm cho chắc nhé.",
+  topup: "Nạp tiền",
+  battery: (pct: number) => `Pin ${pct}%`,
+  map: "Bản đồ chuyến đang đi",
+  zoomIn: "Phóng to bản đồ chuyến",
+  zoomOut: "Thu nhỏ bản đồ chuyến",
+  toMap: "Về bản đồ xe",
+  report: "Báo hỏng",
+  help: "Trợ giúp",
+  end: "Kết thúc chuyến",
+  ending: "Đang kiểm vị trí xe",
+  none: "Bạn không có chuyến nào đang đi",
+  noneNote: "Quét mã QR trên xe để bắt đầu một chuyến mới.",
+  loading: "Đang tải chuyến",
+  error: "Chưa tải được chuyến đang đi, bạn kiểm tra mạng nhé. App vẫn hỏi lại.",
+  retry: "Thử lại",
+  guide: "Chỉ đường tới bãi",
+  returnTag: "Xe cần kiểm tra",
+  returnTitle: "Trả xe này ở bãi gần nhất",
+  returnBody: "Xe vừa bị báo hỏng nặng nên cần kiểm tra. Cước chỉ tính tới lúc bạn trả xe.",
+  returnOk: "Đã hiểu",
+} as const;
+
+/** Hộp thoại chưa trả xe được (NT-11): ngoài bãi, trong vùng cấm đỗ, chưa có vị trí mới. */
+export const NOT_HERE_TEXT = {
+  title: "Chưa trả xe ở đây được",
+  outsideTag: "Ngoài bãi xe",
+  noParkingTag: "Vùng cấm đỗ",
+  outside: (name: string, distance: string) =>
+    `Bãi gần nhất là ${name}, cách đây ${distance}. Cước vẫn tính cho tới khi bạn trả xe.`,
+  noParking: (name: string, distance: string) =>
+    `Xe đang trong vùng cấm đỗ. Bãi gần nhất đỗ được là ${name}, cách đây ${distance}. Cước vẫn tính cho tới khi bạn trả xe.`,
+  unknown: "Xe đang ở ngoài mọi bãi xe. Cước vẫn tính cho tới khi bạn trả xe.",
+  guide: "Chỉ đường tới bãi",
+  keepRiding: "Tiếp tục chuyến",
+  staleTag: "Chưa có vị trí",
+  staleTitle: "Chưa lấy được vị trí xe",
+  stale:
+    "Xe chưa gửi vị trí mới nên app chưa biết xe đã vào bãi chưa. Bạn đứng cạnh xe rồi thử lại sau ít giây nhé.",
+  retry: "Thử lại",
+} as const;
+
+/** Màn Đang khóa xe (NT-14) và thất bại của nó. */
+export const LOCKING_TEXT = {
+  documentTitle: `Đang khóa xe · ${ACCOUNT_BRAND}`,
+  pending: (code: string) => `Đang khóa ${code}`,
+  pendingNote: "Đang chờ xe xác nhận đã khóa, tối đa 30 giây.",
+  failed: (code: string) => `Chưa khóa được ${code}`,
+  failedNote: "Chuyến vẫn đang mở. Bấm khóa lại, tiền chỉ trừ một lần khi xe đã khóa.",
+  retry: "Khóa lại",
+  help: "Gọi trợ giúp",
+  toTrip: "Về chuyến đang đi",
+  missing: "Không tìm thấy lượt khóa xe này.",
+  toMap: "Về bản đồ xe",
+} as const;
+
+/** Màn Kết thúc chuyến (NT-15) và đánh giá chuyến. */
+export const TRIP_DONE_TEXT = {
+  documentTitle: `Kết thúc chuyến · ${ACCOUNT_BRAND}`,
+  locked: (code: string, station: string | null) =>
+    station ? `${code} đã khóa ở ${station}` : `${code} đã khóa`,
+  fare: "Cước chuyến",
+  byRoute: (km: string) => `Quãng đường tính cước ${km} theo đường app vẽ.`,
+  byActual: (km: string) => `Quãng đường tính cước ${km} theo thực tế.`,
+  time: "Thời gian",
+  distance: "Quãng đường đã đi",
+  balance: "Đã trừ từ ví, còn",
+  debt: "Nợ cước",
+  debtNote: "Số dư không đủ nên phần thiếu thành nợ cước. Nạp tiền thì app trả nợ trước.",
+  topup: "Nạp tiền",
+  score: "Điểm lái",
+  scorePending: "Chưa có cho chuyến này",
+  rate: "Đánh giá chuyến",
+  rateHint: "Chấm sao giúp đội vận hành biết xe và dịch vụ thế nào. Bỏ qua cũng được.",
+  star: (n: number) => `${n} sao`,
+  comment: "Nhận xét thêm",
+  commentHint: "Không bắt buộc, tối đa 500 ký tự.",
+  send: "Gửi đánh giá",
+  sending: "Đang gửi",
+  thanks: "Cảm ơn bạn đã đánh giá chuyến này.",
+  rated: (n: number) => `Bạn đã chấm ${n} sao.`,
+  done: "Xong",
+  loading: "Đang tải chuyến",
+  open: "Chuyến này chưa kết thúc",
+  toTrip: "Về chuyến đang đi",
+  missing: "Không tìm thấy chuyến này",
+  toMap: "Về bản đồ xe",
+  error: "Chưa tải được chuyến này, bạn kiểm tra mạng rồi thử lại nhé.",
+  retry: "Thử lại",
+} as const;

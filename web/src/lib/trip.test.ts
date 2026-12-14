@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { commandPollMs, fareBreakdown, formatTripClock, notHereOf, parseScanned } from "./trip";
+import {
+  commandPollMs,
+  distanceBasis,
+  fareBreakdown,
+  formatTripClock,
+  guideStationId,
+  notHereBefore,
+  notHereOf,
+  parseScanned,
+  routeTag,
+  tripPollMs,
+} from "./trip";
 
 describe("parseScanned", () => {
   it("link QR in trên xe thì lấy mã QR, bất kể tên miền", () => {
@@ -83,5 +94,52 @@ describe("notHereOf", () => {
       stationName: null,
       distanceM: null,
     });
+  });
+});
+
+describe("màn Chuyến đang chạy", () => {
+  it("mất SSE thì hỏi theo nhịp bản tin 10 giây", () => {
+    expect(tripPollMs(false)).toBe(10_000);
+    expect(tripPollMs(true)).toBe(30_000);
+  });
+
+  it("nhãn tuyến chỉ có khi có Tuyến gợi ý", () => {
+    const line = [
+      [106.7, 10.7],
+      [106.71, 10.71],
+    ] as [number, number][];
+    expect(routeTag({ route: null, off_route: false })).toBeNull();
+    expect(routeTag({ route: line, off_route: false })).toBe("on");
+    expect(routeTag({ route: line, off_route: true })).toBe("off");
+  });
+
+  it("km theo thực tế khi lệch tuyến hoặc đổi điểm đến giữa chuyến", () => {
+    const base = { off_route: false, destination_changed: false, destination_station_id: "st" };
+    expect(distanceBasis(base)).toBeNull();
+    expect(distanceBasis({ ...base, off_route: true })).toBe("off_route");
+    expect(distanceBasis({ ...base, destination_changed: true })).toBe("changed");
+    expect(
+      distanceBasis({ ...base, destination_changed: true, destination_station_id: null }),
+    ).toBeNull();
+  });
+
+  it("chưa vào bãi thì hộp thoại bãi gần nhất, chưa có vị trí thì để server quyết", () => {
+    const spot = { station_id: "st-1", station_name: "Bãi tòa N1", distance_m: 120, inside: false };
+    expect(notHereBefore(spot)).toEqual({
+      kind: "outside",
+      stationName: "Bãi tòa N1",
+      distanceM: 120,
+    });
+    expect(notHereBefore({ ...spot, inside: true, distance_m: 3 })).toBeNull();
+    expect(notHereBefore(null)).toBeNull();
+  });
+
+  it("bãi để chỉ đường lấy từ chi tiết lỗi", () => {
+    expect(guideStationId("OUTSIDE_STATION", { station_id: "st-1" })).toBe("st-1");
+    expect(
+      guideStationId("IN_NO_PARKING_ZONE", { nearest_parkable_station: { station_id: "st-2" } }),
+    ).toBe("st-2");
+    expect(guideStationId("IN_NO_PARKING_ZONE", { nearest_parkable_station: null })).toBeNull();
+    expect(guideStationId("OUTSIDE_STATION", {})).toBeNull();
   });
 });

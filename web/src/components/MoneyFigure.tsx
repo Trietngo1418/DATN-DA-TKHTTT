@@ -9,11 +9,17 @@ type MoneyFigureProps = {
   /** Dòng cách tính, ví dụ từ `formatFareBreakdown`. Bắt buộc theo DESIGN.md. */
   breakdown: string;
   label?: string;
-  size?: "md" | "sm" | "xs";
+  /** `lg`: cỡ md trên điện thoại, lớn hơn trên laptop (màn Chuyến đang chạy). */
+  size?: "lg" | "md" | "sm" | "xs";
   className?: string;
 };
 
-const SIZE = { md: "text-display-md", sm: "text-display-sm", xs: "text-display-xs" } as const;
+const SIZE = {
+  lg: "text-display-md lg:text-display-lg",
+  md: "text-display-md",
+  sm: "text-display-sm",
+  xs: "text-display-xs",
+} as const;
 
 export function MoneyFigure({
   amount,

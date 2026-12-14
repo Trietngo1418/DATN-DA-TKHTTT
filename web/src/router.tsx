@@ -86,6 +86,12 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/Unlocking").then((m) => ({ Component: m.default })),
   },
+  // Chuyến đang chạy (story 4.10).
+  {
+    path: "/app/chuyen",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Trip").then((m) => ({ Component: m.default })),
+  },
   // Thông báo trong app (story 4.10).
   {
     path: "/app/thong-bao",

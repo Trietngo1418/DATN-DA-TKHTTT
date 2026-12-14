@@ -133,6 +133,13 @@ class RouteEstimateOut(BaseModel):
     fare: FareOut | None = Field(description="Cước ước tính theo tuyến; None khi không có tuyến")
 
 
+class StationSpotOut(BaseModel):
+    station_id: uuid.UUID
+    station_name: str
+    distance_m: int = Field(description="Khoảng cách từ Xe tới Bãi (m), làm tròn")
+    inside: bool = Field(description="Xe đang trong Bãi này")
+
+
 class CurrentTripOut(BaseModel):
     id: uuid.UUID
     vehicle_code: str
@@ -153,6 +160,11 @@ class CurrentTripOut(BaseModel):
     route: list[tuple[float, float]] | None = Field(description="Tuyến gợi ý [lon, lat], nếu có")
     off_route: bool
     destination_changed: bool = Field(description="Đã chọn hay đổi điểm đến giữa Chuyến")
+    station: StationSpotOut | None = Field(
+        default=None,
+        description="Bãi gần Xe nhất theo vị trí mới nhất; app xem `inside` trước khi mở màn chụp "
+        "Ảnh trả xe, server vẫn kiểm lại khi kết thúc",
+    )
 
 
 class TripOut(BaseModel):

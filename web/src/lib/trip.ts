@@ -84,3 +84,44 @@ export function notHereOf(code: string, details: unknown): NotHere | null {
     distanceM: dist,
   };
 }
+
+export type CurrentTrip = components["schemas"]["CurrentTripOut"];
+export type StationSpot = components["schemas"]["StationSpotOut"];
+
+/** Làm mới Chuyến đang chạy: mất SSE thì theo nhịp bản tin xe (10 giây); còn SSE thì mỗi sự kiện
+ *  `trips.trip_updated` đã làm mới, chỉ hỏi thưa để phòng lỡ. */
+export function tripPollMs(streamOpen: boolean): number {
+  return streamOpen ? 30_000 : 10_000;
+}
+
+/** Nhãn tuyến: có Tuyến gợi ý thì "Đúng tuyến" hay "Lệch tuyến"; không có tuyến thì không nhãn. */
+export function routeTag(t: Pick<CurrentTrip, "route" | "off_route">): "on" | "off" | null {
+  if (t.off_route) return "off";
+  return t.route && t.route.length > 1 ? "on" : null;
+}
+
+/** Vì sao km tính theo thực tế (FR-14): lệch tuyến hoặc chọn, đổi điểm đến giữa chuyến. */
+export function distanceBasis(
+  t: Pick<CurrentTrip, "off_route" | "destination_changed" | "destination_station_id">,
+): "off_route" | "changed" | null {
+  if (t.off_route) return "off_route";
+  if (t.destination_changed && t.destination_station_id) return "changed";
+  return null;
+}
+
+/** Kiểm trước khi mở màn trả xe: xe chưa vào bãi thì hộp thoại bãi gần nhất. Chưa có vị trí thì để
+ *  server quyết (trả `LOCATION_STALE` nếu cần). */
+export function notHereBefore(station: StationSpot | null | undefined): NotHere | null {
+  if (!station || station.inside) return null;
+  return { kind: "outside", stationName: station.station_name, distanceM: station.distance_m };
+}
+
+/** Bãi để chỉ đường trong hộp thoại NT-11: id lấy từ chi tiết lỗi hoặc từ Bãi gần nhất. */
+export function guideStationId(code: string, details: unknown): string | null {
+  const d = (details ?? {}) as Record<string, unknown>;
+  const near = (code === "IN_NO_PARKING_ZONE" ? (d.nearest_parkable_station ?? {}) : d) as Record<
+    string,
+    unknown
+  >;
+  return typeof near.station_id === "string" ? near.station_id : null;
+}

@@ -5758,6 +5758,17 @@
             "type": "boolean",
             "title": "Destination Changed",
             "description": "Đã chọn hay đổi điểm đến giữa Chuyến"
+          },
+          "station": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StationSpotOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bãi gần Xe nhất theo vị trí mới nhất; app xem `inside` trước khi mở màn chụp Ảnh trả xe, server vẫn kiểm lại khi kết thúc"
           }
         },
         "type": "object",
@@ -7904,6 +7915,37 @@
         "type": "object",
         "title": "StationPatch",
         "description": "Ô bỏ trống giữ nguyên. Cơ sở không đổi được (xóa rồi thêm lại)."
+      },
+      "StationSpotOut": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Station Id"
+          },
+          "station_name": {
+            "type": "string",
+            "title": "Station Name"
+          },
+          "distance_m": {
+            "type": "integer",
+            "title": "Distance M",
+            "description": "Khoảng cách từ Xe tới Bãi (m), làm tròn"
+          },
+          "inside": {
+            "type": "boolean",
+            "title": "Inside",
+            "description": "Xe đang trong Bãi này"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "station_name",
+          "distance_m",
+          "inside"
+        ],
+        "title": "StationSpotOut"
       },
       "TariffAdminOut": {
         "properties": {

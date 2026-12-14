@@ -273,9 +273,11 @@ def test_tra_xe_ngoai_bai_bao_bai_gan_nhat_trong_bai_khoa_va_tru_dung_mot_lan(
             now_clock.advance(timedelta(seconds=30))
             await _ping(sm, v, *FAR)
             outside = await c.post(END, headers=hu)
+            cur_out = await c.get(CURRENT, headers=hu)
             # Quay về bãi (bước nhảy, không cộng km) rồi đi thêm hai bước hợp lệ.
             now_clock.advance(timedelta(seconds=10))
             await _ping(sm, v, lon, lat)
+            cur_in = await c.get(CURRENT, headers=hu)
             # Đi ra 2 bước ~22 m rồi quay về tâm bãi: ~89 m.
             for i in (1, 2, 1, 0):
                 now_clock.advance(timedelta(seconds=10))
@@ -305,14 +307,34 @@ def test_tra_xe_ngoai_bai_bao_bai_gan_nhat_trong_bai_khoa_va_tru_dung_mot_lan(
                 .select_from(VehicleCommand)
                 .where(VehicleCommand.kind == "lock")
             )
-        return outside, ends, ended_at, cur, hist, trip, tariff, charges, bal, vstatus, kinds, locks
+        spots = cur_out.json()["station"], cur_in.json()["station"]
+        return (
+            outside,
+            ends,
+            ended_at,
+            cur,
+            hist,
+            trip,
+            tariff,
+            charges,
+            bal,
+            vstatus,
+            kinds,
+            locks,
+            spots,
+        )
 
-    outside, ends, ended_at, cur, hist, trip, tariff, charges, bal, vstatus, kinds, locks = run_db(
-        body
+    outside, ends, ended_at, cur, hist, trip, tariff, charges, bal, vstatus, kinds, locks, spots = (
+        run_db(body)
     )
     err = outside.json()["error"]
     assert outside.status_code == 409 and err["code"] == "OUTSIDE_STATION"
     assert err["details"]["station_name"] and err["details"]["distance_m"] > 100
+    # Chuyến đang chạy cho app biết Bãi gần nhất và Xe đã vào bãi chưa (kiểm trước màn chụp ảnh).
+    far, near = spots
+    assert far["inside"] is False and far["station_name"] == err["details"]["station_name"]
+    assert far["distance_m"] == err["details"]["distance_m"]
+    assert near["inside"] is True and near["distance_m"] < 5
     assert {e.status_code for e in ends} == {202}
     # Bấm kết thúc 5 lần: một lệnh khóa duy nhất.
     assert len({e.json()["command_id"] for e in ends}) == 1 and locks == 1
@@ -863,7 +885,9 @@ def test_anh_tra_xe_ba_lan_khong_dat_van_khoa_duoc_gan_co_cho_xet(
         return r, n_confirmed
 
     r, n_confirmed = run_db(body)
-    assert r["outside"].json()["error"]["code"] == "OUTSIDE_STATION"
+    out = r["outside"].json()["error"]
+    assert out["code"] == "OUTSIDE_STATION" and out["details"]["distance_m"] > 100
+    assert out["details"]["station_name"]
     t1, t2, t3 = (t.json() for t in r["tries"])
     assert (t1["attempt"], t1["passed"], t1["can_retry"], t1["proceed"]) == (1, False, True, False)
     assert (t2["attempt"], t2["can_retry"]) == (2, True)

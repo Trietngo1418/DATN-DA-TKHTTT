@@ -24,6 +24,7 @@ from app.modules.trips.schemas import (
     RouteEstimateIn,
     RouteEstimateOut,
     RouteOut,
+    StationSpotOut,
     TripOut,
     TripPage,
     TripPhotoOut,
@@ -217,6 +218,14 @@ async def current_trip(session: SessionDep, user: Renter) -> CurrentTripOut:
         route=c.route,
         off_route=t.off_route,
         destination_changed=t.destination_changed,
+        station=StationSpotOut(
+            station_id=c.spot.station_id,
+            station_name=c.spot.station_name,
+            distance_m=round(c.spot.distance_m),
+            inside=c.spot.inside,
+        )
+        if c.spot
+        else None,
     )
 
 

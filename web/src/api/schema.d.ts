@@ -1661,6 +1661,8 @@ export interface components {
              * @description Đã chọn hay đổi điểm đến giữa Chuyến
              */
             destination_changed: boolean;
+            /** @description Bãi gần Xe nhất theo vị trí mới nhất; app xem `inside` trước khi mở màn chụp Ảnh trả xe, server vẫn kiểm lại khi kết thúc */
+            station?: components["schemas"]["StationSpotOut"] | null;
         };
         /** DestinationIn */
         DestinationIn: {
@@ -2557,6 +2559,26 @@ export interface components {
             radius_m?: number | null;
             /** Capacity */
             capacity?: number | null;
+        };
+        /** StationSpotOut */
+        StationSpotOut: {
+            /**
+             * Station Id
+             * Format: uuid
+             */
+            station_id: string;
+            /** Station Name */
+            station_name: string;
+            /**
+             * Distance M
+             * @description Khoảng cách từ Xe tới Bãi (m), làm tròn
+             */
+            distance_m: number;
+            /**
+             * Inside
+             * @description Xe đang trong Bãi này
+             */
+            inside: boolean;
         };
         /** TariffAdminOut */
         TariffAdminOut: {

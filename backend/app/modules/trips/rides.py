@@ -615,6 +615,7 @@ class CurrentTrip:
     end_command_id: uuid.UUID | None
     destination_name: str | None
     route: list[tuple[float, float]] | None
+    spot: Spot | None
 
 
 async def current(session: AsyncSession, user: CurrentUser) -> CurrentTrip:
@@ -648,6 +649,7 @@ async def current(session: AsyncSession, user: CurrentUser) -> CurrentTrip:
             end_command_id=pending.id if pending else None,
             destination_name=dest,
             route=await plan.route_line(session, trip),
+            spot=await station_spot(session, pos[0], pos[1]) if pos else None,
         )
 
 

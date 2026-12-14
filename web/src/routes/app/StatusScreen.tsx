@@ -8,7 +8,8 @@ import { OfflineBanner } from "./AccountBar";
 
 type StatusScreenProps = {
   documentTitle: string;
-  tone: "waiting" | "failed" | "done";
+  /** Chờ xe (vòng quay), thất bại, xong, hoặc không có gì để chờ (khóa trên nền xám). */
+  tone: "waiting" | "failed" | "done" | "idle";
   title: ReactNode;
   note?: ReactNode;
   error?: string | null;
@@ -37,10 +38,14 @@ export function StatusScreen({
             aria-hidden
             className={cn(
               "grid size-28 place-items-center rounded-full",
-              tone === "failed" ? "bg-danger-surface text-danger-strong" : "bg-mint text-ink",
+              tone === "failed"
+                ? "bg-danger-surface text-danger-strong"
+                : tone === "done"
+                  ? "bg-mint text-ink"
+                  : "bg-mist text-ink",
             )}
           >
-            <Icon name={tone === "failed" ? "x" : "check"} size={40} />
+            <Icon name={tone === "failed" ? "x" : tone === "done" ? "check" : "lock"} size={40} />
           </span>
         )}
         <div role="status" className="flex flex-col gap-3">

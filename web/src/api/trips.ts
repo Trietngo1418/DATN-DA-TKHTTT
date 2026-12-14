@@ -10,6 +10,7 @@ import type { components } from "./schema";
 export type CommandStateOut = components["schemas"]["CommandStateOut"];
 export type CurrentTripOut = components["schemas"]["CurrentTripOut"];
 export type TripOut = components["schemas"]["TripOut"];
+export type RouteEstimateOut = components["schemas"]["RouteEstimateOut"];
 
 export const TRIP_PAGE_SIZE = 20;
 
@@ -63,6 +64,15 @@ export function useCurrentTrip(enabled = true, refetchMs: number | false = false
 export function useEndTrip() {
   return useMutation({
     mutationFn: () => unwrap(api.POST("/api/v1/me/trips/current/end")),
+  });
+}
+
+/** Chọn hoặc đổi Bãi điểm đến giữa Chuyến (km khi đó tính theo thực tế, FR-14). */
+export function useChangeDestination(qc: QueryClient) {
+  return useMutation({
+    mutationFn: (stationId: string) =>
+      unwrap(api.PUT("/api/v1/me/trips/current/destination", { body: { station_id: stationId } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: tripKeys.current }),
   });
 }
 

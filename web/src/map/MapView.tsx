@@ -59,6 +59,8 @@ type MapViewProps = {
    * quản trị). Bỏ qua khi có `initialView`.
    */
   fitCampus?: CampusKey;
+  /** Giữ điểm này ở giữa khung (màn Chuyến đang chạy: vị trí Xe); đổi giá trị thì bản đồ trượt theo. */
+  follow?: LngLat | null;
 };
 
 const SRC_VEHICLES = "vehicles";
@@ -96,6 +98,7 @@ export function MapView({
   routes,
   controlsClassName = "top-3 right-3",
   fitCampus,
+  follow,
 }: MapViewProps) {
   const container = useRef<HTMLElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
@@ -282,6 +285,16 @@ export function MapView({
       duration: reduce ? 0 : 600,
     });
   }, [fitCampus, initialView]);
+
+  // Bám theo một điểm (vị trí Xe trong Chuyến): trượt tới khi điểm đổi.
+  const followLon = follow?.[0];
+  const followLat = follow?.[1];
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || followLon === undefined || followLat === undefined) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.easeTo({ center: [followLon, followLat], duration: reduce ? 0 : 600 });
+  }, [ready, followLon, followLat]);
 
   // Chấm xe.
   useEffect(() => {
