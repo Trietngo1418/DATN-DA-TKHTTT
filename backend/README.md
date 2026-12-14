@@ -215,3 +215,7 @@ nên màn hình chỉ đọc lần chạy thành công mới nhất và không t
 - Bất thường (story 11.3, FR-44): job `alerts.scan` mỗi phút có thêm bước học máy chấm Isolation
   Forest trên bản tin 2 phút gần nhất và Chuyến đang chạy, rồi mở Cảnh báo `fall`, `odd_route`,
   `odd_battery_drain` (nguồn `ml`) qua `fleet.open_alert`, cùng khóa gộp với Cảnh báo ngưỡng.
+- Chatbot (story 9.8, FR-41): `POST /api/v1/me/chat` (`app/modules/support/chat.py`) lấy Bảng giá,
+  số dư, Nợ cước và 5 Chuyến gần nhất của chính người hỏi rồi gọi `LlmPort.chat`. Không có khóa AI
+  thì `FakeLlm` trả lời theo từ khóa. `reply = null` nghĩa là AI lỗi hay quá 5 giây; màn
+  `/app/tro-giup` hiện "Chatbot đang tạm bận".

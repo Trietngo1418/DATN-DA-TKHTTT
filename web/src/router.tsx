@@ -53,6 +53,12 @@ export const routes: RouteObject[] = [
     loader: requireSignedIn,
     lazy: () => import("./routes/app/ChangePassword").then((m) => ({ Component: m.default })),
   },
+  // Trợ giúp (chatbot, NT-24; story 9.8).
+  {
+    path: "/app/tro-giup",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Help").then((m) => ({ Component: m.default })),
+  },
   {
     path: "/app/:section",
     loader: requireSection,

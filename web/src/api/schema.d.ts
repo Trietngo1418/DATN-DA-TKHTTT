@@ -1360,6 +1360,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hỏi chatbot hỗ trợ
+         * @description Trả lời về giá, cách thuê, trả xe, số dư, Nợ cước và Chuyến gần đây của chính người hỏi. Chỉ đọc, không tạo Giao dịch hay phiếu. `reply = null` khi AI lỗi hoặc quá 5 giây. Quá 12 câu mỗi phút thì 429 `CHAT_RATE_LIMITED`.
+         */
+        post: operations["chat_api_v1_me_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1635,6 +1655,42 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** ChatIn */
+        ChatIn: {
+            /** Message */
+            message: string;
+            /**
+             * History
+             * @description Vài lượt gần nhất do app giữ; server chỉ dùng 6 lượt cuối.
+             */
+            history?: components["schemas"]["ChatTurnIn"][];
+        };
+        /**
+         * ChatLink
+         * @description Lối mở màn chatbot gợi ý kèm câu trả lời (story 9.8 nối sang route của app).
+         * @enum {string}
+         */
+        ChatLink: "none" | "damage_report" | "tariffs" | "wallet" | "trips" | "map";
+        /** ChatOut */
+        ChatOut: {
+            /**
+             * Reply
+             * @description Câu trả lời; null khi AI lỗi hoặc quá 5 giây (app hiện "chatbot tạm bận").
+             */
+            reply: string | null;
+            /** @description Lối mở màn đi kèm câu trả lời; `none` khi không cần. */
+            link: components["schemas"]["ChatLink"];
+        };
+        /** ChatTurnIn */
+        ChatTurnIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Text */
+            text: string;
         };
         /** ClusterFeatureOut */
         ClusterFeatureOut: {
@@ -7287,6 +7343,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    chat_api_v1_me_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatOut"];
+                };
             };
             /** @description Dữ liệu sai kiểu */
             422: {

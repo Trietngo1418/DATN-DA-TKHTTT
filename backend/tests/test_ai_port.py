@@ -27,6 +27,7 @@ from app.integrations.ai.port import (
     ChatContext,
     ChatLink,
     ChatRequest,
+    ChatTurn,
     GuardedLlm,
     Photo,
     TripFacts,
@@ -326,6 +327,39 @@ def test_chatbot_chi_gui_du_lieu_cua_nguoi_hoi() -> None:
     )
     assert json.dumps(ctx.model_dump(mode="json"), ensure_ascii=False) in system
     assert messages == [{"role": "user", "content": "Số dư của tôi?"}]
+
+
+def test_chatbot_luot_cu_luon_xen_ke_bat_dau_bang_user() -> None:
+    """Lát cắt 6 lượt có thể bắt đầu bằng câu trả lời, hay có câu hỏi AI chưa trả lời (tạm bận)."""
+
+    def turns(*pairs: tuple[str, str]) -> list[ChatTurn]:
+        return [ChatTurn(role=r, text=x) for r, x in pairs]
+
+    history = turns(
+        ("assistant", "A1"),
+        ("user", "U2"),  # tạm bận, không có câu trả lời
+        ("user", "U3"),
+        ("assistant", "A3"),
+        ("user", "U4"),
+        ("assistant", "A4"),
+        ("user", "U5"),  # câu hỏi lơ lửng cuối
+    )
+    _, messages = build_messages(
+        "chat", load_prompt("chat"), ChatRequest("Câu mới", chat_context(), history)
+    )
+    assert [(m["role"], m["content"]) for m in messages] == [
+        ("user", "U3"),
+        ("assistant", "A3"),
+        ("user", "U4"),
+        ("assistant", "A4"),
+        ("user", "Câu mới"),
+    ]
+    _, only_answers = build_messages(
+        "chat",
+        load_prompt("chat"),
+        ChatRequest("Hỏi", chat_context(), turns(("assistant", "A"), ("assistant", "B"))),
+    )
+    assert only_answers == [{"role": "user", "content": "Hỏi"}]
 
 
 def test_khoa_api_khong_nam_trong_ma_web() -> None:

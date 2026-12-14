@@ -20,6 +20,7 @@ from app.integrations.ai.port import (
     OUTPUT_SCHEMAS,
     AiFailure,
     ChatRequest,
+    ChatTurn,
     ComplaintRequest,
     GuardedLlm,
     PhotoRequest,
@@ -37,6 +38,24 @@ def _json(obj: Any) -> str:
     return json.dumps(obj, ensure_ascii=False, default=str)
 
 
+def _alternating(history: list[ChatTurn]) -> list[dict]:
+    """Lượt cũ theo đúng luật của Messages API: bắt đầu bằng `user`, xen kẽ hai vai, kết thúc bằng
+    `assistant` (câu hỏi mới nối sau). App có thể gửi câu hỏi chưa được trả lời (AI tạm bận) hay
+    lát cắt bắt đầu giữa chừng: hai lượt liền cùng vai thì giữ lượt sau, bỏ lượt thừa ở hai đầu."""
+    out: list[dict] = []
+    for t in history:
+        turn = {"role": t.role, "content": t.text}
+        if out and out[-1]["role"] == t.role:
+            out[-1] = turn
+        else:
+            out.append(turn)
+    while out and out[0]["role"] != "user":
+        out.pop(0)
+    if out and out[-1]["role"] == "user":
+        out.pop()
+    return out
+
+
 def build_messages(task: Task, prompt: Prompt, request: Request) -> tuple[str, list[dict]]:
     """System prompt và danh sách message gửi đi. Tách riêng để kiểm thử thấy đúng dữ liệu gửi."""
     match request:
@@ -46,7 +65,7 @@ def build_messages(task: Task, prompt: Prompt, request: Request) -> tuple[str, l
                 + "\n\nDữ liệu của người đang hỏi (JSON):\n"
                 + _json(context.model_dump(mode="json"))
             )
-            messages: list[dict] = [{"role": t.role, "content": t.text} for t in history]
+            messages = _alternating(history)
             messages.append({"role": "user", "content": question})
             return system, messages
         case PhotoRequest(photo=photo, description=description):

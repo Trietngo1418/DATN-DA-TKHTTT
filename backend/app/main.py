@@ -35,6 +35,7 @@ from app.modules.fleet.router import staff as fleet_commands_staff
 from app.modules.fleet.staff_api import staff as fleet_staff
 from app.modules.reports.router import staff as reports_staff
 from app.modules.simcontrol.router import staff as simcontrol_staff
+from app.modules.support.chat import me as support_chat
 from app.modules.support.router import me as support_me
 from app.modules.trips.router import me as trips_me
 from app.modules.trips.router import staff as trips_staff
@@ -162,6 +163,7 @@ def create_app() -> FastAPI:
     # Học máy: Nguy cơ hỏng, dự báo, Nhóm hành vi, lần chạy mô hình (Epic 11).
     app.include_router(ml_staff, prefix="/api/v1")
     app.include_router(ml_public, prefix="/api/v1")
+    app.include_router(support_chat, prefix="/api/v1")
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app
 
