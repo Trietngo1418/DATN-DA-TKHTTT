@@ -95,32 +95,32 @@ development_status:
   epic-4-retrospective: optional
 
   epic-5: backlog
-  5-1-vỏ-web-quản-trị-theo-vai-trò-và-bản-đồ-đội-xe-2d-thời-gian-t: in-progress  # gộp từ 5.1 + 5.2 (correct course 13/12/2026)
+  5-1-vỏ-web-quản-trị-theo-vai-trò-và-bản-đồ-đội-xe-2d-thời-gian-t: review  # phiên, đăng xuất, SSE xong ed569ac/0b1952e; còn gộp useFleetStream vào adminStream (AD-26)
   5-3-panel-xe-lệnh-xe-từ-xa-và-chuyển-xe-vào-ra-bảo-trì: review  # backend xong 3ef005a, chờ panel xe
   5-5-cảnh-báo-tự-động-theo-ngưỡng-danh-sách-cảnh-báo-và-thông-báo: done  # backend xong; giao diện màn Cảnh báo, thông báo nổi, chuông xong dc5e6d0, chờ review
-  5-7-hàng-việc-và-dải-số-giám-sát: in-progress  # backend xong 612806f, chờ giao diện của agent quản trị
-  5-8-danh-sách-xe-chi-tiết-xe-và-thêm-sửa-xóa-xe-với-qr-và-mã-thi: backlog  # gộp từ 5.8 + 6.1 (correct course 13/12/2026)
-  5-9-1000-chuyến-mẫu-và-danh-sách-chi-tiết-chuyến-bên-quản-trị: backlog  # gộp từ 5.9 + 5.10 (correct course 13/12/2026)
-  5-11-tra-cứu-người-thuê-và-khóa-tài-khoản: backlog
-  5-12-màn-điều-khiển-trình-giả-lập: backlog
+  5-7-hàng-việc-và-dải-số-giám-sát: review  # giao diện dải số và hàng việc afd8aca theo luật KPI
+  5-8-danh-sách-xe-chi-tiết-xe-và-thêm-sửa-xóa-xe-với-qr-và-mã-thi: review  # 3df3bac; chi tiết Xe ở GET /staff/vehicles/{id}/info
+  5-9-1000-chuyến-mẫu-và-danh-sách-chi-tiết-chuyến-bên-quản-trị: review  # 75f8caf seed-trips 1000 chuyến; cần nạp theo history.generate() (việc B0)
+  5-11-tra-cứu-người-thuê-và-khóa-tài-khoản: review  # 39d8154
+  5-12-màn-điều-khiển-trình-giả-lập: review  # ca478ad; chưa kiểm với EMQX và máy giả lập thật
   epic-5-retrospective: optional
 
   epic-6: backlog
   6-2-quản-lý-bãi-xe-vẽ-vùng-hoạt-động-và-vùng-cấm-đỗ: done  # gộp từ 6.2 + 6.7 (correct course 13/12/2026)
   6-3-bảng-giá-có-ngày-hiệu-lực: done
   # 6-3: API xong 14/12 ở phiên chính (catalog/tariffs.py, /staff/tariffs: QTV thêm, sửa, xóa dòng chưa hiệu lực, vận hành chỉ xem, 409 bất biến, nhật ký); màn QT-21 chờ vỏ quản trị 5-1.
-  6-4-tài-khoản-nhân-viên: backlog
+  6-4-tài-khoản-nhân-viên: review  # 640817e
   6-5-nhật-ký-thao-tác-và-màn-cấu-hình-hệ-thống: done  # gộp từ 6.5 + 6.6 (correct course 13/12/2026)
   # 6-5: API xong 14/12 ở phiên chính (/staff/audit-logs chỉ đọc, lọc, 50 dòng/trang, PUT/DELETE 405; /staff/settings 6 nhóm, sai ô không lưu, nhật ký); màn QT-28, QT-29 chờ 5-1; kiểm Đặt giữ 2 phút ở 4-6.
   epic-6-retrospective: optional
 
   epic-7: backlog
-  7-1-gửi-báo-hỏng-kèm-ảnh-và-xử-lý-phiếu-bên-quản-trị: in-progress  # backend xong 3ef005a, chờ giao diện người thuê và quản trị
-  7-3-báo-hỏng-nặng-chặn-thuê-báo-hỏng-nhẹ-hiện-ghi-chú-và-yêu-cầu: in-progress  # backend xong 3ef005a, chờ giao diện
+  7-1-gửi-báo-hỏng-kèm-ảnh-và-xử-lý-phiếu-bên-quản-trị: in-progress  # giao diện quản trị xong c9b7621; chờ form người thuê và cột reported_category (AD-21)
+  7-3-báo-hỏng-nặng-chặn-thuê-báo-hỏng-nhẹ-hiện-ghi-chú-và-yêu-cầu: in-progress  # giao diện quản trị xong c9b7621; chờ phía người thuê
   epic-7-retrospective: optional
 
   epic-8: backlog
-  8-1-nạp-và-hoàn-tiền-thủ-công-xem-giao-dịch-của-người-thuê: in-progress
+  8-1-nạp-và-hoàn-tiền-thủ-công-xem-giao-dịch-của-người-thuê: review  # giao diện 39d8154
   # 8-1: API xong 14/12 ở phiên chính (/staff/renters/<id>/wallet-adjustments, /transactions); hộp thoại và khối Giao dịch chờ hồ sơ người thuê 5-11.
   8-2-nạp-tiền-vnpay-sandbox-trọn-luồng-đơn-nạp-ipn-màn-nạp-và-kết: review  # gộp từ 8.2 + 8.3 (correct course 13/12/2026)
   # 8-2: backend xong 14/12 ở phiên chính (payment_order 0028, ký HMAC-SHA512, IPN đúng một lần, return không cộng tiền, cổng giả khi chưa có khóa sandbox); màn NT-20, NT-21 chờ vỏ app 2-6; demo thật cần tunnel 1-11 và khóa sandbox.
@@ -130,31 +130,31 @@ development_status:
 
   epic-9: backlog
   9-1-cổng-ai-dùng-chung-đo-độ-trễ-thật-và-bộ-đánh-giá: done  # gộp từ 9.1 + 9.2 (correct course 13/12/2026)
-  9-3-ai-phân-loại-ảnh-báo-hỏng: backlog
+  9-3-ai-phân-loại-ảnh-báo-hỏng: in-progress  # backend f5907fe; chờ khối gợi ý AI trên QT
   9-4-ảnh-đội-mũ-trước-khi-mở-khóa-xe-đạp-điện: review
   9-5-ảnh-trả-xe-cờ-vi-phạm-xét-cờ-hạn-lưu-và-quyền-xem-ảnh: review  # gộp từ 9.5 + 9.6 + 9.7 (correct course 13/12/2026)
-  9-8-chatbot-hỗ-trợ-người-thuê: backlog
-  9-9-ai-phân-loại-và-tóm-tắt-khiếu-nại: backlog
+  9-8-chatbot-hỗ-trợ-người-thuê: in-progress  # backend 6f72a7b; chờ màn chat người thuê
+  9-9-ai-phân-loại-và-tóm-tắt-khiếu-nại: in-progress  # backend 3376ba9; chờ khối gợi ý AI trên QT
   epic-9-retrospective: optional
 
   epic-10: backlog
   10-1-tìm-đường-có-cache-chọn-điểm-đến-tuyến-gợi-ý-và-cước-ước-tí: review  # gộp từ 10.1 + 10.2 (correct course 13/12/2026)
   # 10-1: phần 10.1 (cổng routing ORS + route_cache + bản giả) xong 14/12 ở phiên chính; phần 10.2 (màn chọn điểm đến) chờ 4-8.
   10-3-lệch-tuyến-và-cước-theo-tuyến-gợi-ý: done
-  10-4-sự-kiện-lái-điểm-lái-và-quyền-xem: in-progress  # backend xong 3ef005a, chờ giao diện Điểm lái
+  10-4-sự-kiện-lái-điểm-lái-và-quyền-xem: in-progress  # thẻ Điểm lái QT-12, QT-14 xong efb37b1; chờ màn Điểm lái người thuê
   epic-10-retrospective: optional
 
   epic-11: backlog
   11-1-dữ-liệu-lịch-sử-và-khung-học-máy: done  # gộp từ 11.1 + 11.2 (correct course 13/12/2026)
-  11-3-dự-đoán-quãng-đường-còn-đi-được-và-phát-hiện-bất-thường: backlog  # gộp từ 11.3 + 11.4 (correct course 13/12/2026)
+  11-3-dự-đoán-quãng-đường-còn-đi-được-và-phát-hiện-bất-thường: in-progress  # backend b290afc; chờ nhắc pin phía người thuê
   11-5-bảo-trì-dự-đoán-danh-sách-nguy-cơ-hỏng: in-progress  # backend xong 0e84098, chờ màn QT-08
   11-6-dự-báo-lượt-thuê-theo-bãi-xe-và-khung-giờ: done
   11-7-phân-cụm-nhóm-hành-vi-người-thuê: done
   epic-11-retrospective: optional
 
   epic-12: backlog
-  12-1-tab-vận-hành-dự-báo-và-khối-trước-cao-điểm: in-progress  # gộp từ 12.1 + 12.2 (correct course 13/12/2026)
-  12-3-tab-doanh-thu-và-xuất-excel: in-progress  # gộp từ 12.3 + 12.4 (correct course 13/12/2026)
+  12-1-tab-vận-hành-dự-báo-và-khối-trước-cao-điểm: review  # làm lại theo nghiên cứu KPI bcc5281; còn khối Trước cao điểm trên giám sát
+  12-3-tab-doanh-thu-và-xuất-excel: review  # làm lại theo nghiên cứu KPI bcc5281
   12-5-tab-nhóm-hành-vi: in-progress
   epic-12-retrospective: optional
 
