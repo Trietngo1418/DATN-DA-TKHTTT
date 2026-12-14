@@ -68,7 +68,6 @@ export const TRIP_TEXT = {
   report: "Báo hỏng",
   help: "Trợ giúp",
   end: "Kết thúc chuyến",
-  ending: "Đang kiểm vị trí xe",
   none: "Bạn không có chuyến nào đang đi",
   noneNote: "Quét mã QR trên xe để bắt đầu một chuyến mới.",
   loading: "Đang tải chuyến",
@@ -147,4 +146,44 @@ export const TRIP_DONE_TEXT = {
   toMap: "Về bản đồ xe",
   error: "Chưa tải được chuyến này, bạn kiểm tra mạng rồi thử lại nhé.",
   retry: "Thử lại",
+} as const;
+
+/** Chung cho các màn chụp ảnh (Ảnh đội mũ NT-08, Ảnh trả xe NT-13). */
+export const PHOTO_TEXT = {
+  shoot: "Chụp",
+  reshoot: "Chụp lại",
+  pick: "Chọn ảnh có sẵn",
+  starting: "Đang mở máy ảnh",
+  checking: "Đang chấm ảnh, chờ tối đa 10 giây",
+  denied: "Trình duyệt chưa cho dùng máy ảnh. Bạn cho phép trong cài đặt, hoặc chọn ảnh có sẵn.",
+  missing: "Không mở được máy ảnh trên máy này, bạn chọn ảnh có sẵn nhé.",
+  insecure: "Máy ảnh chỉ mở được qua đường dẫn https, bạn chọn ảnh có sẵn nhé.",
+  captureFailed: "Chưa chụp được khung hình, bạn bấm chụp lần nữa nhé.",
+} as const;
+
+/** Màn chụp Ảnh trả xe (NT-13, story 9.5). */
+export const RETURN_PHOTO_TEXT = {
+  documentTitle: `Chụp ảnh trả xe · ${ACCOUNT_BRAND}`,
+  title: "Chụp ảnh trả xe",
+  back: "Quay lại chuyến",
+  inStation: (name: string) => `Trong ${name}`,
+  hint: "Dựng xe ngay ngắn, chụp cả chiếc xe",
+  attempt: (n: number, max: number) => `Lần ${n} / ${max}`,
+  retry: "Ảnh chưa thấy rõ xe dựng ngay ngắn. Bạn dựng lại xe rồi chụp lần nữa nhé.",
+  locking: "Đang gửi lệnh khóa xe",
+} as const;
+
+/** Màn chụp Ảnh đội mũ (NT-08, story 9.4). */
+export const HELMET_TEXT = {
+  documentTitle: `Chụp ảnh đội mũ · ${ACCOUNT_BRAND}`,
+  title: "Chụp ảnh đội mũ",
+  close: "Hủy mở khóa",
+  hint: "Đội mũ bảo hiểm rồi chụp một ảnh",
+  forCode: (code: string) => `Mở khóa ${code}`,
+  required: "Xe đạp điện cần ảnh đội mũ thì mới mở khóa.",
+  optional: "Xe đạp không bắt buộc ảnh đội mũ, bạn bỏ qua cũng được.",
+  skip: "Bỏ qua, mở khóa luôn",
+  fail: "Chưa thấy mũ bảo hiểm trong ảnh. Bạn đội mũ, cài quai rồi chụp lại nhé.",
+  error: "App chưa chấm được ảnh này, bạn chụp lại giúp nhé.",
+  unlocking: "Ảnh đạt, đang gửi lệnh mở khóa",
 } as const;

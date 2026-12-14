@@ -92,6 +92,12 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/Trip").then((m) => ({ Component: m.default })),
   },
+  // Chụp Ảnh trả xe (story 9.5).
+  {
+    path: "/app/chuyen/tra-xe",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/ReturnPhoto").then((m) => ({ Component: m.default })),
+  },
   // Đang khóa xe (story 4.12), Kết thúc chuyến và đánh giá (story 4.14).
   {
     path: "/app/chuyen/khoa/:commandId",

@@ -4,14 +4,15 @@
 // mất SSE thì hỏi theo nhịp bản tin 10 giây; app không tự đếm giờ hay cộng km. Số cước không đặt
 // trong vùng aria-live để trình đọc màn hình không đọc lại mỗi 10 giây.
 // Laptop: bản đồ phủ cả màn, các khối chữ nằm trong thẻ trắng nổi bên trái (mockup app-desktop B).
-// Story 4.12: bấm kết thúc thì kiểm Xe đã trong bãi (số server), chưa thì hộp thoại NT-11.
+// Bấm kết thúc: Xe chưa trong bãi (số server) thì hộp thoại NT-11, trong bãi thì sang màn chụp
+// Ảnh trả xe (story 9.5), màn đó gửi lệnh khóa.
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ApiError } from "@/api/client";
 import { usePublicMap } from "@/api/queries";
 import { useStreamEvents, useStreamStatus } from "@/api/stream";
-import { tripKeys, useChangeDestination, useCurrentTrip, useEndTrip } from "@/api/trips";
+import { tripKeys, useChangeDestination, useCurrentTrip } from "@/api/trips";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
@@ -25,9 +26,7 @@ import {
   distanceBasis,
   fareBreakdown,
   formatTripClock,
-  guideStationId,
   notHereBefore,
-  notHereOf,
   routeTag,
   tripPollMs,
 } from "@/lib/trip";
@@ -109,7 +108,6 @@ export default function Trip() {
 function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const end = useEndTrip();
   const guide = useChangeDestination(qc);
   const [stop, setStop] = useState<Stop | null>(null);
   const [dismissed, setDismissed] = useState(
@@ -138,32 +136,13 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   const tag = routeTag(trip);
   const basis = distanceBasis(trip);
 
-  const sendEnd = () =>
-    end.mutate(undefined, {
-      onSuccess: (cmd) => {
-        qc.invalidateQueries({ queryKey: tripKeys.current });
-        navigate(lockingPath(cmd.command_id));
-      },
-      onError: (err) => {
-        if (!(err instanceof ApiError)) return;
-        const here = notHereOf(err.code, err.details);
-        if (here) {
-          setStop({ ...here, stationId: guideStationId(err.code, err.details) });
-          end.reset();
-        } else if (err.code === "LOCATION_STALE") {
-          setStop({ kind: "stale" });
-          end.reset();
-        }
-      },
-    });
-
   const startEnd = () => {
     const gate = notHereBefore(trip.station);
     if (gate) {
       setStop({ ...gate, stationId: trip.station?.station_id ?? null });
       return;
     }
-    sendEnd();
+    navigate(APP_PATHS.tripReturn);
   };
 
   const goTo = (stationId: string) => {
@@ -181,14 +160,9 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   };
   const nearest = trip.station && !trip.station.inside ? trip.station : null;
 
-  const endError =
-    end.error instanceof ApiError
-      ? errorText(end.error.code)
-      : end.error
-        ? errorText(null)
-        : guide.error
-          ? errorText(guide.error instanceof ApiError ? guide.error.code : null)
-          : null;
+  const guideError = guide.error
+    ? errorText(guide.error instanceof ApiError ? guide.error.code : null)
+    : null;
 
   return (
     <main className="flex min-h-dvh flex-col gap-5 bg-card px-gutter-mobile pt-[calc(1rem+var(--offline-gap,0px))] pb-4 lg:relative lg:block lg:h-dvh lg:min-h-0 lg:overflow-hidden lg:p-0">
@@ -312,12 +286,12 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
               <Link to={RENTER_PATHS.help}>{T.help}</Link>
             </Button>
           </div>
-          <Button size="lg" className="w-full" disabled={end.isPending} onClick={startEnd}>
-            {end.isPending ? T.ending : T.end}
+          <Button size="lg" className="w-full" onClick={startEnd}>
+            {T.end}
           </Button>
-          {endError ? (
+          {guideError ? (
             <p role="alert" className="m-0 text-pretty text-body-md text-danger-strong">
-              {endError}
+              {guideError}
             </p>
           ) : null}
         </div>
@@ -325,12 +299,12 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
 
       <NotHereDialog
         stop={stop}
-        busy={guide.isPending || end.isPending}
+        busy={guide.isPending}
         onClose={() => setStop(null)}
         onGuide={goTo}
         onRetry={() => {
           setStop(null);
-          sendEnd();
+          navigate(APP_PATHS.tripReturn);
         }}
       />
       <Dialog

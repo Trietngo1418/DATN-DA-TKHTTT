@@ -8,6 +8,8 @@ export const APP_PATHS = {
   topupResult: "/app/vi/nap-tien/ket-qua",
   /** Chuyến đang chạy (một Người thuê có tối đa một Chuyến mở). */
   trip: "/app/chuyen",
+  /** Chụp Ảnh trả xe trước khi khóa (NT-13). */
+  tripReturn: "/app/chuyen/tra-xe",
   trips: RENTER_PATHS.trips,
   tripDetail: (id: string) => `${RENTER_PATHS.trips}/${encodeURIComponent(id)}`,
   support: RENTER_PATHS.support,

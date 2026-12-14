@@ -11,6 +11,8 @@ export type CommandStateOut = components["schemas"]["CommandStateOut"];
 export type CurrentTripOut = components["schemas"]["CurrentTripOut"];
 export type TripOut = components["schemas"]["TripOut"];
 export type RouteEstimateOut = components["schemas"]["RouteEstimateOut"];
+export type HelmetCheckOut = components["schemas"]["HelmetCheckOut"];
+export type ReturnPhotoOut = components["schemas"]["ReturnPhotoOut"];
 
 export const TRIP_PAGE_SIZE = 20;
 
@@ -130,5 +132,41 @@ export function useRateTrip(qc: QueryClient, id: string) {
       qc.setQueryData(tripKeys.one(id), trip);
       qc.invalidateQueries({ queryKey: ["me", "trips"] });
     },
+  });
+}
+
+/** Gửi Ảnh đội mũ (multipart) cho một Xe; AI chấm trong ≤ 10 giây, lượt đạt có hạn 5 phút. */
+export function useHelmetCheck() {
+  return useMutation({
+    mutationFn: ({ code, file }: { code: string; file: File }) =>
+      unwrap(
+        api.POST("/api/v1/me/helmet-checks", {
+          // Kiểu sinh ra coi tệp là chuỗi; thân thật là FormData dựng ở bodySerializer.
+          body: { vehicle_code: code, file: "" },
+          bodySerializer: () => {
+            const form = new FormData();
+            form.append("vehicle_code", code);
+            form.append("file", file);
+            return form;
+          },
+        }),
+      ),
+  });
+}
+
+/** Gửi Ảnh trả xe của Chuyến đang mở (tối đa 3 lần); `proceed` thì sang bước khóa. */
+export function useReturnPhoto() {
+  return useMutation({
+    mutationFn: (file: File) =>
+      unwrap(
+        api.POST("/api/v1/me/trips/current/return-photos", {
+          body: { file: "" },
+          bodySerializer: () => {
+            const form = new FormData();
+            form.append("file", file);
+            return form;
+          },
+        }),
+      ),
   });
 }
