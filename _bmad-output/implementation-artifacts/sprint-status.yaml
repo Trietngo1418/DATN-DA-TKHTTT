@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 11-28-2026 17:13
-last_updated: 2026-12-14 19:00
+last_updated: 2026-12-14 21:00
 project: UEH E-Scooter Sharing
 project_key: NOKEY
 tracking_system: file-system
@@ -55,17 +55,17 @@ development_status:
   1-2-spike-geoalchemy2-asyncpg-và-scikit-learn-pandas: done
   1-3-lõi-backend-cấu-hình-đồng-hồ-lỗi-chuẩn-alembic-và-swagger: done
   1-4-nhật-ký-thao-tác-chỉ-thêm-và-sổ-cấu-hình-có-kiểu: done
-  1-5-bộ-mã-dùng-chung-bus-sự-kiện-sau-commit-và-luồng-sse: in-progress
+  1-5-bộ-mã-dùng-chung-bus-sự-kiện-sau-commit-và-luồng-sse: done
   1-6-khung-frontend-ba-cây-route-token-phông-chữ-tiếng-việt-và-ki: done
   1-7-linh-kiện-cơ-bản-theo-design-md: done
-  1-8-linh-kiện-lớp-nổi: in-progress
+  1-8-linh-kiện-lớp-nổi: done
   1-9-bộ-bọc-bản-đồ-maplibre-nền-pmtiles-tự-phục-vụ-và-phép-quy-đổ: done
   1-10-khung-kiểm-thử-theo-cột-kiểm-chứng-và-bảng-truy-vết: in-progress
   1-11-https-công-khai-qua-tunnel-tên-miền-cố-định-và-sao-lưu-csdl: backlog  # gộp từ 1.11 + 1.12 (correct course 13/12/2026)
   epic-1-retrospective: optional
 
   epic-2: backlog
-  2-1-phiên-đăng-nhập-jwt-và-ma-trận-quyền-ở-api: in-progress
+  2-1-phiên-đăng-nhập-jwt-và-ma-trận-quyền-ở-api: done
   2-2-đăng-ký-bằng-email-trường-và-kích-hoạt-bằng-mã-otp: in-progress  # gộp từ 2.2 + 2.3 (correct course 13/12/2026)
   2-4-đăng-nhập-đăng-xuất-rẽ-theo-vai-trò-khóa-đăng-nhập-tạm-thời: in-progress  # gộp từ 2.4 + 2.5 (correct course 13/12/2026)
   2-6-vỏ-app-người-thuê-pwa-hồ-sơ-cá-nhân-và-đổi-mật-khẩu: in-progress  # gộp từ 2.6 + 2.7 (correct course 13/12/2026)
@@ -126,7 +126,7 @@ development_status:
   epic-8-retrospective: optional
 
   epic-9: backlog
-  9-1-cổng-ai-dùng-chung-đo-độ-trễ-thật-và-bộ-đánh-giá: in-progress  # gộp từ 9.1 + 9.2 (correct course 13/12/2026)
+  9-1-cổng-ai-dùng-chung-đo-độ-trễ-thật-và-bộ-đánh-giá: done  # gộp từ 9.1 + 9.2 (correct course 13/12/2026)
   9-3-ai-phân-loại-ảnh-báo-hỏng: backlog
   9-4-ảnh-đội-mũ-trước-khi-mở-khóa-xe-đạp-điện: backlog
   9-5-ảnh-trả-xe-cờ-vi-phạm-xét-cờ-hạn-lưu-và-quyền-xem-ảnh: backlog  # gộp từ 9.5 + 9.6 + 9.7 (correct course 13/12/2026)
