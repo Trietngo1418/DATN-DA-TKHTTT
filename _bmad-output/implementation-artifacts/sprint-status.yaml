@@ -91,7 +91,7 @@ development_status:
   4-12-kiểm-vị-trí-trả-xe-khóa-xe-tính-cước-và-trừ-ví-đúng-một-lần: review  # gộp từ 4.12 + 4.13 (correct course 13/12/2026)
   4-14-màn-kết-thúc-chuyến-và-đánh-giá-chuyến: review  # gộp từ 4.14 + 4.15 (correct course 13/12/2026)
   4-16-màn-ví-lịch-sử-chuyến-và-xem-lại-lộ-trình: review  # gộp từ 4.16 + 4.17 (correct course 13/12/2026)
-  4-18-app-người-thuê-trên-laptop: in-progress  # agent app người thuê đang làm
+  4-18-app-người-thuê-trên-laptop: review  # agent app người thuê đang làm
   epic-4-retrospective: optional
 
   epic-5: backlog
@@ -146,7 +146,7 @@ development_status:
 
   epic-11: backlog
   11-1-dữ-liệu-lịch-sử-và-khung-học-máy: done  # gộp từ 11.1 + 11.2 (correct course 13/12/2026)
-  11-3-dự-đoán-quãng-đường-còn-đi-được-và-phát-hiện-bất-thường: in-progress  # backend b290afc; chờ nhắc pin phía người thuê
+  11-3-dự-đoán-quãng-đường-còn-đi-được-và-phát-hiện-bất-thường: review  # backend b290afc; chờ nhắc pin phía người thuê
   11-5-bảo-trì-dự-đoán-danh-sách-nguy-cơ-hỏng: review  # backend 0e84098, màn QT-08 ff2dc35, 329af25
   11-6-dự-báo-lượt-thuê-theo-bãi-xe-và-khung-giờ: done
   11-7-phân-cụm-nhóm-hành-vi-người-thuê: done
@@ -164,7 +164,7 @@ development_status:
   13-3-mô-hình-xe-đạp-điện-và-xe-đạp: done
   13-4-mô-hình-cơ-sở-n-bãi-xe-và-dock-sạc: done
   13-5-cảnh-3d-giám-sát-cơ-sở-n-gồm-khu-ký-túc-xá-panel-xe-panel-b: done  # gộp từ 13.5 + 13.6 (correct course 13/12/2026)
-  13-7-điểm-nhấn-3d-trong-app-người-thuê: in-progress  # agent app người thuê đang làm
+  13-7-điểm-nhấn-3d-trong-app-người-thuê: review  # agent app người thuê đang làm
   epic-13-retrospective: optional
 
   epic-14: in-progress
