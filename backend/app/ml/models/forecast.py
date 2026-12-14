@@ -18,6 +18,7 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.metrics import mean_poisson_deviance
 
 from app.ml.data import HistoryFrames
 from app.ml.features import TZ, day_start, local
@@ -30,6 +31,8 @@ N_SLOTS = 6
 LAGS_WEEKS = 4
 MIN_ACTUAL = 5
 TARGET_MAPE = 0.30
+# Độ lệch Poisson không xác định khi dự báo bằng 0; mốc "tuần trước" có nhiều ô 0 nên chặn dưới.
+DEVIANCE_FLOOR = 0.1
 FEATURES = ["station_idx", "slot", "weekday", "lag7", "mean4w"]
 
 
@@ -130,18 +133,72 @@ def _demand_metrics(
     ]
 
 
+def _score(
+    grid: pd.DataFrame, test_start: pd.Timestamp, test_end: pd.Timestamp, seed: int
+) -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray]:
+    """Học trên các ngày trước `test_start`, dự báo các ngày trong [test_start, test_end).
+
+    Lag của ngày thử lấy từ 1–4 tuần trước nó, tức luôn trước `test_start`: không nhìn trước.
+    """
+    days = day_start(grid.day)
+    train = grid[(days < test_start).to_numpy()].dropna(subset=["mean4w"])
+    test = grid[((days >= test_start) & (days < test_end)).to_numpy()]
+    require(len(train) >= 200, "Cần ít nhất 5 tuần lịch sử để học dự báo")
+    model = _model(seed).fit(train[FEATURES], train.n)
+    return train, test, model.predict(test[FEATURES])
+
+
+def _deviance(actual: np.ndarray, pred: np.ndarray) -> float:
+    return float(mean_poisson_deviance(actual, np.maximum(pred, DEVIANCE_FLOOR)))
+
+
+def backtest(frames: HistoryFrames, seed: int, folds: int = 3) -> list[dict]:
+    """Kiểm thử cuốn chiếu (C2): `folds` tuần cuối lần lượt làm tuần thử, cửa sổ học mở rộng.
+
+    Tuần cuối cùng trùng `evaluate`. Ngày trong kết quả là ngày giờ Việt Nam. `frames.end` là 0 giờ
+    (giờ Việt Nam) như trình sinh và `load_frames` tạo ra; nếu không, tuần cuối chỉ còn 6 ngày.
+    """
+    grid = add_lags(counts(frames))
+    end = pd.Timestamp(frames.end)
+    rows = []
+    for k in range(folds, 0, -1):
+        start = end - timedelta(days=7 * k)
+        train, test, pred = _score(grid, start, start + timedelta(days=7), seed)
+        actual = test.n.to_numpy(dtype=float)
+        base = test.lag7.to_numpy(dtype=float)
+        mape, wape = _errors(actual, pred)
+        base_mape, base_wape = _errors(actual, base)
+        row = {
+            "test_start": min(test.day),
+            "test_last": max(test.day),
+            "train_last": max(train.day),
+            "mape": mape,
+            "base_mape": base_mape,
+            "wape": wape,
+            "base_wape": base_wape,
+            "deviance": _deviance(actual, pred),
+            "base_deviance": _deviance(actual, base),
+            "lost_share": None,
+            "mape_demand": None,
+            "base_mape_demand": None,
+        }
+        if not frames.lost.empty:
+            demand = actual + lost_counts(frames, test)
+            row["lost_share"] = float((demand - actual).sum() / max(1.0, demand.sum()))
+            row["mape_demand"] = _errors(demand, pred)[0]
+            row["base_mape_demand"] = _errors(demand, base)[0]
+        rows.append(row)
+    return rows
+
+
 def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
     split = split_point(frames)
     grid = add_lags(counts(frames))
-    is_test = (day_start(grid.day) >= split).to_numpy()
-    train = grid[~is_test].dropna(subset=["mean4w"])
-    test = grid[is_test]
-    require(len(train) >= 200, "Cần ít nhất 5 tuần lịch sử để học dự báo")
-    model = _model(seed).fit(train[FEATURES], train.n)
-    pred = model.predict(test[FEATURES])
+    _, test, pred = _score(grid, split, pd.Timestamp(frames.end), seed)
     actual = test.n.to_numpy(dtype=float)
+    base = test.lag7.to_numpy(dtype=float)
     mape, wape = _errors(actual, pred)
-    base_mape, base_wape = _errors(actual, test.lag7.to_numpy(dtype=float))
+    base_mape, base_wape = _errors(actual, base)
     return Evaluation(
         model=NAME,
         title="Dự báo lượt thuê theo Bãi xe và khung 3 giờ (FR-43)",
@@ -165,6 +222,12 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
                 "%",
             ),
             Metric("wape", "WAPE (mọi ô)", round(wape, 4), round(base_wape, 4), unit="%"),
+            Metric(
+                "deviance",
+                "Độ lệch Poisson (mọi ô)",
+                round(_deviance(actual, pred), 4),
+                round(_deviance(actual, base), 4),
+            ),
             Metric("mape_cells", "Số ô tính MAPE", float((actual >= MIN_ACTUAL).sum())),
             Metric("test_rentals", "Lượt thuê thật trong tập kiểm thử", float(actual.sum())),
             *_demand_metrics(frames, test, pred, actual),
