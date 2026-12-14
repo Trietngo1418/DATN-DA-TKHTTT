@@ -2,6 +2,7 @@
 
     uv run python -m app.ml.eval <range|anomaly|risk|forecast|cluster|all>
         [--source seed|db] [--seed N] [--end YYYY-MM-DD] [--no-db]
+    uv run python -m app.ml.eval report [-h]   # bảng gộp cho báo cáo (`report.py`)
 
 - `--source seed` (mặc định): sinh lại lịch sử hồ sơ "ml" trong bộ nhớ với seed và ngày kết thúc cố
   định, nên số in ra lần nào cũng như nhau, không cần CSDL. Đây là số đưa vào báo cáo.
@@ -94,13 +95,20 @@ async def _db_frames() -> HistoryFrames:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="app.ml.eval")
+    args_in = sys.argv[1:] if argv is None else argv
+    if args_in[:1] == ["report"]:
+        from app.ml.eval.report import main as report_main
+
+        return report_main(args_in[1:])
+    parser = argparse.ArgumentParser(
+        prog="app.ml.eval", epilog="Bảng gộp cho báo cáo: python -m app.ml.eval report -h"
+    )
     parser.add_argument("model", choices=[*MODELS, "all"])
     parser.add_argument("--source", choices=["seed", "db"], default="seed")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="seed sinh dữ liệu")
     parser.add_argument("--end", type=date.fromisoformat, default=EVAL_END)
     parser.add_argument("--no-db", action="store_true", help="không ghi model_run")
-    args = parser.parse_args(argv)
+    args = parser.parse_args(args_in)
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:

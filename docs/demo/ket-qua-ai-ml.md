@@ -1,17 +1,19 @@
 # Kết quả AI và học máy
 
-Bảng số liệu cho báo cáo đồ án (story 15.3, phần 15.4). Ô "Kết quả" và "Đạt" để trống, chờ điền
-từ lần chạy kiểm lùi chính thức của phần AI. Mỗi ô điền kèm `run_id` của lần chạy đó, để
-số trong báo cáo khớp với số trên màn quản trị.
+Bảng số liệu cho báo cáo đồ án (story 15.3, phần 15.4). Phần học máy điền từ lần chạy
+`report` ngày 14/12/2026. Phần AI tạo sinh chưa đo vì máy chưa có khóa API. Mỗi ô kèm `run_id`
+của lần chạy đó, để số trong báo cáo khớp với số trên màn quản trị.
 
 ## Lệnh đo
 
-Chạy trong thư mục `backend/` của repo. Hai lệnh học máy đầu chạy được cả trong container
-(`docker compose exec api python -m …`). Bốn lệnh `app.ml.eval.llm` thì không, vì ảnh và nhãn
-mẫu nằm ở `backend/tests/fixtures/ai`, không có trong image.
+Chạy trong thư mục `backend/` của repo. Lệnh `report` gộp mọi bảng dưới đây. Phần học máy của nó
+chạy được cả trong container (`docker compose exec api python -m app.ml.eval report`). Bốn lệnh
+`app.ml.eval.llm` thì không, vì ảnh và nhãn mẫu nằm ở `backend/tests/fixtures/ai`, không có trong
+image.
 
 | Lệnh | Ra số gì |
 | --- | --- |
+| `uv run python -m app.ml.eval report` | Cả ba bảng dưới đây, đúng cột. Thêm `--out tệp.md` để ghi tệp, `--no-db` để không ghi `model_run`, `--llm` để chấm AI bằng model thật |
 | `uv run python -m app.ml.eval all` | Năm mô hình trên lịch sử sinh lại với seed cố định, kèm cột mốc so sánh |
 | `uv run python -m app.ml.eval.backtest forecast --seeds 10 --folds 3` | MAPE dự báo qua 10 seed × 3 tuần thử, khoảng tin cậy |
 | `uv run python -m app.ml.eval.llm --task damage` | Độ đúng phân loại ảnh Báo hỏng |
@@ -19,55 +21,93 @@ mẫu nằm ở `backend/tests/fixtures/ai`, không có trong image.
 | `uv run python -m app.ml.eval.llm --task helmet --synthetic` | Độ đúng chấm Ảnh đội mũ (như trên) |
 | `uv run python -m app.ml.eval.llm --task complaint` | Độ đúng phân loại khiếu nại Cước, kiểm số trong tóm tắt |
 
-Story 15.4 ghi lệnh gộp `python -m app.ml.eval report`; mã hiện chưa có lệnh này, các bảng xuất
-từ sáu lệnh trên.
-
 ## Học máy
 
 | Chỉ số | Yêu cầu | Ngưỡng | Mốc so sánh | Kết quả | Mốc ra | Đạt | `run_id` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| MAPE dự báo lượt thuê theo Bãi và khung giờ, tuần thử | FR-43, NFR-21, SM-C2 | ≤ 30% và tốt hơn mốc | Cùng khung giờ tuần trước | | | | |
-| MAPE dự báo qua 10 seed × 3 tuần, khoảng tin cậy 95% | FR-43, NFR-21 | ≤ 30% | Cùng khung giờ tuần trước | | | | |
-| Độ phủ của khoảng dự báo 80% | FR-43 | Gần 80% | Độ phủ danh nghĩa theo Poisson | | | | |
-| Tình huống bất thường gài sẵn bắt được | FR-44, NFR-22 | ≥ 8/10 | Ngưỡng cố định góc nghiêng | | | | |
-| Tỉ lệ báo nhầm trên Chuyến bình thường | FR-44 | Ghi số | Ngưỡng cố định góc nghiêng | | | | |
-| Sai số trung bình quãng đường còn đi được | FR-45, NFR-22 | ≤ 20% và tốt hơn mốc | Hao pin danh định (25 km scooter điện, 40 km xe đạp điện) | | | | |
-| Xe hỏng thật trong 10 xe Nguy cơ cao nhất | FR-49, SM-C2 | ≥ 5/10 và hơn mốc | Kiểm sau mỗi N km (10 xe chạy nhiều km nhất từ lần bảo trì); chọn ngẫu nhiên (tỉ lệ nền × 10) | | | | |
-| AUC Nguy cơ hỏng | FR-49 | Ghi số | | | | | |
-| Ba kiểu người thuê rơi đúng một nhóm (mỗi kiểu) | FR-51 | ≥ 80%, tên nhóm khớp | Không có mốc, chấm theo kiểu gài sẵn | | | | |
+| MAPE dự báo lượt thuê theo Bãi và khung giờ, tuần thử | FR-43, NFR-21, SM-C2 | ≤ 30% và tốt hơn mốc | Cùng khung giờ tuần trước | 17,8% | 22,2% | Đạt | `eval:forecast:seed20261214:2026-12-14` |
+| MAPE dự báo qua 10 seed × 3 tuần, khoảng tin cậy 95% | FR-43, NFR-21 | ≤ 30% | Cùng khung giờ tuần trước | 16,1% (KTC 95% 15,1–17,2%), thắng mốc 27/30 tuần thử | 19,0%; mô hình hơn mốc 2,8 điểm (KTC 95% 2,2–3,5) | Đạt | `backtest:forecast:seed20261214-20261223:folds3:2026-12-14` |
+| Độ phủ của khoảng dự báo 80% | FR-43 | Gần 80% | Độ phủ danh nghĩa theo Poisson | 96,6% (30 tuần thử) | 92,5% | Không đạt | `backtest:forecast:seed20261214-20261223:folds3:2026-12-14` |
+| Tình huống bất thường gài sẵn bắt được | FR-44, NFR-22 | ≥ 8/10 | Ngưỡng cố định góc nghiêng | 10/10 | 4/10 | Đạt | `eval:anomaly:seed20261214:2026-12-14` |
+| Tỉ lệ báo nhầm trên Chuyến bình thường | FR-44 | Ghi số | Ngưỡng cố định góc nghiêng | 0,8% | 0,0% | Không xét | `eval:anomaly:seed20261214:2026-12-14` |
+| Sai số trung bình quãng đường còn đi được | FR-45, NFR-22 | ≤ 20% và tốt hơn mốc | Hao pin danh định (25 km scooter điện, 40 km xe đạp điện) | 6,1% | 29,5% | Đạt | `eval:range:seed20261214:2026-12-14` |
+| Xe hỏng thật trong 10 xe Nguy cơ cao nhất | FR-49, SM-C2 | ≥ 5/10 và hơn mốc | Kiểm sau mỗi N km (10 xe chạy nhiều km nhất từ lần bảo trì); chọn ngẫu nhiên (tỉ lệ nền × 10) | 5,71/10 (trung bình 7 mốc chấm) | Luật N km 4,14/10; ngẫu nhiên 2,80/10 | Đạt | `eval:risk:seed20261214:2026-12-14` |
+| AUC Nguy cơ hỏng | FR-49 | Ghi số | | 0,752 | — | Không xét | `eval:risk:seed20261214:2026-12-14` |
+| Ba kiểu người thuê rơi đúng một nhóm (mỗi kiểu) | FR-51 | ≥ 80%, tên nhóm khớp | Không có mốc, chấm theo kiểu gài sẵn | Đi liên cơ sở giờ cao điểm 100%; Đi ngắn trong khuôn viên 100%; Dùng cuối tuần 100%; tên khớp, ba nhóm riêng | Không có mốc | Đạt | `eval:cluster:seed20261214:2026-12-14` |
+
+Cách chấm: ngưỡng lấy đúng bảng, không nới. Dòng kiểm lùi đạt khi cận trên khoảng tin cậy 95%
+không quá 30%. Độ phủ đạt khi lệch 80% không quá 3 điểm. Dòng "Ghi số" không có ngưỡng nên ghi
+"Không xét".
+
+`run_id` bắt đầu bằng `eval:` là mã cố định theo mô hình, seed và ngày. Lệnh `report` (bỏ
+`--no-db`) hay lệnh `all` ghi đúng các mã này vào `model_run`; chạy lại chỉ ghi đè. Kiểm lùi không
+ghi CSDL, nên cột `run_id` là mã tất định của lần chạy: seed 20261214–20261223, 3 tuần thử, hết
+ngày 13/12/2026.
+
+### Chỉ số không đạt
+
+Độ phủ của khoảng dự báo 80%: khoảng phủ 96,6% số ô, lệch 16,6 điểm khỏi 80%. Khoảng quá rộng.
+Khoảng hiện tính theo phân phối Poisson. Số lượt thuê nguyên nên khoảng Poisson đã phủ 92,5% dù
+số lượt đúng là Poisson. Số lượt trong dữ liệu sinh còn dao động ít hơn Poisson, nên độ phủ lên
+96,6%. So với mức 92,5% vẫn lệch 4,1 điểm, ngoài dung sai 3 điểm.
+
+Việc sửa (mở, chưa làm ở 15.4 vì phần này không sửa mô hình):
+
+- Tính khoảng từ phần dư thật của các tuần học thay cho Poisson (hiệu chỉnh kiểu conformal), để độ
+  phủ về gần 80%. Sửa ở `poisson_interval` trong `backend/app/ml/results.py` (API cũng dùng) và
+  hàm `interval` trong `backend/app/ml/models/forecast.py`.
+- Chạy lại `uv run python -m app.ml.eval report` rồi cập nhật dòng này.
 
 ## AI tạo sinh
 
+Chưa đo. Máy chạy bảng này không có `ANTHROPIC_API_KEY`. Không có khóa thì `get_llm()` trả về
+`FakeLlm`. `FakeLlm` đọc nhãn từ tên tệp nên luôn được 100%: số đó không phải số đo AI, không điền
+vào đây.
+
 | Chỉ số | Yêu cầu | Ngưỡng | Số mẫu | Kết quả | Đạt | Model, phiên bản prompt | `run_id` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Phân loại ảnh Báo hỏng đúng loại lỗi | FR-42, NFR-21 | ≥ 70% | 30 | | | | |
-| Chấm Ảnh trả xe đúng đạt/không đạt | FR-47, NFR-21 | ≥ 70% | 30 | | | | |
-| Chấm Ảnh đội mũ đúng có/không mũ | FR-48, NFR-21 | ≥ 70% | 30 | | | | |
-| Phân loại khiếu nại Cước đúng loại | FR-50 | ≥ 70% | 30 | | | | |
-| Tóm tắt khiếu nại không bịa số | FR-50 | 30/30 | 30 | | | | |
+| Phân loại ảnh Báo hỏng đúng loại lỗi | FR-42, NFR-21 | ≥ 70% | 30 ảnh chụp (đang có 0/30) | Chờ khóa API và ảnh chụp, chạy lệnh `uv run python -m app.ml.eval.llm --task damage` | Chưa đo | Chưa gọi model; prompt `classify_damage_photo` v1 | — |
+| Chấm Ảnh trả xe đúng đạt/không đạt | FR-47, NFR-21 | ≥ 70% | 30 ảnh tổng hợp | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task return --synthetic` | Chưa đo | Chưa gọi model; prompt `check_return_photo` v1 | — |
+| Chấm Ảnh đội mũ đúng có/không mũ | FR-48, NFR-21 | ≥ 70% | 30 ảnh tổng hợp | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task helmet --synthetic` | Chưa đo | Chưa gọi model; prompt `check_helmet_photo` v1 | — |
+| Phân loại khiếu nại Cước đúng loại | FR-50 | ≥ 70% | 30 khiếu nại soạn tay | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task complaint` | Chưa đo | Chưa gọi model; prompt `triage_complaint` v2 | — |
+| Tóm tắt khiếu nại không bịa số | FR-50 | 30/30 | 30 khiếu nại soạn tay | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task complaint` | Chưa đo | Chưa gọi model; prompt `triage_complaint` v2 | — |
 
 Ghi rõ ảnh thật hay ảnh tổng hợp ở cột "Số mẫu" khi điền.
+
+### Khi có khóa API
+
+1. Đặt `ANTHROPIC_API_KEY` trong `.env` ở gốc repo.
+2. Chạy `uv run python -m app.ml.eval report --llm` trong `backend/`. Lệnh chấm bốn tác vụ bằng
+   model thật, ghi `model_run` cho từng tác vụ, rồi in bảng AI và bảng thời gian phản hồi đã điền.
+3. Chép năm dòng AI và bốn dòng thời gian phản hồi vào đây, kèm `run_id` lệnh in ra.
+4. Đo chatbot riêng: `uv run python -m app.integrations.ai.latency`.
+
+Báo hỏng cần 30 ảnh chụp thật trong `backend/tests/fixtures/ai/images/damage/`, đúng tên tệp trong
+`damage.csv` (xem `CREDITS.md`). Hiện thư mục trống, nên dòng này vẫn "Chưa đo" dù có khóa. Ảnh trả
+xe và Ảnh đội mũ chấm trên ảnh tổng hợp cho tới khi có ảnh chụp.
 
 ## Thời gian phản hồi
 
 | Việc | Yêu cầu | Ngưỡng | Trung vị | Chậm nhất | Đạt |
 | --- | --- | --- | --- | --- | --- |
-| Chatbot trả lời | NFR-18 | ≤ 5 giây | | | |
-| Phân loại ảnh Báo hỏng | NFR-18 | ≤ 10 giây | | | |
-| Chấm Ảnh trả xe | NFR-18 | ≤ 10 giây | | | |
-| Chấm Ảnh đội mũ | NFR-18 | ≤ 10 giây | | | |
-| Phân loại và tóm tắt khiếu nại Cước | FR-50 | ≤ 10 giây | | | |
+| Chatbot trả lời | NFR-18 | ≤ 5 giây | Chờ khóa API, chạy lệnh `uv run python -m app.integrations.ai.latency` | — | Chưa đo |
+| Phân loại ảnh Báo hỏng | NFR-18 | ≤ 10 giây | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task damage` | — | Chưa đo |
+| Chấm Ảnh trả xe | NFR-18 | ≤ 10 giây | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task return --synthetic` | — | Chưa đo |
+| Chấm Ảnh đội mũ | NFR-18 | ≤ 10 giây | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task helmet --synthetic` | — | Chưa đo |
+| Phân loại và tóm tắt khiếu nại Cước | FR-50 | ≤ 10 giây | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task complaint` | — | Chưa đo |
 
 ## Thông tin lần chạy
 
 | Mục | Giá trị |
 | --- | --- |
-| Ngày chạy | |
-| Seed dữ liệu, ngày kết thúc lịch sử | |
-| Seed mô hình | |
-| Model AI, mức suy luận | |
-| Phiên bản prompt từng tác vụ | |
+| Ngày chạy | 14/12/2026 |
+| Seed dữ liệu, ngày kết thúc lịch sử | 20261214, kiểm lùi seed 20261214–20261223; lịch sử hồ sơ `ml` đến hết 13/12/2026 |
+| Seed mô hình | 20261214 |
+| Model AI, mức suy luận | Chưa gọi (chờ khóa API); cấu hình `AI_MODEL` claude-opus-5-5, `AI_EFFORT` low |
+| Phiên bản prompt từng tác vụ | `classify_damage_photo` v1, `check_return_photo` v1, `check_helmet_photo` v1, `triage_complaint` v2, `chat` v2 |
 | Luật sinh dữ liệu | `docs/du-lieu-lich-su-hoc-may.md` |
-| Commit của mã | |
+| Commit của mã | `7400566` |
+| Lệnh | `uv run python -m app.ml.eval report --no-db` (12 giây). Chạy hai lần, số giống hệt |
+| Ghi `model_run` | Bảng này chạy với `--no-db`. Thử ghi trên CSDL nháp: đủ 5 dòng `eval:<mô hình>:seed20261214:2026-12-14`, MAPE dự báo 0,1777 |
 
 Chỉ số nào trượt ngưỡng thì ghi lý do ngay dưới bảng và mở việc sửa, theo AC của story 15.4.
