@@ -14,6 +14,8 @@ type StatusScreenProps = {
   note?: ReactNode;
   error?: string | null;
   actions?: ReactNode;
+  /** Hình thay cho dấu hiệu tròn khi chờ hoặc xong (xe 3D của màn Đang mở khóa, story 13.7). */
+  visual?: ReactNode;
 };
 
 export function StatusScreen({
@@ -23,12 +25,15 @@ export function StatusScreen({
   note,
   error,
   actions,
+  visual,
 }: StatusScreenProps) {
   return (
     <main className="flex min-h-dvh flex-col bg-card md:justify-center px-gutter-mobile pt-[calc(2rem+var(--offline-gap,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-gutter-desktop">
       <title>{documentTitle}</title>
       <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col items-center justify-center gap-6 text-center md:flex-none">
-        {tone === "waiting" ? (
+        {visual && (tone === "waiting" || tone === "done") ? (
+          visual
+        ) : tone === "waiting" ? (
           <span aria-hidden className="relative grid size-28 place-items-center">
             <span className="absolute inset-0 rounded-full border-[6px] border-mist border-t-ink motion-safe:animate-spin" />
             <Icon name="lock" size={36} />

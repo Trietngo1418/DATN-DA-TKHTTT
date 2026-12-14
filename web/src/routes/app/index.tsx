@@ -63,6 +63,7 @@ import { APP_PATHS, damagePath, destinationPath } from "./paths";
 import { BalanceCard, HeldPanel, useHoldCountdown } from "./RenterDock";
 import { RenterRail } from "./RenterRail";
 import { useUnlockFlow } from "./UnlockDialogs";
+import { prefetchVehicle3D, Vehicle3D } from "./Vehicle3D";
 import { CodeUnlock, VehicleListPanel, VehicleListStrip } from "./VehicleList";
 
 type Filter = VehicleType | "all";
@@ -145,6 +146,10 @@ export default function VehicleMap() {
     reserve.error instanceof ApiError && reserve.variables === info?.code
       ? errorText(reserve.error.code)
       : null;
+
+  // Điểm nhấn 3D của thẻ xe (story 13.7): nạp sẵn three.js lúc máy rảnh, sau khi bản đồ đã có dữ liệu.
+  const mapLoaded = !!map.data;
+  useEffect(() => (mapLoaded ? prefetchVehicle3D() : undefined), [mapLoaded]);
 
   // Esc đóng thẻ xe và trả tiêu điểm về chỗ cũ (nếu không có hộp thoại nào đang mở).
   const returnFocus = useRef<Element | null>(null);
@@ -284,6 +289,7 @@ export default function VehicleMap() {
               vehicle={info}
               price={prices[info.vehicleType]}
               onClose={close}
+              visual={<Vehicle3D type={info.vehicleType} className="-mt-1 h-24 md:h-32" />}
               className="rounded-b-none pb-[calc(24px+env(safe-area-inset-bottom))] md:rounded-b-xl md:pb-card"
               priceLabel={renter ? R.priceLabel(kind) : undefined}
               priceLink={

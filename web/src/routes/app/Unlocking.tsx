@@ -1,19 +1,27 @@
 // Màn Đang mở khóa (NT-09, story 4.8 phần 4.9): chờ xe xác nhận mở. SSE `trips.trip_started` tới
 // thì sang màn Chuyến; `trips.unlock_failed` thì hỏi lại lệnh. Mất SSE thì hỏi lệnh mỗi giây. App
 // không tự đếm 30 giây: chỉ khi server báo `failed` mới hiện màn thất bại (thử lại, chọn xe khác).
+// Điểm nhấn 3D (story 13.7): xe của đúng Loại xe xoay chậm trong lúc chờ; xe mở thì chốt khóa bánh
+// nhấc, dải đèn sang bạc hà, màn giữ lại một nhịp ngắn rồi mới sang màn Chuyến.
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
+import { usePublicVehicle } from "@/api/renter";
 import { useStreamEvents, useStreamStatus } from "@/api/stream";
 import { tripKeys, useStartUnlock, useUnlockCommand } from "@/api/trips";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
 import { errorText } from "@/copy/errors";
 import { UNLOCKING_TEXT as T } from "@/copy/trip";
 import { APP_PATHS, helmetPath, unlockingPath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
 import { useCommandStuck } from "./useCommandStuck";
+import { Vehicle3D } from "./Vehicle3D";
+
+/** Xe đã mở: giữ màn đủ lâu để thấy chốt khóa nhấc và đọc "Đã mở xe" rồi mới sang màn Chuyến. */
+const OPENED_HOLD_MS = 1200;
 
 export default function Unlocking() {
   const { commandId = "" } = useParams();
@@ -25,6 +33,7 @@ export default function Unlocking() {
   const retry = useStartUnlock();
   const c = cmd.data;
   const stuck = useCommandStuck(c?.deadline_at, c?.status === "pending");
+  const vehicleType = usePublicVehicle(c?.vehicle_code ?? "").data?.vehicle_type;
 
   useStreamEvents((type, data) => {
     const d = (data ?? {}) as { id?: string; command_id?: string };
@@ -39,7 +48,11 @@ export default function Unlocking() {
   useEffect(() => {
     if (c?.status === "succeeded" && c.trip_id) {
       qc.invalidateQueries({ queryKey: tripKeys.current });
-      navigate(APP_PATHS.trip, { replace: true });
+      const id = window.setTimeout(
+        () => navigate(APP_PATHS.trip, { replace: true }),
+        OPENED_HOLD_MS,
+      );
+      return () => window.clearTimeout(id);
     }
   }, [c?.status, c?.trip_id, navigate, qc]);
 
@@ -106,14 +119,29 @@ export default function Unlocking() {
     );
   }
 
+  const opened = c?.status === "succeeded";
   return (
     <StatusScreen
       documentTitle={T.documentTitle}
-      tone={c?.status === "succeeded" ? "done" : "waiting"}
+      tone={opened ? "done" : "waiting"}
+      visual={
+        vehicleType ? (
+          <Vehicle3D type={vehicleType} unlocked={opened} className="h-44 w-full md:h-52">
+            {/* Góc trên phải: vòng chờ khi đang chờ xe, dấu tích bạc hà khi xe đã mở. */}
+            {opened ? (
+              <span className="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-mint text-ink">
+                <Icon name="check" size={18} />
+              </span>
+            ) : (
+              <span className="absolute top-3 right-3 size-9 rounded-full border-[4px] border-card border-t-ink motion-safe:animate-spin" />
+            )}
+          </Vehicle3D>
+        ) : undefined
+      }
       title={
         code ? withCode(c?.status === "succeeded" ? T.opened(code) : T.pending(code), code) : ""
       }
-      note={stuck ? T.stuck : T.pendingNote}
+      note={opened ? undefined : stuck ? T.stuck : T.pendingNote}
       error={cmd.isError ? T.error : null}
       actions={
         stuck ? (
