@@ -88,7 +88,7 @@ def test_hoi_so_du_tra_dung_so_du_trong_5_giay(run_db, fake: FakeLlm) -> None:
 
     r, took, trips, price = run_db(body)
     assert r.status_code == 200 and took <= 5
-    assert r.json() == {"reply": "Số dư Ví của bạn là 125.000đ.", "link": "wallet"}
+    assert r.json() == {"reply": "Số dư ví của bạn là 125.000đ.", "link": "wallet"}
     assert "N-03" in trips.json()["reply"] and trips.json()["link"] == "trips"
     assert price.json()["link"] == "tariffs" and "/phút" in price.json()["reply"]
     ctx = fake.calls[0].request.context
@@ -144,7 +144,7 @@ def test_huong_dan_bao_hong_tra_xe_va_khong_ghi_gi(run_db, fake: FakeLlm) -> Non
 
     damage, park, topup, before, after = run_db(body)
     assert damage.json()["link"] == "damage_report" and "Báo hỏng" in damage.json()["reply"]
-    assert park.json()["link"] == "map" and "Bãi xe" in park.json()["reply"]
+    assert park.json()["link"] == "map" and "bãi xe" in park.json()["reply"]
     assert topup.status_code == 200
     assert after == before  # chatbot không tạo Giao dịch, phiếu hay bản ghi nào
 
