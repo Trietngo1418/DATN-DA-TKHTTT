@@ -68,6 +68,10 @@ export const TRIP_TEXT = {
   report: "Báo hỏng",
   help: "Trợ giúp",
   end: "Kết thúc chuyến",
+  /** Laptop (story 4.18): kết thúc cần chụp ảnh xe trong bãi nên phải làm trên điện thoại. */
+  endOnPhone: "Kết thúc chuyến trên điện thoại",
+  endOnPhoneNote: (address: string, email: string) =>
+    `Tới bãi, mở ${address} trên điện thoại, đăng nhập bằng ${email} rồi chụp ảnh xe để khóa.`,
   none: "Bạn không có chuyến nào đang đi",
   noneNote: "Quét mã QR trên xe để bắt đầu một chuyến mới.",
   loading: "Đang tải chuyến",

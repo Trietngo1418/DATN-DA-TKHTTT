@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { OfflineBanner } from "./AccountBar";
 import { DrivingScore } from "./DrivingScore";
 import { APP_PATHS, damagePath } from "./paths";
+import { RenterRail } from "./RenterRail";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
 
@@ -80,9 +81,10 @@ function Done({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare"]
   const w = wallet.data;
 
   return (
-    <main className="min-h-dvh bg-card px-gutter-mobile pt-[calc(1.5rem+var(--offline-gap,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-gutter-desktop md:pt-[calc(3rem+var(--offline-gap,0px))]">
+    <main className="min-h-dvh bg-card px-gutter-mobile pt-[calc(1.5rem+var(--offline-gap,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-gutter-desktop md:pt-[calc(3rem+var(--offline-gap,0px))] lg:bg-canvas lg:pt-[calc(2rem+var(--offline-gap,0px))] lg:pl-[296px]">
+      <RenterRail />
       <title>{T.documentTitle}</title>
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 lg:max-w-[640px] lg:rounded-3xl lg:bg-card lg:p-10">
         <span className="inline-flex items-center gap-2 self-start rounded-pill bg-mint px-3 py-1.5 font-mono text-label-mono-sm uppercase text-ink">
           <Icon name="check" size={14} />
           {withCode(T.locked(trip.vehicle_code, trip.end_station_name), trip.vehicle_code)}
