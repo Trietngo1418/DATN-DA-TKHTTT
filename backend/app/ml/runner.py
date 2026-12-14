@@ -133,6 +133,10 @@ async def run_model(
             await upsert_run(session, record)
             if publish is not None:
                 await publish(session, run_id, outputs)
+        if record.status == "succeeded":
+            from app.ml import live
+
+            live.forget(name)  # mô hình nạp sẵn (quãng đường, bất thường) đổi sang bản mới
     except Exception as e:
         # Học xong nhưng không ghi được kết quả (bảng D15–D17 hoặc chỉ số): lần chạy coi như thất
         # bại, màn hình giữ kết quả của lần thành công trước.

@@ -8,6 +8,8 @@
   hợp, nhóm dưới 5 người gộp vào "Khác", không có tên hay mã Người thuê; `PATCH` đổi tên nhóm,
   `POST .../runs` chạy lại.
 - `GET /staff/ml/runs/{run_id}`: trạng thái một lần chạy (running, succeeded, failed).
+- `GET /public/vehicles/{code}/range` (FR-45): quãng đường còn đi được của một Xe điện theo mô hình
+  đã nạp sẵn, cho thẻ xe của Người thuê và panel xe bên quản trị.
 
 Quyền: xem cần `forecast.view` (Nhân viên vận hành và Quản trị viên). Chạy lại cần thêm
 `settings.manage`, tức chỉ Quản trị viên; token Nhân viên vận hành gọi chạy lại nhận 403. Lần chạy
@@ -16,7 +18,7 @@ của mô hình Nhóm hành vi cần `behavior.view`.
 
 import uuid
 from datetime import date, datetime, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, status
@@ -50,6 +52,7 @@ from app.modules.catalog.models import Campus, Station
 from app.modules.fleet.models import Vehicle
 
 staff = APIRouter(prefix="/staff", tags=["ml"])
+public = APIRouter(prefix="/public", tags=["ml"])
 ForecastViewer = Annotated[CurrentUser, Depends(require(Perm.FORECAST_VIEW))]
 # Không có quyền riêng cho "chạy lại mô hình": dùng `settings.manage` (chỉ Quản trị viên).
 MlRunner = Annotated[CurrentUser, Depends(require(Perm.FORECAST_VIEW, Perm.SETTINGS_MANAGE))]
@@ -555,3 +558,54 @@ async def rename_behavior_cluster(
 async def rerun_behavior_clusters(session: SessionDep, _: BehaviorViewer) -> RunStartedOut:
     record = await manual.start(session, "cluster")
     return RunStartedOut(run_id=record.run_id, model=record.model, status=record.status)
+
+
+# --- Quãng đường còn đi được (story 11.3) -------------------------------------------------------
+
+
+class VehicleRangeOut(BaseModel):
+    code: str = Field(examples=["N-05"])
+    vehicle_type: VehicleType
+    battery_pct: int
+    range_m: int | None = Field(description="Mét còn đi được; xe đạp là null")
+    source: Literal["model", "estimate"] | None = Field(
+        description="model: mô hình học máy (FR-45); estimate: ước lượng tạm khi chưa có mô hình"
+    )
+    run_id: str | None = Field(description="Lần học của mô hình đã dùng")
+
+
+@public.get(
+    "/vehicles/{code}/range",
+    response_model=VehicleRangeOut,
+    summary="Quãng đường còn đi được của một Xe (mô hình nạp sẵn trong bộ nhớ)",
+    responses={404: {"description": "Không có Xe này (VEHICLE_NOT_FOUND)"}},
+)
+async def vehicle_range(code: str, session: SessionDep) -> VehicleRangeOut:
+    from app.ml import live
+    from app.modules.fleet.schemas import range_m
+
+    async with session.begin():
+        row = (
+            await session.execute(
+                select(Vehicle.code, Vehicle.vehicle_type, Vehicle.battery_pct).where(
+                    Vehicle.code == code.strip().upper()
+                )
+            )
+        ).first()
+        if row is None:
+            raise AppError("VEHICLE_NOT_FOUND", "vehicle not found", status_code=404)
+        loaded = await live.ensure(session, "range")
+    predicted = live.predicted_range_m(row.code, row.vehicle_type, row.battery_pct)
+    if predicted is not None:
+        value, source = predicted, "model"
+    else:
+        value = range_m(row.vehicle_type, row.battery_pct)
+        source = None if value is None else "estimate"
+    return VehicleRangeOut(
+        code=row.code,
+        vehicle_type=row.vehicle_type,
+        battery_pct=row.battery_pct,
+        range_m=value,
+        source=source,  # type: ignore[arg-type]
+        run_id=loaded.run_id if loaded is not None and source == "model" else None,
+    )

@@ -1343,6 +1343,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/vehicles/{code}/range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quãng đường còn đi được của một Xe (mô hình nạp sẵn trong bộ nhớ) */
+        get: operations["vehicle_range_api_v1_public_vehicles__code__range_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3313,6 +3330,32 @@ export interface components {
          * @enum {string}
          */
         UserRole: "renter" | "operator" | "admin";
+        /** VehicleRangeOut */
+        VehicleRangeOut: {
+            /**
+             * Code
+             * @example N-05
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** Battery Pct */
+            battery_pct: number;
+            /**
+             * Range M
+             * @description Mét còn đi được; xe đạp là null
+             */
+            range_m: number | null;
+            /**
+             * Source
+             * @description model: mô hình học máy (FR-45); estimate: ước lượng tạm khi chưa có mô hình
+             */
+            source: ("model" | "estimate") | null;
+            /**
+             * Run Id
+             * @description Lần học của mô hình đã dùng
+             */
+            run_id: string | null;
+        };
         /**
          * VehicleStatus
          * @enum {string}
@@ -7206,6 +7249,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    vehicle_range_api_v1_public_vehicles__code__range_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleRangeOut"];
+                };
+            };
+            /** @description Không có Xe này (VEHICLE_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
             };
             /** @description Lỗi */
             default: {

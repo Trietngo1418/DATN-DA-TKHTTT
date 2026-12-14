@@ -22,6 +22,7 @@ from app.core.sse import StreamPrincipal, build_stream_router
 from app.core.sse import hub as sse_hub
 from app.core.sse_events import install_openapi as install_sse_openapi
 from app.jobs import registry as job_registry
+from app.ml.api import public as ml_public
 from app.ml.api import staff as ml_staff
 from app.modules.accounts.router import auth as accounts_auth
 from app.modules.accounts.router import me as accounts_me
@@ -160,6 +161,7 @@ def create_app() -> FastAPI:
         app.include_router(router, prefix="/api/v1")
     # Học máy: Nguy cơ hỏng, dự báo, Nhóm hành vi, lần chạy mô hình (Epic 11).
     app.include_router(ml_staff, prefix="/api/v1")
+    app.include_router(ml_public, prefix="/api/v1")
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app
 

@@ -97,6 +97,7 @@ class Telemetry(Base):
         ),
         CheckConstraint("speed_kmh >= 0", name="ck_telemetry_speed"),
         Index("ix_telemetry_vehicle_ts", "vehicle_id", "device_ts"),
+        Index("ix_telemetry_vehicle_received", "vehicle_id", "received_at"),
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()

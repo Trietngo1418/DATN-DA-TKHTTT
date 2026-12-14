@@ -5124,6 +5124,61 @@
           }
         ]
       }
+    },
+    "/api/v1/public/vehicles/{code}/range": {
+      "get": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Quãng đường còn đi được của một Xe (mô hình nạp sẵn trong bộ nhớ)",
+        "operationId": "vehicle_range_api_v1_public_vehicles__code__range_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleRangeOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có Xe này (VEHICLE_NOT_FOUND)"
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9756,6 +9811,74 @@
         ],
         "title": "UserRole",
         "description": "Vai trò của một tài khoản (PRD §2.4). Khách (chưa có token) không có giá trị ở đây."
+      },
+      "VehicleRangeOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct"
+          },
+          "range_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range M",
+            "description": "Mét còn đi được; xe đạp là null"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "model",
+                  "estimate"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "model: mô hình học máy (FR-45); estimate: ước lượng tạm khi chưa có mô hình"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id",
+            "description": "Lần học của mô hình đã dùng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "vehicle_type",
+          "battery_pct",
+          "range_m",
+          "source",
+          "run_id"
+        ],
+        "title": "VehicleRangeOut"
       },
       "VehicleStatus": {
         "enum": [

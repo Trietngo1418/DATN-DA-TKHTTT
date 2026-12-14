@@ -209,3 +209,9 @@ nên màn hình chỉ đọc lần chạy thành công mới nhất và không t
   5 người gộp vào "Khác", không có tên hay mã Người thuê. `PATCH /api/v1/staff/behavior-clusters/{id}`
   đổi tên (ghi Nhật ký thao tác; job tuần sau giữ tên cho nhóm cùng tên gợi ý).
   `POST /api/v1/staff/behavior-clusters/runs` chạy lại.
+- Quãng đường còn đi được (story 11.3): `GET /api/v1/public/vehicles/{code}/range` dùng mô hình
+  `range` đã nạp trong bộ nhớ (`app/ml/live.py`), kèm `source` (`model` hoặc `estimate` khi chưa
+  học lần nào). Thẻ xe và bản đồ công khai (`range_m`) dùng cùng số khi mô hình đã nạp.
+- Bất thường (story 11.3, FR-44): job `alerts.scan` mỗi phút có thêm bước học máy chấm Isolation
+  Forest trên bản tin 2 phút gần nhất và Chuyến đang chạy, rồi mở Cảnh báo `fall`, `odd_route`,
+  `odd_battery_drain` (nguồn `ml`) qua `fleet.open_alert`, cùng khóa gộp với Cảnh báo ngưỡng.
