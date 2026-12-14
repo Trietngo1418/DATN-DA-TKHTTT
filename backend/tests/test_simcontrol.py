@@ -11,11 +11,13 @@ import os
 import subprocess
 import sys
 from collections import Counter
+from datetime import timedelta
 from pathlib import Path
 
-from fleetutil import KEY, collect_events
-from sqlalchemy import func, select
+from fleetutil import KEY, api_client, collect_events, vehicle
+from sqlalchemy import func, select, update
 
+from app.core import clock
 from app.integrations import mqtt as mqtt_port
 from app.modules.fleet import device
 from app.modules.fleet import service as fleet
@@ -31,6 +33,9 @@ SIM_DIR = Path(__file__).resolve().parents[2] / "simulator"
 class _NoBridge:
     def on_connected(self, fn) -> None:
         self.connected_hook = fn
+
+    def route(self, topic_filter, qos, handler) -> None:
+        self.routes = {**getattr(self, "routes", {}), topic_filter: handler}
 
 
 def test_danh_sach_xe_ao_giu_lai_qos1_du_50_xe_khong_chua_khoa(run_db, fake_clock) -> None:
@@ -222,3 +227,123 @@ def test_tich_hop_trinh_gia_lap_ca_ba_loai_xe_vao_csdl_du_truong(run_db, fake_cl
         assert seen == 50
 
     run_db(body)
+
+
+def test_kich_ban_publish_sim_control_chi_xe_ao_dung_loai(run_db, fake_clock) -> None:
+    rec = mqtt_port.RecordingPublisher()
+    mqtt_port.set_publisher(rec)
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        n05 = (await vehicle(sm, "N-05")).device_code
+        async with api_client(sm) as client:
+            r = await client.post(
+                "/api/v1/staff/sim/scenarios",
+                json={"vehicle_code": "n-05", "scenario": "battery_drop", "battery_pct": 12},
+            )
+            assert r.status_code == 202, r.text
+            out = r.json()
+            assert out["topic"] == "sim/control/battery_drop" and out["params"] == {
+                "battery_pct": 12
+            }
+            [m] = rec.on("sim/control/battery_drop")
+            assert m.qos == 1 and not m.retain
+            assert m.json() == {
+                "v": 1,
+                "id": out["id"],
+                "at": clock.now().isoformat(),
+                "code": "N-05",
+                "device_code": n05,
+                "params": {"battery_pct": 12},
+            }
+            for scenario in ("route", "hard_brake", "hard_accel", "fall", "disconnect"):
+                r = await client.post(
+                    "/api/v1/staff/sim/scenarios",
+                    json={"vehicle_code": "N-05", "scenario": scenario, "seconds": 60},
+                )
+                assert r.status_code == 202
+                assert rec.on(f"sim/control/{scenario}")
+            assert rec.on("sim/control/disconnect")[0].json()["params"] == {"seconds": 60}
+            assert rec.on("sim/control/fall")[0].json()["params"] == {}
+
+            bike = await s_code_of_type(sm, "bike")
+            r = await client.post(
+                "/api/v1/staff/sim/scenarios",
+                json={"vehicle_code": bike, "scenario": "battery_drop"},
+            )
+            assert r.status_code == 422
+            assert r.json()["error"]["code"] == "SCENARIO_NOT_APPLICABLE"
+            r = await client.post(
+                "/api/v1/staff/sim/scenarios", json={"vehicle_code": "X-99", "scenario": "fall"}
+            )
+            assert r.status_code == 404
+            r = await client.post(
+                "/api/v1/staff/sim/scenarios", json={"vehicle_code": "N-05", "scenario": "nuke"}
+            )
+            assert r.status_code == 422
+
+            async with sm() as s, s.begin():
+                await s.execute(
+                    update(Vehicle).where(Vehicle.code == "N-06").values(is_simulated=False)
+                )
+            r = await client.post(
+                "/api/v1/staff/sim/scenarios", json={"vehicle_code": "N-06", "scenario": "fall"}
+            )
+            assert r.status_code == 409
+            assert r.json()["error"]["code"] == "VEHICLE_NOT_SIMULATED"
+
+            rec.connected = False
+            r = await client.post(
+                "/api/v1/staff/sim/scenarios", json={"vehicle_code": "N-05", "scenario": "fall"}
+            )
+            assert r.status_code == 503
+
+    try:
+        run_db(body)
+    finally:
+        mqtt_port.set_publisher(None)
+
+
+async def s_code_of_type(sm, kind: str) -> str:
+    async with sm() as s:
+        return await s.scalar(
+            select(Vehicle.code).where(Vehicle.vehicle_type == kind).order_by(Vehicle.code)
+        )
+
+
+def test_trang_thai_trinh_gia_lap_tu_sim_status(run_db, fake_clock) -> None:
+    rec = mqtt_port.RecordingPublisher()
+    mqtt_port.set_publisher(rec)
+    bridge = _NoBridge()
+
+    async def body(sm):
+        sim_mqtt.install(bridge, sm)
+        try:
+            async with api_client(sm) as client:
+                r = await client.get("/api/v1/staff/sim/status")
+                assert r.status_code == 200
+                assert r.json()["online"] is False and r.json()["last_seen_at"] is None
+                status_msg = {
+                    "v": 1,
+                    "at": "x",
+                    "vehicles": 50,
+                    "connected": 49,
+                    "moving": 2,
+                    "active": {"N-03": ["disconnect"]},
+                }
+                await bridge.routes["sim/status"]("sim/status", json.dumps(status_msg).encode())
+                body = (await client.get("/api/v1/staff/sim/status")).json()
+                assert body["online"] is True and body["mqtt_connected"] is True
+                assert (body["vehicles"], body["connected"], body["moving"]) == (50, 49, 2)
+                assert body["active"] == {"N-03": ["disconnect"]}
+                # Quá 30 giây không báo: coi như đã tắt.
+                fake_clock.advance(timedelta(seconds=31))
+                assert (await client.get("/api/v1/staff/sim/status")).json()["online"] is False
+                await bridge.routes["sim/status"]("sim/status", b"rac")
+        finally:
+            sim_mqtt.uninstall()
+
+    try:
+        run_db(body)
+    finally:
+        mqtt_port.set_publisher(None)

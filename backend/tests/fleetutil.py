@@ -1,13 +1,17 @@
 """Tiện ích chung cho kiểm thử fleet (bản tin, Lệnh xe, Trình giả lập)."""
 
 import json
-from collections.abc import Iterator
-from contextlib import contextmanager
+import uuid
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime
 from typing import Any
 
+import httpx
 from sqlalchemy import select
 
+from app.core.deps import get_session
+from app.main import create_app
 from app.modules.fleet import events
 from app.modules.fleet.models import Vehicle
 from app.modules.fleet.service import device_secret
@@ -63,3 +67,37 @@ def telemetry(
     if battery is not None:
         body["battery_pct"] = battery
     return json.dumps(body).encode()
+
+
+def ack(cmd_id: str, at: datetime, *, ok: bool = True, lock: str = "unlocked") -> bytes:
+    body = {"v": 1, "cmd_id": cmd_id, "ok": ok, "lock": lock}
+    body["ts"] = at.isoformat().replace("+00:00", "Z")
+    return json.dumps(body).encode()
+
+
+@asynccontextmanager
+async def api_client(sm, *, as_staff: bool = True) -> AsyncIterator[httpx.AsyncClient]:
+    """Client gọi app (không chạy lifespan: không MQTT, không job) trên CSDL kiểm thử.
+
+    Mặc định đăng nhập bằng một Nhân viên vận hành (API `/staff/*` cần quyền).
+    """
+    app = create_app()
+    headers: dict[str, str] = {}
+    if as_staff:
+        from authutil import bearer, make_user
+
+        from app.core.enums import UserRole
+
+        op = await make_user(sm, f"vh-{uuid.uuid4().hex[:8]}@ueh.edu.vn", role=UserRole.OPERATOR)
+        headers = bearer(op)
+
+    async def session_override():
+        async with sm() as s:
+            yield s
+
+    app.dependency_overrides[get_session] = session_override
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://test", headers=headers
+    ) as client:
+        yield client

@@ -4,6 +4,8 @@ Trình giả lập biết danh sách Xe ảo qua tin giữ lại `sim/control/fl
 mới trong danh sách được tạo và nối MQTT bằng Mã thiết bị và khóa HMAC tự tính; Xe không còn
 trong danh sách thì ngắt. Một vòng duy nhất mỗi giây tiến thời gian cho mọi Xe và gửi bản tin
 tới hạn. Không đọc, không ghi CSDL: mọi thay đổi tới backend chỉ qua bản tin MQTT thường.
+
+Kịch bản (story 3.5) tới qua `sim/control/<kịch bản>`, chỉ backend publish được chủ đề này.
 """
 
 import asyncio
@@ -11,8 +13,9 @@ import contextlib
 import random
 import re
 import zlib
+from collections import OrderedDict
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
 from sim import contract
@@ -20,10 +23,13 @@ from sim.config import Config
 from sim.link import ControlLink, DeviceLink
 from sim.log import log
 from sim.routes import RouteBook
-from sim.vehicle import VirtualVehicle
+from sim.vehicle import SCENARIOS, VirtualVehicle
 
 DEVICE_CODE_RE = re.compile(r"^dev-[a-z0-9]{12}$")
 TYPES = ("e_scooter", "e_bike", "bike")
+DISCONNECT_DEFAULT_S = 120
+DISCONNECT_MAX_S = 3600
+SEEN_MEMORY = 256
 
 
 class Link(Protocol):
@@ -64,6 +70,10 @@ class Fleet:
         self._last_status: datetime | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._bg: set[asyncio.Task[Any]] = set()
+        # Xe đang bị ngắt theo kịch bản `disconnect`: mã xe -> lúc nối lại.
+        self.offline_until: dict[str, datetime] = {}
+        # id kịch bản đã làm (QoS 1 có thể gửi lại).
+        self._seen: OrderedDict[str, None] = OrderedDict()
 
     # --- danh sách Xe ảo ---
 
@@ -129,6 +139,43 @@ class Fleet:
             added, removed = self.apply_fleet(msg)
             if added or removed:
                 log("danh sách Xe ảo", them=len(added), bot=len(removed), tong=len(self.vehicles))
+            return
+        name = topic.removeprefix(contract.CONTROL_PREFIX)
+        if name in SCENARIOS:
+            self.apply_scenario(name, msg)
+        else:
+            log("bỏ tin điều khiển lạ", topic=topic)
+
+    def apply_scenario(self, name: str, msg: dict[str, Any]) -> bool:
+        sid = str(msg.get("id", ""))
+        if sid and sid in self._seen:
+            return False
+        if sid:
+            self._seen[sid] = None
+            while len(self._seen) > SEEN_MEMORY:
+                self._seen.popitem(last=False)
+        code = str(msg.get("code", "")).upper()
+        v = self.vehicles.get(code)
+        if v is None or v.device_code != msg.get("device_code"):
+            log("kịch bản cho Xe không có trong Trình giả lập", kich_ban=name, xe=code)
+            return False
+        params = msg.get("params") if isinstance(msg.get("params"), dict) else {}
+        now = self.clock()
+        if name == "disconnect":
+            seconds = params.get("seconds", DISCONNECT_DEFAULT_S)
+            if not isinstance(seconds, int | float) or seconds <= 0:
+                seconds = DISCONNECT_DEFAULT_S
+            self.offline_until[code] = now + timedelta(seconds=min(seconds, DISCONNECT_MAX_S))
+            link = self.links.get(code)
+            if link is not None:
+                self._spawn(asyncio.to_thread(link.stop))
+            ok = True
+        else:
+            if name == "reset" and self.offline_until.pop(code, None) is not None:
+                self._to_start.append(code)
+            ok = v.scenario(name, params, now)
+        log("kịch bản", kich_ban=name, xe=code, ap_duoc=ok, tham_so=params or None)
+        return ok
 
     def on_cmd(self, code: str, raw: bytes) -> None:
         v, link = self.vehicles.get(code), self.links.get(code)
@@ -184,7 +231,23 @@ class Fleet:
             "vehicles": len(self.vehicles),
             "connected": sum(1 for link in self.links.values() if link.connected),
             "moving": sum(1 for v in self.vehicles.values() if v.moving),
+            "active": self.active(),
         }
+
+    def active(self) -> dict[str, list[str]]:
+        """Kịch bản đang có hiệu lực theo mã xe."""
+        out: dict[str, list[str]] = {}
+        for code, v in self.vehicles.items():
+            tags = []
+            if code in self.offline_until:
+                tags.append("disconnect")
+            if v.fallen:
+                tags.append("fall")
+            if v.ride is not None:
+                tags.append("move_without_trip" if v.lock == "locked" else "route")
+            if tags:
+                out[code] = tags
+        return out
 
     def _report(self, now: datetime) -> None:
         if self.control is None or not self.control.connected:
@@ -200,6 +263,10 @@ class Fleet:
 
     def tick(self, now: datetime) -> int:
         """Tiến thời gian mọi Xe; gửi bản tin tới hạn. Trả số bản tin đã gửi."""
+        for code, until in list(self.offline_until.items()):
+            if now >= until:
+                del self.offline_until[code]
+                self._to_start.append(code)
         sent = 0
         for code, v in self.vehicles.items():
             link = self.links.get(code)

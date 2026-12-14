@@ -1996,6 +1996,224 @@
           }
         ]
       }
+    },
+    "/api/v1/staff/vehicles/{vehicle_id}/commands": {
+      "post": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Gửi Lệnh xe từ xa (khóa, mở, còi); kết quả tới trong tối đa 30 giây",
+        "operationId": "send_vehicle_command_api_v1_staff_vehicles__vehicle_id__commands_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommandIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/commands/{command_id}": {
+      "get": {
+        "tags": [
+          "fleet"
+        ],
+        "summary": "Trạng thái một Lệnh xe (hỏi lại mỗi giây khi mất SSE)",
+        "operationId": "get_vehicle_command_api_v1_staff_commands__command_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "command_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Command Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/sim/scenarios": {
+      "post": {
+        "tags": [
+          "simcontrol"
+        ],
+        "summary": "Gửi một kịch bản cho một Xe ảo",
+        "operationId": "send_scenario_api_v1_staff_sim_scenarios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/sim/status": {
+      "get": {
+        "tags": [
+          "simcontrol"
+        ],
+        "summary": "Trình giả lập còn sống không",
+        "operationId": "sim_status_api_v1_staff_sim_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimStatusOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -2137,6 +2355,130 @@
           "new_password"
         ],
         "title": "ChangePasswordIn"
+      },
+      "CommandIn": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/CommandKind",
+            "description": "lock (khóa), unlock (mở) hoặc beep (còi)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "CommandIn"
+      },
+      "CommandKind": {
+        "type": "string",
+        "enum": [
+          "lock",
+          "unlock",
+          "beep"
+        ],
+        "title": "CommandKind",
+        "description": "Lệnh xe (D13, AD-8): khóa, mở, còi."
+      },
+      "CommandOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CommandKind"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/CommandPurpose"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CommandStatus"
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Sent At"
+          },
+          "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deadline At",
+            "description": "Hạn trả lời, sent_at + 30 giây"
+          },
+          "acked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acked At"
+          },
+          "late_ack_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Ack At",
+            "description": "Xe trả lời sau khi lệnh đã thất bại"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_id",
+          "vehicle_code",
+          "kind",
+          "purpose",
+          "status",
+          "sent_at",
+          "deadline_at",
+          "acked_at",
+          "late_ack_at"
+        ],
+        "title": "CommandOut",
+        "description": "Lệnh xe (AD-8). Giao diện chờ `fleet.command_succeeded`/`failed` qua SSE, mất SSE thì hỏi\nlại `GET /staff/commands/{id}` mỗi giây; không tự đếm 30 giây."
+      },
+      "CommandPurpose": {
+        "type": "string",
+        "enum": [
+          "trip_start",
+          "trip_end",
+          "remote",
+          "compensate"
+        ],
+        "title": "CommandPurpose",
+        "description": "Mục đích Lệnh xe (AD-8): mở chuyến, đóng chuyến, từ xa (nhân viên), bù trừ (server)."
+      },
+      "CommandStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "succeeded",
+          "failed"
+        ],
+        "title": "CommandStatus"
       },
       "EmailIn": {
         "properties": {
@@ -2839,6 +3181,121 @@
         ],
         "title": "ResetSentOut"
       },
+      "Scenario": {
+        "type": "string",
+        "enum": [
+          "route",
+          "battery_drop",
+          "hard_brake",
+          "hard_accel",
+          "fall",
+          "disconnect",
+          "move_without_trip",
+          "reset"
+        ],
+        "title": "Scenario",
+        "description": "Bảy kịch bản của AD-30, thêm `reset` để đưa Xe ảo về bình thường."
+      },
+      "ScenarioIn": {
+        "properties": {
+          "vehicle_code": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Vehicle Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/Scenario"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route",
+            "description": "Kịch bản route: tên tuyến lưu sẵn; bỏ trống thì chọn tuyến gần Xe"
+          },
+          "battery_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Pct",
+            "description": "Kịch bản battery_drop: mức pin mới, mặc định 15"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3600.0,
+                "minimum": 5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds",
+            "description": "Kịch bản disconnect: số giây ngắt, mặc định 120"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_code",
+          "scenario"
+        ],
+        "title": "ScenarioIn"
+      },
+      "ScenarioOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/Scenario"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic",
+            "examples": [
+              "sim/control/hard_brake"
+            ]
+          },
+          "params": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Params"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "scenario",
+          "vehicle_code",
+          "topic",
+          "params"
+        ],
+        "title": "ScenarioOut"
+      },
       "SessionOut": {
         "properties": {
           "access_token": {
@@ -2963,6 +3420,67 @@
           "groups"
         ],
         "title": "SettingsOut"
+      },
+      "SimStatusOut": {
+        "properties": {
+          "online": {
+            "type": "boolean",
+            "title": "Online",
+            "description": "Trình giả lập báo sống trong 30 giây gần nhất"
+          },
+          "mqtt_connected": {
+            "type": "boolean",
+            "title": "Mqtt Connected"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "vehicles": {
+            "type": "integer",
+            "title": "Vehicles",
+            "description": "Số Xe ảo Trình giả lập đang chạy"
+          },
+          "connected": {
+            "type": "integer",
+            "title": "Connected",
+            "description": "Số Xe ảo đang nối broker"
+          },
+          "moving": {
+            "type": "integer",
+            "title": "Moving"
+          },
+          "active": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Active",
+            "description": "Kịch bản đang có hiệu lực theo mã xe (disconnect, fall, route, ...)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "online",
+          "mqtt_connected",
+          "last_seen_at",
+          "vehicles",
+          "connected",
+          "moving",
+          "active"
+        ],
+        "title": "SimStatusOut"
       },
       "StaffVehicleOut": {
         "properties": {

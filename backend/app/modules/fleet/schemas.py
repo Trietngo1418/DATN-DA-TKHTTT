@@ -1,8 +1,11 @@
 """Schema API của fleet. Không bao giờ có mã thiết bị, mã QR hay bản băm khóa."""
 
+import uuid
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
-from app.core.enums import VehicleStatus, VehicleType
+from app.core.enums import CommandKind, CommandPurpose, CommandStatus, VehicleStatus, VehicleType
 from app.modules.fleet.repo import VehicleRow
 
 # Tầm xa khi đầy pin (mét); xe đạp không có pin.
@@ -52,3 +55,23 @@ def public_vehicle_out(v: VehicleRow, station_names: dict[str, str]) -> PublicVe
         station_id=sid,
         station_name=station_names.get(sid) if sid else None,
     )
+
+
+class CommandIn(BaseModel):
+    kind: CommandKind = Field(description="lock (khóa), unlock (mở) hoặc beep (còi)")
+
+
+class CommandOut(BaseModel):
+    """Lệnh xe (AD-8). Giao diện chờ `fleet.command_succeeded`/`failed` qua SSE, mất SSE thì hỏi
+    lại `GET /staff/commands/{id}` mỗi giây; không tự đếm 30 giây."""
+
+    id: uuid.UUID
+    vehicle_id: uuid.UUID
+    vehicle_code: str = Field(examples=["N-05"])
+    kind: CommandKind
+    purpose: CommandPurpose
+    status: CommandStatus
+    sent_at: datetime
+    deadline_at: datetime = Field(description="Hạn trả lời, sent_at + 30 giây")
+    acked_at: datetime | None
+    late_ack_at: datetime | None = Field(description="Xe trả lời sau khi lệnh đã thất bại")

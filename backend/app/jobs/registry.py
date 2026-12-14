@@ -24,8 +24,8 @@ from apscheduler.triggers.interval import IntervalTrigger
 from app.core import clock
 from app.core.config import Settings, get_settings
 from app.core.db import get_sessionmaker
+from app.modules.fleet import commands, status
 from app.modules.fleet import mqtt as fleet_mqtt
-from app.modules.fleet import status
 from app.modules.simcontrol import service as simcontrol
 from app.modules.trips import service as trips
 
@@ -62,6 +62,12 @@ async def reservations_expire() -> None:
         log.info("reservations expired", extra={"count": expired})
 
 
+async def commands_expire() -> None:
+    # Chạy cả khi mất broker: lệnh không tới được Xe vẫn phải thành thất bại sau 30 giây (FR-40).
+    async with get_sessionmaker()() as s, s.begin():
+        await commands.expire_overdue(s)
+
+
 async def sim_publish_fleet() -> None:
     # Làm mới tin giữ lại `sim/control/fleet`: Xe thêm lúc chạy (kể cả qua lệnh CLI) cũng tới
     # Trình giả lập trong tối đa một phút.
@@ -79,6 +85,7 @@ def interval_jobs(settings: Settings) -> list[JobSpec]:
             "reservations.expire", reservations_expire, every(settings.reservation_expire_seconds)
         ),
         JobSpec("sim.publish_fleet", sim_publish_fleet, every(60)),
+        JobSpec("commands.expire", commands_expire, every(1)),
     ]
 
 
@@ -177,6 +184,8 @@ def stop_scheduler(scheduler: AsyncIOScheduler | None) -> None:
 
 @asynccontextmanager
 async def run() -> AsyncIterator[AsyncIOScheduler | None]:
+    # Job mỗi giây (`commands.expire`): bỏ log INFO "Running job…" của APScheduler.
+    logging.getLogger("apscheduler.executors.default").setLevel(logging.WARNING)
     scheduler = start_scheduler()
     try:
         yield scheduler
