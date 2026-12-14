@@ -58,3 +58,35 @@ sẵn, nên chỉ chạy khi không có chuyến đang chạy. Chạy lần hai 
 Cần `SIM_PROVISION_KEY` trong `.env` (64 ký tự hex) để suy ra khóa bí mật của Xe giả lập:
 `python -c "import secrets; print(secrets.token_hex(32))"`. CSDL chỉ lưu bản băm của khóa.
 Đổi khóa sau khi đã nạp thì Trình giả lập không xác thực được với các Xe cũ.
+
+## Tài khoản và quyền (Epic 2)
+
+Mô-đun `app/modules/accounts` sở hữu bảng `user_account` (D1). Ma trận quyền PRD §2.4 nằm ở
+`app/core/permissions.py`: enum `Perm`, bảng `ROLE_PERMS`, dependency `current_user` và
+`require(Perm.…)`. Mọi endpoint ngoài `/public`, `/auth`, `/payments` phải khai báo
+`Depends(require(Perm.…))`; `tests/test_permissions.py` quét router và trượt nếu thiếu. Cách gắn
+vào router xem docstring đầu tệp `permissions.py`.
+
+JWT HS256 hạn 8 giờ, nhận từ header `Authorization: Bearer` (Swagger: nút Authorize) hoặc cookie
+httpOnly `ueh_session`. Khóa ký đọc từ `JWT_SECRET`; bỏ trống ở hồ sơ `dev` thì mỗi lần khởi động
+sinh khóa ngẫu nhiên.
+
+Tạo Quản trị viên hoặc Nhân viên vận hành:
+
+```
+uv run python -m app.cli create-admin --email quantri2@ueh.edu.vn --role admin --name "Tên"
+docker compose exec api python -m app.cli create-admin --email ... --password ...
+```
+
+Mật khẩu từ 8 ký tự, tối đa 72 byte UTF-8 (giới hạn của bcrypt); CSDL chỉ lưu bản băm.
+
+Tài khoản mẫu (`uv run python -m app.cli seed-accounts`, `api` tự chạy khi khởi động; đã có thì
+bỏ qua). Mật khẩu chung: `ueh-demo-2026`. Đổi mật khẩu các tài khoản này trước khi mở demo ra
+internet qua tunnel.
+
+| Email | Vai trò |
+| --- | --- |
+| `quantri@ueh.edu.vn` | Quản trị viên (`admin`) |
+| `vanhanh@ueh.edu.vn` | Nhân viên vận hành (`operator`) |
+| `lananh.nguyen@st.ueh.edu.vn` | Người thuê, Sinh viên |
+| `ha.pham@ueh.edu.vn` | Người thuê, Giảng viên/Nhân viên |

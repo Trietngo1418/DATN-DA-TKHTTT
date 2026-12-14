@@ -1,7 +1,8 @@
 """Lệnh quản trị. Dùng: `uv run python -m app.cli export-openapi [--out PATH]`,
-`seed-catalog [--if-empty | --sync]`, `export-seed-geo [--campus N] [--out PATH]`.
+`seed-catalog [--if-empty | --sync]`, `export-seed-geo [--campus N] [--out PATH]`,
+`create-admin --email E [--password P] [--role admin|operator] [--name TÊN]`, `seed-accounts`.
 
-Các lệnh create-admin, seed-history đến ở các story sau.
+Lệnh seed-history đến ở các story sau.
 """
 
 import argparse
@@ -64,7 +65,24 @@ def main(argv: list[str] | None = None) -> int:
     geo.add_argument("--campus", default="N", choices=[c.value for c in CampusCode])
     geo.add_argument("--out", help="đường dẫn tệp đích; bỏ trống thì in ra stdout")
 
+    admin = commands.add_parser(
+        "create-admin", help="tạo tài khoản Quản trị viên hoặc Nhân viên vận hành đã kích hoạt"
+    )
+    admin.add_argument("--email", required=True)
+    admin.add_argument("--password", help="bỏ trống thì hỏi (không hiện khi gõ)")
+    admin.add_argument("--role", default="admin", choices=["admin", "operator"])
+    admin.add_argument("--name", help="họ tên hiển thị")
+
+    commands.add_parser(
+        "seed-accounts", help="tạo tài khoản mẫu cho ba vai trò (mật khẩu trong README backend)"
+    )
+
     args = parser.parse_args(argv)
+    if args.command == "create-admin":
+        return create_admin(args.email, args.password, args.role, args.name)
+    if args.command == "seed-accounts":
+        seed_accounts()
+        return 0
     if args.command == "export-openapi":
         export_openapi(args.out)
     elif args.command == "seed-catalog":
@@ -105,6 +123,60 @@ def seed_catalog(*, if_empty: bool, sync: bool = False) -> None:
                 "seed-catalog: đã đổi "
                 + ", ".join(f"{k[:-4]} {v}" for k, v in added.items() if k.endswith("_doi"))
             )
+
+
+def create_admin(email: str, password: str | None, role: str, name: str | None) -> int:
+    import asyncio
+    import getpass
+
+    from app.core import security
+    from app.core.db import dispose_engine, get_sessionmaker
+    from app.core.enums import UserRole
+    from app.core.errors import AppError
+    from app.modules.accounts import service
+
+    if password is None:
+        password = getpass.getpass("Mật khẩu: ")
+        if getpass.getpass("Nhập lại mật khẩu: ") != password:
+            print("create-admin: hai lần nhập không khớp", file=sys.stderr)
+            return 2
+    try:
+        security.check_password(password)
+    except ValueError:
+        print("create-admin: mật khẩu cần từ 8 ký tự và không quá 72 byte UTF-8", file=sys.stderr)
+        return 2
+
+    async def run() -> None:
+        try:
+            async with get_sessionmaker()() as session, session.begin():
+                await service.create_account(
+                    session, email=email, password=password, role=UserRole(role), full_name=name
+                )
+        finally:
+            await dispose_engine()
+
+    try:
+        asyncio.run(run())
+    except AppError as e:
+        print(f"create-admin: {e.code}", file=sys.stderr)
+        return 1
+    print(f"create-admin: đã tạo {role} {service.normalize_email(email)}")
+    return 0
+
+
+def seed_accounts() -> None:
+    import asyncio
+
+    from app.core.db import dispose_engine, get_sessionmaker
+    from app.seed.accounts import seed_accounts as run_seed
+
+    async def run() -> int:
+        try:
+            return await run_seed(get_sessionmaker())
+        finally:
+            await dispose_engine()
+
+    print(f"seed-accounts: đã thêm {asyncio.run(run())} tài khoản mẫu")
 
 
 if __name__ == "__main__":

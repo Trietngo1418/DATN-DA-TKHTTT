@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     ors_api_key: str | None = None
     # Khóa suy ra khóa bí mật của Xe giả lập: HMAC(SIM_PROVISION_KEY, mã thiết bị) (AD-6).
     sim_provision_key: str | None = None
+    # Khóa ký JWT HS256 (AD-15), ít nhất 32 ký tự. Bỏ trống ở hồ sơ dev/test thì mỗi lần
+    # khởi động sinh khóa ngẫu nhiên (khởi động lại là phải đăng nhập lại); hồ sơ demo bắt buộc.
+    jwt_secret: str | None = None
+    # Cookie phiên có cờ Secure. Trình duyệt vẫn nhận cookie Secure trên http://localhost.
+    session_cookie_secure: bool = True
 
     @field_validator("log_level", mode="before")
     @classmethod
