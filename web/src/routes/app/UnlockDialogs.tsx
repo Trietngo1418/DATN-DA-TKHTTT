@@ -222,9 +222,7 @@ export function useUnlockFlow({
         ).map(([key, label, reasons]) =>
           reasons.length > 0 ? (
             <section key={key} aria-label={label}>
-              <h3 className="m-0 mb-1 font-mono text-label-mono uppercase text-ink-tertiary">
-                {label}
-              </h3>
+              <h3 className="m-0 mb-1 text-body-md font-semibold text-ink">{label}</h3>
               <ul className="m-0 list-none p-0">
                 {reasons.map((r) => (
                   <DialogReason key={r} icon="x">
