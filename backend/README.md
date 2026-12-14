@@ -159,3 +159,32 @@ link, dùng chung cho link đặt mật khẩu lần đầu của nhân viên (`
 `PROFILE_EDIT`; nhân viên 403): họ tên, số điện thoại 10 số bắt đầu bằng 0 (`PHONE_INVALID`).
 `POST /api/v1/me/password` (mọi vai trò): sai mật khẩu cũ `WRONG_PASSWORD`; đổi xong
 `token_version` tăng nên máy khác thoát, máy đang đổi được cấp cookie mới.
+## Dữ liệu lịch sử và khung học máy (`app/ml/`, story 11.1)
+
+Lịch sử giả lập nằm ở các bảng `hist_*` riêng (Người thuê, Chuyến, Sự kiện lái, Báo hỏng, bảo trì),
+chỉ trỏ tới danh mục nên cần `seed-catalog` trước. Lệnh ghi đè toàn bộ `hist_*`, cùng seed và cùng
+ngày kết thúc thì ra đúng cùng dữ liệu; mọi mốc thời gian trước 0 giờ ngày kết thúc:
+
+```
+uv run python -m app.cli seed-history                 # hồ sơ ml: 9 tuần, ~6.000 Chuyến
+uv run python -m app.cli seed-history --profile report --end 2026-12-14   # 3 tuần, ~1.000 Chuyến
+docker compose exec api python -m app.cli seed-history
+```
+
+Luật sinh dữ liệu và rủi ro "mô hình học lại đúng luật gài sẵn": `docs/du-lieu-lich-su-hoc-may.md`.
+
+Năm mô hình (`app/ml/models/`): `range` (quãng đường còn đi được), `anomaly` (Isolation Forest),
+`risk` (Nguy cơ hỏng 7 ngày), `forecast` (lượt thuê theo Bãi xe và khung 3 giờ), `cluster` (Nhóm
+hành vi). Mọi mô hình đọc lịch sử qua `app/ml/data.py`; mỗi lần chạy ghi một dòng `model_run` và tệp
+`<ML_MODELS_DIR>/<mô hình>/<run_id>.joblib`. Job theo lịch ở `app/jobs/registry.py`
+(`ml.range.train`, `ml.anomaly.train`, `ml.risk.run`, `ml.forecast.run` hằng ngày lúc
+`ML_DAILY_AT`, `ml.cluster.run` hằng tuần vào `ML_WEEKLY_DAY`), chỉ chạy khi `SCHEDULER_ENABLED=true`
+(compose bật cho `api`). Huấn luyện chạy ở tiến trình con nên `/health` vẫn trả ngay.
+
+Đánh giá bằng một lệnh, seed cố định, bảng có mốc đơn giản; mặc định sinh lại lịch sử trong bộ nhớ
+(seed 20261214, hết ngày 14/12/2026) nên không cần CSDL và lần nào cũng ra cùng số:
+
+```
+uv run python -m app.ml.eval all --no-db       # range | anomaly | risk | forecast | cluster | all
+uv run python -m app.ml.eval risk --source db  # chấm trên dữ liệu hist_* đang có, ghi model_run
+```

@@ -485,6 +485,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/unlocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mở khóa: kiểm lại FR-10, gửi lệnh mở; Chuyến bắt đầu khi xe xác nhận */
+        post: operations["unlock_api_v1_me_unlocks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/unlocks/{command_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái lệnh mở khóa của tôi (hỏi lại mỗi giây khi mất SSE) */
+        get: operations["unlock_status_api_v1_me_unlocks__command_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chuyến đang chạy của tôi */
+        get: operations["current_trip_api_v1_me_trips_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips/current/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kết thúc Chuyến: kiểm Xe trong Bãi xe rồi gửi lệnh khóa; tiền trừ khi xe đã khóa */
+        post: operations["end_trip_api_v1_me_trips_current_end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trip-ends/{command_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái lệnh khóa kết thúc Chuyến của tôi */
+        get: operations["end_status_api_v1_me_trip_ends__command_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử Chuyến của tôi, mới nhất trước */
+        get: operations["my_trips_api_v1_me_trips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips/{trip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một Chuyến của tôi */
+        get: operations["my_trip_api_v1_me_trips__trip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips/{trip_id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đánh giá Chuyến đã đi */
+        post: operations["rate_trip_api_v1_me_trips__trip_id__rating_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notifications": {
         parameters: {
             query?: never;
@@ -607,6 +743,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/vehicles/{vehicle_id}/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi Lệnh xe từ xa (khóa, mở, còi); kết quả tới trong tối đa 30 giây */
+        post: operations["send_vehicle_command_api_v1_staff_vehicles__vehicle_id__commands_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/commands/{command_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái một Lệnh xe (hỏi lại mỗi giây khi mất SSE) */
+        get: operations["get_vehicle_command_api_v1_staff_commands__command_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/sim/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi một kịch bản cho một Xe ảo */
+        post: operations["send_scenario_api_v1_staff_sim_scenarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/sim/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trình giả lập còn sống không */
+        get: operations["sim_status_api_v1_staff_sim_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -661,10 +865,160 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /** CommandIn */
+        CommandIn: {
+            /** @description lock (khóa), unlock (mở) hoặc beep (còi) */
+            kind: components["schemas"]["CommandKind"];
+        };
+        /**
+         * CommandKind
+         * @description Lệnh xe (D13, AD-8): khóa, mở, còi.
+         * @enum {string}
+         */
+        CommandKind: "lock" | "unlock" | "beep";
+        /**
+         * CommandOut
+         * @description Lệnh xe (AD-8). Giao diện chờ `fleet.command_succeeded`/`failed` qua SSE, mất SSE thì hỏi
+         *     lại `GET /staff/commands/{id}` mỗi giây; không tự đếm 30 giây.
+         */
+        CommandOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /**
+             * Vehicle Code
+             * @example N-05
+             */
+            vehicle_code: string;
+            kind: components["schemas"]["CommandKind"];
+            purpose: components["schemas"]["CommandPurpose"];
+            status: components["schemas"]["CommandStatus"];
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /**
+             * Deadline At
+             * Format: date-time
+             * @description Hạn trả lời, sent_at + 30 giây
+             */
+            deadline_at: string;
+            /** Acked At */
+            acked_at: string | null;
+            /**
+             * Late Ack At
+             * @description Xe trả lời sau khi lệnh đã thất bại
+             */
+            late_ack_at: string | null;
+        };
+        /**
+         * CommandPurpose
+         * @description Mục đích Lệnh xe (AD-8): mở chuyến, đóng chuyến, từ xa (nhân viên), bù trừ (server).
+         * @enum {string}
+         */
+        CommandPurpose: "trip_start" | "trip_end" | "remote" | "compensate";
+        /**
+         * CommandStateOut
+         * @description Lệnh mở hoặc khóa của Chuyến. App chờ sự kiện SSE; mất SSE thì hỏi lại mỗi giây.
+         */
+        CommandStateOut: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            status: components["schemas"]["CommandStatus"];
+            /**
+             * Deadline At
+             * Format: date-time
+             * @description Quá mốc này lệnh thành thất bại (30 giây)
+             */
+            deadline_at: string;
+            /**
+             * Trip Id
+             * @description Chuyến tạo từ lệnh mở (khi đã xác nhận) hoặc Chuyến lệnh khóa đóng
+             */
+            trip_id: string | null;
+        };
+        /**
+         * CommandStatus
+         * @enum {string}
+         */
+        CommandStatus: "pending" | "succeeded" | "failed";
+        /** CurrentTripOut */
+        CurrentTripOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Seconds */
+            seconds: number;
+            /** Actual M */
+            actual_m: number;
+            /** @description Cước tạm tính bằng cùng hàm với cước chốt */
+            fare: components["schemas"]["FareOut"];
+            /** Balance */
+            balance: number;
+            /**
+             * Fare Warned
+             * @description Đã nhắc Cước tạm tính chạm 80% số dư
+             */
+            fare_warned: boolean;
+            /** Return Requested */
+            return_requested: boolean;
+            /** Battery Pct */
+            battery_pct: number | null;
+            /** Lon */
+            lon: number | null;
+            /** Lat */
+            lat: number | null;
+            /**
+             * End Command Id
+             * @description Lệnh khóa đang chờ, nếu có
+             */
+            end_command_id: string | null;
+        };
         /** EmailIn */
         EmailIn: {
             /** Email */
             email: string;
+        };
+        /**
+         * FareOut
+         * @description Cước kèm các khoản thành phần (AD-13); `total` = mở khóa + phút + km.
+         */
+        FareOut: {
+            /** Unlock Fee */
+            unlock_fee: number;
+            /** Minutes */
+            minutes: number;
+            /** Minute Fee */
+            minute_fee: number;
+            /** Billed M */
+            billed_m: number;
+            /** Distance Fee */
+            distance_fee: number;
+            /** Total */
+            total: number;
         };
         /** FleetSnapshotOut */
         FleetSnapshotOut: {
@@ -882,6 +1236,13 @@ export interface components {
             /** Station Name */
             station_name: string | null;
         };
+        /** RatingIn */
+        RatingIn: {
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment?: string | null;
+        };
         /** RegisterIn */
         RegisterIn: {
             /**
@@ -954,6 +1315,56 @@ export interface components {
             email_sent: boolean;
         };
         /**
+         * Scenario
+         * @description Bảy kịch bản của AD-30, thêm `reset` để đưa Xe ảo về bình thường.
+         * @enum {string}
+         */
+        Scenario: "route" | "battery_drop" | "hard_brake" | "hard_accel" | "fall" | "disconnect" | "move_without_trip" | "reset";
+        /** ScenarioIn */
+        ScenarioIn: {
+            /**
+             * Vehicle Code
+             * @example N-05
+             */
+            vehicle_code: string;
+            scenario: components["schemas"]["Scenario"];
+            /**
+             * Route
+             * @description Kịch bản route: tên tuyến lưu sẵn; bỏ trống thì chọn tuyến gần Xe
+             */
+            route?: string | null;
+            /**
+             * Battery Pct
+             * @description Kịch bản battery_drop: mức pin mới, mặc định 15
+             */
+            battery_pct?: number | null;
+            /**
+             * Seconds
+             * @description Kịch bản disconnect: số giây ngắt, mặc định 120
+             */
+            seconds?: number | null;
+        };
+        /** ScenarioOut */
+        ScenarioOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            scenario: components["schemas"]["Scenario"];
+            /** Vehicle Code */
+            vehicle_code: string;
+            /**
+             * Topic
+             * @example sim/control/hard_brake
+             */
+            topic: string;
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+        };
+        /**
          * SessionOut
          * @description Phiên đăng nhập. Token cũng nằm trong cookie httpOnly; trường này để dùng làm Bearer.
          */
@@ -1018,6 +1429,37 @@ export interface components {
         SettingsOut: {
             /** Groups */
             groups: components["schemas"]["SettingGroupOut"][];
+        };
+        /** SimStatusOut */
+        SimStatusOut: {
+            /**
+             * Online
+             * @description Trình giả lập báo sống trong 30 giây gần nhất
+             */
+            online: boolean;
+            /** Mqtt Connected */
+            mqtt_connected: boolean;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /**
+             * Vehicles
+             * @description Số Xe ảo Trình giả lập đang chạy
+             */
+            vehicles: number;
+            /**
+             * Connected
+             * @description Số Xe ảo đang nối broker
+             */
+            connected: number;
+            /** Moving */
+            moving: number;
+            /**
+             * Active
+             * @description Kịch bản đang có hiệu lực theo mã xe (disconnect, fall, route, ...)
+             */
+            active: {
+                [key: string]: string[];
+            };
         };
         /** StaffVehicleOut */
         StaffVehicleOut: {
@@ -1213,6 +1655,44 @@ export interface components {
             /** Debt */
             debt?: number | null;
         };
+        /** TripOut */
+        TripOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Actual M */
+            actual_m: number;
+            fare: components["schemas"]["FareOut"] | null;
+            /** End Station Name */
+            end_station_name: string | null;
+            /** Rating */
+            rating: number | null;
+            /** Comment */
+            comment: string | null;
+        };
+        /** TripPage */
+        TripPage: {
+            /** Items */
+            items: components["schemas"]["TripOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /**
          * UnlockCheckIn
          * @description Mã xe (nhập tay) hoặc `qr_token` (quét QR), đúng một trong hai.
@@ -1399,6 +1879,11 @@ export interface components {
          */
         UnlockRefusal: "BALANCE_LOW" | "HAS_DEBT" | "BATTERY_LOW" | "MAJOR_DAMAGE_OPEN" | "HAS_ACTIVE_TRIP" | "ACCOUNT_LOCKED";
         /**
+         * ViolationStatus
+         * @enum {string}
+         */
+        ViolationStatus: "none" | "pending" | "confirmed" | "dismissed";
+        /**
          * DrivingEventKind
          * @enum {string}
          */
@@ -1449,10 +1934,102 @@ export interface components {
             at: string;
         };
         /**
+         * TripCommandFailed
+         * @description Lệnh mở hoặc khóa của Chuyến không thành (quá 30 giây). `id` là mã lệnh.
+         */
+        TripCommandFailed: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /**
+             * Trip Id
+             * @default null
+             */
+            trip_id: string | null;
+        };
+        /**
+         * TripEnded
+         * @description Xe đã khóa, Chuyến đóng và đã trừ Cước. `id` là mã Chuyến.
+         */
+        TripEnded: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Fare */
+            fare: number;
+            /** Billed M */
+            billed_m: number;
+            /** Billed Minutes */
+            billed_minutes: number;
+        };
+        /**
+         * TripProgress
+         * @description Số đang chạy của Chuyến sau mỗi bản tin (AD-11). `id` là mã Chuyến.
+         */
+        TripProgress: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Seconds */
+            seconds: number;
+            /** Actual M */
+            actual_m: number;
+            /** Fare */
+            fare: number;
+        };
+        /**
+         * TripStarted
+         * @description Xe đã xác nhận mở: Chuyến bắt đầu. `id` là mã Chuyến.
+         */
+        TripStarted: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+        };
+        /**
          * SseEventName
          * @enum {string}
          */
-        SseEventName: "stream.connected" | "support.notification_created";
+        SseEventName: "stream.connected" | "support.notification_created" | "trips.lock_failed" | "trips.trip_ended" | "trips.trip_started" | "trips.trip_updated" | "trips.unlock_failed";
         /**
          * SseEventMap
          * @description Tên sự kiện SSE → schema của `data`.
@@ -1460,6 +2037,11 @@ export interface components {
         SseEventMap: {
             "stream.connected": components["schemas"]["StreamConnected"];
             "support.notification_created": components["schemas"]["NotificationCreated"];
+            "trips.lock_failed": components["schemas"]["TripCommandFailed"];
+            "trips.trip_ended": components["schemas"]["TripEnded"];
+            "trips.trip_started": components["schemas"]["TripStarted"];
+            "trips.trip_updated": components["schemas"]["TripProgress"];
+            "trips.unlock_failed": components["schemas"]["TripCommandFailed"];
         };
     };
     responses: never;
@@ -2706,6 +3288,311 @@ export interface operations {
             };
         };
     };
+    unlock_api_v1_me_unlocks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlockCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandStateOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unlock_status_api_v1_me_unlocks__command_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                command_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandStateOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    current_trip_api_v1_me_trips_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentTripOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    end_trip_api_v1_me_trips_current_end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandStateOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    end_status_api_v1_me_trip_ends__command_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                command_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandStateOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_trips_api_v1_me_trips_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_trip_api_v1_me_trips__trip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    rate_trip_api_v1_me_trips__trip_id__rating_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     my_notifications_api_v1_me_notifications_get: {
         parameters: {
             query?: never;
@@ -2936,6 +3823,161 @@ export interface operations {
                 };
                 content: {
                     "text/event-stream": unknown;
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    send_vehicle_command_api_v1_staff_vehicles__vehicle_id__commands_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommandIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_vehicle_command_api_v1_staff_commands__command_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                command_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    send_scenario_api_v1_staff_sim_scenarios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    sim_status_api_v1_staff_sim_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimStatusOut"];
                 };
             };
             /** @description Lỗi */

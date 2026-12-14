@@ -1,6 +1,8 @@
-"""Phần MQTT của simcontrol: phát danh sách Xe ảo khi nối broker và khi danh mục Xe đổi."""
+"""Phần MQTT của simcontrol: phát danh sách Xe ảo khi nối broker và khi danh mục Xe đổi; nghe
+`sim/status` của Trình giả lập."""
 
 import asyncio
+import json
 import logging
 from typing import Any
 
@@ -24,6 +26,16 @@ def install(bridge: MqttBridge, sm: async_sessionmaker[AsyncSession]) -> None:
 
     bridge.on_connected(on_connected)
 
+    async def on_status(_topic: str, payload: bytes) -> None:
+        try:
+            data = json.loads(payload)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            return
+        if isinstance(data, dict) and data.get("v") == 1:
+            service.record_status(data)
+
+    bridge.route(service.STATUS_TOPIC, 0, on_status)
+
     def on_event(name: str, _payload: dict[str, Any]) -> None:
         # Sau commit, trên vòng asyncio của api: phát lại danh sách, không chặn người gọi.
         if name == "fleet.catalog_changed":
@@ -40,3 +52,4 @@ def uninstall() -> None:
     if _listener is not None:
         fleet_events.unsubscribe(_listener)
         _listener = None
+    service.clear_status()

@@ -1,5 +1,5 @@
 """Bảng do fleet sở hữu (AD-2): `vehicle`, `vehicle_status_history`, `maintenance_period` (D2),
-`telemetry` (D4)."""
+`telemetry` (D4), `vehicle_command` (D13)."""
 
 import uuid
 from datetime import datetime
@@ -21,7 +21,15 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
-from app.core.enums import LockState, VehicleStatus, VehicleType, check_sql
+from app.core.enums import (
+    CommandKind,
+    CommandPurpose,
+    CommandStatus,
+    LockState,
+    VehicleStatus,
+    VehicleType,
+    check_sql,
+)
 
 DEVICE_CODE_SQL = "device_code ~ '^dev-[a-z0-9]{12}$'"
 
@@ -155,3 +163,46 @@ class MaintenancePeriod(Base):
     started_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     ended_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     note: Mapped[str | None] = mapped_column(Text)
+
+
+class VehicleCommand(Base):
+    """Lệnh xe (D13, AD-8): ghi dòng trước rồi mới publish `cmd`; hạn `deadline_at` do server giữ.
+
+    Mọi chuyển trạng thái là `UPDATE … WHERE status = 'pending' RETURNING` (fleet.commands).
+    """
+
+    __tablename__ = "vehicle_command"
+    __table_args__ = (
+        CheckConstraint(check_sql("kind", CommandKind), name="ck_vehicle_command_kind"),
+        CheckConstraint(check_sql("purpose", CommandPurpose), name="ck_vehicle_command_purpose"),
+        CheckConstraint(check_sql("status", CommandStatus), name="ck_vehicle_command_status"),
+        CheckConstraint("deadline_at > sent_at", name="ck_vehicle_command_deadline"),
+        # Mỗi Xe tối đa một lệnh khóa/mở đang chờ; lệnh còi không giới hạn.
+        Index(
+            "uq_vehicle_command_pending_lock",
+            "vehicle_id",
+            unique=True,
+            postgresql_where=text("status = 'pending' AND kind IN ('lock', 'unlock')"),
+        ),
+        # Job `commands.expire` quét lệnh chờ quá hạn mỗi giây.
+        Index(
+            "ix_vehicle_command_pending_deadline",
+            "deadline_at",
+            postgresql_where=text("status = 'pending'"),
+        ),
+        Index("ix_vehicle_command_vehicle_sent", "vehicle_id", "sent_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    vehicle_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("vehicle.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    purpose: Mapped[str] = mapped_column(Text, nullable=False)
+    # FK tới user_account thêm khi gộp Epic 2; NULL là hệ thống (lệnh bù trừ).
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    deadline_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # Lúc nhận ack đổi kết quả (thành công, hoặc thiết bị báo không làm được).
+    acked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Ack tới sau khi lệnh đã thất bại vì quá hạn: chỉ ghi lại, không đổi kết quả.
+    late_ack_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
