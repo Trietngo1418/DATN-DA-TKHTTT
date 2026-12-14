@@ -39,9 +39,11 @@ export function WorkQueue({
   const now = Date.now();
 
   return (
-    <FloatingPanel
-      title={queue.data ? T.queue(split.here.length) : T.queueTitle}
-      aside={
+    <FloatingPanel className="pointer-events-auto flex max-h-full w-[340px] flex-col">
+      <header className="mb-2 flex items-center justify-between gap-3">
+        <h2 className="m-0 font-semibold text-body-lg text-ink">
+          {queue.data && split.here.length ? T.queue(split.here.length) : T.queueTitle}
+        </h2>
         <button
           type="button"
           aria-expanded={open}
@@ -51,21 +53,19 @@ export function WorkQueue({
         >
           <Icon name="down" size={16} className={open ? "rotate-180" : undefined} />
         </button>
-      }
-      className="pointer-events-auto flex max-h-full w-[340px] flex-col"
-    >
+      </header>
       {open ? (
         <>
           {queue.isPending ? (
-            <p role="status" className="text-body-sm text-ink-secondary">
+            <p role="status" className="text-body-md text-ink-secondary">
               {T.loading}
             </p>
           ) : queue.isError && !queue.data ? (
-            <p role="alert" className="text-body-sm text-danger-strong">
+            <p role="alert" className="text-body-md text-danger-strong">
               {T.loadError}
             </p>
           ) : split.here.length === 0 ? (
-            <p className="text-body-sm text-ink-secondary">{T.emptyQueue(campusLabel(campus))}</p>
+            <p className="text-body-md text-ink-secondary">{T.emptyQueue(campusLabel(campus))}</p>
           ) : (
             <ul className="-mx-1 m-0 min-h-0 overflow-y-auto p-0">
               {split.here.map((i) => {
@@ -100,7 +100,7 @@ export function WorkQueue({
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-line border-t pt-2">
             <Link
               to={ADMIN_PATHS.alerts}
-              className="text-help text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
+              className="text-body-sm text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
             >
               {T.allAlerts}
             </Link>
@@ -109,7 +109,7 @@ export function WorkQueue({
                 key={c}
                 type="button"
                 onClick={() => onPickCampus(c)}
-                className="cursor-pointer text-help text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink num"
+                className="cursor-pointer text-body-sm text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink num"
               >
                 {T.otherCampus(campusLabel(c), n)}
               </button>

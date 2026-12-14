@@ -1,7 +1,8 @@
 // Thanh bên quản trị (DESIGN.md `admin-rail`): thẻ trắng bo 28px rộng 232px, nhãn nhóm mono, mục
 // bo 12px, mục đang ở tô mực, huy hiệu số đỏ, ô người dùng nền mist ở đáy. Mục là NavLink nên
 // mục đang ở tự đổi theo đường dẫn và có `aria-current="page"`. Mục không có quyền thì không
-// truyền vào (EXPERIENCE.md: không có màn "bị chặn").
+// truyền vào (EXPERIENCE.md: không có màn "bị chặn"). Màn thấp thì chỉ danh sách mục cuộn, ô người
+// dùng (đổi mật khẩu, đăng xuất) luôn thấy ở đáy.
 import type * as React from "react";
 import { NavLink } from "react-router";
 import { OVERLAY_TEXT } from "@/copy/overlay";
@@ -37,11 +38,14 @@ export function AdminRail({ brand, groups, user, userActions, className }: Admin
         className,
       )}
     >
-      <div className="flex items-center gap-2.5 px-2 pb-3">{brand}</div>
-      <nav aria-label={OVERLAY_TEXT.railNav} className="flex flex-col gap-px">
+      <div className="flex shrink-0 items-center gap-2.5 px-2 pb-2">{brand}</div>
+      <nav
+        aria-label={OVERLAY_TEXT.railNav}
+        className="-mx-1 flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-1"
+      >
         {groups.map((g) => (
           <div key={g.label} className="flex flex-col gap-px">
-            <span className="px-3 pt-2.5 pb-1 font-mono text-label-mono-sm text-ink-tertiary uppercase">
+            <span className="px-3 pt-2 pb-1 font-mono text-label-mono-sm text-ink-tertiary uppercase">
               {g.label}
             </span>
             {g.items.map((item) => (
@@ -51,7 +55,7 @@ export function AdminRail({ brand, groups, user, userActions, className }: Admin
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    "flex min-h-10 items-center justify-between gap-2 rounded-md px-3 py-2 text-body-md font-medium",
+                    "flex min-h-9 shrink-0 items-center justify-between gap-2 rounded-md px-3 py-1.5 text-body-md font-medium",
                     isActive
                       ? "bg-ink text-card"
                       : "text-ink-secondary hover:bg-mist hover:text-ink",
@@ -67,7 +71,7 @@ export function AdminRail({ brand, groups, user, userActions, className }: Admin
           </div>
         ))}
       </nav>
-      <div className="mt-auto flex flex-col gap-2 rounded-toast bg-mist p-3">
+      <div className="mt-2 flex shrink-0 flex-col gap-2 rounded-toast bg-mist p-3">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden

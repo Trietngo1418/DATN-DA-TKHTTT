@@ -48,6 +48,10 @@ type Props = {
   onFilters: (f: Partial<ReportFilters>) => void;
   /** Tab Doanh thu không lọc theo cơ sở (doanh thu tính cả mạng). */
   campusFilter?: boolean;
+  /** Tab nhóm người thuê dùng cửa sổ 30 ngày cố định của lần chia nhóm, không chọn kỳ. */
+  periodFilter?: boolean;
+  /** Bộ lọc, nút riêng của tab, đặt cuối hàng lọc. */
+  extraFilters?: ReactNode;
   rangeText: string;
   children: ReactNode;
 };
@@ -56,6 +60,8 @@ export function ReportsFrame({
   filters,
   onFilters,
   campusFilter = true,
+  periodFilter = true,
+  extraFilters,
   rangeText,
   children,
 }: Props) {
@@ -101,12 +107,15 @@ export function ReportsFrame({
           ]}
           onChange={(v) => onFilters({ type: v === "all" ? null : v })}
         />
-        <PillSelect<ReportPeriod>
-          label={T.periodLabel}
-          value={filters.period}
-          options={REPORT_PERIODS.map((p) => ({ value: p, label: T.periods[p] }))}
-          onChange={(v) => onFilters({ period: v })}
-        />
+        {periodFilter ? (
+          <PillSelect<ReportPeriod>
+            label={T.periodLabel}
+            value={filters.period}
+            options={REPORT_PERIODS.map((p) => ({ value: p, label: T.periods[p] }))}
+            onChange={(v) => onFilters({ period: v })}
+          />
+        ) : null}
+        {extraFilters}
       </div>
       {children}
     </>

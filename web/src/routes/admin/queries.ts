@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, unwrap } from "@/api/client";
 import type { components } from "@/api/schema";
-import { openStream } from "@/lib/sse";
+import { adminStream } from "./adminStream";
 import {
   applyStatus,
   applyTelemetry,
@@ -47,8 +47,9 @@ export function useFleet(live = false) {
   });
 }
 
-/** Nghe bản tin và trạng thái Xe qua `GET /api/v1/stream` (cookie phiên), vá thẳng vào cache ảnh
- *  chụp đội xe. Trả `true` khi luồng đang mở; rớt luồng thì `useFleet` tự về hỏi lại 5 giây. */
+/** Nghe bản tin và trạng thái Xe trên luồng SSE dùng chung của web quản trị (`adminStream`, AD-26:
+ *  một EventSource cho cả vỏ), vá thẳng vào cache ảnh chụp đội xe. Trả `true` khi luồng đang mở;
+ *  rớt luồng thì `useFleet` tự về hỏi lại 5 giây. */
 export function useFleetStream(): boolean {
   const qc = useQueryClient();
   const [live, setLive] = useState(false);
@@ -56,25 +57,22 @@ export function useFleetStream(): boolean {
     let refresh: ReturnType<typeof setTimeout> | null = null;
     const patch = (fn: (d: FleetSnapshot) => FleetSnapshot) =>
       qc.setQueryData<FleetSnapshot>(adminKeys.fleet, (d) => (d ? fn(d) : d));
-    const stream = openStream({
-      url: "/api/v1/stream",
-      events: FLEET_EVENTS,
-      onStatus: (s) => setLive(s === "open"),
-      onEvent: (type, data) => {
-        if (typeof data !== "object" || data === null) return;
-        if (type === "fleet.telemetry_received") {
-          patch((d) => applyTelemetry(d, data as VehicleTelemetryEvent));
-        } else if (type === "fleet.vehicle_status_changed") {
-          patch((d) => applyStatus(d, data as VehicleStatusEvent));
-          refresh ??= setTimeout(() => {
-            refresh = null;
-            qc.invalidateQueries({ queryKey: adminKeys.fleet });
-          }, STATUS_REFRESH_MS);
-        }
-      },
+    const offStatus = adminStream.onStatus((s) => setLive(s === "open"));
+    const off = adminStream.subscribe(FLEET_EVENTS, (type, data) => {
+      if (typeof data !== "object" || data === null) return;
+      if (type === "fleet.telemetry_received") {
+        patch((d) => applyTelemetry(d, data as VehicleTelemetryEvent));
+      } else if (type === "fleet.vehicle_status_changed") {
+        patch((d) => applyStatus(d, data as VehicleStatusEvent));
+        refresh ??= setTimeout(() => {
+          refresh = null;
+          qc.invalidateQueries({ queryKey: adminKeys.fleet });
+        }, STATUS_REFRESH_MS);
+      }
     });
     return () => {
-      stream.close();
+      off();
+      offStatus();
       if (refresh) clearTimeout(refresh);
     };
   }, [qc]);

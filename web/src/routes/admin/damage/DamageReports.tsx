@@ -24,6 +24,7 @@ import { errorText } from "@/copy/errors";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { AiSuggestion } from "../AiSuggestion";
 import { useFleet, usePermissions } from "../queries";
 import { AdminToolbar } from "../shell";
 import { Card, CardTitle, inputClass, tableClass, tdClass, thClass } from "../ui";
@@ -35,6 +36,7 @@ import {
   type DamageSeverity,
   type DamageStatus,
   type Draft,
+  damageAiView,
   draftOf,
   draftProblem,
   isOverdue,
@@ -529,21 +531,7 @@ function Handling({ r, pin, className }: { r: DamageDetail; pin: () => void; cla
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
-      {r.ai_category ? (
-        <div className="flex flex-col gap-2 rounded-lg bg-mist p-3">
-          <MonoLabel>{T.ai}</MonoLabel>
-          <div className="flex items-baseline gap-4">
-            <span className="font-display-type text-display-xs uppercase leading-none">
-              {DAMAGE_CATEGORY_TEXT[r.ai_category]}
-            </span>
-            {r.ai_severity ? (
-              <StatusChip tone={r.ai_severity === "major" ? "overdue" : "default"}>
-                {T.aiSeverity(DAMAGE_SEVERITY_TEXT[r.ai_severity])}
-              </StatusChip>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+      <AiSuggestion view={damageAiView(r)} note={T.aiNote} />
 
       {editable ? (
         <>

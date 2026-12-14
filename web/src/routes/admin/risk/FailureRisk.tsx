@@ -1,0 +1,286 @@
+// Màn xe dễ hỏng (QT-08, story 11.5, FR-49, FR-25). Khối đen đầu trang: xe chưa bảo trì dễ hỏng nhất
+// thành số lớn, kèm vì sao và việc nên làm, hai xe kế tiếp ở dòng dưới (luật trình bày 14/12/2026).
+// Thẻ bên cạnh: độ trúng của lần kiểm gần nhất so với kiểm theo km. Bảng mọi xe xếp theo khả năng
+// hỏng trong 7 ngày; bấm dòng mở chi tiết Xe; "Vào bảo trì" chuyển xe ngay từ danh sách (hệ thống
+// không tự chuyển). Quản trị viên bấm "Chạy lại" để tính ngay. Bộ lọc Cơ sở trên URL.
+import { useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { ApiError } from "@/api/client";
+import { Button } from "@/components/Button";
+import { StatusChip } from "@/components/StatusChip";
+import { NAV_TEXT as N, SHELL_TEXT } from "@/copy/admin";
+import { errorText } from "@/copy/errors";
+import { RISK_TEXT as T } from "@/copy/risk";
+import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
+import { MAINTENANCE_BLOCK_TEXT } from "@/copy/vehiclePanel";
+import { formatDate, formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { blockReasons } from "../fleet/panelData";
+import { HeroBlock, heroButtonClass, NumberRow } from "../hero";
+import { ADMIN_PATHS } from "../nav";
+import { Headline } from "../reports/Headline";
+import { AdminToolbar, usePerms } from "../shell";
+import { Card, PillSelect, tableClass, tdClass, thClass } from "../ui";
+import { mlKeys, useEnterMaintenance, useFailureRisk, useRerun } from "./queries";
+import {
+  chancePct,
+  checkText,
+  factorsText,
+  focusItems,
+  type RiskItem,
+  trustNumbers,
+} from "./riskData";
+
+const CAMPUSES = ["N", "A", "B"] as const;
+type CampusFilter = (typeof CAMPUSES)[number] | "all";
+
+const vehiclePath = (id: string) => `${ADMIN_PATHS.vehicles}/${id}`;
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+export function FailureRisk() {
+  const perms = usePerms();
+  const navigate = useNavigate();
+  const [sp, setSp] = useSearchParams();
+  const raw = sp.get("co-so");
+  const campus: CampusFilter = CAMPUSES.includes(raw as never) ? (raw as CampusFilter) : "all";
+  const list = useFailureRisk();
+  const rerun = useRerun(
+    "/api/v1/staff/failure-risk/runs",
+    mlKeys.risk,
+    list.data?.running_run_id ?? null,
+  );
+  const enter = useEnterMaintenance();
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const canRerun = perms.has("settings.manage");
+  const canCommand = perms.has("fleet.command");
+
+  const items = useMemo(
+    () => (list.data?.items ?? []).filter((i) => campus === "all" || i.campus === campus),
+    [list.data, campus],
+  );
+  const focus = focusItems(items);
+  const focusIds = new Set(focus.map((i) => i.vehicle_id));
+  const trust = trustNumbers(list.data?.evaluation ?? null);
+
+  const toMaintenance = (i: RiskItem) => {
+    setNote(null);
+    enter.mutate(i.vehicle_id, {
+      onSuccess: () => setNote({ ok: true, text: T.entered(i.code) }),
+      onError: (e) => {
+        const why = blockReasons(e)
+          ?.map((r) => MAINTENANCE_BLOCK_TEXT[r])
+          .join(" ");
+        setNote({
+          ok: false,
+          text: T.blocked(i.code, why || errorText(e instanceof ApiError ? e.code : null)),
+        });
+      },
+    });
+  };
+
+  const finished = list.data?.finished_at;
+  const status = finished ? T.updated(`${formatTime(finished)} ${formatDate(finished)}`) : null;
+
+  const canEnter = (i: RiskItem) =>
+    canCommand && i.status !== "maintenance" && i.status !== "in_trip";
+  const heroAction = (i: RiskItem) =>
+    canEnter(i) ? (
+      <button
+        type="button"
+        className={heroButtonClass}
+        disabled={enter.isPending}
+        onClick={() => toMaintenance(i)}
+      >
+        {enter.isPending && enter.variables === i.vehicle_id ? T.entering : T.enter}
+      </button>
+    ) : (
+      <Link to={vehiclePath(i.vehicle_id)} className={heroButtonClass}>
+        {T.open}
+      </Link>
+    );
+  const action = (i: RiskItem, variant: "ghost" | "text" = "ghost") =>
+    canEnter(i) ? (
+      <Button
+        variant={variant}
+        size="md"
+        disabled={enter.isPending}
+        onClick={(e) => {
+          e.stopPropagation();
+          toMaintenance(i);
+        }}
+      >
+        {enter.isPending && enter.variables === i.vehicle_id ? T.entering : T.enter}
+      </Button>
+    ) : null;
+
+  return (
+    <>
+      <title>{SHELL_TEXT.title(N.failureRisk)}</title>
+      <AdminToolbar title={N.failureRisk} status={status}>
+        {canRerun ? (
+          <Button variant="ghost" size="md" disabled={rerun.running} onClick={rerun.start}>
+            {rerun.running ? T.rerunning : T.rerun}
+          </Button>
+        ) : null}
+      </AdminToolbar>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 pb-3">
+        <PillSelect<CampusFilter>
+          label={T.campus}
+          value={campus}
+          options={[
+            { value: "all", label: T.allCampuses },
+            ...CAMPUSES.map((c) => ({ value: c, label: T.campusName(c) })),
+          ]}
+          onChange={(v) => {
+            const next = new URLSearchParams(sp);
+            if (v === "all") next.delete("co-so");
+            else next.set("co-so", v);
+            setSp(next, { replace: true });
+          }}
+        />
+        {rerun.failed ? <p className="text-body-sm text-danger-strong">{T.rerunFailed}</p> : null}
+      </div>
+
+      {list.isError && !list.data ? (
+        <Card className="flex flex-col items-start gap-3">
+          <p className="text-body-md text-ink">{T.failed}</p>
+          <Button size="md" onClick={() => list.refetch()}>
+            {T.retry}
+          </Button>
+        </Card>
+      ) : !list.data ? (
+        <p role="status" className="text-body-md text-ink-secondary">
+          {T.loading}
+        </p>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2">
+          {list.data.items.length === 0 ? (
+            <Card className="shrink-0">
+              <p className="text-body-lg text-ink">{T.noRun}</p>
+            </Card>
+          ) : (
+            <div className="grid shrink-0 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3">
+              {focus[0] ? (
+                <HeroBlock
+                  figure={focus[0].code}
+                  title={T.heroTitle(chancePct(focus[0].risk))}
+                  line={T.heroDo(factorsText(focus[0]), checkText(focus[0]))}
+                  tone="alert"
+                  action={heroAction(focus[0])}
+                  rows={focus.slice(1).map((i) => ({
+                    key: i.vehicle_id,
+                    tone: "alert" as const,
+                    to: vehiclePath(i.vehicle_id),
+                    text: T.heroRow(i.code, chancePct(i.risk), checkText(i), factorsText(i)),
+                    action: canEnter(i) ? (
+                      <button
+                        type="button"
+                        disabled={enter.isPending}
+                        onClick={() => toMaintenance(i)}
+                        className="shrink-0 cursor-pointer whitespace-nowrap text-body-md text-card underline decoration-1 underline-offset-4 hover:text-card/80 disabled:opacity-60"
+                      >
+                        {enter.isPending && enter.variables === i.vehicle_id ? T.entering : T.enter}
+                      </button>
+                    ) : null,
+                  }))}
+                />
+              ) : (
+                <HeroBlock figure={T.calmFigure} unit={T.calmUnit} title={T.calm} tone="calm" />
+              )}
+              <Card className="min-w-0">
+                <Headline>
+                  {!trust ? T.trustNone : trust.hits > trust.base ? T.trustBetter : T.trustWorse}
+                </Headline>
+                {trust ? (
+                  <>
+                    <NumberRow label={T.trustModel} value={T.trustOf(trust.hits)} tone="ok" />
+                    <NumberRow label={T.trustBase} value={T.trustOf(trust.base)} tone="zero" />
+                  </>
+                ) : null}
+                <p className="mt-3 text-body-md text-ink-secondary">{T.reference}</p>
+              </Card>
+            </div>
+          )}
+          {note ? (
+            <p
+              role={note.ok ? "status" : "alert"}
+              className={cn(
+                "shrink-0 text-body-md",
+                note.ok ? "text-ink-secondary" : "text-danger-strong",
+              )}
+            >
+              {note.text}
+            </p>
+          ) : null}
+
+          {items.length || list.data.items.length ? (
+            <Card className="shrink-0">
+              <Headline>{items.length ? T.allTitle(items.length) : T.empty}</Headline>
+              {items.length ? (
+                <table className={tableClass}>
+                  <thead>
+                    <tr>
+                      <th className={cn(thClass, "w-16 text-right")}>{T.col.rank}</th>
+                      <th className={thClass}>{T.col.vehicle}</th>
+                      <th className={cn(thClass, "text-right")}>{T.col.chance}</th>
+                      <th className={thClass}>{T.col.factors}</th>
+                      <th className={thClass}>{T.col.status}</th>
+                      <th className={cn(thClass, "text-right")}>
+                        <span className="sr-only">{T.col.action}</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((i) => (
+                      <tr
+                        key={i.vehicle_id}
+                        onClick={() => navigate(vehiclePath(i.vehicle_id))}
+                        className="cursor-pointer hover:bg-mist"
+                      >
+                        <td className={cn(tdClass, "text-right text-ink-tertiary num")}>
+                          {focusIds.has(i.vehicle_id) ? (
+                            <span
+                              role="img"
+                              aria-label={T.first}
+                              className="mr-2 inline-block size-2 rounded-full bg-danger align-middle"
+                            />
+                          ) : null}
+                          {i.rank}
+                        </td>
+                        <td className={cn(tdClass, "whitespace-nowrap")}>
+                          <Link
+                            to={vehiclePath(i.vehicle_id)}
+                            onClick={(e) => e.stopPropagation()}
+                            className="font-mono text-label-mono font-semibold text-ink no-underline hover:underline"
+                          >
+                            {i.code}
+                          </Link>
+                          <span className="ml-2 text-body-sm text-ink-secondary">
+                            {VEHICLE_TYPE_TEXT[i.vehicle_type]}
+                          </span>
+                        </td>
+                        <td className={cn(tdClass, "text-right num")}>{chancePct(i.risk)}</td>
+                        <td className={cn(tdClass, "text-body-sm text-ink-secondary")}>
+                          {cap(factorsText(i))}
+                        </td>
+                        <td className={cn(tdClass, "whitespace-nowrap")}>
+                          {/* Chỉ ghi trạng thái khác thường; "Sẵn sàng" để trống. */}
+                          {i.status === "available" ? null : (
+                            <StatusChip status={i.status}>
+                              {VEHICLE_STATUS_TEXT[i.status]}
+                            </StatusChip>
+                          )}
+                        </td>
+                        <td className={cn(tdClass, "text-right")}>{action(i, "text")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : null}
+            </Card>
+          ) : null}
+        </div>
+      )}
+    </>
+  );
+}

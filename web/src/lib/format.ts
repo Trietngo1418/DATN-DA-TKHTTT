@@ -127,3 +127,11 @@ export function formatFareBreakdown(p: FareParts): string {
     `${formatMoney(p.distanceFee)} (${formatDistance(p.meters)})`,
   ].join(" + ");
 }
+
+/** Viết thường chữ đầu để ghép vào giữa câu, trừ từ viết tắt ("GPS nhiễu" giữ nguyên). */
+export function lowerFirst(s: string): string {
+  const second = s.charAt(1);
+  return second && second === second.toUpperCase() && second !== second.toLowerCase()
+    ? s
+    : s.charAt(0).toLowerCase() + s.slice(1);
+}
