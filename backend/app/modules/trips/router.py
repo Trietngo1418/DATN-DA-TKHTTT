@@ -403,13 +403,14 @@ def _check_range(start: datetime | None, end: datetime | None) -> None:
 @staff.get(
     "/trips",
     response_model=AdminTripPage | StaffTripPage,
-    summary="Mọi Chuyến, mới bắt đầu trước; lọc thời gian, Loại xe, Người thuê, Cờ vi phạm",
+    summary="Mọi Chuyến, mới bắt đầu trước; lọc thời gian, Xe, Loại xe, Người thuê, Cờ vi phạm",
     description="Quản trị viên nhận thêm `fare` ở từng dòng; Nhân viên vận hành không có.",
 )
 async def list_trips(
     session: SessionDep,
     user: TripViewer,
     renter_id: uuid.UUID | None = None,
+    vehicle_id: uuid.UUID | None = None,
     vehicle_type: VehicleType | None = None,
     violation_status: ViolationStatus | None = None,
     start: Annotated[AwareDatetime | None, Query(alias="from")] = None,
@@ -420,6 +421,7 @@ async def list_trips(
     _check_range(start, end)
     f = repo.StaffTripFilter(
         renter_id=renter_id,
+        vehicle_id=vehicle_id,
         vehicle_type=vehicle_type.value if vehicle_type else None,
         violation_status=violation_status.value if violation_status else None,
         start=start,

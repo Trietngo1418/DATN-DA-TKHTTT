@@ -15,6 +15,8 @@ import { RenterProfile } from "./renters/RenterProfile";
 import { Renters } from "./renters/Renters";
 import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
+import { VehicleDetail } from "./vehicles/VehicleDetail";
+import { Vehicles } from "./vehicles/Vehicles";
 
 function gate(perms: readonly Perm[], screen: ReactNode) {
   return <RequirePerms perms={perms}>{screen}</RequirePerms>;
@@ -26,7 +28,10 @@ export default function AdminArea() {
       <Route element={<AdminShell />}>
         <Route index element={gate(["fleet.view"], <FleetMap />)} />
         <Route path="canh-bao" element={gate(["alert.handle"], <Pending title={N.alerts} />)} />
-        <Route path="xe" element={gate(["vehicles.view"], <Pending title={N.vehicles} />)} />
+        <Route path="xe">
+          <Route index element={gate(["vehicles.view"], <Vehicles />)} />
+          <Route path=":id" element={gate(["vehicles.view"], <VehicleDetail />)} />
+        </Route>
         <Route
           path="nguy-co-hong"
           element={gate(["forecast.view"], <Pending title={N.failureRisk} />)}

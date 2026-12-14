@@ -3014,7 +3014,7 @@
         "tags": [
           "trips"
         ],
-        "summary": "Mọi Chuyến, mới bắt đầu trước; lọc thời gian, Loại xe, Người thuê, Cờ vi phạm",
+        "summary": "Mọi Chuyến, mới bắt đầu trước; lọc thời gian, Xe, Loại xe, Người thuê, Cờ vi phạm",
         "description": "Quản trị viên nhận thêm `fare` ở từng dòng; Nhân viên vận hành không có.",
         "operationId": "list_trips_api_v1_staff_trips_get",
         "security": [
@@ -3038,6 +3038,23 @@
                 }
               ],
               "title": "Renter Id"
+            }
+          },
+          {
+            "name": "vehicle_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Id"
             }
           },
           {
@@ -4705,6 +4722,504 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RenterDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/vehicles": {
+      "get": {
+        "tags": [
+          "vehicles"
+        ],
+        "summary": "Danh sách Xe lọc theo Loại xe, trạng thái, pin, Cơ sở, Bãi xe; phân trang",
+        "operationId": "list_vehicles_api_v1_staff_vehicles_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VehicleType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Type"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VehicleStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "battery_gte",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pin từ (%)",
+              "title": "Battery Gte"
+            },
+            "description": "Pin từ (%)"
+          },
+          {
+            "name": "battery_lt",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 101,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pin dưới (%); lọc pin thì bỏ xe đạp",
+              "title": "Battery Lt"
+            },
+            "description": "Pin dưới (%); lọc pin thì bỏ xe đạp"
+          },
+          {
+            "name": "campus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/CampusCode"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Campus"
+            }
+          },
+          {
+            "name": "station_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Station Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tìm theo mã xe",
+              "title": "Q"
+            },
+            "description": "Tìm theo mã xe"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehiclePage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "vehicles"
+        ],
+        "summary": "Thêm Xe: sinh mã QR, Mã thiết bị và khóa bí mật (Xe thật thấy khóa đúng một lần)",
+        "operationId": "create_vehicle_api_v1_staff_vehicles_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleCreatedOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/vehicles/{vehicle_id}": {
+      "get": {
+        "tags": [
+          "vehicles"
+        ],
+        "summary": "Chi tiết Xe: thông tin, trạng thái, bản tin gần nhất",
+        "operationId": "get_vehicle_api_v1_staff_vehicles__vehicle_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "vehicles"
+        ],
+        "summary": "Sửa mã xe, Loại xe, Bãi xe; Xe đang có Chuyến thì bị chặn",
+        "operationId": "update_vehicle_api_v1_staff_vehicles__vehicle_id__patch",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehiclePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "vehicles"
+        ],
+        "summary": "Xóa Xe chưa từng có Chuyến; trả lại Xe vừa xóa",
+        "operationId": "delete_vehicle_api_v1_staff_vehicles__vehicle_id__delete",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/vehicles/{vehicle_id}/qr.svg": {
+      "get": {
+        "tags": [
+          "vehicles"
+        ],
+        "summary": "Nhãn QR của Xe (PUBLIC_BASE_URL/app/x/<qr_token>) để tải về hoặc in",
+        "operationId": "vehicle_qr_api_v1_staff_vehicles__vehicle_id__qr_svg_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Download"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mã QR dạng SVG",
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -6688,6 +7203,15 @@
           "level"
         ],
         "title": "K2Out"
+      },
+      "LockState": {
+        "description": "Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.",
+        "enum": [
+          "locked",
+          "unlocked"
+        ],
+        "title": "LockState",
+        "type": "string"
       },
       "LoginIn": {
         "properties": {
@@ -9154,6 +9678,63 @@
         "title": "TariffPatch",
         "description": "Sửa dòng chưa hiệu lực; ô bỏ trống giữ nguyên."
       },
+      "TelemetryOut": {
+        "properties": {
+          "device_ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Device Ts"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "speed_kmh": {
+            "type": "number",
+            "title": "Speed Kmh"
+          },
+          "lock_state": {
+            "$ref": "#/components/schemas/LockState"
+          },
+          "battery_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Pct"
+          },
+          "tilt_deg": {
+            "type": "number",
+            "title": "Tilt Deg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device_ts",
+          "received_at",
+          "lon",
+          "lat",
+          "speed_kmh",
+          "lock_state",
+          "battery_pct",
+          "tilt_deg"
+        ],
+        "title": "TelemetryOut",
+        "description": "Bản tin gần nhất của Xe."
+      },
       "TokenIn": {
         "properties": {
           "token": {
@@ -9612,6 +10193,482 @@
         ],
         "title": "UserRole",
         "description": "Vai trò của một tài khoản (PRD §2.4). Khách (chưa có token) không có giá trị ở đây."
+      },
+      "VehicleCreatedOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct",
+            "description": "Xe đạp luôn 100, giao diện không hiện pin"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Id"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "is_simulated": {
+            "type": "boolean",
+            "title": "Is Simulated"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "device_code": {
+            "type": "string",
+            "title": "Device Code",
+            "examples": [
+              "dev-a1b2c3d4e5f6"
+            ]
+          },
+          "qr_url": {
+            "type": "string",
+            "title": "Qr Url",
+            "description": "Đường dẫn in trên nhãn QR: PUBLIC_BASE_URL/app/x/<qr_token>"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At"
+          },
+          "lock_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LockState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "in_maintenance": {
+            "type": "boolean",
+            "title": "In Maintenance"
+          },
+          "in_trip": {
+            "type": "boolean",
+            "title": "In Trip",
+            "description": "Xe đang có Chuyến: sửa, xóa bị chặn"
+          },
+          "telemetry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TelemetryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "device_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Secret",
+            "description": "Khóa bí mật thiết bị, chỉ trả cho Xe thật, đúng một lần. Xe giả lập là null (Trình giả lập tự suy ra khóa từ SIM_PROVISION_KEY)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "vehicle_type",
+          "status",
+          "battery_pct",
+          "campus",
+          "station_id",
+          "station_name",
+          "is_simulated",
+          "last_seen_at",
+          "device_code",
+          "qr_url",
+          "added_at",
+          "lock_state",
+          "in_maintenance",
+          "in_trip",
+          "telemetry",
+          "device_secret"
+        ],
+        "title": "VehicleCreatedOut"
+      },
+      "VehicleDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct",
+            "description": "Xe đạp luôn 100, giao diện không hiện pin"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Id"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "is_simulated": {
+            "type": "boolean",
+            "title": "Is Simulated"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "device_code": {
+            "type": "string",
+            "title": "Device Code",
+            "examples": [
+              "dev-a1b2c3d4e5f6"
+            ]
+          },
+          "qr_url": {
+            "type": "string",
+            "title": "Qr Url",
+            "description": "Đường dẫn in trên nhãn QR: PUBLIC_BASE_URL/app/x/<qr_token>"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At"
+          },
+          "lock_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LockState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "in_maintenance": {
+            "type": "boolean",
+            "title": "In Maintenance"
+          },
+          "in_trip": {
+            "type": "boolean",
+            "title": "In Trip",
+            "description": "Xe đang có Chuyến: sửa, xóa bị chặn"
+          },
+          "telemetry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TelemetryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "vehicle_type",
+          "status",
+          "battery_pct",
+          "campus",
+          "station_id",
+          "station_name",
+          "is_simulated",
+          "last_seen_at",
+          "device_code",
+          "qr_url",
+          "added_at",
+          "lock_state",
+          "in_maintenance",
+          "in_trip",
+          "telemetry"
+        ],
+        "title": "VehicleDetailOut"
+      },
+      "VehicleIn": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 12,
+            "minLength": 2,
+            "title": "Code",
+            "examples": [
+              "N-21"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "station_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Station Id"
+          },
+          "is_simulated": {
+            "type": "boolean",
+            "title": "Is Simulated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "vehicle_type",
+          "station_id"
+        ],
+        "title": "VehicleIn"
+      },
+      "VehiclePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleRowOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "VehiclePage"
+      },
+      "VehiclePatch": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 12,
+                "minLength": 2,
+                "examples": [
+                  "N-21"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "vehicle_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Id"
+          }
+        },
+        "type": "object",
+        "title": "VehiclePatch"
+      },
+      "VehicleRowOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct",
+            "description": "Xe đạp luôn 100, giao diện không hiện pin"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Id"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "is_simulated": {
+            "type": "boolean",
+            "title": "Is Simulated"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "vehicle_type",
+          "status",
+          "battery_pct",
+          "campus",
+          "station_id",
+          "station_name",
+          "is_simulated",
+          "last_seen_at"
+        ],
+        "title": "VehicleRowOut"
       },
       "VehicleStatus": {
         "enum": [
@@ -10269,15 +11326,6 @@
           "cancelled"
         ],
         "title": "ReservationStatus"
-      },
-      "LockState": {
-        "description": "Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.",
-        "enum": [
-          "locked",
-          "unlocked"
-        ],
-        "title": "LockState",
-        "type": "string"
       },
       "AlertEvent": {
         "description": "Cảnh báo mới, hoặc đổi trạng thái, người nhận việc, điều kiện đã hết (nhân viên). `id` là\nmã Cảnh báo. Lần phát hiện lặp lại chỉ cập nhật `last_seen_at`, không phát sự kiện.",

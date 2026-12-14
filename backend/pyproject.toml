@@ -22,6 +22,7 @@ dependencies = [
     "pyjwt==2.15.1",
     "python-multipart==0.0.34",
     "scikit-learn==1.9.1",
+    "segno>=1.6",
     "sqlalchemy[asyncio]==2.1.9",
     "uvicorn==0.54.0",
 ]

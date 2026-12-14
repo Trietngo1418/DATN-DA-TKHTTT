@@ -104,6 +104,7 @@ async def list_trips(
 @dataclass(frozen=True, slots=True)
 class StaffTripFilter:
     renter_id: uuid.UUID | None = None
+    vehicle_id: uuid.UUID | None = None
     vehicle_type: str | None = None
     violation_status: str | None = None
     start: datetime | None = None
@@ -123,6 +124,8 @@ def _staff_where(f: StaffTripFilter) -> list[ColumnElement[bool]]:
     where: list[ColumnElement[bool]] = []
     if f.renter_id is not None:
         where.append(Trip.renter_id == f.renter_id)
+    if f.vehicle_id is not None:
+        where.append(Trip.vehicle_id == f.vehicle_id)
     if f.vehicle_type is not None:
         where.append(Vehicle.vehicle_type == f.vehicle_type)
     if f.violation_status is not None:
