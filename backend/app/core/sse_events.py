@@ -23,6 +23,8 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from app.core.enums import NotificationKind
+
 EVENT_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
 STREAM_PATH = "/api/v1/stream"
 _REF = "#/components/schemas/"
@@ -60,6 +62,14 @@ def sse_event[P: type[SsePayload]](name: str) -> Callable[[P], P]:
 @sse_event("stream.connected")
 class StreamConnected(SsePayload):
     """Gửi ngay khi luồng mở. `id` là mã kết nối. Client nhận được thì tải lại dữ liệu đang xem."""
+
+
+@sse_event("support.notification_created")
+class NotificationCreated(SsePayload):
+    """Thông báo mới cho đúng Người thuê nhận. `id` là mã thông báo, `unread` là số chưa đọc."""
+
+    kind: NotificationKind
+    unread: int
 
 
 # --- OpenAPI ---------------------------------------------------------------------------------

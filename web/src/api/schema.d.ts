@@ -450,6 +450,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thông báo của tôi */
+        get: operations["my_notifications_api_v1_me_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications/{notification_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đánh dấu một thông báo đã đọc */
+        post: operations["read_notification_api_v1_me_notifications__notification_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/vnpay/ipn": {
         parameters: {
             query?: never;
@@ -641,6 +675,44 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * NotificationKind
+         * @enum {string}
+         */
+        NotificationKind: "trip_ended" | "balance_low" | "damage_resolved" | "fare_80" | "complaint_result" | "return_requested";
+        /** NotificationList */
+        NotificationList: {
+            /** Items */
+            items: components["schemas"]["NotificationOut"][];
+            /** Unread */
+            unread: number;
+        };
+        /** NotificationOut */
+        NotificationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["NotificationKind"];
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Read At */
+            read_at: string | null;
+        };
+        /** NotificationReadOut */
+        NotificationReadOut: {
+            notification: components["schemas"]["NotificationOut"];
+            /** Unread */
+            unread: number;
         };
         /** OkOut */
         OkOut: {
@@ -1268,11 +1340,6 @@ export interface components {
          */
         UnlockRefusal: "BALANCE_LOW" | "HAS_DEBT" | "BATTERY_LOW" | "MAJOR_DAMAGE_OPEN" | "HAS_ACTIVE_TRIP" | "ACCOUNT_LOCKED";
         /**
-         * NotificationKind
-         * @enum {string}
-         */
-        NotificationKind: "trip_ended" | "balance_low" | "damage_resolved" | "fare_80" | "complaint_result" | "return_requested";
-        /**
          * DrivingEventKind
          * @enum {string}
          */
@@ -1287,6 +1354,25 @@ export interface components {
          * @enum {string}
          */
         LockState: "locked" | "unlocked";
+        /**
+         * NotificationCreated
+         * @description Thông báo mới cho đúng Người thuê nhận. `id` là mã thông báo, `unread` là số chưa đọc.
+         */
+        NotificationCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            kind: components["schemas"]["NotificationKind"];
+            /** Unread */
+            unread: number;
+        };
         /**
          * StreamConnected
          * @description Gửi ngay khi luồng mở. `id` là mã kết nối. Client nhận được thì tải lại dữ liệu đang xem.
@@ -1307,13 +1393,14 @@ export interface components {
          * SseEventName
          * @enum {string}
          */
-        SseEventName: "stream.connected";
+        SseEventName: "stream.connected" | "support.notification_created";
         /**
          * SseEventMap
          * @description Tên sự kiện SSE → schema của `data`.
          */
         SseEventMap: {
             "stream.connected": components["schemas"]["StreamConnected"];
+            "support.notification_created": components["schemas"]["NotificationCreated"];
         };
     };
     responses: never;
@@ -2414,6 +2501,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnlockCheckOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_notifications_api_v1_me_notifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationList"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    read_notification_api_v1_me_notifications__notification_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                notification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationReadOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

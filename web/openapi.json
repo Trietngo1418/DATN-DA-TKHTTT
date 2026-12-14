@@ -1501,6 +1501,100 @@
         ]
       }
     },
+    "/api/v1/me/notifications": {
+      "get": {
+        "tags": [
+          "support"
+        ],
+        "summary": "Thông báo của tôi",
+        "operationId": "my_notifications_api_v1_me_notifications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/notifications/{notification_id}/read": {
+      "post": {
+        "tags": [
+          "support"
+        ],
+        "summary": "Đánh dấu một thông báo đã đọc",
+        "operationId": "read_notification_api_v1_me_notifications__notification_id__read_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "notification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Notification Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationReadOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payments/vnpay/ipn": {
       "get": {
         "tags": [
@@ -1747,6 +1841,25 @@
                           "contentMediaType": "application/json",
                           "contentSchema": {
                             "$ref": "#/components/schemas/StreamConnected"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "support.notification_created"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/NotificationCreated"
                           }
                         }
                       }
@@ -2025,6 +2138,99 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "NotificationKind": {
+        "enum": [
+          "trip_ended",
+          "balance_low",
+          "damage_resolved",
+          "fare_80",
+          "complaint_result",
+          "return_requested"
+        ],
+        "title": "NotificationKind",
+        "type": "string"
+      },
+      "NotificationList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "unread"
+        ],
+        "title": "NotificationList"
+      },
+      "NotificationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NotificationKind"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "payload",
+          "created_at",
+          "read_at"
+        ],
+        "title": "NotificationOut"
+      },
+      "NotificationReadOut": {
+        "properties": {
+          "notification": {
+            "$ref": "#/components/schemas/NotificationOut"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "notification",
+          "unread"
+        ],
+        "title": "NotificationReadOut"
       },
       "OkOut": {
         "properties": {
@@ -3446,18 +3652,6 @@
         ],
         "title": "UnlockRefusal"
       },
-      "NotificationKind": {
-        "type": "string",
-        "enum": [
-          "trip_ended",
-          "balance_low",
-          "damage_resolved",
-          "fare_80",
-          "complaint_result",
-          "return_requested"
-        ],
-        "title": "NotificationKind"
-      },
       "DrivingEventKind": {
         "type": "string",
         "enum": [
@@ -3486,6 +3680,36 @@
         ],
         "title": "LockState"
       },
+      "NotificationCreated": {
+        "description": "Thông báo mới cho đúng Người thuê nhận. `id` là mã thông báo, `unread` là số chưa đọc.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NotificationKind"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "unread"
+        ],
+        "title": "NotificationCreated",
+        "type": "object"
+      },
       "StreamConnected": {
         "description": "Gửi ngay khi luồng mở. `id` là mã kết nối. Client nhận được thì tải lại dữ liệu đang xem.",
         "properties": {
@@ -3510,7 +3734,8 @@
       "SseEventName": {
         "type": "string",
         "enum": [
-          "stream.connected"
+          "stream.connected",
+          "support.notification_created"
         ],
         "title": "SseEventName"
       },
@@ -3521,10 +3746,14 @@
         "properties": {
           "stream.connected": {
             "$ref": "#/components/schemas/StreamConnected"
+          },
+          "support.notification_created": {
+            "$ref": "#/components/schemas/NotificationCreated"
           }
         },
         "required": [
-          "stream.connected"
+          "stream.connected",
+          "support.notification_created"
         ]
       }
     },
