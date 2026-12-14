@@ -68,7 +68,7 @@ development_status:
   2-1-phiên-đăng-nhập-jwt-và-ma-trận-quyền-ở-api: done
   2-2-đăng-ký-bằng-email-trường-và-kích-hoạt-bằng-mã-otp: done  # gộp từ 2.2 + 2.3 (correct course 13/12/2026)
   2-4-đăng-nhập-đăng-xuất-rẽ-theo-vai-trò-khóa-đăng-nhập-tạm-thời: done  # gộp từ 2.4 + 2.5 (correct course 13/12/2026)
-  2-6-vỏ-app-người-thuê-pwa-hồ-sơ-cá-nhân-và-đổi-mật-khẩu: in-progress  # gộp từ 2.6 + 2.7 (correct course 13/12/2026)
+  2-6-vỏ-app-người-thuê-pwa-hồ-sơ-cá-nhân-và-đổi-mật-khẩu: done  # gộp từ 2.6 + 2.7 (correct course 13/12/2026)
   epic-2-retrospective: optional
 
   epic-3: in-progress
