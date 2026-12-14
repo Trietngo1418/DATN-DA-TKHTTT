@@ -84,7 +84,8 @@ development_status:
   4-2-sổ-cái-ví-idempotent-và-nợ-cước: done
   4-4-bản-đồ-xe-và-thẻ-xe-cho-khách-và-người-thuê: done  # đóng 13/12: phần Khách xong ở đợt G; phần Người thuê và link QR sang 4.5
   4-5-bản-đồ-xe-cho-người-thuê-link-qr-trên-xe-và-màn-bảng-giá: backlog  # gộp phần Người thuê + link QR của 4.4 với 4.5 (correct course 13/12/2026)
-  4-6-đặt-giữ-xe-10-phút-và-kiểm-tra-điều-kiện-mở-khóa: backlog  # gộp từ 4.6 + 4.7 (correct course 13/12/2026)
+  4-6-đặt-giữ-xe-10-phút-và-kiểm-tra-điều-kiện-mở-khóa: in-progress  # gộp từ 4.6 + 4.7 (correct course 13/12/2026)
+  # 4-6: backend xong 14/12 ở phiên chính (reservation 0027, job reservations.expire 15 giây, /me/reservations, /me/unlock-checks đủ 5 lý do); panel Xe đang giữ và hộp thoại từ chối làm cùng 4-5/4-8.
   4-8-quét-qr-hoặc-nhập-mã-xe-mở-khóa-và-bắt-đầu-chuyến: backlog  # gộp từ 4.8 + 4.9 (correct course 13/12/2026)
   4-10-thông-báo-trong-app-chuông-màn-chuyến-đang-chạy-và-nhắc-80: backlog  # gộp từ 4.10 + 4.11 (correct course 13/12/2026)
   4-12-kiểm-vị-trí-trả-xe-khóa-xe-tính-cước-và-trừ-ví-đúng-một-lần: backlog  # gộp từ 4.12 + 4.13 (correct course 13/12/2026)

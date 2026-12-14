@@ -110,3 +110,28 @@ async def simulated_fleet(session: AsyncSession) -> list[SimVehicleRow]:
         .order_by(Vehicle.code)
     )
     return [SimVehicleRow(*r) for r in rows.all()]
+
+
+@dataclass(frozen=True, slots=True)
+class RentVehicle:
+    id: uuid.UUID
+    code: str
+    vehicle_type: str
+    status: str
+    battery_pct: int
+
+
+async def rent_vehicle(
+    session: AsyncSession, *, code: str | None = None, qr_token: str | None = None
+) -> RentVehicle | None:
+    stmt = select(
+        Vehicle.id, Vehicle.code, Vehicle.vehicle_type, Vehicle.status, Vehicle.battery_pct
+    )
+    if code is not None:
+        stmt = stmt.where(Vehicle.code == code)
+    elif qr_token is not None:
+        stmt = stmt.where(Vehicle.qr_token == qr_token)
+    else:
+        return None
+    row = (await session.execute(stmt)).first()
+    return RentVehicle(*row) if row else None

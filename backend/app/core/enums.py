@@ -124,6 +124,15 @@ class WalletTxnKind(StrEnum):
     MANUAL_REFUND = "manual_refund"
 
 
+class ReservationStatus(StrEnum):
+    """Đặt giữ (D11): đang giữ, đã dùng để mở khóa, hết hạn, đã hủy."""
+
+    ACTIVE = "active"
+    USED = "used"
+    EXPIRED = "expired"
+    CANCELLED = "cancelled"
+
+
 class LockState(StrEnum):
     """Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`."""
 

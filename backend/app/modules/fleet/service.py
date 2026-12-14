@@ -126,3 +126,17 @@ async def available_by_station(session: AsyncSession) -> dict[str, int]:
 
 async def public_vehicle(session: AsyncSession, code: str) -> repo.VehicleRow | None:
     return await repo.get_vehicle(session, code)
+
+
+async def rent_vehicle(
+    session: AsyncSession, *, code: str | None = None, qr_token: str | None = None
+) -> repo.RentVehicle | None:
+    """Xe theo mã xe hoặc `qr_token` cho luồng thuê (Đặt giữ, kiểm điều kiện mở khóa)."""
+    return await repo.rent_vehicle(session, code=code, qr_token=qr_token)
+
+
+async def vehicle_code(session: AsyncSession, vehicle_id: uuid.UUID) -> str:
+    v = await session.get(Vehicle, vehicle_id)
+    if v is None:
+        raise KeyError(vehicle_id)
+    return v.code

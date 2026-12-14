@@ -262,6 +262,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/reservations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Giữ Xe trong thời gian cấu hình (mặc định 10 phút) */
+        post: operations["create_reservation_api_v1_me_reservations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reservations/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xe tôi đang giữ */
+        get: operations["current_reservation_api_v1_me_reservations_current_get"];
+        put?: never;
+        post?: never;
+        /** Hủy giữ xe, Xe hiện lại ngay */
+        delete: operations["cancel_reservation_api_v1_me_reservations_current_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/unlock-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiểm điều kiện mở khóa (FR-10); trượt thì 409 UNLOCK_REFUSED kèm lý do */
+        post: operations["unlock_check_api_v1_me_unlock_checks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stream": {
         parameters: {
             query?: never;
@@ -465,6 +517,28 @@ export interface components {
          * @enum {string}
          */
         RenterKind: "student" | "staff";
+        /** ReservationIn */
+        ReservationIn: {
+            /** Vehicle Code */
+            vehicle_code: string;
+        };
+        /** ReservationOut */
+        ReservationOut: {
+            /** Id */
+            id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Seconds Left
+             * @description Số giây còn giữ, tính ở server lúc trả
+             */
+            seconds_left: number;
+        };
         /**
          * SessionOut
          * @description Phiên đăng nhập. Token cũng nằm trong cookie httpOnly; trường này để dùng làm Bearer.
@@ -662,6 +736,27 @@ export interface components {
             effective_from?: string | null;
         };
         /**
+         * UnlockCheckIn
+         * @description Mã xe (nhập tay) hoặc `qr_token` (quét QR), đúng một trong hai.
+         */
+        UnlockCheckIn: {
+            /** Vehicle Code */
+            vehicle_code?: string | null;
+            /** Qr Token */
+            qr_token?: string | null;
+        };
+        /** UnlockCheckOut */
+        UnlockCheckOut: {
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Helmet Required
+             * @description Xe đạp điện cần Ảnh đội mũ trước khi mở khóa
+             */
+            helmet_required: boolean;
+        };
+        /**
          * UserRole
          * @description Vai trò của một tài khoản (PRD §2.4). Khách (chưa có token) không có giá trị ở đây.
          * @enum {string}
@@ -811,6 +906,11 @@ export interface components {
          * @enum {string}
          */
         DrivingEventKind: "hard_brake" | "hard_accel" | "fall" | "overspeed";
+        /**
+         * ReservationStatus
+         * @enum {string}
+         */
+        ReservationStatus: "active" | "used" | "expired" | "cancelled";
         /**
          * LockState
          * @enum {string}
@@ -1493,6 +1593,148 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WalletTxnPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_reservation_api_v1_me_reservations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReservationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    current_reservation_api_v1_me_reservations_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    cancel_reservation_api_v1_me_reservations_current_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unlock_check_api_v1_me_unlock_checks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlockCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnlockCheckOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

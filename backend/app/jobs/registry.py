@@ -16,6 +16,7 @@ from app.core.config import get_settings
 from app.core.db import get_sessionmaker
 from app.modules.fleet import mqtt as fleet_mqtt
 from app.modules.fleet import status
+from app.modules.trips import service as trips
 
 log = logging.getLogger(__name__)
 
@@ -37,10 +38,18 @@ async def fleet_status_scan() -> None:
         log.info("fleet status scan", extra={"changed": changed})
 
 
+async def reservations_expire() -> None:
+    async with get_sessionmaker()() as s, s.begin():
+        expired = await trips.expire_due(s)
+    if expired:
+        log.info("reservations expired", extra={"count": expired})
+
+
 def jobs() -> list[JobSpec]:
     st = get_settings()
     return [
         JobSpec("fleet.status_scan", fleet_status_scan, st.status_scan_seconds),
+        JobSpec("reservations.expire", reservations_expire, st.reservation_expire_seconds),
     ]
 
 

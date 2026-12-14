@@ -71,6 +71,7 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
     import app.modules.accounts.models  # noqa: F401
     import app.modules.catalog.models  # noqa: F401
     import app.modules.fleet.models  # noqa: F401
+    import app.modules.trips.models  # noqa: F401
     import app.modules.wallet.models  # noqa: F401
 
     ours = set(Base.metadata.tables)
@@ -106,6 +107,7 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
         "model_run",
         "wallet",
         "wallet_txn",
+        "reservation",
         "otp_code",
         "telemetry",
         "vehicle_status_history",

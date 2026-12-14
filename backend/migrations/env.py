@@ -15,6 +15,7 @@ from app.modules.accounts import models as accounts_models  # noqa: F401
 from app.modules.catalog import models as catalog_models  # noqa: F401
 from app.modules.discovery import models as discovery_models  # noqa: F401
 from app.modules.fleet import models as fleet_models  # noqa: F401
+from app.modules.trips import models as trips_models  # noqa: F401
 from app.modules.wallet import models as wallet_models  # noqa: F401
 
 config = context.config

@@ -934,6 +934,188 @@
         }
       }
     },
+    "/api/v1/me/reservations": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Giữ Xe trong thời gian cấu hình (mặc định 10 phút)",
+        "operationId": "create_reservation_api_v1_me_reservations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/reservations/current": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Xe tôi đang giữ",
+        "operationId": "current_reservation_api_v1_me_reservations_current_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Hủy giữ xe, Xe hiện lại ngay",
+        "operationId": "cancel_reservation_api_v1_me_reservations_current_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/unlock-checks": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Kiểm điều kiện mở khóa (FR-10); trượt thì 409 UNLOCK_REFUSED kèm lý do",
+        "operationId": "unlock_check_api_v1_me_unlock_checks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnlockCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/stream": {
       "get": {
         "tags": [
@@ -1457,6 +1639,51 @@
         ],
         "title": "RenterKind"
       },
+      "ReservationIn": {
+        "properties": {
+          "vehicle_code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Vehicle Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_code"
+        ],
+        "title": "ReservationIn"
+      },
+      "ReservationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "seconds_left": {
+            "type": "integer",
+            "title": "Seconds Left",
+            "description": "Số giây còn giữ, tính ở server lúc trả"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_code",
+          "expires_at",
+          "seconds_left"
+        ],
+        "title": "ReservationOut"
+      },
       "SessionOut": {
         "properties": {
           "access_token": {
@@ -1842,6 +2069,60 @@
         "title": "TariffPatch",
         "description": "Sửa dòng chưa hiệu lực; ô bỏ trống giữ nguyên."
       },
+      "UnlockCheckIn": {
+        "properties": {
+          "vehicle_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Code"
+          },
+          "qr_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr Token"
+          }
+        },
+        "type": "object",
+        "title": "UnlockCheckIn",
+        "description": "Mã xe (nhập tay) hoặc `qr_token` (quét QR), đúng một trong hai."
+      },
+      "UnlockCheckOut": {
+        "properties": {
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "helmet_required": {
+            "type": "boolean",
+            "title": "Helmet Required",
+            "description": "Xe đạp điện cần Ảnh đội mũ trước khi mở khóa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_code",
+          "vehicle_type",
+          "helmet_required"
+        ],
+        "title": "UnlockCheckOut"
+      },
       "UserRole": {
         "type": "string",
         "enum": [
@@ -2167,6 +2448,16 @@
           "overspeed"
         ],
         "title": "DrivingEventKind"
+      },
+      "ReservationStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "used",
+          "expired",
+          "cancelled"
+        ],
+        "title": "ReservationStatus"
       },
       "LockState": {
         "type": "string",
