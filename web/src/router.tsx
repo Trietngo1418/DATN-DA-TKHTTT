@@ -69,6 +69,12 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/TopupResult").then((m) => ({ Component: m.default })),
   },
+  // Thông báo trong app (story 4.10).
+  {
+    path: "/app/thong-bao",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Notifications").then((m) => ({ Component: m.default })),
+  },
   {
     path: "/app/:section",
     loader: requireSection,

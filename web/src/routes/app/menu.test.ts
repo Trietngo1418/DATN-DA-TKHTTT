@@ -25,6 +25,7 @@ describe("menu ảnh đại diện", () => {
     const last = (p: string) => matchRoutes(routes, p)?.at(-1)?.route.path;
     expect(last(RENTER_PATHS.wallet)).toBe("/app/:section");
     expect(last(RENTER_PATHS.profile)).toBe("/app/ho-so");
+    expect(last(RENTER_PATHS.notifications)).toBe("/app/thong-bao");
     expect(last("/app/dang-nhap")).toBe("/app/dang-nhap");
     expect(last("/app/x/abc")).toBe("/app/*");
   });

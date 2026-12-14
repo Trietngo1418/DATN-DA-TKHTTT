@@ -10,8 +10,9 @@ import { RESERVE_TEXT as R, RENTER_MAP_TEXT as T } from "@/copy/renter";
 import { formatMoney, formatTime } from "@/lib/format";
 import { formatCountdown, localDeadline, secondsLeftAt } from "@/lib/reservation";
 import { cn } from "@/lib/utils";
+import { APP_PATHS } from "./paths";
 
-export const TOPUP_PATH = "/app/vi/nap-tien";
+export const TOPUP_PATH = APP_PATHS.topup;
 
 export function BalanceCard({ className }: { className?: string }) {
   const wallet = useWallet();

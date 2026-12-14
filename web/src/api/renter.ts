@@ -11,6 +11,8 @@ export type PublicVehicleOut = components["schemas"]["PublicVehicleOut"];
 export type ReservationOut = components["schemas"]["ReservationOut"];
 export type UnlockCheckOut = components["schemas"]["UnlockCheckOut"];
 export type TopupOut = components["schemas"]["TopupOut"];
+export type NotificationOut = components["schemas"]["NotificationOut"];
+export type NotificationList = components["schemas"]["NotificationList"];
 
 export const renterKeys = {
   wallet: ["me", "wallet"] as const,
@@ -18,6 +20,7 @@ export const renterKeys = {
   qr: (token: string) => ["public", "qr", token] as const,
   vehicle: (code: string) => ["public", "vehicle", code] as const,
   topup: (id: string) => ["me", "topup", id] as const,
+  notifications: ["me", "notifications"] as const,
 };
 
 /** Số dư và Nợ cước của tôi. */
@@ -53,6 +56,47 @@ export function useTopup(id: string | null, poll: (status: string | undefined) =
     refetchInterval: (q) => poll(q.state.data?.status),
     retry: false,
     staleTime: 0,
+  });
+}
+
+/** Thông báo của tôi (50 mới nhất trước) kèm số chưa đọc cho chuông. */
+export function useNotifications(enabled = true) {
+  return useQuery({
+    queryKey: renterKeys.notifications,
+    queryFn: () => unwrap(api.GET("/api/v1/me/notifications")),
+    enabled,
+    // SSE báo khi có thông báo mới; hỏi lại khi quay về tab để bù lúc luồng rớt.
+    staleTime: 30_000,
+  });
+}
+
+/** Đặt số chưa đọc theo số server vừa báo (SSE hoặc lời đáp đánh dấu đã đọc). */
+export function setUnread(qc: QueryClient, unread: number) {
+  qc.setQueryData<NotificationList>(renterKeys.notifications, (old) =>
+    old ? { ...old, unread } : old,
+  );
+}
+
+/** Đánh dấu một thông báo đã đọc; số trên chuông lấy đúng số server trả về. Chạy tiếp cả khi
+ *  màn đã chuyển đi (mở thông báo là đi tới màn liên quan ngay). */
+export function useReadNotification(qc: QueryClient) {
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(
+        api.POST("/api/v1/me/notifications/{notification_id}/read", {
+          params: { path: { notification_id: id } },
+        }),
+      ),
+    onSuccess: (r) => {
+      qc.setQueryData<NotificationList>(renterKeys.notifications, (old) =>
+        old
+          ? {
+              unread: r.unread,
+              items: old.items.map((n) => (n.id === r.notification.id ? r.notification : n)),
+            }
+          : old,
+      );
+    },
   });
 }
 
