@@ -58,9 +58,9 @@ export const TOOLBAR_TEXT = {
   campus: "Chọn cơ sở",
   campusName: (code: string) => `Cơ sở ${code}`,
   typeFilter: "Lọc theo loại xe",
-  allTypes: "Tất cả loại",
+  allTypes: "Tất cả",
   refreshed: (seconds: number, time: string) => `Làm mới ${seconds} giây · ${time}`,
-  live: (time: string) => `Trực tiếp · ${time}`,
+  live: (time: string) => `Trực tiếp ${time}`,
 } as const;
 
 export const FLEET_TEXT = {
@@ -1005,12 +1005,14 @@ export const SIM_TEXT = {
 /** Dải số và hàng việc nổi trên bản đồ đội xe (story 5.7, K1, K2, K3). Số trong ngưỡng không tô màu;
  *  dòng đỏ, vàng nói phần chênh và việc cần làm. */
 export const MONITOR_TEXT = {
-  strip: (campus: string) => `${campus} lúc này`,
+  strip: (campus: string) => `Tình hình ${campus}`,
   calm: "Chưa có việc gì cần làm ngay.",
-  // Việc đầu của dải: số lớn và câu đi kèm
+  calmPeak: (slot: string) => `Chưa có việc gì cần làm ngay, các bãi đủ xe cho cao điểm ${slot}.`,
+  // Việc đầu của khối tình hình: số lớn và câu đi kèm. Không nhắc lại số đã có trên chip Loại xe hay
+  // trong chú giải trạng thái.
   leadShort: (gap: number) => `Thiếu ${gap} xe`,
-  leadShortLine: (usable: number, total: number, need: number, cause: string | null) =>
-    `${usable}/${total} xe dùng được, cần ${need}${cause ? `. Có ${cause}.` : "."}`,
+  leadShortLine: (usable: number, need: number, cause: string | null) =>
+    `Cần ${need} xe dùng được, đang có ${usable}.${cause ? ` Phần lớn do ${cause}.` : ""}`,
   leadEmpty: (span: string) => `Hết xe ${span}`,
   leadEmptyLate: (station: string, more: number) =>
     `${station}, chuyển xe tới ngay.${more > 0 ? ` Thêm ${more} bãi khác hết xe.` : ""}`,
@@ -1021,22 +1023,23 @@ export const MONITOR_TEXT = {
   leadOverdueOne: (what: string) => `${what} đã quá hạn, xử lý ngay.`,
   leadOverdueMany: (what: string, span: string) => `Trễ nhất là ${what}, quá ${span}.`,
   leadElsewhere: (campus: string) => `Các việc này ở ${campus}, bấm để chuyển sang.`,
-  // Trước cao điểm
-  peakTitle: (slot: string, left: string, tomorrow: boolean) =>
-    tomorrow ? `Cao điểm ${slot} ngày mai, còn ${left}` : `Cao điểm ${slot}, còn ${left}`,
+  // Trước cao điểm. `when`: " ngày mai" hoặc ", còn 2 giờ 10".
+  peakWhenTomorrow: " ngày mai",
+  peakWhenLeft: (left: string) => `, còn ${left}`,
   peakFigure: (gap: number) => `Thiếu ${gap} xe`,
-  peakDonor: (station: string, donor: string, spare: number) =>
-    `${station}. Lấy từ ${donor}, bãi này vẫn dư ${spare} xe lúc đó.`,
-  peakNoDonor: (station: string) => `${station}. Các bãi khác cùng cơ sở cũng không dư xe.`,
-  peakMore: (station: string, gap: number) => `${station} thiếu ${gap} xe`,
-  peakCalm: "Các bãi đủ xe cho khung này.",
+  peakLead: (station: string, slot: string, when: string) =>
+    `${station} thiếu xe cho cao điểm ${slot}${when}.`,
+  peakDonor: (donor: string, spare: number) => ` Lấy từ ${donor}, bãi này dư ${spare} xe.`,
+  peakNoDonor: " Các bãi khác cùng cơ sở cũng không dư xe.",
+  peakRow: (station: string, gap: number, slot: string, when: string) =>
+    `${station} thiếu ${gap} xe lúc ${slot}${when}`,
   // K1 Xe dùng được
-  short: (gap: number, usable: number, total: number, need: number) =>
-    `Thiếu ${gap} xe dùng được (${usable}/${total}, cần ${need})`,
+  short: (gap: number, cause: string | null) =>
+    cause ? `Thiếu ${gap} xe dùng được, phần lớn do ${cause}` : `Thiếu ${gap} xe dùng được`,
   cause: {
-    low_battery: (n: number) => `${n} xe pin yếu cần sạc`,
-    maintenance: (n: number) => `${n} xe đang bảo trì`,
-    offline: (n: number) => `${n} xe mất kết nối`,
+    low_battery: "xe pin yếu cần sạc",
+    maintenance: "xe đang bảo trì",
+    offline: "xe mất kết nối",
   },
   // K2 Bãi hết xe
   emptyLate: (station: string, span: string) => `${station} hết xe ${span} · chuyển xe tới ngay`,
@@ -1059,6 +1062,7 @@ export const MONITOR_TEXT = {
   loading: "Đang tải hàng việc",
   otherCampus: (campus: string, n: number) => `${campus} · ${n} việc`,
   allAlerts: "Mở danh sách cảnh báo",
+  moreAlerts: (n: number) => `Còn ${n} việc, mở danh sách cảnh báo`,
   wait: (span: string) => `chờ ${span}`,
   claimIn: (span: string) => `nhận trong ${span}`,
   left: (span: string) => `còn ${span}`,

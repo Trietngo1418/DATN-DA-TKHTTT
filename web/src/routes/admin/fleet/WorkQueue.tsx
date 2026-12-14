@@ -1,10 +1,10 @@
-// Hàng việc góc trên phải màn giám sát (story 5.7, K3): Cảnh báo chưa xử lý, Báo hỏng chưa xong, Cờ
-// chờ xét của Cơ sở đang xem, theo thứ tự của API (việc gấp, quá hạn, rồi cũ trước). Mỗi dòng có tuổi
-// và hạn ghi bằng phần còn lại hay phần trễ; bấm dòng mở panel Xe, Cờ thì mở trang Chuyến để xét.
-// Ẩn khi panel Xe hay panel bãi đang mở (cùng góc); thu gọn được.
-import { useMemo, useState } from "react";
+// Hàng việc trong cột panel bên trái màn giám sát (story 5.7, K3; luật bố cục R11.4): Cảnh báo chưa xử
+// lý, Báo hỏng chưa xong, Cờ chờ xét của Cơ sở đang xem, theo thứ tự của API (việc gấp, quá hạn, rồi cũ
+// trước), tối đa 3 việc và chỉ những việc hiện trọn trong cột (màn thấp thì ít hơn); còn nữa thì lối
+// sang danh sách cảnh báo. Mỗi dòng có tuổi và hạn ghi bằng phần còn lại hay phần trễ (phần trễ đứng
+// đầu); bấm dòng mở panel Xe, Cờ thì mở trang Chuyến để xét. Thu gọn được.
+import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { FloatingPanel } from "@/components/FloatingPanel";
 import { Icon } from "@/components/Icon";
 import { TaskRow } from "@/components/TaskRow";
 import { MONITOR_TEXT as T } from "@/copy/admin";
@@ -12,8 +12,59 @@ import type { CampusKey } from "@/map/campuses";
 import { ADMIN_PATHS } from "../nav";
 import { tripPath } from "../trips/tripData";
 import type { StaffVehicle } from "./fleetData";
+import { OverlayCard } from "./MonitorStrip";
 import { campusLabel, splitByCampus, workChip, workDetail, workWhat } from "./monitorData";
 import { useWorkQueue } from "./monitorQueries";
+
+/** Số việc hiện trên bản đồ; còn lại xem ở danh sách cảnh báo. */
+export const QUEUE_SHOWN = 3;
+
+/** Số dòng đầu của danh sách hiện trọn trong cột panel; từ dòng bị cắt dở trở đi thì ẩn hẳn và khung
+ * co lại vừa các dòng còn hiện, phần dư dồn xuống trên chú giải. Đo lại khi cửa sổ đổi cỡ, khi panel
+ * khác trong cột đổi cao, hoặc khi `content` (việc, chữ) đổi. */
+function useWholeRows(
+  ref: RefObject<HTMLUListElement | null>,
+  rows: number,
+  content: string,
+): number {
+  const [fit, setFit] = useState(rows);
+  useLayoutEffect(() => {
+    const ul = ref.current;
+    if (!ul || !content) {
+      setFit(rows);
+      return;
+    }
+    const measure = () => {
+      ul.style.maxHeight = "";
+      const limit = ul.clientHeight + 1;
+      let n = 0;
+      let bottom = 0;
+      let cut = false;
+      for (const li of Array.from(ul.children) as HTMLElement[]) {
+        const end = li.offsetTop - ul.offsetTop + li.offsetHeight;
+        cut ||= end > limit;
+        li.style.visibility = cut ? "hidden" : "";
+        if (!cut) {
+          n += 1;
+          bottom = end;
+        }
+      }
+      if (cut) ul.style.maxHeight = `${bottom}px`;
+      setFit(n);
+    };
+    measure();
+    const own = ul.closest("section");
+    const column = own?.parentElement;
+    const ro = new ResizeObserver(measure);
+    for (const el of Array.from(column?.children ?? [])) if (el !== own) ro.observe(el);
+    if (column) ro.observe(column);
+    return () => {
+      ro.disconnect();
+      ul.style.maxHeight = "";
+    };
+  }, [ref, rows, content]);
+  return Math.min(fit, rows);
+}
 
 export function WorkQueue({
   campus,
@@ -38,12 +89,20 @@ export function WorkQueue({
   );
   const now = Date.now();
 
+  const shown = split.here.slice(0, QUEUE_SHOWN);
+  const listRef = useRef<HTMLUListElement>(null);
+  const fit = useWholeRows(
+    listRef,
+    open ? shown.length : 0,
+    open ? shown.map((i) => `${i.kind}:${i.id}:${i.status}`).join() : "",
+  );
+  const more = split.here.length - fit;
+
   return (
-    <FloatingPanel className="pointer-events-auto flex max-h-full w-[340px] flex-col">
-      <header className="mb-2 flex items-center justify-between gap-3">
-        <h2 className="m-0 font-semibold text-body-lg text-ink">
-          {queue.data && split.here.length ? T.queue(split.here.length) : T.queueTitle}
-        </h2>
+    <OverlayCard
+      title={queue.data && split.here.length ? T.queue(split.here.length) : T.queueTitle}
+      className="flex min-h-0 shrink flex-col"
+      aside={
         <button
           type="button"
           aria-expanded={open}
@@ -53,7 +112,8 @@ export function WorkQueue({
         >
           <Icon name="down" size={16} className={open ? "rotate-180" : undefined} />
         </button>
-      </header>
+      }
+    >
       {open ? (
         <>
           {queue.isPending ? (
@@ -67,8 +127,8 @@ export function WorkQueue({
           ) : split.here.length === 0 ? (
             <p className="text-body-md text-ink-secondary">{T.emptyQueue(campusLabel(campus))}</p>
           ) : (
-            <ul className="-mx-1 m-0 min-h-0 overflow-y-auto p-0">
-              {split.here.map((i) => {
+            <ul ref={listRef} className="-mx-1 m-0 min-h-0 overflow-hidden p-0">
+              {shown.map((i) => {
                 const d = workDetail(i, now);
                 const chip = workChip(i);
                 return (
@@ -79,7 +139,7 @@ export function WorkQueue({
                     meta={
                       d.late ? (
                         <>
-                          {d.text} · <span className="text-danger-strong">{d.late}</span>
+                          <span className="text-danger-strong">{d.late}</span> · {d.text}
                         </>
                       ) : (
                         d.text
@@ -97,19 +157,19 @@ export function WorkQueue({
               })}
             </ul>
           )}
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-line border-t pt-2">
+          <div className="mt-2 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-line border-t pt-2">
             <Link
               to={ADMIN_PATHS.alerts}
-              className="text-body-sm text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
+              className="text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
             >
-              {T.allAlerts}
+              {more > 0 ? T.moreAlerts(more) : T.allAlerts}
             </Link>
             {split.others.map(([c, n]) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => onPickCampus(c)}
-                className="cursor-pointer text-body-sm text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink num"
+                className="cursor-pointer text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink num"
               >
                 {T.otherCampus(campusLabel(c), n)}
               </button>
@@ -117,6 +177,6 @@ export function WorkQueue({
           </div>
         </>
       ) : null}
-    </FloatingPanel>
+    </OverlayCard>
   );
 }
