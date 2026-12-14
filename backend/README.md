@@ -97,3 +97,13 @@ internet qua tunnel.
 `app/integrations/email` (SMTP; kiểm thử dùng `FakeSender` qua fixture `outbox`). Khi phát triển
 thư tới Mailpit: xem ở http://127.0.0.1:8025. Backend chạy ở máy thì đặt `SMTP_HOST=127.0.0.1`
 (compose mở cổng 1025 của Mailpit). Hạn mã lấy từ cấu hình `otp_ttl_minutes` (mặc định 10 phút).
+
+### Đăng nhập, khóa tạm và đặt lại mật khẩu
+
+`POST /api/v1/auth/login` đặt cookie phiên; sai mật khẩu luôn trả `INVALID_CREDENTIALS` (không lộ
+email có tồn tại). Sai 5 lần liền thì Khóa đăng nhập tạm thời `login_lock_minutes` phút (cấu hình
+FR-55, mặc định 15, hồ sơ demo 2): trả `LOGIN_LOCKED` 429 kèm `retry_after_s`. `POST
+/api/v1/auth/logout` xóa cookie. `POST /api/v1/auth/password/forgot` gửi link một lần
+`{PUBLIC_BASE_URL}/app/dat-mat-khau?token=…`, hạn `PASSWORD_RESET_TTL_MINUTES` (mặc định 30);
+đặt lại xong thì `token_version` tăng nên mọi phiên cũ thoát. Bảng `auth_token` giữ bản băm của
+link, dùng chung cho link đặt mật khẩu lần đầu của nhân viên (`purpose="set_password"`).

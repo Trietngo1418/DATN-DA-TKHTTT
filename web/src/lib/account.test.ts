@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  countdown,
   homeFor,
   initials,
   nextPathFor,
@@ -7,6 +8,7 @@ import {
   passwordProblem,
   registerIssues,
   renterKindOf,
+  signInPath,
 } from "./account";
 
 describe("passwordProblem", () => {
@@ -86,5 +88,20 @@ describe("otpDigits và initials", () => {
     expect(initials("Nguyễn Lan Anh", "x@st.ueh.edu.vn")).toBe("LA");
     expect(initials("Hùng", "x@ueh.edu.vn")).toBe("HÙ");
     expect(initials(null, "lananh@st.ueh.edu.vn")).toBe("L");
+  });
+});
+
+describe("countdown và signInPath", () => {
+  it("đếm ngược phút:giây, làm tròn lên, không âm", () => {
+    expect(countdown(872)).toBe("14:32");
+    expect(countdown(900)).toBe("15:00");
+    expect(countdown(4.2)).toBe("0:05");
+    expect(countdown(-3)).toBe("0:00");
+  });
+
+  it("màn Đăng nhập kèm đường dẫn quay lại đã mã hóa", () => {
+    expect(signInPath("/admin/xe?loai=bike")).toBe(
+      "/app/dang-nhap?next=%2Fadmin%2Fxe%3Floai%3Dbike",
+    );
   });
 });

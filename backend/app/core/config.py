@@ -49,6 +49,8 @@ class Settings(BaseSettings):
     jwt_secret: str | None = None
     # Cookie phiên có cờ Secure. Trình duyệt vẫn nhận cookie Secure trên http://localhost.
     session_cookie_secure: bool = True
+    # Hạn link đặt lại mật khẩu trong thư (FR-04). Không thuộc danh sách FR-55 nên ở .env (AD-18).
+    password_reset_ttl_minutes: int = 30
 
     @field_validator("log_level", mode="before")
     @classmethod

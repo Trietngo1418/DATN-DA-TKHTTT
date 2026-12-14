@@ -19,12 +19,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock, security
+from app.core.config import get_settings
 from app.core.enums import AccountStatus, RenterKind, UserRole
 from app.core.errors import AppError
 from app.integrations import email as mail
 from app.integrations.email import templates
 from app.modules.accounts import repo
-from app.modules.accounts.models import OtpCode, UserAccount
+from app.modules.accounts.models import AuthToken, OtpCode, UserAccount
 from app.modules.catalog import settings as catalog_settings
 
 # Đuôi email trường quyết định loại Người thuê (FR-01).
@@ -37,6 +38,9 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 OTP_PURPOSE = "otp_activation"
 OTP_MAX_ATTEMPTS = 5
 OTP_RESEND_COOLDOWN = timedelta(seconds=30)
+LOGIN_MAX_FAILURES = 5
+RESET_PURPOSE = "reset_password"
+RESET_RESEND_COOLDOWN = timedelta(seconds=30)
 
 
 def normalize_email(email: str) -> str:
@@ -241,4 +245,194 @@ async def verify_otp(session: AsyncSession, *, email: str, code: str) -> UserAcc
             details={"attempts_left": attempts_left} if attempts_left else {},
         )
     assert user is not None
+    return user
+
+
+# --- Đăng nhập (UC03) ---------------------------------------------------------------------------
+
+
+class _LoginResult(Enum):
+    OK = "ok"
+    BAD = "bad"
+    LOCKED = "locked"
+    NOT_ACTIVATED = "not_activated"
+    DISABLED = "disabled"
+
+
+_dummy_hash: str | None = None
+
+
+def _burn_time(password: str) -> None:
+    """Email không có thì vẫn chạy bcrypt một lần, để thời gian trả lời không lộ email."""
+    global _dummy_hash
+    if _dummy_hash is None:
+        _dummy_hash = security.hash_password("khong-co-tai-khoan")
+    security.verify_password(password, _dummy_hash)
+
+
+async def login(session: AsyncSession, *, email: str, password: str) -> UserAccount:
+    """Kiểm email, mật khẩu (FR-03, NFR-06).
+
+    Sai mật khẩu thì `INVALID_CREDENTIALS` cho cả email không có, để không lộ email nào đã đăng
+    ký. Sai 5 lần liên tiếp thì Khóa đăng nhập tạm thời `login_lock_minutes` phút (cấu hình FR-55):
+    lần thử sau đó, kể cả đúng mật khẩu, bị `LOGIN_LOCKED` kèm thời điểm mở. Hết hạn thì đăng
+    nhập được; đăng nhập đúng thì bộ đếm về 0. Tài khoản chưa kích hoạt nhập đúng mật khẩu thì
+    `ACCOUNT_NOT_ACTIVATED` để app mở màn kích hoạt. Khóa tài khoản (FR-31) không chặn đăng nhập.
+    """
+    email = normalize_email(email)
+    locked_until = None
+    async with session.begin():
+        user = await repo.get_by_email(session, email, for_update=True)
+        now = clock.now()
+        if user is None:
+            _burn_time(password)
+            result = _LoginResult.BAD
+        elif user.login_locked_until is not None and user.login_locked_until > now:
+            locked_until = user.login_locked_until
+            result = _LoginResult.LOCKED
+        elif not security.verify_password(password, user.password_hash):
+            failures = user.failed_logins + 1
+            if failures >= LOGIN_MAX_FAILURES:
+                minutes = await catalog_settings.get(session, "login_lock_minutes")
+                user.login_locked_until = now + timedelta(minutes=minutes)
+                # Hết khóa thì lại có đủ 5 lần thử.
+                user.failed_logins = 0
+            else:
+                user.failed_logins = failures
+            result = _LoginResult.BAD
+        else:
+            user.failed_logins = 0
+            user.login_locked_until = None
+            if user.status == AccountStatus.PENDING:
+                result = _LoginResult.NOT_ACTIVATED
+            elif user.status == AccountStatus.DISABLED:
+                result = _LoginResult.DISABLED
+            else:
+                result = _LoginResult.OK
+    if result == _LoginResult.BAD:
+        raise AppError("INVALID_CREDENTIALS", "wrong email or password", status_code=401)
+    if result == _LoginResult.LOCKED:
+        assert locked_until is not None
+        wait = max(1, int((locked_until - clock.now()).total_seconds() + 0.999))
+        raise AppError(
+            "LOGIN_LOCKED",
+            "too many failed logins",
+            status_code=429,
+            details={"locked_until": locked_until.isoformat(), "retry_after_s": wait},
+            headers={"Retry-After": str(wait)},
+        )
+    if result == _LoginResult.NOT_ACTIVATED:
+        raise AppError(
+            "ACCOUNT_NOT_ACTIVATED",
+            "account not activated",
+            status_code=403,
+            details={"email": email},
+        )
+    if result == _LoginResult.DISABLED:
+        raise AppError("ACCOUNT_DISABLED", "account disabled", status_code=403)
+    assert user is not None
+    return user
+
+
+# --- Quên và đặt lại mật khẩu (UC04) ------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class ResetSent:
+    email: str
+    ttl_minutes: int
+    email_sent: bool
+
+
+def reset_link(token: str) -> str:
+    base = get_settings().public_base_url.rstrip("/")
+    return f"{base}/app/dat-mat-khau?token={token}"
+
+
+async def issue_password_token(
+    session: AsyncSession, user: UserAccount, purpose: str, ttl: timedelta
+) -> str:
+    """Hủy link cũ, tạo link một lần mới trong giao dịch của người gọi. Trả mã gốc để gửi thư.
+
+    Dùng cho đặt lại mật khẩu (FR-04) và đặt mật khẩu lần đầu của nhân viên mới (FR-32, story 6.4,
+    `purpose="set_password"`).
+    """
+    now = clock.now()
+    await repo.retire_tokens(session, user.id, now)
+    token = secrets.token_urlsafe(32)
+    session.add(
+        AuthToken(
+            user_id=user.id,
+            purpose=purpose,
+            token_hash=security.hash_code("link", token),
+            expires_at=now + ttl,
+            created_at=now,
+        )
+    )
+    await session.flush()
+    return token
+
+
+async def forgot_password(session: AsyncSession, *, email: str) -> ResetSent:
+    """Gửi link đặt lại tới email đã đăng ký (mọi vai trò). Email chưa đăng ký thì 404 riêng."""
+    email = normalize_email(email)
+    ttl_minutes = get_settings().password_reset_ttl_minutes
+    async with session.begin():
+        user = await repo.get_by_email(session, email, for_update=True)
+        if user is None or user.status == AccountStatus.DISABLED:
+            raise AppError("EMAIL_NOT_REGISTERED", "email not registered", status_code=404)
+        last = await repo.latest_token(session, user.id)
+        now = clock.now()
+        if last is not None and now - last.created_at < RESET_RESEND_COOLDOWN:
+            wait = RESET_RESEND_COOLDOWN - (now - last.created_at)
+            raise AppError(
+                "RESET_TOO_SOON",
+                "wait before requesting another link",
+                status_code=429,
+                details={"retry_after_s": max(1, int(wait.total_seconds() + 0.999))},
+            )
+        token = await issue_password_token(
+            session, user, RESET_PURPOSE, timedelta(minutes=ttl_minutes)
+        )
+    sent = await mail.deliver(templates.password_reset(email, reset_link(token), ttl_minutes))
+    return ResetSent(email=email, ttl_minutes=ttl_minutes, email_sent=sent)
+
+
+async def _usable_token(session: AsyncSession, token: str, *, for_update: bool) -> AuthToken:
+    row = await repo.get_token(session, security.hash_code("link", token), for_update=for_update)
+    if row is None or row.used_at is not None:
+        raise AppError("RESET_LINK_INVALID", "link unknown or already used", status_code=422)
+    if row.expires_at <= clock.now():
+        # Kèm email để màn có lối gửi lại link ngay (người mở link đã có quyền vào hộp thư đó).
+        user = await repo.get(session, row.user_id)
+        details = {"email": user.email} if user is not None else {}
+        raise AppError("RESET_LINK_EXPIRED", "link expired", status_code=422, details=details)
+    return row
+
+
+async def check_reset_token(session: AsyncSession, *, token: str) -> str:
+    """Email của link còn dùng được; link lạ, đã dùng hay hết hạn thì `AppError` 422."""
+    async with session.begin():
+        row = await _usable_token(session, token, for_update=False)
+        user = await repo.get(session, row.user_id)
+        assert user is not None
+        return user.email
+
+
+async def reset_password(session: AsyncSession, *, token: str, password: str) -> UserAccount:
+    """Đặt mật khẩu mới bằng link một lần. `token_version` tăng nên mọi phiên cũ bị đăng xuất;
+    Khóa đăng nhập tạm thời được gỡ. Link đặt mật khẩu lần đầu thì kích hoạt luôn tài khoản."""
+    async with session.begin():
+        row = await _usable_token(session, token, for_update=True)
+        user = await repo.get(session, row.user_id, for_update=True)
+        assert user is not None
+        now = clock.now()
+        row.used_at = now
+        user.password_hash = security.hash_password(password)
+        user.token_version += 1
+        user.failed_logins = 0
+        user.login_locked_until = None
+        if row.purpose == "set_password" and user.status == AccountStatus.PENDING:
+            user.status = AccountStatus.ACTIVE.value
+            user.activated_at = now
     return user

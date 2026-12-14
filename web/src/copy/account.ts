@@ -92,3 +92,62 @@ export const ACTIVATE_TEXT = {
   toMap: "Vào bản đồ xe",
   signIn: "Đăng nhập",
 } as const;
+
+export const LOGIN_TEXT = {
+  documentTitle: `Đăng nhập · ${ACCOUNT_BRAND}`,
+  headline: "Đăng nhập",
+  lede: "Dùng email trường và mật khẩu của bạn.",
+  forgot: "Quên mật khẩu?",
+  submit: "Đăng nhập",
+  submitting: "Đang đăng nhập",
+  lockedFor: (minutes: number) =>
+    `Sai mật khẩu 5 lần liền nên đăng nhập đang tạm khóa. Bạn thử lại sau ${minutes} phút.`,
+  retryIn: (left: string) => `Thử lại sau ${left}`,
+  unlocked: "Hết thời gian tạm khóa, bạn đăng nhập lại được rồi.",
+  notActivated: "Tài khoản này chưa kích hoạt. Mã kích hoạt sẽ gửi về email trường của bạn.",
+  sendCode: "Gửi mã kích hoạt",
+  sendingCode: "Đang gửi mã",
+  noAccount: "Chưa có tài khoản?",
+  register: "Đăng ký",
+} as const;
+
+export const FORGOT_TEXT = {
+  documentTitle: `Quên mật khẩu · ${ACCOUNT_BRAND}`,
+  headline: "Quên mật khẩu",
+  lede: "Nhập email đã đăng ký, link đặt lại mật khẩu sẽ gửi về hộp thư đó.",
+  submit: "Gửi link đặt lại",
+  submitting: "Đang gửi link",
+  sentHeadline: "Đã gửi link",
+  sentTo: (email: string) => `Link đặt lại mật khẩu đã gửi tới ${email}.`,
+  ttl: (minutes: number) =>
+    `Link dùng được một lần trong ${minutes} phút. Chưa thấy thư thì xem cả hộp thư rác.`,
+  notSent: "Chưa gửi được thư. Bạn thử gửi lại link sau ít phút.",
+  resend: "Gửi lại link",
+  resending: "Đang gửi lại",
+  resent: "Đã gửi link mới, link cũ không dùng được nữa.",
+  wait: (seconds: number) => `Vừa gửi link xong, chờ ${seconds} giây rồi gửi lại.`,
+  register: "Đăng ký tài khoản",
+  back: "Quay lại đăng nhập",
+} as const;
+
+export const RESET_TEXT = {
+  documentTitle: `Đặt mật khẩu mới · ${ACCOUNT_BRAND}`,
+  headline: "Đặt mật khẩu mới",
+  checking: "Đang kiểm tra link",
+  forEmail: (email: string) => `Mật khẩu mới cho tài khoản ${email}.`,
+  password: "Mật khẩu mới",
+  submit: "Lưu mật khẩu mới",
+  submitting: "Đang lưu",
+  expiredHeadline: "Link đã hết hạn",
+  expiredNote: "Link đặt lại chỉ dùng được trong thời hạn ghi trong thư. Gửi link mới để làm tiếp.",
+  invalidHeadline: "Link không dùng được",
+  resend: "Gửi lại link",
+  doneHeadline: "Đã đổi mật khẩu",
+  doneNote: "Các phiên đăng nhập cũ đã thoát. Bạn đăng nhập lại bằng mật khẩu mới.",
+  signIn: "Đăng nhập",
+} as const;
+
+export const SIGN_OUT_TEXT = {
+  signOut: "Đăng xuất",
+  signingOut: "Đang đăng xuất",
+} as const;

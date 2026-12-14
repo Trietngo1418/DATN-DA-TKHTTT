@@ -24,6 +24,14 @@ export const ERROR_TEXT = {
   OTP_EXPIRED: "Mã đã hết hạn hoặc đã có mã mới. Gửi lại mã để nhận mã khác.",
   OTP_TOO_MANY_ATTEMPTS: "Nhập sai quá 5 lần nên mã đã bị hủy. Gửi lại mã để nhận mã mới.",
   OTP_RESEND_TOO_SOON: "Vừa gửi mã xong, bạn chờ ít giây rồi gửi lại.",
+  // Tài khoản: đăng nhập, quên và đặt lại mật khẩu
+  INVALID_CREDENTIALS: "Email hoặc mật khẩu chưa đúng.",
+  LOGIN_LOCKED: "Sai mật khẩu 5 lần liền nên đăng nhập đang tạm khóa.",
+  ACCOUNT_NOT_ACTIVATED: "Tài khoản này chưa kích hoạt bằng mã gửi qua email.",
+  ACCOUNT_DISABLED: "Tài khoản này đã ngừng hoạt động. Bạn liên hệ phòng quản lý xe để hỏi thêm.",
+  RESET_TOO_SOON: "Vừa gửi link xong, bạn chờ ít giây rồi gửi lại.",
+  RESET_LINK_INVALID: "Link này không dùng được nữa, có thể đã dùng rồi hoặc đã có link mới hơn.",
+  RESET_LINK_EXPIRED: "Link đặt lại mật khẩu đã hết hạn.",
 } as const;
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;

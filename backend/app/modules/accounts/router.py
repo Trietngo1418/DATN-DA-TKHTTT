@@ -12,11 +12,17 @@ from app.modules.accounts import service
 from app.modules.accounts.models import UserAccount
 from app.modules.accounts.schemas import (
     EmailIn,
+    LoginIn,
+    OkOut,
     OtpSentOut,
     PermissionsOut,
     ProfileOut,
     RegisterIn,
+    ResetCheckOut,
+    ResetPasswordIn,
+    ResetSentOut,
     SessionOut,
+    TokenIn,
     VerifyOtpIn,
 )
 
@@ -95,6 +101,67 @@ async def resend_otp(body: EmailIn, session: SessionDep) -> OtpSentOut:
 async def verify_otp(body: VerifyOtpIn, session: SessionDep, response: Response) -> SessionOut:
     user = await service.verify_otp(session, email=body.email, code=body.code)
     return open_session(response, user)
+
+
+@auth.post(
+    "/login",
+    response_model=SessionOut,
+    summary="Đăng nhập (mọi vai trò); trả JWT trong cookie httpOnly và trong body",
+)
+async def login(body: LoginIn, session: SessionDep, response: Response) -> SessionOut:
+    user = await service.login(session, email=body.email, password=body.password)
+    return open_session(response, user)
+
+
+@auth.post("/logout", response_model=OkOut, summary="Đăng xuất: xóa cookie phiên")
+async def logout(response: Response) -> OkOut:
+    response.delete_cookie(
+        SESSION_COOKIE,
+        path="/",
+        httponly=True,
+        secure=get_settings().session_cookie_secure,
+        samesite="lax",
+    )
+    return OkOut(ok=True)
+
+
+@auth.post(
+    "/password/forgot",
+    response_model=ResetSentOut,
+    summary="Gửi link đặt lại mật khẩu tới email đã đăng ký",
+)
+async def forgot_password(body: EmailIn, session: SessionDep) -> ResetSentOut:
+    sent = await service.forgot_password(session, email=body.email)
+    return ResetSentOut(email=sent.email, ttl_minutes=sent.ttl_minutes, email_sent=sent.email_sent)
+
+
+@auth.post(
+    "/password/check",
+    response_model=ResetCheckOut,
+    summary="Kiểm link đặt lại còn dùng được không (trước khi hiện ô mật khẩu)",
+)
+async def check_reset(body: TokenIn, session: SessionDep) -> ResetCheckOut:
+    return ResetCheckOut(email=await service.check_reset_token(session, token=body.token))
+
+
+@auth.post(
+    "/password/reset",
+    response_model=ResetCheckOut,
+    summary="Đặt mật khẩu mới bằng link trong thư; mọi phiên cũ bị đăng xuất",
+)
+async def reset_password(body: ResetPasswordIn, session: SessionDep) -> ResetCheckOut:
+    user = await service.reset_password(session, token=body.token, password=body.password)
+    return ResetCheckOut(email=user.email)
+
+
+@me.get("/profile", response_model=ProfileOut, summary="Hồ sơ của người gọi (mọi vai trò)")
+async def my_profile(
+    user: Annotated[CurrentUser, Depends(require(Perm.ACCOUNT_SELF))], session: SessionDep
+) -> ProfileOut:
+    async with session.begin():
+        row = await service.get_user(session, user.id)
+    assert row is not None
+    return profile_out(row)
 
 
 @me.get(
