@@ -3,13 +3,15 @@
 // 4. campus-n có hai dạng và ba bãi; tâm bãi và từng Dock lệch < 1 m so với geoToScene của dữ liệu nạp,
 // tâm bãi lệch < 1 m so với mặt bằng, trục bãi trong dữ liệu trùng trục mặt bằng; số tam giác GPU vẽ có
 // trần; 5. phép khớp mặt bằng: tim đại lộ Nguyễn Văn Linh trên OSM rơi vào dải đại lộ của mặt bằng.
-// Đợt E: 6. phone, studio, relief-abn đủ nút, trong ngân sách; màn điện thoại giữ UV; tổng GLB trang mở đầu
-// ≤ 4 MiB; 7. routes-abn.json: tuyến nằm trên đường của PMTiles, độ dài và hai đầu đúng Cơ sở.
+// Đợt E: 6. phone, studio, relief-abn đủ nút, trong ngân sách; màn điện thoại giữ UV; 7. routes-abn.json: tuyến nằm
+// trên đường của PMTiles, độ dài và hai đầu đúng Cơ sở. Story 14.11: GLB trang mở đầu dạng phim trong ngân sách
+// từng chương của chapter-assets.json, đủ tệp.
 // Story 14.9: 8. ktx.glb có Bãi ký túc xá: tâm bãi và từng Dock lệch < 1 m so với geoToScene của dữ liệu nạp, hàng
 // ô bắt đầu ngoài tường chắn thềm; gốc KTX và nút gốc lienket.glb ở khung mới (cũ + LECH_3_7); mặt đất campus-n
 // dừng ở mép nam, nhường lòng rạch cho lienket.glb.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import { getBounds, type Node, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, type InstancedMesh } from "@gltf-transform/extensions";
 import jsQRModule from "jsqr";
@@ -100,20 +102,56 @@ for (const [file, max] of Object.entries(KB_BUDGET)) {
   const row = report.find((r) => r.file === file);
   check(!!row && row.kb <= max, `${file}: ${row?.kb ?? "thiếu"} KB ≤ ${max} KB`);
 }
-// Đúng danh sách LANDING_MODELS của web/src/three/landing/LandingScene.tsx.
-const landingKb = [
-  "scooter-n05.glb",
-  "ebike-mid.glb",
-  "bike-mid.glb",
-  "scooter-lod.glb",
-  "campus-n.glb",
-  "phone.glb",
-  "studio.glb",
-  "relief-abn.glb",
-]
-  .map((f) => report.find((r) => r.file === f)?.kb ?? 0)
-  .reduce((a, b) => a + b, 0);
-check(landingKb <= 4096, `GLB tải ở trang mở đầu ${Math.round(landingKb)} KB ≤ 4 MiB`);
+// Trang mở đầu dạng phim (story 14.11): ngân sách tải theo chương đọc từ web/src/three/landing/chapter-assets.json.
+// Chương 0 là lượt tải đầu (≤ firstLoadKb). Chương sau tải nền từ chương `preloadFrom` (mặc định chương ngay trước)
+// và được chapterKb cho mỗi chương đi trước: sa bàn 11 MB tải nền từ chương 1 thì có năm chương thời gian. Tính
+// theo byte thô của tệp; cột gzip là lượng truyền nếu máy chủ nén.
+type ChapterAssets = {
+  firstLoadKb: number;
+  chapterKb: number;
+  chapters: { id: string; preloadFrom?: number; models: string[] }[];
+};
+const assets = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL("../../../web/src/three/landing/chapter-assets.json", import.meta.url)),
+    "utf8",
+  ),
+) as ChapterAssets;
+const listed = new Set<string>();
+const rows: string[] = [];
+let visitKb = 0;
+let visitGz = 0;
+assets.chapters.forEach((ch, i) => {
+  let kb = 0;
+  let gz = 0;
+  for (const f of ch.models) {
+    check(!listed.has(f), `chương ${i} ${ch.id}: ${f} chưa có ở chương trước`);
+    listed.add(f);
+    const path = fileURLToPath(new URL(f, OUT));
+    if (!existsSync(path)) {
+      check(false, `chương ${i} ${ch.id}: có tệp ${f}`);
+      continue;
+    }
+    const bytes = readFileSync(path);
+    kb += bytes.byteLength / 1024;
+    gz += gzipSync(bytes).byteLength / 1024;
+  }
+  visitKb += kb;
+  visitGz += gz;
+  const from = ch.preloadFrom ?? i - 1;
+  check(i === 0 || (from >= 0 && from < i), `chương ${i} ${ch.id}: preloadFrom ở trước chương`);
+  const max = i === 0 ? assets.firstLoadKb : assets.chapterKb * Math.max(1, i - from);
+  rows.push(
+    `  ${String(i).padStart(2)} ${ch.id.padEnd(16)} ${String(ch.models.length).padStart(4)} ${kb.toFixed(0).padStart(8)} ${gz.toFixed(0).padStart(8)} ${String(max).padStart(6)}`,
+  );
+  check(
+    kb <= max,
+    `trang mở đầu, chương ${i} ${ch.id}: ${kb.toFixed(0)} KB (gzip ${gz.toFixed(0)} KB) ≤ ${max} KB`,
+  );
+});
+console.log(
+  `  chương                tệp   KB thô  KB gzip   trần\n${rows.join("\n")}\n  cả lượt xem: ${(visitKb / 1024).toFixed(2)} MiB thô, ${(visitGz / 1024).toFixed(2)} MiB gzip`,
+);
 
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({

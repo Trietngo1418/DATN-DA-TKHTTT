@@ -339,10 +339,16 @@ function toBuffer(g: Geo, withCol: boolean): BufferGeometry | null {
   return b;
 }
 
-/** Dải phẳng theo nét ở độ cao y, rộng 2·half, nối góc theo phân giác (giới hạn góc nhọn). */
-function strip(g: Geo, line: XZ[], half: number, y: number, off = 0): void {
+/**
+ * Dải phẳng theo nét ở độ cao y, rộng 2·half, nối góc theo phân giác (giới hạn góc nhọn). `lean`: bỏ cặp đỉnh giữa
+ * nằm thẳng hàng với hai cặp kề (điểm chia đều của `densify` trên đoạn thẳng), dải giữ hình mà ít đỉnh hơn. Chỉ dùng
+ * cho lớp nền ở xa: mép thẳng nối hai đỉnh đã lượng tử hóa nên lệch tới nửa bước lưới (khoảng 0,3 m) so với mép răng
+ * cưa cũ, nhìn gần thấy được ở vạch kẻ hẹp.
+ */
+function strip(g: Geo, line: XZ[], half: number, y: number, off = 0, lean = false): void {
   if (line.length < 2) return;
-  const s = g.pos.length / 3;
+  const L: XZ[] = [];
+  const R: XZ[] = [];
   for (let i = 0; i < line.length; i++) {
     const a = line[Math.max(0, i - 1)];
     const b = line[Math.min(line.length - 1, i + 1)];
@@ -362,16 +368,33 @@ function strip(g: Geo, line: XZ[], half: number, y: number, off = 0): void {
     const nx = -tz;
     const nz = tx;
     const [px, pz] = line[i];
-    for (const o of [off - half, off + half]) {
-      g.pos.push(px + nx * o * k, y, pz + nz * o * k);
+    L.push([px + nx * (off - half) * k, pz + nz * (off - half) * k]);
+    R.push([px + nx * (off + half) * k, pz + nz * (off + half) * k]);
+  }
+  // Giữ đỉnh i khi không nối thẳng được từ đỉnh giữ trước tới i + 1 mà mọi cặp bỏ qua lệch dưới 1 mm.
+  const straight = (a: number, j: number) => {
+    for (let i = a + 1; i < j; i++)
+      if (segDist(L[i], L[a], L[j]) > 1e-3 || segDist(R[i], R[a], R[j]) > 1e-3) return false;
+    return true;
+  };
+  let kept = line.map((_, i) => i);
+  if (lean) {
+    kept = [0];
+    for (let j = 2; j < line.length; j++) if (!straight(kept[kept.length - 1], j)) kept.push(j - 1);
+    kept.push(line.length - 1);
+  }
+  const s = g.pos.length / 3;
+  kept.forEach((i, n) => {
+    for (const p of [L[i], R[i]]) {
+      g.pos.push(p[0], y, p[1]);
       g.uv.push(0.02, 0.02);
       g.col.push(1, 1, 1);
     }
-    if (i > 0) {
-      const q = s + (i - 1) * 2;
+    if (n > 0) {
+      const q = s + (n - 1) * 2;
       g.idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2);
     }
-  }
+  });
 }
 /** Mặt phẳng đa giác có lỗ ở độ cao y (pháp tuyến lên). Bỏ tam giác có trọng tâm không qua `keep`. */
 function fillPoly(
@@ -415,27 +438,17 @@ function block(
   let r = clean(ring);
   if (r.length < 3) return;
   if (area(r) > 0) r = r.slice().reverse();
-  let s = 0;
   for (let i = 0; i < r.length; i++) {
     const p = r[i];
     const q = r[(i + 1) % r.length];
     const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
     const b = g.pos.length / 3;
     g.pos.push(p[0], y0, p[1], q[0], y0, q[1], q[0], y0 + h, q[1], p[0], y0 + h, p[1]);
-    const u0 = Math.round(s / cell) - s / cell; // cửa sổ bắt đầu ở góc nhà
-    g.uv.push(
-      u0 + s / cell,
-      0,
-      u0 + (s + L) / cell,
-      0,
-      u0 + (s + L) / cell,
-      h / floor,
-      u0 + s / cell,
-      h / floor,
-    );
+    // Cửa sổ bắt đầu ở góc nhà: u của mỗi mặt tường chạy từ 0 (texture lặp, cộng số nguyên vào u không đổi hình),
+    // nên UV nhỏ, lượng tử hóa mịn.
+    g.uv.push(0, 0, L / cell, 0, L / cell, h / floor, 0, h / floor);
     for (let k = 0; k < 4; k++) g.col.push(...wall);
     g.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
-    s += L;
   }
   fillPoly(g, [r], y0 + h, () => true, roof);
 }
@@ -1401,7 +1414,7 @@ export async function sabanNenModel(): Promise<ModelSpec> {
         let run: XZ[] = [];
         const flush = () => {
           if (run.length >= 2)
-            strip(g.water, run, f.kind === "canal" || f.kind === "river" ? 7 : 3, 0.22);
+            strip(g.water, run, f.kind === "canal" || f.kind === "river" ? 7 : 3, 0.22, 0, true);
           run = [];
         };
         for (const p of line) keep(p) ? run.push(p) : flush();
@@ -1427,7 +1440,7 @@ export async function sabanNenModel(): Promise<ModelSpec> {
         let run: XZ[] = [];
         const flush = () => {
           if (run.length >= 2)
-            strip(target, run, spec.half * 0.85, spec.cls === "minor" ? 0.3 : 0.36);
+            strip(target, run, spec.half * 0.85, spec.cls === "minor" ? 0.3 : 0.36, 0, true);
           run = [];
         };
         for (const p of line) keep(p) ? run.push(p) : flush();
