@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { NAV_TEXT as N } from "@/copy/admin";
+import { Alerts } from "./alerts/Alerts";
 import { Stations } from "./catalog/Stations";
 import { Tariffs } from "./catalog/Tariffs";
 import { Zones } from "./catalog/Zones";
@@ -22,7 +23,7 @@ export default function AdminArea() {
     <Routes>
       <Route element={<AdminShell />}>
         <Route index element={gate(["fleet.view"], <FleetMap />)} />
-        <Route path="canh-bao" element={gate(["alert.handle"], <Pending title={N.alerts} />)} />
+        <Route path="canh-bao" element={gate(["alert.handle"], <Alerts />)} />
         <Route path="xe" element={gate(["vehicles.view"], <Pending title={N.vehicles} />)} />
         <Route
           path="nguy-co-hong"

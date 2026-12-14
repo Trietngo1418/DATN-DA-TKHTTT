@@ -174,7 +174,7 @@ async def my_profile(
 async def my_permissions(
     user: Annotated[CurrentUser, Depends(require(Perm.ACCOUNT_SELF))],
 ) -> PermissionsOut:
-    return PermissionsOut(role=user.role, permissions=sorted(user.permissions))
+    return PermissionsOut(user_id=user.id, role=user.role, permissions=sorted(user.permissions))
 
 
 @me.patch(

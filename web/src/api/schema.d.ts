@@ -2351,6 +2351,12 @@ export interface components {
          * @description Tập quyền của người gọi để frontend ẩn menu (AD-16).
          */
         PermissionsOut: {
+            /**
+             * User Id
+             * Format: uuid
+             * @description Id người gọi: biết việc nào do chính mình nhận
+             */
+            user_id: string;
             role: components["schemas"]["UserRole"];
             /**
              * Permissions

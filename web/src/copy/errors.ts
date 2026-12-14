@@ -37,6 +37,11 @@ export const ERROR_TEXT = {
   NAME_TOO_LONG: "Họ tên dài quá 100 ký tự, bạn rút gọn lại nhé.",
   WRONG_PASSWORD: "Mật khẩu hiện tại chưa đúng.",
   PASSWORD_UNCHANGED: "Mật khẩu mới cần khác mật khẩu hiện tại.",
+  // Cảnh báo
+  ALERT_NOT_FOUND: "Cảnh báo này không còn trong danh sách.",
+  ALERT_TAKEN: "Việc này đã có người khác nhận.",
+  ALERT_NOT_CLAIMED: "Cần nhận việc trước khi đánh dấu đã xử lý.",
+  ALERT_RESOLVED: "Cảnh báo này đã được xử lý.",
 } as const;
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;

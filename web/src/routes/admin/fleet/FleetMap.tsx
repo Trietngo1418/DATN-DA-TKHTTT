@@ -9,6 +9,7 @@ import { FloatingPanel } from "@/components/FloatingPanel";
 import { Icon } from "@/components/Icon";
 import { SegmentedToggle } from "@/components/SegmentedToggle";
 import { StatusChip } from "@/components/StatusChip";
+import { ToastViewport } from "@/components/Toast";
 import { VehicleDot } from "@/components/VehicleDot";
 import { SHELL_TEXT, FLEET_TEXT as T, TOOLBAR_TEXT as TB } from "@/copy/admin";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
@@ -16,6 +17,7 @@ import { formatTime } from "@/lib/format";
 import { VEHICLE_STATUSES, VEHICLE_TYPES } from "@/lib/vehicleDot";
 import type { CampusKey } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
+import { useAlertToasts } from "../alerts/queries";
 import { FLEET_POLL_MS, useFleet } from "../queries";
 import { AdminToolbar } from "../shell";
 import {
@@ -145,6 +147,13 @@ export function FleetMap() {
     () => (fleet.data ? toMapStations(fleet.data, campus) : []),
     [fleet.data, campus],
   );
+  // Bấm thông báo nổi Cảnh báo mới: mở panel đúng Xe, đổi Cơ sở và bỏ lọc Loại xe nếu đang che Xe đó.
+  useAlertToasts((e) => {
+    const v = fleet.data?.vehicles.find((x) => x.id === e.vehicle_id);
+    if (v && v.campus !== campus) setCampus(v.campus);
+    if (v && type !== "all" && v.vehicle_type !== type) setType("all");
+    setSelected(e.vehicle_id);
+  }, view === "3d");
   const byType = useMemo(() => typeCounts(inCampus), [inCampus]);
   const byStatus = useMemo(() => statusCounts(shown), [shown]);
   const picked = selected ? shown.find((v) => v.id === selected) : undefined;
@@ -253,6 +262,7 @@ export function FleetMap() {
           ) : null}
           <Legend counts={byStatus} />
         </div>
+        <ToastViewport className="absolute top-3 left-1/2 -translate-x-1/2" />
         {picked ? (
           <div className="pointer-events-none absolute top-3 right-3">
             <VehicleSummary

@@ -7526,6 +7526,12 @@
       },
       "PermissionsOut": {
         "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id",
+            "description": "Id người gọi: biết việc nào do chính mình nhận"
+          },
           "role": {
             "$ref": "#/components/schemas/UserRole"
           },
@@ -7545,6 +7551,7 @@
         },
         "type": "object",
         "required": [
+          "user_id",
           "role",
           "permissions"
         ],
