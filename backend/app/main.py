@@ -8,6 +8,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.openapi.utils import get_openapi
 from pydantic import BaseModel
 
+from app.core.audit_api import staff as audit_staff
 from app.core.config import get_settings
 from app.core.db import dispose_engine
 from app.core.errors import ErrorOut, install_error_handlers
@@ -98,6 +99,7 @@ def create_app() -> FastAPI:
     # Tài khoản: /me/* cần token (AD-16).
     app.include_router(accounts_me, prefix="/api/v1")
     app.include_router(catalog_staff, prefix="/api/v1")
+    app.include_router(audit_staff, prefix="/api/v1")
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app
 

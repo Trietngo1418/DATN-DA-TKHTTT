@@ -55,3 +55,29 @@ class TariffAdminOut(TariffOut):
     id: str
     created_at: datetime
     locked: bool = Field(description="Đã tới ngày hiệu lực: bất biến, không sửa, không xóa")
+
+
+class SettingOut(BaseModel):
+    key: str
+    value: int
+    default: int = Field(description="Mặc định theo hồ sơ chạy (APP_PROFILE)")
+    min: int
+    max: int
+    unit: str = Field(description="minute, second, point hoặc kmh")
+
+
+class SettingGroupOut(BaseModel):
+    group: str = Field(
+        description="otp, reservation, login_lock, offline, driving_score, speed_limit"
+    )
+    items: list[SettingOut]
+
+
+class SettingsOut(BaseModel):
+    groups: list[SettingGroupOut]
+
+
+class SettingsIn(BaseModel):
+    """Các giá trị cần đổi, theo khóa; khóa không gửi giữ nguyên."""
+
+    values: dict[str, int]

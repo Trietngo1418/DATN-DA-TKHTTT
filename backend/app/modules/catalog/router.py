@@ -9,7 +9,10 @@ from app.core import clock
 from app.core.deps import SessionDep
 from app.core.permissions import CurrentUser, Perm, require
 from app.modules.catalog import service, tariffs
+from app.modules.catalog import settings as system_settings
 from app.modules.catalog.schemas import (
+    SettingsIn,
+    SettingsOut,
     TariffAdminOut,
     TariffIn,
     TariffListOut,
@@ -24,6 +27,7 @@ staff = APIRouter(prefix="/staff", tags=["catalog"])
 # viên thêm, sửa, xóa.
 StaffViewer = Annotated[CurrentUser, Depends(require(Perm.FLEET_VIEW))]
 TariffManager = Annotated[CurrentUser, Depends(require(Perm.TARIFF_MANAGE))]
+SettingsManager = Annotated[CurrentUser, Depends(require(Perm.SETTINGS_MANAGE))]
 
 
 @public.get("/tariffs", response_model=TariffListOut, summary="Bảng giá đang hiệu lực")
@@ -79,3 +83,13 @@ async def delete_tariff(
     session: SessionDep, user: TariffManager, tariff_id: uuid.UUID
 ) -> TariffAdminOut:
     return await tariffs.delete(session, user.id, tariff_id)
+
+
+@staff.get("/settings", response_model=SettingsOut, summary="Cấu hình hệ thống theo 6 nhóm")
+async def get_settings_screen(session: SessionDep, _: SettingsManager) -> SettingsOut:
+    return await system_settings.screen(session)
+
+
+@staff.put("/settings", response_model=SettingsOut, summary="Lưu cấu hình; sai ô nào báo ô đó")
+async def put_settings(session: SessionDep, user: SettingsManager, body: SettingsIn) -> SettingsOut:
+    return await system_settings.save(session, dict(body.values), user.id)

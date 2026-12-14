@@ -19,7 +19,9 @@ from sqlalchemy.orm import Session, SessionTransaction
 from app.core import audit, clock
 from app.core import settings_registry as registry
 from app.core.config import get_settings
+from app.core.errors import AppError
 from app.modules.catalog import repo
+from app.modules.catalog.schemas import SettingGroupOut, SettingOut, SettingsOut
 
 AUDIT_ACTION = "setting.updated"
 AUDIT_ENTITY = "system_setting"
@@ -89,3 +91,47 @@ def _on_transaction_end(sync_session: Session, transaction: SessionTransaction) 
     clear_cache()
     if transaction.parent is None:
         sync_session.info.pop(_DIRTY, None)
+
+
+# Màn Cấu hình hệ thống (story 6.5 phần 6.6, QT-29): mỗi lời gọi của endpoint một giao dịch.
+
+
+async def screen(session: AsyncSession) -> SettingsOut:
+    """Đủ 6 nhóm theo thứ tự registry, kèm giá trị hiện hành, mặc định và miền hợp lệ."""
+    profile = get_settings().app_profile
+    async with session.begin():
+        values = await get_all(session)
+    groups: dict[str, list[SettingOut]] = {}
+    for d in registry.REGISTRY.values():
+        groups.setdefault(d.group, []).append(
+            SettingOut(
+                key=d.key,
+                value=values[d.key],
+                default=registry.default_for(d.key, profile),
+                min=d.min,
+                max=d.max,
+                unit=d.unit,
+            )
+        )
+    return SettingsOut(groups=[SettingGroupOut(group=g, items=i) for g, i in groups.items()])
+
+
+async def save(session: AsyncSession, values: dict[str, object], actor: uuid.UUID) -> SettingsOut:
+    """Kiểm hết trước, sai ô nào báo ô đó và không lưu gì; đúng hết thì lưu trong một giao dịch."""
+    fields = []
+    for key, value in values.items():
+        try:
+            registry.validate(key, value)
+        except AppError as exc:
+            fields.append({"loc": ["body", "values", key], "type": exc.code.lower(), **exc.details})
+    if fields:
+        raise AppError(
+            "VALIDATION_FAILED",
+            "invalid setting values",
+            status_code=422,
+            details={"fields": fields},
+        )
+    async with session.begin():
+        for key, value in values.items():
+            await set(session, key, value, actor=actor)
+    return await screen(session)
