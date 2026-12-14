@@ -218,7 +218,8 @@ export function Stations() {
           }}
         />
       </AdminToolbar>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_380px] gap-3">
+      {/* R11.5: bản đồ 8 cột, thẻ danh sách hoặc biểu mẫu 4 cột cao bằng bản đồ. */}
+      <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
         <MapView
           vehicles={dots}
           stations={pins}
@@ -227,23 +228,23 @@ export function Stations() {
           zoomInLabel={FLEET_TEXT.zoomIn}
           zoomOutLabel={FLEET_TEXT.zoomOut}
           fitCampus={campus}
-          className="h-full min-h-[360px]"
+          className="col-span-8 h-full min-h-[360px]"
           onReady={(m) => {
             setMap(m);
             setMapIdle(true);
           }}
         />
-        <Card className="flex min-h-0 flex-col overflow-y-auto">
+        <Card className="col-span-4 flex min-h-0 flex-col overflow-y-auto">
           {mode.kind === "list" ? (
             <>
               <CardTitle aside={stations.data ? String(inCampus.length) : undefined}>
                 {T.list}
               </CardTitle>
-              <p aria-live="polite" className={cn("mb-3 text-body-sm", !notice && "sr-only")}>
+              <p aria-live="polite" className={cn("mb-3 text-body-md", !notice && "sr-only")}>
                 {notice}
               </p>
               {!canEdit ? (
-                <p className="mb-3 text-body-sm text-ink-secondary">{T.viewOnly}</p>
+                <p className="mb-3 text-body-md text-ink-secondary">{T.viewOnly}</p>
               ) : null}
               {stations.isPending ? (
                 <p className="text-body-md text-ink-secondary">{T.loading}</p>
@@ -277,14 +278,11 @@ export function Stations() {
                 </ul>
               )}
               {canEdit ? (
-                <Button
-                  variant="ghost"
-                  size="md"
-                  className="mt-4 self-start"
-                  onClick={() => open({ kind: "new" })}
-                >
-                  {T.add}
-                </Button>
+                <div className="mt-auto pt-4">
+                  <Button variant="ghost" size="md" onClick={() => open({ kind: "new" })}>
+                    {T.add}
+                  </Button>
+                </div>
               ) : null}
             </>
           ) : (
@@ -348,10 +346,12 @@ function StationItem({
           )}
         >
           <span className="text-body-md font-semibold text-ink">{s.name}</span>
-          <span className="text-body-sm text-ink-secondary num">
+          <span className="text-body-md text-ink-secondary num">
             {T.parked(parked, s.capacity)}
           </span>
-          <span className="text-help text-ink-tertiary num">{T.meta(s.radius_m, s.docks)}</span>
+          <span className="max-w-full truncate text-body-md text-ink-secondary num">
+            {T.meta(s.radius_m, s.docks)}
+          </span>
         </button>
         {canEdit ? (
           <span className="flex shrink-0 gap-2">
@@ -462,7 +462,7 @@ function StationForm({
   const pos = draft.position;
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-4">
       <CardTitle aside={TB.campusName(campus)}>
         {editing ? T.form.edit(editing.name) : T.form.add}
       </CardTitle>
@@ -478,7 +478,7 @@ function StationForm({
         )}
       </Field>
       <div className="flex flex-col gap-1">
-        <span className="text-body-sm font-medium text-ink">{T.form.location}</span>
+        <span className="font-medium text-body-md text-ink">{T.form.location}</span>
         <p
           aria-live="polite"
           className={cn(
@@ -489,7 +489,7 @@ function StationForm({
           {err("location") ??
             (pos ? T.form.picked(pos[1].toFixed(6), pos[0].toFixed(6)) : T.form.pickHint)}
         </p>
-        {pos ? <p className="text-help text-ink-tertiary">{T.form.pickHint}</p> : null}
+        {pos ? <p className="m-0 text-body-md text-ink-secondary">{T.form.pickHint}</p> : null}
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label={T.form.radius} hint={T.form.radiusHint} error={err("radius_m")}>
@@ -532,11 +532,11 @@ function StationForm({
         </Field>
       </div>
       {formError ? (
-        <p role="alert" className="text-body-sm text-danger-strong">
+        <p role="alert" className="text-body-md text-danger-strong">
           {formError}
         </p>
       ) : null}
-      <div className="flex gap-3">
+      <div className="mt-auto flex gap-3">
         <Button type="submit" size="md" className="flex-1" disabled={save.isPending}>
           {save.isPending ? T.form.saving : T.form.save}
         </Button>

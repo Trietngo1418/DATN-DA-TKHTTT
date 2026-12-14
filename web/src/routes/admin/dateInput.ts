@@ -27,3 +27,19 @@ export function vnFromIso(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
 }
+
+/** Ô giờ 24 giờ kiểu Việt Nam: chỉ giữ chữ số (tối đa 4), tự chèn ":" sau giờ. */
+export function typedTime(raw: string): string {
+  const d = raw.replace(/\D/g, "").slice(0, 4);
+  return d.length <= 2 ? d : `${d.slice(0, 2)}:${d.slice(2)}`;
+}
+
+/** "07:30" → "07:30", "7:30" → "07:30"; giờ ngoài 00:00–23:59 hay gõ dở thì null. */
+export function timeOf(text: string): string | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(text.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
+}

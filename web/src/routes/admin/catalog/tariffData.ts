@@ -3,7 +3,8 @@
 import { ApiError } from "@/api/client";
 import type { components } from "@/api/schema";
 import { TARIFF_TEXT } from "@/copy/admin";
-import { fieldErrorTypes, localInputToIso, parseWhole } from "../forms";
+import { isoFromVn, timeOf, vnFromIso } from "../dateInput";
+import { fieldErrorTypes, isoToLocalInput, localInputToIso, parseWhole } from "../forms";
 
 export type TariffRow = components["schemas"]["TariffAdminOut"];
 export type RenterKind = components["schemas"]["RenterKind"];
@@ -35,9 +36,18 @@ export type TariffDraft = {
   unlock_fee: string;
   per_minute: string;
   per_km: string;
-  /** Giá trị ô `datetime-local`. */
-  effective_from: string;
+  /** Ngày hiệu lực gõ kiểu Việt Nam "dd/mm/yyyy" và giờ 24 giờ "hh:mm", theo giờ của máy. */
+  effective_date: string;
+  effective_time: string;
 };
+
+/** Mốc hiệu lực ISO → hai ô ngày, giờ của biểu mẫu (giờ của máy). */
+export function effectiveFields(
+  iso: string,
+): Pick<TariffDraft, "effective_date" | "effective_time"> {
+  const local = isoToLocalInput(iso);
+  return { effective_date: vnFromIso(local.slice(0, 10)), effective_time: local.slice(11, 16) };
+}
 
 export const MONEY_FIELDS = ["unlock_fee", "per_minute", "per_km"] as const;
 
@@ -63,8 +73,12 @@ export function checkDraft(
     else if (n < 0) errors[f] = "greater_than_equal";
     else money[f] = n;
   }
-  const iso = localInputToIso(draft.effective_from);
-  if (!iso) errors.effective_from = "required";
+  const day = isoFromVn(draft.effective_date.trim());
+  const time = timeOf(draft.effective_time);
+  const iso = day && time ? localInputToIso(`${day}T${time}`) : null;
+  if (!draft.effective_date.trim() && !draft.effective_time.trim()) {
+    errors.effective_from = "required";
+  } else if (!iso) errors.effective_from = "date_format";
   else if (Date.parse(iso) <= now.getTime()) errors.effective_from = "in_past";
   if (Object.keys(errors).length > 0 || !iso) return { errors };
   return {

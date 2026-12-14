@@ -219,7 +219,8 @@ export function Zones() {
         <CatalogTabs />
         <CampusSelect value={campus} onChange={setCampus} />
       </AdminToolbar>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_380px] gap-3">
+      {/* R11.5: bản đồ 8 cột, thẻ danh sách hoặc biểu mẫu 4 cột cao bằng bản đồ. */}
+      <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
         <MapView
           vehicles={[]}
           stations={[]}
@@ -228,20 +229,20 @@ export function Zones() {
           zoomInLabel={FLEET_TEXT.zoomIn}
           zoomOutLabel={FLEET_TEXT.zoomOut}
           fitCampus={campus}
-          className="h-full min-h-[360px]"
+          className="col-span-8 h-full min-h-[360px]"
           onReady={(m) => {
             setMap(m);
             setMapIdle(true);
           }}
         />
-        <Card className="flex min-h-0 flex-col overflow-y-auto">
+        <Card className="col-span-4 flex min-h-0 flex-col overflow-y-auto">
           {mode.kind === "list" ? (
             <>
-              <p aria-live="polite" className={cn("mb-3 text-body-sm", !notice && "sr-only")}>
+              <p aria-live="polite" className={cn("mb-3 text-body-md", !notice && "sr-only")}>
                 {notice}
               </p>
               {!canEdit ? (
-                <p className="mb-3 text-body-sm text-ink-secondary">{T.viewOnly}</p>
+                <p className="mb-3 text-body-md text-ink-secondary">{T.viewOnly}</p>
               ) : null}
               {zones.isPending ? (
                 <p className="text-body-md text-ink-secondary">{T.loading}</p>
@@ -249,23 +250,21 @@ export function Zones() {
                 <p className="text-body-md text-danger-strong">{T.loadError}</p>
               ) : (
                 <>
-                  <CardTitle aside={String(operating.length)}>{T.operating}</CardTitle>
+                  <CardTitle>{T.list}</CardTitle>
+                  <SubHead count={operating.length}>{T.operating}</SubHead>
                   <ul className="m-0 mb-5 flex list-none flex-col p-0">{operating.map(row)}</ul>
-                  <CardTitle aside={String(noParking.length)}>{T.noParking}</CardTitle>
+                  <SubHead count={noParking.length}>{T.noParking}</SubHead>
                   {noParking.length === 0 ? (
                     <p className="text-body-md text-ink-secondary">{T.noNoParking}</p>
                   ) : (
                     <ul className="m-0 flex list-none flex-col p-0">{noParking.map(row)}</ul>
                   )}
                   {canEdit ? (
-                    <Button
-                      variant="ghost"
-                      size="md"
-                      className="mt-4 self-start"
-                      onClick={() => open({ kind: "new" })}
-                    >
-                      {T.addNoParking}
-                    </Button>
+                    <div className="mt-auto pt-4">
+                      <Button variant="ghost" size="md" onClick={() => open({ kind: "new" })}>
+                        {T.addNoParking}
+                      </Button>
+                    </div>
                   ) : null}
                 </>
               )}
@@ -291,6 +290,16 @@ export function Zones() {
         </Card>
       </div>
     </>
+  );
+}
+
+/** Đầu nhóm trong thẻ danh sách vùng: 16px, không thêm tiêu đề 20px thứ hai vào cùng thẻ (R8). */
+function SubHead({ count, children }: { count: number; children: string }) {
+  return (
+    <h3 className="m-0 mb-2 flex items-baseline justify-between gap-3 font-semibold text-body-lg text-ink">
+      {children}
+      <span className="font-normal text-body-md text-ink-secondary num">{count}</span>
+    </h3>
   );
 }
 
@@ -346,7 +355,7 @@ function ZoneItem({
           />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-body-md font-medium text-ink">{title}</span>
-            <span className="text-help text-ink-tertiary num">{zoneMeta(z)}</span>
+            <span className="truncate text-body-md text-ink-secondary num">{zoneMeta(z)}</span>
           </span>
         </button>
         {canEdit ? (
@@ -467,18 +476,18 @@ function ZoneForm({
   const title = editing ? T.draw.editTitle(zoneTitle(editing)) : T.draw.newTitle;
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-4">
       <CardTitle>{title}</CardTitle>
       <div className="flex flex-col gap-2">
         <p className="text-body-md text-ink">{T.draw.hint}</p>
-        {editing ? <p className="text-help text-ink-tertiary">{T.draw.keepHint}</p> : null}
+        {editing ? <p className="m-0 text-body-md text-ink-secondary">{T.draw.keepHint}</p> : null}
         <div
           className={cn(
             "flex flex-wrap items-center gap-x-4 gap-y-1 rounded-sm px-3 py-2",
             errors.ring ? "bg-danger-surface" : "bg-mist",
           )}
         >
-          <span aria-live="polite" className="font-mono text-label-mono-sm text-ink uppercase num">
+          <span aria-live="polite" className="text-body-md text-ink num">
             {T.draw.count(sketch.points.length, sketch.closed)}
           </span>
           <span className="ml-auto flex gap-3">
@@ -501,7 +510,7 @@ function ZoneForm({
           </span>
         </div>
         {errors.ring ? (
-          <p role="alert" className="text-help text-danger-strong">
+          <p role="alert" className="m-0 text-body-md text-danger-strong">
             {zoneFieldText(errors.ring)}
           </p>
         ) : null}
@@ -521,11 +530,11 @@ function ZoneForm({
         )}
       </Field>
       {formError ? (
-        <p role="alert" className="text-body-sm text-danger-strong">
+        <p role="alert" className="text-body-md text-danger-strong">
           {formError}
         </p>
       ) : null}
-      <div className="flex gap-3">
+      <div className="mt-auto flex gap-3">
         <Button type="submit" size="md" className="flex-1" disabled={save.isPending || unchanged}>
           {save.isPending ? T.draw.saving : T.draw.save}
         </Button>

@@ -166,8 +166,10 @@ export const TARIFF_TEXT = {
     perKm: "Giá mỗi km",
     currency: "đ",
     from: "Hiệu lực từ",
-    fromHint: "Tới ngày này thì dòng giá khóa lại, không sửa hay xóa được nữa.",
-    fixedPair: "Loại người thuê và loại xe giữ nguyên khi sửa.",
+    fromHint: "Tới lúc này dòng giá khóa, không sửa được.",
+    time: "Giờ hiệu lực",
+    timePlaceholder: "hh:mm", // copy-ok: mẫu giờ 24 giờ trong ô
+    fixedPair: "Giữ nguyên loại người thuê và loại xe.",
     submitAdd: "Thêm dòng giá",
     submitEdit: "Lưu dòng giá",
     cancelEdit: "Hủy sửa",
@@ -178,7 +180,8 @@ export const TARIFF_TEXT = {
   },
   fieldError: {
     required: "Ô này cần nhập.",
-    requiredDate: "Chọn ngày giờ hiệu lực.",
+    requiredDate: "Nhập ngày giờ hiệu lực.",
+    date_format: "Nhập ngày dd/mm/yyyy và giờ hh:mm.",
     greater_than_equal: "Giá không được âm.",
     int_parsing: "Giá phải là số nguyên đồng.",
     in_past: "Ngày hiệu lực phải sau lúc này.",
@@ -306,8 +309,8 @@ export const SETTINGS_TEXT = {
     speed_limit: "Tốc độ giới hạn",
   } as Record<string, string>,
   groupNotes: {
-    reservation: "Chỉ áp cho lượt giữ mới, lượt đang giữ giữ hạn cũ.",
-    driving_score: "Điểm trừ mỗi lần, chỉ áp cho chuyến mới.",
+    reservation: "Chỉ áp cho lượt giữ mới.",
+    driving_score: "Điểm trừ mỗi lần, áp cho chuyến mới.",
   } as Record<string, string>,
   keys: {
     otp_ttl_minutes: "Hạn của mã OTP",
@@ -327,7 +330,11 @@ export const SETTINGS_TEXT = {
   range: (min: string, max: string, def: string) => `Từ ${min} đến ${max} · mặc định ${def}`,
   loading: "Đang tải cấu hình",
   loadError: "Chưa tải được cấu hình.",
-  changed: (n: number) => (n === 0 ? "Chưa có thay đổi" : `${n} thay đổi chưa lưu`),
+  // Thẻ phụ 4 cột bên phải biểu mẫu (R11.5): ô nào đã đổi, đổi từ đâu sang đâu, nút lưu ở đáy.
+  pending: "Thay đổi chưa lưu",
+  noChanges: "Chưa đổi ô nào.",
+  change: (from: string, to: string) => `${from} → ${to}`,
+  blank: "Để trống",
   reset: "Bỏ thay đổi",
   save: "Lưu cấu hình",
   saving: "Đang lưu",
@@ -397,6 +404,7 @@ export const STATION_TEXT = {
 
 export const ZONE_TEXT = {
   screen: "Vùng",
+  list: "Vùng ở cơ sở này",
   region: (campus: string) => `Bản đồ vùng ở Cơ sở ${campus}`,
   operating: "Vùng hoạt động",
   noParking: "Vùng cấm đỗ",
@@ -963,8 +971,8 @@ export const STAFF_TEXT = {
 
 /** QT-30 điều khiển máy giả lập (story 5.12), công cụ demo chỉ Quản trị viên thấy. */
 export const SIM_TEXT = {
-  demoNote: "Công cụ demo: kịch bản chỉ tác động lên xe giả lập, không đụng tới xe thật.",
-  status: "Trạng thái máy giả lập",
+  demoNote: "Chỉ tác động lên xe giả lập, không đụng tới xe thật.",
+  status: "Máy giả lập",
   online: "Đang chạy",
   offline: "Đang tắt",
   offlineNote:
@@ -972,7 +980,11 @@ export const SIM_TEXT = {
   mqttDown: "Máy chủ chưa nối được kênh điều khiển xe nên chưa gửi được kịch bản.",
   lastSeen: (at: string) => `Tin gần nhất lúc ${at}`,
   never: "Chưa nhận tin nào",
-  counts: { vehicles: "Xe ảo", connected: "Đang nối", moving: "Đang chạy" },
+  // Ba số của máy giả lập gom thành một câu, không dựng ba ô số 0.
+  counts: (vehicles: number, connected: number, moving: number) =>
+    vehicles === 0
+      ? "Chưa có xe ảo nào nối vào."
+      : `${vehicles} xe ảo, ${connected} xe đang nối, ${moving} xe đang chạy.`,
   send: "Gửi kịch bản",
   vehicle: "Xe",
   pickVehicle: "Chọn xe giả lập",
@@ -988,7 +1000,7 @@ export const SIM_TEXT = {
     reset: "Về bình thường",
   },
   effects: {
-    route: "Xe chạy dọc tuyến đã chọn và di chuyển trên bản đồ đội xe.",
+    route: 'Xe chạy dọc tuyến. Xe không có chuyến sẽ bị báo "chạy khi không có chuyến".',
     battery_drop: "Pin tụt về mức đã nhập, dưới 20% thì xe chuyển sang pin yếu.",
     hard_brake: "Xe giảm tốc đột ngột, ghi một lần phanh gấp vào điểm lái.",
     hard_accel: "Xe vọt tốc độ đột ngột, ghi một lần tăng tốc gấp vào điểm lái.",
@@ -997,6 +1009,12 @@ export const SIM_TEXT = {
     move_without_trip: "Xe tự di chuyển dù không ai thuê, hệ thống mở cảnh báo.",
     reset: "Bỏ mọi kịch bản đang chạy, xe đứng yên và gửi bản tin bình thường.",
   },
+  // Mô tả "Chạy theo tuyến" theo xe đang chọn: xe không có chuyến thì nói rõ sẽ mở cảnh báo.
+  routeNoTrip: (code: string) =>
+    `${code} không có chuyến nên sẽ bị báo "chạy khi không có chuyến".`,
+  // Xe trong chuyến hoặc đang bảo trì: máy chủ không xét cảnh báo này (fleet/alerts.check_on_ingest).
+  routeNoAlert: (code: string, maintenance: boolean) =>
+    `${code} ${maintenance ? "đang bảo trì" : "đang trong chuyến"}, chạy tuyến không bị báo.`,
   bikeNoBattery: "Xe đạp không có pin.",
   route: "Tuyến",
   routeAuto: "Tuyến gần xe nhất",

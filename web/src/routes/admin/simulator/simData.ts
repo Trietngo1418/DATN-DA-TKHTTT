@@ -30,6 +30,12 @@ export function blocked(scenario: Scenario, v: Pick<SimVehicle, "vehicle_type"> 
   return scenario === "battery_drop" && v?.vehicle_type === "bike";
 }
 
+/** "Chạy theo tuyến" có mở cảnh báo xe chạy khi không có chuyến không: máy chủ bỏ qua xe đang trong
+ *  chuyến và xe đang bảo trì (fleet/alerts.check_on_ingest), mọi xe khác chạy là bị báo. */
+export function routeOpensAlert(v: Pick<SimVehicle, "status">) {
+  return v.status !== "in_trip" && v.status !== "maintenance";
+}
+
 /** Tuyến xuất phát ở Cơ sở của xe và cho phép Loại xe đó; tuyến trong Cơ sở trước, ngắn trước. */
 export function routesFor(
   routes: readonly SimRoute[],
