@@ -119,3 +119,91 @@ export const DEV_TEXT = {
     views: { truoc: "Mặt trước", sat: "Sát màn 24 mm", sau: "Mặt lưng", xe: "Cạnh xe N-05" },
   },
 } as const;
+
+// Mẫu cho mục lớp nổi và giám sát của trang linh kiện (story 1.8). Câu lấy từ màn mẫu đã duyệt.
+export const DEV_OVERLAY_TEXT = {
+  sections: {
+    overlays: "Lớp nổi",
+    monitor: "Giám sát",
+    rail: "Thanh bên quản trị",
+  },
+  open: {
+    dialog: "Mở hộp thoại",
+    sheet: "Mở bảng trượt",
+    toast: "Báo cảnh báo thử",
+    confirm: "Khóa N-08",
+  },
+  dialog: {
+    title: "Chưa mở khóa được",
+    code: "N-05",
+    description: "Gỡ hai điều này rồi quét lại.",
+    reasons: ["Số dư 6.500đ, cần ít nhất 10.000đ.", "Còn nợ cước 2.300đ từ chuyến trước."],
+    primary: "Nạp tiền",
+    secondary: "Chọn xe khác",
+  },
+  sheet: {
+    title: "Xe N-05",
+    code: "N-05",
+    type: "Scooter điện",
+    lines: ["Pin 82% · còn khoảng 24 km", "Bãi tòa N1 · cách 120 m", "2.000đ mở khóa + 500đ/phút"],
+    primary: "Quét để mở khóa",
+  },
+  panel: {
+    title: "Xe N-08",
+    aside: "đang di chuyển",
+    rows: [
+      ["Chuyến", "Không có chuyến nào"],
+      ["Tốc độ · pin", "11 km/h · 64%"],
+      ["Bản tin gần nhất", "07:42:04 · khóa: mở"],
+    ],
+    lock: "Khóa xe",
+    locking: "Đang chờ xe xác nhận, tối đa 30 giây.",
+  },
+  confirm: {
+    question: "Khóa N-08 khi xe đang chạy 11 km/h?",
+    consequence: "Động cơ ngắt ngay. Chờ xe xác nhận tối đa 30 giây.",
+    confirm: "Khóa N-08",
+  },
+  toast: {
+    title: "Xe chạy khi không có chuyến",
+    detail: "N-08 · gần cổng Cơ sở N · mở xe",
+    time: "vừa xong",
+  },
+  kpi: {
+    usable: { label: "Xe dùng được", suffix: "/37", note: "Cần ít nhất 34" },
+    empty: { label: "Bãi hết xe", suffix: " phút", note: "Tòa N1 · hạn 60 phút" },
+    overdue: { label: "Việc quá hạn", note: "N-21 · chờ 2 giờ 10" },
+    stepLabel: "Đổi số thử",
+  },
+  tasks: {
+    title: "Hàng việc · 4 đang mở",
+    aside: "tuổi / hạn",
+    rows: [
+      {
+        title: "N-08 chạy khi không có chuyến",
+        meta: "Gần cổng · chờ 2 phút / nhận trong 5 phút",
+        chip: "Mới",
+      },
+      {
+        title: "N-21 mất kết nối",
+        meta: "Quảng trường · chờ 2 giờ 10 / hạn 2 giờ",
+        chip: "Quá hạn",
+      },
+      {
+        title: "N-12 pin 18%",
+        meta: "Tòa N1 · chờ 15 phút / hạn 2 giờ · Hùng",
+        chip: "Đang xử lý",
+      },
+      { title: "E-03 hỏng lốp nặng", meta: "chờ 21 phút / sửa trong 48 giờ", chip: "Phiếu" },
+    ],
+  },
+  rail: {
+    brand: "Quản trị xe UEH",
+    groups: [
+      { label: "Giám sát", items: ["Bản đồ đội xe", "Cảnh báo"] },
+      { label: "Vận hành", items: ["Danh sách xe", "Báo hỏng", "Chuyến", "Báo cáo thống kê"] },
+    ],
+    badgeLabel: (n: number) => `${n} việc chưa xử lý`,
+    user: { initials: "HV", name: "Hùng", role: "Nhân viên vận hành · ca sáng" },
+  },
+} as const;

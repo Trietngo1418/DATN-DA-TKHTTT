@@ -13,6 +13,7 @@ import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatFareBreakdown } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { DevShell, Section } from "./DevShell";
+import { OverlaySections } from "./OverlayDemo";
 
 const COUNTS = { e_scooter: 26, e_bike: 14, bike: 10 } as const;
 
@@ -177,6 +178,8 @@ export default function Components() {
           </div>
         </div>
       </Section>
+
+      <OverlaySections />
     </DevShell>
   );
 }
