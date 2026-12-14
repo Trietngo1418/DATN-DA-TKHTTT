@@ -132,8 +132,8 @@ Dự báo lượt thuê có thêm năm phép kiểm. Kết quả ghi ở `_bmad-
 
 - Kiểm thử cuốn chiếu, 10 seed × 3 tuần (`python -m app.ml.eval.backtest forecast`). Mô hình sai ít
   hơn mốc 2,8 điểm MAPE, khoảng tin cậy 95% từ 2,2 đến 3,5 điểm, thắng mốc 27/30 tuần.
-- Khoảng dự báo 80%, cùng lệnh trên: phủ 96,6% số ô. Khoảng rộng hơn mức cần vì số lượt dao động
-  ít hơn Poisson.
+- Khoảng dự báo 80%, cùng lệnh trên: phủ 81,7% số ô. Mức của khoảng được hiệu chỉnh bằng conformal
+  tách đôi. Khoảng Poisson 80% chưa hiệu chỉnh phủ 96,6%, vì số lượt dao động ít hơn Poisson.
 - Nhu cầu bị mất, trong `python -m app.ml.eval forecast`: 3,98% yêu cầu không có xe. Riêng Bãi cổng
   chính B lúc 6–9 giờ mất 43%.
 - Kiểm luật gợi ý thêm/bớt xe (`python -m app.ml.eval.rule_check`). Luật hôm nay chỉ gợi ý thêm xe

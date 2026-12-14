@@ -45,6 +45,7 @@ from app.ml.results import (
     FailureRisk,
     Suggestion,
     available_by_station,
+    interval_level,
     latest_published,
     poisson_interval,
     suggest,
@@ -257,12 +258,15 @@ class ForecastSlotOut(BaseModel):
     predicted_rentals: float = Field(ge=0, description="Lượt thuê dự báo trong khung 3 giờ")
     predicted_low: int = Field(
         ge=0,
-        description="Cận dưới khoảng dự báo 80%: phân vị 10% của Poisson(predicted_rentals)",
+        description="Cận dưới khoảng dự báo 80%: phân vị (1 − L)/2 của Poisson(predicted_rentals). "
+        "Mức L do lần chạy hiệu chỉnh trên 7 ngày lịch sử cuối (conformal tách đôi) để 80% số "
+        "khung thật nằm trong khoảng; lần chạy cũ chưa hiệu chỉnh dùng L = 0,8",
     )
     predicted_high: int = Field(
         ge=0,
-        description="Cận trên khoảng dự báo 80%: phân vị 90% của Poisson(predicted_rentals). "
-        "Dự báo dưới khoảng 0,1 lượt cho khoảng 0–0. Khoảng tính từ lượt dự báo chưa làm tròn",
+        description="Cận trên khoảng dự báo 80%: phân vị (1 + L)/2 của Poisson(predicted_rentals), "
+        "cùng mức L với cận dưới. Khoảng tính từ lượt dự báo chưa làm tròn và luôn chứa lượt dự "
+        "báo làm tròn",
     )
     suggestion: Suggestion = Field(
         description="add: lượt dự báo lớn hơn số Xe sẵn sàng; remove: số Xe từ gấp đôi lượt dự "
@@ -291,8 +295,9 @@ class ForecastEvaluationOut(BaseModel):
     )
     interval_nominal: float | None = Field(
         default=None,
-        description="Độ phủ lý thuyết của khoảng nếu số lượt đúng là Poisson (từ 80% trở lên vì số "
-        "lượt là số nguyên); null với lần chạy cũ chưa đo",
+        description="Độ phủ lý thuyết của khoảng nếu số lượt đúng là Poisson. Thấp hơn "
+        "interval_coverage nghĩa là số lượt thật dao động ít hơn Poisson; null với lần chạy cũ "
+        "chưa đo",
     )
 
 
@@ -363,9 +368,10 @@ async def forecasts(
                 q = q.where(DemandForecast.station_id == station_id)
             rows = list((await session.execute(q.order_by(DemandForecast.slot_start))).scalars())
     by_station: dict[uuid.UUID, list[ForecastSlotOut]] = {}
+    level = interval_level(run.params) if run is not None else FORECAST_INTERVAL
     for r in rows:
         tip = suggest(r.predicted_rentals, available.get(r.station_id, 0))
-        low, high = poisson_interval(r.predicted_rentals, FORECAST_INTERVAL)
+        low, high = poisson_interval(r.predicted_rentals, level)
         by_station.setdefault(r.station_id, []).append(
             ForecastSlotOut(
                 slot_start=r.slot_start.astimezone(VN),

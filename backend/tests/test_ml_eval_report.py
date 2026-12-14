@@ -82,16 +82,21 @@ def test_so_va_run_id_trung_lenh_danh_gia(
 
 
 def test_do_phu_cham_theo_80_phan_tram_khong_noi(run: report.MlRun) -> None:
-    def coverage_row(real: float, nominal: float) -> report.MlRow:
-        folds = [{**r, "coverage": real, "coverage_nominal": nominal} for r in run.folds]
+    def coverage_row(real: float, poisson: float) -> report.MlRow:
+        folds = [{**r, "coverage": real, "coverage_poisson": poisson} for r in run.folds]
         return report.ml_rows(replace(run, folds=folds))[2]
 
-    assert coverage_row(0.81, 0.925).verdict == "Đạt"
-    wide = coverage_row(0.966, 0.925)
+    ok = coverage_row(0.817, 0.966)
+    assert (ok.result, ok.baseline, ok.verdict) == ("81,7% (2 tuần thử)", "96,6%", "Đạt")
+    assert coverage_row(0.775, 0.966).verdict == "Đạt"
+    wide = coverage_row(0.966, 0.966)
     assert wide.verdict == "Không đạt"
-    assert "lệch 16,6 điểm" in wide.why and "rộng hơn 4,1 điểm" in wide.why
-    # Sát độ phủ danh nghĩa nhưng xa 80% thì vẫn trượt: không đổi ngưỡng sang mốc.
-    assert coverage_row(0.93, 0.925).verdict == "Không đạt"
+    assert "lệch 16,6 điểm" in wide.why and "chưa hiệu chỉnh phủ 96,6%" in wide.why
+    assert coverage_row(0.765, 0.966).verdict == "Không đạt"
+    # Độ phủ thật của lần đo nhỏ (2 seed × 1 tuần) vẫn là khoảng đã hiệu chỉnh, không phải Poisson.
+    measured = report.ml_rows(run)[2]
+    assert measured.spec[3] == "Khoảng Poisson 80% chưa hiệu chỉnh"
+    assert measured.verdict == "Đạt"
 
 
 def test_lenh_report_khong_khoa_thi_cho_khoa_api(

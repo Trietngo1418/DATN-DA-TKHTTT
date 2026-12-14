@@ -29,6 +29,8 @@ from app.seed.history import DEFAULT_SEED, generate
 
 CONFIDENCE = 0.95
 HALF_WIDTH = 0.5  # điểm phần trăm: độ chính xác muốn có cho chênh MAPE
+# Khoảng dự báo "phủ đúng như hứa" khi độ phủ lệch mức hứa (80%) không quá 3 điểm.
+COVERAGE_TOL = 0.03
 
 
 @dataclass(frozen=True)
@@ -157,36 +159,58 @@ def _verdict(s: Summary) -> list[str]:
     ]
 
 
-_INTERVAL_KEYS = {"coverage", "coverage_nominal", "actual", "pred"}
+_INTERVAL_KEYS = {
+    "coverage",
+    "coverage_nominal",
+    "coverage_poisson",
+    "interval_level",
+    "actual",
+    "pred",
+}
 
 
 def _interval_lines(rows: list[dict]) -> list[str]:
-    """Độ phủ khoảng 80% và PIT ngẫu nhiên hóa gộp mọi tuần thử (C4)."""
+    """Độ phủ khoảng 80% đã hiệu chỉnh, so với khoảng Poisson chưa hiệu chỉnh, và PIT (C4)."""
     real = float(np.mean([r["coverage"] for r in rows]))
+    poisson = float(np.mean([r["coverage_poisson"] for r in rows]))
     nominal = float(np.mean([r["coverage_nominal"] for r in rows]))
+    levels = np.array([r["interval_level"] for r in rows])
     actual = np.concatenate([r["actual"] for r in rows])
     pred = np.concatenate([r["pred"] for r in rows])
     u = forecast.pit(actual, pred, np.random.default_rng(0))
     shares = np.histogram(u, bins=10, range=(0, 1))[0] / len(u)
-    if real > nominal + 0.03:
-        verdict = "Khoảng rộng hơn mức cần: số lượt thật dao động ít hơn Poisson."
-    elif real < nominal - 0.03:
-        verdict = "Khoảng hẹp hơn mức cần: số lượt thật dao động nhiều hơn Poisson."
-    else:
-        verdict = "Khoảng phủ đúng như hứa."
     level = f"{forecast.INTERVAL:.0%}"
+    tol = _num(_points(COVERAGE_TOL), 0)
+    gap = _num(_points(abs(real - forecast.INTERVAL)), 1)
+    if abs(real - forecast.INTERVAL) <= COVERAGE_TOL:
+        verdict = f"Lệch {gap} điểm, trong dung sai {tol} điểm: khoảng phủ đúng như hứa."
+    else:
+        verdict = f"Lệch {gap} điểm khỏi {level}, ngoài dung sai {tol} điểm."
+    if real > nominal + COVERAGE_TOL:
+        spread = "Số lượt thật dao động ít hơn Poisson."
+    elif real < nominal - COVERAGE_TOL:
+        spread = "Số lượt thật dao động nhiều hơn Poisson."
+    else:
+        spread = "Số lượt thật dao động gần như Poisson."
     cells = f"{len(u):,}".replace(",", ".")
     return [
         "",
         f"## Khoảng dự báo {level}",
         "",
-        f"- Trung bình {len(rows)} tuần thử: {_pct(real)} số ô có số thật nằm trong khoảng.",
-        f"- Nếu số lượt đúng là Poisson thì khoảng phủ {_pct(nominal)}. Số này trên {level} vì "
-        "số lượt là số nguyên.",
-        f"- {verdict}",
+        "Khoảng là khoảng Poisson quanh lượt dự báo. Mức Poisson chọn bằng conformal tách đôi: "
+        f"học lại trên các ngày trước {forecast.CALIBRATION_DAYS} ngày ngay trước tuần thử, dự báo "
+        f"{forecast.CALIBRATION_DAYS} ngày đó, rồi lấy mức để ít nhất {level} số ô của chúng nằm "
+        "trong khoảng.",
+        "",
+        f"- Trung bình {len(rows)} tuần thử: {_pct(real)} số ô có số thật nằm trong khoảng. "
+        f"{verdict}",
+        f"- Khoảng Poisson {level} chưa hiệu chỉnh phủ {_pct(poisson)}.",
+        f"- Mức Poisson sau hiệu chỉnh: trung bình {_num(float(levels.mean()))}, từ "
+        f"{_num(float(levels.min()))} đến {_num(float(levels.max()))}.",
+        f"- Nếu số lượt đúng là Poisson thì khoảng đã hiệu chỉnh phủ {_pct(nominal)}. {spread}",
         "",
         f"PIT ngẫu nhiên hóa trên {cells} ô, chia 10 khoảng đều. Nếu Poisson đúng thì mỗi khoảng "
-        "chứa 10%. Dồn ở giữa nghĩa là khoảng quá rộng.",
+        "chứa 10%. Dồn ở giữa nghĩa là số lượt dao động ít hơn Poisson.",
         "",
         "| "
         + " | ".join(f"{i / 10:.1f}–{(i + 1) / 10:.1f}".replace(".", ",") for i in range(10))
