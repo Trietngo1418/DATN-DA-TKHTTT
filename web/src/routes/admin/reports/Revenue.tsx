@@ -1,19 +1,29 @@
-// Tab Doanh thu (QT-24, QT-26; story 12.3 gộp 12.4), chỉ Quản trị viên: doanh thu sau hoàn so kỳ trước,
-// K11 theo Loại xe, tỉ lệ hoàn tiền kèm số khiếu nại chờ, cột chồng theo ngày có đường tổng kỳ trước,
-// bảng Loại xe, nút xuất Excel của kỳ đang xem.
+// Tab Doanh thu (QT-24, QT-26; story 12.3 gộp 12.4), chỉ Quản trị viên. Làm lại theo nghiên cứu KPI
+// 14/12/2026: doanh thu kèm câu nói khoản nào làm nó đổi (chỉ so khi kỳ trước đủ dữ liệu); bình quân
+// một xe mỗi ngày nói thành câu so giữa các loại; hoàn tiền và khiếu nại chờ thành dòng ngoại lệ;
+// cột chồng theo ngày có tiêu đề kết luận; bảng Loại xe có cột so kỳ trước; nút xuất Excel.
 import { useMemo, useState } from "react";
+import { Link } from "react-router";
 import { Button } from "@/components/Button";
-import { KpiTile } from "@/components/KpiTile";
 import { REVENUE_TEXT as R, REPORTS_TEXT as T } from "@/copy/reports";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatMoney, formatMoneyShort, formatNumber, formatPercentFromRatio } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { VEHICLE_TYPES } from "@/lib/vehicleDot";
-import { Card, CardTitle, tableClass, tdClass, thClass } from "../ui";
+import { ADMIN_PATHS } from "../nav";
+import { Card, tableClass, tdClass, thClass } from "../ui";
 import { Legend, StackedDays, TableToggle } from "./charts";
+import { Headline } from "./Headline";
 import { downloadRevenueXlsx, useReportFilters, useRevenue } from "./queries";
 import { ReportsFrame } from "./Reports";
-import { change, periodRange, shortDay } from "./reportData";
+import {
+  change,
+  hoursText,
+  periodRange,
+  revenueDriver,
+  shortDay,
+  weekendShare,
+} from "./reportData";
 
 /** Màu loại xe trong biểu đồ (DESIGN.md "Bảng màu biểu đồ"), thứ tự cố định. */
 const TYPE_COLOR = {
@@ -22,7 +32,78 @@ const TYPE_COLOR = {
   bike: "var(--color-chart-3)",
 } as const;
 
-const signed = (r: number) => `${r >= 0 ? "+" : "−"}${formatPercentFromRatio(Math.abs(r))}`;
+const pct = (r: number) => formatPercentFromRatio(Math.abs(r));
+const lower = (t: keyof typeof VEHICLE_TYPE_TEXT) => VEHICLE_TYPE_TEXT[t].toLowerCase();
+const FLAT = 0.03;
+const SAME = 0.1;
+const WEEKEND_LOW = 0.7;
+const REFUND_HIGH = 0.03;
+
+type RevenueData = NonNullable<ReturnType<typeof useRevenue>["data"]>;
+
+/** Câu kết luận cho tổng doanh thu: tăng, giảm bao nhiêu và vì khoản nào. */
+function totalSentence(r: RevenueData): string {
+  if (!r.prev_comparable) return R.noCompare(r.prev_days_with_trips);
+  const delta = change(r.total, r.previous_total);
+  if (delta === null || Math.abs(delta) < FLAT) return R.totalFlat;
+  const d = revenueDriver(r);
+  let why = "";
+  if (d?.kind === "trips")
+    why =
+      d.amount > 0 ? R.whyMoreTrips(lower(d.vehicleType)) : R.whyFewerTrips(lower(d.vehicleType));
+  else if (d?.kind === "fare")
+    why =
+      d.amount > 0 ? R.whyHigherFare(lower(d.vehicleType)) : R.whyLowerFare(lower(d.vehicleType));
+  else if (d?.kind === "refunds") why = d.amount > 0 ? R.whyFewerRefunds : R.whyMoreRefunds;
+  const f = delta > 0 ? R.totalUp : R.totalDown;
+  return f(pct(delta), why).replace(/, $/, "");
+}
+
+/** Câu so bình quân một xe mỗi ngày giữa loại thấp nhất và cao nhất. */
+function perVehicleSentence(r: RevenueData): string | null {
+  const rows = r.by_type.filter((t) => t.usable_vehicles > 0);
+  if (rows.length < 2) return null;
+  const lo = rows.reduce((a, b) => (b.per_vehicle_day < a.per_vehicle_day ? b : a));
+  const hi = rows.reduce((a, b) => (b.per_vehicle_day > a.per_vehicle_day ? b : a));
+  if (hi.per_vehicle_day <= 0) return null;
+  const gap = 1 - lo.per_vehicle_day / hi.per_vehicle_day;
+  return gap < SAME
+    ? R.perVehicleSame
+    : R.perVehicleGap(
+        lower(lo.vehicle_type),
+        formatMoney(lo.per_vehicle_day),
+        lower(hi.vehicle_type),
+        pct(gap),
+      );
+}
+
+/** Câu nói loại xe mang về nhiều doanh thu nhất. */
+function topShareSentence(r: RevenueData): string | null {
+  if (r.total <= 0 || r.by_type.length < 2) return null;
+  const top = r.by_type.reduce((a, b) => (b.revenue > a.revenue ? b : a));
+  return R.topShare(VEHICLE_TYPE_TEXT[top.vehicle_type], pct(top.revenue / r.total));
+}
+
+/** Các dòng ngoại lệ về hoàn tiền và khiếu nại; mảng rỗng khi không có gì cần làm. */
+function refundLines(r: RevenueData, now: number): string[] {
+  const out: string[] = [];
+  if (r.pending_complaints > 0 && r.oldest_pending_at)
+    out.push(
+      R.pendingLine(
+        r.pending_complaints,
+        hoursText((now - Date.parse(r.oldest_pending_at)) / 3_600_000),
+      ),
+    );
+  if (r.top_refund_category && r.refunded_complaints > 0)
+    out.push(R.topReason(R.why(r.top_refund_category), r.top_refund_count, r.refunded_complaints));
+  if (r.refunds > 0)
+    out.push(
+      r.refund_rate > REFUND_HIGH
+        ? R.refundRateHigh(formatPercentFromRatio(r.refund_rate))
+        : R.refundRateLine(formatPercentFromRatio(r.refund_rate)),
+    );
+  return out;
+}
 
 export function Revenue() {
   const [filters, setFilters] = useReportFilters();
@@ -61,7 +142,6 @@ export function Revenue() {
     );
 
   const r = revenue.data;
-  const delta = change(r.total, r.previous_total);
   const types = VEHICLE_TYPES.filter((t) => filters.type === null || t === filters.type);
   const stacks = types.map((t) => ({ key: t, color: TYPE_COLOR[t], label: VEHICLE_TYPE_TEXT[t] }));
   const days = r.days.map((d) => ({
@@ -69,6 +149,18 @@ export function Revenue() {
     values: d.by_type as Record<string, number>,
     previous: d.previous_total,
   }));
+  const refunds = refundLines(r, now.getTime());
+  const share = weekendShare(r.days);
+  const best = r.days.reduce<(typeof r.days)[number] | null>(
+    (a, d) => (a === null || d.total > a.total ? d : a),
+    null,
+  );
+  const dayTitle =
+    !best || best.total <= 0
+      ? R.byDayEmpty
+      : share !== null && share < WEEKEND_LOW
+        ? R.byDayWeekend(formatPercentFromRatio(share))
+        : R.byDayTop(shortDay(best.day), formatMoneyShort(best.total));
   const onExport = async () => {
     setExporting(true);
     setExportError(false);
@@ -83,22 +175,18 @@ export function Revenue() {
 
   return frame(
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2">
-      <Card className="grid shrink-0 grid-cols-[1fr_1.4fr_1fr] gap-6">
-        <div className="flex min-w-0 flex-col items-start gap-1">
-          <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase">
+      <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] gap-3">
+        <Card className="min-w-0">
+          <span className="mb-1 block font-mono text-label-mono-sm text-ink-tertiary uppercase">
             {R.total}
           </span>
-          <span className="whitespace-nowrap font-display-type text-display-xs text-ink num">
+          <span className="block whitespace-nowrap font-display-type text-display-xs text-ink num">
             {formatMoneyShort(r.total)}
           </span>
-          <span className="text-body-sm text-ink-secondary">
-            {delta === null ? R.totalNoPrev : R.totalNote(signed(delta))}
-          </span>
-        </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase">
-            {R.perVehicle}
-          </span>
+          <p className="mt-1 text-body-md text-ink-secondary">{totalSentence(r)}</p>
+        </Card>
+        <Card className="min-w-0">
+          <Headline label={R.perVehicle}>{perVehicleSentence(r) ?? R.perVehicle}</Headline>
           <ul className="grid grid-cols-3 gap-4">
             {r.by_type.map((t) => (
               <li key={t.vehicle_type} className="flex min-w-0 flex-col gap-1">
@@ -116,18 +204,31 @@ export function Revenue() {
               </li>
             ))}
           </ul>
-        </div>
-        <KpiTile
-          label={R.refundRate}
-          value={r.refund_rate * 100}
-          display={formatPercentFromRatio(r.refund_rate)}
-          threshold={{ alert: 3, better: "lower" }}
-          note={R.refundNote(r.pending_complaints)}
-        />
-      </Card>
+        </Card>
+        <Card className="min-w-0">
+          <Headline label={R.refundsLabel}>{refunds[0] ?? R.refundsCalm}</Headline>
+          {refunds.length > 1 ? (
+            <ul className="flex flex-col gap-1 text-body-md text-ink-secondary">
+              {refunds.slice(1).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          ) : null}
+          {r.pending_complaints > 0 ? (
+            <Link
+              to={ADMIN_PATHS.money}
+              className="mt-2 inline-block text-help text-ink-secondary underline underline-offset-2 hover:text-ink"
+            >
+              {R.openComplaints}
+            </Link>
+          ) : null}
+        </Card>
+      </div>
 
       <Card className="shrink-0">
-        <CardTitle aside={R.byDayAside}>{R.byDay}</CardTitle>
+        <Headline label={R.byDay} aside={R.byDayAside}>
+          {dayTitle}
+        </Headline>
         <div className="flex items-center justify-between gap-3">
           <Legend
             items={[
@@ -197,7 +298,7 @@ export function Revenue() {
       </Card>
 
       <Card className="shrink-0">
-        <CardTitle>{R.byType}</CardTitle>
+        <Headline label={R.byType}>{topShareSentence(r) ?? R.byType}</Headline>
         <table className={tableClass}>
           <thead>
             <tr>
@@ -207,6 +308,7 @@ export function Revenue() {
               <th className={cn(thClass, "text-right")}>{R.trips}</th>
               <th className={cn(thClass, "text-right")}>{R.refunds}</th>
               <th className={cn(thClass, "text-right")}>{R.perVehicleDay}</th>
+              {r.prev_comparable ? <th className={cn(thClass, "text-right")}>{R.vsPrev}</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -225,6 +327,15 @@ export function Revenue() {
                 <td className={cn(tdClass, "text-right num")}>{formatNumber(t.trips)}</td>
                 <td className={cn(tdClass, "text-right num")}>{formatMoney(t.refunds)}</td>
                 <td className={cn(tdClass, "text-right num")}>{formatMoney(t.per_vehicle_day)}</td>
+                {r.prev_comparable ? (
+                  <td className={cn(tdClass, "text-right num text-ink-secondary")}>
+                    {(() => {
+                      const prevRev = t.prev_fares - t.prev_refunds;
+                      const c = change(t.revenue, prevRev);
+                      return c === null ? "—" : `${c >= 0 ? "+" : "−"}${pct(c)}`;
+                    })()}
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>

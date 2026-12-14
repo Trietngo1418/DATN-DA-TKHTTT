@@ -145,3 +145,50 @@ def test_doanh_thu_theo_ngay_gio_viet_nam_tru_tien_hoan_va_xuat_excel(run_db) ->
         row[0].value.date() if isinstance(row[0].value, datetime) else row[0].value
         for row in wb["Doanh thu"].iter_rows(min_row=2)
     }
+
+
+@pytest.mark.req("FR-36")
+def test_ky_truoc_theo_loai_xe_do_phu_du_lieu_va_ly_do_hoan_tien(run_db) -> None:
+    from app.modules.wallet.models import Complaint
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv3@st.ueh.edu.vn")
+        admin = await make_user(sm, "qt3@ueh.edu.vn", UserRole.ADMIN)
+        sc = await _vehicle(sm, "e_scooter")
+        eb = await _vehicle(sm, "e_bike")
+        # Kỳ 3–4/12: 2 chuyến scooter; kỳ trước 1–2/12: 1 chuyến xe đạp điện mỗi ngày.
+        t1 = await _trip(sm, u, sc, vn(2026, 12, 3, 9), 6_000)
+        await _trip(sm, u, sc, vn(2026, 12, 4, 9), 4_000)
+        await _trip(sm, u, eb, vn(2026, 12, 1, 9), 3_000)
+        await _trip(sm, u, eb, vn(2026, 12, 2, 9), 3_000)
+        clock.reset_clock()
+        async with sm() as s, s.begin():
+            base = {"renter_id": u.id, "trip_id": t1.id, "content": "x", "requested_amount": 1_000}
+            refunded = Complaint(
+                **base,
+                category="gps_route",
+                status="accepted",
+                refund_amount=1_000,
+                decided_at=vn(2026, 12, 3, 12),
+                created_at=vn(2026, 12, 3, 10),
+            )
+            waiting = Complaint(**base, status="pending", created_at=vn(2026, 12, 4, 8))
+            s.add_all([refunded, waiting])
+        async with client_for(sm) as c:
+            r = await c.get(
+                URL, params={"start": "2026-12-03", "end": "2026-12-04"}, headers=bearer(admin)
+            )
+        return r
+
+    r = run_db(body)
+    assert r.status_code == 200, r.text
+    o = r.json()
+    assert o["prev_days_with_trips"] == 2 and o["prev_comparable"] is True
+    lines = {t["vehicle_type"]: t for t in o["by_type"]}
+    assert lines["e_scooter"]["trips"] == 2 and lines["e_scooter"]["prev_trips"] == 0
+    assert lines["e_bike"]["prev_trips"] == 2 and lines["e_bike"]["prev_fares"] == 6_000
+    assert o["pending_complaints"] == 1
+    assert o["oldest_pending_at"].startswith("2026-12-04T01:00")
+    assert o["top_refund_category"] == "gps_route" and o["top_refund_count"] == 1
+    assert o["refunded_complaints"] == 1

@@ -12,17 +12,43 @@
 - K10: trung vị phút từ lúc mở tới lúc nhận việc và tới lúc xong, theo loại việc, trên việc mở
   trong kỳ; kèm hạn của bảng K3. Báo hỏng chưa đặt mức tính theo hạn mức nhẹ như hàng việc. Cờ
   vi phạm không có bước nhận: mở lúc Chuyến kết thúc, xong lúc xét.
+- Kỳ trước đủ dữ liệu: kỳ ngay trước, cùng độ dài, có Chuyến ở ít nhất 80% số ngày; thiếu thì
+  màn không so (tránh "tăng 1.000%" khi bảng mới có vài ngày).
+- Tỉ lệ sử dụng lúc cao điểm: phút của Chuyến bắt đầu trong giờ cao điểm ÷ phút Xe của các giờ
+  đó (trừ phần bảo trì, mất kết nối chia đều theo giờ) [giả định, gần đúng].
+- Lúc đông nhất: mỗi 15 phút đếm Chuyến đang chạy; lấy đỉnh từng ngày rồi lấy trung vị.
+- Xe không cho thuê được: Xe đang pin yếu, bảo trì hoặc mất kết nối lúc xem; giờ ngừng trong kỳ
+  tính cả pin yếu; kèm Xe ngừng lâu nhất (từ dòng lịch sử trạng thái gần nhất).
+- Xe nằm không: Xe sẵn sàng, tính từ mốc muộn nhất trong (Chuyến kết thúc, ra bảo trì, ngày thêm
+  Xe); cờ từ 48 giờ [giả định].
+- Mở khóa hỏng: lệnh mở chuyến 24 giờ qua; cờ khi hỏng từ 2 lần, hoặc từ 20% khi thử từ 3 lần
+  [giả định].
 """
 
 from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
+from statistics import median
 
 from sqlalchemy import and_, case, func, literal, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import AlertKind, CampusCode, VehicleStatus, VehicleType, ViolationStatus
+from app.core.enums import (
+    AlertKind,
+    CampusCode,
+    CommandPurpose,
+    CommandStatus,
+    VehicleStatus,
+    VehicleType,
+    ViolationStatus,
+)
 from app.modules.catalog.models import Campus, Station
-from app.modules.fleet.models import Alert, Vehicle, VehicleStatusHistory
+from app.modules.fleet.models import (
+    Alert,
+    MaintenancePeriod,
+    Vehicle,
+    VehicleCommand,
+    VehicleStatusHistory,
+)
 from app.modules.maintenance.models import DamageReport
 from app.modules.reports.monitor import (
     ALERT_DEADLINES,
@@ -36,6 +62,13 @@ from app.modules.trips.models import Trip
 
 PEAK_SHARE = 0.8
 DOWN = (VehicleStatus.MAINTENANCE.value, VehicleStatus.OFFLINE.value)
+COVERAGE_SHARE = 0.8
+IDLE_HOURS = 48
+UNLOCK_FAILS = 2
+UNLOCK_FAIL_RATE = 0.2
+UNLOCK_MIN_TRIES = 3
+FLAG_LIMIT = 3
+SLOT = timedelta(minutes=15)
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,6 +129,35 @@ class Handling:
 
 
 @dataclass(frozen=True, slots=True)
+class VehicleFlag:
+    """Một Xe đáng xem: ngừng lâu nhất, nằm không, hoặc mở khóa hỏng."""
+
+    code: str
+    vehicle_type: str
+    status: str
+    station: str | None
+    hours: float | None = None  # giờ ngừng hoặc giờ nằm không
+    failed: int = 0
+    tries: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class NotRentable:
+    count: int
+    total: int
+    down_hours: float
+    longest: VehicleFlag | None
+
+
+@dataclass(frozen=True, slots=True)
+class Busiest:
+    median_vehicles: int  # trung vị của đỉnh mỗi ngày
+    max_vehicles: int
+    hour: int | None  # giờ hay rơi vào đỉnh nhất
+    fleet: int
+
+
+@dataclass(frozen=True, slots=True)
 class Operations:
     period: Period
     filters: Filters
@@ -108,6 +170,15 @@ class Operations:
     by_type: list[TypeOps]
     stations: list[StationLoad]
     handling: list[Handling]
+    prev_days_with_trips: int
+    prev_comparable: bool
+    prev_trips: int
+    peak_utilization: dict[str, float]
+    busiest: Busiest
+    not_rentable: NotRentable
+    idle: list[VehicleFlag]
+    idle_count: int
+    unlock_failures: list[VehicleFlag]
 
 
 async def _hourly(session: AsyncSession, p: Period, f: Filters) -> list[float]:
@@ -152,8 +223,10 @@ async def _trip_minutes(session: AsyncSession, p: Period, f: Filters) -> dict[st
     }
 
 
-async def _down_minutes(session: AsyncSession, p: Period, f: Filters) -> dict[str, int]:
-    """Phút Xe ở trạng thái bảo trì hoặc mất kết nối trong kỳ, theo lịch sử trạng thái."""
+async def _down_minutes(
+    session: AsyncSession, p: Period, f: Filters, statuses: tuple[str, ...] = DOWN
+) -> dict[str, int]:
+    """Phút Xe ở các trạng thái `statuses` trong kỳ, theo lịch sử trạng thái."""
     lo, hi = p.bounds()
     h = select(
         VehicleStatusHistory.vehicle_id,
@@ -173,7 +246,7 @@ async def _down_minutes(session: AsyncSession, p: Period, f: Filters) -> dict[st
         select(Vehicle.vehicle_type, func.coalesce(func.sum(sec), 0))
         .select_from(h)
         .join(Vehicle, Vehicle.id == h.c.vehicle_id)
-        .where(h.c.status.in_(DOWN), h.c.changed_at < hi, until > lo)
+        .where(h.c.status.in_(statuses), h.c.changed_at < hi, until > lo)
         .group_by(Vehicle.vehicle_type)
     )
     return {vt: round(float(s) / 60) for vt, s in (await session.execute(stmt)).all()}
@@ -323,7 +396,168 @@ async def _handling(session: AsyncSession, p: Period, f: Filters) -> list[Handli
     return out
 
 
-async def operations(session: AsyncSession, p: Period, f: Filters) -> Operations:
+async def _days_with_trips(session: AsyncSession, p: Period, f: Filters) -> tuple[int, int]:
+    """(số ngày có Chuyến, số Chuyến) của kỳ."""
+    lo, hi = p.bounds()
+    day = func.date(func.timezone(TZ.key, Trip.started_at))
+    stmt = f.apply(
+        select(func.count(func.distinct(day)), func.count())
+        .join(Vehicle, Vehicle.id == Trip.vehicle_id)
+        .where(Trip.started_at >= lo, Trip.started_at < hi)
+    )
+    days, n = (await session.execute(stmt)).one()
+    return int(days or 0), int(n or 0)
+
+
+async def _peak_minutes(
+    session: AsyncSession, p: Period, f: Filters, peaks: list[int]
+) -> dict[str, int]:
+    """Phút của Chuyến bắt đầu trong giờ cao điểm, theo Loại xe."""
+    if not peaks:
+        return {}
+    lo, hi = p.bounds()
+    hour = func.extract("hour", func.timezone(TZ.key, Trip.started_at))
+    sec = func.extract("epoch", func.coalesce(Trip.ended_at, literal(hi)) - Trip.started_at)
+    stmt = f.apply(
+        select(Vehicle.vehicle_type, func.coalesce(func.sum(sec), 0))
+        .join(Vehicle, Vehicle.id == Trip.vehicle_id)
+        .where(Trip.started_at >= lo, Trip.started_at < hi, hour.in_(peaks))
+        .group_by(Vehicle.vehicle_type)
+    )
+    return {vt: round(float(x) / 60) for vt, x in (await session.execute(stmt)).all()}
+
+
+async def _busiest(session: AsyncSession, p: Period, f: Filters, fleet: int) -> Busiest:
+    """Đỉnh số Chuyến cùng chạy mỗi ngày (đếm mỗi 15 phút), lấy trung vị qua các ngày."""
+    lo, hi = p.bounds()
+    slots = select(func.generate_series(lo, hi - SLOT, SLOT).label("at")).subquery()
+    stmt = f.apply(
+        select(slots.c.at, func.count(Trip.id))
+        .select_from(slots)
+        .join(
+            Trip,
+            and_(Trip.started_at <= slots.c.at, func.coalesce(Trip.ended_at, hi) > slots.c.at),
+        )
+        .join(Vehicle, Vehicle.id == Trip.vehicle_id)
+        .group_by(slots.c.at)
+    )
+    per_day: dict[object, tuple[int, int]] = {}
+    for at, n in (await session.execute(stmt)).all():
+        local = at.astimezone(TZ)
+        best = per_day.get(local.date())
+        if best is None or int(n) > best[0]:
+            per_day[local.date()] = (int(n), local.hour)
+    if not per_day:
+        return Busiest(0, 0, None, fleet)
+    peaks = [n for n, _ in per_day.values()]
+    hours = [h for _, h in per_day.values()]
+    return Busiest(
+        median_vehicles=round(median(peaks)),
+        max_vehicles=max(peaks),
+        hour=max(set(hours), key=hours.count),
+        fleet=fleet,
+    )
+
+
+async def _not_rentable(session: AsyncSession, p: Period, f: Filters, now: datetime) -> NotRentable:
+    since = (
+        select(func.max(VehicleStatusHistory.changed_at))
+        .where(
+            VehicleStatusHistory.vehicle_id == Vehicle.id,
+            VehicleStatusHistory.status == Vehicle.status,
+        )
+        .scalar_subquery()
+    )
+    rows = (
+        await session.execute(
+            f.apply(
+                select(Vehicle.code, Vehicle.vehicle_type, Vehicle.status, Station.name, since)
+                .outerjoin(Station, Station.id == Vehicle.station_id)
+                .where(Vehicle.status.in_(UNUSABLE))
+            )
+        )
+    ).all()
+    total = (await session.execute(f.apply(select(func.count()).select_from(Vehicle)))).scalar()
+    down = await _down_minutes(session, p, f, UNUSABLE)
+    longest: VehicleFlag | None = None
+    for code, vt, status, station, at in rows:
+        hours = round((now - at).total_seconds() / 3600, 1) if at else None
+        flag = VehicleFlag(code, vt, status, station, hours)
+        if longest is None or (hours or 0) > (longest.hours or 0):
+            longest = flag
+    return NotRentable(
+        count=len(rows),
+        total=int(total or 0),
+        down_hours=round(sum(down.values()) / 60, 1),
+        longest=longest,
+    )
+
+
+async def _idle(session: AsyncSession, f: Filters, now: datetime) -> tuple[list[VehicleFlag], int]:
+    last_trip = (
+        select(func.max(Trip.ended_at)).where(Trip.vehicle_id == Vehicle.id).scalar_subquery()
+    )
+    last_fix = (
+        select(func.max(MaintenancePeriod.ended_at))
+        .where(MaintenancePeriod.vehicle_id == Vehicle.id)
+        .scalar_subquery()
+    )
+    since = func.greatest(last_trip, last_fix, Vehicle.added_at).label("since")
+    rows = (
+        await session.execute(
+            f.apply(
+                select(Vehicle.code, Vehicle.vehicle_type, Vehicle.status, Station.name, since)
+                .outerjoin(Station, Station.id == Vehicle.station_id)
+                .where(
+                    Vehicle.status == VehicleStatus.AVAILABLE.value,
+                    since <= now - timedelta(hours=IDLE_HOURS),
+                )
+                .order_by(since)
+            )
+        )
+    ).all()
+    flags = [
+        VehicleFlag(code, vt, st, station, round((now - at).total_seconds() / 3600, 1))
+        for code, vt, st, station, at in rows
+    ]
+    return flags[:FLAG_LIMIT], len(flags)
+
+
+async def _unlock_failures(session: AsyncSession, f: Filters, now: datetime) -> list[VehicleFlag]:
+    failed = func.sum(case((VehicleCommand.status == CommandStatus.FAILED.value, 1), else_=0))
+    tries = func.count()
+    rows = (
+        await session.execute(
+            f.apply(
+                select(
+                    Vehicle.code, Vehicle.vehicle_type, Vehicle.status, Station.name, failed, tries
+                )
+                .select_from(VehicleCommand)
+                .join(Vehicle, Vehicle.id == VehicleCommand.vehicle_id)
+                .outerjoin(Station, Station.id == Vehicle.station_id)
+                .where(
+                    VehicleCommand.purpose == CommandPurpose.TRIP_START.value,
+                    VehicleCommand.sent_at >= now - timedelta(hours=24),
+                    VehicleCommand.status != CommandStatus.PENDING.value,
+                )
+                .group_by(Vehicle.code, Vehicle.vehicle_type, Vehicle.status, Station.name)
+            )
+        )
+    ).all()
+    flags = [
+        VehicleFlag(code, vt, st, station, failed=int(n_failed), tries=int(n))
+        for code, vt, st, station, n_failed, n in rows
+        if int(n_failed) >= UNLOCK_FAILS
+        or (int(n) >= UNLOCK_MIN_TRIES and int(n_failed) / int(n) >= UNLOCK_FAIL_RATE)
+    ]
+    flags.sort(key=lambda v: (-v.failed, -v.tries, v.code))
+    return flags[:FLAG_LIMIT]
+
+
+async def operations(
+    session: AsyncSession, p: Period, f: Filters, now: datetime | None = None
+) -> Operations:
+    now = now or datetime.now(UTC)
     by_hour = await _hourly(session, p, f)
     last_week = Period(p.start - timedelta(days=7), p.end - timedelta(days=7))
     by_hour_prev = await _hourly(session, last_week, f)
@@ -355,6 +589,14 @@ async def operations(session: AsyncSession, p: Period, f: Filters) -> Operations
                 utilization=round(trip_min / avail, 4) if avail else 0.0,
             )
         )
+    prev_days, prev_trips = await _days_with_trips(session, p.previous(), f)
+    peak_min = await _peak_minutes(session, p, f, peaks)
+    peak_util: dict[str, float] = {}
+    for t in types:
+        total, _ = fleet.get(t, (0, 0))
+        avail = total * len(peaks) * 60 * p.days - down.get(t, 0) * len(peaks) / 24
+        peak_util[t] = round(peak_min.get(t, 0) / avail, 4) if avail > 0 else 0.0
+    idle, idle_count = await _idle(session, f, now)
     return Operations(
         period=p,
         filters=f,
@@ -367,4 +609,13 @@ async def operations(session: AsyncSession, p: Period, f: Filters) -> Operations
         by_type=lines,
         stations=await _stations(session, f),
         handling=await _handling(session, p, f),
+        prev_days_with_trips=prev_days,
+        prev_comparable=prev_days >= COVERAGE_SHARE * p.days,
+        prev_trips=prev_trips,
+        peak_utilization=peak_util,
+        busiest=await _busiest(session, p, f, sum(n for n, _ in fleet.values())),
+        not_rentable=await _not_rentable(session, p, f, now),
+        idle=idle,
+        idle_count=idle_count,
+        unlock_failures=await _unlock_failures(session, f, now),
     )

@@ -1886,6 +1886,23 @@ export interface components {
              */
             file: string;
         };
+        /** BusiestOut */
+        BusiestOut: {
+            /**
+             * Median Vehicles
+             * @description Trung vị qua các ngày của đỉnh Xe cùng chạy
+             */
+            median_vehicles: number;
+            /** Max Vehicles */
+            max_vehicles: number;
+            /**
+             * Hour
+             * @description Giờ hay có đỉnh nhất
+             */
+            hour: number | null;
+            /** Fleet */
+            fleet: number;
+        };
         /**
          * CampusCode
          * @enum {string}
@@ -2839,6 +2856,22 @@ export interface components {
             /** Closed At */
             closed_at: string | null;
         };
+        /** NotRentableOut */
+        NotRentableOut: {
+            /**
+             * Count
+             * @description Xe pin yếu, bảo trì hoặc mất kết nối lúc xem
+             */
+            count: number;
+            /** Total */
+            total: number;
+            /**
+             * Down Hours
+             * @description Giờ Xe ngừng trong kỳ, theo lịch sử trạng thái
+             */
+            down_hours: number;
+            longest: components["schemas"]["VehicleFlagOut"] | null;
+        };
         /**
          * NotificationKind
          * @enum {string}
@@ -2929,6 +2962,39 @@ export interface components {
              * @description K10 theo loại việc, thứ tự cố định
              */
             handling: components["schemas"]["HandlingOut"][];
+            /**
+             * Prev Days With Trips
+             * @description Số ngày có Chuyến của kỳ trước cùng độ dài
+             */
+            prev_days_with_trips: number;
+            /**
+             * Prev Comparable
+             * @description Kỳ trước có Chuyến ở ≥ 80% số ngày
+             */
+            prev_comparable: boolean;
+            /** Prev Trips */
+            prev_trips: number;
+            /**
+             * Peak Utilization
+             * @description Theo Loại xe, chỉ giờ cao điểm
+             */
+            peak_utilization: {
+                [key: string]: number;
+            };
+            busiest: components["schemas"]["BusiestOut"];
+            not_rentable: components["schemas"]["NotRentableOut"];
+            /**
+             * Idle
+             * @description Tối đa 3 Xe nằm không lâu nhất (≥ 48 giờ)
+             */
+            idle: components["schemas"]["VehicleFlagOut"][];
+            /** Idle Count */
+            idle_count: number;
+            /**
+             * Unlock Failures
+             * @description Tối đa 3 Xe mở khóa hỏng 24 giờ
+             */
+            unlock_failures: components["schemas"]["VehicleFlagOut"][];
         };
         /** OtherGroupOut */
         OtherGroupOut: {
@@ -3345,6 +3411,29 @@ export interface components {
             refund_rate: number;
             /** Pending Complaints */
             pending_complaints: number;
+            /**
+             * Prev Days With Trips
+             * @description Số ngày kỳ trước có Chuyến kết thúc
+             */
+            prev_days_with_trips: number;
+            /**
+             * Prev Comparable
+             * @description Kỳ trước có Chuyến ở ≥ 80% số ngày
+             */
+            prev_comparable: boolean;
+            /**
+             * Oldest Pending At
+             * @description Khiếu nại chờ xét cũ nhất
+             */
+            oldest_pending_at: string | null;
+            /**
+             * Refunded Complaints
+             * @description Khiếu nại được hoàn tiền, xét trong kỳ
+             */
+            refunded_complaints: number;
+            top_refund_category: components["schemas"]["ComplaintCategory"] | null;
+            /** Top Refund Count */
+            top_refund_count: number;
             /** Days */
             days: components["schemas"]["RevenueDayOut"][];
             /** By Type */
@@ -3371,6 +3460,15 @@ export interface components {
              * @description K11: doanh thu sau hoàn ÷ xe dùng được ÷ ngày
              */
             per_vehicle_day: number;
+            /**
+             * Prev Trips
+             * @description Kỳ trước cùng độ dài
+             */
+            prev_trips: number;
+            /** Prev Fares */
+            prev_fares: number;
+            /** Prev Refunds */
+            prev_refunds: number;
         };
         /** RiskEvaluationOut */
         RiskEvaluationOut: {
@@ -4216,6 +4314,30 @@ export interface components {
          * @enum {string}
          */
         UserRole: "renter" | "operator" | "admin";
+        /** VehicleFlagOut */
+        VehicleFlagOut: {
+            /** Code */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            status: components["schemas"]["VehicleStatus"];
+            /** Station */
+            station: string | null;
+            /**
+             * Hours
+             * @description Giờ ngừng hoặc giờ nằm không
+             */
+            hours: number | null;
+            /**
+             * Failed
+             * @description Lần mở khóa hỏng trong 24 giờ
+             */
+            failed: number;
+            /**
+             * Tries
+             * @description Lần thử mở khóa trong 24 giờ
+             */
+            tries: number;
+        };
         /** VehiclePanelOut */
         VehiclePanelOut: {
             /**

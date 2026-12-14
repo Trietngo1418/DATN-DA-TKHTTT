@@ -9,7 +9,13 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import SessionDep
-from app.core.enums import CampusCode, RenterKind, VehicleType
+from app.core.enums import (
+    CampusCode,
+    ComplaintCategory,
+    RenterKind,
+    VehicleStatus,
+    VehicleType,
+)
 from app.core.permissions import CurrentUser, Perm, require
 from app.modules.reports import behavior as beh
 from app.modules.reports import monitor, xlsx
@@ -39,6 +45,9 @@ class RevenueTypeOut(BaseModel):
     revenue: int
     usable_vehicles: int = Field(description="Xe dùng được lúc xem (K1)")
     per_vehicle_day: int = Field(description="K11: doanh thu sau hoàn ÷ xe dùng được ÷ ngày")
+    prev_trips: int = Field(description="Kỳ trước cùng độ dài")
+    prev_fares: int
+    prev_refunds: int
 
 
 class RevenueOut(BaseModel):
@@ -51,6 +60,12 @@ class RevenueOut(BaseModel):
     previous_total: int
     refund_rate: float = Field(description="Tiền hoàn ÷ tổng Cước")
     pending_complaints: int
+    prev_days_with_trips: int = Field(description="Số ngày kỳ trước có Chuyến kết thúc")
+    prev_comparable: bool = Field(description="Kỳ trước có Chuyến ở ≥ 80% số ngày")
+    oldest_pending_at: datetime | None = Field(description="Khiếu nại chờ xét cũ nhất")
+    refunded_complaints: int = Field(description="Khiếu nại được hoàn tiền, xét trong kỳ")
+    top_refund_category: ComplaintCategory | None
+    top_refund_count: int
     days: list[RevenueDayOut]
     by_type: list[RevenueTypeOut]
 
@@ -86,6 +101,14 @@ async def revenue(
         previous_total=r.previous_total,
         refund_rate=r.refund_rate,
         pending_complaints=r.pending_complaints,
+        prev_days_with_trips=r.prev_days_with_trips,
+        prev_comparable=r.prev_comparable,
+        oldest_pending_at=r.oldest_pending_at,
+        refunded_complaints=r.refunded_complaints,
+        top_refund_category=(
+            ComplaintCategory(r.top_refund_category) if r.top_refund_category else None
+        ),
+        top_refund_count=r.top_refund_count,
         days=[
             RevenueDayOut(
                 day=d.day,
@@ -104,6 +127,9 @@ async def revenue(
                 revenue=t.revenue,
                 usable_vehicles=t.usable_vehicles,
                 per_vehicle_day=t.per_vehicle_day,
+                prev_trips=t.prev_trips,
+                prev_fares=t.prev_fares,
+                prev_refunds=t.prev_refunds,
             )
             for t in r.by_type
         ],
@@ -172,6 +198,30 @@ class HandlingOut(BaseModel):
     close_deadline_minutes: int | None = Field(description="Hạn xong theo bảng K3")
 
 
+class VehicleFlagOut(BaseModel):
+    code: str
+    vehicle_type: VehicleType
+    status: VehicleStatus
+    station: str | None
+    hours: float | None = Field(description="Giờ ngừng hoặc giờ nằm không")
+    failed: int = Field(description="Lần mở khóa hỏng trong 24 giờ")
+    tries: int = Field(description="Lần thử mở khóa trong 24 giờ")
+
+
+class NotRentableOut(BaseModel):
+    count: int = Field(description="Xe pin yếu, bảo trì hoặc mất kết nối lúc xem")
+    total: int
+    down_hours: float = Field(description="Giờ Xe ngừng trong kỳ, theo lịch sử trạng thái")
+    longest: VehicleFlagOut | None
+
+
+class BusiestOut(BaseModel):
+    median_vehicles: int = Field(description="Trung vị qua các ngày của đỉnh Xe cùng chạy")
+    max_vehicles: int
+    hour: int | None = Field(description="Giờ hay có đỉnh nhất")
+    fleet: int
+
+
 class OperationsOut(BaseModel):
     start: date
     end: date
@@ -186,6 +236,15 @@ class OperationsOut(BaseModel):
     by_type: list[TypeOpsOut]
     stations: list[StationLoadOut]
     handling: list[HandlingOut] = Field(description="K10 theo loại việc, thứ tự cố định")
+    prev_days_with_trips: int = Field(description="Số ngày có Chuyến của kỳ trước cùng độ dài")
+    prev_comparable: bool = Field(description="Kỳ trước có Chuyến ở ≥ 80% số ngày")
+    prev_trips: int
+    peak_utilization: dict[str, float] = Field(description="Theo Loại xe, chỉ giờ cao điểm")
+    busiest: BusiestOut
+    not_rentable: NotRentableOut
+    idle: list[VehicleFlagOut] = Field(description="Tối đa 3 Xe nằm không lâu nhất (≥ 48 giờ)")
+    idle_count: int
+    unlock_failures: list[VehicleFlagOut] = Field(description="Tối đa 3 Xe mở khóa hỏng 24 giờ")
 
 
 @staff.get(
@@ -242,6 +301,32 @@ async def operations(
             for st in r.stations
         ],
         handling=[HandlingOut(**asdict(h)) for h in r.handling],
+        prev_days_with_trips=r.prev_days_with_trips,
+        prev_comparable=r.prev_comparable,
+        prev_trips=r.prev_trips,
+        peak_utilization=r.peak_utilization,
+        busiest=BusiestOut(**asdict(r.busiest)),
+        not_rentable=NotRentableOut(
+            count=r.not_rentable.count,
+            total=r.not_rentable.total,
+            down_hours=r.not_rentable.down_hours,
+            longest=_flag(r.not_rentable.longest) if r.not_rentable.longest else None,
+        ),
+        idle=[_flag(v) for v in r.idle],
+        idle_count=r.idle_count,
+        unlock_failures=[_flag(v) for v in r.unlock_failures],
+    )
+
+
+def _flag(v: ops.VehicleFlag) -> VehicleFlagOut:
+    return VehicleFlagOut(
+        code=v.code,
+        vehicle_type=VehicleType(v.vehicle_type),
+        status=VehicleStatus(v.status),
+        station=v.station,
+        hours=v.hours,
+        failed=v.failed,
+        tries=v.tries,
     )
 
 

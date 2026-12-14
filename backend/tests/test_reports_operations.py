@@ -197,3 +197,85 @@ def test_k10_trung_vi_toi_luc_nhan_va_xong_theo_loai_viec(run_db) -> None:
     assert rows[("violation", "pending")]["close_deadline_minutes"] == 24 * 60
     if vtype != "bike":
         assert all(h["opened"] == 0 for h in bike.json()["handling"])
+
+
+@pytest.mark.req("FR-36")
+def test_ky_truoc_du_du_lieu_luc_dong_nhat_xe_ngung_nam_khong_va_mo_khoa_hong(run_db) -> None:
+    from app.modules.fleet.models import VehicleCommand
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv2@st.ueh.edu.vn")
+        op = await make_user(sm, "vh2@ueh.edu.vn", UserRole.OPERATOR)
+        now = datetime.now(VN)
+        async with sm() as s, s.begin():
+            tariff = (await s.execute(select(Tariff).limit(1))).scalar_one()
+            vs = list((await s.execute(select(Vehicle).order_by(Vehicle.code))).scalars())
+            for v in vs:
+                v.status = "available"
+                v.added_at = now - timedelta(hours=1)
+
+            def trip(v: Vehicle, at: datetime, minutes: int = 30) -> Trip:
+                return Trip(
+                    renter_id=u.id,
+                    vehicle_id=v.id,
+                    tariff_id=tariff.id,
+                    started_at=at,
+                    ended_at=at + timedelta(minutes=minutes),
+                    actual_m=800,
+                    billed_m=800,
+                    billed_minutes=minutes,
+                    fare=5_000,
+                )
+
+            # Kỳ 10–11/11: ngày 10 có 3 Chuyến chồng nhau lúc 8 giờ, ngày 11 có 1.
+            s.add_all([trip(vs[i], vn(11, 10, 8, 5 * i)) for i in range(3)])
+            s.add(trip(vs[3], vn(11, 11, 9)))
+            # Kỳ trước 8–9/11: chỉ ngày 8 có Chuyến → không đủ dữ liệu để so.
+            s.add(trip(vs[4], vn(11, 8, 9)))
+            # Xe nằm không: vs[5] thêm 5 ngày trước, chưa chạy lần nào.
+            vs[5].added_at = now - timedelta(days=5)
+            # Xe ngừng: vs[6] bảo trì từ 5 giờ trước.
+            vs[6].status = "maintenance"
+            s.add(
+                VehicleStatusHistory(
+                    vehicle_id=vs[6].id, status="maintenance", changed_at=now - timedelta(hours=5)
+                )
+            )
+            # Mở khóa hỏng 24 giờ qua: vs[7] hỏng 2/3 lần, vs[8] hỏng 1/1 lần (chưa tới ngưỡng).
+            for v, results in ((vs[7], ["failed", "failed", "succeeded"]), (vs[8], ["failed"])):
+                for k, status in enumerate(results):
+                    sent = now - timedelta(hours=2, minutes=k)
+                    s.add(
+                        VehicleCommand(
+                            vehicle_id=v.id,
+                            kind="unlock",
+                            purpose="trip_start",
+                            status=status,
+                            sent_at=sent,
+                            deadline_at=sent + timedelta(seconds=30),
+                        )
+                    )
+            codes = {k: vs[i].code for k, i in (("idle", 5), ("down", 6), ("unlock", 7))}
+        async with client_for(sm) as c:
+            r = await c.get(
+                URL, params={"start": "2026-11-10", "end": "2026-11-11"}, headers=bearer(op)
+            )
+        return r, codes
+
+    r, codes = run_db(body)
+    assert r.status_code == 200, r.text
+    o = r.json()
+    assert o["prev_days_with_trips"] == 1 and o["prev_trips"] == 1
+    assert o["prev_comparable"] is False
+    b = o["busiest"]
+    assert b["max_vehicles"] == 3 and b["median_vehicles"] == 2 and b["fleet"] > 0
+    nr = o["not_rentable"]
+    assert nr["count"] == 1 and nr["longest"]["code"] == codes["down"]
+    assert 4.9 <= nr["longest"]["hours"] <= 5.1
+    idle_codes = [v["code"] for v in o["idle"]]
+    assert codes["idle"] in idle_codes and o["idle_count"] >= 1
+    assert all(v["hours"] >= 48 for v in o["idle"])
+    [fail] = o["unlock_failures"]
+    assert fail["code"] == codes["unlock"] and fail["failed"] == 2 and fail["tries"] == 3
+    assert set(o["peak_utilization"]) == {"e_scooter", "e_bike", "bike"}

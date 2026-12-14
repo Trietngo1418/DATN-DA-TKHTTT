@@ -5,6 +5,9 @@ kỳ (Giao dịch ví `refund`, `manual_refund`). Nợ cước chưa trả vẫn
 theo giờ Việt Nam. Tiền hoàn gắn Loại xe qua Chuyến; tiền hoàn không gắn Chuyến chỉ vào tổng
 khi không lọc Loại xe.
 
+Kỳ trước đủ dữ liệu khi có Chuyến kết thúc ở ít nhất 80% số ngày; thiếu thì màn không so.
+Lý do hoàn tiền nhiều nhất: loại khiếu nại được chấp nhận có hoàn tiền, xét trong kỳ.
+
 `reports` chỉ đọc bảng của mô-đun khác (spine AD-2), không ghi gì.
 """
 
@@ -25,6 +28,7 @@ from app.modules.wallet.models import Complaint, WalletTxn
 
 TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 MAX_DAYS = 366
+COVERAGE_SHARE = 0.8
 REFUND_KINDS = (WalletTxnKind.REFUND.value, WalletTxnKind.MANUAL_REFUND.value)
 # K1: Xe dùng được là Xe không pin yếu, không bảo trì, không mất kết nối.
 UNUSABLE = (
@@ -81,6 +85,9 @@ class TypeLine:
     revenue: int
     usable_vehicles: int
     per_vehicle_day: int  # K11: doanh thu sau hoàn ÷ xe dùng được ÷ ngày
+    prev_trips: int = 0
+    prev_fares: int = 0
+    prev_refunds: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,6 +108,12 @@ class Revenue:
     previous_total: int
     refund_rate: float  # tiền hoàn ÷ tổng Cước; 0 khi không có Cước
     pending_complaints: int
+    prev_days_with_trips: int = 0
+    prev_comparable: bool = False
+    oldest_pending_at: datetime | None = None
+    refunded_complaints: int = 0
+    top_refund_category: str | None = None
+    top_refund_count: int = 0
     days: list[DayLine] = field(default_factory=list)
     by_type: list[TypeLine] = field(default_factory=list)
 
@@ -178,23 +191,54 @@ async def revenue(
 
     lines: list[TypeLine] = []
     for t in types:
-        agg = Bucket()
-        for (_, vt), b in cur.items():
-            if vt == t:
-                agg.trips += b.trips
-                agg.fares += b.fares
-                agg.refunds += b.refunds
+        agg, old = Bucket(), Bucket()
+        for src, dst in ((cur, agg), (prev, old)):
+            for (_, vt), b in src.items():
+                if vt == t:
+                    dst.trips += b.trips
+                    dst.fares += b.fares
+                    dst.refunds += b.refunds
         n = usable.get(t, 0)
         per = round(agg.revenue / n / p.days) if n else 0
-        lines.append(TypeLine(t, agg.trips, agg.fares, agg.refunds, agg.revenue, n, per))
+        lines.append(
+            TypeLine(
+                t,
+                agg.trips,
+                agg.fares,
+                agg.refunds,
+                agg.revenue,
+                n,
+                per,
+                old.trips,
+                old.fares,
+                old.refunds,
+            )
+        )
+    prev_days = len({d for (d, _), b in prev.items() if b.trips > 0})
 
     fares = sum(b.fares for b in cur.values())
     refunds = sum(b.refunds for b in cur.values())
-    pending = await session.scalar(
-        select(func.count())
-        .select_from(Complaint)
-        .where(Complaint.status == ComplaintStatus.PENDING.value)
-    )
+    pending, oldest = (
+        await session.execute(
+            select(func.count(), func.min(Complaint.created_at)).where(
+                Complaint.status == ComplaintStatus.PENDING.value
+            )
+        )
+    ).one()
+    lo, hi = p.bounds()
+    reasons = (
+        await session.execute(
+            select(Complaint.category, func.count())
+            .where(
+                Complaint.status == ComplaintStatus.ACCEPTED.value,
+                Complaint.refund_amount > 0,
+                Complaint.decided_at >= lo,
+                Complaint.decided_at < hi,
+            )
+            .group_by(Complaint.category)
+            .order_by(func.count().desc(), Complaint.category)
+        )
+    ).all()
     return Revenue(
         period=p,
         vehicle_type=vehicle_type,
@@ -204,6 +248,12 @@ async def revenue(
         previous_total=sum(b.revenue for b in prev.values()),
         refund_rate=round(refunds / fares, 4) if fares else 0.0,
         pending_complaints=int(pending or 0),
+        prev_days_with_trips=prev_days,
+        prev_comparable=prev_days >= COVERAGE_SHARE * p.days,
+        oldest_pending_at=oldest,
+        refunded_complaints=sum(int(n) for _, n in reasons),
+        top_refund_category=reasons[0][0] if reasons else None,
+        top_refund_count=int(reasons[0][1]) if reasons else 0,
         days=days,
         by_type=lines,
     )

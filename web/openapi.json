@@ -6852,6 +6852,43 @@
         ],
         "title": "Body_return_photo_api_v1_me_trips_current_return_photos_post"
       },
+      "BusiestOut": {
+        "properties": {
+          "median_vehicles": {
+            "type": "integer",
+            "title": "Median Vehicles",
+            "description": "Trung vị qua các ngày của đỉnh Xe cùng chạy"
+          },
+          "max_vehicles": {
+            "type": "integer",
+            "title": "Max Vehicles"
+          },
+          "hour": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hour",
+            "description": "Giờ hay có đỉnh nhất"
+          },
+          "fleet": {
+            "type": "integer",
+            "title": "Fleet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "median_vehicles",
+          "max_vehicles",
+          "hour",
+          "fleet"
+        ],
+        "title": "BusiestOut"
+      },
       "CampusCode": {
         "type": "string",
         "enum": [
@@ -9140,6 +9177,42 @@
         "title": "MyDamageReportOut",
         "description": "Phiếu của chính Người thuê: không có `ai_*`, ghi chú nội bộ, người xử lý (AD-21)."
       },
+      "NotRentableOut": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Xe pin yếu, bảo trì hoặc mất kết nối lúc xem"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "down_hours": {
+            "type": "number",
+            "title": "Down Hours",
+            "description": "Giờ Xe ngừng trong kỳ, theo lịch sử trạng thái"
+          },
+          "longest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleFlagOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "total",
+          "down_hours",
+          "longest"
+        ],
+        "title": "NotRentableOut"
+      },
       "NotificationKind": {
         "enum": [
           "trip_ended",
@@ -9350,6 +9423,54 @@
             "type": "array",
             "title": "Handling",
             "description": "K10 theo loại việc, thứ tự cố định"
+          },
+          "prev_days_with_trips": {
+            "type": "integer",
+            "title": "Prev Days With Trips",
+            "description": "Số ngày có Chuyến của kỳ trước cùng độ dài"
+          },
+          "prev_comparable": {
+            "type": "boolean",
+            "title": "Prev Comparable",
+            "description": "Kỳ trước có Chuyến ở ≥ 80% số ngày"
+          },
+          "prev_trips": {
+            "type": "integer",
+            "title": "Prev Trips"
+          },
+          "peak_utilization": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Peak Utilization",
+            "description": "Theo Loại xe, chỉ giờ cao điểm"
+          },
+          "busiest": {
+            "$ref": "#/components/schemas/BusiestOut"
+          },
+          "not_rentable": {
+            "$ref": "#/components/schemas/NotRentableOut"
+          },
+          "idle": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleFlagOut"
+            },
+            "type": "array",
+            "title": "Idle",
+            "description": "Tối đa 3 Xe nằm không lâu nhất (≥ 48 giờ)"
+          },
+          "idle_count": {
+            "type": "integer",
+            "title": "Idle Count"
+          },
+          "unlock_failures": {
+            "items": {
+              "$ref": "#/components/schemas/VehicleFlagOut"
+            },
+            "type": "array",
+            "title": "Unlock Failures",
+            "description": "Tối đa 3 Xe mở khóa hỏng 24 giờ"
           }
         },
         "type": "object",
@@ -9366,7 +9487,16 @@
           "vehicles_at_peak",
           "by_type",
           "stations",
-          "handling"
+          "handling",
+          "prev_days_with_trips",
+          "prev_comparable",
+          "prev_trips",
+          "peak_utilization",
+          "busiest",
+          "not_rentable",
+          "idle",
+          "idle_count",
+          "unlock_failures"
         ],
         "title": "OperationsOut"
       },
@@ -10277,6 +10407,48 @@
             "type": "integer",
             "title": "Pending Complaints"
           },
+          "prev_days_with_trips": {
+            "type": "integer",
+            "title": "Prev Days With Trips",
+            "description": "Số ngày kỳ trước có Chuyến kết thúc"
+          },
+          "prev_comparable": {
+            "type": "boolean",
+            "title": "Prev Comparable",
+            "description": "Kỳ trước có Chuyến ở ≥ 80% số ngày"
+          },
+          "oldest_pending_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Pending At",
+            "description": "Khiếu nại chờ xét cũ nhất"
+          },
+          "refunded_complaints": {
+            "type": "integer",
+            "title": "Refunded Complaints",
+            "description": "Khiếu nại được hoàn tiền, xét trong kỳ"
+          },
+          "top_refund_category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComplaintCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_refund_count": {
+            "type": "integer",
+            "title": "Top Refund Count"
+          },
           "days": {
             "items": {
               "$ref": "#/components/schemas/RevenueDayOut"
@@ -10303,6 +10475,12 @@
           "previous_total",
           "refund_rate",
           "pending_complaints",
+          "prev_days_with_trips",
+          "prev_comparable",
+          "oldest_pending_at",
+          "refunded_complaints",
+          "top_refund_category",
+          "top_refund_count",
           "days",
           "by_type"
         ],
@@ -10338,6 +10516,19 @@
             "type": "integer",
             "title": "Per Vehicle Day",
             "description": "K11: doanh thu sau hoàn ÷ xe dùng được ÷ ngày"
+          },
+          "prev_trips": {
+            "type": "integer",
+            "title": "Prev Trips",
+            "description": "Kỳ trước cùng độ dài"
+          },
+          "prev_fares": {
+            "type": "integer",
+            "title": "Prev Fares"
+          },
+          "prev_refunds": {
+            "type": "integer",
+            "title": "Prev Refunds"
           }
         },
         "type": "object",
@@ -10348,7 +10539,10 @@
           "refunds",
           "revenue",
           "usable_vehicles",
-          "per_vehicle_day"
+          "per_vehicle_day",
+          "prev_trips",
+          "prev_fares",
+          "prev_refunds"
         ],
         "title": "RevenueTypeOut"
       },
@@ -12309,6 +12503,64 @@
         ],
         "title": "UserRole",
         "description": "Vai trò của một tài khoản (PRD §2.4). Khách (chưa có token) không có giá trị ở đây."
+      },
+      "VehicleFlagOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours",
+            "description": "Giờ ngừng hoặc giờ nằm không"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "description": "Lần mở khóa hỏng trong 24 giờ"
+          },
+          "tries": {
+            "type": "integer",
+            "title": "Tries",
+            "description": "Lần thử mở khóa trong 24 giờ"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "vehicle_type",
+          "status",
+          "station",
+          "hours",
+          "failed",
+          "tries"
+        ],
+        "title": "VehicleFlagOut"
       },
       "VehiclePanelOut": {
         "properties": {
