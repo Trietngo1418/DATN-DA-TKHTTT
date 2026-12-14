@@ -237,7 +237,7 @@ def test_kich_ban_publish_sim_control_chi_xe_ao_dung_loai(run_db, fake_clock) ->
     async def body(sm):
         await seed_all(sm, KEY)
         n05 = (await vehicle(sm, "N-05")).device_code
-        async with api_client(sm) as client:
+        async with api_client(sm, as_admin=True) as client:
             r = await client.post(
                 "/api/v1/staff/sim/scenarios",
                 json={"vehicle_code": "n-05", "scenario": "battery_drop", "battery_pct": 12},
@@ -320,7 +320,7 @@ def test_trang_thai_trinh_gia_lap_tu_sim_status(run_db, fake_clock) -> None:
     async def body(sm):
         sim_mqtt.install(bridge, sm)
         try:
-            async with api_client(sm) as client:
+            async with api_client(sm, as_admin=True) as client:
                 r = await client.get("/api/v1/staff/sim/status")
                 assert r.status_code == 200
                 assert r.json()["online"] is False and r.json()["last_seen_at"] is None

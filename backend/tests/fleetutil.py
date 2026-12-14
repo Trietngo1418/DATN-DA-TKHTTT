@@ -75,7 +75,9 @@ def ack(cmd_id: str, at: datetime, *, ok: bool = True, lock: str = "unlocked") -
 
 
 @asynccontextmanager
-async def api_client(sm, *, as_staff: bool = True) -> AsyncIterator[httpx.AsyncClient]:
+async def api_client(
+    sm, *, as_staff: bool = True, as_admin: bool = False
+) -> AsyncIterator[httpx.AsyncClient]:
     """Client gọi app (không chạy lifespan: không MQTT, không job) trên CSDL kiểm thử.
 
     Mặc định đăng nhập bằng một Nhân viên vận hành (API `/staff/*` cần quyền).
@@ -87,7 +89,8 @@ async def api_client(sm, *, as_staff: bool = True) -> AsyncIterator[httpx.AsyncC
 
         from app.core.enums import UserRole
 
-        op = await make_user(sm, f"vh-{uuid.uuid4().hex[:8]}@ueh.edu.vn", role=UserRole.OPERATOR)
+        role = UserRole.ADMIN if as_admin else UserRole.OPERATOR
+        op = await make_user(sm, f"vh-{uuid.uuid4().hex[:8]}@ueh.edu.vn", role=role)
         headers = bearer(op)
 
     async def session_override():
