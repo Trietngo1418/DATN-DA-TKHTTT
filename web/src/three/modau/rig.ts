@@ -472,12 +472,12 @@ export function frameAt(u: number, portrait: boolean): Frame {
 }
 
 /**
- * Cú bay "Xem bản đồ xe" từ tiến độ `fromU` (k 0–1): nâng thẳng lên khỏi khung đang xem rồi lướt tới khung bản đồ,
+ * Cú bay của thanh trên ("Bản đồ xe", "Cách thuê") từ tiến độ `fromU` tới `toU` (k 0–1): nâng khỏi khung đang xem rồi lướt tới khung đích,
  * không đi lại các cận cảnh của phim (soát 14.12). Độ cao tăng theo hàm mũ để thấy nâng đều ở mọi tầm.
  */
-export function flightFrame(fromU: number, k: number, portrait: boolean): Frame {
+export function flightFrame(fromU: number, toU: number, k: number, portrait: boolean): Frame {
   const a = frameAt(fromU, portrait);
-  const b = frameAt(1, portrait);
+  const b = frameAt(toU, portrait);
   const up = smooth(clamp(k / 0.85));
   const across = smoother(clamp((k - 0.25) / 0.75));
   const alt = Math.exp(lerp(Math.log(Math.max(1, a.pos[1])), Math.log(b.pos[1]), up));

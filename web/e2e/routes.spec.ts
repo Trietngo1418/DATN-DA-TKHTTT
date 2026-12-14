@@ -13,7 +13,7 @@ const chunkOf = (src: string) => {
   return entry.file;
 };
 const CHUNKS = {
-  landing: chunkOf("src/routes/landing/index.tsx"),
+  landing: chunkOf("src/routes/modau/index.tsx"),
   app: chunkOf("src/routes/app/index.tsx"),
   admin: chunkOf("src/routes/admin/index.tsx"),
 };

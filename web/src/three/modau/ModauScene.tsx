@@ -108,7 +108,7 @@ function CameraRig({
     if (f) {
       if (f.t < 0) f.t = clock.getElapsedTime();
       const k = clamp((clock.getElapsedTime() - f.t) / f.dur);
-      fr = flightFrame(f.from, k, portrait);
+      fr = flightFrame(f.from, f.to, k, portrait);
       // Chữ chương đang xem tắt ở nửa đầu, chương cuối hiện ở nửa sau.
       live.u = k < 0.5 ? f.from : f.to;
       live.fade = Math.abs(1 - 2 * k);

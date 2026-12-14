@@ -5,17 +5,9 @@ import { useEffect, useState } from "react";
 import { loadModel } from "@/three/models";
 import manifest from "../landing/chapter-assets.json";
 
-export const CHAPTER_IDS = [
-  "sang-nay",
-  "bai-ky-tuc-xa",
-  "mo-khoa",
-  "qua-cau",
-  "toi-lop",
-  "ra-duong-lon",
-  "sang-co-so-b-a",
-  "ban-do-xe",
-] as const;
-export type ChapterId = (typeof CHAPTER_IDS)[number];
+import { CHAPTER_IDS, type ChapterId } from "./chapterIds";
+
+export { CHAPTER_IDS, type ChapterId } from "./chapterIds";
 
 export const CHAPTERS: readonly { id: string; preloadFrom?: number; models: readonly string[] }[] =
   manifest.chapters;
@@ -64,17 +56,25 @@ export function loadTarget(current: number): number {
 
 /**
  * Tải chương đang xem trước, rồi lần lượt tải nền `PREFETCH` chương kế tiếp (từng chương một để không tranh băng
- * thông với chương đang cần). Trả về chỉ số chương cao nhất đã tải xong liền mạch từ chương 0; −1 là chưa có gì.
+ * thông với chương đang cần). `ready`: chỉ số chương cao nhất đã tải xong liền mạch từ chương 0, −1 là chưa có gì.
+ * `broken`: mô hình chương 0 tải hỏng (cảnh chỉ còn cánh đồng trống, trang nên lùi về bản tĩnh). `current` null là
+ * tạm chưa tải (bản đồ chương 7 đang phủ kín, chưa ai cần cảnh 3D).
  */
-export function useChapterLoading(current: number): number {
+export function useChapterLoading(current: number | null): { ready: number; broken: boolean } {
   const [ready, setReady] = useState(-1);
+  const [broken, setBroken] = useState(false);
   useEffect(() => {
+    if (current === null) return;
     let alive = true;
     (async () => {
       const last = loadTarget(current);
       for (let i = 0; i <= last; i++) {
-        await loadChapter(i);
+        const failed = await loadChapter(i);
         if (!alive) return;
+        if (i === 0 && failed.length) {
+          setBroken(true);
+          return;
+        }
         setReady((r) => Math.max(r, i));
       }
     })();
@@ -82,5 +82,5 @@ export function useChapterLoading(current: number): number {
       alive = false;
     };
   }, [current]);
-  return ready;
+  return { ready, broken };
 }

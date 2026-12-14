@@ -10,14 +10,16 @@ import {
 } from "./routes/guards";
 import { RouteError } from "./routes/RouteError";
 
-const landing = () => import("./routes/landing").then((m) => ({ Component: m.default }));
+// Trang mở đầu điện ảnh (Epic 14 lần năm, thay trang cũ ở story 14.16). Trang cũ (`routes/landing`) chỉ còn ở
+// route dev để đối chiếu; trang mới vẫn dùng CSS, chữ và bản đồ điện thoại của nó.
+const landing = () => import("./routes/modau").then((m) => ({ Component: m.default }));
 const app = () => import("./routes/app").then((m) => ({ Component: m.default }));
 const admin = () => import("./routes/admin").then((m) => ({ Component: m.default }));
 
 export const routes: RouteObject[] = [
   { path: "/", lazy: landing },
-  // Trang mở đầu mới (Epic 14 lần năm), dựng song song; thay "/" ở story 14.16.
-  { path: "/mo-dau", lazy: () => import("./routes/modau").then((m) => ({ Component: m.default })) },
+  // Đường dẫn cũ khi dựng song song (đã gửi đi trong lúc soát, script đo hiệu năng còn dùng).
+  { path: "/mo-dau", lazy: landing },
   {
     path: "/app/dang-nhap",
     loader: skipIfSignedIn,
@@ -214,6 +216,10 @@ if (import.meta.env.DEV) {
     {
       path: "/dev/thu-ban-do",
       lazy: () => import("./routes/dev/thu/ThuBanDo").then((m) => ({ Component: m.default })),
+    },
+    {
+      path: "/dev/trang-cu",
+      lazy: () => import("./routes/landing").then((m) => ({ Component: m.default })),
     },
     {
       path: "/dev/ban-do-man-dien-thoai",

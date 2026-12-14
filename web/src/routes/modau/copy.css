@@ -267,6 +267,7 @@ html.is-portrait .md-map .md-map-board {
 /* Tên nhóm giá bên trái, "Giá ví dụ" (EXPERIENCE: giá trên trang mở đầu luôn ghi) chữ thường bên phải. */
 .md-after .md-price-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
@@ -284,13 +285,6 @@ html.is-portrait .md-map .md-map-board {
   font-size: var(--text-display-2xs);
   line-height: 1;
   text-transform: uppercase;
-  color: var(--color-ink);
-}
-.md-after .md-rules {
-  margin-top: 24px;
-  display: grid;
-  gap: 8px;
-  font-size: var(--text-body-lg);
   color: var(--color-ink);
 }
 .md-after .md-faq {
@@ -368,6 +362,9 @@ html.is-portrait .md-map .md-map-board {
   .md-after .md-price-grid > div {
     padding: 20px 16px;
   }
+  .md-after .md-price-who {
+    font-size: 24px;
+  }
 }
 
 /* Trang tĩnh (không WebGL, story 14.16): tám chương thành trang cuộn thường trên nền canvas. */
@@ -388,18 +385,38 @@ html.is-portrait .md-map .md-map-board {
   line-height: 1.5;
   color: var(--color-ink-secondary);
 }
+/* Khung đầu chương 0 chụp từ cảnh thật, dưới phần đầu trang. */
+.md-static-shot {
+  display: block;
+  max-width: 1312px;
+  padding: 0 56px 96px;
+}
+.md-static-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-3xl);
+}
+/* Sáu chương đọc tuần tự như một chuỗi việc: mỗi chương một hàng, tiêu đề trái, câu phụ phải (không thành lưới thẻ
+   tính năng). */
 .md-static-steps {
   max-width: 1312px;
   margin: 0;
   padding: 0 56px;
   scroll-margin-top: 96px;
   list-style: none;
+}
+.md-static .md-static-steps li {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 48px;
+  align-items: baseline;
+  padding: 32px 0;
+  border-top: 1px solid var(--color-chart-grid);
+  scroll-margin-top: 96px;
 }
 .md-static .md-static-steps p {
-  margin-top: 14px;
+  max-width: 34rem;
   font-size: var(--text-body-lg);
   line-height: 1.5;
   color: var(--color-ink-secondary);
@@ -425,10 +442,17 @@ html.is-portrait .md-static-board .board {
   .md-static-hero {
     padding: 112px 16px 64px;
   }
+  .md-static-shot {
+    padding: 0 16px 64px;
+  }
   .md-static-steps {
     padding: 0 16px;
+  }
+  .md-static .md-static-steps li {
     grid-template-columns: minmax(0, 1fr);
-    gap: 36px;
+    gap: 12px;
+    padding: 24px 0;
+    scroll-margin-top: 72px;
   }
   .landing.md-static-board {
     margin-top: 64px;
@@ -443,4 +467,17 @@ html.is-portrait .md-static-board .board {
   height: 0;
   z-index: 6;
   background: none;
+}
+/* Trên trang thường (phần cuộn thường, bản tĩnh): dải nền canvas sau thanh, chữ cuộn không chui dưới nút. */
+.landing.md-head[data-solid]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 96px;
+  background: var(--color-canvas);
+}
+@media (max-width: 599px) {
+  .landing.md-head[data-solid]::before {
+    height: 72px;
+  }
 }

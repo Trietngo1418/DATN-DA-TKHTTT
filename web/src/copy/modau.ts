@@ -133,12 +133,6 @@ export function chapterText(i: number, n: ModauNumbers): ChapterText {
   }
 }
 
-/**
- * Phần cuộn thường sau chương 7 (story 14.16): bảng giá chi tiết, câu hỏi hay gặp, chân trang. Câu trả lời dùng
- * lại câu phụ đã chốt của các chương (cùng số lấy từ API); câu hỏi, nhãn "Giá ví dụ" (EXPERIENCE: giá trên trang
- * mở đầu luôn ghi "giá ví dụ") và chân trang là chữ mới, bản đề xuất chờ người làm đồ án duyệt (phương án ở
- * `.working/redo5/chu-14-16.md`).
- */
 /** Dòng giá ở bảng chương 7 khổ dọc (chữ của bản thử cổng b, `ThuBanDo`). */
 export const MODAU_MAP_TEXT = {
   priceFrom: (unlock: string) => `Mở khóa từ ${unlock}, cộng tiền theo phút và km`,
@@ -146,6 +140,12 @@ export const MODAU_MAP_TEXT = {
     `${unlock} mở khóa, ${perMinute}/phút, ${perKm}/km`,
 } as const;
 
+/**
+ * Phần cuộn thường sau chương 7 (story 14.16): bảng giá chi tiết, câu hỏi hay gặp, chân trang. Câu trả lời dùng
+ * lại câu phụ đã chốt của các chương (cùng số lấy từ API); câu hỏi, nhãn "Giá ví dụ" (EXPERIENCE: giá trên trang
+ * mở đầu luôn ghi "giá ví dụ") và chân trang là chữ mới, bản đề xuất chờ người làm đồ án duyệt (phương án ở
+ * `.working/redo5/chu-14-16.md`).
+ */
 export const MODAU_AFTER_TEXT = {
   pricesNote: "Giá ví dụ",
   faq: (n: ModauNumbers): { q: string; a: string }[] => [

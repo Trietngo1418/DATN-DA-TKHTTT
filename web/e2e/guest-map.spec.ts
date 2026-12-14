@@ -190,51 +190,32 @@ test.describe("FR-06, FR-07 bản đồ xe cho Khách", () => {
 });
 
 test.describe("trang mở đầu: hạ cánh vào bản đồ thật", () => {
-  test("cuối nhịp 6 lớp bản đồ hiện đủ và bấm được", async ({ page }) => {
+  test("chương 7 lớp bản đồ hiện đủ, bấm được; cuộn ngược thì lớp mờ đi", async ({ page }) => {
+    test.setTimeout(120_000);
     await stubApi(page);
     await page.goto("/");
-    await expect(page.locator(".landing")).toHaveAttribute("data-ready", "1", { timeout: 90_000 });
-    await page.getByRole("button", { name: "Bản đồ xe" }).first().click();
-    const layer = page.locator("[data-landing-map]");
     await expect
-      .poll(() => layer.evaluate((el) => Number((el as HTMLElement).style.opacity || 0)), {
-        timeout: 10_000,
+      .poll(() => page.evaluate(() => Number(document.documentElement.dataset.modauReady ?? -1)), {
+        timeout: 90_000,
       })
-      .toBeGreaterThan(0.95);
+      .toBeGreaterThanOrEqual(0);
+    await page.getByRole("button", { name: "Xem bản đồ xe" }).first().click();
+    const opacity = () =>
+      page.evaluate(() => {
+        const el = document.querySelector<HTMLElement>("[data-modau-map]");
+        return el ? Number(el.style.opacity || 0) : 0;
+      });
+    await expect.poll(opacity, { timeout: 15_000 }).toBeGreaterThan(0.95);
+    const layer = page.locator("[data-modau-map]");
     await expect(layer).toHaveCSS("pointer-events", "auto");
     await expect(layer.locator(".maplibregl-canvas")).toBeVisible();
-    // Khổ dọc: Cơ sở N nằm dưới bảng trượt "Bãi nào còn xe", không bấm tới chấm được (thẻ xe kiểm ở /app).
-    if ((page.viewportSize()?.width ?? 0) < 640) return;
-    // Bấm đúng chấm N-05 (chiếu tọa độ qua bản đồ của lớp hạ cánh) thì mở thẻ xe.
-    await expect
-      .poll(() => layer.evaluate((el) => Boolean((el as { mapForTest?: unknown }).mapForTest)))
-      .toBe(true);
-    const pt = await layer.evaluate((el, ll) => {
-      const m = (
-        el as unknown as { mapForTest: { project: (p: number[]) => { x: number; y: number } } }
-      ).mapForTest;
-      return m.project(ll);
-    }, CENTRE);
+    // Lăn chuột ngược trên lớp bản đồ: trang cuộn lên (bản đồ không giữ sự kiện để phóng), lớp mờ đi.
+    const before = await page.evaluate(() => window.scrollY);
     const box = await layer.boundingBox();
     if (!box) throw new Error("chưa có lớp bản đồ");
-    await page.mouse.click(box.x + pt.x, box.y + pt.y);
-    await expect(page.getByRole("region", { name: "Thẻ xe N-05" })).toBeVisible();
-    // Lăn chuột ngược trên lớp bản đồ: trang cuộn lên (bản đồ không giữ sự kiện để phóng), lớp mờ đi, thẻ đóng.
-    const before = await page.evaluate(() => window.scrollY);
-    await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.5);
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5);
     for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -900);
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(before);
-    // Lớp mờ đi, rồi được gỡ hẳn khi phim lùi khỏi nhịp 5 (không còn phần tử thì coi là độ hiện 0).
-    await expect
-      .poll(
-        () =>
-          page.evaluate(() => {
-            const el = document.querySelector<HTMLElement>("[data-landing-map]");
-            return el ? Number(el.style.opacity || 0) : 0;
-          }),
-        { timeout: 10_000 },
-      )
-      .toBeLessThan(0.5);
-    await expect(page.getByRole("region", { name: "Thẻ xe N-05" })).toHaveCount(0);
+    await expect.poll(opacity, { timeout: 10_000 }).toBeLessThan(0.5);
   });
 });

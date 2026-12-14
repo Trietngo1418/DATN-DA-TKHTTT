@@ -15,8 +15,11 @@
   pointer-events: none;
   transition: opacity 600ms ease-out;
 }
-html.is-portrait .modau .poster {
-  background-image: url("/modau/poster-tall.webp");
+/* Khổ dọc theo tỉ lệ màn (không chờ lớp is-portrait gắn sau khi chạy JS): trang chỉ tải một ảnh chờ. */
+@media (max-aspect-ratio: 1 / 1) {
+  .modau .poster {
+    background-image: url("/modau/poster-tall.webp");
+  }
 }
 .modau .poster[data-off] {
   opacity: 0;
