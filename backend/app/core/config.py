@@ -101,6 +101,8 @@ class Settings(BaseSettings):
     reservation_expire_seconds: int = 15
     # FR-10: số dư tối thiểu để mở khóa (đồng). Ngoài danh sách FR-55 nên nằm ở .env.
     min_unlock_balance: int = 10_000
+    # Hạn link đặt lại mật khẩu trong thư (FR-04). Không thuộc danh sách FR-55 nên ở .env (AD-18).
+    password_reset_ttl_minutes: int = 30
 
     @field_validator("log_level", mode="before")
     @classmethod

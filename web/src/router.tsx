@@ -1,6 +1,7 @@
 // Ba cây route tải lười (AD-25): mỗi khu là một gói riêng. `/dev/*` chỉ có ở bản dev,
 // Vite bỏ hẳn khỏi bản build vì nhánh `import.meta.env.DEV` là hằng false.
 import { createBrowserRouter, type RouteObject } from "react-router";
+import { requireStaff, skipIfSignedIn } from "./routes/guards";
 import { RouteError } from "./routes/RouteError";
 
 const landing = () => import("./routes/landing").then((m) => ({ Component: m.default }));
@@ -11,7 +12,8 @@ export const routes: RouteObject[] = [
   { path: "/", lazy: landing },
   {
     path: "/app/dang-nhap",
-    lazy: () => import("./routes/app/SignInSoon").then((m) => ({ Component: m.default })),
+    loader: skipIfSignedIn,
+    lazy: () => import("./routes/account/Login").then((m) => ({ Component: m.default })),
   },
   // Màn tài khoản (Epic 2), mỗi màn một gói nhỏ.
   {
@@ -25,6 +27,14 @@ export const routes: RouteObject[] = [
   {
     path: "/app/dieu-khoan",
     lazy: () => import("./routes/account/Terms").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/quen-mat-khau",
+    lazy: () => import("./routes/account/Forgot").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/dat-mat-khau",
+    lazy: () => import("./routes/account/Reset").then((m) => ({ Component: m.default })),
   },
   { path: "/app/*", lazy: app },
   { path: "/admin/*", lazy: admin },
@@ -80,6 +90,9 @@ routes.push({ path: "*", lazy: landing });
 
 // Mọi route dùng chung màn lỗi tiếng Việt (gắn tĩnh, nên vẫn có khi gói tải lười hỏng).
 for (const r of routes) r.ErrorBoundary = RouteError;
+
+// Mọi route khu quản trị cần Nhân viên vận hành hoặc Quản trị viên (kể cả route nhóm khác thêm sau).
+for (const r of routes) if (r.path?.startsWith("/admin")) r.loader ??= requireStaff;
 
 export function createRouter() {
   return createBrowserRouter(routes);

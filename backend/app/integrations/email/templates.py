@@ -40,3 +40,19 @@ def activation_otp(to: str, code: str, ttl_minutes: int) -> EmailMessage:
         text=text,
         html=_html(lines, highlight=code),
     )
+
+
+def password_reset(to: str, link: str, ttl_minutes: int) -> EmailMessage:
+    lines = [
+        f"Có yêu cầu đặt lại mật khẩu tài khoản {SERVICE} của bạn. "
+        "Mở link này để đặt mật khẩu mới:",
+        f"Link dùng được một lần và hết hạn sau {ttl_minutes} phút.",
+        "Bạn không yêu cầu thì cứ bỏ qua thư này, mật khẩu cũ vẫn dùng được.",
+    ]
+    text = f"{lines[0]}\n\n{link}\n\n{lines[1]}\n{lines[2]}\n\n{SERVICE}\n"
+    return EmailMessage(
+        to=to,
+        subject="Đặt lại mật khẩu",
+        text=text,
+        html=_html(lines, link=link),
+    )

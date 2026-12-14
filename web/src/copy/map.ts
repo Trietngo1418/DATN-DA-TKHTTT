@@ -36,11 +36,3 @@ export const GUEST_MAP_TEXT = {
   empty: "Lúc này chưa có xe sẵn sàng ở Cơ sở N.",
   retry: "Thử lại",
 } as const;
-
-/** Trang đăng nhập tạm (màn đăng nhập thật thuộc epic khác). */
-export const SIGN_IN_SOON_TEXT = {
-  documentTitle: "Đăng nhập · Xe hai bánh UEH",
-  headline: "Đăng nhập",
-  note: "Màn đăng nhập bằng email trường sẽ có ở đây. Trong lúc chờ, bạn vẫn xem được bản đồ xe và bảng giá.",
-  back: "Về bản đồ xe",
-} as const;

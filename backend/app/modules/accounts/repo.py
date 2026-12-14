@@ -6,7 +6,7 @@ from datetime import datetime
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.accounts.models import OtpCode, UserAccount
+from app.modules.accounts.models import AuthToken, OtpCode, UserAccount
 
 
 async def get_by_email(
@@ -43,6 +43,34 @@ async def latest_otp(
     if unused_only:
         stmt = stmt.where(OtpCode.used_at.is_(None))
     stmt = stmt.order_by(OtpCode.created_at.desc(), OtpCode.id.desc()).limit(1)
+    if for_update:
+        stmt = stmt.with_for_update()
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def retire_tokens(session: AsyncSession, user_id: uuid.UUID, at: datetime) -> None:
+    """Hủy mọi link một lần còn dùng được của tài khoản (link mới thay link cũ)."""
+    await session.execute(
+        update(AuthToken)
+        .where(AuthToken.user_id == user_id, AuthToken.used_at.is_(None))
+        .values(used_at=at)
+    )
+
+
+async def latest_token(session: AsyncSession, user_id: uuid.UUID) -> AuthToken | None:
+    stmt = (
+        select(AuthToken)
+        .where(AuthToken.user_id == user_id)
+        .order_by(AuthToken.created_at.desc(), AuthToken.id.desc())
+        .limit(1)
+    )
+    return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def get_token(
+    session: AsyncSession, token_hash: str, *, for_update: bool = False
+) -> AuthToken | None:
+    stmt = select(AuthToken).where(AuthToken.token_hash == token_hash)
     if for_update:
         stmt = stmt.with_for_update()
     return (await session.execute(stmt)).scalar_one_or_none()

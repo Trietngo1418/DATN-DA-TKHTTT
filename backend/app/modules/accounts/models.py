@@ -1,4 +1,4 @@
-"""Bảng do accounts sở hữu (D1, AD-2): `user_account`, `otp_code`.
+"""Bảng do accounts sở hữu (D1, AD-2): `user_account`, `otp_code`, `auth_token`.
 
 Email lưu chữ thường (service chuẩn hóa trước khi ghi). Mật khẩu chỉ lưu bản băm bcrypt
 (NFR-12); nhân viên mới tạo chưa đặt mật khẩu thì `password_hash` rỗng.
@@ -13,6 +13,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
 from app.core.enums import AccountStatus, RenterKind, UserRole, check_sql
+
+# Mục đích của link một lần: đặt lại mật khẩu (FR-04), đặt mật khẩu lần đầu của nhân viên (FR-32).
+TOKEN_PURPOSES = ("reset_password", "set_password")
 
 
 class UserAccount(Base):
@@ -78,6 +81,32 @@ class OtpCode(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+
+class AuthToken(Base):
+    """Link một lần trong thư (đặt lại, đặt mật khẩu lần đầu): lưu bản băm, có hạn (AD-15)."""
+
+    __tablename__ = "auth_token"
+    __table_args__ = (
+        CheckConstraint(
+            "purpose IN (" + ", ".join(f"'{p}'" for p in TOKEN_PURPOSES) + ")",
+            name="ck_auth_token_purpose",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("user_account.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    purpose: Mapped[str] = mapped_column(Text, nullable=False)
+    token_hash: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )

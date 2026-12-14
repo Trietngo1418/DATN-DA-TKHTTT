@@ -99,3 +99,14 @@ export function registerIssues(d: RegisterDraft): RegisterIssues {
 export function otpDigits(value: string): string {
   return value.replace(/\D/g, "").slice(0, 6);
 }
+
+/** Đếm ngược phút:giây cho Khóa đăng nhập tạm thời: 872 → "14:32", 5 → "0:05". */
+export function countdown(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** Màn đăng nhập kèm đường dẫn quay lại (chỉ đường dẫn nội bộ). */
+export function signInPath(next: string): string {
+  return `/app/dang-nhap?next=${encodeURIComponent(next)}`;
+}

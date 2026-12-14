@@ -59,3 +59,32 @@ class VerifyOtpIn(BaseModel):
 
 class EmailIn(BaseModel):
     email: str = Field(max_length=254)
+
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=254, examples=["lananh.nguyen@st.ueh.edu.vn"])
+    # Không áp luật độ dài ở đây: mật khẩu cũ sai miền vẫn chỉ là "sai mật khẩu".
+    password: str = Field(max_length=256)
+
+
+class OkOut(BaseModel):
+    ok: bool
+
+
+class ResetSentOut(BaseModel):
+    email: str
+    ttl_minutes: int = Field(description="Link hết hạn sau số phút này")
+    email_sent: bool
+
+
+class TokenIn(BaseModel):
+    token: str = Field(max_length=128)
+
+
+class ResetPasswordIn(BaseModel):
+    token: str = Field(max_length=128)
+    password: Password
+
+
+class ResetCheckOut(BaseModel):
+    email: str
