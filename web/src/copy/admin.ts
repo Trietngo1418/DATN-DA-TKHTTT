@@ -84,3 +84,77 @@ export const FLEET_TEXT = {
     never: "Chưa có bản tin",
   },
 } as const;
+
+/** Mã lỗi riêng của các màn danh mục; mã khác dùng `errorText` chung. */
+export const ADMIN_ERROR_TEXT: Record<string, string> = {
+  TARIFF_IMMUTABLE: "Dòng giá này đã tới ngày hiệu lực nên không sửa, xóa được nữa.",
+  TARIFF_DUPLICATE: "Đã có dòng giá bắt đầu đúng lúc này.",
+  TARIFF_NOT_FOUND: "Dòng giá này không còn, hãy tải lại bảng giá.",
+};
+
+export const CATALOG_TEXT = {
+  tabs: "Danh mục",
+  stations: "Bãi xe",
+  zones: "Vùng",
+  tariffs: "Bảng giá",
+} as const;
+
+export const TARIFF_TEXT = {
+  screen: "Bảng giá",
+  list: "Các dòng giá",
+  renterKind: { student: "Sinh viên", staff: "Giảng viên, nhân viên" },
+  col: {
+    vehicle: "Loại xe",
+    unlock: "Mở khóa",
+    perMinute: "Mỗi phút",
+    perKm: "Mỗi km",
+    from: "Hiệu lực từ",
+    state: "Trạng thái",
+    actions: "Thao tác",
+  },
+  state: { current: "Đang áp dụng", past: "Đã thay", upcoming: "Chờ tới ngày" },
+  lockedHint: "Đã hiệu lực, không sửa được",
+  edit: "Sửa",
+  delete: "Xóa",
+  editLabel: (what: string) => `Sửa dòng giá ${what}`,
+  deleteLabel: (what: string) => `Xóa dòng giá ${what}`,
+  rowName: (renter: string, vehicle: string, from: string) => `${renter} · ${vehicle} · ${from}`,
+  loading: "Đang tải bảng giá",
+  loadError: "Chưa tải được bảng giá.",
+  empty: "Chưa có dòng giá nào.",
+  viewOnly: "Tài khoản Nhân viên vận hành chỉ xem bảng giá.",
+  form: {
+    add: "Thêm dòng giá",
+    edit: "Sửa dòng giá",
+    renterKind: "Loại người thuê",
+    vehicleType: "Loại xe",
+    unlock: "Phí mở khóa",
+    perMinute: "Giá mỗi phút",
+    perKm: "Giá mỗi km",
+    currency: "đ",
+    from: "Hiệu lực từ",
+    fromHint: "Tới ngày này thì dòng giá khóa lại, không sửa hay xóa được nữa.",
+    fixedPair: "Loại người thuê và loại xe giữ nguyên khi sửa.",
+    submitAdd: "Thêm dòng giá",
+    submitEdit: "Lưu dòng giá",
+    cancelEdit: "Hủy sửa",
+    saving: "Đang lưu",
+    added: "Đã thêm dòng giá.",
+    saved: "Đã lưu dòng giá.",
+    deleted: "Đã xóa dòng giá.",
+  },
+  fieldError: {
+    required: "Ô này cần nhập.",
+    requiredDate: "Chọn ngày giờ hiệu lực.",
+    greater_than_equal: "Giá không được âm.",
+    int_parsing: "Giá phải là số nguyên đồng.",
+    in_past: "Ngày hiệu lực phải sau lúc này.",
+    duplicate: "Đã có dòng giá cùng loại bắt đầu đúng lúc này.",
+    invalid: "Giá trị chưa hợp lệ.",
+  },
+  confirm: {
+    question: (what: string) => `Xóa dòng giá ${what}?`,
+    consequence: "Dòng chưa hiệu lực nên xóa được, xóa xong không lấy lại.",
+    action: "Xóa dòng giá",
+  },
+} as const;
