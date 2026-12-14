@@ -192,10 +192,9 @@ def start_scheduler(settings: Settings | None = None) -> AsyncIOScheduler | None
 
 
 def stop_scheduler(scheduler: AsyncIOScheduler | None) -> None:
-    if scheduler is None:
-        return
-    if scheduler.running:
+    if scheduler is not None and scheduler.running:
         scheduler.shutdown(wait=False)
+    # Lần chạy tay (nút "Chạy lại") dùng tiến trình học máy cả khi lịch tắt: luôn đóng pool.
     from app.ml.runner import shutdown_executor
 
     shutdown_executor()
@@ -209,4 +208,7 @@ async def run() -> AsyncIterator[AsyncIOScheduler | None]:
     try:
         yield scheduler
     finally:
+        from app.ml import manual
+
+        await manual.shutdown()  # lần chạy tay dở dang ghi `failed` trước khi đóng engine
         stop_scheduler(scheduler)

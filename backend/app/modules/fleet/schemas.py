@@ -5,7 +5,14 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
-from app.core.enums import CommandKind, CommandPurpose, CommandStatus, VehicleStatus, VehicleType
+from app.core.enums import (
+    CommandKind,
+    CommandPurpose,
+    CommandStatus,
+    DamageCategory,
+    VehicleStatus,
+    VehicleType,
+)
 from app.modules.fleet.repo import VehicleRow
 
 # Tầm xa khi đầy pin (mét); xe đạp không có pin.
@@ -37,9 +44,15 @@ class PublicVehicleOut(BaseModel):
     lat: float | None
     station_id: str | None
     station_name: str | None
+    damage_notes: list[DamageCategory] = Field(
+        default_factory=list,
+        description="Loại lỗi của Báo hỏng nhẹ chưa xong: Xe vẫn thuê được, thẻ xe hiện ghi chú",
+    )
 
 
-def public_vehicle_out(v: VehicleRow, station_names: dict[str, str]) -> PublicVehicleOut:
+def public_vehicle_out(
+    v: VehicleRow, station_names: dict[str, str], notes: dict[str, list[str]] | None = None
+) -> PublicVehicleOut:
     """Khách chỉ thấy vị trí và bãi của Xe đang sẵn sàng. Xe đang chạy, đã đặt giữ, mất kết nối…
     không trả tọa độ, để không ai theo dấu được người đang thuê qua mã xe (mã đánh số liên tiếp)."""
     shown = v.status == VehicleStatus.AVAILABLE.value
@@ -54,6 +67,7 @@ def public_vehicle_out(v: VehicleRow, station_names: dict[str, str]) -> PublicVe
         lat=v.lat if shown else None,
         station_id=sid,
         station_name=station_names.get(sid) if sid else None,
+        damage_notes=[DamageCategory(k) for k in (notes or {}).get(v.code, [])],
     )
 
 

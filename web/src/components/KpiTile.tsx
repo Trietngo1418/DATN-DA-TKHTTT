@@ -12,6 +12,8 @@ import { StatusChip } from "./StatusChip";
 export type KpiTileProps = {
   label: string;
   value: number;
+  /** Chữ số hiện thay cho `value` ("3,4", "91%"); mức ngưỡng vẫn xét theo `value`. */
+  display?: string;
   /** Phần nhỏ sau số: "/37", " phút". */
   suffix?: string;
   threshold: KpiThreshold;
@@ -30,6 +32,7 @@ const TONE: Record<KpiLevel, "default" | "warning" | "overdue"> = {
 export function KpiTile({
   label,
   value,
+  display,
   suffix,
   threshold,
   note,
@@ -46,7 +49,7 @@ export function KpiTile({
           level === "over" ? "text-danger-strong" : "text-ink",
         )}
       >
-        {value}
+        {display ?? value}
         {suffix ? <span className="text-title-dialog text-ink-tertiary">{suffix}</span> : null}
       </span>
       <StatusChip

@@ -41,7 +41,9 @@ export function VehicleDetail() {
     queryKey: vehicleKey(id),
     queryFn: () =>
       unwrap(
-        api.GET("/api/v1/staff/vehicles/{vehicle_id}", { params: { path: { vehicle_id: id } } }),
+        api.GET("/api/v1/staff/vehicles/{vehicle_id}/info", {
+          params: { path: { vehicle_id: id } },
+        }),
       ),
     refetchInterval: DETAIL_POLL_MS,
   });

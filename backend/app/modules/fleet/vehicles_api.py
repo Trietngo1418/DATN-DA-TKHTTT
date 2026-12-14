@@ -66,10 +66,12 @@ async def list_vehicles(
         return await vehicles.list_vehicles(session, f, page=page, page_size=page_size)
 
 
+# `GET /staff/vehicles/{id}` là panel xe của bản đồ đội xe (maintenance/panel_api, story 5.3);
+# màn chi tiết Xe QT-04 đọc thêm phần quản lý (Mã thiết bị, QR, ngày thêm) ở đường con này.
 @staff.get(
-    "/vehicles/{vehicle_id}",
+    "/vehicles/{vehicle_id}/info",
     response_model=VehicleDetailOut,
-    summary="Chi tiết Xe: thông tin, trạng thái, bản tin gần nhất",
+    summary="Hồ sơ Xe cho màn chi tiết: Mã thiết bị, link QR, trạng thái, bản tin gần nhất",
 )
 async def get_vehicle(vehicle_id: uuid.UUID, session: SessionDep, _: Viewer) -> VehicleDetailOut:
     async with session.begin():

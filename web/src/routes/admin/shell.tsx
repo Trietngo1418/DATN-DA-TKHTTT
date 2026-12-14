@@ -8,12 +8,14 @@ import { Link, Navigate, Outlet, useNavigate } from "react-router";
 import { useLogout, useSession } from "@/api/account";
 import { ApiError } from "@/api/client";
 import { AdminRail } from "@/components/AdminRail";
+import { BadgeCount } from "@/components/BadgeCount";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { ADMIN_BRAND, ROLE_TEXT, SHELL_TEXT as T } from "@/copy/admin";
 import { errorText } from "@/copy/errors";
 import { cn } from "@/lib/utils";
+import { useAlertStream, useUnclaimedAlerts } from "./alerts/queries";
 import {
   ADMIN_PATHS,
   CHANGE_PASSWORD_PATH,
@@ -67,6 +69,10 @@ export function AdminShell() {
   const qc = useQueryClient();
   const logout = useLogout(qc);
   const navigate = useNavigate();
+  // Luồng Cảnh báo và số Cảnh báo mới: chạy ở vỏ để chuông, mục Cảnh báo đúng trên mọi màn.
+  const watchAlerts = !!session.data?.permissions.includes("alert.handle");
+  useAlertStream(watchAlerts);
+  const unclaimed = useUnclaimedAlerts(watchAlerts);
 
   if (session.isPending) {
     return (
@@ -121,7 +127,12 @@ export function AdminShell() {
               </span>
             </Link>
           }
-          groups={navFor(perms)}
+          groups={navFor(perms).map((g) => ({
+            ...g,
+            items: g.items.map((i) =>
+              i.to === ADMIN_PATHS.alerts ? { ...i, badge: unclaimed, badgeLabel: T.bellCount } : i,
+            ),
+          }))}
           user={{
             initials: initialsOf(profile.data?.full_name, email || roleLabel),
             name,
@@ -176,6 +187,7 @@ type ToolbarProps = {
 /** Thanh công cụ trên cùng của mọi màn quản trị: công cụ bên trái, giờ làm mới và chuông bên phải. */
 export function AdminToolbar({ title, children, status, className }: ToolbarProps) {
   const perms = usePerms();
+  const unclaimed = useUnclaimedAlerts(perms.has("alert.handle"));
   return (
     <header className={cn("flex min-h-11 shrink-0 flex-wrap items-center gap-3 pb-3", className)}>
       {title ? (
@@ -195,6 +207,11 @@ export function AdminToolbar({ title, children, status, className }: ToolbarProp
             className="relative grid size-11 shrink-0 place-items-center rounded-full bg-card text-ink hover:bg-mist"
           >
             <Icon name="bell" size={20} />
+            <BadgeCount
+              count={unclaimed}
+              label={T.bellCount}
+              className="absolute -top-0.5 -right-0.5"
+            />
           </Link>
         ) : null}
       </div>

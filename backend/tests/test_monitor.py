@@ -11,6 +11,7 @@ from app.core.enums import UserRole
 from app.modules.catalog import repo as catalog_repo
 from app.modules.catalog.models import Tariff
 from app.modules.fleet.models import Alert, Vehicle, VehicleStatusHistory
+from app.modules.maintenance.models import DamageReport
 from app.modules.trips.models import Trip
 from app.seed.catalog import seed_all
 
@@ -118,3 +119,48 @@ def test_hang_viec_xep_khan_roi_qua_han_roi_theo_tuoi_va_dai_so(run_db) -> None:
     assert s["k2"]["level"] == ("warn" if s["in_peak"] else "ok")
     assert s["overdue"] == 2 and s["oldest_overdue_minutes"] >= 25 * 60
     assert denied.status_code == 403
+
+
+@pytest.mark.req("FR-27")
+def test_hang_viec_co_bao_hong_chua_xong_voi_han_theo_muc(run_db) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        op = await make_user(sm, "vh@ueh.edu.vn", UserRole.OPERATOR)
+        now = datetime.now(UTC)
+        async with sm() as s, s.begin():
+            vs = list((await s.execute(select(Vehicle).order_by(Vehicle.code))).scalars())
+
+            def report(v, sev, created, status="new", claimed=None):
+                return DamageReport(
+                    vehicle_id=v.id,
+                    reporter_id=u.id,
+                    category="tire",
+                    severity=sev,
+                    status=status,
+                    created_at=created,
+                    updated_at=created,
+                    claimed_at=claimed,
+                    assignee_id=op.id if claimed else None,
+                    closed_at=created if status == "resolved" else None,
+                )
+
+            s.add_all(
+                [
+                    report(vs[0], "major", now - timedelta(hours=5)),  # quá hạn nhận việc 4 giờ
+                    report(vs[1], None, now - timedelta(hours=2)),  # chưa phân loại: hạn của nhẹ
+                    report(vs[2], "major", now - timedelta(hours=1), "resolved"),
+                ]
+            )
+            codes = [v.code for v in vs]
+        async with client_for(sm) as c:
+            q = await c.get("/api/v1/staff/work-queue", headers=bearer(op))
+        return q.json(), codes
+
+    items, codes = run_db(body)
+    damage = [i for i in items if i["kind"] == "damage"]
+    assert [(i["vehicle_code"], i["subtype"], i["overdue"]) for i in damage] == [
+        (codes[0], "major", True),
+        (codes[1], "unrated", False),
+    ]
+    assert all(i["category"] == "tire" for i in damage)

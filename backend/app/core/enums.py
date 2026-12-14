@@ -69,6 +69,28 @@ class DamageSeverity(StrEnum):
     MAJOR = "major"
 
 
+class DamageStatus(StrEnum):
+    """Trạng thái phiếu Báo hỏng (D8, FR-26): mới, đang xử lý, đã xong."""
+
+    NEW = "new"
+    IN_PROGRESS = "in_progress"
+    RESOLVED = "resolved"
+
+
+class MaintenanceAction(StrEnum):
+    """Nút bảo trì trong panel xe (FR-25, UC29): vào hoặc ra bảo trì."""
+
+    ENTER = "enter"
+    EXIT = "exit"
+
+
+class MaintenanceBlock(StrEnum):
+    """Lý do nút bảo trì bị chặn: vào khi Xe có Chuyến, ra khi còn Báo hỏng nặng chưa xong."""
+
+    VEHICLE_IN_TRIP = "VEHICLE_IN_TRIP"
+    MAJOR_DAMAGE_OPEN = "MAJOR_DAMAGE_OPEN"
+
+
 class ComplaintCategory(StrEnum):
     GPS_ROUTE = "gps_route"
     WRONG_TIME = "wrong_time"
@@ -165,6 +187,13 @@ class DrivingEventKind(StrEnum):
     HARD_ACCEL = "hard_accel"
     FALL = "fall"
     OVERSPEED = "overspeed"
+
+
+class DrivingEventSource(StrEnum):
+    """Nguồn Sự kiện lái: thiết bị tự phát hiện, hoặc server tính (quá tốc độ)."""
+
+    DEVICE = "device"
+    SERVER = "server"
 
 
 class WalletTxnKind(StrEnum):

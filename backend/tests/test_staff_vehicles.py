@@ -121,7 +121,7 @@ def test_loc_pin_duoi_20_chi_ra_xe_dien_phan_trang_va_chi_tiet(run_db, now_clock
             st = await c.get(
                 VEHICLES, params={"station_id": first["station_id"]}, headers=bearer(ops)
             )
-            detail = await c.get(f"{VEHICLES}/{first['id']}", headers=bearer(ops))
+            detail = await c.get(f"{VEHICLES}/{first['id']}/info", headers=bearer(ops))
             qr = await c.get(f"{VEHICLES}/{first['id']}/qr.svg", headers=bearer(ops))
             dl = await c.get(
                 f"{VEHICLES}/{first['id']}/qr.svg", params={"download": 1}, headers=bearer(ops)
@@ -176,7 +176,7 @@ def test_them_xe_that_thay_khoa_mot_lan_va_chi_luu_ban_bam(run_db, now_clock) ->
                 headers=bearer(admin),
             )
             vid = created.json()["id"]
-            detail = await c.get(f"{VEHICLES}/{vid}", headers=bearer(admin))
+            detail = await c.get(f"{VEHICLES}/{vid}/info", headers=bearer(admin))
             ops_patch = await c.patch(
                 f"{VEHICLES}/{vid}", json={"code": "N-93"}, headers=bearer(ops)
             )
@@ -293,7 +293,7 @@ def test_sua_xoa_bi_chan_khi_dang_co_chuyen_xoa_xe_moi_ghi_nhat_ky(run_db, now_c
                 f"{VEHICLES}/{vid}", json={"code": "N-98"}, headers=bearer(admin)
             )
             out["delete"] = await c.delete(f"{VEHICLES}/{vid}", headers=bearer(admin))
-            out["gone"] = await c.get(f"{VEHICLES}/{vid}", headers=bearer(admin))
+            out["gone"] = await c.get(f"{VEHICLES}/{vid}/info", headers=bearer(admin))
         out["audit"] = await _audit(sm, vid)
         out["used"] = used_code
         return out

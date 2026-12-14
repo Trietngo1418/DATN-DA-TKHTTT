@@ -60,8 +60,9 @@ def train_job(
         Path(root),
     )
     return {
-        "params": {**evaluation.params, **fitted.params},
+        "params": {**evaluation.params, **fitted.params, "data_end": frames.end.isoformat()},
         "metrics": {**evaluation.metrics_dict(), "_fit": fitted.summary},
+        "outputs": fitted.outputs,
     }
 
 
@@ -86,9 +87,11 @@ async def run_model(
     )
     async with sessionmaker() as session, session.begin():
         await upsert_run(session, record)
+    outputs = None
     try:
         async with sessionmaker() as session:
             frames = await load_frames(session)
+        frames.as_of = clock.now()
         relative = store.relative_path(name, run_id)
         out = await asyncio.get_running_loop().run_in_executor(
             pool or executor(),
@@ -103,6 +106,14 @@ async def run_model(
         record.params = {"job": spec.job_id, **out["params"]}
         record.metrics = out["metrics"]
         record.artifact = relative
+        outputs = out["outputs"]
+    except asyncio.CancelledError:
+        # Tắt app giữa lúc học: không để dòng `running` treo mãi.
+        record.status = "failed"
+        record.error = "cancelled: tiến trình api dừng giữa lúc học"
+        record.finished_at = clock.now()
+        await asyncio.shield(_save(sessionmaker, record))
+        raise
     except Exception as e:
         if isinstance(e, BrokenProcessPool):
             shutdown_executor()  # tiến trình con chết: lần chạy sau tạo pool mới
@@ -112,6 +123,31 @@ async def run_model(
             "ml_run_failed", extra={"run_id": run_id, "model": name, "error": record.error}
         )
     record.finished_at = clock.now()
+    # Bảng kết quả (D15–D17) ghi cùng giao dịch với trạng thái `succeeded`: màn hình đọc lần chạy
+    # thành công mới nhất không bao giờ thấy danh sách dở dang.
+    from app.ml.results import PUBLISHERS
+
+    publish = PUBLISHERS.get(name) if record.status == "succeeded" else None
+    try:
+        async with sessionmaker() as session, session.begin():
+            await upsert_run(session, record)
+            if publish is not None:
+                await publish(session, run_id, outputs)
+    except Exception as e:
+        # Học xong nhưng không ghi được kết quả (bảng D15–D17 hoặc chỉ số): lần chạy coi như thất
+        # bại, màn hình giữ kết quả của lần thành công trước.
+        record.status = "failed"
+        record.metrics = {}
+        # Lỗi CSDL chứa cả câu SQL và tham số: chỉ ghi tên lỗi; lỗi tự viết (ValueError) ghi lời.
+        detail = f": {e}" if isinstance(e, ValueError) else ""
+        record.error = f"{'publish' if publish else 'save'} {type(e).__name__}{detail}"
+        _log.warning(
+            "ml_publish_failed", extra={"run_id": run_id, "model": name, "error": record.error}
+        )
+        await _save(sessionmaker, record)
+    return record
+
+
+async def _save(sessionmaker: async_sessionmaker[AsyncSession], record: RunRecord) -> None:
     async with sessionmaker() as session, session.begin():
         await upsert_run(session, record)
-    return record

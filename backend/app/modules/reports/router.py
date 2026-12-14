@@ -1,5 +1,6 @@
 """API báo cáo: `/staff/reports/*` (FR-36, FR-37). Doanh thu chỉ Quản trị viên (NFR-09)."""
 
+from dataclasses import asdict
 from datetime import date, datetime
 from typing import Annotated
 
@@ -8,8 +9,9 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.core.deps import SessionDep
-from app.core.enums import CampusCode, VehicleType
+from app.core.enums import CampusCode, RenterKind, VehicleType
 from app.core.permissions import CurrentUser, Perm, require
+from app.modules.reports import behavior as beh
 from app.modules.reports import monitor, xlsx
 from app.modules.reports import operations as ops
 from app.modules.reports import revenue as rev
@@ -155,6 +157,21 @@ class StationLoadOut(BaseModel):
     load: float = Field(description="Công suất Bãi: parked ÷ capacity")
 
 
+class HandlingOut(BaseModel):
+    kind: str = Field(description="alert | damage | violation")
+    subtype: str = Field(
+        description="Cảnh báo: moving_without_trip, out_of_zone, other; "
+        "Báo hỏng: major, minor (chưa đặt mức tính là minor); Cờ vi phạm: pending"
+    )
+    opened: int = Field(description="Việc mở trong kỳ")
+    claimed: int
+    closed: int
+    median_claim_minutes: float | None = Field(description="K10: trung vị phút tới lúc nhận")
+    median_close_minutes: float | None = Field(description="K10: trung vị phút tới lúc xong")
+    claim_deadline_minutes: int | None = Field(description="Hạn nhận theo bảng K3")
+    close_deadline_minutes: int | None = Field(description="Hạn xong theo bảng K3")
+
+
 class OperationsOut(BaseModel):
     start: date
     end: date
@@ -168,6 +185,7 @@ class OperationsOut(BaseModel):
     vehicles_at_peak: int | None
     by_type: list[TypeOpsOut]
     stations: list[StationLoadOut]
+    handling: list[HandlingOut] = Field(description="K10 theo loại việc, thứ tự cố định")
 
 
 @staff.get(
@@ -223,6 +241,63 @@ async def operations(
             )
             for st in r.stations
         ],
+        handling=[HandlingOut(**asdict(h)) for h in r.handling],
+    )
+
+
+# --- Nhóm hành vi (story 12.5, FR-51, K12) ---------------------------------------------------
+
+BehaviorViewer = Annotated[CurrentUser, Depends(require(Perm.BEHAVIOR_VIEW))]
+
+
+class BehaviorGroupOut(BaseModel):
+    cluster_id: str | None = Field(description='None với nhóm "Khác" (gộp nhóm dưới 5 người)')
+    name: str | None = Field(description='Tên đang dùng; None với nhóm "Khác"')
+    renamed: bool
+    size: int = Field(description="Cỡ nhóm lúc phân cụm")
+    renters: int = Field(description="Thành viên có Chuyến khớp bộ lọc")
+    trips: int
+    revenue: int = Field(description="Tổng Cước (đồng)")
+    renter_share: float
+    trip_share: float
+    revenue_share: float
+    trips_per_week: float = Field(description="Chuyến mỗi tuần mỗi người")
+    avg_distance_km: float
+    inter_campus_share: float = Field(description="Tỉ lệ Chuyến liên cơ sở")
+    standout: bool = Field(description="Tỉ trọng Chuyến từ gấp đôi tỉ trọng người")
+
+
+class BehaviorOut(BaseModel):
+    run_id: str | None
+    data_start: datetime | None
+    data_end: datetime | None
+    renters: int
+    trips: int
+    revenue: int
+    groups: list[BehaviorGroupOut]
+
+
+@staff.get(
+    "/behavior",
+    response_model=BehaviorOut,
+    summary="Số Người thuê, Chuyến, doanh thu theo Nhóm hành vi (chỉ số tổng hợp)",
+)
+async def behavior_report(
+    session: SessionDep,
+    _: BehaviorViewer,
+    renter_kind: RenterKind | None = None,
+    vehicle_type: VehicleType | None = None,
+) -> BehaviorOut:
+    async with session.begin():
+        r = await beh.behavior(session, renter_kind, vehicle_type)
+    return BehaviorOut(
+        run_id=r.run_id,
+        data_start=r.data_start,
+        data_end=r.data_end,
+        renters=r.renters,
+        trips=r.trips,
+        revenue=r.revenue,
+        groups=[BehaviorGroupOut(**asdict(g)) for g in r.groups],
     )
 
 
@@ -243,6 +318,7 @@ class WorkItemOut(BaseModel):
     deadline_at: datetime | None = Field(description="Hạn theo bảng K3 (nhận việc hoặc xong)")
     overdue: bool
     urgent: bool = Field(description="Di chuyển khi không có Chuyến hoặc ra khỏi vùng")
+    category: str | None = Field(None, description="Loại lỗi của Báo hỏng; Cảnh báo, cờ thì null")
 
 
 class K1Out(BaseModel):
@@ -293,6 +369,7 @@ async def work_queue(session: SessionDep, _: Watcher) -> list[WorkItemOut]:
             deadline_at=i.deadline_at,
             overdue=i.overdue,
             urgent=i.urgent,
+            category=i.category,
         )
         for i in items
     ]

@@ -188,3 +188,24 @@ hành vi). Mọi mô hình đọc lịch sử qua `app/ml/data.py`; mỗi lần 
 uv run python -m app.ml.eval all --no-db       # range | anomaly | risk | forecast | cluster | all
 uv run python -m app.ml.eval risk --source db  # chấm trên dữ liệu hist_* đang có, ghi model_run
 ```
+
+### Kết quả cho màn hình và nút "Chạy lại" (Epic 11)
+
+Lần chạy thành công ghi bảng kết quả trong cùng giao dịch với dòng `model_run` (`app/ml/results.py`),
+nên màn hình chỉ đọc lần chạy thành công mới nhất và không thấy danh sách dở dang.
+
+- Nguy cơ hỏng (story 11.5, bảng `failure_risk`): `GET /api/v1/staff/failure-risk` (quyền
+  `forecast.view`) trả mọi Xe xếp giảm dần, 1–3 yếu tố kèm mã (tên đặc trưng ở `app/ml/factors.py`),
+  chữ và giá trị. Hệ thống không tự chuyển Xe sang bảo trì.
+- `POST /api/v1/staff/failure-risk/runs` chạy lại ngay (`trigger=manual`, chỉ Quản trị viên vì cần
+  thêm `settings.manage`), trả 202 kèm `run_id`; bấm lần hai khi chưa xong trả 409
+  `ML_RUN_IN_PROGRESS`. Theo dõi bằng `GET /api/v1/staff/ml/runs/{run_id}`.
+- Dự báo lượt thuê (story 11.6, bảng `demand_forecast`): `GET /api/v1/staff/forecasts[?station_id=]`
+  (quyền `forecast.view`) trả 7 ngày × 6 khung 3 giờ cho mỗi Bãi xe, kèm gợi ý `add` (Thêm xe),
+  `remove` (Bớt xe), `keep` (Giữ) so với số Xe sẵn sàng đang đỗ lúc gọi.
+  `POST /api/v1/staff/forecasts/runs` chạy lại như Nguy cơ hỏng.
+- Nhóm hành vi (story 11.7, bảng `behavior_cluster`, `cluster_member`): chỉ Quản trị viên
+  (`behavior.view`). `GET /api/v1/staff/behavior-clusters` trả số tổng hợp và tâm cụm, nhóm dưới
+  5 người gộp vào "Khác", không có tên hay mã Người thuê. `PATCH /api/v1/staff/behavior-clusters/{id}`
+  đổi tên (ghi Nhật ký thao tác; job tuần sau giữ tên cho nhóm cùng tên gợi ý).
+  `POST /api/v1/staff/behavior-clusters/runs` chạy lại.

@@ -33,6 +33,19 @@ async def public_vehicle(code: str, session: SessionDep) -> PublicVehicleOut:
         raise AppError(
             "VEHICLE_NOT_FOUND", "vehicle not found", status_code=404, details={"code": code}
         )
+    notes = await service.damage_notes(session, [row.code])
+    return public_vehicle_out(row, await catalog.station_names(session), notes)
+
+
+@public.get(
+    "/qr/{qr_token}",
+    response_model=PublicVehicleOut,
+    summary="Thông tin một Xe theo mã QR dán trên xe (link /app/x/<qr_token>)",
+)
+async def public_vehicle_by_qr(qr_token: str, session: SessionDep) -> PublicVehicleOut:
+    row = await service.public_vehicle_by_qr(session, qr_token.strip()[:200])
+    if row is None:
+        raise AppError("VEHICLE_NOT_FOUND", "vehicle not found", status_code=404)
     return public_vehicle_out(row, await catalog.station_names(session))
 
 

@@ -22,6 +22,7 @@ from app.core.sse import StreamPrincipal, build_stream_router
 from app.core.sse import hub as sse_hub
 from app.core.sse_events import install_openapi as install_sse_openapi
 from app.jobs import registry as job_registry
+from app.ml.api import staff as ml_staff
 from app.modules.accounts.router import auth as accounts_auth
 from app.modules.accounts.router import me as accounts_me
 from app.modules.accounts.staff_accounts_api import staff as staff_accounts_staff
@@ -34,10 +35,15 @@ from app.modules.fleet.router import public as fleet_public
 from app.modules.fleet.router import staff as fleet_commands_staff
 from app.modules.fleet.staff_api import staff as fleet_staff
 from app.modules.fleet.vehicles_api import staff as vehicles_staff
+from app.modules.maintenance.panel_api import staff as maintenance_panel_staff
+from app.modules.maintenance.router import me as maintenance_me
+from app.modules.maintenance.router import staff as maintenance_staff
 from app.modules.reports.router import monitor_api as reports_monitor
 from app.modules.reports.router import staff as reports_staff
 from app.modules.simcontrol.router import staff as simcontrol_staff
 from app.modules.support.router import me as support_me
+from app.modules.trips.driving_api import me as driving_me
+from app.modules.trips.driving_api import staff as driving_staff
 from app.modules.trips.router import me as trips_me
 from app.modules.trips.router import staff as trips_staff
 from app.modules.wallet.router import me as wallet_me
@@ -160,11 +166,18 @@ def create_app() -> FastAPI:
     app.include_router(renters_staff, prefix="/api/v1")
     app.include_router(vehicles_staff, prefix="/api/v1")
     app.include_router(staff_accounts_staff, prefix="/api/v1")
+    app.include_router(maintenance_me, prefix="/api/v1")
+    app.include_router(maintenance_staff, prefix="/api/v1")
+    app.include_router(maintenance_panel_staff, prefix="/api/v1")
+    app.include_router(driving_me, prefix="/api/v1")
+    app.include_router(driving_staff, prefix="/api/v1")
     # Luồng SSE theo phiên đăng nhập (AD-19, AD-16).
     app.include_router(build_stream_router(principal=_stream_principal), prefix="/api/v1")
     # API nhân viên của Lệnh xe và Trình giả lập (story 3.5).
     for router in (fleet_commands_staff, simcontrol_staff):
         app.include_router(router, prefix="/api/v1")
+    # Học máy: Nguy cơ hỏng, dự báo, Nhóm hành vi, lần chạy mô hình (Epic 11).
+    app.include_router(ml_staff, prefix="/api/v1")
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]
     return app
 

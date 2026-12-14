@@ -1,0 +1,178 @@
+// Luật nhỏ của luồng thuê xe phía app (story 4.8 đến 4.14): đọc nội dung QR quét được, nhịp hỏi
+// lại lệnh xe, đồng hồ chuyến, dòng cách tính Cước. App không tự đếm 30 giây để quyết thất bại:
+// chỉ server báo `failed`.
+import type { components } from "@/api/schema";
+import { formatFareBreakdown } from "./format";
+import { qrTokenOf } from "./qr";
+import { normalizeVehicleCode } from "./unlock";
+
+export type FareOut = components["schemas"]["FareOut"];
+export type CommandStatus = components["schemas"]["CommandStatus"];
+
+export type UnlockTarget = { qr_token: string } | { vehicle_code: string };
+
+/** Nội dung QR in trên xe (`<PUBLIC_BASE_URL>/app/x/<qr_token>`) hoặc mã xe; QR lạ thì null. */
+export function parseScanned(text: string): UnlockTarget | null {
+  const raw = text.trim();
+  if (raw === "") return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    const token = qrTokenOf(url.pathname.replace(/^\/app\//, ""));
+    return token ? { qr_token: token } : null;
+  } catch {
+    // Không phải URL: có thể là mã xe in trên nhãn.
+  }
+  const code = normalizeVehicleCode(raw);
+  return code ? { vehicle_code: code } : null;
+}
+
+/** Hỏi lại lệnh đang chờ: mất luồng SSE thì mỗi giây (AC 4.9); còn luồng thì thưa hơn để phòng
+ *  sự kiện lỡ. Lệnh đã xong thì thôi. */
+export function commandPollMs(
+  status: CommandStatus | undefined,
+  streamOpen: boolean,
+): number | false {
+  if (status !== undefined && status !== "pending") return false;
+  return streamOpen ? 3_000 : 1_000;
+}
+
+/** Đồng hồ chuyến từ số giây server gửi: "01:12", quá một giờ thì "1:01:12". */
+export function formatTripClock(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rest = s % 60;
+  const mm = String(m).padStart(2, "0");
+  const ss = String(rest).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/** Dòng cách tính Cước bằng tiền từ `FareOut` của server. */
+export function fareBreakdown(f: FareOut): string {
+  return formatFareBreakdown({
+    unlockFee: f.unlock_fee,
+    minuteFee: f.minute_fee,
+    minutes: f.minutes,
+    distanceFee: f.distance_fee,
+    meters: f.billed_m,
+  });
+}
+
+/** Mã lỗi kết thúc chuyến tại chỗ không trả xe được, kèm bãi gần nhất (hộp thoại NT-11). */
+export type NotHere = {
+  kind: "outside" | "no_parking";
+  stationName: string | null;
+  distanceM: number | null;
+};
+
+export function notHereOf(code: string, details: unknown): NotHere | null {
+  if (code !== "OUTSIDE_STATION" && code !== "IN_NO_PARKING_ZONE") return null;
+  const d = (details ?? {}) as Record<string, unknown>;
+  const near = (code === "IN_NO_PARKING_ZONE" ? (d.nearest_parkable_station ?? {}) : d) as Record<
+    string,
+    unknown
+  >;
+  const name = typeof near.station_name === "string" ? near.station_name : null;
+  const dist =
+    typeof near.distance_m === "number" && Number.isFinite(near.distance_m)
+      ? near.distance_m
+      : null;
+  return {
+    kind: code === "OUTSIDE_STATION" ? "outside" : "no_parking",
+    stationName: name,
+    distanceM: dist,
+  };
+}
+
+export type CurrentTrip = components["schemas"]["CurrentTripOut"];
+export type StationSpot = components["schemas"]["StationSpotOut"];
+
+/** Làm mới Chuyến đang chạy: mất SSE thì theo nhịp bản tin xe (10 giây); còn SSE thì mỗi sự kiện
+ *  `trips.trip_updated` đã làm mới, chỉ hỏi thưa để phòng lỡ. */
+export function tripPollMs(streamOpen: boolean): number {
+  return streamOpen ? 30_000 : 10_000;
+}
+
+/** Nhãn tuyến: có Tuyến gợi ý thì "Đúng tuyến" hay "Lệch tuyến"; không có tuyến thì không nhãn. */
+export function routeTag(t: Pick<CurrentTrip, "route" | "off_route">): "on" | "off" | null {
+  if (t.off_route) return "off";
+  return t.route && t.route.length > 1 ? "on" : null;
+}
+
+/** Vì sao km tính theo thực tế (FR-14): lệch tuyến hoặc chọn, đổi điểm đến giữa chuyến. */
+export function distanceBasis(
+  t: Pick<CurrentTrip, "off_route" | "destination_changed" | "destination_station_id">,
+): "off_route" | "changed" | null {
+  if (t.off_route) return "off_route";
+  if (t.destination_changed && t.destination_station_id) return "changed";
+  return null;
+}
+
+/** Kiểm trước khi mở màn trả xe: xe chưa vào bãi thì hộp thoại bãi gần nhất. Chưa có vị trí thì để
+ *  server quyết (trả `LOCATION_STALE` nếu cần). */
+export function notHereBefore(station: StationSpot | null | undefined): NotHere | null {
+  if (!station || station.inside) return null;
+  return { kind: "outside", stationName: station.station_name, distanceM: station.distance_m };
+}
+
+/** Bãi để chỉ đường trong hộp thoại NT-11: id lấy từ chi tiết lỗi hoặc từ Bãi gần nhất. */
+export function guideStationId(code: string, details: unknown): string | null {
+  const d = (details ?? {}) as Record<string, unknown>;
+  const near = (code === "IN_NO_PARKING_ZONE" ? (d.nearest_parkable_station ?? {}) : d) as Record<
+    string,
+    unknown
+  >;
+  return typeof near.station_id === "string" ? near.station_id : null;
+}
+
+/** Nửa cạnh nhỏ nhất của khung lộ trình (độ, ~28 m): chuyến đứng yên vẫn thấy được Bãi quanh xe. */
+const MIN_HALF_SPAN = 0.00025;
+
+/** Khung bao lộ trình [[tây, nam], [đông, bắc]] để bản đồ Chi tiết chuyến đặt vừa; trống thì null. */
+export function trackBounds(
+  line: readonly (readonly [number, number])[],
+): [[number, number], [number, number]] | null {
+  if (line.length === 0) return null;
+  const xs = line.map((p) => p[0]);
+  const ys = line.map((p) => p[1]);
+  const pad = (lo: number, hi: number): [number, number] => {
+    const mid = (lo + hi) / 2;
+    const half = Math.max((hi - lo) / 2, MIN_HALF_SPAN);
+    return [mid - half, mid + half];
+  };
+  const [w, e] = pad(Math.min(...xs), Math.max(...xs));
+  const [s, n] = pad(Math.min(...ys), Math.max(...ys));
+  return [
+    [w, s],
+    [e, n],
+  ];
+}
+
+/** Số giây của Chuyến đã kết thúc (để hiện đồng hồ chuyến); chưa kết thúc thì null. */
+export function tripSeconds(t: { started_at: string; ended_at: string | null }): number | null {
+  if (!t.ended_at) return null;
+  return Math.max(0, (new Date(t.ended_at).getTime() - new Date(t.started_at).getTime()) / 1000);
+}
+
+export type StationOption = { id: string; name: string; campus: string };
+
+/** Các Bãi điểm đến cho một Xe (NT-05): bỏ Bãi xe đang đỗ, Bãi cùng Cơ sở lên trước, giữ thứ tự
+ *  tên trong mỗi nhóm. Xe không ở Bãi nào thì giữ nguyên thứ tự. */
+export function destinationOptions(
+  stations: readonly StationOption[],
+  fromStationId: string | null,
+): StationOption[] {
+  const from = stations.find((s) => s.id === fromStationId);
+  const rest = stations.filter((s) => s.id !== fromStationId);
+  if (!from) return rest;
+  return [
+    ...rest.filter((s) => s.campus === from.campus),
+    ...rest.filter((s) => s.campus !== from.campus),
+  ];
+}
+
+/** Phút đi dự kiến của Tuyến gợi ý, làm tròn lên, ít nhất 1 phút. */
+export function routeMinutes(durationS: number): number {
+  return Math.max(1, Math.ceil(durationS / 60));
+}

@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { NAV_TEXT as N } from "@/copy/admin";
+import { Alerts } from "./alerts/Alerts";
 import { Stations } from "./catalog/Stations";
 import { Tariffs } from "./catalog/Tariffs";
 import { Zones } from "./catalog/Zones";
@@ -14,6 +15,8 @@ import { AuditLog } from "./people/AuditLog";
 import { StaffAccounts } from "./people/StaffAccounts";
 import { RenterProfile } from "./renters/RenterProfile";
 import { Renters } from "./renters/Renters";
+import { Operations } from "./reports/Operations";
+import { Revenue } from "./reports/Revenue";
 import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
 import { Simulator } from "./simulator/Simulator";
@@ -31,7 +34,7 @@ export default function AdminArea() {
     <Routes>
       <Route element={<AdminShell />}>
         <Route index element={gate(["fleet.view"], <FleetMap />)} />
-        <Route path="canh-bao" element={gate(["alert.handle"], <Pending title={N.alerts} />)} />
+        <Route path="canh-bao" element={gate(["alert.handle"], <Alerts />)} />
         <Route path="xe">
           <Route index element={gate(["vehicles.view"], <Vehicles />)} />
           <Route path=":id" element={gate(["vehicles.view"], <VehicleDetail />)} />
@@ -49,7 +52,15 @@ export default function AdminArea() {
           <Route index element={gate(["renters.view"], <Renters />)} />
           <Route path=":id" element={gate(["renters.view"], <RenterProfile />)} />
         </Route>
-        <Route path="bao-cao" element={gate(["reports.ops"], <Pending title={N.reports} />)} />
+        <Route path="bao-cao">
+          <Route index element={gate(["reports.ops"], <Operations />)} />
+          <Route path="doanh-thu" element={gate(["reports.revenue"], <Revenue />)} />
+          <Route
+            path="nhom-hanh-vi"
+            element={gate(["behavior.view"], <Pending title={N.reports} />)}
+          />
+          <Route path="*" element={<Navigate to={ADMIN_PATHS.reports} replace />} />
+        </Route>
         <Route path="tien" element={gate(["complaint.decide", "wallet.manage"], <Complaints />)} />
         <Route path="danh-muc">
           <Route index element={<Navigate to={ADMIN_PATHS.stations} replace />} />

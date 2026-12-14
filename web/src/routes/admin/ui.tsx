@@ -90,6 +90,7 @@ export function PillTabs({
         <NavLink
           key={i.to}
           to={i.to}
+          end
           className={({ isActive }) =>
             cn(
               "inline-flex min-h-10 items-center rounded-pill px-4 text-button-md font-medium",

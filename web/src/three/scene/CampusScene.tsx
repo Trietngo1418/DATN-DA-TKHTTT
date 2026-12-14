@@ -13,7 +13,7 @@ import {
   Vignette,
 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Box3,
   Color,
@@ -281,21 +281,36 @@ export function CampusScene({
   view,
   flat = false,
   effects = true,
+  dof = true,
   fleet = 0,
+  camera,
+  children,
   onReady,
   onError,
   onFps,
+  onPointerMissed,
 }: {
   view: CampusView;
   flat?: boolean;
   effects?: boolean;
+  /** Độ sâu trường ảnh (giám sát 3D tắt để nhãn và Xe ở xa vẫn nét). */
+  dof?: boolean;
   /** Số xe của đàn dùng bản rút gọn (0 là không vẽ đàn). */
   fleet?: number;
+  /** Bộ điều khiển máy quay thay cho máy quay đặt theo `view` (giám sát 3D bay giữa các góc). */
+  camera?: ReactNode;
+  /** Lớp thêm trong cảnh (Xe thời gian thực, ghim bãi). */
+  children?: ReactNode;
   onReady?: () => void;
   onError?: (e: unknown) => void;
   onFps?: (fps: number) => void;
+  /** Bấm vào chỗ trống của cảnh. */
+  onPointerMissed?: (e: MouseEvent) => void;
 }) {
-  const failed = useMemo(() => onError ?? (() => {}), [onError]);
+  // Hàm báo lỗi giữ trong ref: màn gọi truyền hàm mới mỗi lần render thì effect tải mô hình không chạy lại.
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+  const failed = useCallback((e: unknown) => onErrorRef.current?.(e), []);
   // Báo sẵn sàng khi cả campus-n lẫn ký túc xá đã nạp, để ảnh chụp không thiếu mô hình.
   const [loaded, setLoaded] = useState({ campus: false, ktx: false });
   const campusReady = useCallback(() => setLoaded((l) => ({ ...l, campus: true })), []);
@@ -318,6 +333,7 @@ export function CampusScene({
       dpr={[1, 1.5]}
       gl={{ antialias: false, powerPreference: "high-performance" }}
       camera={{ fov: view.fov ?? 35, near: 0.5, far: 4000, position: view.position }}
+      onPointerMissed={onPointerMissed}
     >
       <Daylight
         azimuth={view.sun?.azimuth}
@@ -334,7 +350,8 @@ export function CampusScene({
         <KtxSite onReady={ktxReady} onError={failed} onHole={setHole} />
       </group>
       {fleet > 0 ? <Fleet count={fleet} onFps={onFps} /> : null}
-      <Camera view={view} />
+      {children}
+      {camera ?? <Camera view={view} />}
       {effects ? (
         <EffectComposer multisampling={0}>
           <N8AO
@@ -345,11 +362,16 @@ export function CampusScene({
             quality="medium"
             halfRes
           />
-          <DepthOfField
-            worldFocusDistance={focus}
-            worldFocusRange={Math.max(120, focus * 2.2)}
-            bokehScale={1.1}
-          />
+          {dof ? (
+            <DepthOfField
+              worldFocusDistance={focus}
+              worldFocusRange={Math.max(120, focus * 2.2)}
+              bokehScale={1.1}
+            />
+          ) : (
+            // biome-ignore lint/complexity/noUselessFragments: con của EffectComposer phải là phần tử, không nhận null
+            <></>
+          )}
           {post.bloom > 0 ? (
             <Bloom mipmapBlur luminanceThreshold={1.1} intensity={post.bloom} />
           ) : (

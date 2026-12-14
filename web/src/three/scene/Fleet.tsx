@@ -22,7 +22,7 @@ import { KTX_BAY_TOP } from "../../../../tools/models/src/ktx/place";
 /** Bộ mô hình theo Loại xe (scooter điện, xe đạp điện, xe đạp): mặc định bản rút gọn. */
 const LOD_MODELS = ["scooter-lod", "ebike-lod", "bike-lod"] as const;
 export type FleetModels = readonly [string, string, string];
-const DOCK_CLEAR = 1.1; // mét: bỏ ô xe nằm sát Dock sạc
+export const DOCK_CLEAR = 1.1; // mét: bỏ ô xe nằm sát Dock sạc
 /** Mặt bãi lát nâng 0,15 m (mô hình campus-n); bãi ngoài mặt bằng (Bãi ký túc xá) là mặt lát của ktx.glb. */
 const PAD_TOP = 0.15;
 
@@ -30,7 +30,7 @@ export type FleetSlot = { matrix: Matrix4; type: number };
 /** Điểm phải chừa trống: (x, z) và bán kính (m); thiếu bán kính thì dùng `clearM`. */
 export type KeepClear = readonly [number, number] | readonly [number, number, number];
 
-type Bay = {
+export type Bay = {
   name: string;
   center: Vector3;
   along: Vector3;
@@ -48,7 +48,7 @@ type Bay = {
  * từ dữ liệu nạp sẵn, chiều dài, chiều rộng theo mặt bằng, `capacity` ô chia đều dọc trục bãi. Bãi ngoài mặt bằng
  * (Bãi ký túc xá, story 3.7) lấy chiều dài theo `row_len` của dữ liệu nạp, mặt bãi theo ktx.glb (story 14.9).
  */
-function bays(): Bay[] {
+export function bays(): Bay[] {
   return catalog.stations.map((s) => {
     const c = geoToScene(s.center[0], s.center[1]);
     const [ax, az] = s.row_axis ?? [1, 0];

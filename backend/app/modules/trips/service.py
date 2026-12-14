@@ -141,6 +141,14 @@ async def check_unlock(
     v = await _vehicle(session, code, qr_token)
     held = await repo.active_for_vehicle(session, v.id)
     if v.status not in _RENTABLE or (held is not None and held.renter_id != user.id):
+        # Báo hỏng nặng chưa xong đưa Xe vào bảo trì (story 7.3): nói đúng lý do FR-10.
+        if await maintenance.has_open_major(session, v.id):
+            raise AppError(
+                "UNLOCK_REFUSED",
+                "unlock conditions not met",
+                status_code=409,
+                details={"reasons": [UnlockRefusal.MAJOR_DAMAGE_OPEN.value]},
+            )
         raise AppError(
             "VEHICLE_UNAVAILABLE",
             "vehicle cannot be unlocked now",

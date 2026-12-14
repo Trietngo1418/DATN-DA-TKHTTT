@@ -83,21 +83,21 @@ development_status:
   4-1-bảng-giá-mẫu-và-một-hàm-cước: done
   4-2-sổ-cái-ví-idempotent-và-nợ-cước: done
   4-4-bản-đồ-xe-và-thẻ-xe-cho-khách-và-người-thuê: done  # đóng 13/12: phần Khách xong ở đợt G; phần Người thuê và link QR sang 4.5
-  4-5-bản-đồ-xe-cho-người-thuê-link-qr-trên-xe-và-màn-bảng-giá: backlog  # gộp phần Người thuê + link QR của 4.4 với 4.5 (correct course 13/12/2026)
-  4-6-đặt-giữ-xe-10-phút-và-kiểm-tra-điều-kiện-mở-khóa: in-progress  # gộp từ 4.6 + 4.7 (correct course 13/12/2026)
+  4-5-bản-đồ-xe-cho-người-thuê-link-qr-trên-xe-và-màn-bảng-giá: review  # gộp phần Người thuê + link QR của 4.4 với 4.5 (correct course 13/12/2026)
+  4-6-đặt-giữ-xe-10-phút-và-kiểm-tra-điều-kiện-mở-khóa: review  # gộp từ 4.6 + 4.7 (correct course 13/12/2026)
   # 4-6: backend xong 14/12 ở phiên chính (reservation 0027, job reservations.expire 15 giây, /me/reservations, /me/unlock-checks đủ 5 lý do); panel Xe đang giữ và hộp thoại từ chối làm cùng 4-5/4-8.
-  4-8-quét-qr-hoặc-nhập-mã-xe-mở-khóa-và-bắt-đầu-chuyến: in-progress  # gộp từ 4.8 + 4.9 (correct course 13/12/2026)
-  4-10-thông-báo-trong-app-chuông-màn-chuyến-đang-chạy-và-nhắc-80: backlog  # gộp từ 4.10 + 4.11 (correct course 13/12/2026)
-  4-12-kiểm-vị-trí-trả-xe-khóa-xe-tính-cước-và-trừ-ví-đúng-một-lần: in-progress  # gộp từ 4.12 + 4.13 (correct course 13/12/2026)
-  4-14-màn-kết-thúc-chuyến-và-đánh-giá-chuyến: backlog  # gộp từ 4.14 + 4.15 (correct course 13/12/2026)
-  4-16-màn-ví-lịch-sử-chuyến-và-xem-lại-lộ-trình: backlog  # gộp từ 4.16 + 4.17 (correct course 13/12/2026)
+  4-8-quét-qr-hoặc-nhập-mã-xe-mở-khóa-và-bắt-đầu-chuyến: review  # gộp từ 4.8 + 4.9 (correct course 13/12/2026)
+  4-10-thông-báo-trong-app-chuông-màn-chuyến-đang-chạy-và-nhắc-80: review  # gộp từ 4.10 + 4.11 (correct course 13/12/2026)
+  4-12-kiểm-vị-trí-trả-xe-khóa-xe-tính-cước-và-trừ-ví-đúng-một-lần: review  # gộp từ 4.12 + 4.13 (correct course 13/12/2026)
+  4-14-màn-kết-thúc-chuyến-và-đánh-giá-chuyến: review  # gộp từ 4.14 + 4.15 (correct course 13/12/2026)
+  4-16-màn-ví-lịch-sử-chuyến-và-xem-lại-lộ-trình: review  # gộp từ 4.16 + 4.17 (correct course 13/12/2026)
   4-18-app-người-thuê-trên-laptop: backlog
   epic-4-retrospective: optional
 
   epic-5: backlog
   5-1-vỏ-web-quản-trị-theo-vai-trò-và-bản-đồ-đội-xe-2d-thời-gian-t: in-progress  # gộp từ 5.1 + 5.2 (correct course 13/12/2026)
-  5-3-panel-xe-lệnh-xe-từ-xa-và-chuyển-xe-vào-ra-bảo-trì: backlog  # gộp từ 5.3 + 5.4 (correct course 13/12/2026)
-  5-5-cảnh-báo-tự-động-theo-ngưỡng-danh-sách-cảnh-báo-và-thông-báo: in-progress  # gộp từ 5.5 + 5.6 (correct course 13/12/2026)
+  5-3-panel-xe-lệnh-xe-từ-xa-và-chuyển-xe-vào-ra-bảo-trì: review  # backend xong 3ef005a, chờ panel xe
+  5-5-cảnh-báo-tự-động-theo-ngưỡng-danh-sách-cảnh-báo-và-thông-báo: done  # backend xong; giao diện màn Cảnh báo, thông báo nổi, chuông xong dc5e6d0, chờ review
   5-7-hàng-việc-và-dải-số-giám-sát: in-progress  # backend xong 612806f, chờ giao diện của agent quản trị
   5-8-danh-sách-xe-chi-tiết-xe-và-thêm-sửa-xóa-xe-với-qr-và-mã-thi: backlog  # gộp từ 5.8 + 6.1 (correct course 13/12/2026)
   5-9-1000-chuyến-mẫu-và-danh-sách-chi-tiết-chuyến-bên-quản-trị: backlog  # gộp từ 5.9 + 5.10 (correct course 13/12/2026)
@@ -115,47 +115,47 @@ development_status:
   epic-6-retrospective: optional
 
   epic-7: backlog
-  7-1-gửi-báo-hỏng-kèm-ảnh-và-xử-lý-phiếu-bên-quản-trị: backlog  # gộp từ 7.1 + 7.2 (correct course 13/12/2026)
-  7-3-báo-hỏng-nặng-chặn-thuê-báo-hỏng-nhẹ-hiện-ghi-chú-và-yêu-cầu: backlog  # gộp từ 7.3 + 7.4 (correct course 13/12/2026)
+  7-1-gửi-báo-hỏng-kèm-ảnh-và-xử-lý-phiếu-bên-quản-trị: in-progress  # backend xong 3ef005a, chờ giao diện người thuê và quản trị
+  7-3-báo-hỏng-nặng-chặn-thuê-báo-hỏng-nhẹ-hiện-ghi-chú-và-yêu-cầu: in-progress  # backend xong 3ef005a, chờ giao diện
   epic-7-retrospective: optional
 
   epic-8: backlog
   8-1-nạp-và-hoàn-tiền-thủ-công-xem-giao-dịch-của-người-thuê: in-progress
   # 8-1: API xong 14/12 ở phiên chính (/staff/renters/<id>/wallet-adjustments, /transactions); hộp thoại và khối Giao dịch chờ hồ sơ người thuê 5-11.
-  8-2-nạp-tiền-vnpay-sandbox-trọn-luồng-đơn-nạp-ipn-màn-nạp-và-kết: in-progress  # gộp từ 8.2 + 8.3 (correct course 13/12/2026)
+  8-2-nạp-tiền-vnpay-sandbox-trọn-luồng-đơn-nạp-ipn-màn-nạp-và-kết: review  # gộp từ 8.2 + 8.3 (correct course 13/12/2026)
   # 8-2: backend xong 14/12 ở phiên chính (payment_order 0028, ký HMAC-SHA512, IPN đúng một lần, return không cộng tiền, cổng giả khi chưa có khóa sandbox); màn NT-20, NT-21 chờ vỏ app 2-6; demo thật cần tunnel 1-11 và khóa sandbox.
-  8-4-gửi-khiếu-nại-cước-duyệt-khiếu-nại-và-hoàn-tiền: in-progress  # gộp từ 8.4 + 8.5 (correct course 13/12/2026)
-  8-6-người-thuê-theo-dõi-khiếu-nại-và-báo-hỏng-đủ-sáu-loại-thông: in-progress  # gộp từ 8.6 + 8.7 (correct course 13/12/2026)
+  8-4-gửi-khiếu-nại-cước-duyệt-khiếu-nại-và-hoàn-tiền: review  # gộp từ 8.4 + 8.5 (correct course 13/12/2026)
+  8-6-người-thuê-theo-dõi-khiếu-nại-và-báo-hỏng-đủ-sáu-loại-thông: review  # gộp từ 8.6 + 8.7 (correct course 13/12/2026)
   epic-8-retrospective: optional
 
   epic-9: backlog
   9-1-cổng-ai-dùng-chung-đo-độ-trễ-thật-và-bộ-đánh-giá: done  # gộp từ 9.1 + 9.2 (correct course 13/12/2026)
   9-3-ai-phân-loại-ảnh-báo-hỏng: backlog
-  9-4-ảnh-đội-mũ-trước-khi-mở-khóa-xe-đạp-điện: in-progress
-  9-5-ảnh-trả-xe-cờ-vi-phạm-xét-cờ-hạn-lưu-và-quyền-xem-ảnh: in-progress  # gộp từ 9.5 + 9.6 + 9.7 (correct course 13/12/2026)
+  9-4-ảnh-đội-mũ-trước-khi-mở-khóa-xe-đạp-điện: review
+  9-5-ảnh-trả-xe-cờ-vi-phạm-xét-cờ-hạn-lưu-và-quyền-xem-ảnh: review  # gộp từ 9.5 + 9.6 + 9.7 (correct course 13/12/2026)
   9-8-chatbot-hỗ-trợ-người-thuê: backlog
   9-9-ai-phân-loại-và-tóm-tắt-khiếu-nại: backlog
   epic-9-retrospective: optional
 
   epic-10: backlog
-  10-1-tìm-đường-có-cache-chọn-điểm-đến-tuyến-gợi-ý-và-cước-ước-tí: in-progress  # gộp từ 10.1 + 10.2 (correct course 13/12/2026)
+  10-1-tìm-đường-có-cache-chọn-điểm-đến-tuyến-gợi-ý-và-cước-ước-tí: review  # gộp từ 10.1 + 10.2 (correct course 13/12/2026)
   # 10-1: phần 10.1 (cổng routing ORS + route_cache + bản giả) xong 14/12 ở phiên chính; phần 10.2 (màn chọn điểm đến) chờ 4-8.
   10-3-lệch-tuyến-và-cước-theo-tuyến-gợi-ý: done
-  10-4-sự-kiện-lái-điểm-lái-và-quyền-xem: backlog  # gộp từ 10.4 + 10.5 + 10.6 (correct course 13/12/2026)
+  10-4-sự-kiện-lái-điểm-lái-và-quyền-xem: in-progress  # backend xong 3ef005a, chờ giao diện Điểm lái
   epic-10-retrospective: optional
 
   epic-11: backlog
   11-1-dữ-liệu-lịch-sử-và-khung-học-máy: done  # gộp từ 11.1 + 11.2 (correct course 13/12/2026)
   11-3-dự-đoán-quãng-đường-còn-đi-được-và-phát-hiện-bất-thường: backlog  # gộp từ 11.3 + 11.4 (correct course 13/12/2026)
-  11-5-bảo-trì-dự-đoán-danh-sách-nguy-cơ-hỏng: backlog
-  11-6-dự-báo-lượt-thuê-theo-bãi-xe-và-khung-giờ: backlog
-  11-7-phân-cụm-nhóm-hành-vi-người-thuê: backlog
+  11-5-bảo-trì-dự-đoán-danh-sách-nguy-cơ-hỏng: in-progress  # backend xong 0e84098, chờ màn QT-08
+  11-6-dự-báo-lượt-thuê-theo-bãi-xe-và-khung-giờ: done
+  11-7-phân-cụm-nhóm-hành-vi-người-thuê: done
   epic-11-retrospective: optional
 
   epic-12: backlog
   12-1-tab-vận-hành-dự-báo-và-khối-trước-cao-điểm: in-progress  # gộp từ 12.1 + 12.2 (correct course 13/12/2026)
   12-3-tab-doanh-thu-và-xuất-excel: in-progress  # gộp từ 12.3 + 12.4 (correct course 13/12/2026)
-  12-5-tab-nhóm-hành-vi: backlog
+  12-5-tab-nhóm-hành-vi: in-progress
   epic-12-retrospective: optional
 
   epic-13: in-progress
@@ -163,7 +163,7 @@ development_status:
   13-2-mô-hình-scooter-điện-n-05: done
   13-3-mô-hình-xe-đạp-điện-và-xe-đạp: done
   13-4-mô-hình-cơ-sở-n-bãi-xe-và-dock-sạc: done
-  13-5-cảnh-3d-giám-sát-cơ-sở-n-gồm-khu-ký-túc-xá-panel-xe-panel-b: backlog  # gộp từ 13.5 + 13.6 (correct course 13/12/2026)
+  13-5-cảnh-3d-giám-sát-cơ-sở-n-gồm-khu-ký-túc-xá-panel-xe-panel-b: done  # gộp từ 13.5 + 13.6 (correct course 13/12/2026)
   13-7-điểm-nhấn-3d-trong-app-người-thuê: backlog
   epic-13-retrospective: optional
 
