@@ -58,6 +58,8 @@ class HistoryFrames:
     maintenance: pd.DataFrame  # vehicle_code, started_at, ended_at
     vehicles: pd.DataFrame  # vehicle_code, vehicle_type, home_station, added_at
     renters: pd.DataFrame  # renter_id, code, renter_kind, persona, home_campus
+    # Lúc chạy job (runner đặt). Dự báo bắt đầu từ ngày này nếu lịch sử đã cũ hơn.
+    as_of: datetime | None = None
 
     def until(self, at: datetime) -> "HistoryFrames":
         """Chỉ phần đã xảy ra trước `at` (đặc trưng tại một thời điểm, không nhìn trước)."""

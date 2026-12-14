@@ -8,7 +8,8 @@ lượt thuê cùng khung tuần trước và trung bình cùng khung bốn tu�
 sai số vô nghĩa); WAPE tính trên mọi ô.
 """
 
-from datetime import timedelta
+import math
+from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
@@ -81,6 +82,7 @@ def _model(seed: int) -> HistGradientBoostingRegressor:
 
 def _errors(actual: np.ndarray, pred: np.ndarray) -> tuple[float, float]:
     mask = actual >= MIN_ACTUAL
+    require(bool(mask.any()), f"Tập kiểm thử không có ô nào từ {MIN_ACTUAL} lượt thuê để tính MAPE")
     mape = float(np.mean(np.abs(pred[mask] - actual[mask]) / actual[mask]))
     wape = float(np.abs(pred - actual).sum() / max(1.0, actual.sum()))
     return mape, wape
@@ -127,21 +129,35 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
     )
 
 
+def forecast_start(frames: HistoryFrames) -> date:
+    """Ngày đầu của 7 ngày dự báo: ngày hết lịch sử, hoặc hôm nay nếu lịch sử đã cũ hơn."""
+    first = pd.Timestamp(frames.end).tz_convert(TZ).date()
+    if frames.as_of is not None:
+        first = max(first, pd.Timestamp(frames.as_of).tz_convert(TZ).date())
+    return first
+
+
 def fit(frames: HistoryFrames, seed: int) -> Fitted:
-    """Học trên toàn bộ lịch sử rồi dự báo 7 ngày sau `frames.end` (lag lấy từ số thật)."""
+    """Học trên toàn bộ lịch sử rồi dự báo 7 ngày từ `forecast_start` (lag lấy từ số thật).
+
+    Lịch sử cũ hơn hôm nay thì "cùng khung tuần trước" là cùng thứ ở tuần gần nhất còn trong lịch
+    sử (lùi bội số 7 ngày), để dự báo luôn là 7 ngày tới chứ không phải 7 ngày đã qua.
+    """
     grid = add_lags(counts(frames))
     train = grid.dropna(subset=["mean4w"])
     require(len(train) >= 200, "Cần ít nhất 5 tuần lịch sử để học dự báo")
     model = _model(seed).fit(train[FEATURES], train.n)
-    first = pd.Timestamp(frames.end).tz_convert(TZ).date()
+    last = pd.Timestamp(frames.end).tz_convert(TZ).date() - timedelta(days=1)
+    first = forecast_start(frames)
     future = []
     for i in range(7):
         day = first + timedelta(days=i)
-        rows = grid[grid.day == day - timedelta(days=7)][["station", "station_idx", "slot", "n"]]
+        lag_day = day - timedelta(days=7 * math.ceil((day - last).days / 7))
+        rows = grid[grid.day == lag_day][["station", "station_idx", "slot", "n"]]
         rows = rows.rename(columns={"n": "lag7"}).assign(day=day)
         older = [
-            grid[grid.day == day - timedelta(days=7 * w)].set_index(["station", "slot"]).n
-            for w in range(1, LAGS_WEEKS + 1)
+            grid[grid.day == lag_day - timedelta(days=7 * w)].set_index(["station", "slot"]).n
+            for w in range(LAGS_WEEKS)
         ]
         mean4w = pd.concat(older, axis=1).mean(axis=1)
         rows["mean4w"] = rows.set_index(["station", "slot"]).index.map(mean4w)
@@ -153,12 +169,27 @@ def fit(frames: HistoryFrames, seed: int) -> Fitted:
         pd.Timestamp(d).tz_localize(TZ) + timedelta(hours=FIRST_HOUR + SLOT_HOURS * s)
         for d, s in zip(ahead.day, ahead.slot, strict=True)
     ]
+    ahead = ahead.sort_values(["station", "slot_start"], kind="stable").reset_index(drop=True)
+    outputs = [
+        {
+            "station": row.station,
+            "slot_start": row.slot_start.to_pydatetime(),
+            "predicted": max(0.0, float(row.predicted)),
+        }
+        for row in ahead.itertuples()
+    ]
     return Fitted(
         artifact={
             "model": model,
             "features": FEATURES,
             "forecast": ahead[["station", "slot_start", "predicted"]],
         },
-        params={"algorithm": "HistGradientBoostingRegressor(poisson)", "features": FEATURES},
+        params={
+            "algorithm": "HistGradientBoostingRegressor(poisson)",
+            "features": FEATURES,
+            "slot_hours": SLOT_HOURS,
+            "forecast_start": first.isoformat(),
+        },
         summary={"train_cells": int(len(train))},
+        outputs=outputs,
     )

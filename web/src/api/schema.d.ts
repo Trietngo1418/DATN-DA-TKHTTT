@@ -1037,6 +1037,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/forecasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dự báo lượt thuê 7 ngày theo Bãi xe và khung 3 giờ, kèm gợi ý thêm hoặc bớt Xe */
+        get: operations["forecasts_api_v1_staff_forecasts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/forecasts/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy lại dự báo lượt thuê ngay (chỉ Quản trị viên); theo dõi bằng run_id */
+        post: operations["rerun_forecast_api_v1_staff_forecasts_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1469,6 +1503,77 @@ export interface components {
              * @description Số Xe đang đỗ ở bãi (mọi trạng thái trừ đang chạy)
              */
             parked: number;
+        };
+        /** ForecastEvaluationOut */
+        ForecastEvaluationOut: {
+            /**
+             * Mape
+             * @description MAPE trên tập kiểm thử (ô có ≥ 5 lượt thật)
+             */
+            mape: number;
+            /**
+             * Baseline Mape
+             * @description MAPE của mốc cùng khung giờ tuần trước
+             */
+            baseline_mape: number;
+            /** Passed */
+            passed: boolean;
+        };
+        /** ForecastListOut */
+        ForecastListOut: {
+            /**
+             * Run Id
+             * @description Lần chạy thành công mới nhất; null khi chưa chạy
+             */
+            run_id: string | null;
+            /** Trigger */
+            trigger: ("schedule" | "manual" | "cli") | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Data End
+             * @description Lịch sử dùng để học kết thúc lúc này
+             */
+            data_end: string | null;
+            /**
+             * Forecast Start
+             * @description Ngày đầu của 7 ngày dự báo (giờ Việt Nam): hết lịch sử, hoặc ngày chạy job
+             */
+            forecast_start: string | null;
+            evaluation: components["schemas"]["ForecastEvaluationOut"] | null;
+            /** Running Run Id */
+            running_run_id: string | null;
+            /** Stations */
+            stations: components["schemas"]["StationForecastOut"][];
+        };
+        /** ForecastSlotOut */
+        ForecastSlotOut: {
+            /**
+             * Slot Start
+             * Format: date-time
+             */
+            slot_start: string;
+            /**
+             * Slot End
+             * Format: date-time
+             */
+            slot_end: string;
+            /**
+             * Predicted Rentals
+             * @description Lượt thuê dự báo trong khung 3 giờ
+             */
+            predicted_rentals: number;
+            /**
+             * Suggestion
+             * @description add: lượt dự báo lớn hơn số Xe sẵn sàng; remove: số Xe từ gấp đôi lượt dự báo trở lên; keep: còn lại
+             * @enum {string}
+             */
+            suggestion: "add" | "remove" | "keep";
+            /**
+             * Suggestion Label
+             * @example Thêm xe
+             */
+            suggestion_label: string;
         };
         /** HealthOut */
         HealthOut: {
@@ -2089,6 +2194,23 @@ export interface components {
              * @description Số Dock sạc của bãi
              */
             docks: number;
+        };
+        /** StationForecastOut */
+        StationForecastOut: {
+            /** Station Id */
+            station_id: string;
+            /** Name */
+            name: string;
+            campus: components["schemas"]["CampusCode"];
+            /** Capacity */
+            capacity: number;
+            /**
+             * Available
+             * @description Số Xe sẵn sàng đang đỗ ở bãi lúc gọi API
+             */
+            available: number;
+            /** Slots */
+            slots: components["schemas"]["ForecastSlotOut"][];
         };
         /**
          * StationIn
@@ -5355,6 +5477,90 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    forecasts_api_v1_staff_forecasts_get: {
+        parameters: {
+            query?: {
+                /** @description Chỉ một Bãi xe */
+                station_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastListOut"];
+                };
+            };
+            /** @description Không có Bãi xe này (STATION_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    rerun_forecast_api_v1_staff_forecasts_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunStartedOut"];
+                };
+            };
+            /** @description Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Lỗi */
             default: {

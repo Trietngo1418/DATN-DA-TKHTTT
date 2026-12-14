@@ -2,6 +2,8 @@
 
 - `GET /staff/failure-risk` (QT-08, FR-49): danh sách Nguy cơ hỏng giảm dần, 1–3 yếu tố bằng chữ.
 - `POST /staff/failure-risk/runs`: Quản trị viên bấm "Chạy lại"; trả `run_id` để theo dõi.
+- `GET /staff/forecasts` (FR-43): lượt thuê dự báo 7 ngày theo Bãi xe và khung 3 giờ, kèm gợi ý
+  thêm hoặc bớt Xe so với số Xe sẵn sàng đang đỗ lúc gọi; `POST /staff/forecasts/runs` chạy lại.
 - `GET /staff/ml/runs/{run_id}`: trạng thái một lần chạy (running, succeeded, failed).
 
 Quyền: xem cần `forecast.view` (Nhân viên vận hành và Quản trị viên). Chạy lại cần thêm
@@ -9,10 +11,12 @@ Quyền: xem cần `forecast.view` (Nhân viên vận hành và Quản trị vi�
 của mô hình Nhóm hành vi cần `behavior.view`.
 """
 
-from datetime import datetime, timedelta
+import uuid
+from datetime import date, datetime, timedelta
 from typing import Annotated, Any
+from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -23,9 +27,17 @@ from app.core.errors import AppError
 from app.core.permissions import CurrentUser, Perm, require
 from app.ml import manual
 from app.ml.factors import RISK_FEATURE_LABELS, RISK_FEATURE_UNITS
-from app.ml.results import FailureRisk, latest_published
+from app.ml.results import (
+    SUGGESTION_LABELS,
+    DemandForecast,
+    FailureRisk,
+    Suggestion,
+    available_by_station,
+    latest_published,
+    suggest,
+)
 from app.ml.runs import ModelRun, RunStatus, RunTrigger, get_run
-from app.modules.catalog.models import Campus
+from app.modules.catalog.models import Campus, Station
 from app.modules.fleet.models import Vehicle
 
 staff = APIRouter(prefix="/staff", tags=["ml"])
@@ -209,3 +221,138 @@ async def ml_run(run_id: str, session: SessionDep, user: ForecastViewer) -> Mode
     if run.model == "cluster" and not user.has(Perm.BEHAVIOR_VIEW):
         raise AppError("FORBIDDEN", "behavior.view required", status_code=403)
     return _run_out(run)
+
+
+# --- Dự báo lượt thuê (story 11.6) ------------------------------------------------------------
+
+SLOT = timedelta(hours=3)
+VN = ZoneInfo("Asia/Ho_Chi_Minh")
+
+
+class ForecastSlotOut(BaseModel):
+    slot_start: datetime
+    slot_end: datetime
+    predicted_rentals: float = Field(ge=0, description="Lượt thuê dự báo trong khung 3 giờ")
+    suggestion: Suggestion = Field(
+        description="add: lượt dự báo lớn hơn số Xe sẵn sàng; remove: số Xe từ gấp đôi lượt dự "
+        "báo trở lên; keep: còn lại"
+    )
+    suggestion_label: str = Field(examples=["Thêm xe"])
+
+
+class StationForecastOut(BaseModel):
+    station_id: str
+    name: str
+    campus: CampusCode
+    capacity: int
+    available: int = Field(description="Số Xe sẵn sàng đang đỗ ở bãi lúc gọi API")
+    slots: list[ForecastSlotOut]
+
+
+class ForecastEvaluationOut(BaseModel):
+    mape: float = Field(description="MAPE trên tập kiểm thử (ô có ≥ 5 lượt thật)")
+    baseline_mape: float = Field(description="MAPE của mốc cùng khung giờ tuần trước")
+    passed: bool
+
+
+class ForecastListOut(BaseModel):
+    run_id: str | None = Field(description="Lần chạy thành công mới nhất; null khi chưa chạy")
+    trigger: RunTrigger | None
+    finished_at: datetime | None
+    data_end: datetime | None = Field(description="Lịch sử dùng để học kết thúc lúc này")
+    forecast_start: date | None = Field(
+        description="Ngày đầu của 7 ngày dự báo (giờ Việt Nam): hết lịch sử, hoặc ngày chạy job"
+    )
+    evaluation: ForecastEvaluationOut | None
+    running_run_id: str | None
+    stations: list[StationForecastOut]
+
+
+def _forecast_start(run: ModelRun) -> date | None:
+    raw = run.params.get("forecast_start")
+    return date.fromisoformat(raw) if isinstance(raw, str) else None
+
+
+def _forecast_evaluation(metrics: dict[str, Any]) -> ForecastEvaluationOut | None:
+    mape = metrics.get("mape")
+    if not isinstance(mape, dict) or mape.get("model") is None or mape.get("baseline") is None:
+        return None
+    return ForecastEvaluationOut(
+        mape=mape["model"], baseline_mape=mape["baseline"], passed=bool(mape.get("passed"))
+    )
+
+
+@staff.get(
+    "/forecasts",
+    response_model=ForecastListOut,
+    summary="Dự báo lượt thuê 7 ngày theo Bãi xe và khung 3 giờ, kèm gợi ý thêm hoặc bớt Xe",
+    responses={404: {"description": "Không có Bãi xe này (STATION_NOT_FOUND)"}},
+)
+async def forecasts(
+    session: SessionDep,
+    _: ForecastViewer,
+    station_id: Annotated[uuid.UUID | None, Query(description="Chỉ một Bãi xe")] = None,
+) -> ForecastListOut:
+    async with session.begin():
+        run = await latest_published(session, "forecast", DemandForecast)
+        available = await available_by_station(session)
+        stmt = (
+            select(Station.id, Station.name, Station.capacity, Campus.code)
+            .join(Campus, Campus.id == Station.campus_id)
+            .order_by(Campus.code, Station.name)
+        )
+        if station_id is not None:
+            stmt = stmt.where(Station.id == station_id)
+        stations = list((await session.execute(stmt)).all())
+        if station_id is not None and not stations:
+            raise AppError("STATION_NOT_FOUND", "station not found", status_code=404)
+        rows = []
+        if run is not None:
+            q = select(DemandForecast).where(DemandForecast.run_id == run.run_id)
+            if station_id is not None:
+                q = q.where(DemandForecast.station_id == station_id)
+            rows = list((await session.execute(q.order_by(DemandForecast.slot_start))).scalars())
+    by_station: dict[uuid.UUID, list[ForecastSlotOut]] = {}
+    for r in rows:
+        tip = suggest(r.predicted_rentals, available.get(r.station_id, 0))
+        by_station.setdefault(r.station_id, []).append(
+            ForecastSlotOut(
+                slot_start=r.slot_start.astimezone(VN),
+                slot_end=(r.slot_start + SLOT).astimezone(VN),
+                predicted_rentals=round(r.predicted_rentals, 2),
+                suggestion=tip,
+                suggestion_label=SUGGESTION_LABELS[tip],
+            )
+        )
+    return ForecastListOut(
+        run_id=run.run_id if run else None,
+        trigger=run.trigger if run else None,  # type: ignore[arg-type]
+        finished_at=run.finished_at if run else None,
+        data_end=_data_end(run) if run else None,
+        forecast_start=_forecast_start(run) if run else None,
+        evaluation=_forecast_evaluation(run.metrics) if run else None,
+        running_run_id=manual.running("forecast"),
+        stations=[
+            StationForecastOut(
+                station_id=str(sid),
+                name=name,
+                campus=campus,
+                capacity=capacity,
+                available=available.get(sid, 0),
+                slots=by_station.get(sid, []),
+            )
+            for sid, name, capacity, campus in stations
+        ],
+    )
+
+
+@staff.post(
+    "/forecasts/runs",
+    response_model=RunStartedOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Chạy lại dự báo lượt thuê ngay (chỉ Quản trị viên); theo dõi bằng run_id",
+    responses={409: {"description": "Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS)"}},
+)
+async def rerun_forecast(session: SessionDep, _: MlRunner) -> RunStartedOut:
+    record = await manual.start(session, "forecast")
+    return RunStartedOut(run_id=record.run_id, model=record.model, status=record.status)

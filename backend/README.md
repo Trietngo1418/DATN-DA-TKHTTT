@@ -200,3 +200,7 @@ nên màn hình chỉ đọc lần chạy thành công mới nhất và không t
 - `POST /api/v1/staff/failure-risk/runs` chạy lại ngay (`trigger=manual`, chỉ Quản trị viên vì cần
   thêm `settings.manage`), trả 202 kèm `run_id`; bấm lần hai khi chưa xong trả 409
   `ML_RUN_IN_PROGRESS`. Theo dõi bằng `GET /api/v1/staff/ml/runs/{run_id}`.
+- Dự báo lượt thuê (story 11.6, bảng `demand_forecast`): `GET /api/v1/staff/forecasts[?station_id=]`
+  (quyền `forecast.view`) trả 7 ngày × 6 khung 3 giờ cho mỗi Bãi xe, kèm gợi ý `add` (Thêm xe),
+  `remove` (Bớt xe), `keep` (Giữ) so với số Xe sẵn sàng đang đỗ lúc gọi.
+  `POST /api/v1/staff/forecasts/runs` chạy lại như Nguy cơ hỏng.

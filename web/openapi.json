@@ -3817,6 +3817,115 @@
           }
         }
       }
+    },
+    "/api/v1/staff/forecasts": {
+      "get": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Dự báo lượt thuê 7 ngày theo Bãi xe và khung 3 giờ, kèm gợi ý thêm hoặc bớt Xe",
+        "operationId": "forecasts_api_v1_staff_forecasts_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Chỉ một Bãi xe",
+              "title": "Station Id"
+            },
+            "description": "Chỉ một Bãi xe"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForecastListOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có Bãi xe này (STATION_NOT_FOUND)"
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/forecasts/runs": {
+      "post": {
+        "tags": [
+          "ml"
+        ],
+        "summary": "Chạy lại dự báo lượt thuê ngay (chỉ Quản trị viên); theo dõi bằng run_id",
+        "operationId": "rerun_forecast_api_v1_staff_forecasts_runs_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStartedOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đang có một lần chạy lại chưa xong (ML_RUN_IN_PROGRESS)"
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -4840,6 +4949,187 @@
           "parked"
         ],
         "title": "FleetStationOut"
+      },
+      "ForecastEvaluationOut": {
+        "properties": {
+          "mape": {
+            "type": "number",
+            "title": "Mape",
+            "description": "MAPE trên tập kiểm thử (ô có ≥ 5 lượt thật)"
+          },
+          "baseline_mape": {
+            "type": "number",
+            "title": "Baseline Mape",
+            "description": "MAPE của mốc cùng khung giờ tuần trước"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mape",
+          "baseline_mape",
+          "passed"
+        ],
+        "title": "ForecastEvaluationOut"
+      },
+      "ForecastListOut": {
+        "properties": {
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id",
+            "description": "Lần chạy thành công mới nhất; null khi chưa chạy"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "schedule",
+                  "manual",
+                  "cli"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "data_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data End",
+            "description": "Lịch sử dùng để học kết thúc lúc này"
+          },
+          "forecast_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forecast Start",
+            "description": "Ngày đầu của 7 ngày dự báo (giờ Việt Nam): hết lịch sử, hoặc ngày chạy job"
+          },
+          "evaluation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ForecastEvaluationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "running_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Run Id"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/StationForecastOut"
+            },
+            "type": "array",
+            "title": "Stations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "trigger",
+          "finished_at",
+          "data_end",
+          "forecast_start",
+          "evaluation",
+          "running_run_id",
+          "stations"
+        ],
+        "title": "ForecastListOut"
+      },
+      "ForecastSlotOut": {
+        "properties": {
+          "slot_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Slot Start"
+          },
+          "slot_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Slot End"
+          },
+          "predicted_rentals": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Predicted Rentals",
+            "description": "Lượt thuê dự báo trong khung 3 giờ"
+          },
+          "suggestion": {
+            "type": "string",
+            "enum": [
+              "add",
+              "remove",
+              "keep"
+            ],
+            "title": "Suggestion",
+            "description": "add: lượt dự báo lớn hơn số Xe sẵn sàng; remove: số Xe từ gấp đôi lượt dự báo trở lên; keep: còn lại"
+          },
+          "suggestion_label": {
+            "type": "string",
+            "title": "Suggestion Label",
+            "examples": [
+              "Thêm xe"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot_start",
+          "slot_end",
+          "predicted_rentals",
+          "suggestion",
+          "suggestion_label"
+        ],
+        "title": "ForecastSlotOut"
       },
       "HealthOut": {
         "properties": {
@@ -6293,6 +6583,47 @@
           "docks"
         ],
         "title": "StationAdminOut"
+      },
+      "StationForecastOut": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "title": "Station Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "capacity": {
+            "type": "integer",
+            "title": "Capacity"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available",
+            "description": "Số Xe sẵn sàng đang đỗ ở bãi lúc gọi API"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastSlotOut"
+            },
+            "type": "array",
+            "title": "Slots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "name",
+          "campus",
+          "capacity",
+          "available",
+          "slots"
+        ],
+        "title": "StationForecastOut"
       },
       "StationIn": {
         "properties": {

@@ -1,5 +1,6 @@
 """Kiểu dùng chung của các mô hình: kết quả huấn luyện, bảng đánh giá, cách chia tập kiểm thử."""
 
+import math
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -16,6 +17,13 @@ class NotEnoughData(RuntimeError):
     """Lịch sử quá ít để huấn luyện (chưa chạy `seed-history`?)."""
 
 
+def _number(value: float | None) -> float | None:
+    # NaN, vô cực không ghi được vào JSONB: thành null.
+    if value is None or not math.isfinite(float(value)):
+        return None
+    return float(value)
+
+
 @dataclass
 class Metric:
     key: str
@@ -30,8 +38,8 @@ class Metric:
         # Ép về kiểu Python thuần: numpy.float64, numpy.bool_ không ghi được vào JSONB.
         return {
             "label": self.label,
-            "model": None if self.model is None else float(self.model),
-            "baseline": None if self.baseline is None else float(self.baseline),
+            "model": _number(self.model),
+            "baseline": _number(self.baseline),
             "target": self.target,
             "passed": None if self.passed is None else bool(self.passed),
             "unit": self.unit,

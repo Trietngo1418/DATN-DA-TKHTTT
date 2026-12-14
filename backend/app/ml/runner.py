@@ -91,6 +91,7 @@ async def run_model(
     try:
         async with sessionmaker() as session:
             frames = await load_frames(session)
+        frames.as_of = clock.now()
         relative = store.relative_path(name, run_id)
         out = await asyncio.get_running_loop().run_in_executor(
             pool or executor(),
@@ -133,14 +134,13 @@ async def run_model(
             if publish is not None:
                 await publish(session, run_id, outputs)
     except Exception as e:
-        if publish is None:
-            raise
-        # Học xong nhưng không ghi được bảng kết quả: lần chạy coi như thất bại, màn hình giữ
-        # kết quả của lần thành công trước.
+        # Học xong nhưng không ghi được kết quả (bảng D15–D17 hoặc chỉ số): lần chạy coi như thất
+        # bại, màn hình giữ kết quả của lần thành công trước.
         record.status = "failed"
+        record.metrics = {}
         # Lỗi CSDL chứa cả câu SQL và tham số: chỉ ghi tên lỗi; lỗi tự viết (ValueError) ghi lời.
         detail = f": {e}" if isinstance(e, ValueError) else ""
-        record.error = f"publish {type(e).__name__}{detail}"
+        record.error = f"{'publish' if publish else 'save'} {type(e).__name__}{detail}"
         _log.warning(
             "ml_publish_failed", extra={"run_id": run_id, "model": name, "error": record.error}
         )
