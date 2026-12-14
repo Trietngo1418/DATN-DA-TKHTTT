@@ -66,14 +66,14 @@ development_status:
 
   epic-2: backlog
   2-1-phiên-đăng-nhập-jwt-và-ma-trận-quyền-ở-api: done
-  2-2-đăng-ký-bằng-email-trường-và-kích-hoạt-bằng-mã-otp: in-progress  # gộp từ 2.2 + 2.3 (correct course 13/12/2026)
+  2-2-đăng-ký-bằng-email-trường-và-kích-hoạt-bằng-mã-otp: done  # gộp từ 2.2 + 2.3 (correct course 13/12/2026)
   2-4-đăng-nhập-đăng-xuất-rẽ-theo-vai-trò-khóa-đăng-nhập-tạm-thời: in-progress  # gộp từ 2.4 + 2.5 (correct course 13/12/2026)
   2-6-vỏ-app-người-thuê-pwa-hồ-sơ-cá-nhân-và-đổi-mật-khẩu: in-progress  # gộp từ 2.6 + 2.7 (correct course 13/12/2026)
   epic-2-retrospective: optional
 
   epic-3: in-progress
   3-1-danh-mục-nạp-sẵn-cơ-sở-bãi-xe-dock-sạc-vùng-và-50-xe: done
-  3-2-emqx-xác-thực-mã-thiết-bị-nhận-bản-tin-và-suy-ra-trạng-thái: in-progress  # gộp từ 3.2 + 3.3 (correct course 13/12/2026)
+  3-2-emqx-xác-thực-mã-thiết-bị-nhận-bản-tin-và-suy-ra-trạng-thái: done  # gộp từ 3.2 + 3.3 (correct course 13/12/2026)
   3-4-trình-giả-lập-50-xe-gửi-bản-tin-đúng-chu-kỳ: in-progress
   3-5-lệnh-xe-có-hạn-30-giây-và-kịch-bản-trình-giả-lập-điều-khiển: in-progress  # gộp từ 3.5 + 3.6 (correct course 13/12/2026)
   3-7-bãi-ký-túc-xá-và-ranh-cơ-sở-n-mở-rộng-về-phía-nam: done  # mới, correct course 13/12/2026
