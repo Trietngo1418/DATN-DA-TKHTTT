@@ -10,6 +10,7 @@ import { type LoaderFunctionArgs, redirect } from "react-router";
 import { sessionQuery } from "@/api/account";
 import { queryClient } from "@/api/queries";
 import { homeFor, nextPathFor, signInPath, type UserRole } from "@/lib/account";
+import { sectionOf } from "./app/menu";
 
 function pathOf(request: Request): string {
   const url = new URL(request.url);
@@ -35,3 +36,12 @@ export async function skipIfSignedIn({ request }: LoaderFunctionArgs) {
   if (!user) return null;
   throw redirect(nextPathFor(user.role, new URL(request.url).searchParams.get("next")));
 }
+
+/** Mục menu chưa có màn (`/app/:section`): đoạn lạ thì về bản đồ xe, mục có thật cần Người thuê. */
+export async function requireSection(args: LoaderFunctionArgs) {
+  if (!sectionOf(args.params.section)) throw redirect("/app");
+  return requireRole("renter")(args);
+}
+
+/** Đổi mật khẩu dùng chung cho mọi vai trò. */
+export const requireSignedIn = requireRole("renter", "operator", "admin");

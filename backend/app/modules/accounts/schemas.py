@@ -88,3 +88,20 @@ class ResetPasswordIn(BaseModel):
 
 class ResetCheckOut(BaseModel):
     email: str
+
+
+class ProfileIn(BaseModel):
+    """Sửa hồ sơ Người thuê: gửi cả hai trường; rỗng hoặc null là xóa."""
+
+    full_name: str | None = Field(default=None, max_length=200, examples=["Nguyễn Lan Anh"])
+    phone: str | None = Field(
+        default=None,
+        max_length=32,
+        description="10 số, bắt đầu bằng 0; nhận cả +84 và dấu cách",
+        examples=["0901234567"],
+    )
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str = Field(max_length=256)
+    new_password: Password

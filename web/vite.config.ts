@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
 // Luật proxy dùng chung với test (proxy.test.ts) để chắc /api, /docs, /redoc, /openapi.json
@@ -17,8 +18,51 @@ export const PROXY_RULES = {
   },
 } as const;
 
+// PWA của app người thuê (AD-25, UX-DR29): phạm vi /app/, service worker chỉ lưu vỏ ứng dụng
+// (index.html, JS, CSS, biểu tượng). Dữ liệu API, ô bản đồ, mô hình 3D không lưu đệm: mất mạng thì
+// vỏ vẫn mở và hiện dải báo. App tự đăng ký service worker (src/pwa.ts), trang mở đầu thì không.
+const pwa = VitePWA({
+  injectRegister: false,
+  registerType: "autoUpdate",
+  scope: "/app/",
+  manifest: {
+    id: "/app/",
+    name: "Xe hai bánh UEH",
+    short_name: "Xe UEH",
+    description: "Thuê xe đạp, xe đạp điện và scooter điện ở Cơ sở N.",
+    lang: "vi",
+    scope: "/app/",
+    start_url: "/app/",
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#e5e5e5",
+    theme_color: "#0d0d0c",
+    icons: [
+      { src: "/pwa/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/pwa/icon-512.png", sizes: "512x512", type: "image/png" },
+      {
+        src: "/pwa/icon-maskable-512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
+    ],
+  },
+  workbox: {
+    // Biểu tượng trong manifest được plugin tự thêm vào danh sách lưu sẵn.
+    globPatterns: ["index.html", "assets/*.{js,css,woff2}", "pwa/apple-touch-icon.png"],
+    // Gói cảnh 3D của trang mở đầu không thuộc vỏ app.
+    globIgnores: ["assets/*{three,landing,Scene,Canvas,postprocessing}*"],
+    maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+    navigateFallback: "/index.html",
+    navigateFallbackAllowlist: [/^\/app\//],
+    runtimeCaching: [],
+    cleanupOutdatedCaches: true,
+  },
+});
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), pwa],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

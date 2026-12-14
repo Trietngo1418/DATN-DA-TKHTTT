@@ -222,7 +222,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Sửa họ tên, số điện thoại (chỉ Người thuê; nhân viên 403) */
+        patch: operations["update_my_profile_api_v1_me_profile_patch"];
         trace?: never;
     };
     "/api/v1/me/permissions": {
@@ -236,6 +237,23 @@ export interface paths {
         get: operations["my_permissions_api_v1_me_permissions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đổi mật khẩu (mọi vai trò); phiên khác bị đăng xuất, phiên này được cấp lại */
+        post: operations["change_my_password_api_v1_me_password_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -619,6 +637,13 @@ export interface components {
          * @enum {string}
          */
         CampusCode: "A" | "B" | "N";
+        /** ChangePasswordIn */
+        ChangePasswordIn: {
+            /** Current Password */
+            current_password: string;
+            /** New Password */
+            new_password: string;
+        };
         /** EmailIn */
         EmailIn: {
             /** Email */
@@ -761,6 +786,23 @@ export interface components {
              *     ]
              */
             permissions: components["schemas"]["Perm"][];
+        };
+        /**
+         * ProfileIn
+         * @description Sửa hồ sơ Người thuê: gửi cả hai trường; rỗng hoặc null là xóa.
+         */
+        ProfileIn: {
+            /**
+             * Full Name
+             * @example Nguyễn Lan Anh
+             */
+            full_name?: string | null;
+            /**
+             * Phone
+             * @description 10 số, bắt đầu bằng 0; nhận cả +84 và dấu cách
+             * @example 0901234567
+             */
+            phone?: string | null;
         };
         /**
          * ProfileOut
@@ -1890,6 +1932,48 @@ export interface operations {
             };
         };
     };
+    update_my_profile_api_v1_me_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     my_permissions_api_v1_me_permissions_get: {
         parameters: {
             query?: never;
@@ -1906,6 +1990,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionsOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    change_my_password_api_v1_me_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Lỗi */

@@ -151,3 +151,60 @@ export const SIGN_OUT_TEXT = {
   signOut: "Đăng xuất",
   signingOut: "Đang đăng xuất",
 } as const;
+
+export const SHELL_TEXT = {
+  signIn: "Đăng nhập",
+  openMenu: (name: string) => `Mở menu tài khoản của ${name}`,
+  menuTitle: "Menu tài khoản",
+  close: "Đóng menu",
+  bell: "Thông báo",
+  unread: (n: number) => `${n} thông báo chưa đọc`,
+  toAdmin: "Vào web quản trị",
+  offline: "Đang mất mạng, bản đồ xe sẽ cập nhật khi có mạng lại.",
+  back: "Quay lại",
+} as const;
+
+/** Bảy mục menu ảnh đại diện (UX-DR25, UX-DR28), đúng thứ tự trong EXPERIENCE.md. */
+export const RENTER_MENU_TEXT = {
+  trips: "Lịch sử chuyến",
+  wallet: "Ví",
+  support: "Khiếu nại và báo hỏng",
+  tariffs: "Bảng giá",
+  help: "Trợ giúp",
+  profile: "Hồ sơ, đổi mật khẩu",
+  signOut: "Đăng xuất",
+  notifications: "Thông báo",
+} as const;
+
+export const SECTION_TEXT = {
+  note: "Màn này đang được làm, các đợt sau sẽ có. Trong lúc chờ, bạn quay lại bản đồ xe để thuê xe.",
+  back: "Về bản đồ xe",
+} as const;
+
+export const PROFILE_TEXT = {
+  documentTitle: `Hồ sơ · ${ACCOUNT_BRAND}`,
+  headline: "Hồ sơ",
+  email: "Email trường",
+  kind: "Loại tài khoản",
+  readOnly: "Email và loại tài khoản gắn với email trường nên không đổi được.",
+  fullName: "Họ và tên",
+  phone: "Số điện thoại",
+  phoneHint: "10 số, bắt đầu bằng 0",
+  save: "Lưu hồ sơ",
+  saving: "Đang lưu",
+  saved: "Đã lưu hồ sơ.",
+  changePassword: "Đổi mật khẩu",
+} as const;
+
+export const CHANGE_PASSWORD_TEXT = {
+  documentTitle: `Đổi mật khẩu · ${ACCOUNT_BRAND}`,
+  headline: "Đổi mật khẩu",
+  lede: "Đổi xong, các máy khác đang đăng nhập tài khoản này sẽ phải đăng nhập lại.",
+  current: "Mật khẩu hiện tại",
+  next: "Mật khẩu mới",
+  submit: "Đổi mật khẩu",
+  submitting: "Đang đổi",
+  done: "Đã đổi mật khẩu. Máy này vẫn đăng nhập, các máy khác đã thoát.",
+  backProfile: "Về hồ sơ",
+  backAdmin: "Về web quản trị",
+} as const;
