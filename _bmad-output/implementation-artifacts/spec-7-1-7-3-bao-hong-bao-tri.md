@@ -1,0 +1,56 @@
+# Spec 7.1 + 7.3: Báo hỏng kèm ảnh, xử lý phiếu, phiếu nặng chặn thuê, yêu cầu trả xe (backend)
+
+Gộp story 7.1 + 7.2 và 7.3 + 7.4 (epics.md dòng ~2207, ~2264). Phủ FR-19, NFR-24, FR-26, FR-20 (`damage_resolved`, `return_requested`), FR-10 (`MAJOR_DAMAGE_OPEN`); UC31, UC33; AD-7, AD-9, AD-21, AD-24. Phần giao diện (NT-22 màn báo hỏng, NT-02 ghi chú thẻ xe, NT-12 hộp thoại trả xe, QT-09, QT-10) thuộc agent người thuê và agent quản trị.
+
+## Intent
+
+Người thuê báo hỏng một Xe với loại lỗi, mô tả và 1–3 ảnh. Nhân viên nhận việc, đặt loại lỗi, mức, trạng thái, ghi chú rồi đóng; mỗi lần sửa có người và thời điểm, người báo nhận đúng một thông báo khi xong. Phiếu nặng chưa xong đưa Xe vào bảo trì, chặn mở khóa và yêu cầu người đang đi trả xe; phiếu nhẹ để Xe vẫn thuê được kèm ghi chú trên thẻ xe.
+
+## Tasks
+
+- [x] Enum `DamageStatus` (`new`, `in_progress`, `resolved`).
+- [x] Migration 0061 `damage_report` (D8), `damage_report_change` (lịch sử sửa). Bảng phiếu giữ `claimed_at` và `closed_at` cho báo cáo K10. CHECK: bộ mã, `closed_at` khớp `resolved`, `assignee_id` khớp `claimed_at`, tối đa 3 ảnh. Partial index phiếu nặng chưa xong, GIN trên `media_keys`.
+- [x] `maintenance/damage.py`: `submit` (ảnh qua `integrations/media.save_upload`, lỗi giữa chừng thì xóa ảnh đã lưu), `search`, `get`, `history`, `update`, `due_at` (nặng 48 giờ, còn lại 7 ngày).
+- [x] `maintenance.service.has_open_major` truy vấn thật; `open_minor_categories` cho ghi chú thẻ xe.
+- [x] `fleet/periods.py`: `open_period`, `close_period` (khóa Xe, gọi `recompute_status`); 5.3 dùng lại.
+- [x] `fleet.service.register_damage_notes`, `damage_notes`; `PublicVehicleOut.damage_notes` ở `/public/vehicles/{code}`, `/public/map`.
+- [x] `trips.service.check_unlock`: Xe không thuê được và còn phiếu nặng thì `UNLOCK_REFUSED` lý do `MAJOR_DAMAGE_OPEN`.
+- [x] Đăng ký chủ ảnh với `core/media_api.register_media_access`, nguồn `damage` với `support.cases` (mục "Khiếu nại và báo hỏng" của Người thuê).
+- [x] API `POST /api/v1/me/damage-reports` (multipart, quyền `damage.report`, 201, không trả trường `ai_*`, ghi chú nội bộ, người xử lý); `GET /api/v1/staff/damage-reports` (lọc `status`, `severity` lặp được, `unclassified`, `vehicle_id`, phân trang), `GET …/{id}` (kèm lịch sử), `PATCH …/{id}` (quyền `damage.handle`).
+- [x] SSE `maintenance.damage_report_created`, `maintenance.damage_report_changed` (schema `DamageReportEvent`, `staff=True`).
+- [x] `web/openapi.json`, `web/src/api/schema.d.ts` sinh lại.
+
+## Quyết định
+
+- Mức để trống tới khi nhân viên đặt; cột `ai_category`, `ai_severity` để trống cho story 9.3 điền (AD-21).
+- Gửi phiếu trong Chuyến đang mở của Xe đó thì tự gắn Chuyến; `trip_id` gửi kèm phải là Chuyến của chính người báo trên Xe đó (khác thì 404 `TRIP_NOT_FOUND`).
+- Sửa phiếu phải nhận việc trước; chỉ người đã nhận sửa được (`DAMAGE_REPORT_TAKEN`). Trạng thái chỉ đi tới (`DAMAGE_STATUS_BACKWARD`); đóng phiếu cần đã đặt mức (`DAMAGE_SEVERITY_REQUIRED`); phiếu đã xong không sửa (`DAMAGE_REPORT_CLOSED`). Mỗi lần `PATCH` một dòng lịch sử với giá trị cũ và mới.
+- Phiếu chuyển sang "nặng, chưa xong" (đặt mức hoặc nâng mức): mở kỳ bảo trì `note = "damage:<id>"` nếu Xe chưa bảo trì, gọi `rides.request_return(..., "major_damage")`. Hàm đó ghi `return_requested_at` một lần mỗi Chuyến nên nâng mức lần nữa không sinh thêm thông báo.
+- Phiếu xong không tự đưa Xe ra bảo trì: nhân viên bấm "Ra bảo trì" (story 5.3), bị chặn khi còn phiếu nặng chưa xong.
+- Ghi chú thẻ xe gồm phiếu nhẹ và phiếu chưa đặt mức chưa xong (người sau nên biết lỗi vừa được báo), không trùng, theo thứ tự gửi.
+- Thứ tự khóa: phiếu → Xe → Chuyến, cùng chiều bản tin và ack.
+
+## AC
+
+- Người thuê gửi phiếu kèm ảnh: phiếu trạng thái mới, `ai_*` trống; ảnh lưu ở kho riêng; chủ phiếu và nhân viên xem được ảnh, người thuê khác 403.
+- Thiếu ảnh, quá 3 ảnh, loại lỗi sai, ảnh hỏng, mã xe sai: bị từ chối, không để lại ảnh mồ côi hay phiếu.
+- Danh sách bên quản trị hiện phiếu kèm ảnh, hạn theo mức; lọc theo trạng thái, mức, Xe.
+- Nhận việc, đặt loại, mức, chuyển "đang xử lý", ghi chú, "đã xong": lịch sử ghi đủ người, thời điểm; người báo nhận đúng một `damage_resolved`.
+- Phiếu nặng chưa xong: Xe vào bảo trì, biến khỏi bản đồ; `has_open_major` là `true`; `unlock-checks` trả `MAJOR_DAMAGE_OPEN`. Phiếu xong: `has_open_major` là `false`, Xe vẫn bảo trì.
+- Phiếu nhẹ: Xe vẫn sẵn sàng, thẻ xe và bản đồ có `damage_notes`.
+- Nâng mức nặng giữa Chuyến: `return_requested_at` ghi một lần, một thông báo `return_requested`; hạ rồi nâng lại không thêm; trả xe ở bãi thì Chuyến đóng, Cước tính tới lúc trả, Xe vẫn bảo trì.
+
+## Verification
+
+- `cd backend && uv run ruff format app tests migrations && uv run ruff check app tests migrations && uv run pytest -q`: 407 passed (`test_damage_reports.py` 6).
+- Kiểm thử Chuyến đi qua lệnh mở khóa, ack và bản tin như cầu nối MQTT (`RecordingPublisher` thay broker); ảnh dùng `LocalMediaStore` trong thư mục tạm.
+- Không chạy thử trên stack compose: stack đang chạy là của bản gốc, migration 0061 sẽ đổi CSDL dùng chung.
+
+## Hoãn
+
+- Hàng việc gộp của màn giám sát (story 5.7) lấy phiếu chưa xong và `due_at` từ `GET /staff/damage-reports`.
+- Mục Báo hỏng trong chi tiết Xe và nút "Ra bảo trì": story 5.3.
+- Phân loại AI (`ai_category`, `ai_severity`): story 9.3.
+- Xóa ảnh theo hạn lưu (`media.retention`): job dùng `integrations.media.delete_media(key)`.
+- Màn NT-22, NT-02, NT-12, QT-09, QT-10: agent người thuê và agent quản trị. Mã lỗi mới cần chữ tiếng Việt: `DAMAGE_PHOTO_REQUIRED`, `DAMAGE_TOO_MANY_PHOTOS`, `DAMAGE_REPORT_NOT_FOUND`, `DAMAGE_REPORT_CLOSED`, `DAMAGE_REPORT_TAKEN`, `DAMAGE_REPORT_NOT_CLAIMED`, `DAMAGE_STATUS_BACKWARD`, `DAMAGE_SEVERITY_REQUIRED`, `MEDIA_INVALID`, `MEDIA_TOO_LARGE`; lý do mở khóa `MAJOR_DAMAGE_OPEN`.
+- Spine (AD-33) chưa liệt kê `DamageStatus`, bảng `damage_report_change`, cột `claimed_at`, `internal_note`: cần ghi bổ sung.

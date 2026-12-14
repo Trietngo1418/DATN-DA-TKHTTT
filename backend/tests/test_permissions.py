@@ -175,6 +175,7 @@ def test_token_het_han_sau_8_gio(run_db, fake_clock) -> None:
 
     ok, late = run_db(body)
     assert ok.status_code == 200
+    assert set(ok.json()) == {"user_id", "role", "permissions"}
     assert late.status_code == 401
 
 

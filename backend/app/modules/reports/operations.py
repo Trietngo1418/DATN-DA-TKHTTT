@@ -9,6 +9,9 @@
 - K9: phút có Chuyến ÷ phút Xe không bảo trì, không mất kết nối (theo lịch sử trạng thái).
 - K1 lúc cao điểm: Xe dùng được ÷ tổng Xe tại giữa giờ cao điểm đầu tiên của ngày cuối kỳ.
 - Công suất Bãi: Xe đang đỗ (không trong Chuyến) ÷ sức chứa, lúc xem.
+- K10: trung vị phút từ lúc mở tới lúc nhận việc và tới lúc xong, theo loại việc, trên việc mở
+  trong kỳ; kèm hạn của bảng K3. Báo hỏng chưa đặt mức tính theo hạn mức nhẹ như hàng việc. Cờ
+  vi phạm không có bước nhận: mở lúc Chuyến kết thúc, xong lúc xét.
 """
 
 from dataclasses import dataclass
@@ -17,9 +20,17 @@ from datetime import datetime, time, timedelta
 from sqlalchemy import and_, case, func, literal, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import CampusCode, VehicleStatus, VehicleType
+from app.core.enums import AlertKind, CampusCode, VehicleStatus, VehicleType, ViolationStatus
 from app.modules.catalog.models import Campus, Station
-from app.modules.fleet.models import Vehicle, VehicleStatusHistory
+from app.modules.fleet.models import Alert, Vehicle, VehicleStatusHistory
+from app.modules.maintenance.models import DamageReport
+from app.modules.reports.monitor import (
+    ALERT_DEADLINES,
+    DAMAGE_DEADLINES,
+    DEFAULT_ALERT,
+    URGENT,
+    VIOLATION_DEADLINE,
+)
 from app.modules.reports.revenue import TZ, UNUSABLE, Period
 from app.modules.trips.models import Trip
 
@@ -70,6 +81,21 @@ class StationLoad:
 
 
 @dataclass(frozen=True, slots=True)
+class Handling:
+    """K10 của một loại việc."""
+
+    kind: str  # alert | damage | violation
+    subtype: str  # moving_without_trip | out_of_zone | other | major | minor | pending
+    opened: int
+    claimed: int
+    closed: int
+    median_claim_minutes: float | None
+    median_close_minutes: float | None
+    claim_deadline_minutes: int | None
+    close_deadline_minutes: int | None
+
+
+@dataclass(frozen=True, slots=True)
 class Operations:
     period: Period
     filters: Filters
@@ -81,6 +107,7 @@ class Operations:
     vehicles_at_peak: int | None
     by_type: list[TypeOps]
     stations: list[StationLoad]
+    handling: list[Handling]
 
 
 async def _hourly(session: AsyncSession, p: Period, f: Filters) -> list[float]:
@@ -208,6 +235,94 @@ async def _stations(session: AsyncSession, f: Filters) -> list[StationLoad]:
     ]
 
 
+def _minutes(td: timedelta | None) -> int | None:
+    return None if td is None else int(td.total_seconds() // 60)
+
+
+def _median_minutes(start, end):  # noqa: ANN001, ANN202 - biểu thức cột
+    """Trung vị phút end − start; percentile_cont bỏ qua dòng NULL (việc chưa tới bước đó)."""
+    return func.percentile_cont(0.5).within_group(func.extract("epoch", end - start) / 60)
+
+
+async def _handling(session: AsyncSession, p: Period, f: Filters) -> list[Handling]:
+    lo, hi = p.bounds()
+    rows: dict[tuple[str, str], tuple[int, int, int, float | None, float | None]] = {}
+
+    alert_sub = case((Alert.kind.in_(URGENT), Alert.kind), else_=literal("other"))
+    stmt = (
+        select(
+            alert_sub,
+            func.count(),
+            func.count(Alert.claimed_at),
+            func.count(Alert.resolved_at),
+            _median_minutes(Alert.opened_at, Alert.claimed_at),
+            _median_minutes(Alert.opened_at, Alert.resolved_at),
+        )
+        .join(Vehicle, Vehicle.id == Alert.vehicle_id)
+        .where(Alert.opened_at >= lo, Alert.opened_at < hi)
+        .group_by(alert_sub)
+    )
+    for sub, *vals in (await session.execute(f.apply(stmt))).all():
+        rows[("alert", sub)] = tuple(vals)
+
+    sev = func.coalesce(DamageReport.severity, literal("minor"))
+    stmt = (
+        select(
+            sev,
+            func.count(),
+            func.count(DamageReport.claimed_at),
+            func.count(DamageReport.closed_at),
+            _median_minutes(DamageReport.created_at, DamageReport.claimed_at),
+            _median_minutes(DamageReport.created_at, DamageReport.closed_at),
+        )
+        .join(Vehicle, Vehicle.id == DamageReport.vehicle_id)
+        .where(DamageReport.created_at >= lo, DamageReport.created_at < hi)
+        .group_by(sev)
+    )
+    for sub, *vals in (await session.execute(f.apply(stmt))).all():
+        rows[("damage", sub)] = tuple(vals)
+
+    stmt = (
+        select(
+            func.count(),
+            func.count(Trip.reviewed_at),
+            _median_minutes(Trip.ended_at, Trip.reviewed_at),
+        )
+        .join(Vehicle, Vehicle.id == Trip.vehicle_id)
+        .where(
+            Trip.violation_status != ViolationStatus.NONE.value,
+            Trip.ended_at >= lo,
+            Trip.ended_at < hi,
+        )
+    )
+    n, closed, med = (await session.execute(f.apply(stmt))).one()
+    rows[("violation", "pending")] = (n, 0, closed, None, med)
+
+    plan = [
+        ("alert", k, ALERT_DEADLINES.get(k, DEFAULT_ALERT))
+        for k in (AlertKind.MOVING_WITHOUT_TRIP.value, AlertKind.OUT_OF_ZONE.value, "other")
+    ]
+    plan += [("damage", k, DAMAGE_DEADLINES[k]) for k in ("major", "minor")]
+    plan.append(("violation", "pending", (None, VIOLATION_DEADLINE)))
+    out: list[Handling] = []
+    for kind, sub, (claim_dl, close_dl) in plan:
+        opened, claimed, closed, m_claim, m_close = rows.get((kind, sub), (0, 0, 0, None, None))
+        out.append(
+            Handling(
+                kind=kind,
+                subtype=sub,
+                opened=int(opened),
+                claimed=int(claimed),
+                closed=int(closed),
+                median_claim_minutes=None if m_claim is None else round(float(m_claim), 1),
+                median_close_minutes=None if m_close is None else round(float(m_close), 1),
+                claim_deadline_minutes=_minutes(claim_dl),
+                close_deadline_minutes=_minutes(close_dl),
+            )
+        )
+    return out
+
+
 async def operations(session: AsyncSession, p: Period, f: Filters) -> Operations:
     by_hour = await _hourly(session, p, f)
     last_week = Period(p.start - timedelta(days=7), p.end - timedelta(days=7))
@@ -251,4 +366,5 @@ async def operations(session: AsyncSession, p: Period, f: Filters) -> Operations
         vehicles_at_peak=vehicles_peak,
         by_type=lines,
         stations=await _stations(session, f),
+        handling=await _handling(session, p, f),
     )

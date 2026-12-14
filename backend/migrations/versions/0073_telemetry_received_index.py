@@ -4,7 +4,7 @@ Bước học máy của `alerts.scan` đọc bản tin 2 phút gần nhất và
 máy chủ nhận; chỉ mục cũ theo `device_ts` không dùng được cho các truy vấn này.
 
 Revision ID: 0073
-Revises: 0072
+Revises: 0062
 Create Date: 2026-12-15
 """
 
@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from alembic import op
 
 revision: str = "0073"
-down_revision: str | None = "0072"
+down_revision: str | None = "0062"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

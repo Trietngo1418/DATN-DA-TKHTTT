@@ -1068,6 +1068,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/work-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hàng việc: Cảnh báo, Báo hỏng, Cờ vi phạm có tuổi và hạn */
+        get: operations["work_queue_api_v1_staff_work_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/monitor-strip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dải số màn giám sát: K1 Xe dùng được, K2 Bãi hết xe, việc quá hạn */
+        get: operations["monitor_strip_api_v1_staff_monitor_strip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/alerts": {
         parameters: {
             query?: never;
@@ -1113,6 +1147,143 @@ export interface paths {
         put?: never;
         /** Đã xử lý: chỉ người đã nhận việc; chưa nhận thì 409 ALERT_NOT_CLAIMED */
         post: operations["resolve_alert_api_v1_staff_alerts__alert_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/damage-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi Báo hỏng: loại lỗi, mô tả, 1–3 ảnh (form multipart) */
+        post: operations["create_damage_report_api_v1_me_damage_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/damage-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Danh sách Báo hỏng, lọc theo trạng thái, mức, Xe; mới nhất trước */
+        get: operations["list_damage_reports_api_v1_staff_damage_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/damage-reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chi tiết phiếu Báo hỏng kèm lịch sử đổi (người, thời điểm) */
+        get: operations["get_damage_report_api_v1_staff_damage_reports__report_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Nhận việc, sửa loại lỗi, mức, trạng thái, ghi chú; mức nặng đưa Xe vào bảo trì */
+        patch: operations["patch_damage_report_api_v1_staff_damage_reports__report_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/staff/vehicles/{vehicle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Panel xe: trạng thái, Chuyến, bản tin gần nhất, lệnh chờ, bảo trì, Cảnh báo, Báo hỏng */
+        get: operations["vehicle_panel_api_v1_staff_vehicles__vehicle_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/vehicles/{vehicle_id}/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vào hoặc ra bảo trì; bị chặn kèm lý do (409 MAINTENANCE_BLOCKED); trả panel mới */
+        post: operations["set_vehicle_maintenance_api_v1_staff_vehicles__vehicle_id__maintenance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips/{trip_id}/driving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Điểm lái và Sự kiện lái của một Chuyến của mình */
+        get: operations["my_trip_driving_api_v1_me_trips__trip_id__driving_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/trips/{trip_id}/driving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Điểm lái và Sự kiện lái của một Chuyến (chi tiết Chuyến bên quản trị) */
+        get: operations["trip_driving_api_v1_staff_trips__trip_id__driving_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/renters/{renter_id}/driving-score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Điểm lái trung bình 10 Chuyến gần nhất của một Người thuê */
+        get: operations["renter_driving_score_api_v1_staff_renters__renter_id__driving_score_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1590,6 +1761,27 @@ export interface components {
             /** Running Run Id */
             running_run_id: string | null;
         };
+        /** Body_create_damage_report_api_v1_me_damage_reports_post */
+        Body_create_damage_report_api_v1_me_damage_reports_post: {
+            /**
+             * Vehicle Code
+             * @example N-05
+             */
+            vehicle_code: string;
+            category: components["schemas"]["DamageCategory"];
+            /**
+             * Photos
+             * @description 1–3 ảnh JPEG, PNG hoặc WebP
+             */
+            photos: string[];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Trip Id */
+            trip_id?: string | null;
+        };
         /** Body_helmet_check_api_v1_me_helmet_checks_post */
         Body_helmet_check_api_v1_me_helmet_checks_post: {
             /** Vehicle Code */
@@ -1938,6 +2130,205 @@ export interface components {
              */
             destination_changed: boolean;
         };
+        /**
+         * DamageCategory
+         * @enum {string}
+         */
+        DamageCategory: "tire" | "brake" | "handlebar" | "chain_pedal" | "broken" | "other";
+        /** DamageChangeOut */
+        DamageChangeOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Actor Id */
+            actor_id: string | null;
+            /** Actor Name */
+            actor_name: string | null;
+            /**
+             * Changes
+             * @description {trường: {"from": cũ, "to": mới}}
+             */
+            changes: {
+                [key: string]: unknown;
+            };
+        };
+        /** DamageReportDetailOut */
+        DamageReportDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** Trip Id */
+            trip_id: string | null;
+            /**
+             * Reporter Id
+             * Format: uuid
+             */
+            reporter_id: string;
+            /** Reporter Name */
+            reporter_name: string | null;
+            /** Description */
+            description: string;
+            /**
+             * Photos
+             * @description Đường dẫn `GET /api/v1/media/<khóa>`
+             */
+            photos: string[];
+            /** @description Loại lỗi chính thức (Người thuê chọn, nhân viên sửa) */
+            category: components["schemas"]["DamageCategory"];
+            /** @description Mức do nhân viên đặt; null là chưa đặt */
+            severity: components["schemas"]["DamageSeverity"] | null;
+            /** @description Gợi ý AI; null là chưa phân loại */
+            ai_category: components["schemas"]["DamageCategory"] | null;
+            ai_severity: components["schemas"]["DamageSeverity"] | null;
+            status: components["schemas"]["DamageStatus"];
+            /** Assignee Id */
+            assignee_id: string | null;
+            /** Assignee Name */
+            assignee_name: string | null;
+            /** Internal Note */
+            internal_note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Claimed At */
+            claimed_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Closed At */
+            closed_at: string | null;
+            /**
+             * Due At
+             * Format: date-time
+             * @description Hạn xử lý: nặng 48 giờ, còn lại 7 ngày từ lúc gửi
+             */
+            due_at: string;
+            /** Changes */
+            changes: components["schemas"]["DamageChangeOut"][];
+        };
+        /** DamageReportOut */
+        DamageReportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** Trip Id */
+            trip_id: string | null;
+            /**
+             * Reporter Id
+             * Format: uuid
+             */
+            reporter_id: string;
+            /** Reporter Name */
+            reporter_name: string | null;
+            /** Description */
+            description: string;
+            /**
+             * Photos
+             * @description Đường dẫn `GET /api/v1/media/<khóa>`
+             */
+            photos: string[];
+            /** @description Loại lỗi chính thức (Người thuê chọn, nhân viên sửa) */
+            category: components["schemas"]["DamageCategory"];
+            /** @description Mức do nhân viên đặt; null là chưa đặt */
+            severity: components["schemas"]["DamageSeverity"] | null;
+            /** @description Gợi ý AI; null là chưa phân loại */
+            ai_category: components["schemas"]["DamageCategory"] | null;
+            ai_severity: components["schemas"]["DamageSeverity"] | null;
+            status: components["schemas"]["DamageStatus"];
+            /** Assignee Id */
+            assignee_id: string | null;
+            /** Assignee Name */
+            assignee_name: string | null;
+            /** Internal Note */
+            internal_note: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Claimed At */
+            claimed_at: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Closed At */
+            closed_at: string | null;
+            /**
+             * Due At
+             * Format: date-time
+             * @description Hạn xử lý: nặng 48 giờ, còn lại 7 ngày từ lúc gửi
+             */
+            due_at: string;
+        };
+        /** DamageReportPage */
+        DamageReportPage: {
+            /** Items */
+            items: components["schemas"]["DamageReportOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /**
+         * DamageReportPatchIn
+         * @description Mọi trường đều tùy chọn. Sửa loại, mức, trạng thái, ghi chú cần đã nhận việc (gửi kèm
+         *     `claim: true` trong cùng yêu cầu được).
+         */
+        DamageReportPatchIn: {
+            /**
+             * Claim
+             * @description Nhận việc: người gọi thành người xử lý
+             * @default false
+             */
+            claim: boolean;
+            category?: components["schemas"]["DamageCategory"] | null;
+            severity?: components["schemas"]["DamageSeverity"] | null;
+            /** @description Chỉ đi tới: mới → đang xử lý → đã xong */
+            status?: components["schemas"]["DamageStatus"] | null;
+            /** Internal Note */
+            internal_note?: string | null;
+        };
+        /**
+         * DamageSeverity
+         * @enum {string}
+         */
+        DamageSeverity: "minor" | "major";
+        /**
+         * DamageStatus
+         * @description Trạng thái phiếu Báo hỏng (D8, FR-26): mới, đang xử lý, đã xong.
+         * @enum {string}
+         */
+        DamageStatus: "new" | "in_progress" | "resolved";
         /** DestinationIn */
         DestinationIn: {
             /**
@@ -1946,6 +2337,53 @@ export interface components {
              */
             station_id: string;
         };
+        /**
+         * DrivingEventKind
+         * @enum {string}
+         */
+        DrivingEventKind: "hard_brake" | "hard_accel" | "fall" | "overspeed";
+        /** DrivingEventOut */
+        DrivingEventOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["DrivingEventKind"];
+            /** @description device: thiết bị gửi; server: quá tốc độ */
+            source: components["schemas"]["DrivingEventSource"];
+            /**
+             * Ts
+             * Format: date-time
+             * @description Lúc xảy ra (giờ thiết bị)
+             */
+            ts: string;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /**
+             * Speed Kmh
+             * @description Quá tốc độ: tốc độ cao nhất của lần vượt
+             */
+            speed_kmh: number | null;
+            /**
+             * Limit Kmh
+             * @description Quá tốc độ: giới hạn của Loại xe lúc đó
+             */
+            limit_kmh: number | null;
+            /**
+             * Points
+             * @description Điểm bị trừ theo trọng số đã chép lên Chuyến; Chuyến chưa đóng thì null
+             */
+            points: number | null;
+        };
+        /**
+         * DrivingEventSource
+         * @description Nguồn Sự kiện lái: thiết bị tự phát hiện, hoặc server tính (quá tốc độ).
+         * @enum {string}
+         */
+        DrivingEventSource: "device" | "server";
         /** EmailIn */
         EmailIn: {
             /** Email */
@@ -2139,6 +2577,48 @@ export interface components {
              */
             suggestion_label: string;
         };
+        /** HandlingOut */
+        HandlingOut: {
+            /**
+             * Kind
+             * @description alert | damage | violation
+             */
+            kind: string;
+            /**
+             * Subtype
+             * @description Cảnh báo: moving_without_trip, out_of_zone, other; Báo hỏng: major, minor (chưa đặt mức tính là minor); Cờ vi phạm: pending
+             */
+            subtype: string;
+            /**
+             * Opened
+             * @description Việc mở trong kỳ
+             */
+            opened: number;
+            /** Claimed */
+            claimed: number;
+            /** Closed */
+            closed: number;
+            /**
+             * Median Claim Minutes
+             * @description K10: trung vị phút tới lúc nhận
+             */
+            median_claim_minutes: number | null;
+            /**
+             * Median Close Minutes
+             * @description K10: trung vị phút tới lúc xong
+             */
+            median_close_minutes: number | null;
+            /**
+             * Claim Deadline Minutes
+             * @description Hạn nhận theo bảng K3
+             */
+            claim_deadline_minutes: number | null;
+            /**
+             * Close Deadline Minutes
+             * @description Hạn xong theo bảng K3
+             */
+            close_deadline_minutes: number | null;
+        };
         /** HealthOut */
         HealthOut: {
             /**
@@ -2167,6 +2647,48 @@ export interface components {
              */
             expires_at: string;
         };
+        /** K1Out */
+        K1Out: {
+            campus: components["schemas"]["CampusCode"];
+            /** Usable */
+            usable: number;
+            /** Total */
+            total: number;
+            /**
+             * Need
+             * @description Cần ít nhất 90% tổng xe
+             */
+            need: number;
+            /**
+             * Red
+             * @description Dưới 85%
+             */
+            red: boolean;
+        };
+        /** K2Out */
+        K2Out: {
+            /** Station Id */
+            station_id: string;
+            /** Station Name */
+            station_name: string;
+            campus: components["schemas"]["CampusCode"];
+            /**
+             * Minutes
+             * @description Phút hết xe liên tục; None khi chưa rõ lúc bắt đầu
+             */
+            minutes: number | null;
+            /**
+             * Level
+             * @description ok | warn | alert theo ngưỡng cao điểm hay ngoài cao điểm
+             */
+            level: string;
+        };
+        /**
+         * LockState
+         * @description Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.
+         * @enum {string}
+         */
+        LockState: "locked" | "unlocked";
         /** LoginIn */
         LoginIn: {
             /**
@@ -2176,6 +2698,27 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * MaintenanceAction
+         * @description Nút bảo trì trong panel xe (FR-25, UC29): vào hoặc ra bảo trì.
+         * @enum {string}
+         */
+        MaintenanceAction: "enter" | "exit";
+        /**
+         * MaintenanceBlock
+         * @description Lý do nút bảo trì bị chặn: vào khi Xe có Chuyến, ra khi còn Báo hỏng nặng chưa xong.
+         * @enum {string}
+         */
+        MaintenanceBlock: "VEHICLE_IN_TRIP" | "MAJOR_DAMAGE_OPEN";
+        /** MaintenanceIn */
+        MaintenanceIn: {
+            action: components["schemas"]["MaintenanceAction"];
+            /**
+             * Note
+             * @description Lý do vào bảo trì
+             */
+            note?: string | null;
         };
         /** ModelRunOut */
         ModelRunOut: {
@@ -2212,6 +2755,37 @@ export interface components {
              * @description Lịch sử dùng để học kết thúc lúc này
              */
             data_end: string | null;
+        };
+        /**
+         * MyDamageReportOut
+         * @description Phiếu của chính Người thuê: không có `ai_*`, ghi chú nội bộ, người xử lý (AD-21).
+         */
+        MyDamageReportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Trip Id */
+            trip_id: string | null;
+            category: components["schemas"]["DamageCategory"];
+            /** Description */
+            description: string;
+            /**
+             * Photos
+             * @description Đường dẫn `GET /api/v1/media/<khóa>`
+             */
+            photos: string[];
+            status: components["schemas"]["DamageStatus"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Closed At */
+            closed_at: string | null;
         };
         /**
          * NotificationKind
@@ -2298,6 +2872,11 @@ export interface components {
             by_type: components["schemas"]["TypeOpsOut"][];
             /** Stations */
             stations: components["schemas"]["StationLoadOut"][];
+            /**
+             * Handling
+             * @description K10 theo loại việc, thứ tự cố định
+             */
+            handling: components["schemas"]["HandlingOut"][];
         };
         /** OtherGroupOut */
         OtherGroupOut: {
@@ -2337,6 +2916,81 @@ export interface components {
              */
             email_sent: boolean;
         };
+        /** PanelDamageOut */
+        PanelDamageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            category: components["schemas"]["DamageCategory"];
+            severity: components["schemas"]["DamageSeverity"] | null;
+            status: components["schemas"]["DamageStatus"];
+            /** Assignee Name */
+            assignee_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+        };
+        /** PanelMaintenanceOut */
+        PanelMaintenanceOut: {
+            /**
+             * Active
+             * @description Xe đang bảo trì
+             */
+            active: boolean;
+            /** Since */
+            since: string | null;
+            /**
+             * Note
+             * @description Ghi chú lúc vào; "damage:<id>" là do Báo hỏng nặng
+             */
+            note: string | null;
+            /** Started By Name */
+            started_by_name: string | null;
+            /** @description Việc nút bảo trì sẽ làm: vào hoặc ra */
+            action: components["schemas"]["MaintenanceAction"];
+            /**
+             * Blocked Reasons
+             * @description Lý do nút bị chặn; rỗng là bấm được
+             */
+            blocked_reasons: components["schemas"]["MaintenanceBlock"][];
+        };
+        /**
+         * PanelTripOut
+         * @description Chuyến đang mở của Xe. Không có Cước (Nhân viên vận hành không thấy Cước).
+         */
+        PanelTripOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /** Renter Name */
+            renter_name: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Return Requested At
+             * @description Lúc yêu cầu Người thuê trả xe vì Báo hỏng nặng
+             */
+            return_requested_at: string | null;
+        };
         /**
          * PaymentOrderStatus
          * @description Đơn nạp VNPay (D7): chờ, đã thanh toán, thất bại hoặc hủy.
@@ -2354,6 +3008,12 @@ export interface components {
          * @description Tập quyền của người gọi để frontend ẩn menu (AD-16).
          */
         PermissionsOut: {
+            /**
+             * User Id
+             * Format: uuid
+             * @description Id người gọi: biết việc nào do chính mình nhận
+             */
+            user_id: string;
             role: components["schemas"]["UserRole"];
             /**
              * Permissions
@@ -2453,6 +3113,11 @@ export interface components {
             station_id: string | null;
             /** Station Name */
             station_name: string | null;
+            /**
+             * Damage Notes
+             * @description Loại lỗi của Báo hỏng nhẹ chưa xong: Xe vẫn thuê được, thẻ xe hiện ghi chú
+             */
+            damage_notes?: components["schemas"]["DamageCategory"][];
         };
         /** RatingIn */
         RatingIn: {
@@ -2480,6 +3145,24 @@ export interface components {
              * @description Trình duyệt đã cho phép dùng vị trí (NFR-05)
              */
             allow_location: boolean;
+        };
+        /** RenterDrivingScoreOut */
+        RenterDrivingScoreOut: {
+            /**
+             * Renter Id
+             * Format: uuid
+             */
+            renter_id: string;
+            /**
+             * Average
+             * @description Trung bình 10 Chuyến gần nhất; chưa có thì null
+             */
+            average: number | null;
+            /**
+             * Trips
+             * @description Các Chuyến đã tính, mới nhất trước
+             */
+            trips: components["schemas"]["ScoredTripOut"][];
         };
         /**
          * RenterKind
@@ -2789,6 +3472,21 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** ScoredTripOut */
+        ScoredTripOut: {
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /**
+             * Ended At
+             * Format: date-time
+             */
+            ended_at: string;
+            /** Driving Score */
+            driving_score: number;
+        };
         /**
          * SessionOut
          * @description Phiên đăng nhập. Token cũng nằm trong cookie httpOnly; trường này để dùng làm Bearer.
@@ -3093,6 +3791,21 @@ export interface components {
             /** Capacity */
             capacity?: number | null;
         };
+        /** StripOut */
+        StripOut: {
+            /** K1 */
+            k1: components["schemas"]["K1Out"][];
+            /** @description Bãi hết xe lâu nhất */
+            k2: components["schemas"]["K2Out"] | null;
+            /** Empty Stations */
+            empty_stations: number;
+            /** In Peak */
+            in_peak: boolean;
+            /** Overdue */
+            overdue: number;
+            /** Oldest Overdue Minutes */
+            oldest_overdue_minutes: number | null;
+        };
         /** TariffAdminOut */
         TariffAdminOut: {
             renter_kind: components["schemas"]["RenterKind"];
@@ -3240,6 +3953,40 @@ export interface components {
             /** Debt */
             debt?: number | null;
         };
+        /** TripDrivingOut */
+        TripDrivingOut: {
+            /**
+             * Trip Id
+             * Format: uuid
+             */
+            trip_id: string;
+            /** Ended */
+            ended: boolean;
+            /**
+             * Driving Score
+             * @description Có khi Chuyến đã đóng
+             */
+            driving_score: number | null;
+            /**
+             * Score Weights
+             * @description Trọng số đã dùng, theo loại Sự kiện lái (AD-18)
+             */
+            score_weights: {
+                [key: string]: number;
+            } | null;
+            /**
+             * Counts
+             * @description Số Sự kiện lái theo loại
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Events
+             * @description Theo thời gian, để đánh dấu trên lộ trình
+             */
+            events: components["schemas"]["DrivingEventOut"][];
+        };
         /** TripOut */
         TripOut: {
             /**
@@ -3386,6 +4133,67 @@ export interface components {
          * @enum {string}
          */
         UserRole: "renter" | "operator" | "admin";
+        /** VehiclePanelOut */
+        VehiclePanelOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Code
+             * @example N-05
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            status: components["schemas"]["VehicleStatus"];
+            campus: components["schemas"]["CampusCode"];
+            /** Station Id */
+            station_id: string | null;
+            /** Station Name */
+            station_name: string | null;
+            /** Battery Pct */
+            battery_pct: number;
+            /**
+             * Speed Kmh
+             * @description Tốc độ trong bản tin gần nhất
+             */
+            speed_kmh: number | null;
+            lock_state: components["schemas"]["LockState"] | null;
+            /**
+             * Lon
+             * @description Vị trí gần nhất; Xe chưa gửi bản tin thì null
+             */
+            lon: number | null;
+            /** Lat */
+            lat: number | null;
+            /**
+             * Last Seen At
+             * @description Lúc nhận bản tin gần nhất
+             */
+            last_seen_at: string | null;
+            /** Is Simulated */
+            is_simulated: boolean;
+            /**
+             * Lock Needs Confirm
+             * @description Xe đang chạy (mở khóa, chuyển động) hoặc có Chuyến: hỏi lại trước khi khóa
+             */
+            lock_needs_confirm: boolean;
+            trip: components["schemas"]["PanelTripOut"] | null;
+            /** @description Lệnh khóa/mở đang chờ xe trả lời */
+            pending_command: components["schemas"]["CommandOut"] | null;
+            maintenance: components["schemas"]["PanelMaintenanceOut"];
+            /**
+             * Alerts
+             * @description Cảnh báo chưa xử lý, mới nhất trước
+             */
+            alerts: components["schemas"]["AlertOut"][];
+            /**
+             * Damage Reports
+             * @description Báo hỏng chưa xong, nặng trước rồi mới nhất trước
+             */
+            damage_reports: components["schemas"]["PanelDamageOut"][];
+        };
         /** VehicleRangeOut */
         VehicleRangeOut: {
             /**
@@ -3541,6 +4349,58 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /** WorkItemOut */
+        WorkItemOut: {
+            /**
+             * Kind
+             * @description alert | damage | violation
+             */
+            kind: string;
+            /** Id */
+            id: string;
+            /**
+             * Subtype
+             * @description Loại Cảnh báo, mức Báo hỏng, hoặc pending với Cờ vi phạm
+             */
+            subtype: string;
+            /** Vehicle Id */
+            vehicle_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Station Name */
+            station_name: string | null;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Age Minutes */
+            age_minutes: number;
+            /**
+             * Status
+             * @description new | in_progress
+             */
+            status: string;
+            /** Assignee Name */
+            assignee_name: string | null;
+            /**
+             * Deadline At
+             * @description Hạn theo bảng K3 (nhận việc hoặc xong)
+             */
+            deadline_at: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /**
+             * Urgent
+             * @description Di chuyển khi không có Chuyến hoặc ra khỏi vùng
+             */
+            urgent: boolean;
+            /**
+             * Category
+             * @description Loại lỗi của Báo hỏng; Cảnh báo, cờ thì null
+             */
+            category?: string | null;
+        };
         /**
          * ZoneIn
          * @description Vùng hoạt động gắn một Loại xe (mỗi Loại xe một vùng); vùng cấm đỗ áp cho mọi Loại xe.
@@ -3625,36 +4485,15 @@ export interface components {
          */
         AccountStatus: "pending" | "active" | "disabled";
         /**
-         * DamageCategory
-         * @enum {string}
-         */
-        DamageCategory: "tire" | "brake" | "handlebar" | "chain_pedal" | "broken" | "other";
-        /**
-         * DamageSeverity
-         * @enum {string}
-         */
-        DamageSeverity: "minor" | "major";
-        /**
          * UnlockRefusal
          * @enum {string}
          */
         UnlockRefusal: "BALANCE_LOW" | "HAS_DEBT" | "BATTERY_LOW" | "MAJOR_DAMAGE_OPEN" | "HAS_ACTIVE_TRIP" | "ACCOUNT_LOCKED";
         /**
-         * DrivingEventKind
-         * @enum {string}
-         */
-        DrivingEventKind: "hard_brake" | "hard_accel" | "fall" | "overspeed";
-        /**
          * ReservationStatus
          * @enum {string}
          */
         ReservationStatus: "active" | "used" | "expired" | "cancelled";
-        /**
-         * LockState
-         * @description Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.
-         * @enum {string}
-         */
-        LockState: "locked" | "unlocked";
         /**
          * AlertEvent
          * @description Cảnh báo mới, hoặc đổi trạng thái, người nhận việc, điều kiện đã hết (nhân viên). `id` là
@@ -3686,6 +4525,32 @@ export interface components {
             assignee_id: string | null;
             /** Cleared */
             cleared: boolean;
+        };
+        /**
+         * DamageReportEvent
+         * @description Báo hỏng mới hoặc vừa được sửa (nhân viên). `id` là mã phiếu; danh sách tải lại.
+         */
+        DamageReportEvent: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Code */
+            code: string;
+            category: components["schemas"]["DamageCategory"];
+            severity: components["schemas"]["DamageSeverity"] | null;
+            status: components["schemas"]["DamageStatus"];
         };
         /**
          * NotificationCreated
@@ -3900,7 +4765,7 @@ export interface components {
          * SseEventName
          * @enum {string}
          */
-        SseEventName: "fleet.alert_changed" | "fleet.alert_opened" | "fleet.command_failed" | "fleet.command_succeeded" | "fleet.telemetry_received" | "fleet.vehicle_status_changed" | "stream.connected" | "support.notification_created" | "trips.lock_failed" | "trips.trip_ended" | "trips.trip_started" | "trips.trip_updated" | "trips.unlock_failed";
+        SseEventName: "fleet.alert_changed" | "fleet.alert_opened" | "fleet.command_failed" | "fleet.command_succeeded" | "fleet.telemetry_received" | "fleet.vehicle_status_changed" | "maintenance.damage_report_changed" | "maintenance.damage_report_created" | "stream.connected" | "support.notification_created" | "trips.lock_failed" | "trips.trip_ended" | "trips.trip_started" | "trips.trip_updated" | "trips.unlock_failed";
         /**
          * SseEventMap
          * @description Tên sự kiện SSE → schema của `data`.
@@ -3912,6 +4777,8 @@ export interface components {
             "fleet.command_succeeded": components["schemas"]["VehicleCommandResult"];
             "fleet.telemetry_received": components["schemas"]["VehicleTelemetry"];
             "fleet.vehicle_status_changed": components["schemas"]["VehicleStatusChanged"];
+            "maintenance.damage_report_changed": components["schemas"]["DamageReportEvent"];
+            "maintenance.damage_report_created": components["schemas"]["DamageReportEvent"];
             "stream.connected": components["schemas"]["StreamConnected"];
             "support.notification_created": components["schemas"]["NotificationCreated"];
             "trips.lock_failed": components["schemas"]["TripCommandFailed"];
@@ -6690,6 +7557,64 @@ export interface operations {
             };
         };
     };
+    work_queue_api_v1_staff_work_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    monitor_strip_api_v1_staff_monitor_strip_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     list_alerts_api_v1_staff_alerts_get: {
         parameters: {
             query?: {
@@ -6792,6 +7717,382 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AlertOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_damage_report_api_v1_me_damage_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_damage_report_api_v1_me_damage_reports_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDamageReportOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_damage_reports_api_v1_staff_damage_reports_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["DamageStatus"][] | null;
+                severity?: components["schemas"]["DamageSeverity"][] | null;
+                /** @description Gồm cả phiếu chưa đặt mức */
+                unclassified?: boolean;
+                vehicle_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamageReportPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_damage_report_api_v1_staff_damage_reports__report_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamageReportDetailOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    patch_damage_report_api_v1_staff_damage_reports__report_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DamageReportPatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DamageReportDetailOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    vehicle_panel_api_v1_staff_vehicles__vehicle_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePanelOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_vehicle_maintenance_api_v1_staff_vehicles__vehicle_id__maintenance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehiclePanelOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_trip_driving_api_v1_me_trips__trip_id__driving_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDrivingOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    trip_driving_api_v1_staff_trips__trip_id__driving_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripDrivingOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    renter_driving_score_api_v1_staff_renters__renter_id__driving_score_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                renter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenterDrivingScoreOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

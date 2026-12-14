@@ -73,6 +73,7 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
     import app.modules.accounts.models  # noqa: F401
     import app.modules.catalog.models  # noqa: F401
     import app.modules.fleet.models  # noqa: F401
+    import app.modules.maintenance.models  # noqa: F401
     import app.modules.support.models  # noqa: F401
     import app.modules.trips.models  # noqa: F401
     import app.modules.wallet.models  # noqa: F401
@@ -135,5 +136,8 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
         "behavior_cluster",
         "cluster_member",
         "alert",
+        "damage_report",
+        "damage_report_change",
+        "driving_event",
     }
     assert asyncio.run(diff()) == []

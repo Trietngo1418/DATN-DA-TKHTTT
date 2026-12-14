@@ -14,6 +14,7 @@ from app.core.security import Password
 class PermissionsOut(BaseModel):
     """Tập quyền của người gọi để frontend ẩn menu (AD-16)."""
 
+    user_id: uuid.UUID = Field(description="Id người gọi: biết việc nào do chính mình nhận")
     role: UserRole
     permissions: list[Perm] = Field(examples=[["account.self", "fleet.view"]])
 

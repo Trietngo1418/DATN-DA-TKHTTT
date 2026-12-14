@@ -96,9 +96,9 @@ development_status:
 
   epic-5: backlog
   5-1-vỏ-web-quản-trị-theo-vai-trò-và-bản-đồ-đội-xe-2d-thời-gian-t: in-progress  # gộp từ 5.1 + 5.2 (correct course 13/12/2026)
-  5-3-panel-xe-lệnh-xe-từ-xa-và-chuyển-xe-vào-ra-bảo-trì: backlog  # gộp từ 5.3 + 5.4 (correct course 13/12/2026)
-  5-5-cảnh-báo-tự-động-theo-ngưỡng-danh-sách-cảnh-báo-và-thông-báo: backlog  # gộp từ 5.5 + 5.6 (correct course 13/12/2026)
-  5-7-hàng-việc-và-dải-số-giám-sát: backlog
+  5-3-panel-xe-lệnh-xe-từ-xa-và-chuyển-xe-vào-ra-bảo-trì: in-progress  # backend xong 3ef005a, chờ panel xe
+  5-5-cảnh-báo-tự-động-theo-ngưỡng-danh-sách-cảnh-báo-và-thông-báo: in-progress  # backend xong; giao diện màn Cảnh báo, thông báo nổi, chuông xong dc5e6d0, chờ review
+  5-7-hàng-việc-và-dải-số-giám-sát: in-progress  # backend xong 612806f, chờ giao diện của agent quản trị
   5-8-danh-sách-xe-chi-tiết-xe-và-thêm-sửa-xóa-xe-với-qr-và-mã-thi: backlog  # gộp từ 5.8 + 6.1 (correct course 13/12/2026)
   5-9-1000-chuyến-mẫu-và-danh-sách-chi-tiết-chuyến-bên-quản-trị: backlog  # gộp từ 5.9 + 5.10 (correct course 13/12/2026)
   5-11-tra-cứu-người-thuê-và-khóa-tài-khoản: backlog
@@ -115,8 +115,8 @@ development_status:
   epic-6-retrospective: optional
 
   epic-7: backlog
-  7-1-gửi-báo-hỏng-kèm-ảnh-và-xử-lý-phiếu-bên-quản-trị: backlog  # gộp từ 7.1 + 7.2 (correct course 13/12/2026)
-  7-3-báo-hỏng-nặng-chặn-thuê-báo-hỏng-nhẹ-hiện-ghi-chú-và-yêu-cầu: backlog  # gộp từ 7.3 + 7.4 (correct course 13/12/2026)
+  7-1-gửi-báo-hỏng-kèm-ảnh-và-xử-lý-phiếu-bên-quản-trị: in-progress  # backend xong 3ef005a, chờ giao diện người thuê và quản trị
+  7-3-báo-hỏng-nặng-chặn-thuê-báo-hỏng-nhẹ-hiện-ghi-chú-và-yêu-cầu: in-progress  # backend xong 3ef005a, chờ giao diện
   epic-7-retrospective: optional
 
   epic-8: backlog
@@ -131,8 +131,8 @@ development_status:
   epic-9: backlog
   9-1-cổng-ai-dùng-chung-đo-độ-trễ-thật-và-bộ-đánh-giá: done  # gộp từ 9.1 + 9.2 (correct course 13/12/2026)
   9-3-ai-phân-loại-ảnh-báo-hỏng: backlog
-  9-4-ảnh-đội-mũ-trước-khi-mở-khóa-xe-đạp-điện: backlog
-  9-5-ảnh-trả-xe-cờ-vi-phạm-xét-cờ-hạn-lưu-và-quyền-xem-ảnh: backlog  # gộp từ 9.5 + 9.6 + 9.7 (correct course 13/12/2026)
+  9-4-ảnh-đội-mũ-trước-khi-mở-khóa-xe-đạp-điện: in-progress
+  9-5-ảnh-trả-xe-cờ-vi-phạm-xét-cờ-hạn-lưu-và-quyền-xem-ảnh: in-progress  # gộp từ 9.5 + 9.6 + 9.7 (correct course 13/12/2026)
   9-8-chatbot-hỗ-trợ-người-thuê: backlog
   9-9-ai-phân-loại-và-tóm-tắt-khiếu-nại: backlog
   epic-9-retrospective: optional
@@ -140,21 +140,21 @@ development_status:
   epic-10: backlog
   10-1-tìm-đường-có-cache-chọn-điểm-đến-tuyến-gợi-ý-và-cước-ước-tí: in-progress  # gộp từ 10.1 + 10.2 (correct course 13/12/2026)
   # 10-1: phần 10.1 (cổng routing ORS + route_cache + bản giả) xong 14/12 ở phiên chính; phần 10.2 (màn chọn điểm đến) chờ 4-8.
-  10-3-lệch-tuyến-và-cước-theo-tuyến-gợi-ý: backlog
-  10-4-sự-kiện-lái-điểm-lái-và-quyền-xem: backlog  # gộp từ 10.4 + 10.5 + 10.6 (correct course 13/12/2026)
+  10-3-lệch-tuyến-và-cước-theo-tuyến-gợi-ý: done
+  10-4-sự-kiện-lái-điểm-lái-và-quyền-xem: in-progress  # backend xong 3ef005a, chờ giao diện Điểm lái
   epic-10-retrospective: optional
 
   epic-11: backlog
   11-1-dữ-liệu-lịch-sử-và-khung-học-máy: done  # gộp từ 11.1 + 11.2 (correct course 13/12/2026)
   11-3-dự-đoán-quãng-đường-còn-đi-được-và-phát-hiện-bất-thường: backlog  # gộp từ 11.3 + 11.4 (correct course 13/12/2026)
-  11-5-bảo-trì-dự-đoán-danh-sách-nguy-cơ-hỏng: backlog
-  11-6-dự-báo-lượt-thuê-theo-bãi-xe-và-khung-giờ: backlog
-  11-7-phân-cụm-nhóm-hành-vi-người-thuê: backlog
+  11-5-bảo-trì-dự-đoán-danh-sách-nguy-cơ-hỏng: in-progress  # backend xong 0e84098, chờ màn QT-08
+  11-6-dự-báo-lượt-thuê-theo-bãi-xe-và-khung-giờ: done
+  11-7-phân-cụm-nhóm-hành-vi-người-thuê: done
   epic-11-retrospective: optional
 
   epic-12: backlog
-  12-1-tab-vận-hành-dự-báo-và-khối-trước-cao-điểm: backlog  # gộp từ 12.1 + 12.2 (correct course 13/12/2026)
-  12-3-tab-doanh-thu-và-xuất-excel: backlog  # gộp từ 12.3 + 12.4 (correct course 13/12/2026)
+  12-1-tab-vận-hành-dự-báo-và-khối-trước-cao-điểm: in-progress  # gộp từ 12.1 + 12.2 (correct course 13/12/2026)
+  12-3-tab-doanh-thu-và-xuất-excel: in-progress  # gộp từ 12.3 + 12.4 (correct course 13/12/2026)
   12-5-tab-nhóm-hành-vi: backlog
   epic-12-retrospective: optional
 

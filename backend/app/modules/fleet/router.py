@@ -33,7 +33,8 @@ async def public_vehicle(code: str, session: SessionDep) -> PublicVehicleOut:
         raise AppError(
             "VEHICLE_NOT_FOUND", "vehicle not found", status_code=404, details={"code": code}
         )
-    return public_vehicle_out(row, await catalog.station_names(session))
+    notes = await service.damage_notes(session, [row.code])
+    return public_vehicle_out(row, await catalog.station_names(session), notes)
 
 
 # --- Nhân viên: Lệnh xe từ xa (UC28) ------------------------------------------------------------
