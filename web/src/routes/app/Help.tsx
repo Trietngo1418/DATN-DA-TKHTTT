@@ -2,7 +2,8 @@
 // thì lối "Về chuyến đang đi" lên đầu. Giữa màn là trợ lý: người thuê hỏi, server lấy số liệu của
 // chính người đó rồi gọi dịch vụ AI; câu trả lời có thể kèm một lối mở màn; AI lỗi, quá hạn hay mất
 // mạng thì báo tạm bận, có nút hỏi lại; rời màn là mất cuộc trò chuyện. Dưới cùng là số đội vận
-// hành gọi được bằng một chạm.
+// hành gọi được bằng một chạm. Ô hỏi bám đáy màn khi cuộc trò chuyện dài; laptop rộng (xl) thì
+// khối chuyến và số đội vận hành sang cột phải, cuộc trò chuyện chiếm cột trái.
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { type ChatLink, useChat } from "@/api/chat";
@@ -15,17 +16,18 @@ import { errorText } from "@/copy/errors";
 import { HELP_LINK_TEXT as L, HELP_TEXT as T } from "@/copy/help";
 import { HELP_TEXT as S } from "@/copy/support";
 import { HELP_HOTLINE } from "@/lib/hotline";
+import { cn } from "@/lib/utils";
 import { FormAlert } from "@/routes/account/AccountLayout";
 import { AppPage } from "./AppPage";
-import { historyOf, isBusyError, lastAnswer, type Turn } from "./helpChat";
+import { historyOf, isBusyError, lastAnswer, type Turn, vehicleCodeOf } from "./helpChat";
 import { RENTER_PATHS } from "./menu";
-import { APP_PATHS } from "./paths";
+import { APP_PATHS, damagePath } from "./paths";
 import { withCode } from "./UnlockDialogs";
 
 const MAX_LENGTH = 500;
 
 const LINK_PATHS: Record<Exclude<ChatLink, "none">, string> = {
-  // Màn Báo hỏng riêng chưa có route: tạm mở mục "Khiếu nại và báo hỏng".
+  // Không biết xe nào thì mở mục "Khiếu nại và báo hỏng"; có mã xe thì mở thẳng màn Báo hỏng xe đó.
   damage_report: RENTER_PATHS.support,
   tariffs: RENTER_PATHS.tariffs,
   wallet: RENTER_PATHS.wallet,
@@ -34,6 +36,14 @@ const LINK_PATHS: Record<Exclude<ChatLink, "none">, string> = {
 };
 
 const BUBBLE = "m-0 max-w-[85%] whitespace-pre-line text-pretty rounded-2xl px-4 py-3 text-body-lg";
+
+function linkOf(turn: Extract<Turn, { role: "assistant" }>): { to: string; label: string } | null {
+  if (turn.link === "none") return null;
+  if (turn.link === "damage_report" && turn.code) {
+    return { to: damagePath(turn.code), label: T.damageFor(turn.code) };
+  }
+  return { to: LINK_PATHS[turn.link], label: L[turn.link] };
+}
 
 function Bubble({ turn, onRetry }: { turn: Turn; onRetry?: () => void }) {
   if (turn.role === "user") {
@@ -59,15 +69,16 @@ function Bubble({ turn, onRetry }: { turn: Turn; onRetry?: () => void }) {
       </div>
     );
   }
+  const link = linkOf(turn);
   return (
     <div className="flex flex-col items-start gap-2">
       <p className={`${BUBBLE} rounded-bl-md bg-mist text-ink`}>
         <span className="sr-only">{T.bot}: </span>
         {turn.text}
       </p>
-      {turn.link !== "none" ? (
+      {link ? (
         <Button asChild variant="ghost" size="md">
-          <Link to={LINK_PATHS[turn.link]}>{L[turn.link]}</Link>
+          <Link to={link.to}>{link.label}</Link>
         </Button>
       ) : null}
     </div>
@@ -104,7 +115,13 @@ export default function Help() {
           setTurns([
             ...asked,
             out.reply
-              ? { id: nextId.current++, role: "assistant", text: out.reply, link: out.link }
+              ? {
+                  id: nextId.current++,
+                  role: "assistant",
+                  text: out.reply,
+                  link: out.link,
+                  code: vehicleCodeOf(out.reply, text),
+                }
               : { id: nextId.current++, role: "busy", question: text },
           ]),
         onError: (err) => {
@@ -154,10 +171,11 @@ export default function Help() {
       headline={T.headline}
       lede={T.lede}
       back={{ to: "/app", label: SECTION_TEXT.back }}
+      wide
     >
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:grid-rows-[auto_auto_1fr] xl:items-start xl:gap-x-12">
         {trip ? (
-          <section className="-mx-4 flex flex-col gap-3 rounded-xl bg-mint p-4">
+          <section className="-mx-4 flex flex-col gap-3 rounded-xl bg-mint p-4 xl:col-start-2 xl:row-start-1 xl:mx-0 xl:p-5">
             <p className="m-0 text-body-lg font-semibold text-ink">
               {withCode(S.tripOpen(trip.vehicle_code), trip.vehicle_code)}
             </p>
@@ -167,85 +185,99 @@ export default function Help() {
             </Button>
           </section>
         ) : null}
-        <p className="sr-only" role="status" aria-live="polite">
-          {announce}
-        </p>
-        {turns.length === 0 ? (
-          <section aria-labelledby="help-suggestions" className="flex flex-col gap-3">
-            <h2 id="help-suggestions" className="m-0 text-body-md font-medium text-ink-secondary">
-              {T.suggestionsLabel}
-            </h2>
-            <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-              {T.suggestions.map((q) => (
-                <li key={q}>
-                  <button
-                    type="button"
-                    onClick={() => askFromButton(q, turns)}
-                    className="inline-flex min-h-touch cursor-pointer items-center rounded-pill bg-mist px-4 text-left text-button-md font-medium text-ink transition-colors hover:bg-line/50"
-                  >
-                    {q}
-                  </button>
+        <div className="flex flex-col gap-6 xl:col-start-1 xl:row-span-3 xl:row-start-1">
+          <p className="sr-only" role="status" aria-live="polite">
+            {announce}
+          </p>
+          {turns.length === 0 ? (
+            <section aria-labelledby="help-suggestions" className="flex flex-col gap-3">
+              <h2 id="help-suggestions" className="m-0 text-body-md font-medium text-ink-secondary">
+                {T.suggestionsLabel}
+              </h2>
+              <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+                {T.suggestions.map((q) => (
+                  <li key={q}>
+                    <button
+                      type="button"
+                      onClick={() => askFromButton(q, turns)}
+                      className="inline-flex min-h-touch cursor-pointer items-center rounded-pill bg-mist px-4 text-left text-button-md font-medium text-ink transition-colors hover:bg-line/50"
+                    >
+                      {q}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : (
+            <ol
+              ref={listRef}
+              tabIndex={-1}
+              aria-label={T.conversation}
+              className="m-0 flex list-none flex-col gap-4 p-0 outline-none"
+            >
+              {turns.map((t, i) => (
+                <li
+                  key={t.id}
+                  ref={i === turns.length - 1 && !pending ? lastRef : undefined}
+                  className={cn("scroll-mb-32", t.role === "user" && "flex justify-end")}
+                >
+                  <Bubble turn={t} onRetry={t === last ? retry : undefined} />
                 </li>
               ))}
-            </ul>
-          </section>
-        ) : (
-          <ol
-            ref={listRef}
-            tabIndex={-1}
-            aria-label={T.conversation}
-            className="m-0 flex list-none flex-col gap-4 p-0 outline-none"
+              {pending ? (
+                <li ref={lastRef} className="scroll-mb-32" aria-hidden="true">
+                  <p
+                    className={`${BUBBLE} inline-block rounded-bl-md bg-mist text-ink-secondary motion-safe:animate-pulse`}
+                  >
+                    {T.thinking}…
+                  </p>
+                </li>
+              ) : null}
+            </ol>
+          )}
+          {showError ? (
+            <FormAlert>{code === "CHAT_RATE_LIMITED" ? T.rateLimited : errorText(code)}</FormAlert>
+          ) : null}
+          {/* Bám đáy màn khi cuộn qua cuộc trò chuyện dài; nền thẻ che các lượt chạy bên dưới. */}
+          <form
+            noValidate
+            onSubmit={onSubmit}
+            className="sticky bottom-0 z-10 -mx-card bg-card px-card pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:-mx-10 md:px-10 xl:-mx-0 xl:px-0"
           >
-            {turns.map((t, i) => (
-              <li
-                key={t.id}
-                ref={i === turns.length - 1 && !pending ? lastRef : undefined}
-                className={t.role === "user" ? "flex justify-end" : undefined}
-              >
-                <Bubble turn={t} onRetry={t === last ? retry : undefined} />
-              </li>
-            ))}
-            {pending ? (
-              <li ref={lastRef} className="text-body-md text-ink-tertiary" aria-hidden="true">
-                {T.thinking}…
-              </li>
-            ) : null}
-          </ol>
-        )}
-        {showError ? (
-          <FormAlert>{code === "CHAT_RATE_LIMITED" ? T.rateLimited : errorText(code)}</FormAlert>
-        ) : null}
-        <form noValidate onSubmit={onSubmit} className="flex flex-col gap-3">
-          <TextField
-            label={T.inputLabel}
-            hint={left <= 50 ? T.remaining(left) : undefined}
-            maxLength={MAX_LENGTH}
-            autoComplete="off"
-            enterKeyHint="send"
-            value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              if (chat.isError) chat.reset();
-            }}
-          />
-          {/* aria-disabled thay cho disabled: nút giữ tiêu điểm trong lúc chờ trả lời. */}
-          <Button
-            type="submit"
-            aria-disabled={pending || !draft.trim() ? true : undefined}
-            className="w-full aria-disabled:cursor-not-allowed aria-disabled:bg-mist aria-disabled:text-ink-tertiary aria-disabled:hover:bg-mist"
-          >
-            {T.send}
-          </Button>
-        </form>
-        <p className="m-0 text-body-md text-ink-tertiary">{T.scope}</p>
+            <TextField
+              label={T.inputLabel}
+              hint={left <= 50 ? T.remaining(left) : undefined}
+              maxLength={MAX_LENGTH}
+              autoComplete="off"
+              enterKeyHint="send"
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                if (chat.isError) chat.reset();
+              }}
+              trailing={
+                // aria-disabled thay cho disabled: nút giữ tiêu điểm trong lúc chờ trả lời.
+                <button
+                  type="submit"
+                  aria-disabled={pending || !draft.trim() ? true : undefined}
+                  className="group flex min-h-touch cursor-pointer items-center px-1 aria-disabled:cursor-not-allowed"
+                >
+                  <span className="rounded-sm bg-ink px-4 py-1.5 text-button-md font-medium text-card transition-colors group-hover:bg-ink/85 group-aria-disabled:bg-mist group-aria-disabled:text-ink-tertiary">
+                    {T.send}
+                  </span>
+                </button>
+              }
+            />
+          </form>
+        </div>
         <section
           aria-labelledby="tro-giup-goi"
-          className="flex flex-col gap-3 border-line border-t pt-6"
+          className={cn(
+            "flex flex-col gap-3 border-line border-t pt-6 xl:col-start-2 xl:border-t-0 xl:pt-0",
+            trip ? "xl:row-start-2" : "xl:row-start-1",
+          )}
         >
-          <h2
-            id="tro-giup-goi"
-            className="m-0 font-mono text-label-mono uppercase text-ink-tertiary"
-          >
+          <h2 id="tro-giup-goi" className="m-0 text-body-lg font-semibold text-ink">
             {S.hotline}
           </h2>
           <p className="m-0 font-display-type text-display-xs uppercase leading-none text-ink num">

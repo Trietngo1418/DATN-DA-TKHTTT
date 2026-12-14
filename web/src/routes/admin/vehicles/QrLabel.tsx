@@ -62,7 +62,7 @@ export function QrLabel({
         className="size-32 shrink-0 rounded-sm border border-line bg-card"
       />
       <div className="flex min-w-0 flex-col gap-2">
-        <p className="break-all font-mono text-label-mono-sm text-ink-tertiary">{url}</p>
+        <p className="m-0 break-all text-body-md text-ink-secondary">{url}</p>
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" size="md" asChild>
             <a href={qrSrc(id, true)} download={`qr-${code}.svg`} className="no-underline">

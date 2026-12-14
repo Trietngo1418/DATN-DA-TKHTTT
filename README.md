@@ -50,7 +50,7 @@ từ chối mọi Xe ảo). Lệnh sinh ghi ngay trên mỗi dòng của `.env.e
 | http://localhost:8025 | Mailpit, xem thư hệ thống gửi |
 | http://localhost:18083 | Bảng điều khiển EMQX |
 
-Đưa stack mới tinh tới trạng thái trình diễn (1.000 Chuyến mẫu, lịch sử, năm mô hình học máy,
+Đưa stack mới tinh tới trạng thái trình diễn (Chuyến mẫu 63 ngày, lịch sử, năm mô hình học máy,
 kiểm kịch bản đổ xe): `sh scripts/demo-init.sh`, xem `docs/demo/khoi-tao.md`.
 
 Phát triển web ở máy cần Node 26 LTS: `npm install`, `npm run dev`, `npm run lint`.

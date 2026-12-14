@@ -50,6 +50,7 @@ export const ALERT_TEXT = {
   loadError: "Chưa tải được danh sách cảnh báo, bạn thử lại sau ít giây nhé.",
   empty: "Không có cảnh báo nào khớp bộ lọc.",
   emptyOpen: "Không còn cảnh báo nào chờ xử lý.",
+  toMap: "Mở bản đồ đội xe",
   col: {
     vehicle: "Xe",
     alert: "Cảnh báo",
@@ -64,15 +65,12 @@ export const ALERT_TEXT = {
   severity: { low: "mức thấp", medium: "mức vừa", high: "mức cao" },
   wait: (age: string) => `chờ ${age}`,
   claimedAt: (time: string) => `nhận lúc ${time}`,
-  resolvedAt: (time: string) => `xử lý lúc ${time}`,
   nobody: "Chưa ai nhận",
   claim: "Nhận việc",
   resolve: "Đã xử lý",
-  otherHas: (name: string) => `${name} đang xử lý`,
+  // Tên người nhận đã có ở cột Người nhận việc, cột việc tiếp theo không nhắc lại.
+  otherHas: "Người khác đang xử lý",
   done: "Xong",
-  page: (page: number, pages: number) => `Trang ${page}/${pages}`,
-  prev: "Trang trước",
-  next: "Trang sau",
   /** Thông báo nổi trên bản đồ đội xe. */
   toastMap: (code: string) => `${code} · bấm để mở xe`,
   toastScene: (code: string) => `${code} · bấm để bay tới xe`,

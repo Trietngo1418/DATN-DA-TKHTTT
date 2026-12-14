@@ -1,8 +1,8 @@
 # Khởi tạo stack demo bằng một lệnh
 
-Một lệnh đưa stack mới tinh tới trạng thái trình diễn được: có danh mục, tài khoản mẫu, 1.000
-Chuyến mẫu, lịch sử cho học máy, đủ năm mô hình đã học, và đã thử kịch bản đổ xe mở Cảnh báo.
-Chạy lại nhiều lần vẫn an toàn.
+Một lệnh đưa stack mới tinh tới trạng thái trình diễn được: có danh mục, tài khoản mẫu, lịch sử
+cho học máy, khoảng 6.400 Chuyến mẫu trong 63 ngày kèm một tuần vận hành, đủ năm mô hình đã học, và
+đã thử kịch bản đổ xe mở Cảnh báo. Chạy lại nhiều lần vẫn an toàn.
 
 Ở gốc repo (Windows: mở Git Bash):
 
@@ -37,17 +37,21 @@ dưới gộp lại thành tám bước.
 | 2 | `alembic upgrade head` | Lược đồ đã mới nhất thì không làm gì |
 | 3 | `seed-catalog --if-empty`: 3 Cơ sở, 6 Bãi xe, 50 Xe, Bảng giá | CSDL đã có danh mục thì bỏ qua |
 | 4 | `seed-accounts`: tài khoản mẫu ba vai trò | Tài khoản đã có giữ nguyên, kể cả mật khẩu đã đổi |
-| 5 | `seed-trips --count 1000`: Chuyến mẫu trong 45 ngày trước hôm nay | Đã có từ 1.000 Chuyến mẫu thì bỏ qua, Ví không bị trừ lần hai |
-| 6 | `seed-history --profile ml`: lịch sử 9 tuần trong các bảng `hist_*` | Ghi đè các bảng `hist_*`; cùng ngày chạy ra cùng dữ liệu |
+| 5 | `seed-history --profile ml --demo`: lịch sử 9 tuần trong các bảng `hist_*`, thêm nhóm "tan lớp ở tòa N1" lấy xe lúc 16–17 giờ ngày thường | Ghi đè các bảng `hist_*`; cùng ngày chạy ra cùng dữ liệu |
+| 6 | `seed-trips --demo`: Chuyến mẫu 63 ngày từ cùng trình sinh với bước 5, kèm một tuần vận hành tính theo lúc chạy (bảo trì, Báo hỏng, khiếu nại, cờ vi phạm, Xe pin yếu, Xe mất kết nối) | Cùng ngày thì không đổi gì. Mẫu của ngày khác, hay 1.000 Chuyến mẫu của bản trước, thì xóa dữ liệu mẫu rồi ghi lại và tính lại Ví |
 | 7 | Huấn luyện năm mô hình: quãng đường còn lại (`range`), bất thường (`anomaly`), nguy cơ hỏng (`risk`), dự báo nhu cầu (`forecast`), nhóm hành vi (`cluster`) | Mỗi lần thêm một lần chạy mới; màn hình dùng lần chạy thành công mới nhất |
 | 8 | `demo-check`: chờ Xe ảo nối EMQX, gửi kịch bản "Đổ xe" cho Xe ảo sẵn sàng đầu tiên qua đúng API của màn Trình giả lập, chờ bản tin đổ nghiêng và Cảnh báo đổ xe, rồi gửi "Về bình thường" | Cảnh báo đổ xe còn mở của Xe đó được cập nhật, không mở trùng. Cảnh báo đã xử lý thì xem mục cuối |
 
-Lệnh không xóa dữ liệu người dùng tạo ra (tài khoản, Chuyến, phiếu), trừ các bảng `hist_*` ở
-bước 6.
+Lệnh không xóa dữ liệu người dùng tạo ra (tài khoản, Chuyến, phiếu). Bước 5 ghi đè các bảng
+`hist_*`; bước 6 chỉ xóa dữ liệu mẫu (Chuyến mẫu và các dòng đi kèm).
 
-Đo trên máy phát triển ngày 14/12/2026, ảnh đã dựng sẵn. Stack mới tinh: cả script chạy 90 giây,
-bước 2 tới 7 mất 13 giây, bước 8 thấy Cảnh báo sau 40 giây. Chạy lại ngay sau đó: 59 giây, bước 2
-tới 7 mất 7 giây. Lần dựng ảnh đầu tiên mất thêm vài phút.
+Tuần vận hành tính theo lúc chạy lệnh: các mốc "24 giờ qua", "nằm không quá 48 giờ" trôi dần. Ngay
+trước buổi demo, chạy `sh scripts/demo-init.sh --refresh-trips` để ghi lại Chuyến mẫu theo giờ đó.
+
+Đo trên máy phát triển ngày 14/12/2026, ảnh đã dựng sẵn, CSDL còn 1.000 Chuyến mẫu của bản trước:
+cả script chạy 2 phút, bước 2 tới 7 mất 43 giây (ghi 6.433 Chuyến mẫu), bước 8 thấy Cảnh báo sau
+55 giây. Chạy lại ngay sau đó: 52 giây, bước 2 tới 7 mất 7 giây. `--refresh-trips` thêm khoảng 35
+giây. Lần dựng ảnh đầu tiên mất thêm vài phút.
 
 Kết thúc đạt thì dòng cuối là:
 
@@ -60,7 +64,8 @@ Lệnh thoát mã 0 khi đạt, khác 0 khi có bước lỗi, nên dùng đư�
 ## Tùy chọn
 
 ```
-sh scripts/demo-init.sh --trips 0             # không thêm Chuyến mẫu
+sh scripts/demo-init.sh --refresh-trips       # ghi lại Chuyến mẫu theo giờ chạy
+sh scripts/demo-init.sh --skip-trips          # không đụng Chuyến mẫu
 sh scripts/demo-init.sh --skip-history        # giữ nguyên các bảng hist_*
 sh scripts/demo-init.sh --skip-models         # không huấn luyện lại
 SKIP_CHECK=1 sh scripts/demo-init.sh          # bỏ bước kiểm đổ xe

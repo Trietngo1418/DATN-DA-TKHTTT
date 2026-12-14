@@ -11,6 +11,7 @@ import { adminErrorText, fieldErrorTypes } from "../forms";
 import { AdminToolbar } from "../shell";
 import { Card, CardTitle, Field, inputClass } from "../ui";
 import {
+  changedItems,
   diffDraft,
   draftOf,
   rangeHint,
@@ -93,15 +94,19 @@ function SettingsForm({
     save.mutate(diff.values);
   };
 
+  const pending = changedItems(groups, draft);
   return (
-    <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="grid grid-cols-3 items-start gap-3">
+    // R11.5: biểu mẫu 8 cột cuộn riêng; thẻ phụ 4 cột cao bằng biểu mẫu, nút lưu bám đáy thẻ.
+    <form noValidate onSubmit={submit} className="grid min-h-0 flex-1 grid-cols-12 gap-4">
+      <div className="col-span-8 min-h-0 overflow-y-auto">
+        <div className="grid grid-cols-2 gap-4">
           {groups.map((g) => (
             <Card key={g.group}>
               <CardTitle>{T.groups[g.group] ?? g.group}</CardTitle>
               {T.groupNotes[g.group] ? (
-                <p className="-mt-1 mb-3 text-help text-ink-tertiary">{T.groupNotes[g.group]}</p>
+                <p className="-mt-2 mb-4 truncate text-body-md text-ink-secondary">
+                  {T.groupNotes[g.group]}
+                </p>
               ) : null}
               <div className="flex flex-col gap-4">
                 {g.items.map((i) => (
@@ -142,32 +147,63 @@ function SettingsForm({
           ))}
         </div>
       </div>
-      <Card className="flex shrink-0 items-center gap-3 py-3">
-        <p aria-live="polite" className="text-body-md text-ink">
-          {formError ? (
-            <span role="alert" className="text-danger-strong">
-              {formError}
-            </span>
-          ) : (
-            (notice ?? T.changed(diff.changed))
-          )}
-        </p>
-        <div className="ml-auto flex gap-3">
-          <Button
-            variant="ghost"
-            size="md"
-            disabled={diff.changed === 0 || save.isPending}
-            onClick={() => {
-              setDraft(draftOf(groups));
-              setErrors({});
-              setFormError(null);
-            }}
-          >
-            {T.reset}
-          </Button>
-          <Button type="submit" size="md" disabled={diff.changed === 0 || save.isPending}>
-            {save.isPending ? T.saving : T.save}
-          </Button>
+      <Card className="col-span-4 flex min-h-0 flex-col">
+        <CardTitle aside={pending.length > 0 ? String(pending.length) : undefined}>
+          {T.pending}
+        </CardTitle>
+        {pending.length === 0 ? (
+          <p className="m-0 text-body-md text-ink-secondary">{T.noChanges}</p>
+        ) : (
+          <ul className="m-0 flex min-h-0 list-none flex-col overflow-y-auto p-0">
+            {pending.map((c) => (
+              <li
+                key={c.key}
+                className={cn(
+                  "flex items-baseline justify-between gap-3 border-line border-t py-2 text-body-md",
+                  errors[c.key] && "text-danger-strong",
+                )}
+              >
+                <span className="min-w-0 truncate">{c.label}</span>
+                <span className="shrink-0 num">{T.change(c.from, c.to)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-auto flex flex-col gap-3 pt-4">
+          {formError || notice ? (
+            <p aria-live="polite" className="m-0 text-body-md text-ink">
+              {formError ? (
+                <span role="alert" className="text-danger-strong">
+                  {formError}
+                </span>
+              ) : (
+                notice
+              )}
+            </p>
+          ) : null}
+          <div className="flex gap-3">
+            <Button
+              variant="ghost"
+              size="md"
+              className="flex-1"
+              disabled={diff.changed === 0 || save.isPending}
+              onClick={() => {
+                setDraft(draftOf(groups));
+                setErrors({});
+                setFormError(null);
+              }}
+            >
+              {T.reset}
+            </Button>
+            <Button
+              type="submit"
+              size="md"
+              className="flex-1"
+              disabled={diff.changed === 0 || save.isPending}
+            >
+              {save.isPending ? T.saving : T.save}
+            </Button>
+          </div>
         </div>
       </Card>
     </form>

@@ -75,6 +75,11 @@ export function renterName(email: string): string {
   return email.split("@")[0] || email;
 }
 
+/** Họ tên người thuê; chưa khai họ tên thì phần trước @ của email. */
+export function renterLabel(c: Pick<StaffComplaint, "renter_name" | "renter_email">): string {
+  return c.renter_name?.trim() || renterName(c.renter_email);
+}
+
 /** Cước tách khoản: "1.000đ mở khóa + 13.000đ (52 phút) + 6.550đ (13,1 km)". */
 export function fareParts(f: Fare): string {
   return formatFareBreakdown({

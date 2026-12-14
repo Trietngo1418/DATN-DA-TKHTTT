@@ -95,6 +95,9 @@ class StaffComplaintOut(BaseModel):
     trip_id: uuid.UUID
     renter_id: uuid.UUID
     renter_email: str
+    renter_name: str | None = Field(
+        default=None, description="Họ tên người thuê, trống nếu chưa khai"
+    )
     vehicle_code: str
     content: str
     requested_amount: int

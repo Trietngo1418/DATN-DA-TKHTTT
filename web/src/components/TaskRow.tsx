@@ -1,6 +1,7 @@
 // Hàng việc (DESIGN.md `task-row`): chấm trạng thái, mã xe đậm và việc, dòng phụ "vị trí · tuổi /
 // hạn · người nhận", chip trạng thái bên phải. Hàng cách nhau bằng đường kẻ `line`. Có `onSelect`
-// thì cả hàng là nút (mở xe hoặc phiếu), cao tối thiểu 44px.
+// thì cả hàng là nút (mở xe hoặc phiếu), cao tối thiểu 44px. Việc tối đa hai dòng, dòng phụ một dòng
+// cắt bằng "…" (luật bố cục R7).
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { STATUS_DOT, StatusChip } from "./StatusChip";
@@ -36,8 +37,8 @@ export function TaskRow({
         className={cn("mt-1 size-2.5 rounded-full", status ? STATUS_DOT[status] : "bg-line")}
       />
       <span className="flex min-w-0 flex-col">
-        <b className="text-body-md font-semibold text-ink">{title}</b>
-        {meta ? <small className="text-body-sm text-ink-secondary">{meta}</small> : null}
+        <b className="line-clamp-2 text-body-md font-semibold text-ink">{title}</b>
+        {meta ? <small className="truncate text-body-md text-ink-secondary">{meta}</small> : null}
       </span>
       <StatusChip tone={chipTone}>{chip}</StatusChip>
     </>

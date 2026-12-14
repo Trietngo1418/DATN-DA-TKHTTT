@@ -110,7 +110,7 @@ export function StaffAccounts() {
                             </span>
                           ) : null}
                         </span>
-                        <span className="block truncate text-help text-ink-secondary">
+                        <span className="block truncate text-body-md text-ink-secondary">
                           {a.email}
                         </span>
                       </td>
@@ -120,7 +120,7 @@ export function StaffAccounts() {
                           {T.state[state]}
                         </span>
                         {state === "pending" && a.invite_expires_at ? (
-                          <span className="block text-help text-ink-tertiary num">
+                          <span className="block text-body-md text-ink-tertiary num">
                             {T.inviteUntil(at(a.invite_expires_at))}
                           </span>
                         ) : null}
@@ -157,7 +157,7 @@ export function StaffAccounts() {
 function RoleField({ value, onChange }: { value: StaffRole; onChange: (r: StaffRole) => void }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-body-sm font-medium text-ink">{T.form.role}</span>
+      <span className="text-body-md font-medium text-ink">{T.form.role}</span>
       <SegmentedToggle
         label={T.form.role}
         value={value}
@@ -165,7 +165,7 @@ function RoleField({ value, onChange }: { value: StaffRole; onChange: (r: StaffR
         options={STAFF_ROLES.map((r) => ({ value: r, label: ROLE_TEXT[r] }))}
         className="self-start bg-mist"
       />
-      <p className="text-help text-ink-tertiary">{T.roleHint[value]}</p>
+      <p className="text-body-md text-ink-tertiary">{T.roleHint[value]}</p>
     </div>
   );
 }
@@ -241,7 +241,7 @@ function AddDialog({ onClose }: { onClose: () => void }) {
         description={T.createdNote}
       >
         {done.email_sent ? null : (
-          <p role="alert" className="text-body-sm text-danger-strong">
+          <p role="alert" className="text-body-md text-danger-strong">
             {T.notSent}
           </p>
         )}
@@ -291,7 +291,7 @@ function AddDialog({ onClose }: { onClose: () => void }) {
         />
         <RoleField value={draft.role} onChange={(role) => setDraft({ ...draft, role })} />
         {formError ? (
-          <p role="alert" className="text-body-sm text-danger-strong">
+          <p role="alert" className="text-body-md text-danger-strong">
             {formError}
           </p>
         ) : null}
@@ -393,7 +393,7 @@ function EditDialog({ a, onClose }: { a: StaffAccount; onClose: () => void }) {
         />
         <RoleField value={draft.role} onChange={(role) => setDraft({ ...draft, role })} />
         {draft.role !== a.role && state !== "disabled" ? (
-          <p className="-mt-2 text-help text-ink-secondary">{T.roleChangeNote}</p>
+          <p className="-mt-2 text-body-md text-ink-secondary">{T.roleChangeNote}</p>
         ) : null}
         <div className="flex gap-2">
           <Button type="submit" size="md" disabled={save.isPending}>
@@ -406,7 +406,7 @@ function EditDialog({ a, onClose }: { a: StaffAccount; onClose: () => void }) {
       </form>
 
       <section className="flex flex-col gap-3 border-line border-t pt-4">
-        <h3 className="font-mono text-label-mono-sm text-ink uppercase">{T.access}</h3>
+        <h3 className="m-0 font-semibold text-body-lg text-ink">{T.access}</h3>
         {state === "pending" || state === "expired" ? (
           <div className="flex flex-col gap-1">
             <Button
@@ -419,7 +419,7 @@ function EditDialog({ a, onClose }: { a: StaffAccount; onClose: () => void }) {
               {T.resend}
             </Button>
             {resent ? (
-              <p role="status" className="text-help text-ink-secondary">
+              <p role="status" className="text-body-md text-ink-secondary">
                 {resent.email_sent ? T.resent : T.notSent}
               </p>
             ) : null}
@@ -427,7 +427,7 @@ function EditDialog({ a, onClose }: { a: StaffAccount; onClose: () => void }) {
         ) : null}
         {state === "disabled" ? (
           <div className="flex flex-col gap-2">
-            <p className="text-body-sm text-ink-secondary">{T.disabledNote}</p>
+            <p className="text-body-md text-ink-secondary">{T.disabledNote}</p>
             <Button
               variant="ghost"
               size="md"
@@ -453,7 +453,7 @@ function EditDialog({ a, onClose }: { a: StaffAccount; onClose: () => void }) {
           </Button>
         )}
         {formError ? (
-          <p role="alert" className="text-body-sm text-danger-strong">
+          <p role="alert" className="text-body-md text-danger-strong">
             {formError}
           </p>
         ) : null}

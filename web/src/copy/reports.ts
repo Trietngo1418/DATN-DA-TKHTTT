@@ -124,6 +124,8 @@ export const OPS_TEXT = {
       .filter(Boolean)
       .join(" · "),
   forecastNote: "Dự báo theo khung 3 giờ, chia đều cho từng giờ.",
+  forecastRange: "Khoảng dự báo 80%",
+  forecastWithRange: (f: string, lo: string, hi: string) => `${f}, khoảng ${lo} tới ${hi}`,
   // Bãi xe: thiếu, dư cho khung kế tiếp.
   stationsShort: (station: string, gap: number, slot: string) =>
     `${station} thiếu ${gap} xe cho khung ${slot}`,

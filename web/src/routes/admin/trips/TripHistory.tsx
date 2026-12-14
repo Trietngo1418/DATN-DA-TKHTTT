@@ -5,14 +5,13 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { api, unwrap } from "@/api/client";
-import { Button } from "@/components/Button";
 import { RENTER_TEXT as T } from "@/copy/admin";
 import { formatDate, formatDistance, formatDuration, formatMoney, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { adminErrorText } from "../forms";
 import { ADMIN_PATHS } from "../nav";
 import { pageCount, type StaffTrip, TRIP_PAGE_SIZE, tripMinutes } from "../renters/renterData";
-import { Card, CardTitle, tableClass, tdClass, thClass } from "../ui";
+import { Card, CardTitle, ListPager, rowClass, tableClass, tdClass, thClass } from "../ui";
 import { tripPath } from "./tripData";
 
 type Props = {
@@ -70,11 +69,7 @@ export function TripHistory({ filter, withFare, show, title = T.trips, empty }: 
               {items.map((t) => {
                 const minutes = tripMinutes(t);
                 return (
-                  <tr
-                    key={t.id}
-                    className="cursor-pointer hover:bg-mist"
-                    onClick={() => navigate(tripPath(t.id))}
-                  >
+                  <tr key={t.id} className={rowClass} onClick={() => navigate(tripPath(t.id))}>
                     <td className={cn(tdClass, "whitespace-nowrap num")}>
                       <Link
                         to={tripPath(t.id)}
@@ -85,7 +80,7 @@ export function TripHistory({ filter, withFare, show, title = T.trips, empty }: 
                       </Link>
                     </td>
                     {show === "vehicle" ? (
-                      <td className={cn(tdClass, "font-mono text-label-mono")}>{t.vehicle_code}</td>
+                      <td className={cn(tdClass, "font-semibold num")}>{t.vehicle_code}</td>
                     ) : (
                       <td className={cn(tdClass, "max-w-[180px] truncate")}>
                         <Link
@@ -125,24 +120,7 @@ export function TripHistory({ filter, withFare, show, title = T.trips, empty }: 
           </table>
         )}
       </div>
-      {data && pages > 1 ? (
-        <footer className="mt-3 flex items-center justify-end gap-3 border-line border-t pt-3">
-          <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase num">
-            {T.page(page, pages)}
-          </span>
-          <Button variant="ghost" size="md" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            {T.prev}
-          </Button>
-          <Button
-            variant="ghost"
-            size="md"
-            disabled={page >= pages}
-            onClick={() => setPage(page + 1)}
-          >
-            {T.next}
-          </Button>
-        </footer>
-      ) : null}
+      {data ? <ListPager page={page} pages={pages} onPage={setPage} /> : null}
     </Card>
   );
 }

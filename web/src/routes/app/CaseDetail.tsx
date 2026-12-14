@@ -116,9 +116,7 @@ function Detail({ c, title }: { c: CaseOut; title: string }) {
         </dl>
         {note ? <p className="m-0 text-pretty text-body-md text-ink-secondary">{note}</p> : null}
         <section className="flex flex-col gap-2">
-          <h2 className="m-0 font-mono text-label-mono font-normal uppercase text-ink-tertiary">
-            {T.content}
-          </h2>
+          <h2 className="m-0 text-body-md font-semibold text-ink">{T.content}</h2>
           {c.content ? (
             <p className="m-0 whitespace-pre-line text-pretty text-body-lg text-ink">{c.content}</p>
           ) : (
@@ -127,9 +125,7 @@ function Detail({ c, title }: { c: CaseOut; title: string }) {
         </section>
         {photos.length > 0 ? (
           <section className="flex flex-col gap-2">
-            <h2 className="m-0 font-mono text-label-mono font-normal uppercase text-ink-tertiary">
-              {T.photos}
-            </h2>
+            <h2 className="m-0 text-body-md font-semibold text-ink">{T.photos}</h2>
             <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0">
               {photos.map((url, i) => (
                 <li key={url} className="aspect-square overflow-hidden rounded-lg bg-mist">

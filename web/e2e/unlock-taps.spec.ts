@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { stubRenter, tapCentre, vehicle } from "./renterStubs";
+import { isLaptop, stubRenter, tapCentre, unlockFromCard, vehicle } from "./renterStubs";
 
 // Story 4.8: từ bản đồ tới lúc gửi lệnh mở khóa không quá 3 lần chạm, với scooter điện và xe đạp.
 // Đếm mọi cú chạm tới khi app gửi `POST /me/unlocks`. Xe đạp qua màn Ảnh đội mũ (story 9.4) và
@@ -29,12 +29,9 @@ for (const [code, type] of [
         timeout: 800,
       });
     }).toPass({ timeout: 10_000 });
-    // Chạm 2: nút mở khóa trên thẻ xe.
+    // Chạm 2: nút mở khóa trên thẻ xe (laptop gõ mã in trên xe trước, gõ phím không tính là chạm).
     taps += 1;
-    await page
-      .getByRole("region", { name: `Thẻ xe ${code}` })
-      .getByRole("button", { name: `Mở khóa ${code}` })
-      .click();
+    await unlockFromCard(page, code);
     if (type === "bike") {
       await expect(page).toHaveURL(new RegExp(`/app/mu/${code}$`));
       taps += 1;
@@ -56,14 +53,22 @@ test(`nhập mã xe từ nút quét cũng trong tối đa ${MAX_TAPS} lần ch�
     (r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/v1/me/unlocks",
   );
   let taps = 0;
-  taps += 1;
-  await page.getByRole("button", { name: "Quét để mở khóa" }).click();
-  await expect(page).toHaveURL(/\/app\/quet$/);
-  taps += 1;
-  await page.getByRole("button", { name: "Nhập mã xe" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill("n05");
-  taps += 1;
-  await page.getByRole("dialog").getByRole("button", { name: "Mở khóa", exact: true }).click();
+  if (isLaptop(page)) {
+    // Laptop: ô nhập mã nằm sẵn ở đáy danh sách xe bên trái bản đồ.
+    const list = page.getByRole("region", { name: "Danh sách xe sẵn sàng" });
+    await list.getByRole("textbox", { name: "Mã in trên xe" }).fill("n05");
+    taps += 1;
+    await list.getByRole("button", { name: "Mở khóa", exact: true }).click();
+  } else {
+    taps += 1;
+    await page.getByRole("button", { name: "Quét để mở khóa" }).click();
+    await expect(page).toHaveURL(/\/app\/quet$/);
+    taps += 1;
+    await page.getByRole("button", { name: "Nhập mã xe" }).click();
+    await page.getByRole("dialog").getByRole("textbox").fill("n05");
+    taps += 1;
+    await page.getByRole("dialog").getByRole("button", { name: "Mở khóa", exact: true }).click();
+  }
   const req = await sent;
   expect(req.postDataJSON()).toMatchObject({ vehicle_code: "N-05" });
   expect(taps).toBeLessThanOrEqual(MAX_TAPS);

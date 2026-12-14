@@ -5,9 +5,12 @@
 1. `alembic upgrade head`.
 2. `seed-catalog --if-empty`: 3 Cơ sở, 6 Bãi xe, 50 Xe; CSDL đã có danh mục thì bỏ qua.
 3. `seed-accounts`: tài khoản mẫu ba vai trò; tài khoản đã có (kể cả đã đổi mật khẩu) giữ nguyên.
-4. `seed-trips`: 1.000 Chuyến mẫu cho danh sách, báo cáo. Đã có đủ số Chuyến mẫu thì bỏ qua: mã
-   Chuyến rút theo seed và theo ngày chạy, chạy ở ngày khác sẽ ra mã khác và thêm Chuyến mới.
-5. `seed-history` hồ sơ `ml`: lịch sử `hist_*` cho học máy, ghi đè, cùng ngày thì ra cùng dữ liệu.
+4. `seed-history --demo` hồ sơ `ml`: lịch sử `hist_*` 9 tuần cho học máy, ghi đè, cùng ngày thì ra
+   cùng dữ liệu; `--demo` thêm nhóm "tan lớp ở tòa N1" để dự báo báo thiếu xe lúc 16–17 giờ.
+5. `seed-trips --demo` (B0): Chuyến mẫu 63 ngày và một tuần vận hành từ cùng trình sinh, cùng seed
+   và ngày với bước 4. Chạy lại cùng ngày thì không đổi gì; mẫu cũ của ngày khác (hay của lệnh
+   trước B0) thì xóa dữ liệu mẫu rồi ghi lại, như `seed-trips --reset`. Dữ liệu người dùng tạo
+   giữ nguyên.
 6. Huấn luyện đủ năm mô hình (`range`, `anomaly`, `risk`, `forecast`, `cluster`), mỗi mô hình một
    dòng `model_run` mới; màn hình và bước chấm của `alerts.scan` dùng lần chạy thành công mới nhất.
 
@@ -56,18 +59,37 @@ def migrate() -> None:
     command.upgrade(cfg, "head")
 
 
-def seed_trip_count() -> int:
-    from app.core.db import dispose_engine, get_sessionmaker
-    from app.seed.trips import count_seed_trips
+def seed_demo_trips(*, refresh: bool) -> int:
+    """`seed-trips --demo` cùng seed, ngày với `seed-history` của bước 4. Trả mã thoát.
 
-    async def run() -> int:
+    Mẫu đang có của lần chạy khác (`SeedConflict`) thì ghi lại với `reset`: cả lần xóa và lần ghi
+    nằm trong một giao dịch, lỗi giữa chừng thì CSDL giữ nguyên mẫu cũ.
+    """
+    from app.core.db import dispose_engine, get_sessionmaker
+    from app.seed import trips
+
+    async def run(reset: bool) -> dict[str, int]:
         try:
-            async with get_sessionmaker()() as s:
-                return await count_seed_trips(s)
+            async with get_sessionmaker()() as session, session.begin():
+                return await trips.seed_trips(session, demo=True, reset=reset)
         finally:
             await dispose_engine()
 
-    return asyncio.run(run())
+    try:
+        try:
+            out = asyncio.run(run(refresh))
+        except trips.SeedConflict:
+            _say("Chuyến mẫu đang có là của lần chạy khác: xóa dữ liệu mẫu cũ rồi ghi lại")
+            out = asyncio.run(run(True))
+    except (trips.CatalogMissing, ValueError) as e:
+        _say(f"Chuyến mẫu lỗi: {e}")
+        return 1
+    if out.get("trips", 0) == 0:
+        _say(f"đã có {out.get('skipped', 0)} Chuyến mẫu của hôm nay, không đổi gì")
+    else:
+        wiped = f", xóa {out['wiped']} Chuyến mẫu cũ" if out.get("wiped") else ""
+        _say(f"thêm {out['trips']} Chuyến mẫu{wiped}")
+    return 0
 
 
 async def train_all(stamp: str) -> list[tuple[str, str, str]]:
@@ -93,7 +115,7 @@ async def train_all(stamp: str) -> list[tuple[str, str, str]]:
     return out
 
 
-def run_init(*, trips: int, history: bool, models: bool) -> int:
+def run_init(*, trips: bool, history: bool, models: bool, refresh_trips: bool = False) -> int:
     from app import cli
 
     t0 = time.perf_counter()
@@ -103,19 +125,17 @@ def run_init(*, trips: int, history: bool, models: bool) -> int:
     cli.seed_catalog(if_empty=True)
     _say("3/6 tài khoản mẫu")
     cli.seed_accounts()
-    if trips <= 0:
-        _say("4/6 bỏ qua Chuyến mẫu (--trips 0)")
-    elif (have := seed_trip_count()) >= trips:
-        _say(f"4/6 đã có {have} Chuyến mẫu, bỏ qua")
-    else:
-        _say(f"4/6 {trips} Chuyến mẫu (đang có {have})")
-        if cli.seed_trips(trips, None, 45, None) != 0:
-            return 1
     if history:
-        _say("5/6 lịch sử cho học máy (hồ sơ ml)")
-        cli.seed_history("ml", None, None)
+        _say("4/6 lịch sử cho học máy (hồ sơ ml, kịch bản demo)")
+        cli.seed_history("ml", None, None, True)
     else:
-        _say("5/6 bỏ qua lịch sử (--skip-history)")
+        _say("4/6 bỏ qua lịch sử (--skip-history)")
+    if trips:
+        _say("5/6 Chuyến mẫu và một tuần vận hành" + (" (ghi lại)" if refresh_trips else ""))
+        if seed_demo_trips(refresh=refresh_trips) != 0:
+            return 1
+    else:
+        _say("5/6 bỏ qua Chuyến mẫu (--skip-trips)")
     failed: list[str] = []
     if models:
         _say("6/6 huấn luyện năm mô hình học máy")

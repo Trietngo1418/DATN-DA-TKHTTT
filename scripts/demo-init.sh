@@ -1,7 +1,7 @@
 #!/bin/sh
-# Khởi tạo stack demo bằng một lệnh: bật stack, migrate, danh mục, tài khoản mẫu, 1.000 Chuyến mẫu,
-# lịch sử học máy, huấn luyện năm mô hình, rồi kiểm kịch bản đổ xe có mở Cảnh báo. Chạy lại an toàn.
-# Dùng: sh scripts/demo-init.sh [tham số của demo-init, ví dụ --trips 0 --skip-models]
+# Khởi tạo stack demo bằng một lệnh: bật stack, migrate, danh mục, tài khoản mẫu, lịch sử học máy,
+# Chuyến mẫu 63 ngày, huấn luyện năm mô hình, rồi kiểm kịch bản đổ xe có mở Cảnh báo. Chạy lại an toàn.
+# Dùng: sh scripts/demo-init.sh [tham số của demo-init, ví dụ --refresh-trips --skip-models]
 # Biến: COMPOSE (mặc định "docker compose"), SKIP_CHECK=1 để bỏ bước kiểm đổ xe.
 # Cách dùng: docs/demo/khoi-tao.md
 set -eu

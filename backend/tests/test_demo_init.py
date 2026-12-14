@@ -16,20 +16,21 @@ from app import cli, demo_init
 def steps(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     calls: list[str] = []
     monkeypatch.setattr(demo_init, "migrate", lambda: calls.append("migrate"))
-    monkeypatch.setattr(demo_init, "seed_trip_count", lambda: 0)
     monkeypatch.setattr(
         cli, "seed_catalog", lambda *, if_empty, sync=False: calls.append(f"catalog {if_empty}")
     )
     monkeypatch.setattr(cli, "seed_accounts", lambda: calls.append("accounts"))
+    monkeypatch.setattr(
+        cli,
+        "seed_history",
+        lambda profile, seed, end, demo=False: calls.append(f"history {profile} demo={demo}"),
+    )
 
-    def trips(count, seed, days, end):  # noqa: ANN001, ANN202
-        calls.append(f"trips {count} {days}")
+    def trips(*, refresh: bool) -> int:
+        calls.append(f"trips refresh={refresh}")
         return 0
 
-    monkeypatch.setattr(cli, "seed_trips", trips)
-    monkeypatch.setattr(
-        cli, "seed_history", lambda profile, seed, end: calls.append(f"history {profile}")
-    )
+    monkeypatch.setattr(demo_init, "seed_demo_trips", trips)
 
     async def train(stamp: str) -> list[tuple[str, str, str]]:
         calls.append("train")
@@ -40,26 +41,26 @@ def steps(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def test_du_sau_buoc_dung_thu_tu(steps: list[str]) -> None:
-    assert demo_init.run_init(trips=1000, history=True, models=True) == 0
+    # Lịch sử trước, Chuyến mẫu sau, cùng kịch bản demo (B0: hai lệnh cùng seed, ngày, --demo).
+    assert demo_init.run_init(trips=True, history=True, models=True) == 0
     assert steps == [
         "migrate",
         "catalog True",
         "accounts",
-        "trips 1000 45",
-        "history ml",
+        "history ml demo=True",
+        "trips refresh=False",
         "train",
     ]
 
 
-def test_da_du_chuyen_mau_thi_khong_them(steps: list[str], monkeypatch) -> None:  # noqa: ANN001
-    # Mã Chuyến mẫu đổi theo ngày chạy: chạy lại hôm sau không được thêm 1.000 Chuyến nữa.
-    monkeypatch.setattr(demo_init, "seed_trip_count", lambda: 1000)
-    assert demo_init.run_init(trips=1000, history=False, models=False) == 0
-    assert not [s for s in steps if s.startswith("trips")]
+def test_ghi_lai_chuyen_mau_khi_duoc_yeu_cau(steps: list[str]) -> None:
+    code = cli.main(["demo-init", "--refresh-trips", "--skip-history", "--skip-models"])
+    assert code == 0
+    assert steps == ["migrate", "catalog True", "accounts", "trips refresh=True"]
 
 
 def test_co_bo_buoc_qua_cli(steps: list[str]) -> None:
-    code = cli.main(["demo-init", "--trips", "0", "--skip-history", "--skip-models"])
+    code = cli.main(["demo-init", "--skip-trips", "--skip-history", "--skip-models"])
     assert code == 0
     assert steps == ["migrate", "catalog True", "accounts"]
 
@@ -71,13 +72,13 @@ def test_mo_hinh_loi_thi_ma_thoat_1(
         return [("range", "r", "succeeded"), ("anomaly", "a", "failed")]
 
     monkeypatch.setattr(demo_init, "train_all", train)
-    assert demo_init.run_init(trips=0, history=False, models=True) == 1
+    assert demo_init.run_init(trips=False, history=False, models=True) == 1
     assert "anomaly" in capsys.readouterr().out
 
 
 def test_chuyen_mau_loi_thi_dung_som(steps: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cli, "seed_trips", lambda *a: 1)
-    assert demo_init.run_init(trips=10, history=True, models=True) == 1
+    monkeypatch.setattr(demo_init, "seed_demo_trips", lambda *, refresh: 1)
+    assert demo_init.run_init(trips=True, history=True, models=True) == 1
     assert "train" not in steps
 
 

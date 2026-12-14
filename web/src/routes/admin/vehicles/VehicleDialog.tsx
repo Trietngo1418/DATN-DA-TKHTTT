@@ -131,7 +131,7 @@ export function VehicleDialog({
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <span className="text-body-sm font-medium text-ink">{T.form.type}</span>
+          <span className="text-body-md font-medium text-ink">{T.form.type}</span>
           <SegmentedToggle
             label={T.form.type}
             value={draft.vehicle_type}
@@ -199,12 +199,12 @@ export function VehicleDialog({
             />
             <span className="flex flex-col gap-0.5">
               <span className="text-body-md font-medium text-ink">{T.form.simulated}</span>
-              <span className="text-help text-ink-tertiary">{T.form.simulatedHint}</span>
+              <span className="text-body-md text-ink-tertiary">{T.form.simulatedHint}</span>
             </span>
           </label>
         )}
         {formError ? (
-          <p role="alert" className="text-body-sm text-danger-strong">
+          <p role="alert" className="text-body-md text-danger-strong">
             {formError}
           </p>
         ) : null}
@@ -242,11 +242,11 @@ function CreatedView({
       <QrLabel id={v.id} code={v.code} url={v.qr_url} />
       <dl className="m-0 flex flex-col">
         <div className="flex items-baseline justify-between gap-3 border-line border-t py-2">
-          <dt className="text-body-sm text-ink-secondary">{T.fields.device}</dt>
-          <dd className="m-0 font-mono text-label-mono text-ink">{v.device_code}</dd>
+          <dt className="text-body-md text-ink-secondary">{T.fields.device}</dt>
+          <dd className="m-0 text-body-md text-ink num">{v.device_code}</dd>
         </div>
         <div className="flex items-baseline justify-between gap-3 border-line border-t py-2">
-          <dt className="text-body-sm text-ink-secondary">{T.fields.kind}</dt>
+          <dt className="text-body-md text-ink-secondary">{T.fields.kind}</dt>
           <dd className="m-0 text-body-md text-ink">
             {v.is_simulated ? T.simDevice : T.realDevice}
           </dd>
@@ -254,9 +254,9 @@ function CreatedView({
       </dl>
       {v.device_secret ? (
         <div className="flex flex-col gap-2 rounded-md bg-mist p-3">
-          <span className="text-body-sm font-medium text-ink">{T.secret}</span>
+          <span className="text-body-md font-medium text-ink">{T.secret}</span>
           <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 break-all font-mono text-label-mono-sm text-ink">
+            <code className="min-w-0 flex-1 break-all font-mono text-body-md text-ink">
               {v.device_secret}
             </code>
             <Button
@@ -270,7 +270,7 @@ function CreatedView({
               {copied ? T.copied : T.copy}
             </Button>
           </div>
-          <p className="text-help text-danger-strong">{T.secretNote}</p>
+          <p className="text-body-md text-danger-strong">{T.secretNote}</p>
         </div>
       ) : null}
       <div className="flex flex-col gap-2">

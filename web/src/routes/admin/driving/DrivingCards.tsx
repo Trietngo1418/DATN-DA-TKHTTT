@@ -31,8 +31,8 @@ const clockWithSeconds = new Intl.DateTimeFormat("vi-VN", {
   timeZone: "Asia/Ho_Chi_Minh",
 });
 
-/** Tiêu đề phụ trong thẻ: nhạt hơn tiêu đề thẻ, giống nhãn Stat của màn chủ. */
-const subHeadClass = "font-mono text-label-mono-sm text-ink-tertiary uppercase";
+/** Tiêu đề phụ trong thẻ: chữ 14 đậm vừa, nhỏ hơn tiêu đề thẻ 20 (không dùng nhãn mono). */
+const subHeadClass = "m-0 font-medium text-body-md text-ink";
 
 function Score({ value, className }: { value: number; className?: string }) {
   return (
@@ -123,7 +123,7 @@ function TripDrivingBody({ d }: { d: TripDriving }) {
       {d.events.length > 0 ? (
         <section className="flex flex-col gap-1">
           <h3 className={subHeadClass}>{T.timeline}</h3>
-          <ol className="flex flex-col text-body-sm">
+          <ol className="flex flex-col text-body-md">
             {d.events.map((e) => (
               <li key={e.id} className="flex items-baseline gap-3 py-1">
                 <span className="w-16 shrink-0 text-ink-tertiary num">
@@ -132,7 +132,7 @@ function TripDrivingBody({ d }: { d: TripDriving }) {
                 <span className="min-w-0 flex-1">
                   {DRIVING_KIND_TEXT[e.kind]}
                   {e.kind === "overspeed" && e.speed_kmh != null && e.limit_kmh != null ? (
-                    <span className="block text-help text-ink-secondary num">
+                    <span className="block text-body-md text-ink-secondary num">
                       {T.overspeed(scoreText(e.speed_kmh), scoreText(e.limit_kmh))}
                     </span>
                   ) : null}
@@ -146,7 +146,7 @@ function TripDrivingBody({ d }: { d: TripDriving }) {
         </section>
       ) : null}
       {d.score_weights != null && hasPenalty(rows) ? (
-        <p className="text-help text-ink-tertiary">{T.weightNote}</p>
+        <p className="m-0 text-body-md text-ink-secondary">{T.weightNote}</p>
       ) : null}
     </div>
   );
@@ -185,9 +185,9 @@ function RenterDrivingBody({ d }: { d: RenterDriving }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <Score value={d.average} />
-        <p className="text-help text-ink-tertiary">{T.averageOf(d.trips.length)}</p>
+        <p className="m-0 text-body-md text-ink-secondary">{T.averageOf(d.trips.length)}</p>
       </div>
-      <table className="w-full border-collapse text-left text-body-sm">
+      <table className="w-full border-collapse text-left text-body-md">
         <thead>
           <tr>
             <th scope="col" className={cn(thClass, "px-0")}>

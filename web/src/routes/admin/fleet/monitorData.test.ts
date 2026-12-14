@@ -68,7 +68,7 @@ describe("dải số", () => {
     expect(v.lines).toEqual([]);
   });
 
-  it("K1 dưới 85%: đỏ, ghi số xe thiếu và nguyên nhân nhiều nhất, trỏ tới danh sách xe đó", () => {
+  it("K1 dưới 85%: đỏ, ghi số xe thiếu và nguyên nhân nhiều nhất (không lặp số của chú giải), trỏ tới danh sách xe đó", () => {
     const vehicles = [
       ...Array(4).fill({ id: "x", campus: "N", status: "low_battery" }),
       { id: "y", campus: "N", status: "maintenance" },
@@ -85,9 +85,9 @@ describe("dải số", () => {
     expect(v.lines[0]).toEqual({
       key: "k1",
       tone: "alert",
-      text: "Thiếu 3 xe dùng được (31/37, cần 34) · 4 xe pin yếu cần sạc",
+      text: "Thiếu 3 xe dùng được, phần lớn do xe pin yếu cần sạc",
       figure: "Thiếu 3 xe",
-      lead: "31/37 xe dùng được, cần 34. Có 4 xe pin yếu cần sạc.",
+      lead: "Cần 34 xe dùng được, đang có 31. Phần lớn do xe pin yếu cần sạc.",
       target: { kind: "vehicles", status: "low_battery" },
     });
   });
@@ -101,7 +101,7 @@ describe("dải số", () => {
       NOW,
     );
     expect(v.lines[0]?.tone).toBe("warn");
-    expect(v.lines[0]?.text).toBe("Thiếu 1 xe dùng được (33/37, cần 34) · 1 xe đang bảo trì");
+    expect(v.lines[0]?.text).toBe("Thiếu 1 xe dùng được, phần lớn do xe đang bảo trì");
   });
 
   it("K2 vàng trong cao điểm ghi thời gian còn lại tới mốc đỏ; đỏ thì chuyển xe ngay", () => {

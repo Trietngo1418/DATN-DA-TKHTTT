@@ -1,8 +1,15 @@
 // Bộ lọc Loại xe: "Tất cả" + ba Loại xe kèm số xe, chỉ chọn một. Nền mist bo 40, mục chọn tô mực.
+import type * as React from "react";
 import { ToggleGroupItem, ToggleGroupSingle } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
-export type FilterOption = { value: string; label: string; count?: number };
+export type FilterOption = {
+  value: string;
+  label: string;
+  count?: number;
+  /** Hình nhỏ trước nhãn (ví dụ dấu hình Loại xe trên bản đồ đội xe). */
+  icon?: React.ReactNode;
+};
 
 type FilterChipsProps = {
   options: readonly FilterOption[];
@@ -30,6 +37,7 @@ export function FilterChips({ options, value, onValueChange, label, className }:
             "data-[state=on]:bg-ink data-[state=on]:text-card md:min-h-9",
           )}
         >
+          {o.icon}
           {o.label}
           {o.count !== undefined ? (
             <span className="sr-only font-mono text-label-mono-sm text-ink-tertiary num group-data-[state=on]:text-card/75 sm:not-sr-only">

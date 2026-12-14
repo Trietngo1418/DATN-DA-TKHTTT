@@ -52,7 +52,7 @@ export function OfflineBanner() {
   );
 }
 
-function Avatar({ user, className }: { user: ProfileOut; className?: string }) {
+export function Avatar({ user, className }: { user: ProfileOut; className?: string }) {
   return (
     <span aria-hidden className={cn(ROUND, "font-semibold text-[13px]", className)}>
       {initials(user.full_name, user.email)}
@@ -86,7 +86,7 @@ function RenterMenu({ user }: { user: ProfileOut }) {
               <div className="min-w-0">
                 <p className="m-0 truncate text-body-lg font-semibold text-ink">{name}</p>
                 {user.renter_kind ? (
-                  <p className="m-0 font-mono text-label-mono uppercase text-ink-tertiary">
+                  <p className="m-0 text-body-md text-ink-secondary">
                     {RENTER_KIND_TEXT[user.renter_kind]}
                   </p>
                 ) : null}
@@ -188,7 +188,10 @@ export function AccountBar({ className }: { className?: string }) {
     body = (
       <div className="flex items-center gap-2">
         <RenterBell />
-        <RenterMenu user={user} />
+        {/* Từ 1024px menu nằm ở thanh bên trái (RenterRail), góc trên chỉ còn chuông. */}
+        <span className="contents lg:hidden">
+          <RenterMenu user={user} />
+        </span>
       </div>
     );
   }

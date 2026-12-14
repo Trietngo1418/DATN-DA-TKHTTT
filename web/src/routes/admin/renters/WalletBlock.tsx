@@ -7,11 +7,11 @@ import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { SegmentedToggle } from "@/components/SegmentedToggle";
-import { RENTER_TEXT, WALLET_TEXT as T } from "@/copy/admin";
+import { WALLET_TEXT as T } from "@/copy/admin";
 import { formatDate, formatMoney, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { adminErrorText, fieldErrorTypes, parseWhole } from "../forms";
-import { Card, CardTitle, Field, inputClass, tableClass, tdClass, thClass } from "../ui";
+import { Card, CardTitle, Field, inputClass, ListPager, tableClass, tdClass, thClass } from "../ui";
 import {
   type AdjustDraft,
   type AdjustIssues,
@@ -59,11 +59,9 @@ export function WalletBlock({ renterId }: { renterId: string }) {
       <CardTitle>{T.title}</CardTitle>
       <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
         <Figure label={T.balance} value={formatMoney(head?.balance_after ?? 0)} />
-        <Figure
-          label={T.debt}
-          value={formatMoney(head?.debt_after ?? 0)}
-          danger={(head?.debt_after ?? 0) > 0}
-        />
+        {(head?.debt_after ?? 0) > 0 ? (
+          <Figure label={T.debt} value={formatMoney(head?.debt_after ?? 0)} danger />
+        ) : null}
         <Button
           variant="ghost"
           size="md"
@@ -77,7 +75,7 @@ export function WalletBlock({ renterId }: { renterId: string }) {
         </Button>
       </div>
       {done ? (
-        <p role="status" className="mt-3 text-body-sm text-ink">
+        <p role="status" className="m-0 mt-3 text-body-md text-ink">
           {done}
         </p>
       ) : null}
@@ -101,7 +99,7 @@ export function WalletBlock({ renterId }: { renterId: string }) {
             </thead>
             <tbody>
               {data.items.map((t) => (
-                <tr key={t.id}>
+                <tr key={t.id} className="h-11">
                   <td className={cn(tdClass, "whitespace-nowrap num")}>
                     {formatDate(t.created_at)} {formatTime(t.created_at)}
                   </td>
@@ -118,7 +116,7 @@ export function WalletBlock({ renterId }: { renterId: string }) {
                   <td className={cn(tdClass, "whitespace-nowrap text-right num")}>
                     {formatMoney(t.balance_after)}
                   </td>
-                  <td className={cn(tdClass, "text-body-sm text-ink-secondary")}>
+                  <td className={cn(tdClass, "max-w-[220px] truncate text-ink-secondary")}>
                     {t.reason ?? ""}
                   </td>
                 </tr>
@@ -127,24 +125,7 @@ export function WalletBlock({ renterId }: { renterId: string }) {
           </table>
         ) : null}
       </div>
-      {data && pages > 1 ? (
-        <footer className="mt-3 flex items-center justify-end gap-3 border-line border-t pt-3">
-          <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase num">
-            {RENTER_TEXT.page(page, pages)}
-          </span>
-          <Button variant="ghost" size="md" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            {RENTER_TEXT.prev}
-          </Button>
-          <Button
-            variant="ghost"
-            size="md"
-            disabled={page >= pages}
-            onClick={() => setPage(page + 1)}
-          >
-            {RENTER_TEXT.next}
-          </Button>
-        </footer>
-      ) : null}
+      {data ? <ListPager page={page} pages={pages} onPage={setPage} /> : null}
       {open ? (
         <AdjustDialog
           renterId={renterId}
@@ -163,10 +144,10 @@ export function WalletBlock({ renterId }: { renterId: string }) {
 function Figure({ label, value, danger }: { label: string; value: string; danger?: boolean }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase">{label}</span>
+      <span className="text-body-md text-ink-secondary">{label}</span>
       <span
         className={cn(
-          "font-display-type text-display-xs num",
+          "font-display-type text-display-2xs leading-none num",
           danger ? "text-danger-strong" : "text-ink",
         )}
       >
@@ -289,7 +270,7 @@ function AdjustDialog({
           )}
         </Field>
         {formError ? (
-          <p role="alert" className="text-body-sm text-danger-strong">
+          <p role="alert" className="m-0 text-body-md text-danger-strong">
             {formError}
           </p>
         ) : null}

@@ -58,9 +58,9 @@ export const TOOLBAR_TEXT = {
   campus: "Chọn cơ sở",
   campusName: (code: string) => `Cơ sở ${code}`,
   typeFilter: "Lọc theo loại xe",
-  allTypes: "Tất cả loại",
+  allTypes: "Tất cả",
   refreshed: (seconds: number, time: string) => `Làm mới ${seconds} giây · ${time}`,
-  live: (time: string) => `Trực tiếp · ${time}`,
+  live: (time: string) => `Trực tiếp ${time}`,
 } as const;
 
 export const FLEET_TEXT = {
@@ -166,8 +166,10 @@ export const TARIFF_TEXT = {
     perKm: "Giá mỗi km",
     currency: "đ",
     from: "Hiệu lực từ",
-    fromHint: "Tới ngày này thì dòng giá khóa lại, không sửa hay xóa được nữa.",
-    fixedPair: "Loại người thuê và loại xe giữ nguyên khi sửa.",
+    fromHint: "Tới lúc này dòng giá khóa, không sửa được.",
+    time: "Giờ hiệu lực",
+    timePlaceholder: "hh:mm", // copy-ok: mẫu giờ 24 giờ trong ô
+    fixedPair: "Giữ nguyên loại người thuê và loại xe.",
     submitAdd: "Thêm dòng giá",
     submitEdit: "Lưu dòng giá",
     cancelEdit: "Hủy sửa",
@@ -178,7 +180,8 @@ export const TARIFF_TEXT = {
   },
   fieldError: {
     required: "Ô này cần nhập.",
-    requiredDate: "Chọn ngày giờ hiệu lực.",
+    requiredDate: "Nhập ngày giờ hiệu lực.",
+    date_format: "Nhập ngày dd/mm/yyyy và giờ hh:mm.",
     greater_than_equal: "Giá không được âm.",
     int_parsing: "Giá phải là số nguyên đồng.",
     in_past: "Ngày hiệu lực phải sau lúc này.",
@@ -207,8 +210,11 @@ export const AUDIT_TEXT = {
   allEntities: "Mọi đối tượng",
   from: "Từ ngày",
   to: "Đến ngày",
+  fromShort: "Từ",
+  toShort: "Đến",
   clear: "Xóa bộ lọc",
   toBeforeFrom: "Ngày cuối phải từ ngày đầu trở đi.",
+  badRange: "Sửa khoảng ngày để xem nhật ký.",
   col: {
     at: "Lúc",
     actor: "Người",
@@ -219,14 +225,11 @@ export const AUDIT_TEXT = {
   },
   system: "Hệ thống",
   empty: "Không có dòng nào khớp bộ lọc.",
+  emptyAll: "Chưa có thao tác nào được ghi.",
   loading: "Đang tải nhật ký",
   loadError: "Chưa tải được nhật ký.",
   blank: "Trống",
   count: (total: number) => `${total} dòng`,
-  page: (page: number, pages: number) => `Trang ${page}/${pages}`,
-  prev: "Trang trước",
-  next: "Trang sau",
-  readOnly: "Nhật ký chỉ để xem, không sửa hay xóa được.",
   entities: {
     tariff: "Bảng giá",
     system_setting: "Cấu hình",
@@ -292,7 +295,18 @@ export const AUDIT_TEXT = {
     invite_expires_at: "Hạn thư mời",
     violation_status: "Vi phạm",
     code: "Mã xe",
+    station_id: "Bãi xe",
   } as Record<string, string>,
+  // Giá trị mã trong nhật ký (trạng thái tài khoản, trạng thái vi phạm) đổi sang chữ Việt.
+  values: {
+    status: {
+      active: "Hoạt động",
+      pending: "Chờ kích hoạt",
+      disabled: "Vô hiệu",
+      locked: "Đã khóa",
+    },
+    violation_status: { pending: "Chưa xét", confirmed: "Đã xác nhận", dismissed: "Đã bỏ cờ" },
+  } as Record<string, Record<string, string>>,
 } as const;
 
 export const SETTINGS_TEXT = {
@@ -306,8 +320,8 @@ export const SETTINGS_TEXT = {
     speed_limit: "Tốc độ giới hạn",
   } as Record<string, string>,
   groupNotes: {
-    reservation: "Chỉ áp cho lượt giữ mới, lượt đang giữ giữ hạn cũ.",
-    driving_score: "Điểm trừ mỗi lần, chỉ áp cho chuyến mới.",
+    reservation: "Chỉ áp cho lượt giữ mới.",
+    driving_score: "Điểm trừ mỗi lần, áp cho chuyến mới.",
   } as Record<string, string>,
   keys: {
     otp_ttl_minutes: "Hạn của mã OTP",
@@ -327,7 +341,11 @@ export const SETTINGS_TEXT = {
   range: (min: string, max: string, def: string) => `Từ ${min} đến ${max} · mặc định ${def}`,
   loading: "Đang tải cấu hình",
   loadError: "Chưa tải được cấu hình.",
-  changed: (n: number) => (n === 0 ? "Chưa có thay đổi" : `${n} thay đổi chưa lưu`),
+  // Thẻ phụ 4 cột bên phải biểu mẫu (R11.5): ô nào đã đổi, đổi từ đâu sang đâu, nút lưu ở đáy.
+  pending: "Thay đổi chưa lưu",
+  noChanges: "Chưa đổi ô nào.",
+  change: (from: string, to: string) => `${from} → ${to}`,
+  blank: "Để trống",
   reset: "Bỏ thay đổi",
   save: "Lưu cấu hình",
   saving: "Đang lưu",
@@ -397,6 +415,7 @@ export const STATION_TEXT = {
 
 export const ZONE_TEXT = {
   screen: "Vùng",
+  list: "Vùng ở cơ sở này",
   region: (campus: string) => `Bản đồ vùng ở Cơ sở ${campus}`,
   operating: "Vùng hoạt động",
   noParking: "Vùng cấm đỗ",
@@ -467,8 +486,19 @@ export const COMPLAINT_TEXT = {
     other: "Khác",
     unclassified: "Chưa phân loại",
   },
-  col: { complaint: "Khiếu nại", category: "Loại", wait: "Chờ", decided: "Xử lý" },
-  rowMeta: (id: string, vehicle: string, day: string) => `#${id} · xe ${vehicle} · ${day}`,
+  col: {
+    renter: "Người thuê",
+    complaint: "Mã",
+    vehicle: "Xe",
+    sent: "Gửi lúc",
+    category: "Loại",
+    requested: "Mong hoàn",
+    wait: "Đã chờ",
+    decided: "Xử lý lúc",
+  },
+  count: (n: number) => `${n} khiếu nại`,
+  detail: "Xử lý khiếu nại",
+  back: "Về danh sách khiếu nại",
   wait: {
     minutes: (n: number) => `${n} phút`,
     hours: (n: number) => `${n} giờ`,
@@ -481,24 +511,24 @@ export const COMPLAINT_TEXT = {
     accepted: "Chưa có khiếu nại nào được chấp nhận.",
     rejected: "Chưa có khiếu nại nào bị từ chối.",
   },
-  pick: "Chọn một khiếu nại trong danh sách để xem chuyến và quyết định.",
   map: "Lộ trình chuyến bị khiếu nại",
   zoomIn: "Phóng to",
   zoomOut: "Thu nhỏ",
-  travelled: (km: string) => `Đã đi · ${km}`,
-  noTrack: "Chuyến này không có bản tin vị trí nào để vẽ lộ trình.",
+  distance: "Quãng đường đã đi",
+  route: "Lộ trình",
+  noTrack: "Không có dữ liệu vị trí",
   trip: "Chuyến",
   tripValue: (vehicle: string, at: string) => `Xe ${vehicle} · ${at}`,
   charged: "Cước đã trừ",
   noFare: "Chưa tính cước",
   refunded: "Đã hoàn cho chuyến",
   requested: "Mong hoàn",
-  head: (id: string, name: string) => `#${id} · ${name}`,
+  head: (email: string, id: string) => `${email} · #${id}`,
   aiGuess: (category: string) => `AI xếp khiếu nại này vào loại ${lowerFirst(category)}`,
   aiPending: "AI chưa phân loại khiếu nại này",
-  aiPendingDo: "Quản trị viên tự chọn loại ở dưới.",
-  aiChanged: (category: string) => `Quản trị viên đã đổi sang loại ${lowerFirst(category)}.`,
-  aiNote: "Kết quả AI chỉ để tham khảo. Quản trị viên là người quyết định có hoàn tiền hay không.",
+  aiPendingDo: "Chọn loại ở dưới.",
+  aiChanged: (category: string) => `Bạn đã đổi sang loại ${lowerFirst(category)}.`,
+  aiNote: "Bạn quyết định có hoàn tiền hay không.",
   categoryField: "Loại khiếu nại",
   decision: "Quyết định",
   accept: "Chấp nhận",
@@ -522,6 +552,14 @@ export const COMPLAINT_TEXT = {
   resultRejected: "Đã từ chối, không hoàn tiền",
   decidedAt: (at: string) => `Lúc ${at}`,
   savedCategory: "Đã đổi loại khiếu nại.",
+} as const;
+
+/** Khung chung của các màn danh sách quản trị (luật bố cục R11.2). */
+export const ADMIN_LIST_TEXT = {
+  page: (p: number, of: number) => `Trang ${p}/${of}`,
+  prev: "Trang trước",
+  next: "Trang sau",
+  datePlaceholder: "dd/mm/yyyy", // copy-ok: mẫu gõ ngày kiểu Việt Nam
 } as const;
 
 /** QT-13 Người thuê, QT-14 Hồ sơ người thuê (story 5.11). */
@@ -655,7 +693,6 @@ export const VEHICLES_TEXT = {
     allStations: "Mọi bãi",
   },
   battery: { low: "Pin dưới 20%", mid: "Pin 20% đến 50%", high: "Pin từ 50%" },
-  batteryNote: "Lọc theo pin thì không tính xe đạp.",
   clear: "Bỏ lọc",
   count: (n: number) => `${n} xe`,
   col: {
@@ -674,6 +711,7 @@ export const VEHICLES_TEXT = {
   loading: "Đang tải danh sách xe",
   loadError: "Chưa tải được danh sách xe, hãy thử lại sau ít phút.",
   empty: "Không có xe nào khớp bộ lọc đang chọn.",
+  emptyAll: "Chưa có xe nào trong danh mục.",
   page: (p: number, of: number) => `Trang ${p}/${of}`,
   prev: "Trang trước",
   next: "Trang sau",
@@ -815,6 +853,7 @@ export const TRIP_TEXT = {
   loading: "Đang tải danh sách chuyến",
   loadError: "Chưa tải được danh sách chuyến, hãy thử lại sau ít phút.",
   empty: "Không có chuyến nào khớp bộ lọc đang chọn.",
+  emptyAll: "Chưa có chuyến nào.",
   page: (p: number, of: number) => `Trang ${p}/${of}`,
   prev: "Trang trước",
   next: "Trang sau",
@@ -943,8 +982,8 @@ export const STAFF_TEXT = {
 
 /** QT-30 điều khiển máy giả lập (story 5.12), công cụ demo chỉ Quản trị viên thấy. */
 export const SIM_TEXT = {
-  demoNote: "Công cụ demo: kịch bản chỉ tác động lên xe giả lập, không đụng tới xe thật.",
-  status: "Trạng thái máy giả lập",
+  demoNote: "Chỉ tác động lên xe giả lập, không đụng tới xe thật.",
+  status: "Máy giả lập",
   online: "Đang chạy",
   offline: "Đang tắt",
   offlineNote:
@@ -952,7 +991,11 @@ export const SIM_TEXT = {
   mqttDown: "Máy chủ chưa nối được kênh điều khiển xe nên chưa gửi được kịch bản.",
   lastSeen: (at: string) => `Tin gần nhất lúc ${at}`,
   never: "Chưa nhận tin nào",
-  counts: { vehicles: "Xe ảo", connected: "Đang nối", moving: "Đang chạy" },
+  // Ba số của máy giả lập gom thành một câu, không dựng ba ô số 0.
+  counts: (vehicles: number, connected: number, moving: number) =>
+    vehicles === 0
+      ? "Chưa có xe ảo nào nối vào."
+      : `${vehicles} xe ảo, ${connected} xe đang nối, ${moving} xe đang chạy.`,
   send: "Gửi kịch bản",
   vehicle: "Xe",
   pickVehicle: "Chọn xe giả lập",
@@ -968,7 +1011,7 @@ export const SIM_TEXT = {
     reset: "Về bình thường",
   },
   effects: {
-    route: "Xe chạy dọc tuyến đã chọn và di chuyển trên bản đồ đội xe.",
+    route: 'Xe chạy dọc tuyến. Xe không có chuyến sẽ bị báo "chạy khi không có chuyến".',
     battery_drop: "Pin tụt về mức đã nhập, dưới 20% thì xe chuyển sang pin yếu.",
     hard_brake: "Xe giảm tốc đột ngột, ghi một lần phanh gấp vào điểm lái.",
     hard_accel: "Xe vọt tốc độ đột ngột, ghi một lần tăng tốc gấp vào điểm lái.",
@@ -977,6 +1020,12 @@ export const SIM_TEXT = {
     move_without_trip: "Xe tự di chuyển dù không ai thuê, hệ thống mở cảnh báo.",
     reset: "Bỏ mọi kịch bản đang chạy, xe đứng yên và gửi bản tin bình thường.",
   },
+  // Mô tả "Chạy theo tuyến" theo xe đang chọn: xe không có chuyến thì nói rõ sẽ mở cảnh báo.
+  routeNoTrip: (code: string) =>
+    `${code} không có chuyến nên sẽ bị báo "chạy khi không có chuyến".`,
+  // Xe trong chuyến hoặc đang bảo trì: máy chủ không xét cảnh báo này (fleet/alerts.check_on_ingest).
+  routeNoAlert: (code: string, maintenance: boolean) =>
+    `${code} ${maintenance ? "đang bảo trì" : "đang trong chuyến"}, chạy tuyến không bị báo.`,
   bikeNoBattery: "Xe đạp không có pin.",
   route: "Tuyến",
   routeAuto: "Tuyến gần xe nhất",
@@ -1005,12 +1054,14 @@ export const SIM_TEXT = {
 /** Dải số và hàng việc nổi trên bản đồ đội xe (story 5.7, K1, K2, K3). Số trong ngưỡng không tô màu;
  *  dòng đỏ, vàng nói phần chênh và việc cần làm. */
 export const MONITOR_TEXT = {
-  strip: (campus: string) => `${campus} lúc này`,
+  strip: (campus: string) => `Tình hình ${campus}`,
   calm: "Chưa có việc gì cần làm ngay.",
-  // Việc đầu của dải: số lớn và câu đi kèm
+  calmPeak: (slot: string) => `Chưa có việc gì cần làm ngay, các bãi đủ xe cho cao điểm ${slot}.`,
+  // Việc đầu của khối tình hình: số lớn và câu đi kèm. Không nhắc lại số đã có trên chip Loại xe hay
+  // trong chú giải trạng thái.
   leadShort: (gap: number) => `Thiếu ${gap} xe`,
-  leadShortLine: (usable: number, total: number, need: number, cause: string | null) =>
-    `${usable}/${total} xe dùng được, cần ${need}${cause ? `. Có ${cause}.` : "."}`,
+  leadShortLine: (usable: number, need: number, cause: string | null) =>
+    `Cần ${need} xe dùng được, đang có ${usable}.${cause ? ` Phần lớn do ${cause}.` : ""}`,
   leadEmpty: (span: string) => `Hết xe ${span}`,
   leadEmptyLate: (station: string, more: number) =>
     `${station}, chuyển xe tới ngay.${more > 0 ? ` Thêm ${more} bãi khác hết xe.` : ""}`,
@@ -1021,22 +1072,23 @@ export const MONITOR_TEXT = {
   leadOverdueOne: (what: string) => `${what} đã quá hạn, xử lý ngay.`,
   leadOverdueMany: (what: string, span: string) => `Trễ nhất là ${what}, quá ${span}.`,
   leadElsewhere: (campus: string) => `Các việc này ở ${campus}, bấm để chuyển sang.`,
-  // Trước cao điểm
-  peakTitle: (slot: string, left: string, tomorrow: boolean) =>
-    tomorrow ? `Cao điểm ${slot} ngày mai, còn ${left}` : `Cao điểm ${slot}, còn ${left}`,
+  // Trước cao điểm. `when`: " ngày mai" hoặc ", còn 2 giờ 10".
+  peakWhenTomorrow: " ngày mai",
+  peakWhenLeft: (left: string) => `, còn ${left}`,
   peakFigure: (gap: number) => `Thiếu ${gap} xe`,
-  peakDonor: (station: string, donor: string, spare: number) =>
-    `${station}. Lấy từ ${donor}, bãi này vẫn dư ${spare} xe lúc đó.`,
-  peakNoDonor: (station: string) => `${station}. Các bãi khác cùng cơ sở cũng không dư xe.`,
-  peakMore: (station: string, gap: number) => `${station} thiếu ${gap} xe`,
-  peakCalm: "Các bãi đủ xe cho khung này.",
+  peakLead: (station: string, slot: string, when: string) =>
+    `${station} thiếu xe cho cao điểm ${slot}${when}.`,
+  peakDonor: (donor: string, spare: number) => ` Lấy từ ${donor}, bãi này dư ${spare} xe.`,
+  peakNoDonor: " Các bãi khác cùng cơ sở cũng không dư xe.",
+  peakRow: (station: string, gap: number, slot: string, when: string) =>
+    `${station} thiếu ${gap} xe lúc ${slot}${when}`,
   // K1 Xe dùng được
-  short: (gap: number, usable: number, total: number, need: number) =>
-    `Thiếu ${gap} xe dùng được (${usable}/${total}, cần ${need})`,
+  short: (gap: number, cause: string | null) =>
+    cause ? `Thiếu ${gap} xe dùng được, phần lớn do ${cause}` : `Thiếu ${gap} xe dùng được`,
   cause: {
-    low_battery: (n: number) => `${n} xe pin yếu cần sạc`,
-    maintenance: (n: number) => `${n} xe đang bảo trì`,
-    offline: (n: number) => `${n} xe mất kết nối`,
+    low_battery: "xe pin yếu cần sạc",
+    maintenance: "xe đang bảo trì",
+    offline: "xe mất kết nối",
   },
   // K2 Bãi hết xe
   emptyLate: (station: string, span: string) => `${station} hết xe ${span} · chuyển xe tới ngay`,
@@ -1059,6 +1111,7 @@ export const MONITOR_TEXT = {
   loading: "Đang tải hàng việc",
   otherCampus: (campus: string, n: number) => `${campus} · ${n} việc`,
   allAlerts: "Mở danh sách cảnh báo",
+  moreAlerts: (n: number) => `Còn ${n} việc, mở danh sách cảnh báo`,
   wait: (span: string) => `chờ ${span}`,
   claimIn: (span: string) => `nhận trong ${span}`,
   left: (span: string) => `còn ${span}`,

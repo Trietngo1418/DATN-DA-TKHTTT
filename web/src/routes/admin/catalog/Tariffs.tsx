@@ -7,16 +7,18 @@ import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { InlineConfirm } from "@/components/InlineConfirm";
-import { SHELL_TEXT, TARIFF_TEXT as T } from "@/copy/admin";
+import { ADMIN_LIST_TEXT as LT, SHELL_TEXT, TARIFF_TEXT as T } from "@/copy/admin";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDate, formatMoney, formatNumber, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { adminErrorText, isoToLocalInput } from "../forms";
+import { typedTime, typedVnDate } from "../dateInput";
+import { adminErrorText } from "../forms";
 import { AdminToolbar, usePerms } from "../shell";
 import { Card, CardTitle, Field, inputClass, tableClass, tdClass, thClass } from "../ui";
 import { CatalogTabs } from "./CatalogTabs";
 import {
   checkDraft,
+  effectiveFields,
   groupTariffs,
   MONEY_FIELDS,
   RENTER_KINDS,
@@ -86,15 +88,16 @@ export function Tariffs() {
       <AdminToolbar title={T.screen}>
         <CatalogTabs />
       </AdminToolbar>
-      <div
-        className={cn(
-          "grid min-h-0 flex-1 items-start gap-3",
-          canEdit && "grid-cols-[minmax(0,1fr)_340px]",
-        )}
-      >
-        <Card className="max-h-full min-h-0 overflow-y-auto">
+      {/* R11.5: bảng giá 8 cột, biểu mẫu 4 cột cao bằng bảng; Nhân viên vận hành xem bảng 12 cột. */}
+      <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
+        <Card
+          className={cn(
+            "flex min-h-0 flex-col overflow-y-auto",
+            canEdit ? "col-span-8" : "col-span-12",
+          )}
+        >
           <CardTitle aside={tariffs.data ? String(rows.length) : undefined}>{T.list}</CardTitle>
-          {!canEdit ? <p className="mb-3 text-body-sm text-ink-secondary">{T.viewOnly}</p> : null}
+          {!canEdit ? <p className="mb-3 text-body-md text-ink-secondary">{T.viewOnly}</p> : null}
           {tariffs.isPending ? (
             <p className="text-body-md text-ink-secondary" aria-live="polite">
               {T.loading}
@@ -136,7 +139,7 @@ export function Tariffs() {
                     const muted = state === "past";
                     return (
                       <Fragment key={r.id}>
-                        <tr className={cn(editing?.id === r.id && "bg-mist")}>
+                        <tr className={cn("h-11", editing?.id === r.id && "bg-mist")}>
                           <td
                             className={cn(
                               tdClass,
@@ -181,7 +184,8 @@ export function Tariffs() {
                             </span>
                           </td>
                           {canEdit ? (
-                            <td className={cn(tdClass, "whitespace-nowrap text-right")}>
+                            // Nút chữ cao 40: ô hành động đệm 2px để hàng giữ cao 44 (R11.2).
+                            <td className={cn(tdClass, "whitespace-nowrap py-0.5 text-right")}>
                               {r.locked ? (
                                 <span
                                   role="img"
@@ -254,7 +258,7 @@ export function Tariffs() {
           )}
         </Card>
         {canEdit ? (
-          <Card>
+          <Card className="col-span-4 flex min-h-0 flex-col overflow-y-auto">
             <TariffForm
               key={editing?.id ?? `new-${formRound}`}
               editing={editing}
@@ -281,7 +285,8 @@ function emptyDraft(): TariffDraft {
     unlock_fee: "",
     per_minute: "",
     per_km: "",
-    effective_from: "",
+    effective_date: "",
+    effective_time: "",
   };
 }
 
@@ -292,7 +297,7 @@ function draftOf(r: TariffRow): TariffDraft {
     unlock_fee: formatNumber(r.unlock_fee),
     per_minute: formatNumber(r.per_minute),
     per_km: formatNumber(r.per_km),
-    effective_from: isoToLocalInput(r.effective_from),
+    ...effectiveFields(r.effective_from),
   };
 }
 
@@ -346,7 +351,9 @@ function TariffForm({
 
   const set = (key: keyof TariffDraft, value: string) => {
     setDraft((d) => ({ ...d, [key]: value }));
-    setErrors(({ [key]: _, ...rest }) => rest);
+    // Hai ô ngày, giờ chung một lỗi theo tên trường của API (`effective_from`).
+    const field = key === "effective_date" || key === "effective_time" ? "effective_from" : key;
+    setErrors(({ [field]: _, ...rest }) => rest);
   };
 
   const submit = (e: FormEvent) => {
@@ -365,9 +372,9 @@ function TariffForm({
   const err = (field: string) => (errors[field] ? tariffFieldText(field, errors[field]) : null);
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
+    <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-4">
       <CardTitle>{editing ? T.form.edit : T.form.add}</CardTitle>
-      <p aria-live="polite" className={cn("text-body-sm text-ink", !notice && "sr-only")}>
+      <p aria-live="polite" className={cn("-mt-2 text-body-md text-ink", !notice && "sr-only")}>
         {notice}
       </p>
       <div className="grid grid-cols-2 gap-3">
@@ -406,7 +413,9 @@ function TariffForm({
           )}
         </Field>
       </div>
-      {editing ? <p className="-mt-2 text-help text-ink-tertiary">{T.form.fixedPair}</p> : null}
+      {editing ? (
+        <p className="-mt-2 truncate text-body-md text-ink-secondary">{T.form.fixedPair}</p>
+      ) : null}
       {MONEY_FIELDS.map((f) => (
         <Field key={f} label={MONEY_LABEL[f]} error={err(f)}>
           {(p) => (
@@ -431,21 +440,39 @@ function TariffForm({
       ))}
       <Field label={T.form.from} hint={T.form.fromHint} error={err("effective_from")}>
         {(p) => (
-          <input
-            {...p}
-            type="datetime-local"
-            className={inputClass}
-            value={draft.effective_from}
-            onChange={(e) => set("effective_from", e.target.value)}
-          />
+          // Ngày dd/mm/yyyy và giờ 24 giờ, không dùng ô datetime-local (hiện kiểu Mỹ mm/dd/yyyy).
+          <div className="grid grid-cols-[minmax(0,1fr)_96px] gap-3">
+            <input
+              {...p}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder={LT.datePlaceholder}
+              className={cn(inputClass, "text-left")}
+              value={draft.effective_date}
+              onChange={(e) => set("effective_date", typedVnDate(e.target.value))}
+            />
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              aria-label={T.form.time}
+              aria-invalid={p["aria-invalid"]}
+              aria-describedby={p["aria-describedby"]}
+              placeholder={T.form.timePlaceholder}
+              className={cn(inputClass, "text-left")}
+              value={draft.effective_time}
+              onChange={(e) => set("effective_time", typedTime(e.target.value))}
+            />
+          </div>
         )}
       </Field>
       {formError ? (
-        <p role="alert" className="text-body-sm text-danger-strong">
+        <p role="alert" className="text-body-md text-danger-strong">
           {formError}
         </p>
       ) : null}
-      <div className="flex gap-3">
+      <div className="mt-auto flex gap-3">
         <Button type="submit" size="md" className="flex-1" disabled={save.isPending}>
           {save.isPending ? T.form.saving : editing ? T.form.submitEdit : T.form.submitAdd}
         </Button>

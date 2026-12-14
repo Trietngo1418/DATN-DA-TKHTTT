@@ -38,6 +38,7 @@ from app.ml.factors import (
     RISK_FEATURE_UNITS,
 )
 from app.ml.results import (
+    FORECAST_INTERVAL,
     SUGGESTION_LABELS,
     BehaviorCluster,
     DemandForecast,
@@ -45,6 +46,7 @@ from app.ml.results import (
     Suggestion,
     available_by_station,
     latest_published,
+    poisson_interval,
     suggest,
 )
 from app.ml.runs import ModelRun, RunStatus, RunTrigger, get_run
@@ -93,7 +95,15 @@ class FailureRiskItemOut(BaseModel):
     campus: CampusCode
     battery_pct: int
     rank: int = Field(ge=1)
-    risk: float = Field(ge=0, le=1, description="Xác suất có Báo hỏng trong 7 ngày tới")
+    risk: float = Field(
+        ge=0,
+        le=1,
+        description=(
+            "Điểm xếp hạng 0–1 (hồi quy logistic, hệ số chặn hiệu chỉnh về tỉ lệ nền). Không phải "
+            "xác suất đã hiệu chỉnh từng Xe: màn hình hiện `rank` và tỉ lệ trúng của 10 Xe đầu "
+            "(`evaluation.top10_hits`), không hiện phần trăm này."
+        ),
+    )
     factors: list[RiskFactorOut] = Field(description="1–3 yếu tố đóng góp lớn nhất")
 
 
@@ -245,6 +255,15 @@ class ForecastSlotOut(BaseModel):
     slot_start: datetime
     slot_end: datetime
     predicted_rentals: float = Field(ge=0, description="Lượt thuê dự báo trong khung 3 giờ")
+    predicted_low: int = Field(
+        ge=0,
+        description="Cận dưới khoảng dự báo 80%: phân vị 10% của Poisson(predicted_rentals)",
+    )
+    predicted_high: int = Field(
+        ge=0,
+        description="Cận trên khoảng dự báo 80%: phân vị 90% của Poisson(predicted_rentals). "
+        "Dự báo dưới khoảng 0,1 lượt cho khoảng 0–0. Khoảng tính từ lượt dự báo chưa làm tròn",
+    )
     suggestion: Suggestion = Field(
         description="add: lượt dự báo lớn hơn số Xe sẵn sàng; remove: số Xe từ gấp đôi lượt dự "
         "báo trở lên; keep: còn lại"
@@ -265,6 +284,16 @@ class ForecastEvaluationOut(BaseModel):
     mape: float = Field(description="MAPE trên tập kiểm thử (ô có ≥ 5 lượt thật)")
     baseline_mape: float = Field(description="MAPE của mốc cùng khung giờ tuần trước")
     passed: bool
+    interval_coverage: float | None = Field(
+        default=None,
+        description="Tỉ lệ ô của tập kiểm thử có số thật nằm trong khoảng 80%; null với lần chạy "
+        "cũ chưa đo",
+    )
+    interval_nominal: float | None = Field(
+        default=None,
+        description="Độ phủ lý thuyết của khoảng nếu số lượt đúng là Poisson (từ 80% trở lên vì số "
+        "lượt là số nguyên); null với lần chạy cũ chưa đo",
+    )
 
 
 class ForecastListOut(BaseModel):
@@ -289,8 +318,17 @@ def _forecast_evaluation(metrics: dict[str, Any]) -> ForecastEvaluationOut | Non
     mape = metrics.get("mape")
     if not isinstance(mape, dict) or mape.get("model") is None or mape.get("baseline") is None:
         return None
+
+    def model_value(key: str) -> float | None:
+        m = metrics.get(key)
+        return m.get("model") if isinstance(m, dict) else None
+
     return ForecastEvaluationOut(
-        mape=mape["model"], baseline_mape=mape["baseline"], passed=bool(mape.get("passed"))
+        mape=mape["model"],
+        baseline_mape=mape["baseline"],
+        passed=bool(mape.get("passed")),
+        interval_coverage=model_value("interval_coverage"),
+        interval_nominal=model_value("interval_nominal"),
     )
 
 
@@ -327,11 +365,14 @@ async def forecasts(
     by_station: dict[uuid.UUID, list[ForecastSlotOut]] = {}
     for r in rows:
         tip = suggest(r.predicted_rentals, available.get(r.station_id, 0))
+        low, high = poisson_interval(r.predicted_rentals, FORECAST_INTERVAL)
         by_station.setdefault(r.station_id, []).append(
             ForecastSlotOut(
                 slot_start=r.slot_start.astimezone(VN),
                 slot_end=(r.slot_start + SLOT).astimezone(VN),
                 predicted_rentals=round(r.predicted_rentals, 2),
+                predicted_low=int(low),
+                predicted_high=int(high),
                 suggestion=tip,
                 suggestion_label=SUGGESTION_LABELS[tip],
             )

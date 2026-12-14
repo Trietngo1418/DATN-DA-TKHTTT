@@ -23,6 +23,7 @@ export function VehicleCard({
   note,
   actions,
   signInTo = "/app/dang-nhap",
+  visual,
 }: {
   vehicle: VehicleInfo;
   price?: Price;
@@ -39,6 +40,8 @@ export function VehicleCard({
   actions?: ReactNode;
   /** Đích của nút đăng nhập (giữ đường quay lại, ví dụ link QR). */
   signInTo?: string;
+  /** Hình xe dưới tiêu đề (điểm nhấn 3D của app, story 13.7); bỏ trống thì không có. */
+  visual?: ReactNode;
 }) {
   return (
     <section
@@ -53,7 +56,7 @@ export function VehicleCard({
           <h2 className="font-display-type text-[28px] uppercase leading-[1.04] text-ink">
             {vehicle.code}
           </h2>
-          <p className="font-mono text-label-mono uppercase text-ink-tertiary">
+          <p className="m-0 text-body-md text-ink-secondary">
             {VEHICLE_TYPE_TEXT[vehicle.vehicleType]}
           </p>
         </div>
@@ -66,6 +69,7 @@ export function VehicleCard({
           <Icon name="x" size={20} />
         </button>
       </header>
+      {visual}
       <dl className="grid gap-2 text-body-lg">
         {vehicle.batteryPct != null ? (
           <div className="flex justify-between gap-4">

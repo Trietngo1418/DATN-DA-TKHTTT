@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
 import { AccountBar, OfflineBanner } from "./AccountBar";
+import { RAIL_GUTTER, RenterRail, useHasRail } from "./RenterRail";
 
 type AppPageProps = {
   documentTitle: string;
@@ -27,18 +28,29 @@ export function AppPage({
   wide = false,
   children,
 }: AppPageProps) {
+  // Laptop (story 4.18): Người thuê có thanh bên trái; nút "Về bản đồ xe" thừa vì thanh đã có mục đó.
+  const rail = useHasRail() && bar;
   return (
-    <main className="min-h-dvh px-gutter-mobile pt-[calc(1rem+var(--offline-gap,0px))] pb-12 md:px-gutter-desktop md:pt-[calc(1.5rem+var(--offline-gap,0px))]">
+    <main
+      className={cn(
+        "min-h-dvh px-gutter-mobile pt-[calc(1rem+var(--offline-gap,0px))] pb-12 md:px-gutter-desktop md:pt-[calc(1.5rem+var(--offline-gap,0px))]",
+        rail && RAIL_GUTTER,
+      )}
+    >
       <title>{documentTitle}</title>
+      {rail ? <RenterRail /> : null}
       <header className="flex items-center justify-between gap-3">
         <Link
           to={back.to}
-          className="inline-flex min-h-touch items-center gap-2 rounded-nav bg-card py-1.5 pr-4 pl-3 text-button-md text-ink no-underline"
+          className={cn(
+            "inline-flex min-h-touch items-center gap-2 rounded-nav bg-card py-1.5 pr-4 pl-3 text-button-md text-ink no-underline",
+            rail && back.to === "/app" && "lg:hidden",
+          )}
         >
           <Icon name="back" size={18} />
           {back.label}
         </Link>
-        {bar ? <AccountBar /> : <OfflineBanner />}
+        {bar ? <AccountBar className="ml-auto" /> : <OfflineBanner />}
       </header>
       <section
         className={cn(

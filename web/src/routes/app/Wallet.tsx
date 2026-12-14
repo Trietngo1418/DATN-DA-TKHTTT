@@ -103,10 +103,7 @@ function Transactions() {
 
   return (
     <section aria-labelledby="giao-dich">
-      <h2
-        id="giao-dich"
-        className="m-0 mb-2 font-mono text-label-mono font-normal uppercase text-ink-tertiary"
-      >
+      <h2 id="giao-dich" className="m-0 mb-2 text-body-md font-semibold text-ink">
         {T.txns}
       </h2>
       {txns.isPending ? (
@@ -165,8 +162,8 @@ export default function Wallet() {
       headline={T.headline}
       back={{ to: APP_PATHS.map, label: T.back }}
     >
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-12">
-        <div className="flex flex-col gap-4 lg:sticky lg:top-8 lg:self-start">
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] xl:gap-12">
+        <div className="flex flex-col gap-4 xl:sticky xl:top-8 xl:self-start">
           {wallet.isPending ? (
             <p role="status" className="m-0 text-body-lg text-ink-secondary">
               {T.loading}

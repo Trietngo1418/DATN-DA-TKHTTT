@@ -158,6 +158,43 @@ class DemandForecast(Base):
     )
 
 
+# Khoảng dự báo lượt thuê mỗi khung: 80%, coi số lượt là Poisson với trung bình bằng lượt dự báo.
+FORECAST_INTERVAL = 0.8
+
+
+def poisson_interval(mean: float, level: float = FORECAST_INTERVAL) -> tuple[int, int]:
+    """Phân vị (1 − level)/2 và (1 + level)/2 của Poisson(mean), cộng dồn xác suất.
+
+    Giống `scipy.stats.poisson.ppf` nhưng không kéo scipy vào tiến trình API. Số lượt là số
+    nguyên nên khoảng phủ ít nhất `level`: dự báo dưới 0,105 lượt cho 0–0 vì P(0) đã quá 90%.
+    Lượt dự báo không hữu hạn (NaN) là lỗi dữ liệu: báo lỗi thay vì lặp mãi.
+    """
+    if not 0 < level < 1:
+        raise ValueError(f"level phải trong (0, 1), nhận {level}")
+    if not math.isfinite(mean):
+        raise ValueError(f"lượt dự báo không hữu hạn: {mean}")
+    mu = max(mean, 0.0)
+    if mu == 0:
+        return 0, 0
+    low_q, high_q = (1 - level) / 2, (1 + level) / 2
+    # Bắt đầu cộng từ mu − 10√mu: phần đuôi bỏ đi nhỏ hơn 1e-20, và e^-mu không tràn về 0 khi
+    # mu lớn. Với mu ≤ 100 điểm bắt đầu là 0, tức cộng đúng từ đầu.
+    k = max(0, math.floor(mu - 10 * math.sqrt(mu)))
+    p = math.exp(-mu + k * math.log(mu) - math.lgamma(k + 1))
+    cdf = p
+    low: int | None = None
+    limit = math.ceil(mu + 20 * math.sqrt(mu) + 50)  # phần đuôi phải quá mức này nhỏ hơn 1e-20
+    while k <= limit:
+        if low is None and cdf >= low_q:
+            low = k
+        if cdf >= high_q:
+            return (low if low is not None else k), k
+        k += 1
+        p *= mu / k
+        cdf += p
+    raise ArithmeticError(f"không cộng đủ xác suất {high_q} cho Poisson({mu})")
+
+
 def suggest(predicted: float, available: int) -> Suggestion:
     """FR-43: lượt dự báo lớn hơn số Xe đang đỗ thì thêm xe; số Xe từ gấp đôi lượt dự báo trở lên
     thì bớt xe (bãi không có Xe nào thì không bao giờ "bớt"); còn lại giữ.

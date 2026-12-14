@@ -5,6 +5,7 @@ import {
   bodyOf,
   checkDraft,
   type Draft,
+  routeOpensAlert,
   routesFor,
   type SimRoute,
 } from "./simData";
@@ -60,6 +61,13 @@ describe("kiểm và gửi kịch bản", () => {
     expect(blocked("battery_drop", { vehicle_type: "bike" })).toBe(true);
     expect(blocked("battery_drop", { vehicle_type: "e_bike" })).toBe(false);
     expect(blocked("fall", { vehicle_type: "bike" })).toBe(false);
+  });
+
+  it("chạy tuyến mở cảnh báo khi xe không trong chuyến và không bảo trì", () => {
+    expect(routeOpensAlert({ status: "available" })).toBe(true);
+    expect(routeOpensAlert({ status: "reserved" })).toBe(true);
+    expect(routeOpensAlert({ status: "in_trip" })).toBe(false);
+    expect(routeOpensAlert({ status: "maintenance" })).toBe(false);
   });
 
   it("báo ô sai, ô bỏ trống thì để máy chủ dùng mặc định", () => {

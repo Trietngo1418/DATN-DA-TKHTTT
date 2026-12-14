@@ -9351,6 +9351,18 @@
             ],
             "title": "Battery Pct"
           },
+          "range_m": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range M",
+            "description": "Quãng đường còn đi được (mét) theo mô hình học máy khi đã nạp (FR-45); xe đạp là null"
+          },
           "lon": {
             "anyOf": [
               {
@@ -10224,7 +10236,7 @@
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Risk",
-            "description": "Xác suất có Báo hỏng trong 7 ngày tới"
+            "description": "Điểm xếp hạng 0–1 (hồi quy logistic, hệ số chặn hiệu chỉnh về tỉ lệ nền). Không phải xác suất đã hiệu chỉnh từng Xe: màn hình hiện `rank` và tỉ lệ trúng của 10 Xe đầu (`evaluation.top10_hits`), không hiện phần trăm này."
           },
           "factors": {
             "items": {
@@ -10516,6 +10528,30 @@
           "passed": {
             "type": "boolean",
             "title": "Passed"
+          },
+          "interval_coverage": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Coverage",
+            "description": "Tỉ lệ ô của tập kiểm thử có số thật nằm trong khoảng 80%; null với lần chạy cũ chưa đo"
+          },
+          "interval_nominal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Nominal",
+            "description": "Độ phủ lý thuyết của khoảng nếu số lượt đúng là Poisson (từ 80% trở lên vì số lượt là số nguyên); null với lần chạy cũ chưa đo"
           }
         },
         "type": "object",
@@ -10654,6 +10690,18 @@
             "title": "Predicted Rentals",
             "description": "Lượt thuê dự báo trong khung 3 giờ"
           },
+          "predicted_low": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Predicted Low",
+            "description": "Cận dưới khoảng dự báo 80%: phân vị 10% của Poisson(predicted_rentals)"
+          },
+          "predicted_high": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Predicted High",
+            "description": "Cận trên khoảng dự báo 80%: phân vị 90% của Poisson(predicted_rentals). Dự báo dưới khoảng 0,1 lượt cho khoảng 0–0. Khoảng tính từ lượt dự báo chưa làm tròn"
+          },
           "suggestion": {
             "type": "string",
             "enum": [
@@ -10677,6 +10725,8 @@
           "slot_start",
           "slot_end",
           "predicted_rentals",
+          "predicted_low",
+          "predicted_high",
           "suggestion",
           "suggestion_label"
         ],
@@ -13468,6 +13518,18 @@
           "renter_email": {
             "type": "string",
             "title": "Renter Email"
+          },
+          "renter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renter Name",
+            "description": "Họ tên người thuê, trống nếu chưa khai"
           },
           "vehicle_code": {
             "type": "string",

@@ -2650,6 +2650,11 @@ export interface components {
             return_requested: boolean;
             /** Battery Pct */
             battery_pct: number | null;
+            /**
+             * Range M
+             * @description Quãng đường còn đi được (mét) theo mô hình học máy khi đã nạp (FR-45); xe đạp là null
+             */
+            range_m?: number | null;
             /** Lon */
             lon: number | null;
             /** Lat */
@@ -2963,7 +2968,7 @@ export interface components {
             rank: number;
             /**
              * Risk
-             * @description Xác suất có Báo hỏng trong 7 ngày tới
+             * @description Điểm xếp hạng 0–1 (hồi quy logistic, hệ số chặn hiệu chỉnh về tỉ lệ nền). Không phải xác suất đã hiệu chỉnh từng Xe: màn hình hiện `rank` và tỉ lệ trúng của 10 Xe đầu (`evaluation.top10_hits`), không hiện phần trăm này.
              */
             risk: number;
             /**
@@ -3075,6 +3080,16 @@ export interface components {
             baseline_mape: number;
             /** Passed */
             passed: boolean;
+            /**
+             * Interval Coverage
+             * @description Tỉ lệ ô của tập kiểm thử có số thật nằm trong khoảng 80%; null với lần chạy cũ chưa đo
+             */
+            interval_coverage?: number | null;
+            /**
+             * Interval Nominal
+             * @description Độ phủ lý thuyết của khoảng nếu số lượt đúng là Poisson (từ 80% trở lên vì số lượt là số nguyên); null với lần chạy cũ chưa đo
+             */
+            interval_nominal?: number | null;
         };
         /** ForecastListOut */
         ForecastListOut: {
@@ -3120,6 +3135,16 @@ export interface components {
              * @description Lượt thuê dự báo trong khung 3 giờ
              */
             predicted_rentals: number;
+            /**
+             * Predicted Low
+             * @description Cận dưới khoảng dự báo 80%: phân vị 10% của Poisson(predicted_rentals)
+             */
+            predicted_low: number;
+            /**
+             * Predicted High
+             * @description Cận trên khoảng dự báo 80%: phân vị 90% của Poisson(predicted_rentals). Dự báo dưới khoảng 0,1 lượt cho khoảng 0–0. Khoảng tính từ lượt dự báo chưa làm tròn
+             */
+            predicted_high: number;
             /**
              * Suggestion
              * @description add: lượt dự báo lớn hơn số Xe sẵn sàng; remove: số Xe từ gấp đôi lượt dự báo trở lên; keep: còn lại
@@ -4399,6 +4424,11 @@ export interface components {
             renter_id: string;
             /** Renter Email */
             renter_email: string;
+            /**
+             * Renter Name
+             * @description Họ tên người thuê, trống nếu chưa khai
+             */
+            renter_name?: string | null;
             /** Vehicle Code */
             vehicle_code: string;
             /** Content */

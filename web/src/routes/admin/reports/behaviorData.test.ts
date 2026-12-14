@@ -58,7 +58,9 @@ describe("tab nhóm người thuê", () => {
       ]),
     );
     expect(h.figure).toBe("47%");
-    expect(h.title).toBe("Doanh thu đến từ Đi liên cơ sở giờ cao điểm, nhóm chỉ có 28% số người");
+    expect(h.title).toBe(
+      "Doanh thu đến từ nhóm Đi liên cơ sở giờ cao điểm, dù nhóm chỉ chiếm 28% số người",
+    );
     expect(h.pays).toBe(true);
     // Nhóm đã lên số lớn không lặp lại ở dòng dưới.
     expect(h.rows.map((r) => r.text)).toEqual([
@@ -79,7 +81,7 @@ describe("tab nhóm người thuê", () => {
 
   it("câu là ai có số người, nhịp đi, quãng đường, nơi và lúc đi", () => {
     expect(whoText(group(), [feat("peak_share", 0.92), feat("weekend_share", 0.01)])).toBe(
-      "24 người, mỗi người 6,9 chuyến một tuần, trung bình 10,8 km mỗi chuyến, đi giữa các cơ sở, phần lớn vào giờ cao điểm.",
+      "24 người, trung bình 6,9 chuyến một tuần, mỗi chuyến 10,8 km, đi giữa các cơ sở, phần lớn vào giờ cao điểm.",
     );
     expect(
       whoText(group({ inter_campus_share: 0 }), [

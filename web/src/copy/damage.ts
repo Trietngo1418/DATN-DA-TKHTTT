@@ -51,8 +51,10 @@ export const DAMAGE_TEXT = {
   col: {
     report: "Phiếu",
     vehicle: "Xe",
+    reporter: "Người báo",
     kind: "Loại · mức",
-    age: "Tuổi / hạn",
+    age: "Đã chờ",
+    due: "Hạn",
     status: "Trạng thái",
   },
   code: (short: string) => `#${short}`,
@@ -63,7 +65,6 @@ export const DAMAGE_TEXT = {
   unratedFact: "Chưa đặt mức",
   age: (a: { n: number; unit: "minute" | "hour" | "day" }) =>
     `${a.n} ${a.unit === "minute" ? "phút" : a.unit === "hour" ? "giờ" : "ngày"}`,
-  dueBy: (time: string) => `hạn ${time}`,
   overdueBy: (d: string) => `quá hạn ${d}`,
   closedAt: (time: string) => `xong ${time}`,
   loading: "Đang tải phiếu báo hỏng",
@@ -71,7 +72,8 @@ export const DAMAGE_TEXT = {
   emptyOpen: "Không còn phiếu nào chưa xong.",
   emptyOverdue: "Không có phiếu nào quá hạn.",
   emptyDone: "Chưa có phiếu nào đã xong.",
-  capped: (cap: number, n: number) => `Đang hiện ${cap} phiếu mới nhất trong ${n} phiếu.`,
+  capped: (cap: number, n: number) => `${cap} phiếu mới nhất trong ${n} phiếu`,
+  count: (n: number) => `${n} phiếu`,
   seeDone: "Xem phiếu đã xong",
   seeOpen: "Xem phiếu chưa xong",
   page: (p: number, all: number) => `Trang ${p} / ${all}`,
@@ -79,6 +81,8 @@ export const DAMAGE_TEXT = {
   next: "Trang sau",
   /** Chi tiết phiếu. */
   detail: "Chi tiết phiếu",
+  back: "Về danh sách phiếu",
+  handle: "Xử lý phiếu",
   detailError: "Chưa tải được phiếu này.",
   photo: (i: number, n: number, code: string) => `Ảnh ${i}/${n} của xe ${code}`,
   photoThumb: (i: number) => `Xem ảnh ${i}`,
@@ -97,14 +101,13 @@ export const DAMAGE_TEXT = {
     severity
       ? `AI đoán lỗi ${lowerFirst(category)}, mức ${lowerFirst(severity)}`
       : `AI đoán lỗi ${lowerFirst(category)}`,
-  aiPrefilled: "Phiếu đang dùng loại và mức này vì chưa nhân viên nào sửa.",
-  aiMajor: "Xe đã vào bảo trì theo mức nặng. AI đoán sai thì đổi mức ở dưới.",
+  aiPrefilled: "Phiếu tạm dùng kết quả này tới khi nhân viên chốt.",
+  aiMajor: "Xe đã vào bảo trì theo mức này tới khi nhân viên chốt.",
   aiAgreed: "Nhân viên đã chốt đúng như gợi ý.",
   aiDiff: (category: string, severity: string | null) =>
     `Nhân viên đã chốt lỗi ${lowerFirst(category)}${severity ? `, mức ${lowerFirst(severity)}` : ""}.`,
   aiNone: "AI chưa phân loại được ảnh này",
-  aiNoneDo: "Nhân viên tự chọn loại và mức ở dưới.",
-  aiNote: "Kết quả AI chỉ để tham khảo. Loại và mức do nhân viên chốt mới là kết quả của phiếu.",
+  aiNoneDo: "Chọn loại và mức ở dưới.",
   category: "Loại lỗi",
   severity: "Mức độ",
   status: "Trạng thái phiếu",

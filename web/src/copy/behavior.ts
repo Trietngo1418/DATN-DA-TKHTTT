@@ -13,23 +13,23 @@ export const BEHAVIOR_TEXT = {
   rerunFailed: "Lần chạy lại chưa xong nên số liệu vẫn là của lần trước.",
   // Khối đen đầu trang
   heroPays: (name: string, people: string) =>
-    `Doanh thu đến từ ${name}, nhóm chỉ có ${people} số người`,
+    `Doanh thu đến từ nhóm ${name}, dù nhóm chỉ chiếm ${people} số người`,
   heroPaysDo: "Xem nhóm này trước khi đổi giá theo km.",
   heroEvenFigure: "Chia đều",
   heroEven: "Doanh thu chia khá đều theo số người, chưa nhóm nào trả nổi bật",
-  noRun: "Chưa có lần chia nhóm nào. Quản trị viên bấm Chạy lại để có số.",
+  noRun: "Chưa có lần chia nhóm nào, bạn bấm Chạy lại để có số.",
   noTrips: "Không có chuyến nào khớp bộ lọc này.",
   openTariffs: "Mở bảng giá",
   // Biểu đồ
   series: { renters: "Người", trips: "Chuyến", revenue: "Doanh thu" },
   standout: "Đi nhiều",
-  standoutLine: (name: string) => `${name} đi nhiều gấp đôi tỉ trọng người trở lên`,
-  noStandout: "Chưa nhóm nào đi nhiều gấp đôi tỉ trọng người",
+  standoutLine: (name: string) => `${name}: tỉ trọng chuyến gấp đôi tỉ trọng người trở lên`,
+  noStandout: "Người, chuyến và doanh thu theo nhóm",
   // Thẻ nhóm
-  groupsTitle: (n: number) => `${n} nhóm cần một việc riêng`,
-  groupsNone: "Chưa nhóm nào cần việc riêng",
+  groupsTitle: (n: number) => `Việc nên làm cho ${n} nhóm`,
+  groupsNone: "Chưa nhóm nào cần làm gì riêng",
   who: (people: number, perWeek: string, km: string) =>
-    `${people} người, mỗi người ${perWeek} chuyến một tuần, trung bình ${km} km mỗi chuyến`,
+    `${people} người, trung bình ${perWeek} chuyến một tuần, mỗi chuyến ${km} km`,
   whereInter: "đi giữa các cơ sở",
   whereInside: "đi trong một cơ sở",
   whenPeak: "phần lớn vào giờ cao điểm",

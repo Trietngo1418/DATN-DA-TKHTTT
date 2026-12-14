@@ -154,6 +154,7 @@ cases.register_case_source("complaint", _list_cases, _get_case)
 class StaffComplaint:
     complaint: Complaint
     renter_email: str
+    renter_name: str | None
     vehicle_code: str
     trip: Trip
     fare: Fare | None
@@ -166,7 +167,12 @@ async def _staff_view(session: AsyncSession, c: Complaint, *, with_track: bool) 
 
     trip = await session.get(Trip, c.trip_id)
     assert trip is not None
-    email = await session.scalar(select(UserAccount.email).where(UserAccount.id == c.renter_id))
+    who = (
+        await session.execute(
+            select(UserAccount.email, UserAccount.full_name).where(UserAccount.id == c.renter_id)
+        )
+    ).first()
+    email, name = (who[0], who[1]) if who else (None, None)
     fare = None
     if trip.ended_at is not None and trip.billed_m is not None:
         tariff = await session.get(Tariff, trip.tariff_id)
@@ -179,6 +185,7 @@ async def _staff_view(session: AsyncSession, c: Complaint, *, with_track: bool) 
     return StaffComplaint(
         complaint=c,
         renter_email=email or "",
+        renter_name=(name or "").strip() or None,
         vehicle_code=await _vehicle_code(session, trip.vehicle_id),
         trip=trip,
         fare=fare,

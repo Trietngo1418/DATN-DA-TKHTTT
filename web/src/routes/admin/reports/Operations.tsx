@@ -24,6 +24,7 @@ import {
   donorNow,
   forecastDeviation,
   hourlyForecast,
+  hourlyForecastBand,
   hoursText,
   inCampus,
   peakSlotHour,
@@ -716,6 +717,10 @@ export function Operations() {
     today && filters.type === null && fcStations.length
       ? hourlyForecast(fcStations, vnDate(now), filters.campus)
       : null;
+  const forecastBand =
+    forecastLine && fcStations.some((s) => s.slots.some((x) => x.predicted_high > 0))
+      ? hourlyForecastBand(fcStations, vnDate(now), filters.campus)
+      : null;
   const nowHour = today ? vnHourOf(now) : null;
   const ev = forecasts.data?.evaluation ?? null;
 
@@ -739,6 +744,7 @@ export function Operations() {
           items={[
             { label: O.actual, swatch: "solid" },
             ...(forecastLine ? [{ label: O.forecast, swatch: "dash" as const }] : []),
+            ...(forecastBand ? [{ label: O.forecastRange, swatch: "range" as const }] : []),
             { label: O.lastWeek, swatch: "light" },
             ...(o.peak_hours.length ? [{ label: O.peakBand, swatch: "band" as const }] : []),
           ]}
@@ -748,6 +754,7 @@ export function Operations() {
             actual={o.by_hour}
             lastWeek={o.by_hour_last_week}
             forecast={forecastLine}
+            band={forecastBand}
             peaks={o.peak_hours}
             nowHour={nowHour}
             nowLabel={today ? O.now(formatTime(now)) : null}
@@ -757,7 +764,15 @@ export function Operations() {
               O.tip(
                 hourLabel(h),
                 formatDecimal(o.by_hour[h] ?? 0),
-                forecastLine?.[h] == null ? null : formatDecimal(forecastLine[h] as number),
+                forecastLine?.[h] == null
+                  ? null
+                  : forecastBand?.low[h] != null && forecastBand.high[h] != null
+                    ? O.forecastWithRange(
+                        formatDecimal(forecastLine[h] as number),
+                        formatDecimal(forecastBand.low[h] as number),
+                        formatDecimal(forecastBand.high[h] as number),
+                      )
+                    : formatDecimal(forecastLine[h] as number),
                 formatDecimal(o.by_hour_last_week[h] ?? 0),
               )
             }

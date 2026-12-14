@@ -105,6 +105,43 @@ export function hourlyForecast(
   return out;
 }
 
+/**
+ * Khoảng dự báo 80% theo giờ của cả cơ sở (story ML C4): mỗi khung của mỗi Bãi có cận dưới, cận trên quanh số dự
+ * báo; nửa bề rộng của tổng nhiều Bãi lấy căn của tổng bình phương (coi các Bãi độc lập), không cộng thẳng hai cận
+ * vì cộng thẳng cho khoảng rộng quá mức. Chia đều cho từng giờ của khung như `hourlyForecast`.
+ */
+export function hourlyForecastBand(
+  stations: readonly StationForecast[],
+  day: string,
+  campus: string | null,
+): { low: (number | null)[]; high: (number | null)[] } {
+  const mean: (number | null)[] = Array(24).fill(null);
+  const down = Array(24).fill(0);
+  const up = Array(24).fill(0);
+  for (const st of stations) {
+    if (!inCampus(st, campus)) continue;
+    for (const s of st.slots) {
+      if (vnDate(s.slot_start) !== day) continue;
+      const from = vnHourOf(s.slot_start);
+      const hours = Math.max(
+        1,
+        Math.round((Date.parse(s.slot_end) - Date.parse(s.slot_start)) / 3_600_000),
+      );
+      const lo = Math.min(s.predicted_low, s.predicted_rentals);
+      const hi = Math.max(s.predicted_high, s.predicted_rentals);
+      for (let h = from; h < Math.min(24, from + hours); h++) {
+        mean[h] = (mean[h] ?? 0) + s.predicted_rentals / hours;
+        down[h] += ((s.predicted_rentals - lo) / hours) ** 2;
+        up[h] += ((hi - s.predicted_rentals) / hours) ** 2;
+      }
+    }
+  }
+  return {
+    low: mean.map((m, h) => (m === null ? null : Math.max(0, m - Math.sqrt(down[h])))),
+    high: mean.map((m, h) => (m === null ? null : m + Math.sqrt(up[h]))),
+  };
+}
+
 /** Khung kế tiếp (đang chạy hoặc sắp tới) của một Bãi. */
 export function nextSlot(slots: readonly Slot[], now: number): Slot | null {
   return slots.find((s) => Date.parse(s.slot_end) > now) ?? null;

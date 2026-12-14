@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { diffDraft, draftOf, rangeHint, type SettingGroup, settingFieldText } from "./settingsData";
+import {
+  changedItems,
+  diffDraft,
+  draftOf,
+  rangeHint,
+  type SettingGroup,
+  settingFieldText,
+} from "./settingsData";
 
 const groups: SettingGroup[] = [
   {
@@ -44,6 +51,24 @@ describe("màn Cấu hình (FR-55)", () => {
 
   it("gõ lại đúng giá trị cũ thì không tính là đổi", () => {
     expect(diffDraft(groups, { ...draftOf(groups), score_weight_fall: "020" }).changed).toBe(0);
+  });
+
+  it("thẻ thay đổi liệt kê ô đã đổi kèm giá trị cũ và mới, bỏ ô gõ lại giá trị cũ", () => {
+    const draft = {
+      ...draftOf(groups),
+      reservation_hold_minutes: "12",
+      score_weight_hard_brake: "",
+      score_weight_fall: "020",
+    };
+    expect(changedItems(groups, draft)).toEqual([
+      {
+        key: "reservation_hold_minutes",
+        label: "Thời gian giữ xe",
+        from: "10 phút",
+        to: "12 phút",
+      },
+      { key: "score_weight_hard_brake", label: "Phanh gấp", from: "8 điểm", to: "Để trống" },
+    ]);
   });
 
   it("gợi ý miền và lời báo có đơn vị", () => {

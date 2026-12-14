@@ -83,3 +83,17 @@ export async function tapCentre(page: Page) {
   if (!box) throw new Error("chưa có canvas bản đồ");
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
+
+/** Laptop từ 1024px (story 4.18): thẻ xe mở khóa bằng ô nhập mã in trên xe thay cho nút "Mở khóa N-05". */
+export const isLaptop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
+
+/** Một lần chạm mở khóa trên thẻ xe: điện thoại bấm "Mở khóa <mã>", laptop gõ mã rồi bấm "Mở khóa". */
+export async function unlockFromCard(page: Page, code: string) {
+  const card = page.getByRole("region", { name: `Thẻ xe ${code}` });
+  if (isLaptop(page)) {
+    await card.getByRole("textbox", { name: "Mã in trên xe" }).fill(code);
+    await card.getByRole("button", { name: "Mở khóa", exact: true }).click();
+  } else {
+    await card.getByRole("button", { name: `Mở khóa ${code}` }).click();
+  }
+}

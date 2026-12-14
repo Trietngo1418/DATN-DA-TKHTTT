@@ -4,7 +4,6 @@
 // không chú thích nhỏ.
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Icon } from "@/components/Icon";
 import { cn } from "@/lib/utils";
 
 export type HeroTone = "alert" | "warn" | "calm";
@@ -31,6 +30,7 @@ export function HeroBlock({
   action,
   rows = [],
   figureClass = "text-display-lg",
+  className,
 }: {
   figure: string;
   unit?: string | null;
@@ -40,20 +40,28 @@ export function HeroBlock({
   action?: ReactNode;
   rows?: HeroRow[];
   figureClass?: string;
+  /** Ô lưới của khối (ví dụ `col-span-8`, luật bố cục R1, R3). */
+  className?: string;
 }) {
   return (
-    <section className="flex flex-col justify-center rounded-2xl bg-ink px-8 py-7 text-card">
-      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-8">
+    <section
+      className={cn(
+        "flex min-h-64 min-w-0 flex-col gap-4 rounded-2xl bg-ink p-7 text-card",
+        className,
+      )}
+    >
+      {/* Số lớn và câu kết luận chung một dải ngang, nút ngay dưới câu (luật R3). */}
+      <div className="flex min-h-0 flex-1 items-center gap-8">
         <p
           className={cn(
-            "m-0 whitespace-nowrap font-display-type uppercase leading-none num",
+            "m-0 shrink-0 whitespace-nowrap font-display-type uppercase leading-none num",
             figureClass,
           )}
         >
           {figure}
           {unit ? <span className="ml-3 text-display-sm">{unit}</span> : null}
         </p>
-        <div className="flex min-w-0 flex-col items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
           <h2 className="m-0 flex items-start gap-3 text-pretty font-semibold text-title-dialog">
             {tone === "calm" ? null : (
               <span
@@ -66,37 +74,37 @@ export function HeroBlock({
             )}
             {title}
           </h2>
-          {line ? <p className="m-0 text-body-lg text-card/70">{line}</p> : null}
-          {action ? <div className="mt-3">{action}</div> : null}
+          {line ? <p className="m-0 text-pretty text-body-lg text-card/75">{line}</p> : null}
+          {action ? <div className="mt-2">{action}</div> : null}
         </div>
       </div>
+      {/* Tối đa hai việc sau, chung một hàng ở đáy, mỗi việc một dòng (luật R7). */}
       {rows.length ? (
-        <ul className="m-0 mt-6 flex list-none flex-col gap-1 border-card/15 border-t p-0 pt-4">
-          {rows.map((r) => {
+        <ul className="m-0 flex list-none gap-6 border-card/15 border-t p-0 pt-3">
+          {rows.slice(0, 2).map((r) => {
             const body = (
               <>
                 <span
                   aria-hidden
                   className={cn(
-                    "size-2.5 shrink-0 rounded-full",
+                    "size-2 shrink-0 rounded-full",
                     r.tone === "alert" ? "bg-danger" : "bg-warning",
                   )}
                 />
-                <span className="min-w-0 flex-1">{r.text}</span>
+                <span className="truncate">{r.text}</span>
               </>
             );
             return (
-              <li key={r.key} className="flex items-center gap-3">
+              <li key={r.key} className="flex min-w-0 flex-1 items-center gap-3">
                 {r.to ? (
                   <Link
                     to={r.to}
-                    className="-mx-3 flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2 text-body-lg text-card/85 no-underline hover:bg-card/10"
+                    className="flex min-w-0 flex-1 items-center gap-2.5 text-body-md text-card/80 no-underline hover:text-card"
                   >
                     {body}
-                    <Icon name="chev" size={16} className="shrink-0 text-card/50" />
                   </Link>
                 ) : (
-                  <span className="flex min-w-0 flex-1 items-center gap-3 py-2 text-body-lg text-card/85">
+                  <span className="flex min-w-0 flex-1 items-center gap-2.5 text-body-md text-card/80">
                     {body}
                   </span>
                 )}

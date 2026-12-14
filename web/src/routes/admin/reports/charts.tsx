@@ -35,7 +35,10 @@ function ticks(max: number, count = 4): number[] {
 export function Legend({
   items,
 }: {
-  items: readonly { label: string; swatch: "solid" | "dash" | "light" | "band" | string }[];
+  items: readonly {
+    label: string;
+    swatch: "solid" | "dash" | "light" | "band" | "range" | string;
+  }[];
 }) {
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-help text-ink-secondary">
@@ -58,6 +61,8 @@ export function Legend({
               <line x1="0" x2="22" y1="5" y2="5" className="stroke-line" strokeWidth="1.6" />
             ) : i.swatch === "band" ? (
               <rect x="3" y="0" width="16" height="10" rx="2" className="fill-mist" />
+            ) : i.swatch === "range" ? (
+              <rect x="3" y="0" width="16" height="10" rx="2" className="fill-ink-tertiary/20" />
             ) : (
               <rect x="5" y="0" width="12" height="10" rx="2" style={{ fill: i.swatch }} />
             )}
@@ -73,6 +78,8 @@ type HourlyProps = {
   actual: readonly number[];
   lastWeek: readonly number[];
   forecast: readonly (number | null)[] | null;
+  /** Khoảng dự báo 80% (cận dưới, cận trên theo giờ), vẽ thành dải nhạt quanh nét dự báo. */
+  band?: { low: readonly (number | null)[]; high: readonly (number | null)[] } | null;
   peaks: readonly number[];
   /** Giờ hiện tại khi kỳ là hôm nay: thực tế chỉ vẽ tới giờ này. */
   nowHour: number | null;
@@ -93,6 +100,7 @@ export function HourlyChart({
   actual,
   lastWeek,
   forecast,
+  band,
   peaks,
   nowHour,
   nowLabel,
@@ -105,7 +113,9 @@ export function HourlyChart({
   const [box, W] = useWidth();
   const hours = Array.from({ length: H1 - H0 + 1 }, (_, i) => H0 + i);
   const max = Math.max(
-    ...hours.map((h) => Math.max(actual[h] ?? 0, lastWeek[h] ?? 0, forecast?.[h] ?? 0)),
+    ...hours.map((h) =>
+      Math.max(actual[h] ?? 0, lastWeek[h] ?? 0, forecast?.[h] ?? 0, band?.high[h] ?? 0),
+    ),
   );
   const ys = ticks(max);
   const top = ys[ys.length - 1];
@@ -189,6 +199,19 @@ export function HourlyChart({
           </g>
         ) : null}
         <polyline points={line(lastWeek)} fill="none" className="stroke-line" strokeWidth="1.6" />
+        {band ? (
+          <polygon
+            points={[
+              line(band.high),
+              hours
+                .filter((h) => band.low[h] != null)
+                .reverse()
+                .map((h) => `${x(h).toFixed(1)},${y(band.low[h] as number).toFixed(1)}`)
+                .join(" "),
+            ].join(" ")}
+            className="fill-ink-tertiary/15"
+          />
+        ) : null}
         {forecast ? (
           <polyline
             points={line(forecast)}

@@ -133,23 +133,24 @@ def guess_complaint(content: str) -> ComplaintCategory:
 
 
 def summarize(content: str, trip: TripFacts) -> str:
-    """Tóm tắt 2–3 câu, mọi số lấy từ dữ liệu Chuyến."""
-    said = " ".join(content.split())
-    if len(said) > 160:
-        said = said[:157].rstrip() + "..."
+    """Tóm tắt 1–2 câu, mọi số lấy từ dữ liệu Chuyến.
+
+    Không chép lại lời khiếu nại: màn quản trị đã hiện nguyên văn ngay trên khối AI. Chữ hiện cho
+    người đọc nên thuật ngữ viết thường giữa câu ("cước", "chuyến"), không viết hoa kiểu PRD.
+    """
+    del content  # bản giả không diễn giải được lời khiếu nại; chỉ tóm dữ liệu Chuyến
     parts = [
-        f"Người thuê phản ánh: {said.rstrip('.')}.",
         f"Chuyến {_TYPE_NAMES[trip.vehicle_type]} kéo dài {trip.minutes} phút, "
-        f"đi {km(trip.distance_m)}, Cước {vnd(trip.fare)}.",
+        f"đi {km(trip.distance_m)}, cước {vnd(trip.fare)}.",
     ]
     extra: list[str] = []
     if trip.damage_reports:
         notes = "; ".join(d.description for d in trip.damage_reports)
-        extra.append(f"trong Chuyến có Báo hỏng: {notes}")
+        extra.append(f"trong chuyến có báo hỏng: {notes}")
     if trip.off_route:
-        extra.append("Chuyến lệch Tuyến gợi ý")
+        extra.append("chuyến lệch tuyến gợi ý")
     if trip.estimated_fare is not None:
-        extra.append(f"Cước ước tính lúc đầu là {vnd(trip.estimated_fare)}")
+        extra.append(f"cước ước tính lúc đầu là {vnd(trip.estimated_fare)}")
     if extra:
         sentence = "; ".join(extra)
         parts.append(sentence[0].upper() + sentence[1:] + ".")
@@ -160,19 +161,19 @@ def chat_answer(question: str, ctx: ChatContext) -> tuple[str, ChatLink]:
     q = " " + question.lower() + " "
     if any(w in q for w in _OTHER_PEOPLE):
         return (
-            "Mình chỉ xem được dữ liệu của chính bạn, không xem được số dư hay Chuyến "
+            "Mình chỉ xem được dữ liệu của chính bạn, không xem được số dư hay chuyến "
             "của người khác.",
             ChatLink.NONE,
         )
     if "số dư" in q or " ví" in q or "nạp" in q:
-        text = f"Số dư Ví của bạn là {vnd(ctx.balance)}."
+        text = f"Số dư ví của bạn là {vnd(ctx.balance)}."
         if ctx.debt:
-            text += f" Bạn còn Nợ cước {vnd(ctx.debt)}, nạp tiền sẽ trả nợ trước."
+            text += f" Bạn còn nợ cước {vnd(ctx.debt)}, nạp tiền sẽ trả nợ trước."
         return text, ChatLink.WALLET
     if "nợ" in q:
         if ctx.debt:
-            return f"Bạn đang Nợ cước {vnd(ctx.debt)}.", ChatLink.WALLET
-        return "Bạn không có Nợ cước.", ChatLink.WALLET
+            return f"Bạn đang nợ cước {vnd(ctx.debt)}.", ChatLink.WALLET
+        return "Bạn không có nợ cước.", ChatLink.WALLET
     if "hỏng" in q:
         return (
             "Bạn mở mục Báo hỏng trong app, chọn xe, chụp ảnh chỗ hỏng và mô tả ngắn.",
@@ -180,7 +181,7 @@ def chat_answer(question: str, ctx: ChatContext) -> tuple[str, ChatLink]:
         )
     if "trả xe" in q or "đỗ" in q:
         return (
-            "Bạn đưa xe vào trong một Bãi xe, chụp ảnh xe đã dựng ngay ngắn rồi bấm kết thúc.",
+            "Bạn đưa xe vào trong một bãi xe, chụp ảnh xe đã dựng ngay ngắn rồi bấm kết thúc.",
             ChatLink.MAP,
         )
     if "giá" in q or "cước" in q or "bao nhiêu tiền" in q:
@@ -193,11 +194,11 @@ def chat_answer(question: str, ctx: ChatContext) -> tuple[str, ChatLink]:
         return text[0].upper() + text[1:], ChatLink.TARIFFS
     if "chuyến" in q or "đi gần" in q:
         if not ctx.recent_trips:
-            return "Bạn chưa có Chuyến nào.", ChatLink.TRIPS
+            return "Bạn chưa có chuyến nào.", ChatLink.TRIPS
         t = ctx.recent_trips[0]
         return (
             f"Chuyến gần nhất của bạn đi xe {t.vehicle_code}, {t.minutes} phút, "
-            f"{km(t.distance_m)}, Cước {vnd(t.fare)}.",
+            f"{km(t.distance_m)}, cước {vnd(t.fare)}.",
             ChatLink.TRIPS,
         )
     if "thuê" in q or "mở khóa" in q or "quét" in q:
@@ -206,7 +207,7 @@ def chat_answer(question: str, ctx: ChatContext) -> tuple[str, ChatLink]:
             ChatLink.MAP,
         )
     return (
-        "Mình trả lời được về giá, cách thuê, trả xe, số dư và Chuyến gần đây của bạn.",
+        "Mình trả lời được về giá, cách thuê, trả xe, số dư và chuyến gần đây của bạn.",
         ChatLink.NONE,
     )
 

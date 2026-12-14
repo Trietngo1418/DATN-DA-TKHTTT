@@ -173,6 +173,37 @@ docker compose exec api python -m app.cli seed-history
 
 Luật sinh dữ liệu và rủi ro "mô hình học lại đúng luật gài sẵn": `docs/du-lieu-lich-su-hoc-may.md`.
 
+### Bộ dữ liệu demo: Chuyến mẫu và một tuần vận hành (`seed-trips`, B0)
+
+`seed-trips` lấy Chuyến từ cùng trình sinh với `hist_*`, nên bảng `trip`, báo cáo và dự báo kể
+cùng một câu chuyện. Chạy hai lệnh với cùng `--seed`, `--end`, `--demo` (sau `seed-catalog`):
+
+```
+uv run python -m app.cli seed-history --demo
+uv run python -m app.cli seed-trips --demo --reset   # 63 ngày, ~6.400 Chuyến, khoảng 1 phút
+```
+
+- `--demo` thêm nhóm "tan lớp ở tòa N1": 14 Người thuê lấy xe ở Bãi tòa N1 lúc 16–17 giờ các ngày
+  thường, nên bãi này hết xe đúng giờ đó và dự báo báo thiếu. Nhóm này chạy luồng số riêng; không
+  có `--demo` thì `hist_*` giữ nguyên như trước.
+- Chuyến tính Cước bằng `compute_fare`, trừ Ví bằng `wallet.apply_txn` đúng lúc trả xe. Sự kiện lái
+  ghi vào `driving_event`, có Điểm lái và trọng số như hook đóng Chuyến. Tài khoản mẫu
+  `hrNNNN.mau@…` không có mật khẩu.
+- Tuần vận hành tính theo lúc chạy lệnh:
+  - lịch sử trạng thái, bảo trì, Báo hỏng, lệnh xe, Đặt giữ, khiếu nại có hoàn tiền;
+  - một Xe bảo trì hơn hai ngày, phiếu nặng quá hạn;
+  - một phiếu chưa ai nhận quá 24 giờ;
+  - hai Xe nằm không quá 48 giờ;
+  - một Xe pin yếu, một Xe mất kết nối;
+  - một Xe mở khóa hỏng 3 trong 5 lần trong 24 giờ;
+  - cờ vi phạm cũ hơn một ngày đã có người xét.
+- Chuyến từ 0 giờ hôm nay chép từ cùng giờ tuần trước. Các mốc "24 giờ qua", "nằm không" tính theo
+  lúc chạy, nên chạy lại `seed-history --demo` rồi `seed-trips --demo --reset` ngay trước buổi demo.
+  `--end` chỉ nhận hôm nay hoặc tối đa 3 ngày trước, `--days` từ 2.
+- Chạy lại cùng tham số thì không đổi gì. Tham số khác thì lệnh dừng và báo lỗi; `--reset` xóa mọi
+  dữ liệu mẫu (Chuyến `is_seed`, dòng có khóa `5eed5eed…`, bản tin của lệnh cũ trước B0), tính lại
+  Ví, rồi ghi lại. Tài khoản mẫu của lệnh cũ (`sv.mauNN`, `gv.mauNN`) còn lại, ví về 0.
+
 Năm mô hình (`app/ml/models/`): `range` (quãng đường còn đi được), `anomaly` (Isolation Forest),
 `risk` (Nguy cơ hỏng 7 ngày), `forecast` (lượt thuê theo Bãi xe và khung 3 giờ), `cluster` (Nhóm
 hành vi). Mọi mô hình đọc lịch sử qua `app/ml/data.py`; mỗi lần chạy ghi một dòng `model_run` và tệp

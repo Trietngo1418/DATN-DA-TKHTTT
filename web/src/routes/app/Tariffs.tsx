@@ -52,10 +52,7 @@ export default function Tariffs() {
               className={cn(kind === own && "-mx-4 rounded-xl bg-mist p-4")}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2
-                  id={`gia-${kind}`}
-                  className="m-0 font-mono text-label-mono uppercase text-ink-tertiary"
-                >
+                <h2 id={`gia-${kind}`} className="m-0 text-body-md font-semibold text-ink">
                   {RENTER_KIND_SHORT_TEXT[kind]}
                 </h2>
                 {kind === own ? <Tag className="px-3 py-1">{T.yours}</Tag> : null}

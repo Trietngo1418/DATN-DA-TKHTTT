@@ -6,6 +6,9 @@
 // thẻ của đúng xe đó (xe không còn cho thuê thì thẻ nói lý do). Story 4.6: thẻ xe có "Giữ xe 10 phút"
 // và "Mở khóa N-05"; đáy có panel Xe đang giữ và nút lớn "Quét để mở khóa". Story 4.8: nút lớn mở màn
 // quét (mất mạng thì khóa kèm lý do); đang có Chuyến mở thì nút đưa về màn Chuyến.
+// Laptop từ 1024px (story 4.18): thanh bên trái thay menu, bản đồ trong khung bo lớn; cột trái là
+// danh sách xe gom theo bãi kèm ô nhập mã để mở khóa, mở thẻ xe thì cột thu thành dải hẹp; thẻ xe
+// nằm bên phải, nút chính của thẻ là ô nhập mã in trên xe.
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -42,7 +45,9 @@ import { hasOpenDialog } from "@/lib/dialogStack";
 import { useOnline } from "@/lib/online";
 import { qrPath, qrTokenOf } from "@/lib/qr";
 import { formatCountdown } from "@/lib/reservation";
+import { cn } from "@/lib/utils";
 import type { VehicleType } from "@/lib/vehicleDot";
+import { vehicleGroups } from "@/lib/vehicleList";
 import { MapView } from "@/map/MapView";
 import {
   countByType,
@@ -56,7 +61,10 @@ import { VehicleCard } from "@/map/VehicleCard";
 import { AccountBar } from "./AccountBar";
 import { APP_PATHS, damagePath, destinationPath } from "./paths";
 import { BalanceCard, HeldPanel, useHoldCountdown } from "./RenterDock";
+import { RenterRail } from "./RenterRail";
 import { useUnlockFlow } from "./UnlockDialogs";
+import { prefetchVehicle3D, Vehicle3D } from "./Vehicle3D";
+import { CodeUnlock, VehicleListPanel, VehicleListStrip } from "./VehicleList";
 
 type Filter = VehicleType | "all";
 
@@ -81,6 +89,7 @@ export default function VehicleMap() {
   );
   const stations = useMemo(() => (map.data ? toMapStations(map.data) : []), [map.data]);
   const counts = useMemo(() => countByType(all), [all]);
+  const groups = useMemo(() => vehicleGroups(map.data?.vehicles ?? [], filter), [map.data, filter]);
   const kind = renter?.renter_kind ?? "student";
   const prices = useMemo(() => pricesFor(tariffs.data?.items ?? [], kind), [tariffs.data, kind]);
 
@@ -138,6 +147,10 @@ export default function VehicleMap() {
       ? errorText(reserve.error.code)
       : null;
 
+  // Điểm nhấn 3D của thẻ xe (story 13.7): nạp sẵn three.js lúc máy rảnh, sau khi bản đồ đã có dữ liệu.
+  const mapLoaded = !!map.data;
+  useEffect(() => (mapLoaded ? prefetchVehicle3D() : undefined), [mapLoaded]);
+
   // Esc đóng thẻ xe và trả tiêu điểm về chỗ cũ (nếu không có hộp thoại nào đang mở).
   const returnFocus = useRef<Element | null>(null);
   const open = info !== null;
@@ -187,239 +200,324 @@ export default function VehicleMap() {
 
   const signInTo = qrToken ? signInPath(qrPath(qrToken)) : undefined;
 
+  const filterChips = (className: string) => (
+    <FilterChips
+      label={T.filterLabel}
+      value={filter}
+      onValueChange={(v) => {
+        if (!v) return;
+        setFilter(v as Filter);
+        select(null);
+      }}
+      className={className}
+      options={[
+        { value: "all", label: T.all, count: counts.all },
+        ...(["e_scooter", "e_bike", "bike"] as const).map((t) => ({
+          value: t,
+          label: VEHICLE_TYPE_TEXT[t],
+          count: counts[t],
+        })),
+      ]}
+    />
+  );
+
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-map-base">
+    <main
+      className={cn(
+        "relative h-dvh w-full overflow-hidden bg-map-base",
+        renter && "lg:bg-canvas lg:py-4 lg:pr-4 lg:pl-[280px]",
+      )}
+    >
       <title>{T.documentTitle}</title>
-      <MapView
-        className="h-full w-full rounded-none"
-        label={T.region}
-        zoomInLabel={T.zoomIn}
-        zoomOutLabel={T.zoomOut}
-        mode="renter"
-        vehicles={vehicles}
-        stations={stations}
-        selectedVehicleId={selected}
-        onSelectVehicle={select}
-        follow={followAt}
-        followOffset={followOffset}
-        controlsClassName="top-[calc(10rem+var(--offline-gap,0px))] right-4 md:top-[calc(6rem+var(--offline-gap,0px))] md:right-8"
-        onReady={() => setMapReady(true)}
-      />
-      <header className="pointer-events-none absolute inset-x-0 top-[var(--offline-gap,0px)] flex flex-col gap-3 p-4 md:flex-row md:items-center md:gap-4 md:px-8 md:py-6">
-        <div className="flex items-center justify-between gap-3 md:contents">
-          <Link
-            to="/"
-            aria-label={T.home(BRAND)}
-            className="pointer-events-auto inline-flex items-center gap-3 rounded-nav bg-card py-1.5 pr-1.5 pl-1.5 sm:pr-5 font-display-type text-[22px] uppercase leading-none text-ink no-underline"
+      {renter ? <RenterRail /> : null}
+      {/* Laptop của Người thuê: bản đồ và các lớp nổi nằm trong khung bo lớn cạnh thanh bên. */}
+      <div className={cn("relative h-full w-full", renter && "lg:overflow-hidden lg:rounded-2xl")}>
+        <MapView
+          className="h-full w-full rounded-none"
+          label={T.region}
+          zoomInLabel={T.zoomIn}
+          zoomOutLabel={T.zoomOut}
+          mode="renter"
+          vehicles={vehicles}
+          stations={stations}
+          selectedVehicleId={selected}
+          onSelectVehicle={select}
+          follow={followAt}
+          followOffset={followOffset}
+          controlsClassName={cn(
+            "top-[calc(10rem+var(--offline-gap,0px))] right-4 md:top-[calc(6rem+var(--offline-gap,0px))] md:right-8",
+            // Laptop: nút phóng to ở góc dưới phải; thẻ xe đang mở thì lùi sang trái thẻ.
+            renter && "lg:top-auto lg:bottom-12",
+            renter && (info ? "lg:right-[416px]" : "lg:right-6"),
+          )}
+          onReady={() => setMapReady(true)}
+        />
+        <header className="pointer-events-none absolute inset-x-0 top-[var(--offline-gap,0px)] flex flex-col gap-3 p-4 md:flex-row md:items-center md:gap-4 md:px-8 md:py-6">
+          <div className="flex items-center justify-between gap-3 md:contents">
+            <Link
+              to="/"
+              aria-label={T.home(BRAND)}
+              className={cn(
+                "pointer-events-auto inline-flex items-center gap-3 rounded-nav bg-card py-1.5 pr-1.5 pl-1.5 sm:pr-5 font-display-type text-[22px] uppercase leading-none text-ink no-underline",
+                renter && "lg:hidden",
+              )}
+            >
+              <BrandMark />
+              <span className="hidden sm:inline">{BRAND}</span>
+            </Link>
+            <AccountBar className={cn("pointer-events-auto md:order-3", renter && "lg:ml-auto")} />
+          </div>
+          <div
+            className={cn(
+              "pointer-events-auto max-w-full self-start overflow-x-auto rounded-nav bg-card p-1.5 md:order-2 md:ml-auto",
+              renter && "lg:hidden",
+            )}
           >
-            <BrandMark />
-            <span className="hidden sm:inline">{BRAND}</span>
-          </Link>
-          <AccountBar className="pointer-events-auto md:order-3" />
-        </div>
-        <div className="pointer-events-auto max-w-full self-start overflow-x-auto rounded-nav bg-card p-1.5 md:order-2 md:ml-auto">
-          <FilterChips
-            label={T.filterLabel}
-            value={filter}
-            onValueChange={(v) => {
-              if (!v) return;
-              setFilter(v as Filter);
-              select(null);
-            }}
-            className="flex-nowrap gap-1"
-            options={[
-              { value: "all", label: T.all, count: counts.all },
-              ...(["e_scooter", "e_bike", "bike"] as const).map((t) => ({
-                value: t,
-                label: VEHICLE_TYPE_TEXT[t],
-                count: counts[t],
-              })),
-            ]}
-          />
-        </div>
-      </header>
-      {info ? (
-        <div
-          ref={cardRef}
-          className="absolute inset-x-0 bottom-0 z-10 md:inset-x-auto md:right-8 md:bottom-8 md:w-[380px]"
-        >
-          <VehicleCard
-            vehicle={info}
-            price={prices[info.vehicleType]}
-            onClose={close}
-            className="rounded-b-none pb-[calc(24px+env(safe-area-inset-bottom))] md:rounded-b-xl md:pb-card"
-            priceLabel={renter ? R.priceLabel(kind) : undefined}
-            priceLink={
-              <Link
-                to="/app/bang-gia"
-                className="inline-flex min-h-touch items-center text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
+            {filterChips("flex-nowrap gap-1")}
+          </div>
+        </header>
+        {info ? (
+          <div
+            ref={cardRef}
+            className={cn(
+              "absolute inset-x-0 bottom-0 z-10 md:inset-x-auto md:right-8 md:bottom-8 md:w-[380px]",
+              renter &&
+                "lg:top-24 lg:right-6 lg:bottom-auto lg:max-h-[calc(100%-13rem)] lg:overflow-y-auto lg:rounded-xl",
+            )}
+          >
+            <VehicleCard
+              vehicle={info}
+              price={prices[info.vehicleType]}
+              onClose={close}
+              visual={<Vehicle3D type={info.vehicleType} className="-mt-1 h-32 md:h-36" />}
+              className="rounded-b-none pb-[calc(24px+env(safe-area-inset-bottom))] md:rounded-b-xl md:pb-card"
+              priceLabel={renter ? R.priceLabel(kind) : undefined}
+              priceLink={
+                <Link
+                  to="/app/bang-gia"
+                  className="inline-flex min-h-touch items-center text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
+                >
+                  {R.tariffs}
+                </Link>
+              }
+              note={
+                unavailable ? (
+                  <p role="status" className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
+                    {unavailable} {R.pickOther}
+                  </p>
+                ) : minorDamage ? (
+                  <p className="m-0 flex items-start gap-2 rounded-md bg-mist p-3 text-pretty text-body-md text-ink">
+                    <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
+                    <span>{DAMAGE_CARD_TEXT.minor(minorDamage)}</span>
+                  </p>
+                ) : null
+              }
+              signInTo={signInTo}
+              actions={
+                renter && trip ? (
+                  // Đang có chuyến: không giữ hay mở thêm xe, lối duy nhất là về chuyến đó.
+                  <div className="flex flex-col gap-2">
+                    <Button asChild className="w-full">
+                      <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
+                    </Button>
+                    <Button asChild variant="text" className="self-center">
+                      <Link to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</Link>
+                    </Button>
+                  </div>
+                ) : renter && !unavailable ? (
+                  <div className="flex flex-col gap-2">
+                    {heldThis && left !== null ? (
+                      <p className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
+                        {RESERVE_TEXT.heldThis(formatCountdown(left))}
+                      </p>
+                    ) : null}
+                    {reserveError ? (
+                      <p role="alert" className="m-0 text-body-md text-danger-strong">
+                        {reserveError}
+                      </p>
+                    ) : null}
+                    <div className="flex gap-2">
+                      {heldThis ? null : (
+                        <Button
+                          variant="ghost"
+                          className="flex-1 px-3"
+                          disabled={reserve.isPending}
+                          onClick={() => reserve.mutate(info.code, { onSuccess: close })}
+                        >
+                          {reserve.isPending ? RESERVE_TEXT.holding : RESERVE_TEXT.hold}
+                        </Button>
+                      )}
+                      {/* Bước tùy chọn (NT-05): không tính vào số lần chạm tới lúc mở khóa. */}
+                      <Button asChild variant="ghost" className="flex-1 px-3">
+                        <Link to={destinationPath(info.code)}>{UNLOCK_TEXT.destination}</Link>
+                      </Button>
+                    </div>
+                    <Button
+                      className="w-full lg:hidden"
+                      disabled={unlock.pending || !online}
+                      onClick={() => unlock.check(info.code, info.batteryPct)}
+                    >
+                      {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(info.code)}
+                    </Button>
+                    {/* Laptop không quét QR được: mở khóa bằng mã in trên xe. */}
+                    <CodeUnlock
+                      className="hidden lg:flex"
+                      pending={unlock.pending}
+                      disabled={!online}
+                      onUnlock={(code) =>
+                        unlock.check(code, code === info.code ? info.batteryPct : undefined)
+                      }
+                    />
+                    <Button asChild variant="text" className="self-center">
+                      <Link to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</Link>
+                    </Button>
+                  </div>
+                ) : renter ? (
+                  false
+                ) : undefined
+              }
+            />
+          </div>
+        ) : (
+          <div
+            className={cn(
+              "pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-start gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:inset-x-auto md:bottom-8 md:left-8 md:w-[420px] md:p-0",
+              renter && "lg:bottom-6 lg:left-[408px]",
+            )}
+          >
+            {map.isPending ? (
+              <p
+                role="status"
+                className="pointer-events-auto m-0 rounded-tag bg-card px-4 py-2 text-body-md text-ink-secondary"
               >
-                {R.tariffs}
-              </Link>
-            }
-            note={
-              unavailable ? (
-                <p role="status" className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
-                  {unavailable} {R.pickOther}
-                </p>
-              ) : minorDamage ? (
-                <p className="m-0 flex items-start gap-2 rounded-md bg-mist p-3 text-pretty text-body-md text-ink">
-                  <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
-                  <span>{DAMAGE_CARD_TEXT.minor(minorDamage)}</span>
-                </p>
-              ) : null
-            }
-            signInTo={signInTo}
-            actions={
-              renter && trip ? (
-                // Đang có chuyến: không giữ hay mở thêm xe, lối duy nhất là về chuyến đó.
-                <div className="flex flex-col gap-2">
+                {T.loading}
+              </p>
+            ) : null}
+            {qrToken && qr.isPending ? (
+              <p
+                role="status"
+                className="pointer-events-auto m-0 rounded-tag bg-card px-4 py-2 text-body-md text-ink-secondary"
+              >
+                {R.qrLoading}
+              </p>
+            ) : null}
+            {qrToken && qr.isError ? (
+              <div
+                role="alert"
+                className="pointer-events-auto flex w-full items-center justify-between gap-4 rounded-xl bg-card p-panel"
+              >
+                <p className="m-0 text-body-md text-ink">{R.qrNotFound}</p>
+                <Button variant="ghost" size="md" onClick={leaveQr}>
+                  {R.closeNote}
+                </Button>
+              </div>
+            ) : null}
+            {map.data && all.length === 0 ? (
+              <p
+                role="status"
+                className="pointer-events-auto m-0 rounded-xl bg-card p-panel text-body-md text-ink"
+              >
+                {T.empty}
+              </p>
+            ) : null}
+            {/* Chỉ báo lỗi khi chưa có dữ liệu nào; lần làm mới hỏng thì giữ dữ liệu cũ, thử lại ở lượt sau. */}
+            {map.isError && !map.data ? (
+              <div
+                role="alert"
+                className="pointer-events-auto flex w-full items-center justify-between gap-4 rounded-xl bg-card p-panel"
+              >
+                <p className="m-0 text-body-md text-ink">{T.error}</p>
+                <Button variant="ghost" size="md" onClick={() => map.refetch()}>
+                  {T.retry}
+                </Button>
+              </div>
+            ) : null}
+            {renter ? (
+              <div className="pointer-events-auto flex w-full flex-col gap-2 md:w-[380px] lg:hidden">
+                {hold && left !== null ? (
+                  <HeldPanel
+                    reservation={hold}
+                    secondsLeft={left}
+                    cancelling={cancel.isPending}
+                    onCancel={() => cancel.mutate()}
+                  />
+                ) : null}
+                <BalanceCard />
+                {trip ? (
                   <Button asChild className="w-full">
                     <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
                   </Button>
-                  <Button asChild variant="text" className="self-center">
-                    <Link to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</Link>
-                  </Button>
-                </div>
-              ) : renter && !unavailable ? (
-                <div className="flex flex-col gap-2">
-                  {heldThis && left !== null ? (
-                    <p className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
-                      {RESERVE_TEXT.heldThis(formatCountdown(left))}
-                    </p>
-                  ) : null}
-                  {reserveError ? (
-                    <p role="alert" className="m-0 text-body-md text-danger-strong">
-                      {reserveError}
-                    </p>
-                  ) : null}
-                  <div className="flex gap-2">
-                    {heldThis ? null : (
-                      <Button
-                        variant="ghost"
-                        className="flex-1 px-3"
-                        disabled={reserve.isPending}
-                        onClick={() => reserve.mutate(info.code, { onSuccess: close })}
+                ) : (
+                  <>
+                    {online ? null : (
+                      <p
+                        id="mat-mang"
+                        className="m-0 rounded-xl bg-card px-4 py-2 text-body-md text-ink"
                       >
-                        {reserve.isPending ? RESERVE_TEXT.holding : RESERVE_TEXT.hold}
-                      </Button>
+                        {MAP_TRIP_TEXT.offline}
+                      </p>
                     )}
-                    {/* Bước tùy chọn (NT-05): không tính vào số lần chạm tới lúc mở khóa. */}
-                    <Button asChild variant="ghost" className="flex-1 px-3">
-                      <Link to={destinationPath(info.code)}>{UNLOCK_TEXT.destination}</Link>
+                    <Button
+                      className="w-full"
+                      disabled={unlock.pending || !online}
+                      aria-describedby={online ? undefined : "mat-mang"}
+                      onClick={() =>
+                        hold ? unlock.check(hold.vehicle_code) : navigate(APP_PATHS.scan)
+                      }
+                    >
+                      {unlock.pending
+                        ? UNLOCK_TEXT.checking
+                        : hold
+                          ? UNLOCK_TEXT.unlock(hold.vehicle_code)
+                          : UNLOCK_TEXT.scan}
                     </Button>
-                  </div>
-                  <Button
-                    className="w-full"
-                    disabled={unlock.pending || !online}
-                    onClick={() => unlock.check(info.code, info.batteryPct)}
-                  >
-                    {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(info.code)}
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
+        )}
+        {renter && info ? (
+          <VehicleListStrip code={info.code} vehicleType={info.vehicleType} onShowList={close} />
+        ) : renter ? (
+          <VehicleListPanel
+            groups={groups}
+            total={vehicles.length}
+            filters={filterChips("gap-1.5")}
+            onSelect={select}
+            footer={
+              <div className="flex flex-col gap-2 border-line border-t pt-4">
+                {hold && left !== null ? (
+                  <HeldPanel
+                    reservation={hold}
+                    secondsLeft={left}
+                    cancelling={cancel.isPending}
+                    onCancel={() => cancel.mutate()}
+                    className="bg-mist"
+                  />
+                ) : null}
+                {trip ? (
+                  <Button asChild className="w-full">
+                    <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
                   </Button>
-                  <Button asChild variant="text" className="self-center">
-                    <Link to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</Link>
-                  </Button>
-                </div>
-              ) : renter ? (
-                false
-              ) : undefined
+                ) : (
+                  <>
+                    {online ? null : (
+                      <p className="m-0 text-body-md text-ink">{MAP_TRIP_TEXT.offline}</p>
+                    )}
+                    <CodeUnlock
+                      className="flex"
+                      pending={unlock.pending}
+                      disabled={!online}
+                      onUnlock={(code) => unlock.check(code)}
+                    />
+                  </>
+                )}
+              </div>
             }
           />
-        </div>
-      ) : (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-start gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:inset-x-auto md:bottom-8 md:left-8 md:w-[420px] md:p-0">
-          {map.isPending ? (
-            <p
-              role="status"
-              className="pointer-events-auto m-0 rounded-tag bg-card px-4 py-2 font-mono text-label-mono uppercase text-ink-secondary"
-            >
-              {T.loading}
-            </p>
-          ) : null}
-          {qrToken && qr.isPending ? (
-            <p
-              role="status"
-              className="pointer-events-auto m-0 rounded-tag bg-card px-4 py-2 font-mono text-label-mono uppercase text-ink-secondary"
-            >
-              {R.qrLoading}
-            </p>
-          ) : null}
-          {qrToken && qr.isError ? (
-            <div
-              role="alert"
-              className="pointer-events-auto flex w-full items-center justify-between gap-4 rounded-xl bg-card p-panel"
-            >
-              <p className="m-0 text-body-md text-ink">{R.qrNotFound}</p>
-              <Button variant="ghost" size="md" onClick={leaveQr}>
-                {R.closeNote}
-              </Button>
-            </div>
-          ) : null}
-          {map.data && all.length === 0 ? (
-            <p
-              role="status"
-              className="pointer-events-auto m-0 rounded-xl bg-card p-panel text-body-md text-ink"
-            >
-              {T.empty}
-            </p>
-          ) : null}
-          {/* Chỉ báo lỗi khi chưa có dữ liệu nào; lần làm mới hỏng thì giữ dữ liệu cũ, thử lại ở lượt sau. */}
-          {map.isError && !map.data ? (
-            <div
-              role="alert"
-              className="pointer-events-auto flex w-full items-center justify-between gap-4 rounded-xl bg-card p-panel"
-            >
-              <p className="m-0 text-body-md text-ink">{T.error}</p>
-              <Button variant="ghost" size="md" onClick={() => map.refetch()}>
-                {T.retry}
-              </Button>
-            </div>
-          ) : null}
-          {renter ? (
-            <div className="pointer-events-auto flex w-full flex-col gap-2 md:w-[380px]">
-              {hold && left !== null ? (
-                <HeldPanel
-                  reservation={hold}
-                  secondsLeft={left}
-                  cancelling={cancel.isPending}
-                  onCancel={() => cancel.mutate()}
-                />
-              ) : null}
-              <BalanceCard />
-              {trip ? (
-                <Button asChild className="w-full">
-                  <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
-                </Button>
-              ) : (
-                <>
-                  {online ? null : (
-                    <p
-                      id="mat-mang"
-                      className="m-0 rounded-xl bg-card px-4 py-2 text-body-md text-ink"
-                    >
-                      {MAP_TRIP_TEXT.offline}
-                    </p>
-                  )}
-                  <Button
-                    className="w-full"
-                    disabled={unlock.pending || !online}
-                    aria-describedby={online ? undefined : "mat-mang"}
-                    onClick={() =>
-                      hold ? unlock.check(hold.vehicle_code) : navigate(APP_PATHS.scan)
-                    }
-                  >
-                    {unlock.pending
-                      ? UNLOCK_TEXT.checking
-                      : hold
-                        ? UNLOCK_TEXT.unlock(hold.vehicle_code)
-                        : UNLOCK_TEXT.scan}
-                  </Button>
-                </>
-              )}
-            </div>
-          ) : null}
-        </div>
-      )}
+        ) : null}
+      </div>
       {unlock.dialogs}
     </main>
   );

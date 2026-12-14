@@ -24,6 +24,23 @@ export const RENTER_MAP_TEXT = {
   closeNote: "Đóng",
 } as const;
 
+/** Danh sách xe bên trái bản đồ trên laptop (story 4.18). */
+export const VEHICLE_LIST_TEXT = {
+  ready: "xe sẵn sàng",
+  list: "Danh sách xe sẵn sàng",
+  outside: "Ngoài bãi",
+  none: "Không còn xe loại này sẵn sàng.",
+  search: "Tìm mã xe",
+  searchHint: "Tìm mã xe, ví dụ A-01",
+  clearSearch: "Xóa mã đang tìm",
+  noMatch: (q: string) => `Không có xe sẵn sàng nào mang mã ${q}.`,
+  viewing: (code: string) => `Đang xem ${code}`,
+  showList: "Hiện danh sách",
+  row: (code: string, battery: string | null) => (battery ? `${code}, ${battery}` : code),
+  battery: (pct: number, range: string | null) =>
+    range ? `pin ${pct}%, còn khoảng ${range}` : `pin ${pct}%`,
+} as const;
+
 /** Báo hỏng trên thẻ xe (story 7.3): lỗi nặng chặn thuê và nêu lý do, lỗi nhẹ vẫn cho thuê kèm ghi chú. */
 export const DAMAGE_CARD_TEXT = {
   major: "Xe này đang chờ sửa một lỗi nặng nên chưa cho thuê.",

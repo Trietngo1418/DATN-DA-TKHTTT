@@ -88,6 +88,9 @@ describe("format", () => {
 
   it("phần trăm: thang 0–100 và thang 0–1 tách hai hàm", () => {
     expect(formatPercent(1)).toBe("1%");
+    expect(formatPercent(0.28)).toBe("0,3%");
+    expect(formatPercent(0.01)).toBe("0,1%");
+    expect(formatPercent(0)).toBe("0%");
     expect(formatPercent(82)).toBe("82%");
     expect(formatPercentFromRatio(0.82)).toBe("82%");
   });

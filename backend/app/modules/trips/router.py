@@ -14,6 +14,7 @@ from app.core.errors import AppError
 from app.core.media_api import media_url
 from app.core.permissions import CurrentUser, Perm, require
 from app.modules.catalog.pricing import Fare
+from app.modules.fleet.schemas import range_m
 from app.modules.trips import photos, repo, rides, service, staff_detail
 from app.modules.trips.schemas import (
     AdminTripDetail,
@@ -223,6 +224,9 @@ async def current_trip(session: SessionDep, user: Renter) -> CurrentTripOut:
         fare_warned=t.fare_warned_at is not None,
         return_requested=t.return_requested_at is not None,
         battery_pct=c.battery_pct,
+        range_m=None
+        if c.battery_pct is None
+        else range_m(c.vehicle_type, c.battery_pct, c.vehicle_code),
         lon=c.lon,
         lat=c.lat,
         end_command_id=c.end_command_id,

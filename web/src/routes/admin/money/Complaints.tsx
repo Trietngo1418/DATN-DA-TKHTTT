@@ -1,21 +1,35 @@
 // QT-17 Khiếu nại chờ xử lý và QT-18 Xử lý khiếu nại cước (story 8.4 phần quản trị; FR-34, AD-12, AD-17).
-// Theo mockups/admin-desktop.html màn 3: danh sách bên trái, bên phải là lộ trình Chuyến kèm Cước tách khoản
-// và khối quyết định. Nút chính ghi số tiền ("Chấp nhận, hoàn 1.600đ"), không có bước hỏi lại (EXPERIENCE.md).
-// Chỉ Quản trị viên vào được (quyền `complaint.decide`); bộ lọc và khiếu nại đang mở nằm trên URL.
+// Danh sách (luật bố cục R11.2): một thẻ kéo tới đáy, cột đầu là người thuê (họ tên, email). Bấm một dòng
+// mở trang xử lý (`?id=`, R11.3): 8 cột trái là định danh (người thuê, lời khiếu nại, Chuyến, Cước tách
+// khoản, lộ trình nếu có), 4 cột phải là khối quyết định. Nút chính ghi số tiền ("Chấp nhận, hoàn 1.600đ"),
+// không có bước hỏi lại (EXPERIENCE.md). Chỉ Quản trị viên vào được (quyền `complaint.decide`); bộ lọc và
+// khiếu nại đang mở nằm trên URL.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { ApiError, api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
 import { SegmentedToggle } from "@/components/SegmentedToggle";
-import { StatusChip } from "@/components/StatusChip";
 import { SHELL_TEXT, COMPLAINT_TEXT as T } from "@/copy/admin";
 import { formatDate, formatDistance, formatMoney, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AiSuggestion } from "../AiSuggestion";
 import { adminErrorText, fieldErrorTypes, parseWhole } from "../forms";
 import { AdminToolbar } from "../shell";
-import { Card, Field, inputClass, PillSelect, tableClass, tdClass, thClass } from "../ui";
+import {
+  Card,
+  CardTitle,
+  Field,
+  inputClass,
+  ListBody,
+  ListCard,
+  ListEmpty,
+  ListFilters,
+  PillSelect,
+  personRowClass,
+  tdClass,
+  thClass,
+} from "../ui";
 import {
   type AmountProblem,
   amountProblem,
@@ -30,7 +44,7 @@ import {
   fareParts,
   maxRefund,
   readFilter,
-  renterName,
+  renterLabel,
   STATUSES,
   type StaffComplaint,
   shortId,
@@ -58,100 +72,91 @@ function useComplaints(status: ComplaintStatus, category: ComplaintCategory | ""
 }
 
 export function Complaints() {
+  const [params] = useSearchParams();
+  const id = readFilter(params).id;
+  return id ? <ComplaintPage key={id} id={id} /> : <ComplaintList />;
+}
+
+function ComplaintList() {
   const [params, setParams] = useSearchParams();
   const filter = readFilter(params);
   const list = useComplaints(filter.status, filter.category);
   const pending = useComplaints("pending", "");
   const update = (patch: Partial<ComplaintFilter>) =>
     setParams(writeFilter({ ...filter, ...patch }), { replace: true });
+  const open = (id: string) => setParams(writeFilter({ ...filter, id }));
 
   const rows = list.data ?? [];
-  // Chưa chọn thì mở khiếu nại đầu danh sách, như mockup.
-  const openId = filter.id || rows[0]?.id || "";
   const now = new Date();
+  const isPending = filter.status === "pending";
 
   return (
     <>
       <title>{SHELL_TEXT.title(T.screen)}</title>
-      <AdminToolbar title={T.screen}>
-        <SegmentedToggle
-          label={T.statusLabel}
-          value={filter.status}
-          onValueChange={(v) => update({ status: v as ComplaintStatus, id: "" })}
-          options={STATUSES.map((s) => ({
-            value: s,
-            label:
-              s === "pending" && pending.data
-                ? T.statusCount(T.status.pending, pending.data.length)
-                : T.status[s],
-          }))}
-        />
-        <PillSelect
-          label={T.categoryFilter}
-          value={filter.category}
-          onChange={(v) => update({ category: v, id: "" })}
-          options={[
-            { value: "" as const, label: T.allCategories },
-            ...CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c) })),
-          ]}
-        />
-      </AdminToolbar>
-      <div className="grid min-h-0 flex-1 grid-cols-[340px_minmax(0,1fr)] gap-3 min-[1400px]:grid-cols-[380px_minmax(0,1fr)]">
-        <Card className="flex min-h-0 flex-col overflow-y-auto p-3">
-          {list.isPending ? (
-            <p className="p-3 text-body-md text-ink-secondary">{T.loading}</p>
-          ) : list.isError ? (
-            <p className="p-3 text-body-md text-danger-strong">{T.loadError}</p>
-          ) : rows.length === 0 ? (
-            <p className="p-3 text-body-md text-ink-secondary">{T.empty[filter.status]}</p>
-          ) : (
-            <table className={cn(tableClass, list.isPlaceholderData && "opacity-60")}>
-              <thead>
-                <tr>
-                  <th className={thClass}>{T.col.complaint}</th>
-                  <th className={thClass}>{T.col.category}</th>
-                  <th className={cn(thClass, "text-right")}>
-                    {filter.status === "pending" ? T.col.wait : T.col.decided}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((c) => (
-                  <ComplaintRow
-                    key={c.id}
-                    c={c}
-                    on={c.id === openId}
-                    now={now}
-                    onOpen={() => update({ id: c.id })}
-                  />
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Card>
-        {openId ? (
-          <ComplaintDetail key={openId} id={openId} onDecided={() => update({ id: openId })} />
+      <AdminToolbar title={T.screen} />
+      <ListCard>
+        <ListFilters count={list.data && !isPending ? T.count(rows.length) : null}>
+          <SegmentedToggle
+            label={T.statusLabel}
+            value={filter.status}
+            onValueChange={(v) => update({ status: v as ComplaintStatus, id: "" })}
+            className="bg-mist"
+            options={STATUSES.map((s) => ({
+              value: s,
+              label:
+                s === "pending" && pending.data
+                  ? T.statusCount(T.status.pending, pending.data.length)
+                  : T.status[s],
+            }))}
+          />
+          <span className="rounded-pill ring-1 ring-line">
+            <PillSelect
+              label={T.categoryFilter}
+              value={filter.category}
+              onChange={(v) => update({ category: v, id: "" })}
+              className="h-10 min-h-10"
+              options={[
+                { value: "" as const, label: T.allCategories },
+                ...CATEGORIES.map((c) => ({ value: c, label: categoryLabel(c) })),
+              ]}
+            />
+          </span>
+        </ListFilters>
+        {list.isPending ? (
+          <p className="mt-4 text-body-md text-ink-secondary">{T.loading}</p>
+        ) : list.isError ? (
+          <p role="alert" className="mt-4 text-body-md text-danger-strong">
+            {T.loadError}
+          </p>
         ) : (
-          <Card className="grid place-items-center">
-            <p className="max-w-[360px] text-center text-body-md text-ink-secondary">{T.pick}</p>
-          </Card>
+          <ListBody
+            dim={list.isPlaceholderData}
+            head={
+              <>
+                <th className={thClass}>{T.col.renter}</th>
+                <th className={thClass}>{T.col.complaint}</th>
+                <th className={thClass}>{T.col.vehicle}</th>
+                <th className={thClass}>{T.col.sent}</th>
+                <th className={thClass}>{T.col.category}</th>
+                <th className={cn(thClass, "text-right")}>{T.col.requested}</th>
+                <th className={cn(thClass, "text-right")}>
+                  {isPending ? T.col.wait : T.col.decided}
+                </th>
+              </>
+            }
+            empty={rows.length === 0 ? <ListEmpty text={T.empty[filter.status]} /> : null}
+          >
+            {rows.map((c) => (
+              <ComplaintRow key={c.id} c={c} now={now} onOpen={() => open(c.id)} />
+            ))}
+          </ListBody>
         )}
-      </div>
+      </ListCard>
     </>
   );
 }
 
-function ComplaintRow({
-  c,
-  on,
-  now,
-  onOpen,
-}: {
-  c: StaffComplaint;
-  on: boolean;
-  now: Date;
-  onOpen: () => void;
-}) {
+function ComplaintRow({ c, now, onOpen }: { c: StaffComplaint; now: Date; onOpen: () => void }) {
   const right =
     c.status === "pending"
       ? waitingText(c.created_at, now)
@@ -159,31 +164,57 @@ function ComplaintRow({
         ? formatDate(c.decided_at)
         : "";
   return (
-    <tr
-      className={cn("cursor-pointer hover:bg-mist", on && "bg-mist")}
-      onClick={onOpen}
-      aria-selected={on}
-    >
-      <td className={tdClass}>
+    <tr className={personRowClass} onClick={onOpen}>
+      <td className={cn(tdClass, "max-w-[280px]")}>
         <button
           type="button"
-          onClick={onOpen}
-          className="cursor-pointer text-left font-semibold text-ink"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen();
+          }}
+          className="block max-w-full cursor-pointer truncate text-left font-semibold text-ink hover:underline"
         >
-          {renterName(c.renter_email)}
+          {renterLabel(c)}
         </button>
-        <div className="font-mono text-label-mono-sm text-ink-tertiary uppercase num">
-          {T.rowMeta(shortId(c.id), c.vehicle_code, formatDate(c.created_at))}
-        </div>
+        <span className="block truncate text-ink-secondary">{c.renter_email}</span>
       </td>
-      <td className={cn(tdClass, "text-body-sm")}>{categoryLabel(c.category)}</td>
+      <td className={cn(tdClass, "whitespace-nowrap num")}>#{shortId(c.id)}</td>
+      <td className={cn(tdClass, "whitespace-nowrap font-semibold num")}>{c.vehicle_code}</td>
+      <td className={cn(tdClass, "whitespace-nowrap num")}>
+        {formatDate(c.created_at)} {formatTime(c.created_at)}
+      </td>
+      <td className={cn(tdClass, "max-w-[240px] truncate")}>{categoryLabel(c.category)}</td>
+      <td className={cn(tdClass, "whitespace-nowrap text-right num")}>
+        {formatMoney(c.requested_amount)}
+      </td>
       <td className={cn(tdClass, "whitespace-nowrap text-right font-semibold num")}>{right}</td>
     </tr>
   );
 }
 
+/** Trang xử lý một khiếu nại; "Về danh sách khiếu nại" giữ bộ lọc đang xem. */
+function ComplaintPage({ id }: { id: string }) {
+  const [params] = useSearchParams();
+  const { pathname } = useLocation();
+  const rest = writeFilter({ ...readFilter(params), id: "" }).toString();
+  return (
+    <>
+      <title>{SHELL_TEXT.title(T.detail)}</title>
+      <AdminToolbar title={T.detail}>
+        <Link
+          to={rest ? `${pathname}?${rest}` : pathname}
+          className="text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
+        >
+          {T.back}
+        </Link>
+      </AdminToolbar>
+      <ComplaintDetail id={id} />
+    </>
+  );
+}
+
 /** `onDecided`: giữ khiếu nại vừa xử lý mở ở cột phải (nó rời danh sách chờ) để thấy kết quả. */
-function ComplaintDetail({ id, onDecided }: { id: string; onDecided: () => void }) {
+function ComplaintDetail({ id }: { id: string }) {
   const qc = useQueryClient();
   const detail = useQuery({
     queryKey: detailKey(id),
@@ -228,11 +259,43 @@ function ComplaintDetail({ id, onDecided }: { id: string; onDecided: () => void 
   }
   const c = detail.data;
   const track = c.track ?? [];
+  const tripAt = `${formatDate(c.trip_started_at)} ${formatTime(c.trip_started_at)}`;
   return (
-    <div className="grid min-h-0 grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-3">
-      <Card className="flex min-h-0 flex-col overflow-hidden p-0">
-        <div className="relative min-h-[300px] flex-1">
-          {track.length > 0 ? (
+    <div className="grid min-h-0 flex-1 grid-cols-12 items-start gap-4 overflow-y-auto">
+      <div className="col-span-8 flex min-w-0 flex-col gap-4">
+        <Card className="flex flex-col gap-4">
+          <header className="flex flex-col gap-1.5">
+            <h2 className="m-0 font-display-type text-display-xs uppercase leading-none text-ink">
+              {renterLabel(c)}
+            </h2>
+            <p className="m-0 text-body-md text-ink-secondary num">
+              {T.head(c.renter_email, shortId(c.id))}
+            </p>
+          </header>
+          <blockquote className="m-0 border-ink border-l-2 pl-3 text-body-lg text-ink">
+            {c.content}
+          </blockquote>
+          <dl className="m-0 grid grid-cols-2 gap-x-8">
+            <Line label={T.trip}>{T.tripValue(c.vehicle_code, tripAt)}</Line>
+            <Line label={T.distance}>{formatDistance(c.actual_m)}</Line>
+            <Line
+              label={T.charged}
+              sub={c.fare ? fareParts(c.fare) : undefined}
+              className="col-span-2"
+            >
+              {c.fare ? formatMoney(c.fare.total) : T.noFare}
+            </Line>
+            <Line label={T.requested}>{formatMoney(c.requested_amount)}</Line>
+            <Line label={T.refunded}>{formatMoney(c.refunded_for_trip)}</Line>
+            {track.length === 0 ? (
+              <Line label={T.route}>
+                <span className="font-normal text-ink-secondary">{T.noTrack}</span>
+              </Line>
+            ) : null}
+          </dl>
+        </Card>
+        {track.length > 0 ? (
+          <Card className="relative h-[360px] overflow-hidden p-0">
             <TrackMap
               track={track}
               label={T.map}
@@ -241,50 +304,45 @@ function ComplaintDetail({ id, onDecided }: { id: string; onDecided: () => void 
               className="absolute inset-0"
               onIdle={onIdle}
             />
-          ) : (
-            <p className="grid h-full place-items-center bg-mist p-6 text-center text-body-md text-ink-secondary">
-              {T.noTrack}
-            </p>
-          )}
-          <span className="pointer-events-none absolute top-3.5 left-3.5">
-            <StatusChip className="bg-card">{T.travelled(formatDistance(c.actual_m))}</StatusChip>
-          </span>
-        </div>
-        <dl className="m-0 flex flex-col gap-1 px-5 pt-3 pb-5">
-          <Line label={T.trip}>
-            {T.tripValue(
-              c.vehicle_code,
-              `${formatDate(c.trip_started_at)} ${formatTime(c.trip_started_at)}`,
-            )}
-          </Line>
-          <Line label={T.charged}>{c.fare ? formatMoney(c.fare.total) : T.noFare}</Line>
-          {c.fare ? (
-            <p className="-mt-0.5 text-right text-help text-ink-tertiary num">
-              {fareParts(c.fare)}
-            </p>
-          ) : null}
-          <Line label={T.requested}>{formatMoney(c.requested_amount)}</Line>
-          <Line label={T.refunded}>{formatMoney(c.refunded_for_trip)}</Line>
-        </dl>
-      </Card>
+          </Card>
+        ) : null}
+      </div>
       <DecisionCard
         c={c}
         onSaved={store}
-        onDecided={(next) => {
-          store(next);
-          onDecided();
-        }}
+        onDecided={store}
         onStale={() => detail.refetch()}
+        className="col-span-4"
       />
     </div>
   );
 }
 
-function Line({ label, children }: { label: string; children: ReactNode }) {
+/** Một dòng dữ kiện; `sub` là dòng phụ một dòng (Cước tách khoản), cắt bằng "…" khi dài. */
+function Line({
+  label,
+  sub,
+  className,
+  children,
+}: {
+  label: string;
+  sub?: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-line border-b py-1.5">
-      <dt className="text-body-sm text-ink-secondary">{label}</dt>
-      <dd className="m-0 text-right font-semibold text-body-md text-ink num">{children}</dd>
+    <div className={cn("flex min-w-0 flex-col border-line border-t py-2", className)}>
+      <div className="flex items-baseline justify-between gap-3">
+        <dt className="shrink-0 text-body-md text-ink-secondary">{label}</dt>
+        <dd className="m-0 min-w-0 truncate text-right font-semibold text-body-md text-ink num">
+          {children}
+        </dd>
+      </div>
+      {sub ? (
+        <p className="m-0 truncate text-right text-body-md text-ink-tertiary num" title={sub}>
+          {sub}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -296,11 +354,13 @@ function DecisionCard({
   onSaved,
   onDecided,
   onStale,
+  className,
 }: {
   c: StaffComplaint;
   onSaved: (c: StaffComplaint) => void;
   onDecided: (c: StaffComplaint) => void;
   onStale: () => void;
+  className?: string;
 }) {
   const [decision, setDecision] = useState<Decision>("accept");
   const [amount, setAmount] = useState(() => String(suggestedRefund(c)));
@@ -364,14 +424,12 @@ function DecisionCard({
         : T.accept;
 
   return (
-    <Card className="flex min-h-0 flex-col gap-3 overflow-y-auto">
-      <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase">
-        {T.head(shortId(c.id), c.renter_email)}
-      </span>
-      <blockquote className="m-0 border-ink border-l-2 pl-3 text-body-md text-ink">
-        {c.content}
-      </blockquote>
-      <AiSuggestion view={complaintAiView(c)} note={T.aiNote} />
+    <Card className={cn("flex min-w-0 flex-col gap-4", className)}>
+      <CardTitle>{c.status === "pending" ? T.decision : T.result}</CardTitle>
+      <AiSuggestion
+        view={complaintAiView(c)}
+        note={c.status === "pending" ? T.aiNote : undefined}
+      />
       <div className="flex flex-col gap-2">
         <Field label={T.categoryField}>
           {(p) => (
@@ -391,16 +449,16 @@ function DecisionCard({
           )}
         </Field>
         {recategorize.isError ? (
-          <p className="text-body-sm text-danger-strong">{adminErrorText(recategorize.error)}</p>
+          <p className="m-0 text-body-md text-danger-strong">
+            {adminErrorText(recategorize.error)}
+          </p>
         ) : null}
       </div>
 
       {c.status === "pending" ? (
-        <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-3">
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend className="mb-2 font-mono text-label-mono-sm text-ink uppercase">
-              {T.decision}
-            </legend>
+            <legend className="sr-only">{T.decision}</legend>
             <SegmentedToggle
               label={T.decision}
               value={decision}
@@ -448,32 +506,30 @@ function DecisionCard({
               />
             )}
           </Field>
-          <div className="flex-1" />
           {formError ? (
-            <p role="alert" className="text-body-sm text-danger-strong">
+            <p role="alert" className="m-0 text-body-md text-danger-strong">
               {formError}
             </p>
           ) : null}
           <Button type="submit" size="lg" disabled={decide.isPending} className="w-full">
             {decide.isPending ? T.sending : label}
           </Button>
-          <p className="text-help text-ink-tertiary">{T.afterNote}</p>
+          <p className="m-0 text-body-md text-ink-secondary">{T.afterNote}</p>
         </form>
       ) : (
-        <div className="flex flex-col gap-2">
-          <span className="font-mono text-label-mono-sm text-ink uppercase">{T.result}</span>
-          <p className="text-body-lg font-semibold text-ink num">
+        <div className="flex flex-col gap-2 border-line border-t pt-4">
+          <p className="m-0 text-body-lg font-semibold text-ink num">
             {c.status === "accepted"
               ? T.resultAccepted(formatMoney(c.refund_amount ?? 0))
               : T.resultRejected}
           </p>
           {c.decided_at ? (
-            <p className="text-body-sm text-ink-secondary num">
+            <p className="m-0 text-body-md text-ink-secondary num">
               {T.decidedAt(`${formatDate(c.decided_at)} ${formatTime(c.decided_at)}`)}
             </p>
           ) : null}
           {c.internal_note ? (
-            <p className="text-body-sm text-ink-secondary">
+            <p className="m-0 text-body-md text-ink-secondary">
               {T.note}: {c.internal_note}
             </p>
           ) : null}

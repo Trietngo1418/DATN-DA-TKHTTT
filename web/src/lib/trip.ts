@@ -187,3 +187,45 @@ export function destinationOptions(
 export function routeMinutes(durationS: number): number {
   return Math.max(1, Math.ceil(durationS / 60));
 }
+
+/** Pin có thể không đủ tới điểm đến (story 11.3, FR-11): quãng còn đi được ngắn hơn đường còn lại.
+ *  Thiếu một trong hai số (xe đạp, chưa có đường) thì không nhắc. */
+export function rangeShort(
+  rangeM: number | null | undefined,
+  routeM: number | null | undefined,
+): boolean {
+  return rangeM != null && routeM != null && routeM > rangeM;
+}
+
+const EARTH_M = 6_371_000;
+const rad = (d: number) => (d * Math.PI) / 180;
+
+/** Khoảng cách mặt đất giữa hai điểm [lon, lat] (mét). */
+export function metersBetween(a: readonly [number, number], b: readonly [number, number]): number {
+  const dLat = rad(b[1] - a[1]);
+  const dLon = rad(b[0] - a[0]);
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLon / 2) ** 2;
+  return 2 * EARTH_M * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Đường còn lại tới cuối Tuyến gợi ý khi Xe đang ở `at`: từ Xe tới đỉnh gần nhất của tuyến, rồi
+ *  theo tuyến tới điểm cuối. Tuyến dưới hai điểm thì null. */
+export function remainingAlong(
+  line: readonly (readonly [number, number])[] | null | undefined,
+  at: readonly [number, number] | null,
+): number | null {
+  if (!line || line.length < 2 || !at) return null;
+  let nearest = 0;
+  let best = Number.POSITIVE_INFINITY;
+  line.forEach((p, i) => {
+    const d = metersBetween(p, at);
+    if (d < best) {
+      best = d;
+      nearest = i;
+    }
+  });
+  let rest = best;
+  for (let i = nearest; i < line.length - 1; i += 1) rest += metersBetween(line[i], line[i + 1]);
+  return Math.round(rest);
+}

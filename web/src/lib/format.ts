@@ -79,7 +79,10 @@ export function formatRatio(part: number, whole: number): string {
 
 /** Phần trăm đã ở thang 0–100 (pin, tỉ lệ có sẵn): 82 → "82%", 1 → "1%". */
 export function formatPercent(pct: number): string {
-  return `${formatNumber(pct)}%`;
+  const p = finite(pct);
+  // Tỉ lệ dương dưới 1% giữ một chữ số lẻ ("0,3%"): làm tròn thành "0%" đọc như không có gì.
+  if (p > 0 && p < 0.95) return `${oneDecimal.format(Math.max(0.1, p))}%`;
+  return `${formatNumber(p)}%`;
 }
 
 /** Tỉ số ở thang 0–1 đổi ra phần trăm: 0,82 → "82%". */
