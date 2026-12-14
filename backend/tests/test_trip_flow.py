@@ -4,6 +4,7 @@ khi xe xác nhận mở, km cộng dồn ở server, trả xe trong Bãi xe, tr�
 MQTT thay bằng `RecordingPublisher`; bản tin và ack đi qua đúng bộ xử lý cầu nối MQTT dùng.
 """
 
+import math
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -16,6 +17,8 @@ from sqlalchemy import func, select
 from app.core import clock, events
 from app.core.enums import CommandStatus, VehicleStatus, WalletTxnKind
 from app.integrations import mqtt as mqtt_port
+from app.integrations.routing import set_routing
+from app.integrations.routing.fake import FakeRouting
 from app.modules.catalog import repo as catalog_repo
 from app.modules.catalog import settings as catalog_settings
 from app.modules.catalog.models import Tariff
@@ -497,3 +500,196 @@ def test_tra_xe_trong_vung_cam_do_bi_tu_choi_va_chi_bai_gan_nhat(run_db, now_clo
     assert (r.status_code, err["code"]) == (409, "IN_NO_PARKING_ZONE")
     near = err["details"]["nearest_parkable_station"]
     assert near["station_name"] and near["distance_m"] > 50
+
+
+# --- Story 10.1 (phần 10.2), 10.3: điểm đến, Tuyến gợi ý, Lệch tuyến -------------------------
+
+ESTIMATE = "/api/v1/me/route-estimates"
+DEST = "/api/v1/me/trips/current/destination"
+
+
+@pytest.fixture
+def fake_routes() -> Iterator[FakeRouting]:
+    port = FakeRouting()
+    set_routing(port)
+    yield port
+    set_routing(None)
+
+
+def _walk(path: list[tuple[float, float]], step_m: float = 60.0) -> list[tuple[float, float]]:
+    """Chia đường gấp khúc thành các bước ≤ step_m (10 giây mỗi bước, dưới ngưỡng bước nhảy)."""
+    pts: list[tuple[float, float]] = []
+    for a, b in zip(path, path[1:], strict=False):
+        n = max(1, math.ceil(rides.haversine_m(*a, *b) / step_m))
+        pts += [
+            (a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(1, n + 1)
+        ]
+    return pts
+
+
+async def _two_stations(sm):
+    """Xe ở Bãi ký túc xá và Bãi xa nhất cùng Cơ sở N (đủ dài để thử Lệch tuyến)."""
+    async with sm() as s:
+        rows = await catalog_repo.list_stations(s)
+        here = next(r for r in rows if r.name == "Bãi ký túc xá")
+        v = (
+            await s.execute(
+                select(Vehicle)
+                .where(
+                    Vehicle.station_id == here.id,
+                    Vehicle.vehicle_type == "e_scooter",
+                    Vehicle.status == "available",
+                )
+                .order_by(Vehicle.code)
+                .limit(1)
+            )
+        ).scalar_one()
+
+    def dist(r) -> float:
+        return rides.haversine_m(here.lon, here.lat, r.lon, r.lat)
+
+    there = max((r for r in rows if r.campus_code == "N" and r.id != here.id), key=dist)
+    return v, here, there
+
+
+async def _ride(sm, rec, now_clock, v, path) -> None:
+    for p in _walk(path):
+        now_clock.advance(timedelta(seconds=10))
+        await _ping(sm, v, *p)
+
+
+async def _finish(sm, c, rec, now_clock, v, hu) -> Trip:
+    r = await c.post(END, headers=hu)
+    assert r.status_code == 202, r.text
+    now_clock.advance(timedelta(seconds=2))
+    await _ack_last(sm, rec, v, lock="locked")
+    async with sm() as s:
+        return (await s.execute(select(Trip))).scalar_one()
+
+
+@pytest.mark.req("FR-11")
+@pytest.mark.req("FR-14")
+def test_di_dung_tuyen_tra_dung_bai_diem_den_km_theo_tuyen(
+    run_db, now_clock, rec, fake_routes
+) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 50_000)
+        v, here, there = await _two_stations(sm)
+        async with client_for(sm) as c:
+            est = await c.post(
+                ESTIMATE,
+                json={"vehicle_code": v.code, "destination_station_id": str(there.id)},
+                headers=hu,
+            )
+            await c.post(
+                UNLOCK,
+                json={"vehicle_code": v.code, "destination_station_id": str(there.id)},
+                headers=hu,
+            )
+            await _ack_last(sm, rec, v)
+            cur = await c.get(CURRENT, headers=hu)
+            await _ride(sm, rec, now_clock, v, est.json()["route"]["line"])
+            trip = await _finish(sm, c, rec, now_clock, v, hu)
+            hist = await c.get(f"/api/v1/me/trips/{trip.id}", headers=hu)
+        async with sm() as s:
+            tariff = await s.get(Tariff, trip.tariff_id)
+        return est, cur, trip, tariff, hist, there
+
+    est, cur, trip, tariff, hist, there = run_db(body)
+    e = est.json()
+    assert est.status_code == 200 and e["station_name"] == there.name
+    route = e["route"]
+    want_est = compute_fare(tariff, route["duration_s"], route["length_m"])
+    assert e["fare"]["total"] == want_est.total
+    assert cur.json()["destination_name"] == there.name and cur.json()["route"]
+    assert trip.destination_station_id == there.id and trip.end_station_id == there.id
+    assert not trip.off_route and trip.billed_by_route
+    assert trip.billed_m == trip.suggested_route_m == route["length_m"]
+    seconds = int((trip.ended_at - trip.started_at).total_seconds())
+    assert trip.fare == compute_fare(tariff, seconds, route["length_m"]).total
+    assert hist.json()["billed_by_route"] is True
+
+
+@pytest.mark.req("FR-14")
+def test_lech_tuyen_qua_60_giay_thi_km_theo_thuc_te(run_db, now_clock, rec, fake_routes) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 50_000)
+        v, here, there = await _two_stations(sm)
+        async with client_for(sm) as c:
+            est = await c.post(
+                ESTIMATE,
+                json={"vehicle_code": v.code, "destination_station_id": str(there.id)},
+                headers=hu,
+            )
+            line = est.json()["route"]["line"]
+            await c.post(
+                UNLOCK,
+                json={"vehicle_code": v.code, "destination_station_id": str(there.id)},
+                headers=hu,
+            )
+            await _ack_last(sm, rec, v)
+            # Ra xa tuyến ~200 m (phía ngược điểm đến), đứng 80 giây, rồi quay lại đúng tuyến.
+            o = line[0]
+            side = -1.0 if there.lat >= o[1] else 1.0
+            away = (o[0], o[1] + side * 0.0018)
+            await _ride(sm, rec, now_clock, v, [o, away])
+            for _ in range(8):
+                now_clock.advance(timedelta(seconds=10))
+                await _ping(sm, v, *away)
+            await _ride(sm, rec, now_clock, v, [away, *line])
+            trip = await _finish(sm, c, rec, now_clock, v, hu)
+        return trip
+
+    trip = run_db(body)
+    assert trip.off_route and not trip.billed_by_route
+    assert trip.end_station_id == trip.destination_station_id
+    assert trip.billed_m == trip.actual_m > (trip.suggested_route_m or 0) + 300
+
+
+@pytest.mark.req("FR-11")
+@pytest.mark.req("FR-14")
+def test_doi_diem_den_giua_chuyen_va_tim_duong_loi_deu_tinh_km_thuc_te(
+    run_db, now_clock, rec, fake_routes
+) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 50_000)
+        v, here, there = await _two_stations(sm)
+        async with client_for(sm) as c:
+            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await _ack_last(sm, rec, v)
+            now_clock.advance(timedelta(seconds=5))
+            await _ping(sm, v, here.lon, here.lat)
+            changed = await c.put(DEST, json={"station_id": str(there.id)}, headers=hu)
+            await _ride(sm, rec, now_clock, v, changed.json()["route"]["line"])
+            trip = await _finish(sm, c, rec, now_clock, v, hu)
+            # Tìm đường lỗi: màn vẫn nhận điểm đến, không có tuyến, vẫn mở khóa được.
+            fake_routes.fail = True
+            v2 = await _vehicle(sm)
+            broken = await c.post(
+                ESTIMATE,
+                json={"vehicle_code": v2.code, "destination_station_id": str(there.id)},
+                headers=hu,
+            )
+            unlock2 = await c.post(
+                UNLOCK,
+                json={"vehicle_code": v2.code, "destination_station_id": str(here.id)},
+                headers=hu,
+            )
+        return changed, trip, broken, unlock2
+
+    changed, trip, broken, unlock2 = run_db(body)
+    assert changed.status_code == 200 and changed.json()["fare"] is None
+    assert trip.destination_changed and not trip.billed_by_route
+    assert trip.billed_m == trip.actual_m
+    assert broken.status_code == 200
+    assert broken.json()["route"] is None and broken.json()["fare"] is None
+    assert unlock2.status_code == 202

@@ -2167,7 +2167,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UnlockCheckIn"
+                "$ref": "#/components/schemas/UnlockIn"
               }
             }
           },
@@ -2180,6 +2180,118 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CommandStateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/route-estimates": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Tuyến gợi ý và Cước ước tính từ Xe tới Bãi điểm đến (FR-11)",
+        "operationId": "route_estimate_api_v1_me_route_estimates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteEstimateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteEstimateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/trips/current/destination": {
+      "put": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Chọn hoặc đổi điểm đến giữa Chuyến; km khi đó tính theo thực tế (FR-14)",
+        "operationId": "change_destination_api_v1_me_trips_current_destination_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteEstimateOut"
                 }
               }
             }
@@ -4357,6 +4469,63 @@
             ],
             "title": "End Command Id",
             "description": "Lệnh khóa đang chờ, nếu có"
+          },
+          "destination_station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Station Id"
+          },
+          "destination_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Name"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route",
+            "description": "Tuyến gợi ý [lon, lat], nếu có"
+          },
+          "off_route": {
+            "type": "boolean",
+            "title": "Off Route"
+          },
+          "destination_changed": {
+            "type": "boolean",
+            "title": "Destination Changed",
+            "description": "Đã chọn hay đổi điểm đến giữa Chuyến"
           }
         },
         "type": "object",
@@ -4374,9 +4543,28 @@
           "battery_pct",
           "lon",
           "lat",
-          "end_command_id"
+          "end_command_id",
+          "destination_station_id",
+          "destination_name",
+          "route",
+          "off_route",
+          "destination_changed"
         ],
         "title": "CurrentTripOut"
+      },
+      "DestinationIn": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Station Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id"
+        ],
+        "title": "DestinationIn"
       },
       "EmailIn": {
         "properties": {
@@ -5182,6 +5370,107 @@
           "email_sent"
         ],
         "title": "ResetSentOut"
+      },
+      "RouteEstimateIn": {
+        "properties": {
+          "vehicle_code": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Vehicle Code"
+          },
+          "destination_station_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Destination Station Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_code",
+          "destination_station_id"
+        ],
+        "title": "RouteEstimateIn"
+      },
+      "RouteEstimateOut": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Station Id"
+          },
+          "station_name": {
+            "type": "string",
+            "title": "Station Name"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RouteOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None khi chưa vẽ được tuyến (dịch vụ tìm đường lỗi); vẫn mở khóa được"
+          },
+          "fare": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FareOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cước ước tính theo tuyến; None khi không có tuyến"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "station_name",
+          "route",
+          "fare"
+        ],
+        "title": "RouteEstimateOut"
+      },
+      "RouteOut": {
+        "properties": {
+          "line": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Line",
+            "description": "Toạ độ [lon, lat] theo thứ tự đi"
+          },
+          "length_m": {
+            "type": "integer",
+            "title": "Length M"
+          },
+          "duration_s": {
+            "type": "integer",
+            "title": "Duration S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line",
+          "length_m",
+          "duration_s"
+        ],
+        "title": "RouteOut"
       },
       "Scenario": {
         "type": "string",
@@ -6334,6 +6623,15 @@
             ],
             "title": "End Station Name"
           },
+          "billed_by_route": {
+            "type": "boolean",
+            "title": "Billed By Route",
+            "description": "Km tính cước theo đường app vẽ (true) hay theo thực tế (false)"
+          },
+          "off_route": {
+            "type": "boolean",
+            "title": "Off Route"
+          },
           "rating": {
             "anyOf": [
               {
@@ -6367,6 +6665,8 @@
           "actual_m",
           "fare",
           "end_station_name",
+          "billed_by_route",
+          "off_route",
           "rating",
           "comment"
         ],
@@ -6456,6 +6756,49 @@
           "helmet_required"
         ],
         "title": "UnlockCheckOut"
+      },
+      "UnlockIn": {
+        "properties": {
+          "vehicle_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Code"
+          },
+          "qr_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr Token"
+          },
+          "destination_station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Station Id",
+            "description": "Bãi điểm đến chọn trước (tùy chọn, FR-11)"
+          }
+        },
+        "type": "object",
+        "title": "UnlockIn"
       },
       "UserRole": {
         "type": "string",

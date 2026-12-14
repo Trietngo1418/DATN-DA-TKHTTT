@@ -13,14 +13,19 @@ from app.modules.trips import rides, service
 from app.modules.trips.schemas import (
     CommandStateOut,
     CurrentTripOut,
+    DestinationIn,
     FareOut,
     RatingIn,
     ReservationIn,
     ReservationOut,
+    RouteEstimateIn,
+    RouteEstimateOut,
+    RouteOut,
     TripOut,
     TripPage,
     UnlockCheckIn,
     UnlockCheckOut,
+    UnlockIn,
 )
 
 me = APIRouter(prefix="/me", tags=["trips"])
@@ -109,6 +114,8 @@ def _trip(d: rides.TripDetail) -> TripOut:
         actual_m=t.actual_m,
         fare=_fare(d.fare) if d.fare else None,
         end_station_name=d.end_station_name,
+        billed_by_route=t.billed_by_route,
+        off_route=t.off_route,
         rating=t.rating,
         comment=t.comment,
     )
@@ -120,8 +127,51 @@ def _trip(d: rides.TripDetail) -> TripOut:
     status_code=status.HTTP_202_ACCEPTED,
     summary="Mở khóa: kiểm lại FR-10, gửi lệnh mở; Chuyến bắt đầu khi xe xác nhận",
 )
-async def unlock(session: SessionDep, user: Renter, body: UnlockCheckIn) -> CommandStateOut:
-    return _cmd(await rides.unlock(session, user, code=body.vehicle_code, qr_token=body.qr_token))
+async def unlock(session: SessionDep, user: Renter, body: UnlockIn) -> CommandStateOut:
+    return _cmd(
+        await rides.unlock(
+            session,
+            user,
+            code=body.vehicle_code,
+            qr_token=body.qr_token,
+            destination_station_id=body.destination_station_id,
+        )
+    )
+
+
+def _plan(p: rides.plan.Plan) -> RouteEstimateOut:
+    return RouteEstimateOut(
+        station_id=p.station_id,
+        station_name=p.station_name,
+        route=RouteOut(line=p.route.line, length_m=p.route.length_m, duration_s=p.route.duration_s)
+        if p.route
+        else None,
+        fare=_fare(p.fare) if p.fare else None,
+    )
+
+
+@me.post(
+    "/route-estimates",
+    response_model=RouteEstimateOut,
+    summary="Tuyến gợi ý và Cước ước tính từ Xe tới Bãi điểm đến (FR-11)",
+)
+async def route_estimate(
+    session: SessionDep, user: Renter, body: RouteEstimateIn
+) -> RouteEstimateOut:
+    return _plan(
+        await rides.route_estimate(session, user, body.vehicle_code, body.destination_station_id)
+    )
+
+
+@me.put(
+    "/trips/current/destination",
+    response_model=RouteEstimateOut,
+    summary="Chọn hoặc đổi điểm đến giữa Chuyến; km khi đó tính theo thực tế (FR-14)",
+)
+async def change_destination(
+    session: SessionDep, user: Renter, body: DestinationIn
+) -> RouteEstimateOut:
+    return _plan(await rides.change_destination(session, user, body.station_id))
 
 
 @me.get(
@@ -154,6 +204,11 @@ async def current_trip(session: SessionDep, user: Renter) -> CurrentTripOut:
         lon=c.lon,
         lat=c.lat,
         end_command_id=c.end_command_id,
+        destination_station_id=t.destination_station_id,
+        destination_name=c.destination_name,
+        route=c.route,
+        off_route=t.off_route,
+        destination_changed=t.destination_changed,
     )
 
 
