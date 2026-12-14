@@ -107,7 +107,7 @@ development_status:
   epic-6: backlog
   6-2-quản-lý-bãi-xe-vẽ-vùng-hoạt-động-và-vùng-cấm-đỗ: backlog  # gộp từ 6.2 + 6.7 (correct course 13/12/2026)
   6-3-bảng-giá-có-ngày-hiệu-lực: in-progress
-  # 6-3: nghiệp vụ (catalog/tariffs.py: thêm, sửa, xóa dòng chưa hiệu lực, 409 bất biến, nhật ký) xong 14/12 ở phiên chính; router /staff/tariffs chờ quyền 2-1, màn QT-21 chờ 5-1.
+  # 6-3: API xong 14/12 ở phiên chính (catalog/tariffs.py, /staff/tariffs: QTV thêm, sửa, xóa dòng chưa hiệu lực, vận hành chỉ xem, 409 bất biến, nhật ký); màn QT-21 chờ vỏ quản trị 5-1.
   6-4-tài-khoản-nhân-viên: backlog
   6-5-nhật-ký-thao-tác-và-màn-cấu-hình-hệ-thống: backlog  # gộp từ 6.5 + 6.6 (correct course 13/12/2026)
   epic-6-retrospective: optional

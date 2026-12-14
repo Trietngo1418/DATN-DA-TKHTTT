@@ -139,3 +139,46 @@ def test_chuyen_truoc_giu_gia_cu_chuyen_sau_tinh_gia_moi(run_db, fake_clock) -> 
     old, new, bike = run_db(body)
     assert (old, new, bike) == (2000 + 5000 + 2000, 3000 + 6000 + 2400, 1000 + 2000 + 1000)
     assert bike != new
+
+
+def test_api_quan_tri_vien_them_sua_xoa_van_hanh_chi_xem(run_db) -> None:
+    # Giờ thật: JWT ký theo đồng hồ của app, đồng hồ giả năm 2030 làm token "chưa tới hạn".
+    from authutil import bearer, client_for, make_user
+
+    from app.core.enums import UserRole
+
+    async def body(sm):
+        admin = await make_user(sm, "qtv@ueh.edu.vn", UserRole("admin"))
+        ops = await make_user(sm, "vh@ueh.edu.vn", UserRole("operator"))
+        renter = await make_user(sm, "sv@st.ueh.edu.vn")
+        payload = {
+            **_row().model_dump(mode="json"),
+            "effective_from": (datetime.now(UTC) + timedelta(days=10)).isoformat(),
+        }
+        async with client_for(sm) as c:
+            denied = await c.post("/api/v1/staff/tariffs", json=payload, headers=bearer(ops))
+            created = await c.post("/api/v1/staff/tariffs", json=payload, headers=bearer(admin))
+            assert created.status_code == 201, created.text
+            tid = created.json()["id"]
+            bad = await c.post(
+                "/api/v1/staff/tariffs",
+                json={**payload, "per_minute": -5},
+                headers=bearer(admin),
+            )
+            patched = await c.patch(
+                f"/api/v1/staff/tariffs/{tid}", json={"per_km": 1300}, headers=bearer(admin)
+            )
+            seen = await c.get("/api/v1/staff/tariffs", headers=bearer(ops))
+            renter_view = await c.get("/api/v1/staff/tariffs", headers=bearer(renter))
+            gone = await c.delete(f"/api/v1/staff/tariffs/{tid}", headers=bearer(admin))
+        return denied, created, bad, patched, seen, renter_view, gone
+
+    denied, created, bad, patched, seen, renter_view, gone = run_db(body)
+    assert denied.status_code == 403
+    assert created.status_code == 201 and created.json()["locked"] is False
+    assert bad.status_code == 422
+    assert [f["loc"][-1] for f in bad.json()["error"]["details"]["fields"]] == ["per_minute"]
+    assert patched.status_code == 200 and patched.json()["per_km"] == 1300
+    assert seen.status_code == 200 and [r["per_km"] for r in seen.json()] == [1300]
+    assert renter_view.status_code == 403
+    assert gone.status_code == 200 and gone.json()["id"] == created.json()["id"]

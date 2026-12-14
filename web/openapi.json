@@ -185,6 +185,224 @@
           }
         ]
       }
+    },
+    "/api/v1/staff/tariffs": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Mọi dòng Bảng giá",
+        "operationId": "staff_tariffs_api_v1_staff_tariffs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TariffAdminOut"
+                  },
+                  "type": "array",
+                  "title": "Response Staff Tariffs Api V1 Staff Tariffs Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Thêm dòng giá có ngày hiệu lực ở tương lai",
+        "operationId": "create_tariff_api_v1_staff_tariffs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffAdminOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/tariffs/{tariff_id}": {
+      "patch": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Sửa dòng giá chưa hiệu lực",
+        "operationId": "update_tariff_api_v1_staff_tariffs__tariff_id__patch",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tariff_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tariff Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TariffPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffAdminOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Xóa dòng giá chưa hiệu lực, trả lại dòng vừa xóa",
+        "operationId": "delete_tariff_api_v1_staff_tariffs__tariff_id__delete",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tariff_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tariff Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffAdminOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -450,6 +668,107 @@
         ],
         "title": "StationOut"
       },
+      "TariffAdminOut": {
+        "properties": {
+          "renter_kind": {
+            "$ref": "#/components/schemas/RenterKind"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "unlock_fee": {
+            "type": "integer",
+            "title": "Unlock Fee",
+            "description": "Phí mở khóa (đồng)"
+          },
+          "per_minute": {
+            "type": "integer",
+            "title": "Per Minute",
+            "description": "Đơn giá mỗi phút (đồng)"
+          },
+          "per_km": {
+            "type": "integer",
+            "title": "Per Km",
+            "description": "Đơn giá mỗi km (đồng)"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effective From"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "locked": {
+            "type": "boolean",
+            "title": "Locked",
+            "description": "Đã tới ngày hiệu lực: bất biến, không sửa, không xóa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "renter_kind",
+          "vehicle_type",
+          "unlock_fee",
+          "per_minute",
+          "per_km",
+          "effective_from",
+          "id",
+          "created_at",
+          "locked"
+        ],
+        "title": "TariffAdminOut"
+      },
+      "TariffIn": {
+        "properties": {
+          "renter_kind": {
+            "$ref": "#/components/schemas/RenterKind"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "unlock_fee": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Unlock Fee",
+            "description": "Phí mở khóa (đồng)"
+          },
+          "per_minute": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Per Minute",
+            "description": "Đơn giá mỗi phút (đồng)"
+          },
+          "per_km": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Per Km",
+            "description": "Đơn giá mỗi km (đồng)"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effective From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "renter_kind",
+          "vehicle_type",
+          "unlock_fee",
+          "per_minute",
+          "per_km",
+          "effective_from"
+        ],
+        "title": "TariffIn",
+        "description": "Dòng giá mới (QT-21). Giá âm bị từ chối tại ô; ngày hiệu lực phải ở tương lai."
+      },
       "TariffListOut": {
         "properties": {
           "items": {
@@ -505,6 +824,61 @@
           "effective_from"
         ],
         "title": "TariffOut"
+      },
+      "TariffPatch": {
+        "properties": {
+          "unlock_fee": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unlock Fee"
+          },
+          "per_minute": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Minute"
+          },
+          "per_km": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Per Km"
+          },
+          "effective_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective From"
+          }
+        },
+        "type": "object",
+        "title": "TariffPatch",
+        "description": "Sửa dòng chưa hiệu lực; ô bỏ trống giữ nguyên."
       },
       "UserRole": {
         "type": "string",

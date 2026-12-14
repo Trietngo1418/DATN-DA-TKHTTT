@@ -89,6 +89,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/tariffs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mọi dòng Bảng giá */
+        get: operations["staff_tariffs_api_v1_staff_tariffs_get"];
+        put?: never;
+        /** Thêm dòng giá có ngày hiệu lực ở tương lai */
+        post: operations["create_tariff_api_v1_staff_tariffs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/tariffs/{tariff_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Xóa dòng giá chưa hiệu lực, trả lại dòng vừa xóa */
+        delete: operations["delete_tariff_api_v1_staff_tariffs__tariff_id__delete"];
+        options?: never;
+        head?: never;
+        /** Sửa dòng giá chưa hiệu lực */
+        patch: operations["update_tariff_api_v1_staff_tariffs__tariff_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -191,6 +227,71 @@ export interface components {
              */
             available: number;
         };
+        /** TariffAdminOut */
+        TariffAdminOut: {
+            renter_kind: components["schemas"]["RenterKind"];
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Unlock Fee
+             * @description Phí mở khóa (đồng)
+             */
+            unlock_fee: number;
+            /**
+             * Per Minute
+             * @description Đơn giá mỗi phút (đồng)
+             */
+            per_minute: number;
+            /**
+             * Per Km
+             * @description Đơn giá mỗi km (đồng)
+             */
+            per_km: number;
+            /**
+             * Effective From
+             * Format: date-time
+             */
+            effective_from: string;
+            /** Id */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Locked
+             * @description Đã tới ngày hiệu lực: bất biến, không sửa, không xóa
+             */
+            locked: boolean;
+        };
+        /**
+         * TariffIn
+         * @description Dòng giá mới (QT-21). Giá âm bị từ chối tại ô; ngày hiệu lực phải ở tương lai.
+         */
+        TariffIn: {
+            renter_kind: components["schemas"]["RenterKind"];
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Unlock Fee
+             * @description Phí mở khóa (đồng)
+             */
+            unlock_fee: number;
+            /**
+             * Per Minute
+             * @description Đơn giá mỗi phút (đồng)
+             */
+            per_minute: number;
+            /**
+             * Per Km
+             * @description Đơn giá mỗi km (đồng)
+             */
+            per_km: number;
+            /**
+             * Effective From
+             * Format: date-time
+             */
+            effective_from: string;
+        };
         /** TariffListOut */
         TariffListOut: {
             /** Items */
@@ -220,6 +321,20 @@ export interface components {
              * Format: date-time
              */
             effective_from: string;
+        };
+        /**
+         * TariffPatch
+         * @description Sửa dòng chưa hiệu lực; ô bỏ trống giữ nguyên.
+         */
+        TariffPatch: {
+            /** Unlock Fee */
+            unlock_fee?: number | null;
+            /** Per Minute */
+            per_minute?: number | null;
+            /** Per Km */
+            per_km?: number | null;
+            /** Effective From */
+            effective_from?: string | null;
         };
         /**
          * UserRole
@@ -410,6 +525,161 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PermissionsOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    staff_tariffs_api_v1_staff_tariffs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffAdminOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    create_tariff_api_v1_staff_tariffs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffAdminOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    delete_tariff_api_v1_staff_tariffs__tariff_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tariff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffAdminOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    update_tariff_api_v1_staff_tariffs__tariff_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tariff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffAdminOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Lỗi */

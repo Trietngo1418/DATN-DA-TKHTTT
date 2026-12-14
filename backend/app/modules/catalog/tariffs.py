@@ -133,9 +133,38 @@ async def update_tariff(
 
 async def delete_tariff(
     session: AsyncSession, actor: uuid.UUID | None, tariff_id: uuid.UUID
-) -> None:
+) -> TariffAdminOut:
+    """Xóa dòng chưa hiệu lực; trả lại dòng vừa xóa."""
     row = await _get_open(session, tariff_id)
+    out = admin_out(row)
     old = _snapshot(row)
     await session.delete(row)
     await session.flush()
     await audit.record(session, actor, "tariff.delete", ENTITY, tariff_id, old, None)
+    return out
+
+
+# Lời gọi của endpoint: mỗi lời gọi một giao dịch (spine); các hàm trên ghép được trong
+# giao dịch của người gọi khác (seed, kiểm thử).
+
+
+async def list_for_staff(session: AsyncSession) -> list[TariffAdminOut]:
+    async with session.begin():
+        return [admin_out(t) for t in await list_tariffs(session)]
+
+
+async def create(session: AsyncSession, actor: uuid.UUID, data: TariffIn) -> TariffAdminOut:
+    async with session.begin():
+        return admin_out(await create_tariff(session, actor, data))
+
+
+async def update(
+    session: AsyncSession, actor: uuid.UUID, tariff_id: uuid.UUID, patch: TariffPatch
+) -> TariffAdminOut:
+    async with session.begin():
+        return admin_out(await update_tariff(session, actor, tariff_id, patch))
+
+
+async def delete(session: AsyncSession, actor: uuid.UUID, tariff_id: uuid.UUID) -> TariffAdminOut:
+    async with session.begin():
+        return await delete_tariff(session, actor, tariff_id)
