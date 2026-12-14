@@ -98,7 +98,7 @@ development_status:
   5-1-vỏ-web-quản-trị-theo-vai-trò-và-bản-đồ-đội-xe-2d-thời-gian-t: in-progress  # gộp từ 5.1 + 5.2 (correct course 13/12/2026)
   5-3-panel-xe-lệnh-xe-từ-xa-và-chuyển-xe-vào-ra-bảo-trì: backlog  # gộp từ 5.3 + 5.4 (correct course 13/12/2026)
   5-5-cảnh-báo-tự-động-theo-ngưỡng-danh-sách-cảnh-báo-và-thông-báo: in-progress  # gộp từ 5.5 + 5.6 (correct course 13/12/2026)
-  5-7-hàng-việc-và-dải-số-giám-sát: backlog
+  5-7-hàng-việc-và-dải-số-giám-sát: in-progress  # backend xong 612806f, chờ giao diện của agent quản trị
   5-8-danh-sách-xe-chi-tiết-xe-và-thêm-sửa-xóa-xe-với-qr-và-mã-thi: backlog  # gộp từ 5.8 + 6.1 (correct course 13/12/2026)
   5-9-1000-chuyến-mẫu-và-danh-sách-chi-tiết-chuyến-bên-quản-trị: backlog  # gộp từ 5.9 + 5.10 (correct course 13/12/2026)
   5-11-tra-cứu-người-thuê-và-khóa-tài-khoản: backlog
