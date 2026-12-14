@@ -69,6 +69,20 @@ export const ERROR_TEXT = {
   COMPLAINT_PENDING: "Chuyến này đã có khiếu nại đang chờ xử lý, bạn chờ kết quả nhé.",
   REFUND_EXCEEDS_FARE: "Số tiền mong hoàn không được vượt cước của chuyến.",
   CASE_NOT_FOUND: "Không tìm thấy khiếu nại hay phiếu báo hỏng này.",
+  // Xe, lệnh xe và bảo trì
+  COMMAND_PENDING: "Xe đang chờ xác nhận một lệnh khác, đợi lệnh đó xong rồi gửi tiếp.",
+  MAINTENANCE_BLOCKED: "Chưa đổi được trạng thái bảo trì của xe này.",
+  RENTER_NOT_FOUND: "Không tìm thấy người thuê này.",
+  // Báo hỏng và ảnh
+  DAMAGE_PHOTO_REQUIRED: "Cần ít nhất một ảnh chỗ hỏng.",
+  DAMAGE_TOO_MANY_PHOTOS: "Mỗi lần báo gửi được tối đa 3 ảnh.",
+  DAMAGE_REPORT_NOT_FOUND: "Phiếu báo hỏng này không còn trong danh sách.",
+  DAMAGE_REPORT_CLOSED: "Phiếu này đã đóng nên không sửa được nữa.",
+  DAMAGE_REPORT_TAKEN: "Phiếu này đã có người khác nhận.",
+  DAMAGE_REPORT_NOT_CLAIMED: "Cần nhận việc trước khi đổi phiếu này.",
+  DAMAGE_STATUS_BACKWARD: "Trạng thái phiếu chỉ đi tới, không lùi lại được.",
+  DAMAGE_SEVERITY_REQUIRED: "Chọn mức độ nhẹ hay nặng trước khi đóng phiếu.",
+  MEDIA_NOT_FOUND: "Ảnh này không còn trên máy chủ.",
 } as const;
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;
