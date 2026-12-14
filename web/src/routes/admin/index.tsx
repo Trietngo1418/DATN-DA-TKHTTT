@@ -18,6 +18,7 @@ import { RenterProfile } from "./renters/RenterProfile";
 import { Renters } from "./renters/Renters";
 import { Operations } from "./reports/Operations";
 import { Revenue } from "./reports/Revenue";
+import { FailureRisk } from "./risk/FailureRisk";
 import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
 import { Simulator } from "./simulator/Simulator";
@@ -40,10 +41,7 @@ export default function AdminArea() {
           <Route index element={gate(["vehicles.view"], <Vehicles />)} />
           <Route path=":id" element={gate(["vehicles.view"], <VehicleDetail />)} />
         </Route>
-        <Route
-          path="nguy-co-hong"
-          element={gate(["forecast.view"], <Pending title={N.failureRisk} />)}
-        />
+        <Route path="nguy-co-hong" element={gate(["forecast.view"], <FailureRisk />)} />
         <Route path="bao-hong" element={gate(["damage.handle"], <DamageReports />)} />
         <Route path="chuyen">
           <Route index element={gate(["trips.view"], <Trips />)} />
