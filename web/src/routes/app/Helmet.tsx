@@ -33,7 +33,7 @@ export default function Helmet() {
         ...(destination ? { destination_station_id: destination } : {}),
       },
       {
-        onSuccess: (cmd) => navigate(unlockingPath(cmd.command_id), { replace: true }),
+        onSuccess: (cmd) => navigate(unlockingPath(cmd.command_id, destination), { replace: true }),
         onError: (err) => setMessage(errorText(err instanceof ApiError ? err.code : null)),
       },
     );

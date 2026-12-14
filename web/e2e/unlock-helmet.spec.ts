@@ -47,6 +47,8 @@ test("mở khóa N-07 (e_bike) từ bản đồ trong tối đa 4 lần chạm",
     .getByRole("button", { name: "Mở khóa N-07" })
     .click();
   await expect(page).toHaveURL(/\/app\/mu\/N-07$/);
+  // Chờ máy ảnh giả có khung hình (không phải một lần chạm).
+  await page.waitForFunction(() => (document.querySelector("video")?.videoWidth ?? 0) > 0);
   taps += 1;
   await page.getByRole("button", { name: "Chụp", exact: true }).click();
   const req = await sent;

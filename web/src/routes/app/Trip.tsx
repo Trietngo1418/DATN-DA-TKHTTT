@@ -5,7 +5,8 @@
 // trong vùng aria-live để trình đọc màn hình không đọc lại mỗi 10 giây.
 // Laptop: bản đồ phủ cả màn, các khối chữ nằm trong thẻ trắng nổi bên trái (mockup app-desktop B).
 // Bấm kết thúc: Xe chưa trong bãi (số server) thì hộp thoại NT-11, trong bãi thì sang màn chụp
-// Ảnh trả xe (story 9.5), màn đó gửi lệnh khóa.
+// Ảnh trả xe (story 9.5), màn đó gửi lệnh khóa. Nhãn điểm đến trên bản đồ là nút mở hộp chọn hoặc
+// đổi Bãi điểm đến (`PUT /me/trips/current/destination`, story 10.1 phần 10.2).
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -23,6 +24,7 @@ import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDistance, formatMoney } from "@/lib/format";
 import {
   type CurrentTrip,
+  destinationOptions,
   distanceBasis,
   fareBreakdown,
   formatTripClock,
@@ -39,6 +41,7 @@ import { OfflineBanner } from "./AccountBar";
 import { RENTER_PATHS } from "./menu";
 import { NotHereDialog, type Stop } from "./NotHereDialog";
 import { APP_PATHS, lockingPath, tripDonePath } from "./paths";
+import { StationChips } from "./StationChips";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
 
@@ -118,6 +121,12 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
     () => (publicMap.data ? toMapStations(publicMap.data) : []),
     [publicMap.data],
   );
+  const options = useMemo(
+    () => destinationOptions(publicMap.data?.stations ?? [], null),
+    [publicMap.data],
+  );
+  // Hộp chọn điểm đến: null là đóng, chuỗi rỗng là mở mà chưa chọn Bãi nào.
+  const [choice, setChoice] = useState<string | null>(null);
 
   const position: LngLat | null =
     trip.lon !== null && trip.lat !== null ? [trip.lon, trip.lat] : null;
@@ -186,9 +195,25 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
           {...(position ? { initialView: { center: position, zoom: 17 } } : {})}
           controlsClassName="top-3 right-3 lg:top-6 lg:right-6"
         />
-        <span className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-5rem)] truncate rounded-pill bg-card px-3 py-1.5 text-body-sm font-semibold text-ink lg:top-6 lg:left-[500px]">
-          {trip.destination_name ? T.to(trip.destination_name) : T.noDestination}
-        </span>
+        <button
+          type="button"
+          onClick={() => setChoice(trip.destination_station_id ?? "")}
+          className="absolute top-3 left-3 inline-flex min-h-touch max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-pill bg-card px-4 text-body-sm font-semibold text-ink lg:top-6 lg:left-[500px]"
+        >
+          {trip.destination_name ? (
+            <>
+              <span className="truncate">{T.to(trip.destination_name)}</span>
+              <span className="shrink-0 font-normal text-ink-secondary underline underline-offset-2">
+                {T.change}
+              </span>
+            </>
+          ) : (
+            <>
+              <Icon name="plus" size={16} />
+              <span className="truncate">{T.choose}</span>
+            </>
+          )}
+        </button>
       </section>
 
       {/* Thẻ chữ: trên điện thoại các khối xếp thẳng vào cột của màn (contents). */}
@@ -334,6 +359,31 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
           {T.returnTag}
         </span>
         <p className="m-0 text-pretty text-body-md text-ink-secondary">{T.returnBody}</p>
+      </Dialog>
+      <Dialog
+        open={choice !== null && !stop}
+        onOpenChange={(o) => (o ? null : setChoice(null))}
+        title={T.choose}
+        description={T.chooseNote}
+        actions={
+          <Button
+            className="w-full md:w-auto"
+            disabled={!choice || guide.isPending}
+            onClick={() => {
+              if (choice) goTo(choice);
+              setChoice(null);
+            }}
+          >
+            {T.chooseGo}
+          </Button>
+        }
+      >
+        <StationChips
+          legend={T.chooseAsk}
+          options={options}
+          value={choice || null}
+          onChange={setChoice}
+        />
       </Dialog>
       <OfflineBanner />
     </main>

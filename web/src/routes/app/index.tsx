@@ -51,7 +51,7 @@ import {
 } from "@/map/publicData";
 import { VehicleCard } from "@/map/VehicleCard";
 import { AccountBar } from "./AccountBar";
-import { APP_PATHS } from "./paths";
+import { APP_PATHS, destinationPath } from "./paths";
 import { BalanceCard, HeldPanel, useHoldCountdown } from "./RenterDock";
 import { useUnlockFlow } from "./UnlockDialogs";
 
@@ -246,14 +246,18 @@ export default function VehicleMap() {
                         {reserve.isPending ? RESERVE_TEXT.holding : RESERVE_TEXT.hold}
                       </Button>
                     )}
-                    <Button
-                      className="flex-1 px-3"
-                      disabled={unlock.pending || !online}
-                      onClick={() => unlock.check(info.code, info.batteryPct)}
-                    >
-                      {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(info.code)}
+                    {/* Bước tùy chọn (NT-05): không tính vào số lần chạm tới lúc mở khóa. */}
+                    <Button asChild variant="ghost" className="flex-1 px-3">
+                      <Link to={destinationPath(info.code)}>{UNLOCK_TEXT.destination}</Link>
                     </Button>
                   </div>
+                  <Button
+                    className="w-full"
+                    disabled={unlock.pending || !online}
+                    onClick={() => unlock.check(info.code, info.batteryPct)}
+                  >
+                    {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(info.code)}
+                  </Button>
                 </div>
               ) : renter ? (
                 false

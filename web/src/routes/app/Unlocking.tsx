@@ -3,7 +3,7 @@
 // không tự đếm 30 giây: chỉ khi server báo `failed` mới hiện màn thất bại (thử lại, chọn xe khác).
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { useStreamEvents, useStreamStatus } from "@/api/stream";
 import { tripKeys, useStartUnlock, useUnlockCommand } from "@/api/trips";
@@ -16,6 +16,7 @@ import { withCode } from "./UnlockDialogs";
 
 export default function Unlocking() {
   const { commandId = "" } = useParams();
+  const destination = useSearchParams()[0].get("den");
   const navigate = useNavigate();
   const qc = useQueryClient();
   const streamOpen = useStreamStatus() === "open";
@@ -43,13 +44,16 @@ export default function Unlocking() {
   const again = () => {
     if (!c) return;
     retry.mutate(
-      { vehicle_code: c.vehicle_code },
       {
-        onSuccess: (n) => navigate(unlockingPath(n.command_id), { replace: true }),
+        vehicle_code: c.vehicle_code,
+        ...(destination ? { destination_station_id: destination } : {}),
+      },
+      {
+        onSuccess: (n) => navigate(unlockingPath(n.command_id, destination), { replace: true }),
         // Xe đạp điện: lệnh mới cần lượt Ảnh đội mũ còn hạn, không có thì chụp lại.
         onError: (err) => {
           if (err instanceof ApiError && err.code.startsWith("HELMET_CHECK")) {
-            navigate(helmetPath(c.vehicle_code), { replace: true });
+            navigate(helmetPath(c.vehicle_code, destination), { replace: true });
           }
         },
       },

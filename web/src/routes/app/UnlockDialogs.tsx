@@ -95,8 +95,8 @@ export function useUnlockFlow({
   };
 
   /** Kiểm một xe theo mã; đạt thì gửi lệnh mở khóa và sang màn Đang mở khóa. `batteryPct` đã
-   *  biết (từ thẻ xe) thì câu pin yếu có số. */
-  const run = (code: string, batteryPct?: number | null) => {
+   *  biết (từ thẻ xe) thì câu pin yếu có số. `destination`: Bãi điểm đến chọn trước (NT-05). */
+  const run = (code: string, batteryPct?: number | null, destination?: string | null) => {
     check.mutate(
       { vehicle_code: code },
       {
@@ -104,15 +104,18 @@ export function useUnlockFlow({
           // Xe đạp điện (bắt buộc) và xe đạp (tùy chọn) qua bước chụp Ảnh đội mũ (NT-08).
           if (r.vehicle_type !== "e_scooter") {
             close();
-            navigate(helmetPath(r.vehicle_code));
+            navigate(helmetPath(r.vehicle_code, destination));
             return;
           }
           start.mutate(
-            { vehicle_code: r.vehicle_code },
+            {
+              vehicle_code: r.vehicle_code,
+              ...(destination ? { destination_station_id: destination } : {}),
+            },
             {
               onSuccess: (cmd) => {
                 close();
-                navigate(unlockingPath(cmd.command_id));
+                navigate(unlockingPath(cmd.command_id, destination));
               },
               onError: (err) => fail(err, r.vehicle_code, batteryPct),
             },

@@ -154,3 +154,25 @@ export function tripSeconds(t: { started_at: string; ended_at: string | null }):
   if (!t.ended_at) return null;
   return Math.max(0, (new Date(t.ended_at).getTime() - new Date(t.started_at).getTime()) / 1000);
 }
+
+export type StationOption = { id: string; name: string; campus: string };
+
+/** Các Bãi điểm đến cho một Xe (NT-05): bỏ Bãi xe đang đỗ, Bãi cùng Cơ sở lên trước, giữ thứ tự
+ *  tên trong mỗi nhóm. Xe không ở Bãi nào thì giữ nguyên thứ tự. */
+export function destinationOptions(
+  stations: readonly StationOption[],
+  fromStationId: string | null,
+): StationOption[] {
+  const from = stations.find((s) => s.id === fromStationId);
+  const rest = stations.filter((s) => s.id !== fromStationId);
+  if (!from) return rest;
+  return [
+    ...rest.filter((s) => s.campus === from.campus),
+    ...rest.filter((s) => s.campus !== from.campus),
+  ];
+}
+
+/** Phút đi dự kiến của Tuyến gợi ý, làm tròn lên, ít nhất 1 phút. */
+export function routeMinutes(durationS: number): number {
+  return Math.max(1, Math.ceil(durationS / 60));
+}

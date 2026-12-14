@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   commandPollMs,
+  destinationOptions,
   distanceBasis,
   fareBreakdown,
   formatTripClock,
@@ -8,6 +9,7 @@ import {
   notHereBefore,
   notHereOf,
   parseScanned,
+  routeMinutes,
   routeTag,
   trackBounds,
   tripPollMs,
@@ -184,5 +186,30 @@ describe("tripSeconds", () => {
 
   it("chuyến còn chạy thì chưa có", () => {
     expect(tripSeconds({ started_at: "2026-12-14T00:53:00Z", ended_at: null })).toBeNull();
+  });
+});
+
+describe("destinationOptions", () => {
+  const st = [
+    { id: "a", name: "Bãi cổng chính A", campus: "A" },
+    { id: "gd", name: "Bãi giảng đường", campus: "N" },
+    { id: "ktx", name: "Bãi ký túc xá", campus: "N" },
+    { id: "n1", name: "Bãi tòa N1", campus: "N" },
+  ];
+
+  it("bỏ Bãi xe đang đỗ, Bãi cùng Cơ sở lên trước", () => {
+    expect(destinationOptions(st, "ktx").map((s) => s.id)).toEqual(["gd", "n1", "a"]);
+  });
+
+  it("xe không ở Bãi nào thì giữ nguyên danh sách", () => {
+    expect(destinationOptions(st, null).map((s) => s.id)).toEqual(["a", "gd", "ktx", "n1"]);
+  });
+});
+
+describe("routeMinutes", () => {
+  it("làm tròn lên và ít nhất 1 phút", () => {
+    expect(routeMinutes(0)).toBe(1);
+    expect(routeMinutes(61)).toBe(2);
+    expect(routeMinutes(120)).toBe(2);
   });
 });

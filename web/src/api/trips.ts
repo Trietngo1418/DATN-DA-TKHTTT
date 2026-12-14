@@ -126,6 +126,22 @@ export function useTrip(id: string) {
   });
 }
 
+/** Tuyến gợi ý và Cước ước tính từ Xe tới một Bãi (NT-05); dịch vụ tìm đường lỗi thì `route` null. */
+export function useRouteEstimate(code: string, stationId: string | null) {
+  return useQuery({
+    queryKey: ["me", "route-estimate", code, stationId] as const,
+    queryFn: () =>
+      unwrap(
+        api.POST("/api/v1/me/route-estimates", {
+          body: { vehicle_code: code, destination_station_id: stationId ?? "" },
+        }),
+      ),
+    enabled: code !== "" && !!stationId,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
 /** Lộ trình một Chuyến của tôi dựng từ bản tin của Xe (màn Chi tiết chuyến). */
 export function useTripTrack(id: string, enabled = true) {
   return useQuery({

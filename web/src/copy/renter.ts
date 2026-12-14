@@ -67,6 +67,7 @@ export const RESERVE_TEXT = {
 export const UNLOCK_TEXT = {
   scan: "Quét để mở khóa",
   unlock: (code: string) => `Mở khóa ${code}`,
+  destination: "Chọn điểm đến",
   checking: "Đang kiểm tra xe",
   codeTitle: "Mở khóa xe",
   codeDescription: "Quét QR trên xe bằng máy ảnh điện thoại, hoặc nhập mã in trên xe.",

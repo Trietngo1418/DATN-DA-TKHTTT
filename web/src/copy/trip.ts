@@ -53,9 +53,8 @@ export const TRIP_TEXT = {
   time: "thời gian",
   distance: "quãng đường",
   to: (name: string) => `Tới ${name}`,
-  noDestination: "Chưa chọn điểm đến",
   offRouteNote: "Bạn đã đi lệch tuyến app vẽ nên quãng đường tính theo thực tế.",
-  changedNote: "Bạn đã đổi điểm đến giữa chuyến nên quãng đường tính theo thực tế.",
+  changedNote: "Bạn đã chọn điểm đến giữa chuyến nên quãng đường tính theo thực tế.",
   balance: "Số dư",
   warnTitle: "Cước đã tới 80% số dư",
   warnBody: "Đi tiếp quá số dư thì phần thiếu thành nợ cước, bạn nạp thêm cho chắc nhé.",
@@ -78,6 +77,12 @@ export const TRIP_TEXT = {
   returnTitle: "Trả xe này ở bãi gần nhất",
   returnBody: "Xe vừa bị báo hỏng nặng nên cần kiểm tra. Cước chỉ tính tới lúc bạn trả xe.",
   returnOk: "Đã hiểu",
+  choose: "Chọn điểm đến",
+  change: "Đổi",
+  chooseAsk: "Bạn định trả xe ở bãi nào?",
+  chooseNote:
+    "Chọn hay đổi điểm đến giữa chuyến thì km tính theo thực tế. App vẫn vẽ đường cho bạn.",
+  chooseGo: "Đi tới bãi này",
 } as const;
 
 /** Hộp thoại chưa trả xe được (NT-11): ngoài bãi, trong vùng cấm đỗ, chưa có vị trí mới. */
@@ -229,4 +234,28 @@ export const TRIP_DETAIL_TEXT = {
   missing: "Không tìm thấy chuyến này",
   running: "Chuyến này chưa kết thúc",
   toTrip: "Về chuyến đang đi",
+} as const;
+
+/** Chọn điểm đến trước khi mở khóa (NT-05, tùy chọn): tuyến app vẽ và Cước ước tính. */
+export const DESTINATION_TEXT = {
+  documentTitle: `Chọn điểm đến · ${ACCOUNT_BRAND}`,
+  title: "Chọn điểm đến",
+  back: "Về bản đồ xe",
+  forCode: (code: string) => `Xe ${code}`,
+  ask: "Bạn định trả xe ở bãi nào?",
+  estimating: "Đang vẽ đường và tính cước.",
+  estimateTo: (name: string) => `Ước tính tới ${name}`,
+  summary: (km: string, minutes: string) => `${km} · khoảng ${minutes}`,
+  byRoute: (name: string) =>
+    `Đi đúng đường này và trả ở ${name} thì km tính theo đường app vẽ. Tiền phút tính theo thời gian đi thật.`,
+  noRoute: (name: string) =>
+    `App chưa vẽ được đường tới ${name}. Bạn vẫn mở khóa được, km sẽ tính theo thực tế.`,
+  skip: "Bỏ qua, chọn sau",
+  map: "Bản đồ đường app vẽ",
+  zoomIn: "Phóng to bản đồ",
+  zoomOut: "Thu nhỏ bản đồ",
+  loading: "Đang tải xe",
+  missing: "Không tìm thấy xe này",
+  error: "Chưa tải được xe này, bạn kiểm tra mạng rồi thử lại nhé.",
+  retry: "Thử lại",
 } as const;
