@@ -84,6 +84,7 @@ def test_danh_muc_xe_doi_thi_phat_lai_sau_commit(run_db, fake_clock) -> None:
             assert len(rec.on(simcontrol.FLEET_TOPIC)) == 2
             # Giao dịch hủy thì không phát.
             async with sm() as s:
+                await s.begin()
                 fleet.catalog_changed(s)
                 await s.rollback()
             await asyncio.sleep(0.1)

@@ -148,6 +148,10 @@ def emit(session: AsyncSession | Session, event: Event) -> None:
 
 @sa_event.listens_for(Session, "after_commit")
 def _after_commit(session: Session) -> None:
+    # SQLAlchemy cũng gọi `after_commit` khi nhả một savepoint (`begin_nested`): chưa phát, chờ
+    # giao dịch gốc commit.
+    if session.in_nested_transaction():
+        return
     pending: list[Event] = session.info.pop(_PENDING_KEY, [])
     for ev in pending:
         publish(ev)

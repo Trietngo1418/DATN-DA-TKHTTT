@@ -1944,6 +1944,82 @@
                       ],
                       "properties": {
                         "event": {
+                          "const": "fleet.command_failed"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/VehicleCommandResult"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "fleet.command_succeeded"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/VehicleCommandResult"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "fleet.telemetry_received"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/VehicleTelemetry"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "fleet.vehicle_status_changed"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/VehicleStatusChanged"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
                           "const": "stream.connected"
                         },
                         "data": {
@@ -2370,14 +2446,14 @@
         "title": "CommandIn"
       },
       "CommandKind": {
-        "type": "string",
+        "description": "Lệnh xe (D13, AD-8): khóa, mở, còi.",
         "enum": [
           "lock",
           "unlock",
           "beep"
         ],
         "title": "CommandKind",
-        "description": "Lệnh xe (D13, AD-8): khóa, mở, còi."
+        "type": "string"
       },
       "CommandOut": {
         "properties": {
@@ -2461,7 +2537,7 @@
         "description": "Lệnh xe (AD-8). Giao diện chờ `fleet.command_succeeded`/`failed` qua SSE, mất SSE thì hỏi\nlại `GET /staff/commands/{id}` mỗi giây; không tự đếm 30 giây."
       },
       "CommandPurpose": {
-        "type": "string",
+        "description": "Mục đích Lệnh xe (AD-8): mở chuyến, đóng chuyến, từ xa (nhân viên), bù trừ (server).",
         "enum": [
           "trip_start",
           "trip_end",
@@ -2469,16 +2545,16 @@
           "compensate"
         ],
         "title": "CommandPurpose",
-        "description": "Mục đích Lệnh xe (AD-8): mở chuyến, đóng chuyến, từ xa (nhân viên), bù trừ (server)."
+        "type": "string"
       },
       "CommandStatus": {
-        "type": "string",
         "enum": [
           "pending",
           "succeeded",
           "failed"
         ],
-        "title": "CommandStatus"
+        "title": "CommandStatus",
+        "type": "string"
       },
       "EmailIn": {
         "properties": {
@@ -3988,7 +4064,6 @@
         "description": "Vai trò của một tài khoản (PRD §2.4). Khách (chưa có token) không có giá trị ở đây."
       },
       "VehicleStatus": {
-        "type": "string",
         "enum": [
           "available",
           "reserved",
@@ -3997,7 +4072,8 @@
           "maintenance",
           "offline"
         ],
-        "title": "VehicleStatus"
+        "title": "VehicleStatus",
+        "type": "string"
       },
       "VehicleType": {
         "type": "string",
@@ -4338,14 +4414,14 @@
         "title": "UnlockRefusal"
       },
       "DrivingEventKind": {
-        "type": "string",
         "enum": [
           "hard_brake",
           "hard_accel",
           "fall",
           "overspeed"
         ],
-        "title": "DrivingEventKind"
+        "title": "DrivingEventKind",
+        "type": "string"
       },
       "ReservationStatus": {
         "type": "string",
@@ -4358,12 +4434,13 @@
         "title": "ReservationStatus"
       },
       "LockState": {
-        "type": "string",
+        "description": "Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.",
         "enum": [
           "locked",
           "unlocked"
         ],
-        "title": "LockState"
+        "title": "LockState",
+        "type": "string"
       },
       "NotificationCreated": {
         "description": "Thông báo mới cho đúng Người thuê nhận. `id` là mã thông báo, `unread` là số chưa đọc.",
@@ -4416,9 +4493,173 @@
         "title": "StreamConnected",
         "type": "object"
       },
+      "VehicleCommandResult": {
+        "description": "Kết quả Lệnh xe (nhân viên; Người thuê nhận lệnh mở, đóng Chuyến của mình). `id` là mã\nLệnh xe; giao diện ngừng vòng chờ khi nhận sự kiện này (AD-8).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "vehicle_id": {
+            "format": "uuid",
+            "title": "Vehicle Id",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CommandKind"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/CommandPurpose"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CommandStatus"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "vehicle_id",
+          "code",
+          "kind",
+          "purpose",
+          "status"
+        ],
+        "title": "VehicleCommandResult",
+        "type": "object"
+      },
+      "VehicleStatusChanged": {
+        "description": "Trạng thái xe đổi (nhân viên). `id` là mã Xe.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "prev_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "code",
+          "status",
+          "prev_status"
+        ],
+        "title": "VehicleStatusChanged",
+        "type": "object"
+      },
+      "VehicleTelemetry": {
+        "description": "Bản tin mới của một Xe (nhân viên). `id` là mã Xe (uuid), `at` là lúc server nhận.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "device_ts": {
+            "format": "date-time",
+            "title": "Device Ts",
+            "type": "string"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "speed_kmh": {
+            "title": "Speed Kmh",
+            "type": "number"
+          },
+          "lock": {
+            "$ref": "#/components/schemas/LockState"
+          },
+          "battery_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Pct"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/DrivingEventKind"
+            },
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "code",
+          "status",
+          "device_ts",
+          "lat",
+          "lon",
+          "speed_kmh",
+          "lock",
+          "battery_pct",
+          "events"
+        ],
+        "title": "VehicleTelemetry",
+        "type": "object"
+      },
       "SseEventName": {
         "type": "string",
         "enum": [
+          "fleet.command_failed",
+          "fleet.command_succeeded",
+          "fleet.telemetry_received",
+          "fleet.vehicle_status_changed",
           "stream.connected",
           "support.notification_created"
         ],
@@ -4429,6 +4670,18 @@
         "title": "SseEventMap",
         "description": "Tên sự kiện SSE → schema của `data`.",
         "properties": {
+          "fleet.command_failed": {
+            "$ref": "#/components/schemas/VehicleCommandResult"
+          },
+          "fleet.command_succeeded": {
+            "$ref": "#/components/schemas/VehicleCommandResult"
+          },
+          "fleet.telemetry_received": {
+            "$ref": "#/components/schemas/VehicleTelemetry"
+          },
+          "fleet.vehicle_status_changed": {
+            "$ref": "#/components/schemas/VehicleStatusChanged"
+          },
           "stream.connected": {
             "$ref": "#/components/schemas/StreamConnected"
           },
@@ -4437,6 +4690,10 @@
           }
         },
         "required": [
+          "fleet.command_failed",
+          "fleet.command_succeeded",
+          "fleet.telemetry_received",
+          "fleet.vehicle_status_changed",
           "stream.connected",
           "support.notification_created"
         ]

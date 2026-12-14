@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.enums import LockState, VehicleType
+from app.core.sse_events import VehicleTelemetry
 from app.modules.fleet import events, repo, status
 from app.modules.fleet.models import Telemetry
 from app.modules.fleet.service import hash_secret
@@ -173,19 +174,23 @@ async def ingest_telemetry(
     await status.recompute_status(session, v.id)
     events.emit(
         session,
-        "fleet.telemetry_received",
-        {
-            "id": str(v.id),
-            "code": v.code,
-            "at": now.isoformat(),
-            "device_ts": msg.ts.isoformat(),
-            "lat": msg.lat,
-            "lon": msg.lon,
-            "speed_kmh": msg.speed_kmh,
-            "lock": msg.lock.value,
-            "battery_pct": battery,
-            "events": [e.model_dump(mode="json") for e in msg.events],
-        },
+        events.Event(
+            "fleet.telemetry_received",
+            VehicleTelemetry(
+                id=v.id,
+                at=now,
+                code=v.code,
+                status=v.status,
+                device_ts=msg.ts,
+                lat=msg.lat,
+                lon=msg.lon,
+                speed_kmh=msg.speed_kmh,
+                lock=msg.lock,
+                battery_pct=battery,
+                events=[e.kind for e in msg.events],
+            ),
+            staff=True,
+        ),
     )
     return v.id
 

@@ -1607,6 +1607,7 @@ export interface components {
         ReservationStatus: "active" | "used" | "expired" | "cancelled";
         /**
          * LockState
+         * @description Trạng thái khóa Xe báo trong bản tin (`lock`), theo `docs/api/device-contract.md`.
          * @enum {string}
          */
         LockState: "locked" | "unlocked";
@@ -1646,15 +1647,101 @@ export interface components {
             at: string;
         };
         /**
+         * VehicleCommandResult
+         * @description Kết quả Lệnh xe (nhân viên; Người thuê nhận lệnh mở, đóng Chuyến của mình). `id` là mã
+         *     Lệnh xe; giao diện ngừng vòng chờ khi nhận sự kiện này (AD-8).
+         */
+        VehicleCommandResult: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Code */
+            code: string;
+            kind: components["schemas"]["CommandKind"];
+            purpose: components["schemas"]["CommandPurpose"];
+            status: components["schemas"]["CommandStatus"];
+        };
+        /**
+         * VehicleStatusChanged
+         * @description Trạng thái xe đổi (nhân viên). `id` là mã Xe.
+         */
+        VehicleStatusChanged: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Code */
+            code: string;
+            status: components["schemas"]["VehicleStatus"];
+            prev_status: components["schemas"]["VehicleStatus"] | null;
+        };
+        /**
+         * VehicleTelemetry
+         * @description Bản tin mới của một Xe (nhân viên). `id` là mã Xe (uuid), `at` là lúc server nhận.
+         */
+        VehicleTelemetry: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Code */
+            code: string;
+            status: components["schemas"]["VehicleStatus"];
+            /**
+             * Device Ts
+             * Format: date-time
+             */
+            device_ts: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Speed Kmh */
+            speed_kmh: number;
+            lock: components["schemas"]["LockState"];
+            /** Battery Pct */
+            battery_pct: number | null;
+            /** Events */
+            events: components["schemas"]["DrivingEventKind"][];
+        };
+        /**
          * SseEventName
          * @enum {string}
          */
-        SseEventName: "stream.connected" | "support.notification_created";
+        SseEventName: "fleet.command_failed" | "fleet.command_succeeded" | "fleet.telemetry_received" | "fleet.vehicle_status_changed" | "stream.connected" | "support.notification_created";
         /**
          * SseEventMap
          * @description Tên sự kiện SSE → schema của `data`.
          */
         SseEventMap: {
+            "fleet.command_failed": components["schemas"]["VehicleCommandResult"];
+            "fleet.command_succeeded": components["schemas"]["VehicleCommandResult"];
+            "fleet.telemetry_received": components["schemas"]["VehicleTelemetry"];
+            "fleet.vehicle_status_changed": components["schemas"]["VehicleStatusChanged"];
             "stream.connected": components["schemas"]["StreamConnected"];
             "support.notification_created": components["schemas"]["NotificationCreated"];
         };

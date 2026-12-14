@@ -23,7 +23,15 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.core.enums import NotificationKind
+from app.core.enums import (
+    CommandKind,
+    CommandPurpose,
+    CommandStatus,
+    DrivingEventKind,
+    LockState,
+    NotificationKind,
+    VehicleStatus,
+)
 
 EVENT_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
 STREAM_PATH = "/api/v1/stream"
@@ -70,6 +78,43 @@ class NotificationCreated(SsePayload):
 
     kind: NotificationKind
     unread: int
+
+
+@sse_event("fleet.telemetry_received")
+class VehicleTelemetry(SsePayload):
+    """Bản tin mới của một Xe (nhân viên). `id` là mã Xe (uuid), `at` là lúc server nhận."""
+
+    code: str
+    status: VehicleStatus
+    device_ts: datetime
+    lat: float
+    lon: float
+    speed_kmh: float
+    lock: LockState
+    battery_pct: int | None
+    events: list[DrivingEventKind]
+
+
+@sse_event("fleet.vehicle_status_changed")
+class VehicleStatusChanged(SsePayload):
+    """Trạng thái xe đổi (nhân viên). `id` là mã Xe."""
+
+    code: str
+    status: VehicleStatus
+    prev_status: VehicleStatus | None
+
+
+@sse_event("fleet.command_succeeded")
+@sse_event("fleet.command_failed")
+class VehicleCommandResult(SsePayload):
+    """Kết quả Lệnh xe (nhân viên; Người thuê nhận lệnh mở, đóng Chuyến của mình). `id` là mã
+    Lệnh xe; giao diện ngừng vòng chờ khi nhận sự kiện này (AD-8)."""
+
+    vehicle_id: uuid.UUID
+    code: str
+    kind: CommandKind
+    purpose: CommandPurpose
+    status: CommandStatus
 
 
 # --- OpenAPI ---------------------------------------------------------------------------------

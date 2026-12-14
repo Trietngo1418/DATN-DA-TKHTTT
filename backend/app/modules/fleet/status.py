@@ -30,6 +30,7 @@ from app.core.enums import (
     VehicleStatus,
     VehicleType,
 )
+from app.core.sse_events import VehicleStatusChanged
 from app.modules.catalog import settings as catalog_settings
 from app.modules.fleet import events
 from app.modules.fleet.models import (
@@ -197,14 +198,11 @@ async def recompute_status(session: AsyncSession, vehicle_id: uuid.UUID) -> Vehi
     await session.flush()
     events.emit(
         session,
-        "fleet.vehicle_status_changed",
-        {
-            "id": str(v.id),
-            "code": v.code,
-            "status": new.value,
-            "prev_status": prev,
-            "at": now.isoformat(),
-        },
+        events.Event(
+            "fleet.vehicle_status_changed",
+            VehicleStatusChanged(id=v.id, at=now, code=v.code, status=new, prev_status=prev),
+            staff=True,
+        ),
     )
     return new
 
