@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.core.enums import RenterKind, UserRole
+from app.core.enums import AccountStatus, RenterKind, UserRole
 from app.core.permissions import Perm
 from app.core.security import Password
 
@@ -105,3 +105,33 @@ class ProfileIn(BaseModel):
 class ChangePasswordIn(BaseModel):
     current_password: str = Field(max_length=256)
     new_password: Password
+
+
+# --- Nhân viên tra cứu Người thuê (story 5.11) -------------------------------------------------
+
+
+class RenterRowOut(BaseModel):
+    """Một Người thuê trong danh sách tra cứu (QT-13)."""
+
+    id: uuid.UUID
+    email: str
+    full_name: str | None
+    phone: str | None
+    renter_kind: RenterKind
+    status: AccountStatus
+    account_locked: bool
+    created_at: datetime
+
+
+class RenterPage(BaseModel):
+    items: list[RenterRowOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class RenterDetailOut(RenterRowOut):
+    """Hồ sơ người thuê (QT-14). Lịch sử Chuyến lấy ở `GET /staff/trips?renter_id=`."""
+
+    activated_at: datetime | None
+    consented_at: datetime | None

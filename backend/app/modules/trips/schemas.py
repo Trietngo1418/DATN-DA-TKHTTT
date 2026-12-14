@@ -5,7 +5,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.core.enums import CommandStatus, VehicleType
+from app.core.enums import CommandStatus, RenterKind, VehicleType, ViolationStatus
 
 
 class ReservationIn(BaseModel):
@@ -101,3 +101,41 @@ class TripPage(BaseModel):
 class RatingIn(BaseModel):
     rating: int = Field(ge=1, le=5)
     comment: str | None = Field(default=None, max_length=500)
+
+
+# --- Chuyến bên quản trị (story 5.9, 5.11; AD-16) ---------------------------------------------
+# Nhân viên vận hành không thấy Cước: router chọn schema `Staff*` (không có trường `fare`) hay
+# `Admin*` theo `user.has(Perm.TRIPS_FARE)`, không gán null.
+
+
+class StaffTripRow(BaseModel):
+    id: uuid.UUID
+    renter_id: uuid.UUID
+    renter_email: str
+    renter_kind: RenterKind | None
+    vehicle_code: str
+    vehicle_type: VehicleType
+    started_at: datetime
+    ended_at: datetime | None = Field(description="Trống khi Chuyến đang chạy")
+    actual_m: int
+    rating: int | None
+    violation_status: ViolationStatus
+    is_seed: bool
+
+
+class AdminTripRow(StaffTripRow):
+    fare: int | None = Field(description="Cước (đồng); trống khi Chuyến chưa kết thúc")
+
+
+class StaffTripPage(BaseModel):
+    items: list[StaffTripRow]
+    total: int
+    page: int
+    page_size: int
+
+
+class AdminTripPage(BaseModel):
+    items: list[AdminTripRow]
+    total: int
+    page: int
+    page_size: int

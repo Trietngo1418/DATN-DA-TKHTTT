@@ -183,6 +183,9 @@ async def _view(session: AsyncSession, row: Reservation) -> ReservationView:
 async def create_reservation(
     session: AsyncSession, user: CurrentUser, vehicle_code: str
 ) -> ReservationView:
+    # FR-31: tài khoản bị Quản trị viên khóa không giữ xe được (mở khóa đã chặn ở FR-10).
+    if user.account_locked:
+        raise AppError("ACCOUNT_LOCKED", "account is locked", status_code=403)
     async with session.begin():
         return await _view(session, await reserve(session, user.id, vehicle_code))
 

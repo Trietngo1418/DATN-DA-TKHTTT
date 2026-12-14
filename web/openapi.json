@@ -3294,6 +3294,433 @@
         ]
       }
     },
+    "/api/v1/staff/renters": {
+      "get": {
+        "tags": [
+          "renters"
+        ],
+        "summary": "Tìm Người thuê theo tên hoặc email, mới đăng ký trước",
+        "operationId": "list_renters_api_v1_staff_renters_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Một phần họ tên hoặc email",
+              "title": "Q"
+            },
+            "description": "Một phần họ tên hoặc email"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenterPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/renters/{renter_id}": {
+      "get": {
+        "tags": [
+          "renters"
+        ],
+        "summary": "Hồ sơ một Người thuê",
+        "operationId": "get_renter_api_v1_staff_renters__renter_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "renter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Renter Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenterDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/renters/{renter_id}/lock": {
+      "post": {
+        "tags": [
+          "renters"
+        ],
+        "summary": "Khóa tài khoản: không giữ xe, không mở khóa được; vẫn đăng nhập, trả xe đang đi",
+        "operationId": "lock_renter_api_v1_staff_renters__renter_id__lock_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "renter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Renter Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenterDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/renters/{renter_id}/unlock": {
+      "post": {
+        "tags": [
+          "renters"
+        ],
+        "summary": "Mở khóa tài khoản: thuê lại được",
+        "operationId": "unlock_renter_api_v1_staff_renters__renter_id__unlock_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "renter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Renter Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenterDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/trips": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Mọi Chuyến, mới bắt đầu trước; lọc thời gian, Loại xe, Người thuê, Cờ vi phạm",
+        "description": "Quản trị viên nhận thêm `fare` ở từng dòng; Nhân viên vận hành không có.",
+        "operationId": "list_trips_api_v1_staff_trips_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "renter_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Renter Id"
+            }
+          },
+          {
+            "name": "vehicle_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VehicleType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Type"
+            }
+          },
+          {
+            "name": "violation_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ViolationStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Violation Status"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AdminTripPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StaffTripPage"
+                    }
+                  ],
+                  "title": "Response List Trips Api V1 Staff Trips Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/stream": {
       "get": {
         "tags": [
@@ -3686,6 +4113,151 @@
   },
   "components": {
     "schemas": {
+      "AccountStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "active",
+          "disabled"
+        ],
+        "title": "AccountStatus",
+        "description": "Trạng thái tài khoản (D1): chờ kích hoạt, hoạt động, vô hiệu."
+      },
+      "AdminTripPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminTripRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "AdminTripPage"
+      },
+      "AdminTripRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "renter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Renter Id"
+          },
+          "renter_email": {
+            "type": "string",
+            "title": "Renter Email"
+          },
+          "renter_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenterKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At",
+            "description": "Trống khi Chuyến đang chạy"
+          },
+          "actual_m": {
+            "type": "integer",
+            "title": "Actual M"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "violation_status": {
+            "$ref": "#/components/schemas/ViolationStatus"
+          },
+          "is_seed": {
+            "type": "boolean",
+            "title": "Is Seed"
+          },
+          "fare": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fare",
+            "description": "Cước (đồng); trống khi Chuyến chưa kết thúc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "renter_id",
+          "renter_email",
+          "renter_kind",
+          "vehicle_code",
+          "vehicle_type",
+          "started_at",
+          "ended_at",
+          "actual_m",
+          "rating",
+          "violation_status",
+          "is_seed",
+          "fare"
+        ],
+        "title": "AdminTripRow"
+      },
       "AuditActorOut": {
         "properties": {
           "id": {
@@ -5074,6 +5646,95 @@
         ],
         "title": "RegisterIn"
       },
+      "RenterDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "renter_kind": {
+            "$ref": "#/components/schemas/RenterKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          },
+          "account_locked": {
+            "type": "boolean",
+            "title": "Account Locked"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "consented_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consented At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "phone",
+          "renter_kind",
+          "status",
+          "account_locked",
+          "created_at",
+          "activated_at",
+          "consented_at"
+        ],
+        "title": "RenterDetailOut",
+        "description": "Hồ sơ người thuê (QT-14). Lịch sử Chuyến lấy ở `GET /staff/trips?renter_id=`."
+      },
       "RenterKind": {
         "type": "string",
         "enum": [
@@ -5081,6 +5742,100 @@
           "staff"
         ],
         "title": "RenterKind"
+      },
+      "RenterPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RenterRowOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "RenterPage"
+      },
+      "RenterRowOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "renter_kind": {
+            "$ref": "#/components/schemas/RenterKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          },
+          "account_locked": {
+            "type": "boolean",
+            "title": "Account Locked"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "phone",
+          "renter_kind",
+          "status",
+          "account_locked",
+          "created_at"
+        ],
+        "title": "RenterRowOut",
+        "description": "Một Người thuê trong danh sách tra cứu (QT-13)."
       },
       "ReservationIn": {
         "properties": {
@@ -5668,6 +6423,128 @@
           "refunded_for_trip"
         ],
         "title": "StaffComplaintOut"
+      },
+      "StaffTripPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffTripRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "StaffTripPage"
+      },
+      "StaffTripRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "renter_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Renter Id"
+          },
+          "renter_email": {
+            "type": "string",
+            "title": "Renter Email"
+          },
+          "renter_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RenterKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At",
+            "description": "Trống khi Chuyến đang chạy"
+          },
+          "actual_m": {
+            "type": "integer",
+            "title": "Actual M"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "violation_status": {
+            "$ref": "#/components/schemas/ViolationStatus"
+          },
+          "is_seed": {
+            "type": "boolean",
+            "title": "Is Seed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "renter_id",
+          "renter_email",
+          "renter_kind",
+          "vehicle_code",
+          "vehicle_type",
+          "started_at",
+          "ended_at",
+          "actual_m",
+          "rating",
+          "violation_status",
+          "is_seed"
+        ],
+        "title": "StaffTripRow"
       },
       "StaffVehicleOut": {
         "properties": {
@@ -6511,6 +7388,17 @@
         ],
         "title": "VerifyOtpIn"
       },
+      "ViolationStatus": {
+        "type": "string",
+        "enum": [
+          "none",
+          "pending",
+          "confirmed",
+          "dismissed"
+        ],
+        "title": "ViolationStatus",
+        "description": "Cờ vi phạm của Chuyến (FR-47): xét từ Ảnh trả xe và Ảnh đội mũ."
+      },
       "VnpayIpnOut": {
         "properties": {
           "RspCode": {
@@ -6902,15 +7790,6 @@
         "title": "ErrorOut",
         "type": "object"
       },
-      "AccountStatus": {
-        "type": "string",
-        "enum": [
-          "pending",
-          "active",
-          "disabled"
-        ],
-        "title": "AccountStatus"
-      },
       "DamageCategory": {
         "type": "string",
         "enum": [
@@ -6955,16 +7834,6 @@
           "ACCOUNT_LOCKED"
         ],
         "title": "UnlockRefusal"
-      },
-      "ViolationStatus": {
-        "type": "string",
-        "enum": [
-          "none",
-          "pending",
-          "confirmed",
-          "dismissed"
-        ],
-        "title": "ViolationStatus"
       },
       "DrivingEventKind": {
         "type": "string",

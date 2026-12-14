@@ -11,6 +11,8 @@ import { Complaints } from "./money/Complaints";
 import { ADMIN_PATHS, type Perm } from "./nav";
 import { Pending } from "./Pending";
 import { AuditLog } from "./people/AuditLog";
+import { RenterProfile } from "./renters/RenterProfile";
+import { Renters } from "./renters/Renters";
 import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
 
@@ -31,7 +33,10 @@ export default function AdminArea() {
         />
         <Route path="bao-hong" element={gate(["damage.handle"], <Pending title={N.damage} />)} />
         <Route path="chuyen" element={gate(["trips.view"], <Pending title={N.trips} />)} />
-        <Route path="nguoi-thue" element={gate(["renters.view"], <Pending title={N.renters} />)} />
+        <Route path="nguoi-thue">
+          <Route index element={gate(["renters.view"], <Renters />)} />
+          <Route path=":id" element={gate(["renters.view"], <RenterProfile />)} />
+        </Route>
         <Route path="bao-cao" element={gate(["reports.ops"], <Pending title={N.reports} />)} />
         <Route path="tien" element={gate(["complaint.decide", "wallet.manage"], <Complaints />)} />
         <Route path="danh-muc">
