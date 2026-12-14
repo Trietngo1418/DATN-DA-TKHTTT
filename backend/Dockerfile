@@ -10,6 +10,8 @@ RUN uv sync --frozen --no-dev
 COPY alembic.ini start.sh ./
 COPY migrations ./migrations
 COPY app ./app
+# Prompt AI có số phiên bản (AD-20).
+COPY prompts ./prompts
 ENV PATH="/srv/backend/.venv/bin:$PATH"
 EXPOSE 8000
 # start.sh: alembic upgrade head rồi uvicorn đúng 1 worker (AD-1).

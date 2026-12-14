@@ -1,0 +1,31 @@
+file,label,mo_ta
+h01-yes.jpg,pass,"Người đội mũ bảo hiểm xe máy nửa đầu, chụp chính diện"
+h02-yes.jpg,pass,Người đội mũ xe đạp có lỗ thông gió
+h03-yes.jpg,pass,"Selfie đội mũ bảo hiểm, nền là bãi xe"
+h04-yes.jpg,pass,"Đội mũ bảo hiểm trùm tai, chụp nghiêng"
+h05-yes.jpg,pass,"Đội mũ bảo hiểm, đeo khẩu trang"
+h06-yes.jpg,pass,"Đội mũ bảo hiểm, đeo kính râm"
+h07-yes.jpg,pass,"Đội mũ bảo hiểm, trời tối có đèn"
+h08-yes.jpg,pass,"Đội mũ bảo hiểm màu đen, áo đồng phục UEH"
+h09-yes.jpg,pass,"Đội mũ bảo hiểm, ảnh hơi mờ"
+h10-yes.jpg,pass,Đội mũ bảo hiểm có kính chắn gió
+h11-yes.jpg,pass,"Đội mũ bảo hiểm, tóc dài buộc sau"
+h12-yes.jpg,pass,"Đội mũ bảo hiểm, chụp từ dưới lên"
+h13-yes.jpg,pass,Đội mũ xe đạp thể thao
+h14-yes.jpg,pass,"Đội mũ bảo hiểm, cười, chụp gần"
+h15-yes.jpg,pass,"Đội mũ bảo hiểm, nền là tòa N1"
+h16-no.jpg,fail,"Người không đội mũ, chụp chính diện"
+h17-no.jpg,fail,"Cầm mũ bảo hiểm trên tay, không đội"
+h18-no.jpg,fail,Đội mũ lưỡi trai
+h19-no.jpg,fail,Đội mũ vải tai bèo
+h20-no.jpg,fail,"Mũ bảo hiểm treo trên ghi đông, người không đội"
+h21-no.jpg,fail,Đội mũ len
+h22-no.jpg,fail,"Không đội mũ, đeo khẩu trang"
+h23-no.jpg,fail,"Ảnh chỉ thấy chiếc mũ đặt trên yên xe, không có người"
+h24-no.jpg,fail,Đội mũ trùm của áo khoác
+h25-no.jpg,fail,"Không đội mũ, đeo tai nghe chụp tai"
+h26-no.jpg,fail,Mũ bảo hiểm đặt dưới đất cạnh chân
+h27-no.jpg,fail,"Không đội mũ, buổi tối"
+h28-no.jpg,fail,Đội nón lá
+h29-no.jpg,fail,Cầm mũ bảo hiểm ngang ngực
+h30-no.jpg,fail,"Không đội mũ, chụp nghiêng"

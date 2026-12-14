@@ -90,3 +90,48 @@ internet qua tunnel.
 | `vanhanh@ueh.edu.vn` | Nhân viên vận hành (`operator`) |
 | `lananh.nguyen@st.ueh.edu.vn` | Người thuê, Sinh viên |
 | `ha.pham@ueh.edu.vn` | Người thuê, Giảng viên/Nhân viên |
+## Cổng AI (`app/integrations/ai/`, story 9.1)
+
+Năm tính năng mô hình ngôn ngữ (chatbot, phân loại ảnh Báo hỏng, chấm Ảnh trả xe, chấm Ảnh đội mũ,
+phân loại khiếu nại) chỉ gọi qua `LlmPort` (`get_llm()`). Cổng đặt timeout riêng (chatbot 5 giây,
+bốn hàm còn lại 10 giây), không thử lại, đầu ra JSON theo enum ở `core/enums.py`; lỗi, quá hạn,
+sai schema hay model từ chối đều trả kết quả dự phòng theo bảng "Gọi mô hình ngôn ngữ" của spine.
+Prompt nằm ở `prompts/*.md`, đầu tệp có `version`; sửa prompt thì tăng số này.
+
+Khóa API chỉ đặt trong `.env` của server (NFR-19), không bao giờ vào `web/`:
+
+```
+ANTHROPIC_API_KEY=<khóa lấy ở console.anthropic.com, Settings > API Keys>
+AI_MODEL=claude-opus-5-5      # đổi model ở đây
+AI_EFFORT=low
+```
+
+**Chế độ thay thế khi không có khóa.** `AI_PROVIDER=auto` (mặc định) mà chưa có
+`ANTHROPIC_API_KEY` thì backend tự dùng `FakeLlm`: không cần mạng, kết quả tất định, log ghi
+`ai_fake_mode` lúc khởi tạo. Đặt `AI_PROVIDER=fake` để ép chế độ này cả khi đã có khóa (demo mất
+mạng, kiểm thử). `FakeLlm` chấm ảnh theo tên tệp:
+
+| Ảnh | Tên tệp | Kết quả |
+| --- | --- | --- |
+| Báo hỏng | có `tire`/`lop`, `brake`/`phanh`, `handlebar`, `chain`/`pedal`/`xich`, `broken`/`gay` | loại lỗi tương ứng, còn lại `other` |
+| Báo hỏng | có `major`/`nang` | mức nặng, còn lại mức nhẹ |
+| Ảnh trả xe | có `fail`/`nghieng` | không đạt, còn lại đạt |
+| Ảnh đội mũ | có `no`/`khongmu` | không đội mũ, còn lại có mũ |
+| mọi ảnh | có `error`/`loi`, `slow`/`cham` | giả lỗi dịch vụ, giả quá hạn |
+
+Khiếu nại trùng một mẫu trong `tests/fixtures/ai/complaints.json` trả đúng nhãn mẫu, còn lại đoán
+theo từ khóa; chatbot trả lời theo từ khóa từ số liệu của chính người hỏi.
+
+Đo độ trễ thật (cần khóa): 20 câu chatbot và 10 ảnh mẫu, in trung vị và p95, `--memlog` ghi vào
+memlog kiến trúc; `--model` để đo model khác:
+
+```
+uv run python -m app.integrations.ai.latency --memlog
+uv run python -m app.integrations.ai.latency --model claude-sonnet-5-5
+```
+
+Đánh giá trên bộ mẫu gán nhãn (`tests/fixtures/ai/`, xem `CREDITS.md`), ghi kết quả vào `model_run`:
+
+```
+uv run python -m app.ml.eval.llm --task complaint   # damage | return | helmet | complaint
+```

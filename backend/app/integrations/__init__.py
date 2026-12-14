@@ -1,1 +1,1 @@
-"""Cổng (port) tới dịch vụ ngoài; mỗi cổng có adapter thật và adapter giả (AD-31)."""
+"""Cổng tới dịch vụ ngoài (ports & adapters): mỗi gói có port, adapter thật và bản giả."""

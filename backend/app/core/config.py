@@ -51,6 +51,20 @@ class Settings(BaseSettings):
     # Khóa ký token thử của luồng SSE, chỉ dùng tới khi story 2.1 gắn đăng nhập thật.
     stream_dev_key: str | None = None
 
+    # Cổng AI (AD-20). auto: có ANTHROPIC_API_KEY thì gọi Anthropic, không có thì dùng FakeLlm
+    # (demo mất mạng, kiểm thử). Khóa chỉ nằm ở .env của server (NFR-19).
+    ai_provider: Literal["auto", "anthropic", "fake"] = "auto"
+    anthropic_api_key: str | None = None
+    ai_model: str = "claude-opus-5-5"
+    ai_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
+    # Model từ chối vì chính sách thì API chạy lại trên model dự phòng mặc định; "off" để tắt.
+    ai_fallbacks: Literal["default", "off"] = "default"
+
+    @field_validator("ai_provider", "ai_effort", "ai_fallbacks", mode="before")
+    @classmethod
+    def _lower_ai(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper_level(cls, value: object) -> object:

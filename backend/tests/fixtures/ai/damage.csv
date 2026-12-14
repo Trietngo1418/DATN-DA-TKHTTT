@@ -1,0 +1,31 @@
+file,category,severity,mo_ta
+d01-tire-minor.jpg,tire,minor,"Lốp sau scooter điện xẹp một nửa, xe đứng trên chân chống"
+d02-tire-major.jpg,tire,major,"Lốp trước xe đạp điện xẹp hẳn, vành chạm đất"
+d03-tire-minor.jpg,tire,minor,Cận cảnh mặt lốp xe đạp mòn trơ gai
+d04-tire-major.jpg,tire,major,"Lốp scooter điện rách hông, thấy rõ vết rách"
+d05-tire-minor.jpg,tire,minor,"Vành xe đạp hơi cong, lốp vẫn còn hơi"
+d06-brake-major.jpg,brake,major,"Dây phanh trước đứt, đầu dây buông thõng"
+d07-brake-minor.jpg,brake,minor,Tay phanh scooter cong nhẹ
+d08-brake-major.jpg,brake,major,"Má phanh xe đạp mòn hết, kim loại cọ vào vành"
+d09-brake-minor.jpg,brake,minor,Tay phanh xe đạp điện bị lỏng ốc
+d10-brake-major.jpg,brake,major,Đĩa phanh scooter cong vênh rõ
+d11-handlebar-major.jpg,handlebar,major,Ghi đông xe đạp lệch hẳn so với bánh trước
+d12-handlebar-minor.jpg,handlebar,minor,"Tay cầm cao su ghi đông rách, bong ra"
+d13-handlebar-major.jpg,handlebar,major,"Cổ lái scooter lỏng, cần lái gập nghiêng"
+d14-handlebar-minor.jpg,handlebar,minor,Một bên tay cầm xe đạp điện mất nắp bịt
+d15-handlebar-minor.jpg,handlebar,minor,"Ghi đông xe đạp trầy xước, hơi lệch"
+d16-chain_pedal-minor.jpg,chain_pedal,minor,Xích xe đạp tuột khỏi đĩa
+d17-chain_pedal-major.jpg,chain_pedal,major,"Xích xe đạp điện đứt, nằm dưới đất"
+d18-chain_pedal-minor.jpg,chain_pedal,minor,Bàn đạp xe đạp gãy mất một nửa
+d19-chain_pedal-major.jpg,chain_pedal,major,"Đùi đĩa xe đạp cong, bàn đạp chạm khung"
+d20-chain_pedal-minor.jpg,chain_pedal,minor,"Xích xe đạp khô, gỉ sét"
+d21-broken-major.jpg,broken,major,Khung xe đạp nứt ở mối hàn
+d22-broken-major.jpg,broken,major,Sàn để chân scooter điện gãy đôi
+d23-broken-major.jpg,broken,major,"Cổ xe scooter gãy, phần trên rời khỏi thân"
+d24-broken-minor.jpg,broken,minor,Vỏ nhựa chắn bùn scooter vỡ một góc
+d25-broken-major.jpg,broken,major,Khung xe đạp điện cong gập sau va chạm
+d26-other-minor.jpg,other,minor,Đèn trước scooter vỡ kính
+d27-other-minor.jpg,other,minor,"Yên xe đạp rách, lòi mút"
+d28-other-minor.jpg,other,minor,Chuông xe đạp gãy
+d29-other-minor.jpg,other,minor,"Chân chống xe đạp điện cong, xe đứng không vững"
+d30-other-minor.jpg,other,minor,"Màn hình scooter nứt, vẫn sáng"

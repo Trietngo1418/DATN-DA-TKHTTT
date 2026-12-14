@@ -67,6 +67,7 @@ def test_chi_co_mot_head() -> None:
 def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
     """Model (Base.metadata) và migration viết tay không lệch nhau: autogenerate ra rỗng."""
     import app.core.audit  # noqa: F401
+    import app.ml.runs  # noqa: F401
     import app.modules.accounts.models  # noqa: F401
     import app.modules.catalog.models  # noqa: F401
     import app.modules.fleet.models  # noqa: F401
@@ -101,5 +102,6 @@ def test_head_khop_metadata_cua_model(migrated_db: URL) -> None:
         "vehicle",
         "route_cache",
         "user_account",
+        "model_run",
     }
     assert asyncio.run(diff()) == []
