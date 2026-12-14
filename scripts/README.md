@@ -1,5 +1,16 @@
 # Script dự án
 
-Story 1.10 thêm `trace.py`: đọc 55 FR + 24 NFR từ PRD, đối chiếu với kiểm thử và in bảng truy vết 79 dòng.
+`trace.py` (story 1.10, AD-32): đọc 55 FR + 24 NFR từ PRD, tìm kiểm tra gắn mã và in bảng truy vết 79 dòng. Thoát mã 1 khi còn yêu cầu chưa có kiểm tra.
+
+```
+python scripts/trace.py              # cả bảng
+python scripts/trace.py --missing    # chỉ yêu cầu còn thiếu
+python scripts/trace.py --markdown trace.md
+```
+
+Cách gắn mã cho kiểm tra mới:
+- pytest: `@pytest.mark.req("FR-13")` trên hàm test (nhiều mã thì liệt kê), hoặc `pytestmark = pytest.mark.req(...)` cho cả tệp. Kiểm thử acceptance dùng fixture `api` (httpx.AsyncClient, CSDL tạm, đồng hồ giả), mẫu ở `backend/tests/test_acceptance_khung.py`.
+- Playwright, Vitest: tên `test.describe("FR-24 …")`, mã đứng đầu. Mẫu ở `web/e2e/nfr-01-kho-360.spec.ts`; hai khổ 360 px và 1366 px ở `web/playwright.config.ts`.
+- Thủ công: một dòng bảng có mã trong `docs/demo/checklist.md`, chỉ cho việc máy không kiểm được.
 
 `smoke.sh`: kiểm nhanh sau `docker compose up` (health, ba khu web, `/internal` bị chặn, đủ 7 dịch vụ).

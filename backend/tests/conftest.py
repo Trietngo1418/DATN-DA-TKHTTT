@@ -1,6 +1,7 @@
 import asyncio
+import re
 import uuid
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 
@@ -91,3 +92,67 @@ def run_db(migrated_db: URL) -> Iterator[Callable[[Callable[[Session], Awaitable
     catalog_settings.clear_cache()
     yield run
     catalog_settings.clear_cache()
+
+
+# --- Khung kiểm thử theo cột Kiểm chứng (story 1.10, AD-32) ----------------------------------
+
+REQ_RE = re.compile(r"^(FR-(0[1-9]|[1-4]\d|5[0-5])|NFR-(0[1-9]|1\d|2[0-4]))$")
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line(
+        "markers",
+        'req(*ids): mã yêu cầu mà kiểm thử kiểm chứng, ví dụ @pytest.mark.req("FR-13"). '
+        "scripts/trace.py đọc marker này để lập bảng truy vết.",
+    )
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Mã sai dạng (FR-7, FR-99, NFR-25) là lỗi ngay lúc thu thập, không đợi trace.py."""
+    for item in items:
+        for mark in item.iter_markers("req"):
+            bad = [i for i in mark.args if not (isinstance(i, str) and REQ_RE.fullmatch(i))]
+            if bad or not mark.args:
+                raise pytest.UsageError(f"{item.nodeid}: mã yêu cầu sai {bad or '(trống)'}")
+
+
+@pytest.fixture
+def api(run_db, migrated_db: URL, fake_clock: clock.FakeClock, monkeypatch):
+    """Kiểm thử acceptance: `api(fn)` chạy `await fn(client, sm)` rồi trả kết quả.
+
+    `client` là `httpx.AsyncClient` gọi app thật (lifespan chạy đủ) trên CSDL tạm đã migrate,
+    đồng hồ giả đứng ở 2026-01-01T00:00Z (`fake_clock`, tua bằng `fake_clock.advance`).
+    `sm` là sessionmaker trên cùng CSDL để dựng dữ liệu hoặc soát kết quả.
+    """
+    import httpx
+
+    from app.core import db
+    from app.core.config import get_settings
+    from app.core.deps import get_session
+    from app.main import create_app
+
+    monkeypatch.setenv("DATABASE_URL", migrated_db.render_as_string(hide_password=False))
+    get_settings.cache_clear()
+    db.get_engine.cache_clear()
+    db.get_sessionmaker.cache_clear()
+
+    def run(fn: Callable[[httpx.AsyncClient, Session], Awaitable]) -> object:
+        async def body(sm: Session) -> object:
+            app = create_app()
+
+            async def session_override() -> AsyncIterator[AsyncSession]:
+                async with sm() as s:
+                    yield s
+
+            app.dependency_overrides[get_session] = session_override
+            async with app.router.lifespan_context(app):
+                transport = httpx.ASGITransport(app=app)
+                async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+                    return await fn(c, sm)
+
+        return run_db(body)
+
+    yield run
+    db.get_engine.cache_clear()
+    db.get_sessionmaker.cache_clear()
+    get_settings.cache_clear()
