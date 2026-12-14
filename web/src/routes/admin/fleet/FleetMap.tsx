@@ -1,19 +1,17 @@
 // Bản đồ đội xe 2D (story 5.1 phần 5.2, màn QT-01, FR-22): mọi Xe với màu và dấu hình của 6 trạng thái,
 // hình chấm theo Loại xe; ghim bãi hiện số đang đỗ trên sức chứa; chú thích trạng thái góc dưới trái.
 // Thanh công cụ: công tắc 2D/3D, chọn Cơ sở, lọc Loại xe, giờ làm mới, chuông. Dữ liệu hỏi lại mỗi 5 giây
-// (NFR-07); luồng SSE vị trí xe nối khi gộp story 3.2. Bấm chấm mở thẻ tóm tắt xe (panel lệnh ở story 5.3).
+// (NFR-07); luồng SSE vị trí xe nối khi gộp story 3.2. Bấm chấm mở thẻ tóm tắt xe (panel xe của story 5.3, `VehiclePanel`).
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
 import { FloatingPanel } from "@/components/FloatingPanel";
 import { Icon } from "@/components/Icon";
 import { SegmentedToggle } from "@/components/SegmentedToggle";
-import { StatusChip } from "@/components/StatusChip";
 import { ToastViewport } from "@/components/Toast";
 import { VehicleDot } from "@/components/VehicleDot";
 import { SHELL_TEXT, FLEET_TEXT as T, TOOLBAR_TEXT as TB } from "@/copy/admin";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { formatTime } from "@/lib/format";
 import { VEHICLE_STATUSES, VEHICLE_TYPES } from "@/lib/vehicleDot";
 import type { CampusKey } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
@@ -24,13 +22,13 @@ import {
   CAMPUS_ORDER,
   campusVehicles,
   formatClock,
-  type StaffVehicle,
   statusCounts,
   type TypeFilter,
   toMapStations,
   toMapVehicles,
   typeCounts,
 } from "./fleetData";
+import { VehiclePanel } from "./VehiclePanel";
 
 type View = "2d" | "3d";
 
@@ -84,49 +82,6 @@ function Legend({ counts }: { counts: Record<(typeof VEHICLE_STATUSES)[number], 
   );
 }
 
-function VehicleSummary({
-  vehicle,
-  stationName,
-  onClose,
-}: {
-  vehicle: StaffVehicle;
-  stationName: string | null;
-  onClose: () => void;
-}) {
-  const hasBattery = vehicle.vehicle_type !== "bike";
-  return (
-    <FloatingPanel
-      aria-label={T.panel.label(vehicle.code)}
-      onClose={onClose}
-      title={VEHICLE_TYPE_TEXT[vehicle.vehicle_type]}
-      className="pointer-events-auto w-[320px]"
-    >
-      <div className="flex items-end justify-between gap-3">
-        <b className="font-display-type text-display-xs uppercase leading-none">{vehicle.code}</b>
-        <StatusChip status={vehicle.status}>{VEHICLE_STATUS_TEXT[vehicle.status]}</StatusChip>
-      </div>
-      <dl className="mt-3 flex flex-col text-body-md">
-        {[
-          [
-            T.panel.battery,
-            hasBattery ? T.panel.batteryValue(vehicle.battery_pct) : T.panel.noBattery,
-          ],
-          [T.panel.station, stationName ?? T.panel.noStation],
-          [
-            T.panel.lastSeen,
-            vehicle.last_seen_at ? formatTime(vehicle.last_seen_at) : T.panel.never,
-          ],
-        ].map(([k, v]) => (
-          <div key={k} className="flex justify-between gap-3 border-line border-t py-2">
-            <dt className="text-ink-secondary">{k}</dt>
-            <dd className="text-right font-medium num">{v}</dd>
-          </div>
-        ))}
-      </dl>
-    </FloatingPanel>
-  );
-}
-
 export function FleetMap() {
   const fleet = useFleet();
   const [view, setView] = useState<View>("2d");
@@ -157,10 +112,6 @@ export function FleetMap() {
   const byType = useMemo(() => typeCounts(inCampus), [inCampus]);
   const byStatus = useMemo(() => statusCounts(shown), [shown]);
   const picked = selected ? shown.find((v) => v.id === selected) : undefined;
-  const pickedStation =
-    picked?.station_id && fleet.data
-      ? (fleet.data.stations.find((s) => s.id === picked.station_id)?.name ?? null)
-      : null;
 
   // Dấu cho chụp ảnh và kiểm thử: bản đồ đã vẽ xong và đã có dữ liệu xe.
   const [mapReady, setMapReady] = useState(false);
@@ -263,13 +214,10 @@ export function FleetMap() {
           <Legend counts={byStatus} />
         </div>
         <ToastViewport className="absolute top-3 left-1/2 -translate-x-1/2" />
+        {/* Chừa chỗ cho nút phóng to, thu nhỏ ở góc dưới phải: panel dài thì cuộn bên trong. */}
         {picked ? (
-          <div className="pointer-events-none absolute top-3 right-3">
-            <VehicleSummary
-              vehicle={picked}
-              stationName={pickedStation}
-              onClose={() => setSelected(null)}
-            />
+          <div className="pointer-events-none absolute top-3 right-3 bottom-36 flex flex-col items-end">
+            <VehiclePanel vehicleId={picked.id} onClose={() => setSelected(null)} />
           </div>
         ) : null}
       </div>
