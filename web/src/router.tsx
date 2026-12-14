@@ -58,6 +58,17 @@ export const routes: RouteObject[] = [
     path: "/app/bang-gia",
     lazy: () => import("./routes/app/Tariffs").then((m) => ({ Component: m.default })),
   },
+  // Nạp tiền VNPay và màn kết quả VNPay trả về (story 8.2).
+  {
+    path: "/app/vi/nap-tien",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Topup").then((m) => ({ Component: m.default })),
+  },
+  {
+    path: "/app/vi/nap-tien/ket-qua",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/TopupResult").then((m) => ({ Component: m.default })),
+  },
   {
     path: "/app/:section",
     loader: requireSection,

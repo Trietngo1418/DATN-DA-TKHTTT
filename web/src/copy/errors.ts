@@ -44,6 +44,8 @@ export const ERROR_TEXT = {
   RESERVATION_EXISTS: "Bạn đang giữ một xe khác. Hủy giữ xe đó rồi mới giữ được xe này.",
   RESERVATION_NOT_FOUND: "Lượt giữ xe đã hết hạn hoặc đã hủy.",
   UNLOCK_REFUSED: "Chưa đủ điều kiện mở khóa xe này.",
+  // Ví: nạp tiền VNPay
+  TOPUP_NOT_FOUND: "Không tìm thấy đơn nạp này.",
 } as const;
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;

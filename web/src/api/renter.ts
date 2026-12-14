@@ -10,12 +10,14 @@ export type WalletOut = components["schemas"]["WalletOut"];
 export type PublicVehicleOut = components["schemas"]["PublicVehicleOut"];
 export type ReservationOut = components["schemas"]["ReservationOut"];
 export type UnlockCheckOut = components["schemas"]["UnlockCheckOut"];
+export type TopupOut = components["schemas"]["TopupOut"];
 
 export const renterKeys = {
   wallet: ["me", "wallet"] as const,
   reservation: ["me", "reservation"] as const,
   qr: (token: string) => ["public", "qr", token] as const,
   vehicle: (code: string) => ["public", "vehicle", code] as const,
+  topup: (id: string) => ["me", "topup", id] as const,
 };
 
 /** Số dư và Nợ cước của tôi. */
@@ -26,6 +28,31 @@ export function useWallet(enabled = true) {
     enabled,
     // Số dư đổi khi nạp, trừ cước: làm mới khi quay lại màn.
     staleTime: 10_000,
+  });
+}
+
+/** Số dư vừa đổi (nạp xong, trừ cước): làm mới Ví và lịch sử giao dịch (cùng tiền tố khóa). */
+export function refreshWallet(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: renterKeys.wallet });
+}
+
+/** Tạo đơn nạp VNPay; server ký URL thanh toán và trả về trong `pay_url`. */
+export function useCreateTopup() {
+  return useMutation({
+    mutationFn: (amount: number) => unwrap(api.POST("/api/v1/me/topups", { body: { amount } })),
+  });
+}
+
+/** Trạng thái một đơn nạp; `poll` quyết định hỏi lại sau bao lâu (IPN có thể tới sau khi quay về). */
+export function useTopup(id: string | null, poll: (status: string | undefined) => number | false) {
+  return useQuery({
+    queryKey: renterKeys.topup(id ?? ""),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/me/topups/{order_id}", { params: { path: { order_id: id ?? "" } } })),
+    enabled: !!id,
+    refetchInterval: (q) => poll(q.state.data?.status),
+    retry: false,
+    staleTime: 0,
   });
 }
 
