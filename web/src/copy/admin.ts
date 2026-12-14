@@ -16,7 +16,7 @@ export const SHELL_TEXT = {
   changePassword: "Đổi mật khẩu",
   signOut: "Đăng xuất",
   bell: "Cảnh báo",
-  bellCount: (n: number) => `${n} cảnh báo chưa xem`,
+  bellCount: (n: number) => `${n} cảnh báo mới chưa ai nhận`,
   sessionError: "Chưa tải được quyền của tài khoản, có thể mạng đang chập chờn.",
   retry: "Thử lại",
 } as const;

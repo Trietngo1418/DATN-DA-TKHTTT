@@ -2,7 +2,8 @@
 // hình chấm theo Loại xe; ghim bãi hiện số đang đỗ trên sức chứa; chú thích trạng thái góc dưới trái.
 // Thanh công cụ: công tắc 2D/3D, chọn Cơ sở, lọc Loại xe, giờ làm mới, chuông. Dữ liệu hỏi lại mỗi 5 giây
 // (NFR-07); luồng SSE vị trí xe nối khi gộp story 3.2. Bấm chấm mở thẻ tóm tắt xe (panel lệnh ở story 5.3).
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
 import { FloatingPanel } from "@/components/FloatingPanel";
@@ -11,13 +12,17 @@ import { SegmentedToggle } from "@/components/SegmentedToggle";
 import { StatusChip } from "@/components/StatusChip";
 import { ToastViewport } from "@/components/Toast";
 import { VehicleDot } from "@/components/VehicleDot";
-import { SHELL_TEXT, FLEET_TEXT as T, TOOLBAR_TEXT as TB } from "@/copy/admin";
+import { NAV_TEXT, SHELL_TEXT, FLEET_TEXT as T, TOOLBAR_TEXT as TB } from "@/copy/admin";
+import { SCENE_TEXT } from "@/copy/scene";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatTime } from "@/lib/format";
 import { VEHICLE_STATUSES, VEHICLE_TYPES } from "@/lib/vehicleDot";
+import { hasWebGL } from "@/lib/webgl";
 import type { CampusKey } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
-import { useAlertToasts } from "../alerts/queries";
+import { alertWhat, latestByVehicle } from "../alerts/alertData";
+import { useAlertToasts, useOpenAlerts } from "../alerts/queries";
+import { ADMIN_PATHS } from "../nav";
 import { FLEET_POLL_MS, useFleet } from "../queries";
 import { AdminToolbar } from "../shell";
 import {
@@ -31,6 +36,10 @@ import {
   toMapVehicles,
   typeCounts,
 } from "./fleetData";
+import { StationPanel } from "./StationPanel";
+
+// Cảnh 3D tải lười: bản đồ 2D không kéo theo three.js và các mô hình.
+const FleetScene = lazy(() => import("./FleetScene"));
 
 type View = "2d" | "3d";
 
@@ -127,12 +136,38 @@ function VehicleSummary({
   );
 }
 
+function SceneNote({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="grid h-full place-items-center bg-map-base p-6">
+      <div className="flex max-w-[420px] flex-col items-start gap-4 rounded-xl bg-card p-card">
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function FleetMap() {
   const fleet = useFleet();
+  const webgl = useMemo(hasWebGL, []);
   const [view, setView] = useState<View>("2d");
   const [campus, setCampus] = useState<CampusKey>("N");
   const [type, setType] = useState<TypeFilter>("all");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelectedVehicle] = useState<string | null>(null);
+  const [stationId, setStationId] = useState<string | null>(null);
+  const [fly, setFly] = useState<{ vehicleId: string; seq: number } | null>(null);
+  const [sceneFailed, setSceneFailed] = useState(false);
+  // Panel Xe và panel bãi dùng chung một chỗ: mở cái này thì đóng cái kia.
+  const setSelected = (id: string | null) => {
+    setSelectedVehicle(id);
+    if (id) setStationId(null);
+  };
+  const openAlerts = useOpenAlerts();
+  const alertLabels = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const [vid, a] of latestByVehicle(openAlerts.data?.items ?? []))
+      out.set(vid, SCENE_TEXT.alertLabel(a.vehicle_code, alertWhat(a)));
+    return out;
+  }, [openAlerts.data]);
 
   const inCampus = useMemo(
     () => (fleet.data ? campusVehicles(fleet.data, campus) : []),
@@ -147,16 +182,35 @@ export function FleetMap() {
     () => (fleet.data ? toMapStations(fleet.data, campus) : []),
     [fleet.data, campus],
   );
+  // Danh sách bãi và hàm báo lỗi của cảnh 3D giữ nguyên qua các lần hỏi lại dữ liệu: đổi tham chiếu
+  // làm cảnh tải lại mô hình và đặt lại quãng trượt của Xe.
+  const nStations = useMemo(
+    () => fleet.data?.stations.filter((s) => s.campus === "N") ?? [],
+    [fleet.data],
+  );
+  const onSceneFailed = useCallback(() => setSceneFailed(true), []);
+  const onSelectStation = useCallback((id: string) => {
+    setStationId(id);
+    setSelectedVehicle(null);
+  }, []);
+  // Rời cảnh 3D thì bỏ lệnh bay cũ, để lần bật lại không bay tới Xe đã xem.
+  useEffect(() => {
+    if (view !== "3d") setFly(null);
+  }, [view]);
   // Bấm thông báo nổi Cảnh báo mới: mở panel đúng Xe, đổi Cơ sở và bỏ lọc Loại xe nếu đang che Xe đó.
   useAlertToasts((e) => {
     const v = fleet.data?.vehicles.find((x) => x.id === e.vehicle_id);
     if (v && v.campus !== campus) setCampus(v.campus);
     if (v && type !== "all" && v.vehicle_type !== type) setType("all");
     setSelected(e.vehicle_id);
+    if (view === "3d") setFly((f) => ({ vehicleId: e.vehicle_id, seq: (f?.seq ?? 0) + 1 }));
   }, view === "3d");
   const byType = useMemo(() => typeCounts(inCampus), [inCampus]);
   const byStatus = useMemo(() => statusCounts(shown), [shown]);
   const picked = selected ? shown.find((v) => v.id === selected) : undefined;
+  const pickedStationRow = stationId
+    ? (fleet.data?.stations.find((s) => s.id === stationId) ?? null)
+    : null;
   const pickedStation =
     picked?.station_id && fleet.data
       ? (fleet.data.stations.find((s) => s.id === picked.station_id)?.name ?? null)
@@ -192,7 +246,7 @@ export function FleetMap() {
           onValueChange={(v) => setView(v as View)}
           options={[
             { value: "2d", label: TB.view2d },
-            { value: "3d", label: TB.view3d },
+            { value: "3d", label: TB.view3d, disabled: !webgl },
           ]}
         />
         <CampusSelect
@@ -200,6 +254,7 @@ export function FleetMap() {
           onChange={(c) => {
             setCampus(c);
             setSelected(null);
+            setStationId(null);
           }}
         />
         <div className="rounded-nav bg-card p-1">
@@ -227,16 +282,52 @@ export function FleetMap() {
             fitCampus={campus}
             controlsClassName="bottom-10 right-3"
             onReady={() => setMapReady(true)}
+            noWebglExtra={
+              <Button size="md" asChild>
+                <Link to={ADMIN_PATHS.alerts}>{NAV_TEXT.alerts}</Link>
+              </Button>
+            }
           />
-        ) : (
-          <div className="grid h-full place-items-center bg-map-base p-6">
-            <div className="flex max-w-[420px] flex-col items-start gap-4 rounded-xl bg-card p-card">
-              <p className="text-body-md text-ink-secondary">{T.scene3d}</p>
+        ) : campus !== "N" || sceneFailed ? (
+          <SceneNote>
+            <p className="text-body-md text-ink-secondary">
+              {sceneFailed ? SCENE_TEXT.failed : SCENE_TEXT.onlyN}
+            </p>
+            <div className="flex gap-2">
+              {sceneFailed ? null : (
+                <Button size="md" onClick={() => setCampus("N")}>
+                  {SCENE_TEXT.openN}
+                </Button>
+              )}
               <Button variant="ghost" size="md" onClick={() => setView("2d")}>
-                {T.back2d}
+                {SCENE_TEXT.back2d}
               </Button>
             </div>
-          </div>
+          </SceneNote>
+        ) : (
+          <Suspense
+            fallback={
+              <div className="grid h-full place-items-center bg-[url(/images/giam-sat-3d.webp)] bg-cover bg-center">
+                <p
+                  role="status"
+                  className="rounded-tag bg-card px-3 py-1.5 font-mono text-label-mono-sm uppercase"
+                >
+                  {SCENE_TEXT.loading}
+                </p>
+              </div>
+            }
+          >
+            <FleetScene
+              vehicles={shown}
+              stations={nStations}
+              selectedId={selected}
+              onSelect={setSelected}
+              onSelectStation={onSelectStation}
+              alerts={alertLabels}
+              fly={fly}
+              onFailed={onSceneFailed}
+            />
+          </Suspense>
         )}
         <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col items-start gap-2">
           {fleet.error && !fleet.data ? (
@@ -269,6 +360,15 @@ export function FleetMap() {
               vehicle={picked}
               stationName={pickedStation}
               onClose={() => setSelected(null)}
+            />
+          </div>
+        ) : pickedStationRow ? (
+          <div className="pointer-events-none absolute top-3 right-3">
+            <StationPanel
+              station={pickedStationRow}
+              vehicles={inCampus.filter((v) => v.station_id === pickedStationRow.id)}
+              onPickVehicle={setSelected}
+              onClose={() => setStationId(null)}
             />
           </div>
         ) : null}
