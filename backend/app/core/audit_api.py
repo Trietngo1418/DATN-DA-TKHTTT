@@ -52,7 +52,7 @@ async def _emails(session: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID,
     rows = await session.execute(
         select(UserAccount.id, UserAccount.email).where(UserAccount.id.in_(ids))
     )
-    return dict(rows.tuples().all())
+    return {uid: email for uid, email in rows.all()}
 
 
 def _out(row: AuditLog, emails: dict[uuid.UUID, str]) -> AuditLogOut:
