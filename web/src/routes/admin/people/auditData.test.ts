@@ -87,6 +87,30 @@ describe("giá trị cũ và mới", () => {
     expect(zone[0].new).toBe("Vùng cấm đỗ");
   });
 
+  it("trạng thái tài khoản, vi phạm ra chữ Việt; mã bãi rút còn 8 ký tự", () => {
+    const acc = changeLines({
+      entity: "user_account",
+      entity_id: "u1",
+      old_value: { status: "active" },
+      new_value: { status: "disabled" },
+    });
+    expect(acc).toEqual([{ key: "status", label: "Trạng thái", old: "Hoạt động", new: "Vô hiệu" }]);
+    const trip = changeLines({
+      entity: "trip",
+      entity_id: "t1",
+      old_value: { violation_status: "pending" },
+      new_value: { violation_status: "confirmed" },
+    });
+    expect(trip[0]).toMatchObject({ old: "Chưa xét", new: "Đã xác nhận" });
+    const gone = changeLines({
+      entity: "vehicle",
+      entity_id: "v1",
+      old_value: { station_id: "69c10159-bc04-4174-8500-82d0d92be64b" },
+      new_value: null,
+    });
+    expect(gone[0]).toMatchObject({ label: "Bãi xe", old: "69c10159" });
+  });
+
   it("thao tác, đối tượng lạ giữ mã gốc", () => {
     expect(actionLabel("tariff.update")).toBe("Sửa dòng giá");
     expect(actionLabel("x.y")).toBe("x.y");

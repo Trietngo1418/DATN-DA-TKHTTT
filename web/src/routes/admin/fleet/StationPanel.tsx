@@ -79,7 +79,6 @@ export function StationPanel({
     <FloatingPanel
       aria-label={T.label(station.name)}
       onClose={onClose}
-      title={T.kind}
       className="pointer-events-auto w-[340px]"
     >
       <b className="block font-display-type text-display-xs uppercase leading-none">
@@ -93,9 +92,9 @@ export function StationPanel({
           </div>
         ))}
       </dl>
-      <p className="mt-3 font-mono text-label-mono-sm text-ink-tertiary uppercase">{T.here}</p>
+      <h3 className="m-0 mt-4 font-semibold text-body-lg text-ink">{T.here}</h3>
       {vehicles.length === 0 ? (
-        <p className="mt-1 text-body-sm text-ink-secondary">{T.empty}</p>
+        <p className="mt-1 text-body-md text-ink-secondary">{T.empty}</p>
       ) : (
         <ul className="mt-1 flex max-h-[220px] flex-col overflow-y-auto">
           {vehicles.map((v) => (
@@ -113,9 +112,7 @@ export function StationPanel({
                 {v.vehicle_type !== "bike" ? (
                   <span className="text-ink-secondary num">· {T.battery(v.battery_pct)}</span>
                 ) : null}
-                <span className="ml-auto font-mono text-label-mono-sm text-ink-tertiary uppercase">
-                  {VEHICLE_STATUS_TEXT[v.status]}
-                </span>
+                <span className="ml-auto text-ink-secondary">{VEHICLE_STATUS_TEXT[v.status]}</span>
               </button>
             </li>
           ))}

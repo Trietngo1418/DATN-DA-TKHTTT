@@ -210,8 +210,11 @@ export const AUDIT_TEXT = {
   allEntities: "Mọi đối tượng",
   from: "Từ ngày",
   to: "Đến ngày",
+  fromShort: "Từ",
+  toShort: "Đến",
   clear: "Xóa bộ lọc",
   toBeforeFrom: "Ngày cuối phải từ ngày đầu trở đi.",
+  badRange: "Sửa khoảng ngày để xem nhật ký.",
   col: {
     at: "Lúc",
     actor: "Người",
@@ -222,14 +225,11 @@ export const AUDIT_TEXT = {
   },
   system: "Hệ thống",
   empty: "Không có dòng nào khớp bộ lọc.",
+  emptyAll: "Chưa có thao tác nào được ghi.",
   loading: "Đang tải nhật ký",
   loadError: "Chưa tải được nhật ký.",
   blank: "Trống",
   count: (total: number) => `${total} dòng`,
-  page: (page: number, pages: number) => `Trang ${page}/${pages}`,
-  prev: "Trang trước",
-  next: "Trang sau",
-  readOnly: "Nhật ký chỉ để xem, không sửa hay xóa được.",
   entities: {
     tariff: "Bảng giá",
     system_setting: "Cấu hình",
@@ -295,7 +295,18 @@ export const AUDIT_TEXT = {
     invite_expires_at: "Hạn thư mời",
     violation_status: "Vi phạm",
     code: "Mã xe",
+    station_id: "Bãi xe",
   } as Record<string, string>,
+  // Giá trị mã trong nhật ký (trạng thái tài khoản, trạng thái vi phạm) đổi sang chữ Việt.
+  values: {
+    status: {
+      active: "Hoạt động",
+      pending: "Chờ kích hoạt",
+      disabled: "Vô hiệu",
+      locked: "Đã khóa",
+    },
+    violation_status: { pending: "Chưa xét", confirmed: "Đã xác nhận", dismissed: "Đã bỏ cờ" },
+  } as Record<string, Record<string, string>>,
 } as const;
 
 export const SETTINGS_TEXT = {

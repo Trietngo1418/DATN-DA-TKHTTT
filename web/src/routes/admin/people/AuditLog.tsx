@@ -10,7 +10,17 @@ import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { formatClock } from "../fleet/fleetData";
 import { AdminToolbar } from "../shell";
-import { Card, DateField, Field, inputClass, tableClass, tdClass, thClass } from "../ui";
+import {
+  DateField,
+  FilterSelect,
+  ListBody,
+  ListCard,
+  ListEmpty,
+  ListFilters,
+  ListPager,
+  tdClass,
+  thClass,
+} from "../ui";
 import {
   type AuditFilter,
   type AuditRow,
@@ -63,146 +73,112 @@ export function AuditLog() {
       <AdminToolbar title={T.screen}>
         <PeopleTabs />
       </AdminToolbar>
-      <Card className="flex min-h-0 flex-1 flex-col">
-        <fieldset className="m-0 flex flex-wrap items-start gap-3 border-0 p-0">
-          <legend className="sr-only">{T.filters}</legend>
-          <Field label={T.actor} className="w-[240px]">
-            {(p) => (
-              <select
-                {...p}
-                className={inputClass}
-                value={filter.actor}
-                onChange={(e) => update({ actor: e.target.value })}
-              >
-                <option value="">{T.allActors}</option>
-                {facets.data?.actors.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.email ?? a.id}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field label={T.entity} className="w-[200px]">
-            {(p) => (
-              <select
-                {...p}
-                className={inputClass}
-                value={filter.entity}
-                onChange={(e) => update({ entity: e.target.value })}
-              >
-                <option value="">{T.allEntities}</option>
-                {facets.data?.entities.map((e) => (
-                  <option key={e} value={e}>
-                    {entityLabel(e)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field label={T.from} className="w-[180px]">
-            {(p) => (
-              <DateField
-                {...p}
-                label={T.from}
-                className="h-11 min-h-11 w-full"
-                value={filter.from}
-                onChange={(from) => update({ from })}
-              />
-            )}
-          </Field>
-          <Field label={T.to} className="w-[180px]" error={badRange ? T.toBeforeFrom : null}>
-            {(p) => (
-              <DateField
-                {...p}
-                label={T.to}
-                className="h-11 min-h-11 w-full"
-                value={filter.to}
-                onChange={(to) => update({ to })}
-              />
-            )}
-          </Field>
+      {/* R11.2: một thẻ kéo tới đáy, thanh lọc cao 40 với số đếm ở cuối, phân trang góc dưới phải. */}
+      <ListCard>
+        <ListFilters count={data && !badRange ? T.count(data.total) : null}>
+          <FilterSelect
+            label={T.actor}
+            value={filter.actor}
+            all={T.allActors}
+            options={(facets.data?.actors ?? []).map((a) => ({
+              value: a.id,
+              label: a.email ?? a.id,
+            }))}
+            onChange={(actor) => update({ actor })}
+          />
+          <FilterSelect
+            label={T.entity}
+            value={filter.entity}
+            all={T.allEntities}
+            options={(facets.data?.entities ?? []).map((e) => ({
+              value: e,
+              label: entityLabel(e),
+            }))}
+            onChange={(entity) => update({ entity })}
+          />
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="text-body-md text-ink-secondary">
+              {T.fromShort}
+            </span>
+            <DateField label={T.from} value={filter.from} onChange={(from) => update({ from })} />
+            <span aria-hidden="true" className="text-body-md text-ink-secondary">
+              {T.toShort}
+            </span>
+            <DateField
+              label={T.to}
+              value={filter.to}
+              error={badRange}
+              onChange={(to) => update({ to })}
+            />
+          </span>
+          {badRange ? (
+            <p role="alert" className="m-0 text-body-md text-danger-strong">
+              {T.toBeforeFrom}
+            </p>
+          ) : null}
           {filtered ? (
-            <Button variant="text" size="md" className="mt-7" onClick={() => setParams({})}>
+            <Button variant="text" size="md" className="min-h-10" onClick={() => setParams({})}>
               {T.clear}
             </Button>
           ) : null}
-          <p className="mt-9 ml-auto font-mono text-label-mono-sm text-ink-tertiary uppercase num">
-            {data && !badRange ? T.count(data.total) : null}
+        </ListFilters>
+
+        {logs.isError ? (
+          <p role="alert" className="mt-4 text-body-md text-danger-strong">
+            {T.loadError}
           </p>
-        </fieldset>
-
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
-          {badRange ? null : logs.isPending ? (
-            <p className="text-body-md text-ink-secondary">{T.loading}</p>
-          ) : logs.isError ? (
-            <p className="text-body-md text-danger-strong">{T.loadError}</p>
-          ) : data && data.items.length === 0 ? (
-            <p className="text-body-md text-ink-secondary">{T.empty}</p>
-          ) : data ? (
-            <table className={cn(tableClass, logs.isPlaceholderData && "opacity-60")}>
-              <thead className="sticky top-0 bg-card">
-                <tr>
-                  <th className={thClass}>{T.col.at}</th>
-                  <th className={thClass}>{T.col.actor}</th>
-                  <th className={thClass}>{T.col.action}</th>
-                  <th className={thClass}>{T.col.entity}</th>
-                  <th className={thClass}>{T.col.old}</th>
-                  <th className={thClass}>{T.col.new}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((r) => (
-                  <AuditLine key={r.id} row={r} />
-                ))}
-              </tbody>
-            </table>
-          ) : null}
-        </div>
-
-        <footer className="mt-3 flex items-center gap-3 border-line border-t pt-3">
-          <p className="text-help text-ink-tertiary">{T.readOnly}</p>
-          {data && pages > 1 ? (
-            <nav
-              aria-label={T.page(filter.page, pages)}
-              className="ml-auto flex items-center gap-3"
-            >
-              <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase num">
-                {T.page(filter.page, pages)}
-              </span>
-              <Button
-                variant="ghost"
-                size="md"
-                disabled={filter.page <= 1}
-                onClick={() => update({ page: filter.page - 1 })}
-              >
-                {T.prev}
-              </Button>
-              <Button
-                variant="ghost"
-                size="md"
-                disabled={filter.page >= pages}
-                onClick={() => update({ page: filter.page + 1 })}
-              >
-                {T.next}
-              </Button>
-            </nav>
-          ) : null}
-        </footer>
-      </Card>
+        ) : (
+          <ListBody
+            dim={logs.isPlaceholderData}
+            head={
+              <>
+                <th className={thClass}>{T.col.at}</th>
+                <th className={thClass}>{T.col.actor}</th>
+                <th className={thClass}>{T.col.action}</th>
+                <th className={thClass}>{T.col.entity}</th>
+                <th className={thClass}>{T.col.old}</th>
+                <th className={thClass}>{T.col.new}</th>
+              </>
+            }
+            empty={
+              badRange ? (
+                <ListEmpty text={T.badRange} />
+              ) : !data ? (
+                <p className="m-0 text-body-md text-ink-secondary">{T.loading}</p>
+              ) : data.items.length === 0 ? (
+                <ListEmpty
+                  text={filtered ? T.empty : T.emptyAll}
+                  action={
+                    filtered ? (
+                      <Button variant="text" size="md" onClick={() => setParams({})}>
+                        {T.clear}
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              ) : null
+            }
+          >
+            {data?.items.map((r) => (
+              <AuditLine key={r.id} row={r} />
+            ))}
+          </ListBody>
+        )}
+        <ListPager page={filter.page} pages={pages} onPage={(page) => update({ page })} />
+      </ListCard>
     </>
   );
 }
 
 function Values({ lines, side }: { lines: ChangeLine[]; side: "old" | "new" }) {
   if (lines.every((l) => l[side] === null)) {
-    return <span className="text-ink-tertiary">{T.blank}</span>;
+    return <span className="text-ink-secondary">{T.blank}</span>;
   }
   return (
     <dl className="m-0 flex flex-col gap-0.5">
       {lines.map((l) => (
         <div key={l.key} className="flex gap-2">
-          {l.label ? <dt className="shrink-0 text-ink-tertiary">{l.label}</dt> : null}
+          {l.label ? <dt className="shrink-0 text-ink-secondary">{l.label}</dt> : null}
           <dd className="m-0 min-w-0 break-words num">{l[side] ?? T.blank}</dd>
         </div>
       ))}
@@ -221,22 +197,20 @@ function AuditLine({ row }: { row: AuditRow }) {
       <td className={cn(tdClass, "align-top")}>
         {row.actor_email ?? (row.actor_id ? row.actor_id.slice(0, 8) : T.system)}
       </td>
-      <td className={cn(tdClass, "align-top")}>{actionLabel(row.action)}</td>
-      <td className={cn(tdClass, "align-top")}>
+      <td className={cn(tdClass, "align-top whitespace-nowrap")}>{actionLabel(row.action)}</td>
+      <td className={cn(tdClass, "align-top whitespace-nowrap")}>
         {entityLabel(row.entity)}
         {showId ? (
-          <span
-            title={row.entity_id}
-            className="block font-mono text-label-mono-sm text-ink-tertiary uppercase"
-          >
+          <span title={row.entity_id} className="text-ink-secondary num">
+            {" · "}
             {row.entity_id.slice(0, 8)}
           </span>
         ) : null}
       </td>
-      <td className={cn(tdClass, "align-top text-body-sm")}>
+      <td className={cn(tdClass, "align-top")}>
         <Values lines={lines} side="old" />
       </td>
-      <td className={cn(tdClass, "align-top text-body-sm")}>
+      <td className={cn(tdClass, "align-top")}>
         <Values lines={lines} side="new" />
       </td>
     </tr>

@@ -56,9 +56,18 @@ function useWholeRows(
     const own = ul.closest("section");
     const column = own?.parentElement;
     const ro = new ResizeObserver(measure);
-    for (const el of Array.from(column?.children ?? [])) if (el !== own) ro.observe(el);
-    if (column) ro.observe(column);
+    // Panel bên cạnh có thể dựng lại thành phần tử mới (đang tải → có số): theo dõi lại mỗi lần cột
+    // đổi con, nếu không thì panel mới cao lên mà hàng việc không đo lại, hàng cuối bị cắt nửa.
+    const watch = () => {
+      ro.disconnect();
+      for (const el of Array.from(column?.children ?? [])) if (el !== own) ro.observe(el);
+      if (column) ro.observe(column);
+    };
+    watch();
+    const mo = new MutationObserver(watch);
+    if (column) mo.observe(column, { childList: true });
     return () => {
+      mo.disconnect();
       ro.disconnect();
       ul.style.maxHeight = "";
     };
