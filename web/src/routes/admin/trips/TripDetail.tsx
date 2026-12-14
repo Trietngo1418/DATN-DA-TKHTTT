@@ -3,6 +3,8 @@
 // tính, số đã trừ ví và đã hoàn (API bỏ hẳn các trường này với Nhân viên vận hành).
 // Khối ảnh và Cờ vi phạm là phần giao diện xét cờ của story 9.5: Ảnh trả xe, Ảnh đội mũ kèm kết quả AI
 // (chỉ để tham khảo), nút "Xác nhận vi phạm" và "Bỏ cờ" khi cờ đang chờ xét. Thẻ Điểm lái của story 10.4 tự tải.
+// Bố cục R11.3: 8 cột trái là định danh (người thuê, xe, bãi) và diễn biến chuyến (lộ trình, đánh giá,
+// điểm lái); 4 cột phải là trạng thái và hành động (cờ vi phạm, nút xét, Cước).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -66,18 +68,20 @@ export function TripDetail() {
           <p className="text-body-md text-danger-strong">{adminErrorText(trip.error)}</p>
         </Card>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_420px] gap-3">
-          <RouteCard t={trip.data} />
-          <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto">
+        <div className="grid min-h-0 flex-1 grid-cols-12 items-start gap-4 overflow-y-auto">
+          <div className="col-span-8 flex min-w-0 flex-col gap-4">
             <InfoCard
               t={trip.data}
               renterLink={perms.has("renters.view")}
               vehicleLink={perms.has("vehicles.view")}
             />
+            <RouteCard t={trip.data} />
             <RatingCard t={trip.data} />
+            <TripDrivingCard tripId={trip.data.id} />
+          </div>
+          <div className="col-span-4 flex min-w-0 flex-col gap-4">
             <ViolationCard t={trip.data} canReview={perms.has("violation.review")} />
             {trip.data.fare !== undefined ? <FareCard t={trip.data} /> : null}
-            <TripDrivingCard tripId={trip.data.id} />
           </div>
         </div>
       )}
@@ -97,7 +101,7 @@ function RouteCard({ t }: { t: Detail }) {
 
   return (
     <Card className="flex min-h-0 flex-col overflow-hidden p-0">
-      <div className="relative min-h-[320px] flex-1">
+      <div className={cn("relative", t.track.length > 0 ? "h-[340px]" : "min-h-14")}>
         {t.track.length > 0 ? (
           <TrackMap
             track={t.track}
@@ -108,11 +112,9 @@ function RouteCard({ t }: { t: Detail }) {
             onIdle={onIdle}
           />
         ) : (
-          <p className="grid h-full place-items-center bg-mist p-6 text-center text-body-md text-ink-secondary">
-            {T.noTrack}
-          </p>
+          <p className="m-0 bg-mist px-5 py-4 text-body-md text-ink-secondary">{T.noTrack}</p>
         )}
-        {t.is_seed ? (
+        {t.is_seed && t.track.length > 0 ? (
           <span className="pointer-events-none absolute top-3.5 left-3.5">
             <StatusChip className="bg-card">{T.seed}</StatusChip>
           </span>
@@ -133,8 +135,8 @@ function RouteCard({ t }: { t: Detail }) {
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="font-mono text-label-mono-sm text-ink-tertiary uppercase">{label}</dt>
-      <dd className="m-0 truncate font-semibold text-body-md text-ink num">{children}</dd>
+      <dt className="text-body-md text-ink-secondary">{label}</dt>
+      <dd className="m-0 truncate font-semibold text-body-lg text-ink num">{children}</dd>
     </div>
   );
 }
@@ -142,7 +144,7 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-line border-t py-2">
-      <dt className="shrink-0 text-body-sm text-ink-secondary">{label}</dt>
+      <dt className="shrink-0 text-body-md text-ink-secondary">{label}</dt>
       <dd className="m-0 min-w-0 truncate text-right text-body-md text-ink num">{children}</dd>
     </div>
   );
@@ -165,7 +167,7 @@ function InfoCard({
       <CardTitle aside={t.renter_kind ? T.renterKind[t.renter_kind] : undefined}>
         {T.info}
       </CardTitle>
-      <dl className="m-0">
+      <dl className="m-0 grid grid-cols-2 gap-x-8">
         <Item label={T.fields.renter}>
           {renterLink ? (
             <Link
@@ -182,17 +184,19 @@ function InfoCard({
         <Item label={T.fields.vehicle}>
           {vehicleLink ? (
             <Link to={`${ADMIN_PATHS.vehicles}/${t.vehicle_id}`} className={linkClass}>
-              <span className="font-mono text-label-mono font-semibold">{t.vehicle_code}</span>
+              <span className="font-semibold">{t.vehicle_code}</span>
             </Link>
           ) : (
-            <span className="font-mono text-label-mono font-semibold">{t.vehicle_code}</span>
+            <span className="font-semibold">{t.vehicle_code}</span>
           )}
           <span className="text-ink-tertiary"> · {VEHICLE_TYPE_TEXT[t.vehicle_type]}</span>
         </Item>
         <Item label={T.fields.destination}>{t.destination_station ?? T.noStation}</Item>
         <Item label={T.fields.endStation}>{t.end_station ?? T.noStation}</Item>
       </dl>
-      {t.off_route ? <p className="mt-2 text-help text-danger-strong">{T.offRoute}</p> : null}
+      {t.off_route ? (
+        <p className="m-0 mt-2 text-body-md text-danger-strong">{T.offRoute}</p>
+      ) : null}
     </Card>
   );
 }
@@ -240,13 +244,13 @@ function FareCard({ t }: { t: Detail }) {
             <b className="font-semibold">{formatMoney(t.fare)}</b>
           </Item>
           {t.fare_breakdown ? (
-            <p className="-mt-1 pb-2 text-right text-help text-ink-tertiary num">
+            <p className="m-0 -mt-1 truncate pb-2 text-right text-body-md text-ink-tertiary num">
               {fareParts(t.fare_breakdown)}
             </p>
           ) : null}
           <Item label={T.charged}>{formatMoney(t.charged ?? 0)}</Item>
           <Item label={T.refunded}>{formatMoney(t.refunded ?? 0)}</Item>
-          <p className="border-line border-t pt-2 text-help text-ink-tertiary">
+          <p className="m-0 border-line border-t pt-2 text-body-md text-ink-secondary">
             {t.billed_by_route ? T.billedRoute : T.billedActual}
           </p>
         </dl>
@@ -298,12 +302,14 @@ function ViolationCard({ t, canReview }: { t: Detail; canReview: boolean }) {
           {T.violationState[t.violation_status]}
         </p>
         {t.reviewed_at ? (
-          <span className="text-help text-ink-tertiary num">{T.reviewedAt(at(t.reviewed_at))}</span>
+          <span className="text-body-md text-ink-secondary num">
+            {T.reviewedAt(at(t.reviewed_at))}
+          </span>
         ) : null}
       </div>
 
       {photos.isPending ? null : photos.isError ? (
-        <p className="text-help text-danger-strong">{adminErrorText(photos.error)}</p>
+        <p className="m-0 text-body-md text-danger-strong">{adminErrorText(photos.error)}</p>
       ) : photos.data.length === 0 ? (
         <dl className="m-0">
           {PHOTO_KINDS.map((kind) => (
@@ -319,7 +325,7 @@ function ViolationCard({ t, canReview }: { t: Detail; canReview: boolean }) {
               <PhotoSlot key={kind} kind={kind} photos={byKind[kind]} />
             ))}
           </div>
-          <p className="text-help text-ink-tertiary">{T.aiNote}</p>
+          <p className="m-0 text-body-md text-ink-secondary">{T.aiNote}</p>
         </>
       )}
 
@@ -345,7 +351,7 @@ function ViolationCard({ t, canReview }: { t: Detail; canReview: boolean }) {
         )
       ) : null}
       {review.isError ? (
-        <p role="alert" className="text-help text-danger-strong">
+        <p role="alert" className="m-0 text-body-md text-danger-strong">
           {adminErrorText(review.error)}
         </p>
       ) : null}
@@ -366,24 +372,22 @@ function PhotoSlot({ kind, photos }: { kind: PhotoKind; photos: TripPhoto[] }) {
             className="h-full w-full object-cover"
           />
         ) : (
-          <span className="px-3 text-center text-help text-ink-tertiary">
+          <span className="px-3 text-center text-body-md text-ink-tertiary">
             {latest ? T.photoDeleted : T.noPhoto}
           </span>
         )}
       </div>
       <figcaption className="flex flex-col gap-0.5">
         <span className="flex items-baseline justify-between gap-2">
-          <b className="text-body-sm font-semibold text-ink">{label}</b>
+          <b className="text-body-md font-semibold text-ink">{label}</b>
           {latest && photos.length > 1 ? (
-            <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase num">
-              {T.attempt(latest.attempt)}
-            </span>
+            <span className="text-body-md text-ink-tertiary num">{T.attempt(latest.attempt)}</span>
           ) : null}
         </span>
         {latest ? (
           <span
             className={cn(
-              "text-help",
+              "text-body-md",
               latest.ai_verdict === "fail" ? "text-danger-strong" : "text-ink-secondary",
             )}
           >
@@ -391,7 +395,7 @@ function PhotoSlot({ kind, photos }: { kind: PhotoKind; photos: TripPhoto[] }) {
           </span>
         ) : null}
         {older.map((p) => (
-          <span key={p.id} className="text-help text-ink-tertiary">
+          <span key={p.id} className="text-body-md text-ink-tertiary">
             {T.attempt(p.attempt)} · {verdictText(p, T)}
           </span>
         ))}

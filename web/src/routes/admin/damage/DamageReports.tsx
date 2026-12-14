@@ -1,10 +1,11 @@
 // Báo hỏng (QT-09 danh sách, QT-10 chi tiết phiếu; story 7.1 + 7.3, FR-19, FR-26, UC31, UC33).
-// Trái: bảng phiếu theo "Chưa xong · Quá hạn · Đã xong". Phải: ảnh, mô tả, xe, gợi ý AI (khi có), loại
-// lỗi, mức, trạng thái chỉ đi tới, ghi chú nội bộ, nút chính "Xác nhận và nhận việc" hoặc "Lưu thay đổi",
-// "Đóng phiếu"; lịch sử sửa. Bộ lọc và phiếu đang mở nằm trên URL (`?xem=`, `?phieu=`, `?trang=`).
-// Theo mockups/admin-desktop.html màn 2.
+// Danh sách (luật bố cục R11.2): một thẻ kéo tới đáy, bảng phiếu theo "Chưa xong · Quá hạn · Đã xong",
+// mỗi ô một dòng. Bấm phiếu mở trang chi tiết (`?phieu=`, R11.3): 8 cột trái là định danh (mã, ảnh, mô
+// tả, xe, người báo, hạn) và lịch sử phiếu; 4 cột phải là xử lý (gợi ý AI, loại lỗi, mức, trạng thái chỉ
+// đi tới, ghi chú nội bộ, nút chính "Xác nhận và nhận việc" hoặc "Lưu thay đổi", "Đóng phiếu").
+// Bộ lọc và phiếu đang mở nằm trên URL (`?xem=`, `?phieu=`, `?trang=`).
 import { Fragment, type ReactNode, useEffect, useId, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
@@ -27,7 +28,18 @@ import { cn } from "@/lib/utils";
 import { AiSuggestion } from "../AiSuggestion";
 import { useFleet, usePermissions } from "../queries";
 import { AdminToolbar } from "../shell";
-import { Card, CardTitle, inputClass, tableClass, tdClass, thClass } from "../ui";
+import {
+  Card,
+  CardTitle,
+  inputClass,
+  ListBody,
+  ListCard,
+  ListEmpty,
+  ListFilters,
+  ListPager,
+  tdClass,
+  thClass,
+} from "../ui";
 import {
   ageOf,
   changeBits,
@@ -99,11 +111,16 @@ function useNow(): number {
 }
 
 export function DamageReports() {
+  const [params] = useSearchParams();
+  const picked = params.get("phieu");
+  useDamageStream();
+  return picked ? <DamageDetailPage id={picked} /> : <DamageList />;
+}
+
+function DamageList() {
   const [params, setParams] = useSearchParams();
   const view = readView(params);
   const page = readPage(params);
-  const picked = params.get("phieu");
-  useDamageStream();
 
   const open = useOpenReports();
   const done = useDoneReports(page, view === "done");
@@ -114,8 +131,6 @@ export function DamageReports() {
   const list = view === "done" ? done : open;
   const items: DamageReport[] =
     view === "done" ? (done.data?.items ?? []) : view === "overdue" ? overdueItems : openItems;
-  // Chưa chọn phiếu thì mở phiếu đầu danh sách, như mockup.
-  const selected = picked ?? items[0]?.id ?? null;
 
   const set = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params);
@@ -132,131 +147,131 @@ export function DamageReports() {
   };
 
   const pages = done.data ? Math.max(1, Math.ceil(done.data.total / DONE_PAGE_SIZE)) : 1;
+  // Số phiếu của mục đang xem đã nằm trên nút lọc; chỉ ghi ở cuối thanh khi nút không có số.
+  const count =
+    view === "done"
+      ? done.data
+        ? T.count(done.data.total)
+        : null
+      : open.data && open.data.total > OPEN_CAP
+        ? T.capped(OPEN_CAP, open.data.total)
+        : null;
 
   return (
     <>
       <title>{SHELL_TEXT.title(T.screen)}</title>
-      <AdminToolbar title={T.screen}>
-        <SegmentedToggle
-          label={T.views}
-          value={view}
-          onValueChange={(v) => set({ xem: v === "open" ? null : v, trang: null, phieu: null })}
-          options={[
-            // Chưa có số thì chỉ hiện nhãn, không báo "0" sai lúc đang tải.
-            { value: "open", label: open.data ? T.open(open.data.total) : T.openPlain },
-            {
-              value: "overdue",
-              label: open.data ? T.overdue(overdueItems.length) : T.overduePlain,
-            },
-            { value: "done", label: T.done },
-          ]}
-        />
-      </AdminToolbar>
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-3 min-[1400px]:grid-cols-[600px_minmax(0,1fr)]">
-        <Card
-          aria-label={T.list}
-          // Không có phiếu nào để mở thì danh sách chiếm cả bề ngang.
-          className={cn("flex min-h-0 flex-col", !selected && !list.isPending && "col-span-full")}
-        >
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {list.isPending ? (
-              <ListSkeleton />
-            ) : list.isError && !list.data ? (
-              <p role="alert" className="text-body-md text-danger-strong">
-                {T.loadError}
-              </p>
-            ) : items.length === 0 ? (
-              <div className="flex flex-col items-start gap-1">
-                <p className="text-body-md text-ink-secondary">
-                  {view === "open"
-                    ? T.emptyOpen
-                    : view === "overdue"
-                      ? T.emptyOverdue
-                      : T.emptyDone}
-                </p>
-                {/* Một lối đi tiếp cho trạng thái rỗng. */}
-                <Button
-                  variant="text"
-                  size="md"
-                  onClick={() =>
-                    set({ xem: view === "open" ? "done" : null, trang: null, phieu: null })
-                  }
-                >
-                  {view === "open" ? T.seeDone : T.seeOpen}
-                </Button>
-              </div>
-            ) : (
-              <table className={cn(tableClass, done.isPlaceholderData && "opacity-60")}>
-                <thead className="sticky top-0 z-10 bg-card">
-                  <tr>
-                    <th className={thClass}>{T.col.report}</th>
-                    <th className={thClass}>{T.col.vehicle}</th>
-                    <th className={thClass}>{T.col.kind}</th>
+      <AdminToolbar title={T.screen} />
+      <ListCard aria-label={T.list}>
+        <ListFilters count={count}>
+          <SegmentedToggle
+            label={T.views}
+            value={view}
+            onValueChange={(v) => set({ xem: v === "open" ? null : v, trang: null })}
+            className="bg-mist"
+            options={[
+              // Chưa có số thì chỉ hiện nhãn, không báo "0" sai lúc đang tải.
+              { value: "open", label: open.data ? T.open(open.data.total) : T.openPlain },
+              {
+                value: "overdue",
+                label: open.data ? T.overdue(overdueItems.length) : T.overduePlain,
+              },
+              { value: "done", label: T.done },
+            ]}
+          />
+        </ListFilters>
+        {list.isPending ? (
+          <ListSkeleton />
+        ) : list.isError && !list.data ? (
+          <p role="alert" className="mt-4 text-body-md text-danger-strong">
+            {T.loadError}
+          </p>
+        ) : (
+          <ListBody
+            dim={done.isPlaceholderData}
+            head={
+              <>
+                <th className={thClass}>{T.col.report}</th>
+                <th className={thClass}>{T.col.vehicle}</th>
+                <th className={thClass}>{T.col.reporter}</th>
+                <th className={thClass}>{T.col.kind}</th>
+                {view === "done" ? (
+                  <th className={thClass}>{T.col.status}</th>
+                ) : (
+                  <>
                     <th className={thClass}>{T.col.age}</th>
+                    <th className={thClass}>{T.col.due}</th>
                     <th className={thClass}>{T.col.status}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((r) => (
-                    <ReportRow
-                      key={r.id}
-                      r={r}
-                      now={now}
-                      href={hrefOf(r.id)}
-                      selected={r.id === selected}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-          {view !== "done" && open.data && open.data.total > OPEN_CAP ? (
-            <p className="mt-3 text-help text-ink-tertiary">
-              {T.capped(OPEN_CAP, open.data.total)}
-            </p>
-          ) : null}
-          {view === "done" && pages > 1 ? (
-            <nav
-              aria-label={T.page(page, pages)}
-              className="mt-3 flex items-center justify-end gap-3 border-line border-t pt-3"
-            >
-              <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase num">
-                {T.page(page, pages)}
-              </span>
-              <Button
-                variant="ghost"
-                size="md"
-                disabled={page <= 1}
-                onClick={() => set({ trang: page > 2 ? String(page - 1) : null, phieu: null })}
-              >
-                {T.prev}
-              </Button>
-              <Button
-                variant="ghost"
-                size="md"
-                disabled={page >= pages}
-                onClick={() => set({ trang: String(page + 1), phieu: null })}
-              >
-                {T.next}
-              </Button>
-            </nav>
-          ) : null}
-        </Card>
-        {selected ? (
-          <Card aria-label={T.detail} className="min-h-0 overflow-y-auto">
-            <ReportDetail key={selected} id={selected} pin={() => set({ phieu: selected })} />
-          </Card>
-        ) : list.isPending ? (
-          <Card aria-hidden className="min-h-0" />
+                  </>
+                )}
+              </>
+            }
+            empty={
+              items.length === 0 ? (
+                <ListEmpty
+                  text={
+                    view === "open"
+                      ? T.emptyOpen
+                      : view === "overdue"
+                        ? T.emptyOverdue
+                        : T.emptyDone
+                  }
+                  action={
+                    <Button
+                      variant="text"
+                      size="md"
+                      onClick={() => set({ xem: view === "open" ? "done" : null, trang: null })}
+                    >
+                      {view === "open" ? T.seeDone : T.seeOpen}
+                    </Button>
+                  }
+                />
+              ) : null
+            }
+          >
+            {items.map((r) => (
+              <ReportRow key={r.id} r={r} now={now} href={hrefOf(r.id)} />
+            ))}
+          </ListBody>
+        )}
+        {view === "done" ? (
+          <ListPager
+            page={page}
+            pages={pages}
+            onPage={(p) => set({ trang: p > 1 ? String(p) : null })}
+          />
         ) : null}
-      </div>
+      </ListCard>
+    </>
+  );
+}
+
+/** Trang chi tiết một phiếu; "Về danh sách phiếu" giữ bộ lọc và trang đang xem. */
+function DamageDetailPage({ id }: { id: string }) {
+  const [params] = useSearchParams();
+  const { pathname } = useLocation();
+  const rest = new URLSearchParams(params);
+  rest.delete("phieu");
+  const query = rest.toString();
+  const back = query ? `${pathname}?${query}` : pathname;
+  return (
+    <>
+      <title>{SHELL_TEXT.title(T.detail)}</title>
+      <AdminToolbar title={T.detail}>
+        <Link
+          to={back}
+          className="text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
+        >
+          {T.back}
+        </Link>
+      </AdminToolbar>
+      <ReportDetail key={id} id={id} />
     </>
   );
 }
 
 function ListSkeleton() {
   return (
-    <div role="status" className="flex flex-col gap-3">
+    <div role="status" className="mt-4 flex flex-col gap-3">
       <span className="sr-only">{T.loading}</span>
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="h-12 animate-pulse rounded-sm bg-mist motion-reduce:animate-none" />
@@ -265,152 +280,132 @@ function ListSkeleton() {
   );
 }
 
-function ReportRow({
-  r,
-  now,
-  href,
-  selected,
-}: {
-  r: DamageReport;
-  now: number;
-  href: string;
-  selected: boolean;
-}) {
+function ReportRow({ r, now, href }: { r: DamageReport; now: number; href: string }) {
   const late = isOverdue(r, now);
+  const resolved = r.status === "resolved";
   return (
-    <tr className={cn("relative hover:bg-mist/60", selected && "bg-mist")}>
+    <tr className="relative h-11 hover:bg-mist">
       <td className={cn(tdClass, "whitespace-nowrap")}>
         {/* Cả hàng bấm được: liên kết phủ kín hàng, bàn phím vẫn chỉ dừng một lần mỗi phiếu. */}
         <Link
           to={href}
-          replace
-          aria-current={selected ? "true" : undefined}
-          className="font-medium text-ink after:absolute after:inset-0 after:content-['']"
+          className="font-semibold text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:underline"
         >
           {T.code(reportCode(r.id))}
         </Link>
-        <span className="block font-mono text-label-mono-sm text-ink-tertiary num">
-          {T.reportedBy(day(r.created_at), r.reporter_name ?? T.someone)}
-        </span>
       </td>
       <td className={cn(tdClass, "whitespace-nowrap")}>
-        <b className="font-display-type text-[18px] uppercase leading-none">{r.vehicle_code}</b>
-        <span className="block text-help text-ink-tertiary">
-          {VEHICLE_TYPE_TEXT[r.vehicle_type]}
-        </span>
+        <span className="font-semibold num">{r.vehicle_code}</span>
+        <span className="text-ink-secondary"> · {VEHICLE_TYPE_TEXT[r.vehicle_type]}</span>
       </td>
-      <td className={tdClass}>
-        <KindText category={r.category} severity={r.severity} stacked />
+      <td className={cn(tdClass, "max-w-[200px] truncate")}>
+        {r.reporter_name ?? T.someone}
+        <span className="text-ink-secondary num"> · {day(r.created_at)}</span>
       </td>
-      <td className={cn(tdClass, "whitespace-nowrap num")}>
-        {r.status === "resolved" && r.closed_at ? (
-          <span className="text-ink-secondary">{T.closedAt(when(r.closed_at))}</span>
-        ) : (
-          <>
+      <td className={cn(tdClass, "whitespace-nowrap")}>
+        <KindText category={r.category} severity={r.severity} />
+      </td>
+      {resolved ? (
+        <td className={cn(tdClass, "whitespace-nowrap text-ink-secondary num")}>
+          {r.closed_at ? T.closedAt(when(r.closed_at)) : DAMAGE_STATUS_TEXT[r.status]}
+        </td>
+      ) : (
+        <>
+          <td className={cn(tdClass, "whitespace-nowrap num")}>
             {T.age(ageOf(minutesSince(r.created_at, now)))}
-            <span
-              className={cn(
-                "block text-help",
-                late ? "font-medium text-danger-strong" : "text-ink-tertiary",
-              )}
-            >
-              {late
-                ? T.overdueBy(T.age(ageOf(minutesSince(r.due_at, now))))
-                : T.dueBy(when(r.due_at))}
-            </span>
-          </>
-        )}
-      </td>
-      <td className={tdClass}>
-        <ReportChip r={r} now={now} />
-      </td>
+          </td>
+          <td
+            className={cn(
+              tdClass,
+              "whitespace-nowrap num",
+              late ? "font-semibold text-danger-strong" : "text-ink-secondary",
+            )}
+          >
+            {late ? T.overdueBy(T.age(ageOf(minutesSince(r.due_at, now)))) : when(r.due_at)}
+          </td>
+          <td className={tdClass}>
+            <ReportChip r={r} now={now} />
+          </td>
+        </>
+      )}
     </tr>
   );
 }
 
-/** Loại · mức; trong bảng xếp hai dòng (mức ở dòng phụ) cho cột hẹp. */
+/** Loại · mức trên một dòng; chưa đặt mức thì ghi nhạt. */
 function KindText({
   category,
   severity,
-  stacked = false,
 }: {
   category: DamageReport["category"];
   severity: DamageSeverity | null;
-  stacked?: boolean;
 }) {
   return (
     <span>
-      <span className={cn(stacked && "whitespace-nowrap")}>{DAMAGE_CATEGORY_TEXT[category]}</span>
-      {stacked ? null : " · "}
+      {DAMAGE_CATEGORY_TEXT[category]}
+      {" · "}
       {severity ? (
-        <b
-          className={cn(
-            "font-medium",
-            stacked && "block text-help",
-            severity === "major" && "text-danger-strong",
-          )}
-        >
+        <b className={cn("font-medium", severity === "major" && "text-danger-strong")}>
           {DAMAGE_SEVERITY_TEXT[severity].toLowerCase()}
         </b>
       ) : (
-        <span
-          className={cn(
-            "font-mono text-label-mono-sm text-ink-tertiary",
-            stacked && "block whitespace-nowrap",
-          )}
-        >
-          {T.unrated}
-        </span>
+        <span className="text-ink-tertiary">{T.unrated}</span>
       )}
     </span>
   );
 }
 
-function ReportDetail({ id, pin }: { id: string; pin: () => void }) {
+function ReportDetail({ id }: { id: string }) {
   const report = useReport(id);
   const r = report.data;
   if (!r) {
-    return report.isError ? (
-      <p role="alert" className="text-body-md text-danger-strong">
-        {report.error instanceof ApiError ? errorText(report.error.code) : T.detailError}
-      </p>
-    ) : (
-      <div role="status" className="flex flex-col gap-3">
-        <span className="sr-only">{T.loading}</span>
-        <div className="h-11 w-48 animate-pulse rounded-sm bg-mist motion-reduce:animate-none" />
-        <div className="h-52 animate-pulse rounded-lg bg-mist motion-reduce:animate-none" />
-      </div>
+    return (
+      <Card>
+        {report.isError ? (
+          <p role="alert" className="m-0 text-body-md text-danger-strong">
+            {report.error instanceof ApiError ? errorText(report.error.code) : T.detailError}
+          </p>
+        ) : (
+          <div role="status" className="flex flex-col gap-3">
+            <span className="sr-only">{T.loading}</span>
+            <div className="h-11 w-48 animate-pulse rounded-sm bg-mist motion-reduce:animate-none" />
+            <div className="h-52 animate-pulse rounded-lg bg-mist motion-reduce:animate-none" />
+          </div>
+        )}
+      </Card>
     );
   }
-  // Hẹp (dưới 1400px): một cột, phần xử lý ngay dưới ảnh để nút chính không bị đẩy xuống quá xa.
-  // Rộng: hai cột như mockup, trái ảnh và thông tin xe, phải xử lý và lịch sử.
+  const photos = r.photos.length > 0;
   return (
-    <div className="flex flex-col gap-4 min-[1400px]:grid min-[1400px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] min-[1400px]:items-start min-[1400px]:gap-x-6">
-      <div className="contents min-[1400px]:flex min-[1400px]:min-w-0 min-[1400px]:flex-col min-[1400px]:gap-4">
-        <ReportHead r={r} className="order-1" />
-        <ReportFacts r={r} className="order-3" />
+    <div className="grid min-h-0 flex-1 grid-cols-12 items-start gap-4 overflow-y-auto">
+      <div className="col-span-8 flex min-w-0 flex-col gap-4">
+        <Card className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
+            <h2 className="m-0 whitespace-nowrap font-display-type text-display-xs uppercase leading-none">
+              {T.code(reportCode(r.id))}
+            </h2>
+            <ReportChip r={r} now={Date.now()} />
+          </div>
+          <div className={cn("grid gap-6", photos && "grid-cols-2")}>
+            {photos ? <Photos photos={r.photos} code={r.vehicle_code} /> : null}
+            <div className="flex min-w-0 flex-col gap-3">
+              {r.description ? (
+                <blockquote className="m-0 border-ink border-l-2 pl-3 text-body-lg text-ink">
+                  {r.description}
+                </blockquote>
+              ) : null}
+              <ReportFacts r={r} />
+            </div>
+          </div>
+        </Card>
+        <Card>
+          <History r={r} />
+        </Card>
       </div>
-      <div className="contents min-[1400px]:flex min-[1400px]:min-w-0 min-[1400px]:flex-col min-[1400px]:gap-4">
-        <Handling key={r.updated_at} r={r} pin={pin} className="order-2" />
-        <History r={r} className="order-4" />
-      </div>
-    </div>
-  );
-}
-
-function ReportHead({ r, className }: { r: DamageDetail; className?: string }) {
-  return (
-    <div className={cn("flex min-w-0 flex-col gap-4", className)}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
-        <h2 className="whitespace-nowrap font-display-type text-display-xs uppercase leading-none">
-          {T.code(reportCode(r.id))}
-        </h2>
-        <ReportChip r={r} now={Date.now()} />
-      </div>
-      <Photos photos={r.photos} code={r.vehicle_code} />
-      {r.description ? (
-        <blockquote className="text-body-md text-ink">“{r.description}”</blockquote>
-      ) : null}
+      <Card className="col-span-4 min-w-0">
+        <CardTitle>{T.handle}</CardTitle>
+        <Handling key={r.updated_at} r={r} />
+      </Card>
     </div>
   );
 }
@@ -462,7 +457,7 @@ function Photos({ photos, code }: { photos: string[]; code: string }) {
         <img
           src={src}
           alt={T.photo(i + 1, photos.length, code)}
-          className="h-40 w-full rounded-lg bg-mist object-cover min-[1400px]:h-60"
+          className="h-60 w-full rounded-lg bg-mist object-cover"
         />
       </a>
       {photos.length > 1 ? (
@@ -488,17 +483,18 @@ function Photos({ photos, code }: { photos: string[]; code: string }) {
   );
 }
 
-const MONO_LABEL = "font-mono text-label-mono-sm text-ink uppercase";
+/** Nhãn trường của khối xử lý: chữ thường 14 đậm vừa, như nhãn `Field` ở màn khiếu nại. */
+const FIELD_LABEL = "font-medium text-body-md text-ink";
 
-function MonoLabel({ children, id }: { children: ReactNode; id?: string }) {
+function FieldLabel({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <span id={id} className={MONO_LABEL}>
+    <span id={id} className={FIELD_LABEL}>
       {children}
     </span>
   );
 }
 
-function Handling({ r, pin, className }: { r: DamageDetail; pin: () => void; className?: string }) {
+function Handling({ r, className }: { r: DamageDetail; className?: string }) {
   const me = usePermissions().data?.user_id ?? null;
   const noteId = useId();
   const step = stepFor(r, me);
@@ -518,8 +514,6 @@ function Handling({ r, pin, className }: { r: DamageDetail; pin: () => void; cla
     setTried(true);
     if (problem || !body) return;
     setError(null);
-    // Ghim phiếu lên URL: đóng xong phiếu rời "Chưa xong" mà chi tiết vẫn ở lại, không nhảy sang phiếu kế.
-    pin();
     patch.mutate(body, {
       onError: (e) => setError(errorText(e instanceof ApiError ? e.code : null)),
     });
@@ -531,12 +525,12 @@ function Handling({ r, pin, className }: { r: DamageDetail; pin: () => void; cla
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
-      <AiSuggestion view={damageAiView(r)} note={T.aiNote} />
+      <AiSuggestion view={damageAiView(r)} />
 
       {editable ? (
         <>
           <div className="flex flex-col gap-2">
-            <MonoLabel>{T.category}</MonoLabel>
+            <FieldLabel>{T.category}</FieldLabel>
             <FilterChips
               label={T.category}
               value={draft.category}
@@ -545,7 +539,7 @@ function Handling({ r, pin, className }: { r: DamageDetail; pin: () => void; cla
             />
           </div>
           <div className="flex flex-col gap-2">
-            <MonoLabel>{T.severity}</MonoLabel>
+            <FieldLabel>{T.severity}</FieldLabel>
             <FilterChips
               label={T.severity}
               value={draft.severity ?? ""}
@@ -556,11 +550,11 @@ function Handling({ r, pin, className }: { r: DamageDetail; pin: () => void; cla
               }))}
             />
             {tried && problem ? (
-              <p role="alert" className="text-help text-danger-strong">
+              <p role="alert" className="m-0 text-body-md text-danger-strong">
                 {T.severityRequired}
               </p>
             ) : draft.severity === "major" && r.severity !== "major" ? (
-              <p className="text-help text-ink-secondary">{T.majorEffect}</p>
+              <p className="m-0 text-body-md text-ink-secondary">{T.majorEffect}</p>
             ) : null}
           </div>
           <StatusStepper
@@ -569,7 +563,7 @@ function Handling({ r, pin, className }: { r: DamageDetail; pin: () => void; cla
             onChange={(s) => change({ status: s })}
           />
           <div className="flex flex-col gap-2">
-            <label htmlFor={noteId} className={MONO_LABEL}>
+            <label htmlFor={noteId} className={FIELD_LABEL}>
               {T.note}
             </label>
             <textarea
@@ -581,13 +575,14 @@ function Handling({ r, pin, className }: { r: DamageDetail; pin: () => void; cla
               onChange={(e) => change({ note: e.target.value })}
               className={cn(inputClass, "min-h-20 resize-y py-2")}
             />
-            <p id={`${noteId}-h`} className="text-help text-ink-tertiary">
+            <p id={`${noteId}-h`} className="m-0 text-body-md text-ink-secondary">
               {T.noteHint}
             </p>
           </div>
-          {/* Khổ hẹp: khối nút dính đáy thẻ để không phải cuộn mới thấy việc chính. */}
-          <div className="sticky bottom-0 flex flex-col gap-2 border-line border-t bg-card pt-3 min-[1400px]:static min-[1400px]:border-0 min-[1400px]:pt-0">
-            {closing ? <p className="text-help text-ink-secondary">{T.closeNotice}</p> : null}
+          <div className="flex flex-col gap-2 border-line border-t pt-4">
+            {closing ? (
+              <p className="m-0 text-body-md text-ink-secondary">{T.closeNotice}</p>
+            ) : null}
             <Button
               size="lg"
               onClick={submit}
@@ -596,12 +591,12 @@ function Handling({ r, pin, className }: { r: DamageDetail; pin: () => void; cla
               {label}
             </Button>
             {error ? (
-              <p role="alert" className="text-help text-danger-strong">
+              <p role="alert" className="m-0 text-body-md text-danger-strong">
                 {error}
               </p>
             ) : null}
             {r.severity === "major" ? (
-              <p className="text-help text-ink-secondary">{T.downgrade}</p>
+              <p className="m-0 text-body-md text-ink-secondary">{T.downgrade}</p>
             ) : null}
           </div>
         </>
@@ -648,7 +643,7 @@ function StatusStepper({
   // Radix ToggleGroup lo phím mũi tên và vai radio; chevron xen giữa không nhận tiêu điểm.
   return (
     <div className="flex flex-col gap-2">
-      <MonoLabel id={labelId}>{T.status}</MonoLabel>
+      <FieldLabel id={labelId}>{T.status}</FieldLabel>
       <ToggleGroupSingle
         value={value}
         onValueChange={(v) => onChange(v as DamageStatus)}
@@ -662,7 +657,7 @@ function StatusStepper({
               value={s}
               disabled={!statusAllowed(saved, s)}
               className={cn(
-                "inline-flex min-h-touch cursor-pointer items-center whitespace-nowrap rounded-pill px-2.5 text-body-sm font-medium md:min-h-9",
+                "inline-flex min-h-touch cursor-pointer items-center whitespace-nowrap rounded-pill px-2.5 text-body-md font-medium md:min-h-9",
                 "text-ink-secondary hover:bg-mist hover:text-ink",
                 "data-[state=on]:bg-ink data-[state=on]:text-card data-[state=on]:hover:bg-ink",
                 "disabled:cursor-default disabled:text-ink-tertiary disabled:hover:bg-transparent",
@@ -699,9 +694,9 @@ function History({ r, className }: { r: DamageDetail; className?: string }) {
     })),
   ].filter((l) => l.what);
   return (
-    <section className={cn("border-line border-t pt-3", className)}>
+    <section className={className}>
       <CardTitle>{T.history}</CardTitle>
-      <ol className="flex flex-col gap-2 text-body-sm">
+      <ol className="m-0 flex list-none flex-col gap-2 p-0 text-body-md">
         {lines.map((l) => (
           <li key={`${l.at}-${l.what}`} className="flex gap-3">
             <span className="w-20 shrink-0 text-ink-tertiary num">{when(l.at)}</span>

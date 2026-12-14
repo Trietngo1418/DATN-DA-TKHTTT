@@ -467,8 +467,19 @@ export const COMPLAINT_TEXT = {
     other: "Khác",
     unclassified: "Chưa phân loại",
   },
-  col: { complaint: "Khiếu nại", category: "Loại", wait: "Chờ", decided: "Xử lý" },
-  rowMeta: (id: string, vehicle: string, day: string) => `#${id} · xe ${vehicle} · ${day}`,
+  col: {
+    renter: "Người thuê",
+    complaint: "Mã",
+    vehicle: "Xe",
+    sent: "Gửi lúc",
+    category: "Loại",
+    requested: "Mong hoàn",
+    wait: "Đã chờ",
+    decided: "Xử lý lúc",
+  },
+  count: (n: number) => `${n} khiếu nại`,
+  detail: "Xử lý khiếu nại",
+  back: "Về danh sách khiếu nại",
   wait: {
     minutes: (n: number) => `${n} phút`,
     hours: (n: number) => `${n} giờ`,
@@ -481,24 +492,24 @@ export const COMPLAINT_TEXT = {
     accepted: "Chưa có khiếu nại nào được chấp nhận.",
     rejected: "Chưa có khiếu nại nào bị từ chối.",
   },
-  pick: "Chọn một khiếu nại trong danh sách để xem chuyến và quyết định.",
   map: "Lộ trình chuyến bị khiếu nại",
   zoomIn: "Phóng to",
   zoomOut: "Thu nhỏ",
-  travelled: (km: string) => `Đã đi · ${km}`,
-  noTrack: "Chuyến này không có bản tin vị trí nào để vẽ lộ trình.",
+  distance: "Quãng đường đã đi",
+  route: "Lộ trình",
+  noTrack: "Không có dữ liệu vị trí",
   trip: "Chuyến",
   tripValue: (vehicle: string, at: string) => `Xe ${vehicle} · ${at}`,
   charged: "Cước đã trừ",
   noFare: "Chưa tính cước",
   refunded: "Đã hoàn cho chuyến",
   requested: "Mong hoàn",
-  head: (id: string, name: string) => `#${id} · ${name}`,
+  head: (email: string, id: string) => `${email} · #${id}`,
   aiGuess: (category: string) => `AI xếp khiếu nại này vào loại ${lowerFirst(category)}`,
   aiPending: "AI chưa phân loại khiếu nại này",
-  aiPendingDo: "Quản trị viên tự chọn loại ở dưới.",
-  aiChanged: (category: string) => `Quản trị viên đã đổi sang loại ${lowerFirst(category)}.`,
-  aiNote: "Kết quả AI chỉ để tham khảo. Quản trị viên là người quyết định có hoàn tiền hay không.",
+  aiPendingDo: "Chọn loại ở dưới.",
+  aiChanged: (category: string) => `Bạn đã đổi sang loại ${lowerFirst(category)}.`,
+  aiNote: "Bạn quyết định có hoàn tiền hay không.",
   categoryField: "Loại khiếu nại",
   decision: "Quyết định",
   accept: "Chấp nhận",
@@ -524,7 +535,6 @@ export const COMPLAINT_TEXT = {
   savedCategory: "Đã đổi loại khiếu nại.",
 } as const;
 
-/** QT-13 Người thuê, QT-14 Hồ sơ người thuê (story 5.11). */
 /** Khung chung của các màn danh sách quản trị (luật bố cục R11.2). */
 export const ADMIN_LIST_TEXT = {
   page: (p: number, of: number) => `Trang ${p}/${of}`,
@@ -533,6 +543,7 @@ export const ADMIN_LIST_TEXT = {
   datePlaceholder: "dd/mm/yyyy", // copy-ok: mẫu gõ ngày kiểu Việt Nam
 } as const;
 
+/** QT-13 Người thuê, QT-14 Hồ sơ người thuê (story 5.11). */
 export const RENTER_TEXT = {
   screen: "Người thuê",
   profile: "Hồ sơ người thuê",

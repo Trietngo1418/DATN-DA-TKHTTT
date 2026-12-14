@@ -6,11 +6,12 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from authutil import bearer, client_for, make_user
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.core import events
 from app.core.audit import AuditLog
 from app.core.enums import UserRole, WalletTxnKind
+from app.modules.accounts.models import UserAccount
 from app.modules.catalog.models import Tariff
 from app.modules.fleet.models import Vehicle
 from app.modules.support.models import Notification
@@ -87,6 +88,10 @@ def test_chap_nhan_hoan_mot_phan_cong_vi_tra_no_truoc_va_thong_bao(run_db) -> No
         u = await make_user(sm, "sv@st.ueh.edu.vn")
         admin = await make_user(sm, "qt@ueh.edu.vn", role=UserRole.ADMIN)
         op = await make_user(sm, "vh@ueh.edu.vn", role=UserRole.OPERATOR)
+        async with sm() as s, s.begin():
+            await s.execute(
+                update(UserAccount).where(UserAccount.id == u.id).values(full_name=" Lan Anh ")
+            )
         # Số dư 0 trước Chuyến: Cước 13.800đ thành Nợ cước toàn bộ.
         trip = await _ended_trip(sm, u, fare=13_800)
         async with client_for(sm) as c:
@@ -145,6 +150,8 @@ def test_chap_nhan_hoan_mot_phan_cong_vi_tra_no_truoc_va_thong_bao(run_db) -> No
     )
     assert by_op.status_code == 403
     assert len(listed.json()) == 1 and listed.json()[0]["ai_category"] == "unclassified"
+    # Màn quản trị hiện họ tên người thuê thay cho phần trước @ của email.
+    assert listed.json()[0]["renter_name"] == "Lan Anh"
     assert detail.json()["fare"] is not None
     assert (over.status_code, over.json()["error"]["code"]) == (422, "REFUND_EXCEEDS_FARE")
     assert done.status_code == 200 and done.json()["status"] == "accepted"

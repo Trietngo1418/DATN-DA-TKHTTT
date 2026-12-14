@@ -13459,6 +13459,18 @@
             "type": "string",
             "title": "Renter Email"
           },
+          "renter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renter Name",
+            "description": "Họ tên người thuê, trống nếu chưa khai"
+          },
           "vehicle_code": {
             "type": "string",
             "title": "Vehicle Code"
