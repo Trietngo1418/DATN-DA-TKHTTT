@@ -1611,6 +1611,447 @@
         ]
       }
     },
+    "/api/v1/me/unlocks": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Mở khóa: kiểm lại FR-10, gửi lệnh mở; Chuyến bắt đầu khi xe xác nhận",
+        "operationId": "unlock_api_v1_me_unlocks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnlockCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandStateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/unlocks/{command_id}": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Trạng thái lệnh mở khóa của tôi (hỏi lại mỗi giây khi mất SSE)",
+        "operationId": "unlock_status_api_v1_me_unlocks__command_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "command_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Command Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandStateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/trips/current": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Chuyến đang chạy của tôi",
+        "operationId": "current_trip_api_v1_me_trips_current_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentTripOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/trips/current/end": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Kết thúc Chuyến: kiểm Xe trong Bãi xe rồi gửi lệnh khóa; tiền trừ khi xe đã khóa",
+        "operationId": "end_trip_api_v1_me_trips_current_end_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandStateOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/trip-ends/{command_id}": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Trạng thái lệnh khóa kết thúc Chuyến của tôi",
+        "operationId": "end_status_api_v1_me_trip_ends__command_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "command_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Command Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommandStateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/trips": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Lịch sử Chuyến của tôi, mới nhất trước",
+        "operationId": "my_trips_api_v1_me_trips_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/trips/{trip_id}": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Một Chuyến của tôi",
+        "operationId": "my_trip_api_v1_me_trips__trip_id__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/trips/{trip_id}/rating": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Đánh giá Chuyến đã đi",
+        "operationId": "rate_trip_api_v1_me_trips__trip_id__rating_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/notifications": {
       "get": {
         "tags": [
@@ -2046,6 +2487,101 @@
                           "contentMediaType": "application/json",
                           "contentSchema": {
                             "$ref": "#/components/schemas/NotificationCreated"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "trips.lock_failed"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/TripCommandFailed"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "trips.trip_ended"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/TripEnded"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "trips.trip_started"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/TripStarted"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "trips.trip_updated"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/TripProgress"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "event",
+                        "data"
+                      ],
+                      "properties": {
+                        "event": {
+                          "const": "trips.unlock_failed"
+                        },
+                        "data": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "$ref": "#/components/schemas/TripCommandFailed"
                           }
                         }
                       }
@@ -2547,6 +3083,51 @@
         "title": "CommandPurpose",
         "type": "string"
       },
+      "CommandStateOut": {
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Command Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CommandStatus"
+          },
+          "deadline_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deadline At",
+            "description": "Quá mốc này lệnh thành thất bại (30 giây)"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id",
+            "description": "Chuyến tạo từ lệnh mở (khi đã xác nhận) hoặc Chuyến lệnh khóa đóng"
+          }
+        },
+        "type": "object",
+        "required": [
+          "command_id",
+          "vehicle_code",
+          "status",
+          "deadline_at",
+          "trip_id"
+        ],
+        "title": "CommandStateOut",
+        "description": "Lệnh mở hoặc khóa của Chuyến. App chờ sự kiện SSE; mất SSE thì hỏi lại mỗi giây."
+      },
       "CommandStatus": {
         "enum": [
           "pending",
@@ -2555,6 +3136,116 @@
         ],
         "title": "CommandStatus",
         "type": "string"
+      },
+      "CurrentTripOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "seconds": {
+            "type": "integer",
+            "title": "Seconds"
+          },
+          "actual_m": {
+            "type": "integer",
+            "title": "Actual M"
+          },
+          "fare": {
+            "$ref": "#/components/schemas/FareOut",
+            "description": "Cước tạm tính bằng cùng hàm với cước chốt"
+          },
+          "balance": {
+            "type": "integer",
+            "title": "Balance"
+          },
+          "fare_warned": {
+            "type": "boolean",
+            "title": "Fare Warned",
+            "description": "Đã nhắc Cước tạm tính chạm 80% số dư"
+          },
+          "return_requested": {
+            "type": "boolean",
+            "title": "Return Requested"
+          },
+          "battery_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Pct"
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "end_command_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Command Id",
+            "description": "Lệnh khóa đang chờ, nếu có"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_code",
+          "vehicle_type",
+          "started_at",
+          "seconds",
+          "actual_m",
+          "fare",
+          "balance",
+          "fare_warned",
+          "return_requested",
+          "battery_pct",
+          "lon",
+          "lat",
+          "end_command_id"
+        ],
+        "title": "CurrentTripOut"
       },
       "EmailIn": {
         "properties": {
@@ -2569,6 +3260,45 @@
           "email"
         ],
         "title": "EmailIn"
+      },
+      "FareOut": {
+        "properties": {
+          "unlock_fee": {
+            "type": "integer",
+            "title": "Unlock Fee"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          },
+          "minute_fee": {
+            "type": "integer",
+            "title": "Minute Fee"
+          },
+          "billed_m": {
+            "type": "integer",
+            "title": "Billed M"
+          },
+          "distance_fee": {
+            "type": "integer",
+            "title": "Distance Fee"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unlock_fee",
+          "minutes",
+          "minute_fee",
+          "billed_m",
+          "distance_fee",
+          "total"
+        ],
+        "title": "FareOut",
+        "description": "Cước kèm các khoản thành phần (AD-13); `total` = mở khóa + phút + km."
       },
       "FleetSnapshotOut": {
         "properties": {
@@ -3113,6 +3843,33 @@
           "station_name"
         ],
         "title": "PublicVehicleOut"
+      },
+      "RatingIn": {
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rating"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rating"
+        ],
+        "title": "RatingIn"
       },
       "RegisterIn": {
         "properties": {
@@ -3999,6 +4756,131 @@
         ],
         "title": "TopupOut"
       },
+      "TripOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "actual_m": {
+            "type": "integer",
+            "title": "Actual M"
+          },
+          "fare": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FareOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end_station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Station Name"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "vehicle_code",
+          "vehicle_type",
+          "started_at",
+          "ended_at",
+          "actual_m",
+          "fare",
+          "end_station_name",
+          "rating",
+          "comment"
+        ],
+        "title": "TripOut"
+      },
+      "TripPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TripOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "TripPage"
+      },
       "UnlockCheckIn": {
         "properties": {
           "vehicle_code": {
@@ -4413,6 +5295,16 @@
         ],
         "title": "UnlockRefusal"
       },
+      "ViolationStatus": {
+        "type": "string",
+        "enum": [
+          "none",
+          "pending",
+          "confirmed",
+          "dismissed"
+        ],
+        "title": "ViolationStatus"
+      },
       "DrivingEventKind": {
         "enum": [
           "hard_brake",
@@ -4491,6 +5383,154 @@
           "at"
         ],
         "title": "StreamConnected",
+        "type": "object"
+      },
+      "TripCommandFailed": {
+        "description": "Lệnh mở hoặc khóa của Chuyến không thành (quá 30 giây). `id` là mã lệnh.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "vehicle_code": {
+            "title": "Vehicle Code",
+            "type": "string"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Trip Id"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "vehicle_code"
+        ],
+        "title": "TripCommandFailed",
+        "type": "object"
+      },
+      "TripEnded": {
+        "description": "Xe đã khóa, Chuyến đóng và đã trừ Cước. `id` là mã Chuyến.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "vehicle_code": {
+            "title": "Vehicle Code",
+            "type": "string"
+          },
+          "fare": {
+            "title": "Fare",
+            "type": "integer"
+          },
+          "billed_m": {
+            "title": "Billed M",
+            "type": "integer"
+          },
+          "billed_minutes": {
+            "title": "Billed Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "vehicle_code",
+          "fare",
+          "billed_m",
+          "billed_minutes"
+        ],
+        "title": "TripEnded",
+        "type": "object"
+      },
+      "TripProgress": {
+        "description": "Số đang chạy của Chuyến sau mỗi bản tin (AD-11). `id` là mã Chuyến.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "actual_m": {
+            "title": "Actual M",
+            "type": "integer"
+          },
+          "fare": {
+            "title": "Fare",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "seconds",
+          "actual_m",
+          "fare"
+        ],
+        "title": "TripProgress",
+        "type": "object"
+      },
+      "TripStarted": {
+        "description": "Xe đã xác nhận mở: Chuyến bắt đầu. `id` là mã Chuyến.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "vehicle_code": {
+            "title": "Vehicle Code",
+            "type": "string"
+          },
+          "command_id": {
+            "format": "uuid",
+            "title": "Command Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "vehicle_code",
+          "command_id"
+        ],
+        "title": "TripStarted",
         "type": "object"
       },
       "VehicleCommandResult": {
@@ -4661,7 +5701,12 @@
           "fleet.telemetry_received",
           "fleet.vehicle_status_changed",
           "stream.connected",
-          "support.notification_created"
+          "support.notification_created",
+          "trips.lock_failed",
+          "trips.trip_ended",
+          "trips.trip_started",
+          "trips.trip_updated",
+          "trips.unlock_failed"
         ],
         "title": "SseEventName"
       },
@@ -4687,6 +5732,21 @@
           },
           "support.notification_created": {
             "$ref": "#/components/schemas/NotificationCreated"
+          },
+          "trips.lock_failed": {
+            "$ref": "#/components/schemas/TripCommandFailed"
+          },
+          "trips.trip_ended": {
+            "$ref": "#/components/schemas/TripEnded"
+          },
+          "trips.trip_started": {
+            "$ref": "#/components/schemas/TripStarted"
+          },
+          "trips.trip_updated": {
+            "$ref": "#/components/schemas/TripProgress"
+          },
+          "trips.unlock_failed": {
+            "$ref": "#/components/schemas/TripCommandFailed"
           }
         },
         "required": [
@@ -4695,7 +5755,12 @@
           "fleet.telemetry_received",
           "fleet.vehicle_status_changed",
           "stream.connected",
-          "support.notification_created"
+          "support.notification_created",
+          "trips.lock_failed",
+          "trips.trip_ended",
+          "trips.trip_started",
+          "trips.trip_updated",
+          "trips.unlock_failed"
         ]
       }
     },

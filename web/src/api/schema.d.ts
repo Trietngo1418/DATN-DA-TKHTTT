@@ -468,6 +468,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/unlocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mở khóa: kiểm lại FR-10, gửi lệnh mở; Chuyến bắt đầu khi xe xác nhận */
+        post: operations["unlock_api_v1_me_unlocks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/unlocks/{command_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái lệnh mở khóa của tôi (hỏi lại mỗi giây khi mất SSE) */
+        get: operations["unlock_status_api_v1_me_unlocks__command_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chuyến đang chạy của tôi */
+        get: operations["current_trip_api_v1_me_trips_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips/current/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kết thúc Chuyến: kiểm Xe trong Bãi xe rồi gửi lệnh khóa; tiền trừ khi xe đã khóa */
+        post: operations["end_trip_api_v1_me_trips_current_end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trip-ends/{command_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trạng thái lệnh khóa kết thúc Chuyến của tôi */
+        get: operations["end_status_api_v1_me_trip_ends__command_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử Chuyến của tôi, mới nhất trước */
+        get: operations["my_trips_api_v1_me_trips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips/{trip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Một Chuyến của tôi */
+        get: operations["my_trip_api_v1_me_trips__trip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/trips/{trip_id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đánh giá Chuyến đã đi */
+        post: operations["rate_trip_api_v1_me_trips__trip_id__rating_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notifications": {
         parameters: {
             query?: never;
@@ -773,14 +909,99 @@ export interface components {
          */
         CommandPurpose: "trip_start" | "trip_end" | "remote" | "compensate";
         /**
+         * CommandStateOut
+         * @description Lệnh mở hoặc khóa của Chuyến. App chờ sự kiện SSE; mất SSE thì hỏi lại mỗi giây.
+         */
+        CommandStateOut: {
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            status: components["schemas"]["CommandStatus"];
+            /**
+             * Deadline At
+             * Format: date-time
+             * @description Quá mốc này lệnh thành thất bại (30 giây)
+             */
+            deadline_at: string;
+            /**
+             * Trip Id
+             * @description Chuyến tạo từ lệnh mở (khi đã xác nhận) hoặc Chuyến lệnh khóa đóng
+             */
+            trip_id: string | null;
+        };
+        /**
          * CommandStatus
          * @enum {string}
          */
         CommandStatus: "pending" | "succeeded" | "failed";
+        /** CurrentTripOut */
+        CurrentTripOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Seconds */
+            seconds: number;
+            /** Actual M */
+            actual_m: number;
+            /** @description Cước tạm tính bằng cùng hàm với cước chốt */
+            fare: components["schemas"]["FareOut"];
+            /** Balance */
+            balance: number;
+            /**
+             * Fare Warned
+             * @description Đã nhắc Cước tạm tính chạm 80% số dư
+             */
+            fare_warned: boolean;
+            /** Return Requested */
+            return_requested: boolean;
+            /** Battery Pct */
+            battery_pct: number | null;
+            /** Lon */
+            lon: number | null;
+            /** Lat */
+            lat: number | null;
+            /**
+             * End Command Id
+             * @description Lệnh khóa đang chờ, nếu có
+             */
+            end_command_id: string | null;
+        };
         /** EmailIn */
         EmailIn: {
             /** Email */
             email: string;
+        };
+        /**
+         * FareOut
+         * @description Cước kèm các khoản thành phần (AD-13); `total` = mở khóa + phút + km.
+         */
+        FareOut: {
+            /** Unlock Fee */
+            unlock_fee: number;
+            /** Minutes */
+            minutes: number;
+            /** Minute Fee */
+            minute_fee: number;
+            /** Billed M */
+            billed_m: number;
+            /** Distance Fee */
+            distance_fee: number;
+            /** Total */
+            total: number;
         };
         /** FleetSnapshotOut */
         FleetSnapshotOut: {
@@ -997,6 +1218,13 @@ export interface components {
             station_id: string | null;
             /** Station Name */
             station_name: string | null;
+        };
+        /** RatingIn */
+        RatingIn: {
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment?: string | null;
         };
         /** RegisterIn */
         RegisterIn: {
@@ -1410,6 +1638,44 @@ export interface components {
             /** Debt */
             debt?: number | null;
         };
+        /** TripOut */
+        TripOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Ended At */
+            ended_at: string | null;
+            /** Actual M */
+            actual_m: number;
+            fare: components["schemas"]["FareOut"] | null;
+            /** End Station Name */
+            end_station_name: string | null;
+            /** Rating */
+            rating: number | null;
+            /** Comment */
+            comment: string | null;
+        };
+        /** TripPage */
+        TripPage: {
+            /** Items */
+            items: components["schemas"]["TripOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /**
          * UnlockCheckIn
          * @description Mã xe (nhập tay) hoặc `qr_token` (quét QR), đúng một trong hai.
@@ -1596,6 +1862,11 @@ export interface components {
          */
         UnlockRefusal: "BALANCE_LOW" | "HAS_DEBT" | "BATTERY_LOW" | "MAJOR_DAMAGE_OPEN" | "HAS_ACTIVE_TRIP" | "ACCOUNT_LOCKED";
         /**
+         * ViolationStatus
+         * @enum {string}
+         */
+        ViolationStatus: "none" | "pending" | "confirmed" | "dismissed";
+        /**
          * DrivingEventKind
          * @enum {string}
          */
@@ -1645,6 +1916,98 @@ export interface components {
              * Format: date-time
              */
             at: string;
+        };
+        /**
+         * TripCommandFailed
+         * @description Lệnh mở hoặc khóa của Chuyến không thành (quá 30 giây). `id` là mã lệnh.
+         */
+        TripCommandFailed: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /**
+             * Trip Id
+             * @default null
+             */
+            trip_id: string | null;
+        };
+        /**
+         * TripEnded
+         * @description Xe đã khóa, Chuyến đóng và đã trừ Cước. `id` là mã Chuyến.
+         */
+        TripEnded: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Fare */
+            fare: number;
+            /** Billed M */
+            billed_m: number;
+            /** Billed Minutes */
+            billed_minutes: number;
+        };
+        /**
+         * TripProgress
+         * @description Số đang chạy của Chuyến sau mỗi bản tin (AD-11). `id` là mã Chuyến.
+         */
+        TripProgress: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Seconds */
+            seconds: number;
+            /** Actual M */
+            actual_m: number;
+            /** Fare */
+            fare: number;
+        };
+        /**
+         * TripStarted
+         * @description Xe đã xác nhận mở: Chuyến bắt đầu. `id` là mã Chuyến.
+         */
+        TripStarted: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /**
+             * Command Id
+             * Format: uuid
+             */
+            command_id: string;
         };
         /**
          * VehicleCommandResult
@@ -1732,7 +2095,7 @@ export interface components {
          * SseEventName
          * @enum {string}
          */
-        SseEventName: "fleet.command_failed" | "fleet.command_succeeded" | "fleet.telemetry_received" | "fleet.vehicle_status_changed" | "stream.connected" | "support.notification_created";
+        SseEventName: "fleet.command_failed" | "fleet.command_succeeded" | "fleet.telemetry_received" | "fleet.vehicle_status_changed" | "stream.connected" | "support.notification_created" | "trips.lock_failed" | "trips.trip_ended" | "trips.trip_started" | "trips.trip_updated" | "trips.unlock_failed";
         /**
          * SseEventMap
          * @description Tên sự kiện SSE → schema của `data`.
@@ -1744,6 +2107,11 @@ export interface components {
             "fleet.vehicle_status_changed": components["schemas"]["VehicleStatusChanged"];
             "stream.connected": components["schemas"]["StreamConnected"];
             "support.notification_created": components["schemas"]["NotificationCreated"];
+            "trips.lock_failed": components["schemas"]["TripCommandFailed"];
+            "trips.trip_ended": components["schemas"]["TripEnded"];
+            "trips.trip_started": components["schemas"]["TripStarted"];
+            "trips.trip_updated": components["schemas"]["TripProgress"];
+            "trips.unlock_failed": components["schemas"]["TripCommandFailed"];
         };
     };
     responses: never;
@@ -2928,6 +3296,311 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnlockCheckOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unlock_api_v1_me_unlocks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlockCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandStateOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unlock_status_api_v1_me_unlocks__command_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                command_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandStateOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    current_trip_api_v1_me_trips_current_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentTripOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    end_trip_api_v1_me_trips_current_end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandStateOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    end_status_api_v1_me_trip_ends__command_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                command_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommandStateOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_trips_api_v1_me_trips_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    my_trip_api_v1_me_trips__trip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    rate_trip_api_v1_me_trips__trip_id__rating_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

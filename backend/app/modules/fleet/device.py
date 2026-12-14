@@ -10,6 +10,7 @@ import json
 import logging
 import re
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Literal
 
@@ -21,7 +22,7 @@ from app.core import clock
 from app.core.enums import LockState, VehicleType
 from app.core.sse_events import VehicleTelemetry
 from app.modules.fleet import events, repo, status
-from app.modules.fleet.models import Telemetry
+from app.modules.fleet.models import Telemetry, Vehicle
 from app.modules.fleet.service import hash_secret
 
 log = logging.getLogger(__name__)
@@ -132,6 +133,15 @@ def parse_payload[M: BaseModel](raw: bytes, model: type[M], *, topic: str) -> M 
 
 # --- Nhận bản tin ----------------------------------------------------------------------------
 
+# Việc chạy ngay trong giao dịch nhận bản tin (AD-11): trips cộng dồn km của Chuyến đang mở.
+TelemetryHook = Callable[[AsyncSession, Vehicle, float, float, datetime], Awaitable[None]]
+_telemetry_hooks: list[TelemetryHook] = []
+
+
+def register_telemetry_hook(fn: TelemetryHook) -> None:
+    if fn not in _telemetry_hooks:
+        _telemetry_hooks.append(fn)
+
 
 async def ingest_telemetry(
     session: AsyncSession, device_code: str, msg: TelemetryIn
@@ -172,6 +182,8 @@ async def ingest_telemetry(
         v.battery_pct = battery
     await session.flush()
     await status.recompute_status(session, v.id)
+    for hook in list(_telemetry_hooks):
+        await hook(session, v, msg.lon, msg.lat, now)
     events.emit(
         session,
         events.Event(
