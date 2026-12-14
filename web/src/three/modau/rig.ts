@@ -12,7 +12,17 @@ import { LECH_3_7 } from "../../../../tools/models/src/campus/plan";
 import { linkRoadY } from "../../../../tools/models/src/ktx/canal";
 import { KTX_ORIGIN_CU, KTX_YAW } from "../../../../tools/models/src/ktx/place";
 import { along, EBIKE_PATH, LAI_H, lift01, RIDE6_T } from "./sabanGeo";
-import { clamp, lerp, RIDE_MAX_MS, STOPS, type StopId, segmentAt, smooth, smoother } from "./story";
+import {
+  clamp,
+  lerp,
+  RIDE_MAX_MS,
+  RIDE_PLAYBACK,
+  STOPS,
+  type StopId,
+  segmentAt,
+  smooth,
+  smoother,
+} from "./story";
 
 export type V3 = [number, number, number];
 export type Frame = { pos: V3; target: V3; fov: number };
@@ -519,13 +529,13 @@ export function n05RideS(u: number): number {
 }
 
 /**
- * Trần tiến độ mỗi giây ở u để N-05 không chạy nhanh hơn `RIDE_MAX_MS` (đạo hàm quãng xe theo tiến độ). Xe đứng yên
- * thì không có trần.
+ * Trần tiến độ mỗi giây ở u để N-05 không chạy nhanh hơn `RIDE_MAX_MS` tua `RIDE_PLAYBACK` lần (đạo hàm quãng xe
+ * theo tiến độ). Xe đứng yên thì không có trần.
  */
 export function rideRate(u: number): number {
   const e = 2e-4;
   const ds = Math.abs(n05RideS(u + e) - n05RideS(u - e)) / (2 * e);
-  return ds > 1e-3 ? RIDE_MAX_MS / ds : Number.POSITIVE_INFINITY;
+  return ds > 1e-3 ? (RIDE_MAX_MS * RIDE_PLAYBACK) / ds : Number.POSITIVE_INFINITY;
 }
 
 /* ---------- ống kính ---------- */

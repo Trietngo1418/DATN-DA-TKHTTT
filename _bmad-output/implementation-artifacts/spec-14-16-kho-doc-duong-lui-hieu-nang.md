@@ -61,6 +61,14 @@ Giả lập không làm chậm GPU. Cần đo lại trên điện thoại thật
 
 Còn lại ghi ở `deferred-work.md` (triage_2026_12_15, story 14.16).
 
+## Sau khi trình (15/12)
+
+Người làm đồ án chốt:
+- Hỏi đáp nói điều phim chưa kể, không lặp câu phụ của chương. Sáu mục mới: giữ xe trước, xe hỏng giữa đường, tính sai tiền, nạp tiền, đi quá số dư, điểm lái. Số phút giữ xe lấy từ `GET /api/v1/public/rules` (trường mới `reservation_hold_minutes`, Quản trị viên chỉnh ở màn Cấu hình).
+- Đoạn chạy chương 3 giữ trần 15 km/h cho số liệu, cảnh tua gấp 3 (`RIDE_PLAYBACK`): chừng 9 giây thay vì 27 giây.
+
+Người làm đồ án báo nhãn pin chương 1 đè nhau ở laptop: thẻ né một lượt rồi thôi nên né thẻ này lại đè thẻ kia. `AnchorProjector` giờ thử mọi chỗ sát trên, sát dưới từng vật cản và chọn chỗ dời ít nhất không chạm gì. Đo 10 khổ màn (1024×768 tới 1920×1080, 390, 412, 768×1024) ở 5 mốc: không còn thẻ chồng thẻ, chồng chữ hay chui dưới thanh trên.
+
 ## Chờ người làm đồ án
 
-Chữ mới của phần cuộn thường (ghi chú giá, sáu câu hỏi đáp, câu chân trang, nhãn nguồn ảnh) đang dùng phương án đề xuất. Năm phương án cho mỗi chữ ở `.working/redo5/chu-14-16.md`.
+Chọn chữ phần cuộn thường (ghi chú giá, sáu câu hỏi đáp mới, câu chân trang, nhãn nguồn ảnh). Phương án 1 của mỗi mục đang chạy tạm trên trang. Năm phương án cho mỗi chữ ở `.working/redo5/chu-14-16.md`.

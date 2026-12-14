@@ -54,6 +54,8 @@ export function modauNumbers(
     n.minBalance = rules.min_unlock_balance;
     n.lowBatteryPct = rules.low_battery_pct;
     n.fareWarnPct = rules.fare_warn_pct;
+    // API cũ (stack chưa dựng lại sau 15/12) chưa có trường này: giữ số mẫu, không in "undefined phút".
+    n.holdMinutes = rules.reservation_hold_minutes ?? n.holdMinutes;
   }
   return n;
 }

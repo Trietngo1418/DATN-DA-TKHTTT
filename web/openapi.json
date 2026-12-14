@@ -12034,13 +12034,19 @@
             "type": "integer",
             "title": "Fare Warn Pct",
             "description": "Cước tạm tính chạm phần trăm này của số dư thì app nhắc (%)"
+          },
+          "reservation_hold_minutes": {
+            "type": "integer",
+            "title": "Reservation Hold Minutes",
+            "description": "Đặt giữ xe được bao nhiêu phút, quá hạn tự hủy (chỉnh ở màn Cấu hình)"
           }
         },
         "type": "object",
         "required": [
           "min_unlock_balance",
           "low_battery_pct",
-          "fare_warn_pct"
+          "fare_warn_pct",
+          "reservation_hold_minutes"
         ],
         "title": "PublicRulesOut",
         "description": "Luật thuê Khách thấy trên trang mở đầu (story 14.13).\n\nChữ trang mở đầu lấy số từ đây, không viết cứng."

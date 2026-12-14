@@ -3754,6 +3754,11 @@ export interface components {
              * @description Cước tạm tính chạm phần trăm này của số dư thì app nhắc (%)
              */
             fare_warn_pct: number;
+            /**
+             * Reservation Hold Minutes
+             * @description Đặt giữ xe được bao nhiêu phút, quá hạn tự hủy (chỉnh ở màn Cấu hình)
+             */
+            reservation_hold_minutes: number;
         };
         /** PublicVehicleOut */
         PublicVehicleOut: {

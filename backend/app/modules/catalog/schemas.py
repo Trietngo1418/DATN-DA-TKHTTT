@@ -34,6 +34,9 @@ class PublicRulesOut(BaseModel):
     fare_warn_pct: int = Field(
         description="Cước tạm tính chạm phần trăm này của số dư thì app nhắc (%)"
     )
+    reservation_hold_minutes: int = Field(
+        description="Đặt giữ xe được bao nhiêu phút, quá hạn tự hủy (chỉnh ở màn Cấu hình)"
+    )
 
 
 class StationOut(BaseModel):

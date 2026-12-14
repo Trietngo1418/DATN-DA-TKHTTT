@@ -20,6 +20,8 @@ export type ModauNumbers = {
   minBalance: number;
   /** Cước tạm tính chạm phần trăm này của số dư thì app nhắc. */
   fareWarnPct: number;
+  /** Đặt giữ xe được bao nhiêu phút (Quản trị viên chỉnh ở màn Cấu hình). */
+  holdMinutes: number;
   /** Cước xe đạp điện Cơ sở N → Bãi cổng chính B (giá sinh viên, chuyến mẫu 35 phút trên tuyến gợi ý). */
   nToB: number;
   /** Chiều dài tuyến gợi ý N → B (m), từ `routes-abn.json`. */
@@ -35,6 +37,7 @@ export const SAMPLE_NUMBERS: ModauNumbers = {
   lowBatteryPct: 20,
   minBalance: 10_000,
   fareWarnPct: 80,
+  holdMinutes: 10,
   nToB: 13_800,
   nToBMeters: 8099,
 };
@@ -148,16 +151,30 @@ export const MODAU_MAP_TEXT = {
  */
 export const MODAU_AFTER_TEXT = {
   pricesNote: "Giá ví dụ",
+  // Hỏi đáp nói điều phim chưa kể (người làm đồ án chốt 15/12: không lặp câu phụ của chương). Phương án tạm, chờ
+  // chọn ở `.working/redo5/chu-14-16.md`.
   faq: (n: ModauNumbers): { q: string; a: string }[] => [
-    { q: "Có cần đăng nhập mới xem được xe không?", a: chapterText(7, n).lede },
-    { q: "Ví cần còn bao nhiêu tiền?", a: chapterText(2, n).lede },
-    { q: "Sao có xe không hiện trên bản đồ?", a: chapterText(1, n).lede },
-    { q: "Trả xe ở đâu?", a: chapterText(4, n).lede },
     {
-      q: "Muốn sang cơ sở khác thì sao?",
-      a: `${chapterText(5, n).headline}. ${chapterText(5, n).lede}`,
+      q: "Giữ xe trước được không?",
+      a: `Được, app giữ xe cho bạn ${n.holdMinutes} phút, quá giờ thì xe về lại bản đồ.`,
     },
-    { q: "Đi lệch đường app vẽ thì sao?", a: chapterText(6, n).lede },
+    {
+      q: "Đang đi mà xe hỏng thì sao?",
+      a: "Báo hỏng ngay trong app kèm ảnh. Hỏng nặng thì app chỉ bãi gần nhất để trả xe.",
+    },
+    {
+      q: "Thấy tính sai tiền thì sao?",
+      a: "Mở chuyến đó trong lịch sử để gửi khiếu nại. Được duyệt thì tiền hoàn về ví.",
+    },
+    { q: "Nạp tiền vào ví bằng cách nào?", a: "Nạp qua VNPay ngay trong app." },
+    {
+      q: "Đi quá số tiền trong ví thì sao?",
+      a: "Ví về 0, phần thiếu ghi thành nợ. Trả xong nợ mới thuê tiếp được.",
+    },
+    {
+      q: "Điểm lái là gì?",
+      a: "Xe tự ghi những lần phanh gấp, tăng tốc gấp, đổ xe. Hết chuyến bạn xem điểm ngay trong app.",
+    },
   ],
   footNote: "Số liệu và hình trên trang chỉ để minh họa.",
   creditsLabel: "Ảnh tham khảo khi dựng mô hình",

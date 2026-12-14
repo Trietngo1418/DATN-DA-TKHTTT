@@ -72,6 +72,7 @@ describe("số trang mở đầu", () => {
       min_unlock_balance: 15_000,
       low_battery_pct: 25,
       fare_warn_pct: 70,
+      reservation_hold_minutes: 5,
     });
     expect(n).toEqual({
       campusN: 3,
@@ -81,6 +82,7 @@ describe("số trang mở đầu", () => {
       minBalance: 15_000,
       lowBatteryPct: 25,
       fareWarnPct: 70,
+      holdMinutes: 5,
       nToB: 13_800,
       nToBMeters: 8099,
     });

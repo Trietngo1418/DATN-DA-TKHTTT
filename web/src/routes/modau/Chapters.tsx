@@ -183,25 +183,25 @@ export function AnchorProjector() {
       let dx = 0;
       if (r.right > size.width - 12) dx = size.width - 12 - r.right;
       if (r.left + dx < 12) dx = 12 - r.left;
-      let dy = 0;
-      for (const q of placed) {
-        const hit =
-          r.left + dx < q.right &&
-          r.right + dx > q.left &&
-          r.top + dy < q.bottom &&
-          r.bottom + dy > q.top;
-        if (hit) dy = q.top - r.bottom - 6;
-      }
-      for (const q of copy) {
-        const hit =
-          r.left + dx < q.right &&
-          r.right + dx > q.left &&
-          r.top + dy < q.bottom &&
-          r.bottom + dy > q.top;
-        if (hit) dy = q.bottom - r.top + 8;
-      }
-      // Không chui dưới thanh trên.
-      if (r.top + dy < 96) dy = 96 - r.top;
+      // Chỗ đặt: thử đứng yên, rồi sát trên hay sát dưới từng vật cản (thẻ đã đặt, khối chữ), chọn chỗ dời ít nhất
+      // không chạm vật cản nào và không chui dưới thanh trên. Dời một lượt rồi thôi (soát 15/12) thì thẻ né thẻ này
+      // lại đè thẻ kia.
+      const obstacles = [...placed, ...copy];
+      const left = r.left + dx;
+      const free = (d: number) =>
+        r.top + d >= 96 &&
+        r.bottom + d <= size.height - 12 &&
+        !obstacles.some(
+          (q) =>
+            left < q.right &&
+            left + r.width > q.left &&
+            r.top + d < q.bottom &&
+            r.bottom + d > q.top,
+        );
+      const tries = [0, 96 - r.top];
+      for (const q of obstacles) tries.push(q.top - r.bottom - 6, q.bottom - r.top + 6);
+      tries.sort((p, q) => Math.abs(p) - Math.abs(q));
+      const dy = tries.find(free) ?? Math.max(0, 96 - r.top);
       if (dx || dy) el.style.transform = `translate(${x + dx}px, ${y + dy}px)`;
       placed.push(new DOMRect(r.left + dx, r.top + dy, r.width, r.height));
     }

@@ -68,7 +68,12 @@ def test_bang_gia_cong_khai_du_sau_dong(run_db) -> None:
 def test_luat_thue_cong_khai(run_db) -> None:
     (r,) = _call(run_db, "/api/v1/public/rules")
     assert r.status_code == 200
-    assert r.json() == {"min_unlock_balance": 10_000, "low_battery_pct": 20, "fare_warn_pct": 80}
+    assert r.json() == {
+        "min_unlock_balance": 10_000,
+        "low_battery_pct": 20,
+        "fare_warn_pct": 80,
+        "reservation_hold_minutes": 10,
+    }
 
 
 def test_xe_theo_ma(run_db) -> None:

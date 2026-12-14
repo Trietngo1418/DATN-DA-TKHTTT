@@ -59,12 +59,13 @@ async def public_tariffs(session: SessionDep) -> TariffListOut:
 
 
 @public.get("/rules", response_model=PublicRulesOut, summary="Luật thuê công khai")
-async def public_rules() -> PublicRulesOut:
+async def public_rules(session: SessionDep) -> PublicRulesOut:
     s = get_settings()
     return PublicRulesOut(
         min_unlock_balance=s.min_unlock_balance,
         low_battery_pct=s.low_battery_pct,
         fare_warn_pct=s.fare_warn_pct,
+        reservation_hold_minutes=await system_settings.get(session, "reservation_hold_minutes"),
     )
 
 

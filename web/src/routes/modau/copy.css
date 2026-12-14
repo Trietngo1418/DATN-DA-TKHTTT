@@ -304,6 +304,7 @@ html.is-portrait .md-map .md-map-board {
 }
 .md-after .md-faq dd {
   margin: 8px 0 0;
+  text-wrap: pretty;
   font-size: var(--text-body-lg);
   line-height: 1.5;
   color: var(--color-ink-secondary);
