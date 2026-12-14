@@ -14,8 +14,9 @@ from geoalchemy2 import WKTElement
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import clock
 from app.core.enums import VehicleStatus, VehicleType
-from app.modules.fleet import repo
+from app.modules.fleet import events, repo
 from app.modules.fleet.models import Vehicle
 
 
@@ -114,6 +115,19 @@ async def sync_vehicles(session: AsyncSession, plan: list[VehicleSeed]) -> int:
         changed += int(res.rowcount or 0)
     await _open_seed_maintenance(session)
     return changed
+
+
+async def simulated_fleet(session: AsyncSession) -> list[repo.SimVehicleRow]:
+    """Xe ảo cho danh sách gửi Trình giả lập (simcontrol)."""
+    return await repo.simulated_fleet(session)
+
+
+def catalog_changed(session: AsyncSession) -> None:
+    """Báo danh mục Xe đã đổi (thêm, sửa, xóa Xe): sau commit, Trình giả lập nhận lại danh sách.
+
+    Story 5.8 gọi hàm này trong giao dịch thêm, sửa, xóa Xe.
+    """
+    events.emit(session, "fleet.catalog_changed", {"at": clock.now().isoformat()})
 
 
 async def public_vehicles(session: AsyncSession) -> list[repo.VehicleRow]:

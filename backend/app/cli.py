@@ -1,5 +1,6 @@
 """Lệnh quản trị. Dùng: `uv run python -m app.cli export-openapi [--out PATH]`,
-`seed-catalog [--if-empty | --sync]`, `export-seed-geo [--campus N] [--out PATH]`.
+`seed-catalog [--if-empty | --sync]`, `export-seed-geo [--campus N] [--out PATH]`,
+`export-sim-routes [--out PATH]`.
 
 Các lệnh create-admin, seed-history đến ở các story sau.
 """
@@ -38,6 +39,12 @@ def export_seed_geo(campus: str, out: str | None) -> None:
     write_json(seed_geo(CampusCode(campus)), out)
 
 
+def export_sim_routes(out: str | None) -> None:
+    from app.seed.sim_routes import sim_routes
+
+    write_json(sim_routes(), out)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -64,6 +71,11 @@ def main(argv: list[str] | None = None) -> int:
     geo.add_argument("--campus", default="N", choices=[c.value for c in CampusCode])
     geo.add_argument("--out", help="đường dẫn tệp đích; bỏ trống thì in ra stdout")
 
+    routes = commands.add_parser(
+        "export-sim-routes", help="ghi tuyến chạy của Xe ảo (simulator/sim/routes/routes.json)"
+    )
+    routes.add_argument("--out", help="đường dẫn tệp đích; bỏ trống thì in ra stdout")
+
     args = parser.parse_args(argv)
     if args.command == "export-openapi":
         export_openapi(args.out)
@@ -71,6 +83,8 @@ def main(argv: list[str] | None = None) -> int:
         seed_catalog(if_empty=args.if_empty, sync=args.sync)
     elif args.command == "export-seed-geo":
         export_seed_geo(args.campus, args.out)
+    elif args.command == "export-sim-routes":
+        export_sim_routes(args.out)
     return 0
 
 

@@ -1,18 +1,14 @@
-"""Bộ nhận MQTT của fleet chạy trong `lifespan` của api (AD-1): nối broker bằng tài khoản dịch
-vụ của backend, nhận bản tin thiết bị, gắn cổng publish cho các service.
+"""Phần MQTT của fleet: bộ xử lý bản tin thiết bị và mốc bắt đầu nghe (AD-6).
+
+`app/mqtt.py` dựng cầu nối rồi gọi `install` để gắn các chủ đề của fleet.
 """
 
 import logging
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core import clock
-from app.core.config import get_settings
-from app.core.db import get_sessionmaker
-from app.integrations import mqtt as mqtt_port
 from app.integrations.mqtt.bridge import MqttBridge
 from app.modules.fleet import device, status
 
@@ -39,21 +35,15 @@ def telemetry_handler(sm: async_sessionmaker[AsyncSession]):
     return handle
 
 
-def build_bridge(sm: async_sessionmaker[AsyncSession]) -> MqttBridge:
-    st = get_settings()
-    bridge = MqttBridge(
-        host=st.mqtt_host,
-        port=st.mqtt_port,
-        username=st.mqtt_backend_username,
-        password=st.mqtt_backend_password or "",
-        client_id="ueh-api",
-    )
+def install(bridge: MqttBridge, sm: async_sessionmaker[AsyncSession]) -> None:
+    global _bridge
+    _bridge = bridge
     # QoS 0 theo hợp đồng: bản tin mất một lần không sao, lần sau sẽ tới.
     bridge.route(TELEMETRY_FILTER, 0, telemetry_handler(sm))
 
     lost_at: list[datetime | None] = [None]
 
-    async def connected() -> None:
+    async def on_connected() -> None:
         # Mốc bắt đầu nghe: lần nối đầu, hoặc sau lần rớt lâu hơn REGRACE (trong lúc rớt backend
         # không nghe được Xe nào, nên không được kết luận Xe im lặng).
         now = clock.now()
@@ -63,40 +53,20 @@ def build_bridge(sm: async_sessionmaker[AsyncSession]) -> MqttBridge:
             status.set_listening_since(now)
         lost_at[0] = None
 
-    def disconnected() -> None:
+    def on_disconnected() -> None:
         if lost_at[0] is None:
             lost_at[0] = clock.now()
 
-    bridge.on_connected(connected)
-    bridge.on_disconnected(disconnected)
-    return bridge
+    bridge.on_connected(on_connected)
+    bridge.on_disconnected(on_disconnected)
+
+
+def uninstall() -> None:
+    global _bridge
+    _bridge = None
+    status.set_listening_since(None)
 
 
 def connected() -> bool:
     """Backend đang nối broker (job quét mất kết nối chỉ chạy khi đúng)."""
     return _bridge is not None and _bridge.connected
-
-
-@asynccontextmanager
-async def run() -> AsyncIterator[MqttBridge | None]:
-    """Khởi động cầu nối MQTT nếu bật (`MQTT_ENABLED`); thiếu mật khẩu thì ghi lỗi, bỏ qua."""
-    st = get_settings()
-    if not st.mqtt_enabled:
-        yield None
-        return
-    if not st.mqtt_backend_password:
-        log.error("MQTT_ENABLED nhưng thiếu MQTT_BACKEND_PASSWORD: không nối broker")
-        yield None
-        return
-    global _bridge
-    bridge = build_bridge(get_sessionmaker())
-    await bridge.start()
-    mqtt_port.set_publisher(bridge)
-    _bridge = bridge
-    try:
-        yield bridge
-    finally:
-        _bridge = None
-        mqtt_port.set_publisher(None)
-        status.set_listening_since(None)
-        await bridge.stop()

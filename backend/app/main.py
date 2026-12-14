@@ -9,6 +9,7 @@ from fastapi.openapi.utils import get_openapi
 from pydantic import BaseModel
 
 from app import internal
+from app import mqtt as app_mqtt
 from app.core.config import get_settings
 from app.core.db import dispose_engine
 from app.core.errors import ErrorOut, install_error_handlers
@@ -16,7 +17,6 @@ from app.core.logging import RequestContextMiddleware, configure_logging
 from app.jobs import registry as job_registry
 from app.modules.catalog.router import public as catalog_public
 from app.modules.discovery.router import public as discovery_public
-from app.modules.fleet import mqtt as fleet_mqtt
 from app.modules.fleet.router import public as fleet_public
 
 TITLE = "Hệ thống chia sẻ xe hai bánh UEH"
@@ -82,7 +82,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     # MQTT, scheduler, SSE hub khởi động ở đây từ các story sau (AD-1).
     try:
         # Cổng nội bộ cho EMQX, bộ nhận MQTT, lịch chạy (story 3.2); mỗi phần tự bỏ qua khi tắt.
-        async with internal.serve(), fleet_mqtt.run(), job_registry.run():
+        async with internal.serve(), app_mqtt.run(), job_registry.run():
             yield
     finally:
         # Engine gắn với event loop; đóng pool khi app tắt để loop sau (TestClient mới) tạo lại.
