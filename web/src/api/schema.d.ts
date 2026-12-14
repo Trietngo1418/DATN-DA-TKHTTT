@@ -72,6 +72,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đăng ký Người thuê bằng email trường; gửi mã OTP kích hoạt */
+        post: operations["register_api_v1_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/resend-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi lại mã OTP; mã cũ hết hiệu lực */
+        post: operations["resend_otp_api_v1_auth_resend_otp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/verify-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kích hoạt tài khoản bằng mã OTP; đúng thì đăng nhập luôn */
+        post: operations["verify_otp_api_v1_auth_verify_otp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/permissions": {
         parameters: {
             query?: never;
@@ -278,6 +329,11 @@ export interface components {
          * @enum {string}
          */
         CampusCode: "A" | "B" | "N";
+        /** EmailIn */
+        EmailIn: {
+            /** Email */
+            email: string;
+        };
         /** HealthOut */
         HealthOut: {
             /**
@@ -285,6 +341,22 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** OtpSentOut */
+        OtpSentOut: {
+            /** Email */
+            email: string;
+            renter_kind: components["schemas"]["RenterKind"];
+            /**
+             * Otp Ttl Minutes
+             * @description Mã hết hạn sau số phút này
+             */
+            otp_ttl_minutes: number;
+            /**
+             * Email Sent
+             * @description False khi máy chủ thư lỗi; bấm gửi lại mã
+             */
+            email_sent: boolean;
         };
         /**
          * Perm
@@ -306,6 +378,29 @@ export interface components {
              *     ]
              */
             permissions: components["schemas"]["Perm"][];
+        };
+        /**
+         * ProfileOut
+         * @description Hồ sơ của người gọi. Email, vai trò, loại Người thuê chỉ xem.
+         */
+        ProfileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Email
+             * @example lananh.nguyen@st.ueh.edu.vn
+             */
+            email: string;
+            role: components["schemas"]["UserRole"];
+            /** @description Chỉ Người thuê có; nhân viên là null */
+            renter_kind: components["schemas"]["RenterKind"] | null;
+            /** Full Name */
+            full_name: string | null;
+            /** Phone */
+            phone: string | null;
         };
         /**
          * PublicMapOut
@@ -345,11 +440,51 @@ export interface components {
             /** Station Name */
             station_name: string | null;
         };
+        /** RegisterIn */
+        RegisterIn: {
+            /**
+             * Email
+             * @example lananh.nguyen@st.ueh.edu.vn
+             */
+            email: string;
+            /** Password */
+            password: string;
+            /**
+             * Accept Terms
+             * @description Đã tích đồng ý điều khoản (NFR-05)
+             */
+            accept_terms: boolean;
+            /**
+             * Allow Location
+             * @description Trình duyệt đã cho phép dùng vị trí (NFR-05)
+             */
+            allow_location: boolean;
+        };
         /**
          * RenterKind
          * @enum {string}
          */
         RenterKind: "student" | "staff";
+        /**
+         * SessionOut
+         * @description Phiên đăng nhập. Token cũng nằm trong cookie httpOnly; trường này để dùng làm Bearer.
+         */
+        SessionOut: {
+            /** Access Token */
+            access_token: string;
+            /**
+             * Token Type
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            user: components["schemas"]["ProfileOut"];
+        };
         /** SettingGroupOut */
         SettingGroupOut: {
             /**
@@ -542,6 +677,16 @@ export interface components {
          * @enum {string}
          */
         VehicleType: "e_scooter" | "e_bike" | "bike";
+        /** VerifyOtpIn */
+        VerifyOtpIn: {
+            /** Email */
+            email: string;
+            /**
+             * Code
+             * @example 482913
+             */
+            code: string;
+        };
         /** WalletOut */
         WalletOut: {
             /**
@@ -808,6 +953,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicVehicleOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    register_api_v1_auth_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpSentOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    resend_otp_api_v1_auth_resend_otp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtpSentOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    verify_otp_api_v1_auth_verify_otp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyOtpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

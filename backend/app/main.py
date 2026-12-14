@@ -18,6 +18,7 @@ from app.core.permissions import CurrentUser, Perm, require
 from app.core.sse import StreamPrincipal, build_stream_router
 from app.core.sse import hub as sse_hub
 from app.core.sse_events import install_openapi as install_sse_openapi
+from app.modules.accounts.router import auth as accounts_auth
 from app.modules.accounts.router import me as accounts_me
 from app.modules.catalog.router import public as catalog_public
 from app.modules.catalog.router import staff as catalog_staff
@@ -120,7 +121,8 @@ def create_app() -> FastAPI:
     # API công khai cho Khách (không token): bản đồ, Bảng giá, Xe theo mã.
     for router in (discovery_public, catalog_public, fleet_public):
         app.include_router(router, prefix="/api/v1")
-    # Tài khoản: /me/* cần token (AD-16).
+    # Tài khoản: /auth/* không cần token, /me/* cần token (AD-16).
+    app.include_router(accounts_auth, prefix="/api/v1")
     app.include_router(accounts_me, prefix="/api/v1")
     app.include_router(catalog_staff, prefix="/api/v1")
     app.include_router(audit_staff, prefix="/api/v1")

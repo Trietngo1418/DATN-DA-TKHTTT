@@ -1,0 +1,85 @@
+// Khung chung của các màn tài khoản (đăng nhập, đăng ký, kích hoạt, quên và đặt mật khẩu,
+// điều khoản): viên thuốc tên dịch vụ ở trên, một thẻ trắng giữa nền xám, rộng tối đa 480px.
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { BrandMark } from "@/components/BrandMark";
+import { Button } from "@/components/Button";
+import { ACCOUNT_BRAND, ACCOUNT_LAYOUT_TEXT as T } from "@/copy/account";
+import { cn } from "@/lib/utils";
+
+type AccountLayoutProps = {
+  documentTitle: string;
+  headline: string;
+  lede?: ReactNode;
+  children: ReactNode;
+  /** Lối phụ dưới thẻ, ví dụ lối sang màn đăng nhập. */
+  footer?: ReactNode;
+};
+
+export function AccountLayout({
+  documentTitle,
+  headline,
+  lede,
+  children,
+  footer,
+}: AccountLayoutProps) {
+  return (
+    <main className="min-h-dvh px-gutter-mobile pt-4 pb-12 md:px-gutter-desktop md:pt-6">
+      <title>{documentTitle}</title>
+      <header className="flex items-center justify-between gap-3">
+        <Link
+          to="/"
+          aria-label={T.home}
+          className="inline-flex items-center gap-3 rounded-nav bg-card py-1.5 pr-1.5 pl-1.5 font-display-type text-[22px] uppercase leading-none text-ink no-underline sm:pr-5"
+        >
+          <BrandMark />
+          <span className="hidden sm:inline">{ACCOUNT_BRAND}</span>
+        </Link>
+        <Button asChild variant="ghost" size="md" className="bg-card">
+          <Link to="/app">{T.map}</Link>
+        </Button>
+      </header>
+      <section className="mx-auto mt-8 w-full max-w-[480px] rounded-3xl bg-card p-card md:mt-16 md:p-10">
+        <h1 className="m-0 text-balance font-display-type text-display-xs uppercase leading-[1.04] text-ink">
+          {headline}
+        </h1>
+        {lede ? (
+          <div className="mt-3 text-pretty text-body-lg text-ink-secondary">{lede}</div>
+        ) : null}
+        <div className="mt-8">{children}</div>
+      </section>
+      {footer ? (
+        <div className="mx-auto mt-6 flex w-full max-w-[480px] flex-wrap items-center justify-center gap-x-2 text-body-md text-ink-secondary">
+          {footer}
+        </div>
+      ) : null}
+    </main>
+  );
+}
+
+/** Thông báo lỗi của cả biểu mẫu (lỗi từ máy chủ). Đọc ngay nhờ role="alert". */
+export function FormAlert({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      role="alert"
+      className={cn(
+        "rounded-md bg-danger-surface px-4 py-3 text-body-md text-danger-strong",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Ghi chú trạng thái (đã gửi thư, đã lưu). */
+export function FormNote({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      role="status"
+      className={cn("rounded-md bg-mint px-4 py-3 text-body-md text-ink", className)}
+    >
+      {children}
+    </div>
+  );
+}

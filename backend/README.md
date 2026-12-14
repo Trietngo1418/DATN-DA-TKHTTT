@@ -135,3 +135,10 @@ uv run python -m app.integrations.ai.latency --model claude-sonnet-5-5
 ```
 uv run python -m app.ml.eval.llm --task complaint   # damage | return | helmet | complaint
 ```
+
+### Đăng ký, OTP và thư
+
+`POST /api/v1/auth/register` tạo Người thuê chờ kích hoạt và gửi mã OTP 6 số qua cổng thư
+`app/integrations/email` (SMTP; kiểm thử dùng `FakeSender` qua fixture `outbox`). Khi phát triển
+thư tới Mailpit: xem ở http://127.0.0.1:8025. Backend chạy ở máy thì đặt `SMTP_HOST=127.0.0.1`
+(compose mở cổng 1025 của Mailpit). Hạn mã lấy từ cấu hình `otp_ttl_minutes` (mặc định 10 phút).

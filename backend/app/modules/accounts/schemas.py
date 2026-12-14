@@ -1,9 +1,14 @@
 """Schema API của accounts. Không bao giờ có `password_hash`, mã OTP hay mã link."""
 
+import uuid
+from datetime import datetime
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
-from app.core.enums import UserRole
+from app.core.enums import RenterKind, UserRole
 from app.core.permissions import Perm
+from app.core.security import Password
 
 
 class PermissionsOut(BaseModel):
@@ -11,3 +16,46 @@ class PermissionsOut(BaseModel):
 
     role: UserRole
     permissions: list[Perm] = Field(examples=[["account.self", "fleet.view"]])
+
+
+class ProfileOut(BaseModel):
+    """Hồ sơ của người gọi. Email, vai trò, loại Người thuê chỉ xem."""
+
+    id: uuid.UUID
+    email: str = Field(examples=["lananh.nguyen@st.ueh.edu.vn"])
+    role: UserRole
+    renter_kind: RenterKind | None = Field(description="Chỉ Người thuê có; nhân viên là null")
+    full_name: str | None
+    phone: str | None
+
+
+class SessionOut(BaseModel):
+    """Phiên đăng nhập. Token cũng nằm trong cookie httpOnly; trường này để dùng làm Bearer."""
+
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_at: datetime
+    user: ProfileOut
+
+
+class RegisterIn(BaseModel):
+    email: str = Field(max_length=254, examples=["lananh.nguyen@st.ueh.edu.vn"])
+    password: Password
+    accept_terms: bool = Field(description="Đã tích đồng ý điều khoản (NFR-05)")
+    allow_location: bool = Field(description="Trình duyệt đã cho phép dùng vị trí (NFR-05)")
+
+
+class OtpSentOut(BaseModel):
+    email: str
+    renter_kind: RenterKind
+    otp_ttl_minutes: int = Field(description="Mã hết hạn sau số phút này")
+    email_sent: bool = Field(description="False khi máy chủ thư lỗi; bấm gửi lại mã")
+
+
+class VerifyOtpIn(BaseModel):
+    email: str = Field(max_length=254)
+    code: str = Field(max_length=16, examples=["482913"])
+
+
+class EmailIn(BaseModel):
+    email: str = Field(max_length=254)

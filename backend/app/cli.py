@@ -183,6 +183,14 @@ def seed_catalog(*, if_empty: bool, sync: bool = False) -> None:
             )
 
 
+def _utf8_console() -> None:
+    # Cửa sổ lệnh Windows mặc định cp1252, in tiếng Việt sẽ lỗi.
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8")
+
+
 def create_admin(email: str, password: str | None, role: str, name: str | None) -> int:
     import asyncio
     import getpass
@@ -193,6 +201,7 @@ def create_admin(email: str, password: str | None, role: str, name: str | None) 
     from app.core.errors import AppError
     from app.modules.accounts import service
 
+    _utf8_console()
     if password is None:
         password = getpass.getpass("Mật khẩu: ")
         if getpass.getpass("Nhập lại mật khẩu: ") != password:
@@ -227,6 +236,8 @@ def seed_accounts() -> None:
 
     from app.core.db import dispose_engine, get_sessionmaker
     from app.seed.accounts import seed_accounts as run_seed
+
+    _utf8_console()
 
     async def run() -> int:
         try:

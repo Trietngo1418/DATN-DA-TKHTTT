@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.pool import NullPool
 
 from app.core import clock, security
+from app.integrations import email as mail
 from app.modules.catalog import settings as catalog_settings
 
 
@@ -20,6 +21,15 @@ from app.modules.catalog import settings as catalog_settings
 def _fast_bcrypt(monkeypatch: pytest.MonkeyPatch) -> None:
     """bcrypt 4 vòng thay vì 12 để test tạo nhiều tài khoản vẫn nhanh."""
     monkeypatch.setattr(security, "BCRYPT_ROUNDS", 4)
+
+
+@pytest.fixture
+def outbox() -> Iterator[mail.FakeSender]:
+    """Thay cổng thư bằng bản giả; `outbox.sent` là các thư đã gửi trong test."""
+    fake = mail.FakeSender()
+    mail.set_sender(fake)
+    yield fake
+    mail.set_sender(None)
 
 
 @pytest.fixture

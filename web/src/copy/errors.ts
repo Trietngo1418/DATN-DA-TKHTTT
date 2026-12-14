@@ -12,6 +12,18 @@ export const ERROR_TEXT = {
   SETTING_INVALID_TYPE: "Giá trị phải là số nguyên.",
   SETTING_UNKNOWN: "Mục cấu hình này không tồn tại.",
   NETWORK_ERROR: "Không kết nối được máy chủ, hãy kiểm tra mạng rồi thử lại.",
+  // Tài khoản: đăng ký và kích hoạt
+  EMAIL_INVALID: "Email chưa đúng dạng, bạn kiểm tra lại nhé.",
+  EMAIL_NOT_UEH: "Hãy dùng email trường đuôi @st.ueh.edu.vn hoặc @ueh.edu.vn.",
+  EMAIL_TAKEN: "Email này đã có tài khoản. Bạn đăng nhập hoặc lấy lại mật khẩu nhé.",
+  TERMS_NOT_ACCEPTED: "Bạn cần đồng ý điều khoản thì mới tạo được tài khoản.",
+  LOCATION_NOT_ALLOWED: "Bạn cần cho phép dùng vị trí thì mới tạo được tài khoản.",
+  EMAIL_NOT_REGISTERED: "Email này chưa đăng ký tài khoản.",
+  ALREADY_ACTIVATED: "Tài khoản này đã kích hoạt rồi, bạn đăng nhập nhé.",
+  OTP_INVALID: "Mã chưa đúng, bạn xem lại thư nhé.",
+  OTP_EXPIRED: "Mã đã hết hạn hoặc đã có mã mới. Gửi lại mã để nhận mã khác.",
+  OTP_TOO_MANY_ATTEMPTS: "Nhập sai quá 5 lần nên mã đã bị hủy. Gửi lại mã để nhận mã mới.",
+  OTP_RESEND_TOO_SOON: "Vừa gửi mã xong, bạn chờ ít giây rồi gửi lại.",
 } as const;
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;
