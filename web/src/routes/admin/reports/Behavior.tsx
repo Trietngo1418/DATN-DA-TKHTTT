@@ -151,16 +151,21 @@ export function Behavior() {
     );
   if (!r.run_id)
     return frame(
-      <Card>
-        <p className="text-body-lg text-ink">{B.noRun}</p>
+      <Card className="flex min-h-60 flex-col items-center justify-center gap-4 text-center">
+        <p className="m-0 max-w-[48ch] text-pretty font-semibold text-ink text-title-dialog">
+          {B.noRun}
+        </p>
       </Card>,
     );
 
   const hero = behaviorHero(r, centroidOf);
   return frame(
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2">
+    <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-12 content-start gap-4 overflow-y-auto pb-2">
       {r.trips ? (
+        // Khối đen trọn hàng (luật R1): tab này không có thẻ tóm tắt nào đáng đứng cạnh. Việc của
+        // các nhóm khác đã có ở thẻ "Việc nên làm" bên dưới nên khối đen không nhắc lại.
         <HeroBlock
+          className="col-span-12 min-h-0"
           figure={hero.figure}
           title={hero.title}
           line={hero.line}
@@ -173,18 +178,18 @@ export function Behavior() {
               </Link>
             ) : null
           }
-          rows={hero.rows.map((x) => ({ ...x, tone: "warn" as const }))}
         />
       ) : (
-        <Card>
-          <p className="text-body-lg text-ink">{B.noTrips}</p>
+        <Card className="col-span-12 flex min-h-60 items-center justify-center">
+          <p className="m-0 font-semibold text-ink text-title-dialog">{B.noTrips}</p>
         </Card>
       )}
       {r.trips ? (
-        <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] items-start gap-3">
+        <>
+          {/* Hàng B: bằng chứng và việc nên làm ngang hàng nhau, chia 6/6, cùng cao. */}
           <ShareChart r={r} />
           <Groups r={r} centroidOf={centroidOf} suggestedOf={suggestedOf} />
-        </div>
+        </>
       ) : null}
     </div>,
   );
@@ -192,7 +197,7 @@ export function Behavior() {
 
 function ShareChart({ r }: { r: Report }) {
   return (
-    <Card>
+    <Card className="col-span-6 min-w-0">
       <Headline>{standoutLine(r)}</Headline>
       <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 pb-4">
         {SERIES.map((s) => (
@@ -219,7 +224,7 @@ function ShareChart({ r }: { r: Report }) {
                     style={{ width: `${Math.max(1, g[s.key] * 100)}%` }}
                   />
                 </span>
-                <span className="text-right text-body-sm text-ink num">{share(g[s.key])}</span>
+                <span className="text-right text-body-md text-ink num">{share(g[s.key])}</span>
               </div>
             ))}
           </li>
@@ -240,7 +245,7 @@ function Groups({
 }) {
   const withTodo = r.groups.filter((g) => todoOf(g, centroidOf(g.cluster_id))).length;
   return (
-    <Card>
+    <Card className="col-span-6 min-w-0">
       <Headline>{withTodo ? B.groupsTitle(withTodo) : B.groupsNone}</Headline>
       <ol className="m-0 flex list-none flex-col p-0">
         {r.groups.map((g, i) => (
@@ -362,7 +367,7 @@ function GroupRow({
           </span>
         </p>
       ) : g.cluster_id ? (
-        <p className="text-body-sm text-ink-tertiary">{B.doNothing}</p>
+        <p className="text-body-md text-ink-tertiary">{B.doNothing}</p>
       ) : null}
     </li>
   );

@@ -48,7 +48,7 @@ export const RISK_TEXT = {
   calmFigure: "0",
   calmUnit: "xe",
   calm: "Các xe dễ hỏng nhất đều đang bảo trì",
-  noRun: "Chưa có kết quả. Mô hình chạy mỗi ngày, Quản trị viên bấm Chạy lại để có ngay.",
+  noRun: "Chưa có kết quả. Mô hình tự chạy mỗi ngày, hoặc bấm Chạy lại để có ngay.",
   // Thẻ độ trúng
   trustBetter: "Danh sách này trúng hơn kiểm theo số km",
   trustWorse: "Danh sách này chưa trúng hơn kiểm theo số km",

@@ -138,7 +138,7 @@ export function FailureRisk() {
             setSp(next, { replace: true });
           }}
         />
-        {rerun.failed ? <p className="text-body-sm text-danger-strong">{T.rerunFailed}</p> : null}
+        {rerun.failed ? <p className="text-body-md text-danger-strong">{T.rerunFailed}</p> : null}
       </div>
 
       {list.isError && !list.data ? (
@@ -153,59 +153,64 @@ export function FailureRisk() {
           {T.loading}
         </p>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2">
+        <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-12 content-start gap-4 overflow-y-auto pb-2">
           {list.data.items.length === 0 ? (
-            <Card className="shrink-0">
-              <p className="text-body-lg text-ink">{T.noRun}</p>
+            <Card className="col-span-12 flex min-h-60 flex-col items-center justify-center gap-4 text-center">
+              <p className="m-0 max-w-[48ch] text-pretty font-semibold text-ink text-title-dialog">
+                {T.noRun}
+              </p>
+              {canRerun ? (
+                <Button size="md" disabled={rerun.running} onClick={rerun.start}>
+                  {rerun.running ? T.rerunning : T.rerun}
+                </Button>
+              ) : null}
             </Card>
           ) : (
-            <div className="grid shrink-0 grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-3">
+            <>
+              {/* Hàng A (luật R11.1): khối đen 8 cột và thẻ độ trúng 4 cột, cùng cao tối thiểu 256.
+                  Xe hạng 2, 3 đã có ngay đầu bảng bên dưới nên khối đen không nhắc lại. */}
               {focus[0] ? (
                 <HeroBlock
+                  className="col-span-8"
                   figure={focus[0].code}
                   title={T.heroTitle(chancePct(focus[0].risk))}
                   line={T.heroDo(factorsText(focus[0]), checkText(focus[0]))}
                   tone="alert"
                   action={heroAction(focus[0])}
-                  rows={focus.slice(1).map((i) => ({
-                    key: i.vehicle_id,
-                    tone: "alert" as const,
-                    to: vehiclePath(i.vehicle_id),
-                    text: T.heroRow(i.code, chancePct(i.risk), checkText(i), factorsText(i)),
-                    action: canEnter(i) ? (
-                      <button
-                        type="button"
-                        disabled={enter.isPending}
-                        onClick={() => toMaintenance(i)}
-                        className="shrink-0 cursor-pointer whitespace-nowrap text-body-md text-card underline decoration-1 underline-offset-4 hover:text-card/80 disabled:opacity-60"
-                      >
-                        {enter.isPending && enter.variables === i.vehicle_id ? T.entering : T.enter}
-                      </button>
-                    ) : null,
-                  }))}
                 />
               ) : (
-                <HeroBlock figure={T.calmFigure} unit={T.calmUnit} title={T.calm} tone="calm" />
+                <HeroBlock
+                  className="col-span-8"
+                  figure={T.calmFigure}
+                  unit={T.calmUnit}
+                  title={T.calm}
+                  tone="calm"
+                />
               )}
-              <Card className="min-w-0">
+              <Card className="col-span-4 flex min-h-64 min-w-0 flex-col">
                 <Headline>
                   {!trust ? T.trustNone : trust.hits > trust.base ? T.trustBetter : T.trustWorse}
                 </Headline>
                 {trust ? (
                   <>
-                    <NumberRow label={T.trustModel} value={T.trustOf(trust.hits)} tone="ok" />
-                    <NumberRow label={T.trustBase} value={T.trustOf(trust.base)} tone="zero" />
+                    <NumberRow label={T.trustModel} value={T.trustOf(trust.hits)} tone="ok" dense />
+                    <NumberRow
+                      label={T.trustBase}
+                      value={T.trustOf(trust.base)}
+                      tone="zero"
+                      dense
+                    />
                   </>
                 ) : null}
-                <p className="mt-3 text-body-md text-ink-secondary">{T.reference}</p>
+                <p className="m-0 mt-auto pt-3 text-body-md text-ink-secondary">{T.reference}</p>
               </Card>
-            </div>
+            </>
           )}
           {note ? (
             <p
               role={note.ok ? "status" : "alert"}
               className={cn(
-                "shrink-0 text-body-md",
+                "col-span-12 m-0 text-body-md",
                 note.ok ? "text-ink-secondary" : "text-danger-strong",
               )}
             >
@@ -214,7 +219,7 @@ export function FailureRisk() {
           ) : null}
 
           {items.length || list.data.items.length ? (
-            <Card className="shrink-0">
+            <Card className="col-span-12 min-w-0">
               <Headline>{items.length ? T.allTitle(items.length) : T.empty}</Headline>
               {items.length ? (
                 <table className={tableClass}>
@@ -224,9 +229,10 @@ export function FailureRisk() {
                       <th className={thClass}>{T.col.vehicle}</th>
                       <th className={cn(thClass, "text-right")}>{T.col.chance}</th>
                       <th className={thClass}>{T.col.factors}</th>
-                      <th className={thClass}>{T.col.status}</th>
                       <th className={cn(thClass, "text-right")}>
-                        <span className="sr-only">{T.col.action}</span>
+                        <span className="sr-only">
+                          {T.col.status}, {T.col.action}
+                        </span>
                       </th>
                     </tr>
                   </thead>
@@ -255,23 +261,21 @@ export function FailureRisk() {
                           >
                             {i.code}
                           </Link>
-                          <span className="ml-2 text-body-sm text-ink-secondary">
+                          <span className="ml-2 text-ink-secondary">
                             {VEHICLE_TYPE_TEXT[i.vehicle_type]}
                           </span>
                         </td>
                         <td className={cn(tdClass, "text-right num")}>{chancePct(i.risk)}</td>
-                        <td className={cn(tdClass, "text-body-sm text-ink-secondary")}>
-                          {cap(factorsText(i))}
-                        </td>
-                        <td className={cn(tdClass, "whitespace-nowrap")}>
-                          {/* Chỉ ghi trạng thái khác thường; "Sẵn sàng" để trống. */}
+                        <td className={cn(tdClass, "text-ink-secondary")}>{cap(factorsText(i))}</td>
+                        <td className={cn(tdClass, "whitespace-nowrap text-right")}>
+                          {/* Chỉ ghi trạng thái khác thường, đặt cạnh nút; "Sẵn sàng" để trống. */}
                           {i.status === "available" ? null : (
-                            <StatusChip status={i.status}>
+                            <StatusChip status={i.status} className="mr-3">
                               {VEHICLE_STATUS_TEXT[i.status]}
                             </StatusChip>
                           )}
+                          {action(i, "text")}
                         </td>
-                        <td className={cn(tdClass, "text-right")}>{action(i, "text")}</td>
                       </tr>
                     ))}
                   </tbody>
