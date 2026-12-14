@@ -420,7 +420,7 @@ def test_nguoi_thue_van_thay_loai_minh_chon_sau_khi_ai_va_nhan_vien_doi_loai(
     run_db, now_clock, store
 ) -> None:
     """AD-21: AI chép gợi ý sang cột chính thức, nhân viên sửa tiếp; `/me/cases` vẫn hiện loại
-    Người thuê chọn lúc gửi, bên quản trị thấy loại chính thức."""
+    Người thuê chọn lúc gửi, bên quản trị thấy loại chính thức kèm loại lúc gửi."""
     from app.integrations.ai.fake import FakeLlm
     from app.modules.maintenance import damage_ai
 
@@ -440,14 +440,17 @@ def test_nguoi_thue_van_thay_loai_minh_chon_sau_khi_ai_va_nhan_vien_doi_loai(
             mine_ai = (await c.get(f"/api/v1/me/cases/damage/{rid}", headers=ha)).json()
             await c.patch(f"{STAFF}/{rid}", json={"claim": True, "category": "other"}, headers=ho)
             after_staff = (await c.get(f"{STAFF}/{rid}", headers=ho)).json()
+            staff_list = (await c.get(STAFF, headers=ho)).json()["items"]
             listed = (await c.get("/api/v1/me/cases", headers=ha)).json()
         async with sm() as s:
             stored = (await s.execute(select(DamageReport.reported_category))).scalar_one()
-        return after_ai, mine_ai, after_staff, listed, stored
+        return after_ai, mine_ai, after_staff, staff_list, listed, stored
 
-    after_ai, mine_ai, after_staff, listed, stored = run_db(body)
+    after_ai, mine_ai, after_staff, staff_list, listed, stored = run_db(body)
     assert (after_ai["ai_category"], after_ai["category"]) == ("tire", "tire")
-    assert after_staff["category"] == "other"
+    assert after_ai["reported_category"] == "brake"
+    assert (after_staff["category"], after_staff["reported_category"]) == ("other", "brake")
+    assert [(x["category"], x["reported_category"]) for x in staff_list] == [("other", "brake")]
     assert mine_ai["result"]["category"] == "brake"
     assert [x["result"]["category"] for x in listed] == ["brake"]
     assert stored == "brake"

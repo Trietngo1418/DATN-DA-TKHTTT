@@ -125,4 +125,4 @@ AI phân loại ảnh (story 9.3) chép `ai_category` sang cột chính thức `
 
 ## Hoãn
 
-- API nhân viên chưa trả `reported_category` (nhân viên thấy loại gốc trong lịch sử phiếu). Thêm thì sinh lại `openapi.json`.
+- Đã làm 14/12/2026: API nhân viên (danh sách, chi tiết) trả thêm `reported_category`, màn Báo hỏng của web quản trị hiện dòng "Loại lỗi lúc gửi"; đã sinh lại `openapi.json`.

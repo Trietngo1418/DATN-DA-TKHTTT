@@ -86,6 +86,8 @@ export const DAMAGE_TEXT = {
   where: "Ở đâu",
   noStation: "Ngoài bãi",
   reporter: "Người báo",
+  /** Loại Người thuê chọn lúc gửi; không đổi khi AI, nhân viên đổi loại (AD-21). */
+  reportedCategory: "Loại lỗi lúc gửi",
   vehicleStatus: "Trạng thái xe",
   due: "Hạn xử lý",
   assignee: "Người xử lý",
