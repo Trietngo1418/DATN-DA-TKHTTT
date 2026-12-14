@@ -1068,6 +1068,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/work-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hàng việc: Cảnh báo, Báo hỏng, Cờ vi phạm có tuổi và hạn */
+        get: operations["work_queue_api_v1_staff_work_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/monitor-strip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dải số màn giám sát: K1 Xe dùng được, K2 Bãi hết xe, việc quá hạn */
+        get: operations["monitor_strip_api_v1_staff_monitor_strip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/alerts": {
         parameters: {
             query?: never;
@@ -1752,6 +1786,42 @@ export interface components {
              * @description Hạn dùng lượt kiểm cho lệnh mở (5 phút)
              */
             expires_at: string;
+        };
+        /** K1Out */
+        K1Out: {
+            campus: components["schemas"]["CampusCode"];
+            /** Usable */
+            usable: number;
+            /** Total */
+            total: number;
+            /**
+             * Need
+             * @description Cần ít nhất 90% tổng xe
+             */
+            need: number;
+            /**
+             * Red
+             * @description Dưới 85%
+             */
+            red: boolean;
+        };
+        /** K2Out */
+        K2Out: {
+            /** Station Id */
+            station_id: string;
+            /** Station Name */
+            station_name: string;
+            campus: components["schemas"]["CampusCode"];
+            /**
+             * Minutes
+             * @description Phút hết xe liên tục; None khi chưa rõ lúc bắt đầu
+             */
+            minutes: number | null;
+            /**
+             * Level
+             * @description ok | warn | alert theo ngưỡng cao điểm hay ngoài cao điểm
+             */
+            level: string;
         };
         /** LoginIn */
         LoginIn: {
@@ -2541,6 +2611,21 @@ export interface components {
             /** Capacity */
             capacity?: number | null;
         };
+        /** StripOut */
+        StripOut: {
+            /** K1 */
+            k1: components["schemas"]["K1Out"][];
+            /** @description Bãi hết xe lâu nhất */
+            k2: components["schemas"]["K2Out"] | null;
+            /** Empty Stations */
+            empty_stations: number;
+            /** In Peak */
+            in_peak: boolean;
+            /** Overdue */
+            overdue: number;
+            /** Oldest Overdue Minutes */
+            oldest_overdue_minutes: number | null;
+        };
         /** TariffAdminOut */
         TariffAdminOut: {
             renter_kind: components["schemas"]["RenterKind"];
@@ -2962,6 +3047,53 @@ export interface components {
             page: number;
             /** Page Size */
             page_size: number;
+        };
+        /** WorkItemOut */
+        WorkItemOut: {
+            /**
+             * Kind
+             * @description alert | damage | violation
+             */
+            kind: string;
+            /** Id */
+            id: string;
+            /**
+             * Subtype
+             * @description Loại Cảnh báo, mức Báo hỏng, hoặc pending với Cờ vi phạm
+             */
+            subtype: string;
+            /** Vehicle Id */
+            vehicle_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Station Name */
+            station_name: string | null;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Age Minutes */
+            age_minutes: number;
+            /**
+             * Status
+             * @description new | in_progress
+             */
+            status: string;
+            /** Assignee Name */
+            assignee_name: string | null;
+            /**
+             * Deadline At
+             * @description Hạn theo bảng K3 (nhận việc hoặc xong)
+             */
+            deadline_at: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /**
+             * Urgent
+             * @description Di chuyển khi không có Chuyến hoặc ra khỏi vùng
+             */
+            urgent: boolean;
         };
         /**
          * ZoneIn
@@ -6099,6 +6231,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    work_queue_api_v1_staff_work_queue_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    monitor_strip_api_v1_staff_monitor_strip_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StripOut"];
                 };
             };
             /** @description Lỗi */

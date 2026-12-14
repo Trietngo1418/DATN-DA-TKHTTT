@@ -1,0 +1,120 @@
+"""Story 5.7 backend (EXPERIENCE.md K1, K2, K3): hàng việc có tuổi và hạn, dải số giám sát."""
+
+import math
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from authutil import bearer, client_for, make_user
+from sqlalchemy import select, update
+
+from app.core.enums import UserRole
+from app.modules.catalog import repo as catalog_repo
+from app.modules.catalog.models import Tariff
+from app.modules.fleet.models import Alert, Vehicle, VehicleStatusHistory
+from app.modules.trips.models import Trip
+from app.seed.catalog import seed_all
+
+KEY = "k" * 64
+
+
+def _alert(v: Vehicle, kind: str, opened: datetime, status: str = "new") -> Alert:
+    done = status == "resolved"
+    return Alert(
+        vehicle_id=v.id,
+        kind=kind,
+        source="threshold",
+        severity="high",
+        dedupe_key=f"{v.id}:{kind}",
+        status=status,
+        opened_at=opened,
+        last_seen_at=opened,
+        resolved_at=opened if done else None,
+    )
+
+
+@pytest.mark.req("FR-27")
+def test_hang_viec_xep_khan_roi_qua_han_roi_theo_tuoi_va_dai_so(run_db) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        op = await make_user(sm, "vh@ueh.edu.vn", UserRole.OPERATOR)
+        now = datetime.now(UTC)
+        async with sm() as s, s.begin():
+            vs = list((await s.execute(select(Vehicle).order_by(Vehicle.code))).scalars())
+            tariff = (await s.execute(select(Tariff).limit(1))).scalar_one()
+            s.add_all(
+                [
+                    _alert(vs[0], "moving_without_trip", now - timedelta(minutes=1)),
+                    _alert(vs[1], "low_battery", now - timedelta(hours=3)),
+                    _alert(vs[2], "offline", now - timedelta(minutes=30)),
+                    _alert(vs[3], "fall", now - timedelta(hours=9), status="resolved"),
+                ]
+            )
+            s.add(
+                Trip(
+                    renter_id=u.id,
+                    vehicle_id=vs[4].id,
+                    tariff_id=tariff.id,
+                    started_at=now - timedelta(hours=26),
+                    ended_at=now - timedelta(hours=25),
+                    fare=3_000,
+                    violation_status="pending",
+                )
+            )
+            # Bãi tòa N1 hết xe từ 40 phút trước.
+            stations = await catalog_repo.list_stations(s)
+            n1 = next(st for st in stations if st.name == "Bãi tòa N1")
+            ids = list(
+                (await s.execute(select(Vehicle.id).where(Vehicle.station_id == n1.id))).scalars()
+            )
+            await s.execute(update(Vehicle).where(Vehicle.id.in_(ids)).values(status="maintenance"))
+            s.add(
+                VehicleStatusHistory(
+                    vehicle_id=ids[0],
+                    status="maintenance",
+                    prev_status="available",
+                    changed_at=now - timedelta(minutes=40),
+                )
+            )
+            codes = [v.code for v in vs]
+        async with sm() as s:
+            rows = (
+                (
+                    await s.execute(
+                        select(Vehicle.status).where(
+                            Vehicle.station_id.in_(
+                                [st.id for st in stations if st.campus_code == "N"]
+                            )
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+        n_total = len(rows)
+        n_usable = sum(1 for st in rows if st not in ("low_battery", "maintenance", "offline"))
+        async with client_for(sm) as c:
+            q = await c.get("/api/v1/staff/work-queue", headers=bearer(op))
+            strip = await c.get("/api/v1/staff/monitor-strip", headers=bearer(op))
+            denied = await c.get("/api/v1/staff/work-queue", headers=bearer(u))
+        return q, strip, denied, codes, n_total, n_usable, n1.name
+
+    q, strip, denied, codes, n_total, n_usable, n1 = run_db(body)
+    items = q.json()
+    assert [(i["kind"], i["vehicle_code"]) for i in items] == [
+        ("alert", codes[0]),  # di chuyển khi không có Chuyến: lên đầu
+        ("violation", codes[4]),  # quá hạn 24 giờ, cũ hơn
+        ("alert", codes[1]),  # pin yếu quá hạn nhận việc 2 giờ
+        ("alert", codes[2]),  # mất kết nối 30 phút, chưa quá hạn
+    ]
+    assert [i["overdue"] for i in items] == [False, True, True, False]
+    assert items[0]["urgent"] and items[0]["status"] == "new"
+
+    s = strip.json()
+    n = next(k for k in s["k1"] if k["campus"] == "N")
+    assert (n["usable"], n["total"]) == (n_usable, n_total)
+    assert n["need"] == math.ceil(n_total * 0.9) and n["red"] == (n_usable < n_total * 0.85)
+    assert s["k2"]["station_name"] == n1 and 39 <= s["k2"]["minutes"] <= 41
+    assert s["k2"]["level"] == ("warn" if s["in_peak"] else "ok")
+    assert s["overdue"] == 2 and s["oldest_overdue_minutes"] >= 25 * 60
+    assert denied.status_code == 403
