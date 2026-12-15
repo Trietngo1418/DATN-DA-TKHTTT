@@ -92,7 +92,7 @@ def test_ipn_goi_3_lan_chi_mot_giao_dich_return_khong_cong_tien(run_db, sandbox)
         return url, q, ret, before, replies, bad_sig, after, w, n
 
     url, q, ret, before, replies, bad_sig, after, w, n = run_db(body)
-    assert url.startswith("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?")
+    assert url.startswith("https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html?")
     assert q["vnp_Amount"] == "5000000" and q["vnp_TmnCode"] == "THU00001"
     assert vnpay.verify(q, SECRET)
     assert ret.status_code == 303 and ret.headers["location"].endswith(

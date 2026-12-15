@@ -74,6 +74,21 @@ def goi(url: str, *, data: dict | None = None, headers: dict[str, str] | None = 
         return e.code, url, e.read().decode("utf-8", "replace")
 
 
+class _KhongTheo(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def chuyen_toi(url: str) -> tuple[int, str]:
+    """(mã HTTP, địa chỉ chuyển hướng), không mở trang đích."""
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        with urllib.request.build_opener(_KhongTheo).open(req, timeout=30) as r:
+            return r.status, ""
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get("Location") or ""
+
+
 def thu_ors(key: str, env: dict[str, str]) -> str | None:
     """Trả lý do hỏng, hoặc None khi khóa dùng được."""
     base = env.get("ROUTING_BASE_URL") or "https://api.heigit.org/openrouteservice"
@@ -89,10 +104,11 @@ def thu_ors(key: str, env: dict[str, str]) -> str | None:
     return f"openrouteservice trả mã {code}: {body[:160]}"
 
 
-def thu_vnpay(tmn: str, secret: str) -> str | None:
+def thu_vnpay(tmn: str, secret: str, env: dict[str, str]) -> str | None:
     from app.integrations import vnpay
 
-    gw = vnpay.Gateway(tmn, secret, "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html", False)
+    cong = env.get("VNPAY_PAY_URL") or "https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html"
+    gw = vnpay.Gateway(tmn, secret, cong, False)
     params = vnpay.pay_params(
         gw,
         txn_ref="KT" + secrets.token_hex(6),
@@ -102,12 +118,15 @@ def thu_vnpay(tmn: str, secret: str) -> str | None:
         ip_addr="127.0.0.1",
         now=datetime.now(UTC),
     )
-    code, url, _ = goi(vnpay.signed_url(gw.pay_url, params, secret))
-    loi = re.search(r"Error\.html\?code=(\d+)", url)
+    # Chỉ đọc chỗ VNPay chuyển tới: mã đúng thì sang trang chọn cách trả tiền, sai thì sang Error.
+    code, toi = chuyen_toi(vnpay.signed_url(gw.pay_url, params, secret))
+    loi = re.search(r"Error\.html\?code=(\d+)", toi)
     if loi:
         ly_do = {"70": "sai chuỗi bí mật (HashSecret)", "72": "không có mã website (TmnCode) này"}
         return f"VNPay báo lỗi {loi[1]}: {ly_do.get(loi[1], 'xem tài liệu VNPay')}"
-    return None if code == 200 else f"VNPay trả mã {code}"
+    if "PaymentMethod" in toi:
+        return None
+    return f"VNPay không mở trang thanh toán (mã {code})"
 
 
 def thu_anthropic(key: str, env: dict[str, str]) -> str | None:
@@ -205,7 +224,7 @@ def muc_vnpay(env: dict[str, str]) -> dict[str, str]:
     print("    Tên website : UEH E-Scooter")
     print(f"    Địa chỉ     : https://{mien}")
     print(f"    IPN URL     : https://{mien}{IPN_PATH}")
-    mo("https://sandbox.vnpayment.vn/devreg/")
+    mo("https://pay.vnpaytest.vn/dev-registration")
     print("  VNPay gửi email có hai giá trị vnp_TmnCode và vnp_HashSecret.")
 
     def mot_luot():
@@ -215,7 +234,7 @@ def muc_vnpay(env: dict[str, str]) -> dict[str, str]:
         secret = hoi_khoa("vnp_HashSecret")
         if not secret:
             return None, None
-        return {"VNPAY_TMN_CODE": tmn, "VNPAY_HASH_SECRET": secret}, thu_vnpay(tmn, secret)
+        return {"VNPAY_TMN_CODE": tmn, "VNPAY_HASH_SECRET": secret}, thu_vnpay(tmn, secret, env)
 
     return lap_toi_khi_dat(mot_luot)
 

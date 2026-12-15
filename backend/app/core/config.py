@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     vnpay_adapter: Literal["auto", "sandbox", "fake"] = "auto"
     vnpay_tmn_code: str | None = None
     vnpay_hash_secret: str | None = None
-    vnpay_pay_url: str = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+    vnpay_pay_url: str = "https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html"
     # Màn Kết quả nạp tiền của app; return URL chuyển người dùng về đây kèm ?don=<id đơn>.
     topup_result_path: str = "/app/vi/nap-tien/ket-qua"
     # Tìm đường (AD-31): host mới của HeiGIT; khóa miễn phí ở openrouteservice.org.

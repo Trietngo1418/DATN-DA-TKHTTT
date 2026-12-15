@@ -45,7 +45,7 @@ ghi, dựng lại stack và kiểm `/api/v1/health`. Đăng ký, đồng ý đi�
 | Mục | Để làm gì | Đăng ký ở đâu |
 | --- | --- | --- |
 | `ngrok` | HTTPS cho điện thoại, địa chỉ VNPay gọi về (`docs/tunnel.md`) | https://dashboard.ngrok.com |
-| `vnpay` | Nạp Ví qua VNPay sandbox; cần tên miền ngrok trước | https://sandbox.vnpayment.vn/devreg/ |
+| `vnpay` | Nạp Ví qua VNPay sandbox; cần tên miền ngrok trước | https://pay.vnpaytest.vn/dev-registration |
 | `ors` | Tuyến gợi ý theo đường thật | https://account.heigit.org/signup |
 | `anthropic` | Đọc ảnh hư hỏng, trợ lý hỏi đáp, tóm tắt | https://platform.claude.com |
 | `hotline` | Số ở màn Trợ giúp, thay số mẫu | không cần |
