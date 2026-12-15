@@ -61,9 +61,9 @@
   },
   {
     "file": "ktx.glb",
-    "triangles": 121650,
-    "drawn": 130742,
-    "kb": 1149.5
+    "triangles": 121578,
+    "drawn": 130670,
+    "kb": 1148.8
   },
   {
     "file": "lienket.glb",
@@ -115,20 +115,20 @@
   },
   {
     "file": "saban-nen.glb",
-    "triangles": 260929,
-    "drawn": 260929,
-    "kb": 2105
+    "triangles": 260627,
+    "drawn": 260627,
+    "kb": 2099.5
   },
   {
     "file": "saban-tuyen.glb",
-    "triangles": 476117,
-    "drawn": 6383617,
-    "kb": 8192.1
+    "triangles": 473016,
+    "drawn": 6389812,
+    "kb": 8168.9
   },
   {
     "file": "saban-dao.glb",
-    "triangles": 57946,
-    "drawn": 787610,
-    "kb": 1241.5
+    "triangles": 59201,
+    "drawn": 774693,
+    "kb": 1247.2
   }
 ]

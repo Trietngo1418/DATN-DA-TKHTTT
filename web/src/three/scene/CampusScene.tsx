@@ -2,7 +2,7 @@
 // nối rạch, cầu, đường lên N1 (lienket.glb) trong ánh sáng ban ngày, bóng đổ, bóng tiếp xúc (N8AO), sương xa, độ
 // sâu trường ảnh. Dùng cho trang xem thử `/dev/co-so-n`. Tọa độ theo geoToScene: x đông, z nam, gốc ở tâm Cơ sở N.
 import { OrbitControls } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Bloom,
   DepthOfField,
@@ -22,6 +22,7 @@ import {
   type HemisphereLight,
   type Mesh,
   type Object3D,
+  type PerspectiveCamera,
   Vector3,
 } from "three";
 import { loadModel } from "@/three/models";
@@ -277,6 +278,22 @@ function Camera({ view }: { view: CampusView }) {
   );
 }
 
+/**
+ * Mặt cắt gần theo độ cao của máy: các lớp mặt đất chỉ cách nhau 1–2 cm, giữ 0,5 m khi máy ở cao vài trăm mét thì bộ
+ * đệm chiều sâu không tách nổi, ao hồ và sân bóng nhấp nháy sọc lúc xoay cảnh. Dưới 12 m vẫn 0,5 m như cũ.
+ */
+function NearPlane() {
+  useFrame(({ camera }) => {
+    const c = camera as PerspectiveCamera;
+    const near = Math.min(30, Math.max(0.5, c.position.y / 25));
+    // Chỉ dựng lại ma trận chiếu khi lệch quá 5%.
+    if (Math.abs(near - c.near) < c.near * 0.05) return;
+    c.near = near;
+    c.updateProjectionMatrix();
+  });
+  return null;
+}
+
 export function CampusScene({
   view,
   flat = false,
@@ -352,6 +369,8 @@ export function CampusScene({
       {fleet > 0 ? <Fleet count={fleet} onFps={onFps} /> : null}
       {children}
       {camera ?? <Camera view={view} />}
+      {/* Độ sâu trường ảnh chép mặt cắt gần lúc dựng, đổi giữa chừng thì nhòe sai chỗ: cảnh có bật nó giữ 0,5 m. */}
+      {effects && dof ? null : <NearPlane />}
       {effects ? (
         <EffectComposer multisampling={0}>
           <N8AO

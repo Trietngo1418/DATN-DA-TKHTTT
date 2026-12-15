@@ -5,7 +5,7 @@ import { mergeVertices, toCreasedNormals } from "three/addons/utils/BufferGeomet
 
 const wasm = await Module();
 wasm.setup();
-export const { Manifold, Mesh } = wasm;
+export const { Manifold, Mesh, CrossSection, triangulate } = wasm;
 export type ManifoldT = InstanceType<typeof Manifold>;
 
 /** BufferGeometry kín (đã hàn đỉnh) → Manifold. */

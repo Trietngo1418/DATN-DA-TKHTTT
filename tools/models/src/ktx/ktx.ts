@@ -1058,37 +1058,40 @@ function prismUV(shape: Shape, y0: number, y1: number): BufferGeometry {
   g.translate(0, y0, 0);
   return g;
 }
-function footShape(inset = 0): Shape {
-  const s = new Shape();
-  FOOT.forEach(([u, v], i) => {
-    if (i) s.lineTo(u, v);
-    else s.moveTo(u, v);
+/** Mặt bằng chữ U thụt đều vào trong `inset` m (mặt bằng toàn góc vuông: dời từng cạnh). */
+function footInset(inset: number): [number, number][] {
+  const n = FOOT.length;
+  return FOOT.map((_, i) => {
+    const p0 = FOOT[(i - 1 + n) % n];
+    const p1 = FOOT[i];
+    const p2 = FOOT[(i + 1) % n];
+    const e0 = [p1[0] - p0[0], p1[1] - p0[1]];
+    const e1 = [p2[0] - p1[0], p2[1] - p1[1]];
+    const l0 = Math.hypot(e0[0], e0[1]);
+    const l1 = Math.hypot(e1[0], e1[1]);
+    // Pháp tuyến trong (đa giác ngược chiều kim đồng hồ trong mặt phẳng u-v).
+    const n0 = [-e0[1] / l0, e0[0] / l0];
+    const n1 = [-e1[1] / l1, e1[0] / l1];
+    return [p1[0] + (n0[0] + n1[0]) * inset, p1[1] + (n0[1] + n1[1]) * inset];
   });
-  s.closePath();
-  if (inset > 0) {
-    // Lỗ thụt vào đều (mặt bằng toàn góc vuông): dời từng cạnh vào trong.
-    const n = FOOT.length;
-    const pts = FOOT.map((_, i) => {
-      const p0 = FOOT[(i - 1 + n) % n];
-      const p1 = FOOT[i];
-      const p2 = FOOT[(i + 1) % n];
-      const e0 = [p1[0] - p0[0], p1[1] - p0[1]];
-      const e1 = [p2[0] - p1[0], p2[1] - p1[1]];
-      const l0 = Math.hypot(e0[0], e0[1]);
-      const l1 = Math.hypot(e1[0], e1[1]);
-      // Pháp tuyến trong (đa giác ngược chiều kim đồng hồ trong mặt phẳng u-v).
-      const n0 = [-e0[1] / l0, e0[0] / l0];
-      const n1 = [-e1[1] / l1, e1[0] / l1];
-      return [p1[0] + (n0[0] + n1[0]) * inset, p1[1] + (n0[1] + n1[1]) * inset];
-    });
-    const h = new Path();
-    pts.forEach(([u, v], i) => {
-      if (i) h.lineTo(u, v);
-      else h.moveTo(u, v);
-    });
-    h.closePath();
-    s.holes.push(h);
-  }
+}
+
+function trace<T extends Path>(path: T, pts: readonly (readonly [number, number])[]): T {
+  pts.forEach(([u, v], i) => {
+    if (i) path.lineTo(u, v);
+    else path.moveTo(u, v);
+  });
+  path.closePath();
+  return path;
+}
+
+/** Tấm đặc phủ cả mặt bằng, mép thụt vào `inset` m. */
+const footSlab = (inset: number): Shape => trace(new Shape(), footInset(inset));
+
+/** Băng chạy quanh mép mặt bằng, rộng `width` m (tường chắn mái, gờ đỉnh tường). */
+function footBand(width: number): Shape {
+  const s = trace(new Shape(), FOOT);
+  s.holes.push(trace(new Path(), footInset(width)));
   return s;
 }
 
@@ -1225,12 +1228,14 @@ function uehLetters(
 
 function roof(bag: Bag): void {
   // Sàn mái hồng đất và băng tường chắn mái trắng quanh mép.
-  // Lùi 0,3 m vào trong để mép sàn mái hồng không lộ thành viền cam dưới tường chắn (soát lượt hai).
-  // Ở các đoạn tường lùi, mép sàn vẫn lòi ra dưới tường chắn: thân sàn trắng, chỉ lớp mặt mỏng màu hồng đất.
-  add(bag, M.white, prismUV(footShape(0.3), ROOF - 0.35, ROOF - 0.01));
-  add(bag, M.roof, prismUV(footShape(0.3), ROOF - 0.01, ROOF + 0.005));
-  add(bag, M.white, prismUV(footShape(0.25), ROOF, TOP));
-  add(bag, M.slabEdge, prismUV(footShape(0.05), TOP - 0.02, TOP + 0.06));
+  // Sàn phủ kín mặt bằng, mép nằm trong bề dày tường chắn (0,25 m) nên không lộ viền hồng ra ngoài. Ở các đoạn tường
+  // lùi, mép sàn vẫn lòi ra dưới tường chắn: thân sàn trắng, chỉ lớp mặt mỏng màu hồng đất.
+  add(bag, M.white, prismUV(footSlab(0.2), ROOF - 0.35, ROOF - 0.01));
+  add(bag, M.roof, prismUV(footSlab(0.2), ROOF - 0.01, ROOF + 0.005));
+  // Chân tường chắn ăn xuống dưới đỉnh tường 3 cm: hai mép chỉ chạm nhau thì hở khe cỡ một điểm ảnh, lộ chấm hồng của
+  // sàn mái chạy dọc trên hàng cửa sổ, nhấp nháy khi máy bay.
+  add(bag, M.white, prismUV(footBand(0.25), ROOF - 0.03, TOP));
+  add(bag, M.slabEdge, prismUV(footBand(0.05), TOP - 0.02, TOP + 0.06));
   // Pin mặt trời: dải tấm nghiêng nhẹ dọc hai mép dài của thân chính và cánh đông bắc.
   const panel = (u0: number, u1: number, v0: number, v1: number) => {
     const g = roundedBox(u1 - u0, 0.06, v1 - v0, 0.01, 0.005, 1).rotateX(0.12);

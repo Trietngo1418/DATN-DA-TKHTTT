@@ -12,7 +12,7 @@ import {
 } from "@react-three/postprocessing";
 import type { DepthOfFieldEffect } from "postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Fog, type PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { Daylight } from "@/three/scene/Daylight";
 import { SunTint, sunAt } from "./light";
@@ -84,6 +84,22 @@ function Probe() {
   return null;
 }
 
+/** Bậc nửa bề rộng vùng bóng (m): mỗi bậc rộng hơn bậc trước 1,25 lần. */
+const SHADOW_STEP = 1.25;
+
+/**
+ * Nửa bề rộng vùng bóng đi theo bậc, không trượt liên tục: cỡ texel của bản đồ bóng đổi từng khung thì mọi viền bóng
+ * bò theo. `now` là bậc đang dùng, giữ nguyên khi `want` còn nằm trong bậc (trừ hao 4% để không nhảy qua lại).
+ */
+function shadowHalf(want: number, now: number): number {
+  const w = Math.min(2500, Math.max(40, want));
+  if (w <= now && w > (now / SHADOW_STEP) * 0.96) return now;
+  return Math.min(
+    2500,
+    40 * SHADOW_STEP ** Math.ceil(Math.log(w / 40) / Math.log(SHADOW_STEP) - 1e-6),
+  );
+}
+
 /**
  * Máy quay theo tiến độ: làm mượt `live.u` về `live.goal` (hoặc theo cú bay), đặt máy, rồi chỉnh sương, vùng bóng,
  * mặt cắt và độ sâu trường ảnh theo khoảng nhìn. `onTick` báo tiến độ của hình cho trang (đổi nắng, chương tải).
@@ -121,7 +137,7 @@ function CameraRig({
       fr = frameAt(live.u, portrait);
     }
     const d = frameDistance(fr);
-    const planes = clipPlanes(fr);
+    const planes = clipPlanes(fr, f ? undefined : live.u);
     camera.position.set(...fr.pos);
     camera.fov = fr.fov;
     camera.near = planes.near;
@@ -138,7 +154,7 @@ function CameraRig({
     shadow.x = fr.target[0];
     shadow.y = 0;
     shadow.z = fr.target[2];
-    shadow.half = Math.min(2500, Math.max(40, d * 1.1));
+    shadow.half = shadowHalf(d * 1.1, shadow.half);
     const e = dof.current;
     if (e) {
       // Vòng nhòe tính khoảng cách từ near/far của máy; bộ CoC chỉ chép lúc dựng, nên chép lại mỗi khung (soát
@@ -179,9 +195,13 @@ function Warmup({ ready }: { ready: number }) {
 
 export type FrameStats = { fps: number; frames: number };
 
-/** Đếm FPS trượt 1 giây, ghi vào `stats` (không đổi trạng thái React mỗi khung). */
-function FpsMeter({ stats }: { stats: FrameStats }) {
+/**
+ * Đếm FPS trượt 1 giây, ghi vào `stats` (không đổi trạng thái React mỗi khung). `onSlow`: báo một lần khi bốn giây
+ * liền dưới 40 FPS (một giây lẻ tụt vì đang tải mô hình thì bỏ qua).
+ */
+function FpsMeter({ stats, onSlow }: { stats: FrameStats; onSlow: () => void }) {
   const win = useRef({ t0: -1, n: 0 });
+  const low = useRef(0);
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     stats.frames++;
@@ -190,6 +210,9 @@ function FpsMeter({ stats }: { stats: FrameStats }) {
     if (t - win.current.t0 >= 1) {
       stats.fps = Math.round(win.current.n / (t - win.current.t0));
       win.current = { t0: t, n: 0 };
+      // Thẻ trình duyệt ẩn thì không có khung nào: khoảng nghỉ dài không tính là máy yếu.
+      low.current = stats.fps < 40 && stats.fps > 2 ? low.current + 1 : 0;
+      if (low.current === 4) onSlow();
     }
   });
   return null;
@@ -227,6 +250,12 @@ export function ModauScene({
   // Màn nhỏ (điện thoại): tỉ lệ điểm ảnh tối đa 1,5 và AO mức vừa, vì GPU điện thoại tầm trung yếu hơn laptop nhiều
   // (đo 14.11: khổ 390 với CPU chậm 4 lần còn 31–49 FPS ở tỉ lệ 2 và AO cao).
   const small = Math.min(window.innerWidth, window.innerHeight) < 600;
+  // Khử răng cưa 4 mẫu cho nét mảnh hơn một điểm ảnh (gờ mái, lam chắn nắng, lan can, đường trong phố nhìn từ cao):
+  // riêng SMAA không cứu được, nét đứt đoạn và lấp lánh khi máy chạy. Màn mật độ 2 và điện thoại đã đủ mịn thì thôi;
+  // máy yếu (dưới 40 FPS) thì tắt hẳn.
+  const [slow, setSlow] = useState(false);
+  const msaa = slow || small || window.devicePixelRatio >= 1.9 ? 0 : 4;
+  const onSlow = useCallback(() => setSlow(true), []);
   const shadowRef = useRef<ShadowFocus>({ x: 0, y: 0, z: 0, half: 90 });
   const dof = useRef<DepthOfFieldEffect>(null);
   const first = useMemo(() => frameAt(live.u, portrait), [portrait]);
@@ -249,11 +278,11 @@ export function ModauScene({
       <SunTint mix={sun} />
       <World ready={ready} motion={motion} chapter={chapter} portrait={portrait} />
       <CameraRig portrait={portrait} shadow={shadowRef.current} dof={dof} onTick={onTick} />
-      <FpsMeter stats={stats} />
+      <FpsMeter stats={stats} onSlow={onSlow} />
       <Warmup ready={ready} />
       {children}
       <Probe />
-      <EffectComposer multisampling={0}>
+      <EffectComposer multisampling={off.includes("msaa") ? 0 : msaa}>
         {off.includes("ao") ? (
           <></>
         ) : (

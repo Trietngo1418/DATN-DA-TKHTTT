@@ -508,12 +508,50 @@ export function frameDistance(f: Frame): number {
   return Math.hypot(f.pos[0] - f.target[0], f.pos[1] - f.target[1], f.pos[2] - f.target[2]);
 }
 
-/** Mặt cắt gần, xa của máy theo độ cao và khoảng nhìn (cảnh từ ghi đông tới 24 km trên cao). */
-export function clipPlanes(f: Frame): { near: number; far: number } {
-  const alt = Math.max(1, f.pos[1]);
+/**
+ * Mặt cắt gần ở các đoạn máy đi sát vật (m), theo tiến độ: không quá nửa khoảng cách tới vật gần ống kính nhất, đo
+ * bằng `scripts/_modau-gan.mjs` ở cả khổ ngang và khổ dọc. Đổi đường bay hay thêm vật sát máy thì đo lại.
+ */
+const NEAR_KNOTS: readonly [number, number][] = [
+  [0, 2.2],
+  [0.05, 2.2],
+  [0.06, 1.1],
+  [0.155, 1.1],
+  [0.162, 0.27],
+  [0.435, 0.27],
+  [0.448, 1.1],
+  [0.465, 1.7],
+  [0.575, 1.7],
+  [0.6, 2.2],
+  [0.682, 2.2],
+  [0.7, 12],
+  [0.72, 45],
+  [0.77, 45],
+  [0.8, 24],
+  [1, 24],
+];
+const NEAR_MIN = 0.25;
+/** Cao hơn mọi nóc nhà trong cảnh (m): trên mức này, vật gần nhất cách máy ít nhất phần độ cao còn lại. */
+const ROOF_MAX = 140;
+
+function nearKnot(u: number): number {
+  const i = NEAR_KNOTS.findIndex(([x]) => x >= u);
+  if (i <= 0) return NEAR_KNOTS[i === 0 ? 0 : NEAR_KNOTS.length - 1][1];
+  const [x0, a] = NEAR_KNOTS[i - 1];
+  const [x1, b] = NEAR_KNOTS[i];
+  return Math.exp(lerp(Math.log(a), Math.log(b), (u - x0) / (x1 - x0)));
+}
+
+/**
+ * Mặt cắt gần, xa của máy (cảnh từ ghi đông tới 24 km trên cao). Mặt gần càng xa thì bộ đệm chiều sâu càng mịn: các
+ * lớp mặt đất chỉ cách nhau 1–4 cm (cỏ, mặt lát, mặt nước), để gần quá thì chúng lẫn vào nhau và ao hồ nhấp nháy sọc
+ * khi máy chạy. `u`: tiến độ của khung; cú bay tắt của thanh trên không theo đường phim thì bỏ trống.
+ */
+export function clipPlanes(f: Frame, u?: number): { near: number; far: number } {
+  const alt = f.pos[1];
   return {
-    near: clamp(alt / 300, 0.08, 40),
-    far: Math.max(4000, alt * 3 + frameDistance(f) * 3),
+    near: Math.max(NEAR_MIN, 0.5 * (alt - ROOF_MAX), u === undefined ? 0 : nearKnot(u)),
+    far: Math.max(4000, Math.max(1, alt) * 3 + frameDistance(f) * 3),
   };
 }
 

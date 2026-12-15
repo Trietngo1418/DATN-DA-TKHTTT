@@ -29,9 +29,11 @@ import { CAMPUS_POLYGONS } from "../../../../web/src/map/campuses.ts";
 import { geoToScene, sceneToGeo } from "../../../../web/src/three/geo.ts";
 import { LECH_3_7, planToScene, type V2 } from "../campus/plan.ts";
 import type { ModelSpec, Part, PbrMaterial, SceneNode, Tex } from "../gltf.ts";
+import { band, disc, type Region, region, triangles, union } from "../lib/region.ts";
 import { merge } from "../lib/shapes.ts";
 import { hexRgb, makePng, windowWall, wordDecal } from "../lib/textures.ts";
 import { readTiles, simplify, type TileFeature, type XZ } from "../relief/tiles.ts";
+import { CANAL, WATER_HALF } from "./canal.ts";
 import { KTX_ORIGIN, KTX_YAW } from "./place.ts";
 
 type RGB = [number, number, number];
@@ -87,6 +89,7 @@ const LINK_BOX: XZ[] = (
 ).map(([x, z]) => [x + LECH_3_7[0], z + LECH_3_7[1]] as XZ);
 const KTX_QUAD: XZ[] = [ktx(-25, -25), ktx(-25, 110), ktx(100, 110), ktx(100, -25)];
 const occupied = (p: XZ) => inside(N_FRAME, p) || inside(LINK_BOX, p) || inside(KTX_QUAD, p);
+const OCCUPIED: Region = union([N_FRAME, LINK_BOX, KTX_QUAD].map((r) => region([r])));
 
 function segDist([px, pz]: XZ, [ax, az]: XZ, [bx, bz]: XZ): number {
   const dx = bx - ax;
@@ -220,7 +223,10 @@ const MAT = {
   hwy: flat("sb-road-hwy", "#55585e", 0.85),
   mark: flat("sb-mark", "#f3f0e6"),
   walk: flat("sb-walk", "#cfc8b8"),
-  water: { name: "sb-water", color: "#557f86", roughness: 0.14, metalness: 0.05 } as PbrMaterial,
+  // Cùng sắc với ao hồ của campus-n (c-water): hai ao cạnh nhau, một của khuôn viên một của phố, phải ra một màu nước.
+  water: { name: "sb-water", color: "#4f9aa0", roughness: 0.03, metalness: 0.25 } as PbrMaterial,
+  // Đất trống quanh khuôn viên: đồng cỏ, cùng sắc nền campus-n (c-floor).
+  open: flat("sb-open", "#a8bf8c", 1),
   park: flat("sb-park", "#7a9f52"),
   grass: flat("sb-grass", "#9ab46c"),
   pitch: flat("sb-pitch", "#6ea45a"),
@@ -319,7 +325,33 @@ const MOTOS = [
 ].map(lin);
 
 // ---------- bộ hình ----------
-type Geo = { pos: number[]; uv: number[]; col: number[]; idx: number[] };
+/** `foot`: chân các khối nhà đã dựng vào lưới này (chỉ ghi khi có mảng). */
+type Geo = { pos: number[]; uv: number[]; col: number[]; idx: number[]; foot?: XZ[][] };
+/**
+ * Hai đầu rạch của lienket.glb (khung cảnh): đầu đông nối vào nhánh nước OSM cách đó 18 m; đầu tây OSM không vẽ tiếp,
+ * cho thuôn dần thành mương trong bãi cỏ thay vì cụt thẳng ở mép mô hình.
+ */
+const CANAL_TAILS: XZ[][] = (() => {
+  const at = (i: number): XZ => [CANAL[i][0] + LECH_3_7[0], CANAL[i][1] + LECH_3_7[1]];
+  const east = at(CANAL.length - 1);
+  const west = at(0);
+  const w = WATER_HALF;
+  return [
+    [
+      [east[0] - 8, east[1] - w + 1],
+      [east[0] + 18, east[1] - 24],
+      [east[0] + 30, east[1] - 18],
+      [east[0] - 4, east[1] + w + 1],
+    ],
+    [
+      [west[0] + 8, west[1] - 1 - w],
+      [west[0] + 8, west[1] - 1 + w],
+      [west[0] - 45, west[1] + 12],
+      [west[0] - 78, west[1] + 14],
+      [west[0] - 46, west[1] + 4],
+    ],
+  ];
+})();
 const geo = (): Geo => ({ pos: [], uv: [], col: [], idx: [] });
 function toBuffer(g: Geo, withCol: boolean): BufferGeometry | null {
   if (!g.idx.length) return null;
@@ -418,6 +450,18 @@ function fillPoly(
     g.idx.push(s, s + 1, s + 2);
   }
 }
+/** Vùng phẳng ở độ cao y (mặt ngửa lên). */
+function fillRegion(g: Geo, r: Region, y: number): void {
+  for (const tri of triangles(r)) {
+    const s = g.pos.length / 3;
+    for (const p of tri) {
+      g.pos.push(p[0], y, p[1]);
+      g.uv.push(0.02, 0.02);
+      g.col.push(1, 1, 1);
+    }
+    g.idx.push(s, s + 1, s + 2);
+  }
+}
 /** Khối nhà: tường có UV theo ô cửa (3,6 m × 3,4 m), mái phẳng. Màu đỉnh: tường `wall`, mái `roof`. */
 function block(
   g: Geo,
@@ -431,6 +475,7 @@ function block(
 ): void {
   let r = clean(ring);
   if (r.length < 3) return;
+  g.foot?.push(r);
   if (area(r) > 0) r = r.slice().reverse();
   for (let i = 0; i < r.length; i++) {
     const p = r[i];
@@ -511,6 +556,7 @@ type Bag = {
   grass: Geo;
   pitch: Geo;
   civic: Geo;
+  open: Geo;
   build: Geo;
   rail: Geo;
   canopy: Inst;
@@ -533,7 +579,8 @@ const bag = (): Bag => ({
   grass: geo(),
   pitch: geo(),
   civic: geo(),
-  build: geo(),
+  open: geo(),
+  build: { ...geo(), foot: [] },
   rail: geo(),
   canopy: inst(),
   trunk: inst(),
@@ -552,8 +599,22 @@ function tree(b: Bag, x: number, z: number, r: number, trunkH: number, seed: num
   b.trunk.c.push([1, 1, 1]);
 }
 
-// ---------- độ cao lớp (m): đủ cách nhau để không nhấp nháy khi máy ở xa 1–2 km ----------
-const Y = { landuse: 0.18, water: 0.32, minor: 0.46, major: 0.6, hwy: 0.74, mark: 0.12, walk: 0.4 };
+// ---------- độ cao lớp (m) ----------
+// Mỗi loại đất một độ cao: OSM vẽ sân bóng chồng lên sân trường, công viên chồng lên bãi cỏ; để chung một mặt phẳng
+// thì GPU lẫn hai màu và mảng đó chớp khi máy chạy. Đất trống nằm dưới mọi mặt sân của ktx.glb (sân bóng ở +3 cm).
+const Y = {
+  open: -0.1,
+  civic: 0.1,
+  grass: 0.16,
+  park: 0.21,
+  pitch: 0.26,
+  water: 0.32,
+  minor: 0.46,
+  major: 0.6,
+  hwy: 0.74,
+  mark: 0.12,
+  walk: 0.4,
+};
 
 type RoadSpec = {
   cls: "minor" | "major" | "hwy";
@@ -775,54 +836,57 @@ const GREEN = new Set([
 const GRASS = new Set(["grass", "grassland", "meadow", "scrub", "wetland"]);
 const CIVIC = new Set(["school", "university", "college", "kindergarten", "hospital"]);
 
-function surfaces(b: Bag, features: TileFeature[], keep: (p: XZ) => boolean, grid: Grid): XZ[][][] {
+/** Mặt nước, mảng xanh, sân trường của OSM trong vùng `zone` (đã trừ chỗ có mô hình 1:1), cắt đúng ranh. */
+function surfaces(
+  b: Bag,
+  features: TileFeature[],
+  keep: (p: XZ) => boolean,
+  grid: Grid,
+  zone: Region,
+): XZ[][][] {
   const waterPolys: XZ[][][] = [];
+  const layers = { water: [], park: [], grass: [], pitch: [], civic: [] } as Record<
+    "water" | "park" | "grass" | "pitch" | "civic",
+    Region[]
+  >;
   const ok = (p: XZ) => keep(p) && !occupied(p);
   for (const f of features) {
     if (f.layer === "water" && f.kind !== "swimming_pool" && f.kind !== "fountain") {
       for (const poly of f.polygons) {
         const w = poly.map((r) => simplify(r, 0.8));
         waterPolys.push(w);
-        fillPoly(b.water, w, Y.water, ok);
+        layers.water.push(region(w));
         grid.poly(w, 2);
       }
       for (const raw of f.lines) {
-        const line = densify(simplify(raw, 1), 8);
-        let run: XZ[] = [];
-        const flush = () => {
-          if (run.length >= 2) {
-            const hw = f.kind === "canal" || f.kind === "river" ? 7 : 3;
-            strip(b.water, run, hw, Y.water);
-            for (let i = 0; i < run.length - 1; i++) grid.seg(run[i], run[i + 1], hw + 2);
-          }
-          run = [];
-        };
-        for (const p of line) {
-          if (ok(p)) run.push(p);
-          else flush();
-        }
-        flush();
+        const line = simplify(raw, 1);
+        if (line.length < 2) continue;
+        const hw = f.kind === "canal" || f.kind === "river" ? 7 : 3;
+        layers.water.push(band(line, hw));
+        const dense = densify(line, 8);
+        for (let i = 0; i < dense.length - 1; i++)
+          if (ok(dense[i]) || ok(dense[i + 1])) grid.seg(dense[i], dense[i + 1], hw + 2);
       }
     } else if (f.layer === "landuse") {
       const target = GREEN.has(f.kind)
-        ? b.park
+        ? "park"
         : GRASS.has(f.kind)
-          ? b.grass
+          ? "grass"
           : f.kind === "pitch"
-            ? b.pitch
+            ? "pitch"
             : CIVIC.has(f.kind)
-              ? b.civic
+              ? "civic"
               : null;
       if (!target) continue;
       for (const poly of f.polygons) {
         const w = poly.map((r) => simplify(r, 0.8));
-        fillPoly(target, w, Y.landuse, ok);
-        if (target !== b.civic) grid.poly(w);
-        if (target === b.park || target === b.grass) {
+        layers[target].push(region(w));
+        if (target !== "civic") grid.poly(w);
+        if (target === "park" || target === "grass") {
           // Cây trong công viên: mật độ theo diện tích, rải đều có nhiễu.
           const ring = clean(w[0]);
           const A = Math.abs(area(ring));
-          const n = Math.min(900, Math.floor(A / (target === b.park ? 85 : 320)));
+          const n = Math.min(900, Math.floor(A / (target === "park" ? 85 : 320)));
           const xs = ring.map((p) => p[0]);
           const zs = ring.map((p) => p[1]);
           const r = rng(Math.floor(hash(xs[0], zs[0], 3) * 1e9));
@@ -840,7 +904,25 @@ function surfaces(b: Bag, features: TileFeature[], keep: (p: XZ) => boolean, gri
       }
     }
   }
+  for (const k of ["water", "park", "grass", "pitch", "civic"] as const)
+    fillRegion(b[k], union(layers[k]).intersect(zone), Y[k]);
+  // Hai đuôi rạch ăn vào trong ô của lienket.glb: mặt nước của nó dừng trước mép ô vài mét, không chồm vào thì lộ một
+  // khúc lòng rạch khô.
+  fillRegion(b.water, union(CANAL_TAILS.map((t) => region([t]))), Y.water);
   return waterPolys;
+}
+
+/**
+ * Đất trống trong `zone`: phần cách mọi chân nhà hơn 14 m, bỏ các khe hẹp dưới 16 m giữa phố. Quanh Cơ sở N là đồng
+ * cỏ; để trần mặt bàn thì cả nửa bệ thành một mảng xám.
+ */
+function openLand(b: Bag, zone: Region): void {
+  const town = union((b.build.foot ?? []).map((r) => region([r]))).offset(14, "Miter", 2);
+  fillRegion(
+    b.open,
+    zone.subtract(town).offset(-8, "Miter", 2).offset(8, "Round", 2, 24).intersect(zone),
+    Y.open,
+  );
 }
 
 function floorsFor(a: number, x: number, z: number): number {
@@ -1217,6 +1299,7 @@ function bagParts(prefix: string, b: Bag): Part[] {
     const geometry = toBuffer(g, col);
     if (geometry) out.push({ name: `${prefix}_${name}`, geometry, material });
   };
+  add("landuse_open", b.open, MAT.open);
   add("landuse_park", b.park, MAT.park);
   add("landuse_grass", b.grass, MAT.grass);
   add("landuse_pitch", b.pitch, MAT.pitch);
@@ -1306,10 +1389,12 @@ export async function sabanDaoModel(): Promise<ModelSpec> {
     ]);
     for (const poly of [POLY_A, POLY_B]) grid.poly([poly], 4);
     const front: { line: XZ[]; half: number; major: boolean }[] = [];
-    const water = surfaces(b, fsAll, keep, grid);
+    const zone = disc(isl.center, isl.r + 25).subtract(OCCUPIED);
+    const water = surfaces(b, fsAll, keep, grid, zone);
     buildings(b, fsAll, keep, grid);
     roads(b, fsAll, keep, water, grid, front);
     const filled = frontage(b, grid, front, keep);
+    if (isl.name === "dao_n") openLand(b, zone);
     const parts = recenter(bagParts(isl.name, b), isl.center);
     const kids: SceneNode[] = [];
     if (isl.name === "dao_b")
@@ -1327,6 +1412,11 @@ export async function sabanDaoModel(): Promise<ModelSpec> {
     );
   }
   return { name: "saban-dao", roots: [{ name: "saban_dao", children }], maxTriangles: 12_000_000 };
+}
+
+/** Dải phố của `saban-tuyen`: 430 m hai bên tuyến, 560 m quanh B, 500 m quanh A. */
+function stripZone(cB: XZ, cA: XZ): Region {
+  return union([band(EBIKE, 430), band(BIKE, 430), disc(cB, 560), disc(cA, 500)]);
 }
 
 export async function sabanTuyenModel(): Promise<ModelSpec> {
@@ -1349,7 +1439,7 @@ export async function sabanTuyenModel(): Promise<ModelSpec> {
   ]);
   for (const poly of [POLY_A, POLY_B]) grid.poly([poly], 4);
   const front: { line: XZ[]; half: number; major: boolean }[] = [];
-  const water = surfaces(b, fsAll, keep, grid);
+  const water = surfaces(b, fsAll, keep, grid, stripZone(cB, cA).subtract(OCCUPIED));
   buildings(b, fsAll, keep, grid);
   roads(b, fsAll, keep, water, grid, front);
   console.log(`  nhà lấp ${frontage(b, grid, front, keep)}`);
@@ -1393,39 +1483,23 @@ export async function sabanNenModel(): Promise<ModelSpec> {
   /** Hệ số cao theo khoảng cách tới tuyến: sát dải phố 0,75, xa 2 km còn 0,12. */
   const fall = (d: number) => Math.max(0.12, Math.min(0.75, 0.75 - ((d - 430) / 1600) * 0.63));
   const g = { build: geo(), road: geo(), major: geo(), water: geo(), park: geo() };
+  const water: Region[] = [];
+  const park: Region[] = [];
   let nB = 0;
   const seen = new Set<string>();
   for (const f of fs) {
     if (f.layer === "water" && f.kind !== "swimming_pool" && f.kind !== "fountain") {
-      for (const poly of f.polygons)
-        fillPoly(
-          g.water,
-          poly.map((r) => simplify(r, 2)),
-          0.22,
-          keep,
-        );
+      for (const poly of f.polygons) water.push(region(poly.map((r) => simplify(r, 2))));
       for (const raw of f.lines) {
-        const line = densify(simplify(raw, 2), 12);
-        let run: XZ[] = [];
-        const flush = () => {
-          if (run.length >= 2)
-            strip(g.water, run, f.kind === "canal" || f.kind === "river" ? 7 : 3, 0.22, 0, true);
-          run = [];
-        };
-        for (const p of line) keep(p) ? run.push(p) : flush();
-        flush();
+        const line = simplify(raw, 2);
+        if (line.length >= 2)
+          water.push(band(line, f.kind === "canal" || f.kind === "river" ? 7 : 3));
       }
     } else if (
       f.layer === "landuse" &&
       (GREEN.has(f.kind) || GRASS.has(f.kind) || f.kind === "pitch")
     ) {
-      for (const poly of f.polygons)
-        fillPoly(
-          g.park,
-          poly.map((r) => simplify(r, 2)),
-          0.12,
-          keep,
-        );
+      for (const poly of f.polygons) park.push(region(poly.map((r) => simplify(r, 2))));
     } else if (f.layer === "roads") {
       const spec = roadSpec(f);
       if (!spec) continue;
@@ -1468,6 +1542,11 @@ export async function sabanNenModel(): Promise<ModelSpec> {
     }
   }
   console.log(`  nền: ${nB} khối nhà`);
+  const zone = union([band(EBIKE, PAD), band(BIKE, PAD)])
+    .subtract(stripZone(cB, cA))
+    .subtract(OCCUPIED);
+  fillRegion(g.water, union(water).intersect(zone), 0.22);
+  fillRegion(g.park, union(park).intersect(zone), 0.12);
   const parts: Part[] = [];
   const add = (name: string, gg: Geo, material: PbrMaterial, col = false) => {
     const geometry = toBuffer(gg, col);

@@ -167,11 +167,14 @@ function Water({
   ripple,
   motion,
   reflect,
+  high,
 }: {
   geometry: BufferGeometry;
   ripple: DataTexture;
   motion: boolean;
   reflect: boolean;
+  /** Máy ở trên cao (chương 5 trở đi): nước đục nhìn thẳng xuống ra một vệt đen, nên lấy sắc nước của ao hồ. */
+  high: boolean;
 }) {
   useFrame((_, dt) => {
     if (!motion) return;
@@ -203,8 +206,8 @@ function Water({
         />
       ) : (
         <meshStandardMaterial
-          color="#3d4a3a"
-          roughness={0.3}
+          color={high ? "#4f8f8e" : "#3d4a3a"}
+          roughness={high ? 0.12 : 0.3}
           metalness={0.2}
           normalMap={ripple}
           normalScale={scale}
@@ -284,7 +287,7 @@ export function World({
     <>
       {/* Mặt đất kéo tới chân trời, chừa ô của đoạn nối để thấy lòng rạch. */}
       <FarFields hole={hole} meshRef={fieldsRef} />
-      <CityAndTable ready={ready} onFields={onFields} portrait={portrait} />
+      <CityAndTable ready={ready} onFields={onFields} portrait={portrait} hole={hole} />
       {ready >= 0 ? (
         <>
           <Piece file="campus-n.glb" ready={ready} wind={windOrNull} onRoot={onCampus} />
@@ -303,6 +306,7 @@ export function World({
           ripple={ripple}
           motion={motion}
           reflect={!portrait && chapter >= 2 && chapter <= 4}
+          high={chapter >= 5}
         />
       ) : null}
       {/* Xe đạp ngược chiều đi theo tiến độ cuộn, nên vẫn hiện khi giảm chuyển động. */}

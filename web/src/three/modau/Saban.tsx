@@ -16,11 +16,19 @@ import {
   type Material,
   Mesh,
   MeshBasicMaterial,
+  MeshDepthMaterial,
+  type MeshStandardMaterial,
   type Object3D,
+  RGBADepthPacking,
+  Shape,
+  ShapeGeometry,
+  Path as ShapePath,
   Vector2,
   Vector3,
+  Vector4,
 } from "three";
 import { loadModel } from "@/three/models";
+import type { GroundRect } from "@/three/scene/FarFields";
 import catalog from "../../../../tools/models/data/catalog-n.json";
 import { geoToScene } from "../geo";
 import { chapterOf, modelUrl } from "./assets";
@@ -56,6 +64,7 @@ const CLIPPABLE = new Set([
   "MeshPhysicalMaterial",
   "MeshBasicMaterial",
   "MeshLambertMaterial",
+  "MeshDepthMaterial",
 ]);
 
 /** Bán kính phố đang hiện quanh Cơ sở N (cú cẩu): mặt nổi chỉ vẽ trong vòng, ruộng xa chỉ vẽ ngoài vòng. */
@@ -63,11 +72,19 @@ export const REVEAL = { c: new Vector2(...ISLES.dao_n.c), r: { value: 1e6 } };
 
 /**
  * Chép vật liệu (vật liệu của GLB dùng chung bộ nhớ đệm với trang khác) và chèn phép bỏ điểm ảnh theo khoảng cách
- * ngang tới tâm `c`: `keep` "in" giữ phần trong bán kính `r`, "out" giữ phần ngoài; `holes` khoét thêm các vòng.
+ * ngang tới tâm `c`: `keep` "in" giữ phần trong bán kính `r`, "out" giữ phần ngoài; `holes` khoét thêm các vòng,
+ * `box` khoét một ô chữ nhật.
  */
 function patch(
   mat: Material,
-  opts: { c?: Vector2; r?: { value: number }; keep?: "in" | "out"; holes?: Vector3[] },
+  opts: {
+    c?: Vector2;
+    r?: { value: number };
+    keep?: "in" | "out";
+    holes?: Vector3[];
+    /** Ô chữ nhật bỏ trống (x0, z0, x1, z1). */
+    box?: { value: Vector4 };
+  },
 ): Material {
   if (!CLIPPABLE.has(mat.type)) return mat;
   const x = mat.clone();
@@ -76,6 +93,7 @@ function patch(
     sh.uniforms.uClipC = { value: opts.c ?? new Vector2() };
     sh.uniforms.uClipR = opts.r ?? { value: 1e9 };
     if (n) sh.uniforms.uHoles = { value: opts.holes };
+    if (opts.box) sh.uniforms.uBox = opts.box;
     sh.vertexShader = `varying vec3 vClipW;\n${sh.vertexShader.replace(
       "#include <project_vertex>",
       // Tọa độ thế giới tính thẳng từ ma trận vật (không nghịch đảo ma trận nhìn ở mỗi đỉnh: nặng trên điện thoại).
@@ -90,22 +108,29 @@ function patch(
   vClipW = (modelMatrix * clipW).xyz;`,
     )}`;
     const test = opts.keep === "out" ? "<" : ">";
+    const box = opts.box
+      ? "if (all(greaterThan(vClipW.xz, uBox.xy)) && all(lessThan(vClipW.xz, uBox.zw))) discard;\n"
+      : "";
     const holes = n
       ? `for (int i = 0; i < ${n}; i++) { if (length(vClipW.xz - uHoles[i].xy) < uHoles[i].z) discard; }\n`
       : "";
-    sh.fragmentShader = `varying vec3 vClipW;\nuniform vec2 uClipC;\nuniform float uClipR;\n${n ? `uniform vec3 uHoles[${n}];\n` : ""}${sh.fragmentShader.replace(
+    sh.fragmentShader = `varying vec3 vClipW;\nuniform vec2 uClipC;\nuniform float uClipR;\n${n ? `uniform vec3 uHoles[${n}];\n` : ""}${opts.box ? "uniform vec4 uBox;\n" : ""}${sh.fragmentShader.replace(
       "void main() {",
-      `void main() {\n  if (length(vClipW.xz - uClipC) ${test} uClipR) discard;\n  ${holes}`,
+      `void main() {\n  if (length(vClipW.xz - uClipC) ${test} uClipR) discard;\n  ${holes}${box}`,
     )}`;
   };
-  x.customProgramCacheKey = () => `md-clip-${opts.keep ?? "in"}-${n}`;
+  x.customProgramCacheKey = () => `md-clip-${opts.keep ?? "in"}-${n}${opts.box ? "-box" : ""}`;
   return x;
 }
 
 function patchAll(root: Object3D, opts: Parameters<typeof patch>[1]) {
+  // Lượt vẽ bóng dùng vật liệu chiều sâu riêng: không cắt theo thì nhà đã bị cắt khỏi hình vẫn đổ bóng xuống mặt
+  // bệ, thành những mảng xám không có vật nào ở trên.
+  const depth = patch(new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), opts);
   root.traverse((o) => {
     const m = o as Mesh;
     if (!m.isMesh) return;
+    m.customDepthMaterial = depth;
     m.material = Array.isArray(m.material)
       ? m.material.map((x) => patch(x, opts))
       : patch(m.material, opts);
@@ -125,8 +150,26 @@ export function clipFields(mesh: Mesh) {
 
 const S5B = 0.675;
 
+/**
+ * Màu đất, nước, công viên của mặt nổi khi nó nối tiếp khuôn viên: mặt nổi vốn là bản đồ xám của trang cũ, để nguyên
+ * thì đồng cỏ các chương trước hóa thành mảng xám ngay sau lưng N1. Cùng sắc với `saban.ts` (sb-open, sb-water).
+ */
+const RELIEF_TINT: Record<string, string> = {
+  "relief-ground": "#a8bf8c",
+  "relief-park": "#8fae66",
+  "relief-water": "#4f9aa0",
+  // Đại lộ chạy tiếp ra ngoài khuôn viên phải là mặt nhựa như đoạn trong khuôn viên, không phải vệt trắng.
+  "relief-road-major": "#6b6870",
+  "relief-road-minor": "#b4b0a6",
+};
+/** Ô lòng rạch của đoạn nối (như lỗ của ruộng xa): mặt nổi nằm cao hơn mặt nước nên phải chừa ra. */
+const LINK_HOLE = { value: new Vector4() };
+
 /** Mặt nổi A–B–N quanh khuôn viên trong cú cẩu (bản thử 5-cau), mọc theo `REVEAL`. */
-function CityReveal({ ready }: { ready: number }) {
+function CityReveal({ ready, hole }: { ready: number; hole?: GroundRect }) {
+  useEffect(() => {
+    if (hole) LINK_HOLE.value.set(...hole);
+  }, [hole]);
   const [root, setRoot] = useState<Group | null>(null);
   const due = ready >= chapterOf("relief-abn.glb");
   useEffect(() => {
@@ -141,7 +184,12 @@ function CityReveal({ ready }: { ready: number }) {
           o.castShadow = false;
           o.receiveShadow = false;
         });
-        patchAll(s, { c: REVEAL.c, r: REVEAL.r, keep: "in" });
+        patchAll(s, { c: REVEAL.c, r: REVEAL.r, keep: "in", box: LINK_HOLE });
+        s.traverse((o) => {
+          const x = (o as Mesh).material as MeshStandardMaterial | undefined;
+          const tint = x?.name ? RELIEF_TINT[x.name] : undefined;
+          if (x && tint) x.color.set(tint);
+        });
         s.visible = false;
         setRoot(s);
       })
@@ -302,6 +350,24 @@ function slopeGeometry(r: number): BufferGeometry {
   return g;
 }
 
+/** Mặt bệ: hình tròn nằm trong mặt phẳng XY (trước khi xoay nằm xuống), chừa ô `hole` (khung cảnh) cho lòng rạch. */
+function topGeometry(isle: { c: XZ; plinth: number }, hole?: GroundRect): ShapeGeometry {
+  const s = new Shape().absarc(0, 0, isle.plinth, 0, Math.PI * 2, false);
+  if (hole) {
+    const [x0, z0, x1, z1] = hole;
+    const [cx, cz] = isle.c;
+    s.holes.push(
+      new ShapePath()
+        .moveTo(x0 - cx, cz - z0)
+        .lineTo(x0 - cx, cz - z1)
+        .lineTo(x1 - cx, cz - z1)
+        .lineTo(x1 - cx, cz - z0)
+        .closePath(),
+    );
+  }
+  return new ShapeGeometry(s, 100);
+}
+
 /** Dải phẳng theo nét (miter giới hạn), y = độ nâng bệ (0–LAI_H) dưới nét, nửa rộng `half`. */
 function stripGeometry(line: readonly XZ[], half: number): BufferGeometry {
   const pos: number[] = [];
@@ -390,10 +456,12 @@ function SabanLai({
   ready,
   onFields,
   portrait,
+  hole,
 }: {
   ready: number;
   onFields: (on: boolean) => void;
   portrait: boolean;
+  hole?: GroundRect;
 }) {
   const camera = useThree((s) => s.camera);
   const [root, setRoot] = useState<Group | null>(null);
@@ -461,14 +529,25 @@ function SabanLai({
   }, [due]);
 
   const table = useRef<Group>(null);
+  const board = useRef<Mesh>(null);
   const slopes = useRef<(Mesh | null)[]>([]);
   const tops = useRef<(Mesh | null)[]>([]);
   const slopeGeos = useMemo(() => ISLE_NAMES.map((n) => slopeGeometry(ISLES[n].plinth)), []);
+  const topGeos = useMemo(
+    () => ISLE_NAMES.map((n) => topGeometry(ISLES[n], n === "dao_n" ? hole : undefined)),
+    [hole],
+  );
   useEffect(
     () => () => {
       for (const g of slopeGeos) g.dispose();
     },
     [slopeGeos],
+  );
+  useEffect(
+    () => () => {
+      for (const g of topGeos) g.dispose();
+    },
+    [topGeos],
   );
 
   // Tuyến dựng lại khi bề rộng đổi bậc (tầm nhìn đổi nhiều); vẽ tới tỉ lệ bằng drawRange.
@@ -508,6 +587,8 @@ function SabanLai({
     const h = plinthHeight(u);
     const k = h / LAI_H;
     tb.position.y = -h;
+    // Lúc bệ chưa mọc, mặt bàn nằm ngay dưới mặt đất: hạ thêm một mét để không phủ mặt nước con rạch (−0,85 m).
+    if (board.current) board.current.position.y = -0.3 - (1 - k);
     slopeGeos.forEach((_, i) => {
       const s = slopes.current[i];
       if (s) {
@@ -581,10 +662,10 @@ function SabanLai({
               ref={(m) => {
                 tops.current[i] = m;
               }}
+              geometry={topGeos[i]}
               rotation-x={-Math.PI / 2}
               receiveShadow
             >
-              <circleGeometry args={[ISLES[n].plinth, 200]} />
               <meshStandardMaterial color="#cfc6b2" roughness={1} />
             </mesh>
             <mesh
@@ -599,7 +680,7 @@ function SabanLai({
             </mesh>
           </group>
         ))}
-        <mesh rotation-x={-Math.PI / 2} position-y={-0.3} receiveShadow>
+        <mesh ref={board} rotation-x={-Math.PI / 2} position-y={-0.3} receiveShadow>
           <planeGeometry args={[40000, 40000]} />
           <meshStandardMaterial color="#e4ddcf" roughness={1} />
         </mesh>
@@ -655,21 +736,24 @@ export function CityAndTable({
   ready,
   onFields,
   portrait,
+  hole,
 }: {
   ready: number;
   onFields: (on: boolean) => void;
   portrait: boolean;
+  /** Ô lòng rạch của đoạn nối: mặt bệ Cơ sở N chừa ra, không thì con rạch bị phủ kín. */
+  hole?: GroundRect;
 }) {
   return (
     <>
-      <CityReveal ready={ready} />
+      <CityReveal ready={ready} hole={hole} />
       {ready >= chapterOf("relief-abn.glb") ? (
         <>
           <ZoneLine />
           <ExitLine />
         </>
       ) : null}
-      <SabanLai ready={ready} onFields={onFields} portrait={portrait} />
+      <SabanLai ready={ready} onFields={onFields} portrait={portrait} hole={hole} />
     </>
   );
 }
