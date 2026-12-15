@@ -69,6 +69,4 @@ Người làm đồ án chốt:
 
 Người làm đồ án báo nhãn pin chương 1 đè nhau ở laptop: thẻ né một lượt rồi thôi nên né thẻ này lại đè thẻ kia. `AnchorProjector` giờ thử mọi chỗ sát trên, sát dưới từng vật cản và chọn chỗ dời ít nhất không chạm gì. Đo 10 khổ màn (1024×768 tới 1920×1080, 390, 412, 768×1024) ở 5 mốc: không còn thẻ chồng thẻ, chồng chữ hay chui dưới thanh trên.
 
-## Chờ người làm đồ án
-
-Chọn chữ phần cuộn thường (ghi chú giá, sáu câu hỏi đáp mới, câu chân trang, nhãn nguồn ảnh). Phương án 1 của mỗi mục đang chạy tạm trên trang. Năm phương án cho mỗi chữ ở `.working/redo5/chu-14-16.md`.
+Cùng ngày, người làm đồ án chốt phương án 1 cho mọi chữ của phần cuộn thường (ghi chú giá, sáu câu hỏi đáp, câu chân trang, nhãn nguồn ảnh). Các phương án còn lại lưu ở `.working/redo5/chu-14-16.md`.

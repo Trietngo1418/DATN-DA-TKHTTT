@@ -17,4 +17,6 @@ Cách gắn mã cho kiểm tra mới:
 
 `demo-init.sh`: khởi tạo stack demo bằng một lệnh (bật stack, migrate, dữ liệu mẫu, năm mô hình học máy, kiểm đổ xe mở Cảnh báo); chạy lại an toàn. Cách dùng ở `docs/demo/khoi-tao.md`.
 
+`cai-khoa.py`: hỏi khóa ngrok, VNPay sandbox, openrouteservice, Anthropic và số hotline, thử khóa với dịch vụ thật, ghi `.env`, dựng lại stack; `--tunnel bat|tat` đổi tunnel. Cách dùng ở `docs/demo/khoi-tao.md`.
+
 `do-hieu-nang.py` (story 15.1): đo NFR-03, NFR-07, NFR-08 trên stack đang chạy bằng tài khoản mẫu, in bảng kết quả, thoát mã 1 khi có mốc trượt. Lệnh để lại 5 Chuyến thật của Người thuê mẫu, nên đo trên stack thử. Chạy `cd backend && uv run python ../scripts/do-hieu-nang.py --base http://localhost:8080`; kết quả và cách đo cảnh 3D ở `docs/demo/do-hieu-nang.md`.

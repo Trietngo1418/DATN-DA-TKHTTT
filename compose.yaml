@@ -79,6 +79,8 @@ services:
     build:
       context: .
       dockerfile: web/Dockerfile
+      args:
+        VITE_HELP_HOTLINE: ${VITE_HELP_HOTLINE:-}
     ports:
       - "${WEB_PORT:-8080}:80"
     depends_on:

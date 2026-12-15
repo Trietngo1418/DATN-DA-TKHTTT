@@ -144,15 +144,13 @@ export const MODAU_MAP_TEXT = {
 } as const;
 
 /**
- * Phần cuộn thường sau chương 7 (story 14.16): bảng giá chi tiết, câu hỏi hay gặp, chân trang. Câu trả lời dùng
- * lại câu phụ đã chốt của các chương (cùng số lấy từ API); câu hỏi, nhãn "Giá ví dụ" (EXPERIENCE: giá trên trang
- * mở đầu luôn ghi "giá ví dụ") và chân trang là chữ mới, bản đề xuất chờ người làm đồ án duyệt (phương án ở
- * `.working/redo5/chu-14-16.md`).
+ * Phần cuộn thường sau chương 7 (story 14.16): bảng giá chi tiết, câu hỏi hay gặp, chân trang. Chữ chốt ngày
+ * 15/12; các phương án còn lại ở `.working/redo5/chu-14-16.md`. Giá trên trang mở đầu luôn ghi "giá ví dụ"
+ * (EXPERIENCE), số trong câu trả lời lấy từ API.
  */
 export const MODAU_AFTER_TEXT = {
   pricesNote: "Giá ví dụ",
-  // Hỏi đáp nói điều phim chưa kể (người làm đồ án chốt 15/12: không lặp câu phụ của chương). Phương án tạm, chờ
-  // chọn ở `.working/redo5/chu-14-16.md`.
+  // Hỏi đáp nói điều phim chưa kể (người làm đồ án chốt 15/12: không lặp câu phụ của chương).
   faq: (n: ModauNumbers): { q: string; a: string }[] => [
     {
       q: "Giữ xe trước được không?",

@@ -96,6 +96,9 @@ Chữ trang mở đầu dưới đây chốt ở cổng b ngày 13/12/2026 cho k
 | Chương 6, nhãn tuyến | Xe đạp điện · chừng 35 phút · B → A · xe đạp chừng 20 phút · Phanh gấp (chỉ khổ ngang) | Chốt 13/12 |
 | Chương 6, thẻ chốt | Đã khóa xe · 13.800đ · 35 phút · 8,1 km · Điểm lái 92/100 | Chốt 13/12 |
 | Chương 7 | Bãi nào còn xe · Xem xe không cần đăng nhập, lúc thuê mới cần email trường. | Tiêu đề chọn 29/11; câu phụ chốt 13/12 |
+| Sau chương 7, bảng giá | Giá ví dụ | Chốt 15/12 |
+| Sau chương 7, hỏi đáp | Giữ xe trước được không? · Đang đi mà xe hỏng thì sao? · Thấy tính sai tiền thì sao? · Nạp tiền vào ví bằng cách nào? · Đi quá số tiền trong ví thì sao? · Điểm lái là gì? (câu trả lời ở `.working/redo5/chu-14-16.md`, phương án 1) | Chốt 15/12 |
+| Sau chương 7, chân trang | Số liệu và hình trên trang chỉ để minh họa. · Ảnh tham khảo khi dựng mô hình | Chốt 15/12 |
 | Tiêu đề trang mở đầu | Không có dấu chấm cuối | Chốt 30/11 |
 | Tên loại xe | Scooter điện · Xe đạp điện · Xe đạp | Dùng mọi nơi |
 | Tên bãi ở Cơ sở N | Bãi ký túc xá · Bãi giảng đường · Bãi tòa N1 · Bãi quảng trường | Chốt 28/11; thêm Bãi ký túc xá theo correct course 13/12 |

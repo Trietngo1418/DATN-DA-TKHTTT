@@ -10,6 +10,8 @@ Mặc định tunnel tắt: `docker compose up` chạy 7 dịch vụ như cũ.
 2. Lấy authtoken ở mục "Your Authtoken".
 3. Lấy dev domain cố định của tài khoản ở mục "Domains", dạng `ten-gi-do.ngrok-free.app`. Gói miễn phí có đúng một tên miền này.
 
+Có token và tên miền rồi thì chạy `python scripts/cai-khoa.py ngrok`: script ghi bốn biến dưới đây, dựng lại stack và thử mở qua tên miền. Các mục sau dành cho lúc làm tay.
+
 ## Các biến cần đặt trong `.env`
 
 | Biến | Giá trị |
@@ -62,6 +64,8 @@ Theo trang giá và tài liệu ngrok ngày 14/12/2026:
 - Trình duyệt mở tên miền lần đầu sẽ gặp trang cảnh báo của ngrok, bấm "Visit Site" một lần. PWA cài lên màn hình chính trên iPhone có kho cookie riêng nên gặp lại trang này một lần. Theo tài liệu ngrok, máy gọi không phải trình duyệt (như VNPay gọi IPN) không gặp trang này; kiểm bằng một lần nạp sandbox rồi `docker compose logs api`, phải thấy yêu cầu `/api/v1/payments/vnpay/ipn`.
 
 ## Tắt tunnel
+
+Chạy `python scripts/cai-khoa.py --tunnel tat` (bật lại: `--tunnel bat`). Làm tay thì:
 
 1. Trong `.env`: bỏ `COMPOSE_PROFILES=tunnel`, đổi lại `PUBLIC_BASE_URL=http://localhost:8080`. Không đổi thì QR, link thư và cả cổng VNPay giả vẫn trỏ về tên miền tunnel.
 2. Chạy:

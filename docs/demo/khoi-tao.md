@@ -21,10 +21,38 @@ Nên đổi:
 
 - `JWT_SECRET`: 64 ký tự hex. Bỏ trống thì mỗi lần api khởi động lại, mọi người phải đăng nhập lại.
 - Các mật khẩu `POSTGRES_PASSWORD`, `MQTT_BACKEND_PASSWORD`, `MQTT_SIM_PASSWORD`,
-  `EMQX_DASHBOARD_PASSWORD` (giá trị mẫu chạy được ở máy cá nhân).
+  `EMQX_DASHBOARD_PASSWORD` (giá trị mẫu chạy được ở máy cá nhân, nhưng hai mật khẩu MQTT không được
+  bỏ trống: thiếu thì container mqtt không khởi động).
 
 Sinh khóa: `python -c "import secrets; print(secrets.token_hex(32))"`. Git Bash không có Python thì
 dùng `openssl rand -hex 32`. Cả hai cho 64 ký tự hex thường, dùng được cho cả ba khóa trên.
+
+## Khóa của dịch vụ ngoài
+
+Thiếu khóa thì stack vẫn chạy: AI và VNPay dùng bản giả, bản đồ không vẽ tuyến gợi ý, điện thoại chưa
+mở được vì không có HTTPS. Có tài khoản rồi thì chạy ở gốc repo:
+
+```
+python scripts/cai-khoa.py                  # hỏi lần lượt, Enter để bỏ qua mục chưa có
+python scripts/cai-khoa.py vnpay ors        # chỉ hỏi vài mục
+python scripts/cai-khoa.py --tunnel tat     # tắt tunnel, đưa địa chỉ gốc về localhost
+python scripts/cai-khoa.py --tunnel bat     # bật lại bằng token và tên miền đã lưu
+```
+
+Script mở trang đăng ký, đưa sẵn nội dung cần điền, thử khóa với dịch vụ thật, sao lưu `.env` rồi mới
+ghi, dựng lại stack và kiểm `/api/v1/health`. Đăng ký, đồng ý điều khoản và captcha do người làm.
+
+| Mục | Để làm gì | Đăng ký ở đâu |
+| --- | --- | --- |
+| `ngrok` | HTTPS cho điện thoại, địa chỉ VNPay gọi về (`docs/tunnel.md`) | https://dashboard.ngrok.com |
+| `vnpay` | Nạp Ví qua VNPay sandbox; cần tên miền ngrok trước | https://sandbox.vnpayment.vn/devreg/ |
+| `ors` | Tuyến gợi ý theo đường thật | https://account.heigit.org/signup |
+| `anthropic` | Đọc ảnh hư hỏng, trợ lý hỏi đáp, tóm tắt | https://platform.claude.com |
+| `hotline` | Số ở màn Trợ giúp, thay số mẫu | không cần |
+
+Gói Claude Max, Ultra hay Team có credit API hằng tháng. Nhận ở claude.ai > Settings > Billing > API
+credits: liên kết một tổ chức Console rồi tạo khóa trong đúng tổ chức đó. Tổ chức đã liên kết thì
+không tự đổi được.
 
 ## Lệnh làm gì
 
