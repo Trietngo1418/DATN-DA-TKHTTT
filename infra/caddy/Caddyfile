@@ -3,6 +3,16 @@
 }
 
 :80 {
+	# Trang trắng trên iPhone qua ngrok miễn phí (15/12/2026): sau khi khách bấm "Visit Site", Safari
+	# gửi cookie abuse_interstitial lúc mở trang nhưng không gửi lúc tải JS, CSS, API, nên ngrok trả
+	# trang cảnh báo (mã 200) thay cho tệp. Khách đã có cookie thì đặt lại đúng cookie đó, cùng hạn
+	# 7 ngày, dạng SameSite=Lax do máy chủ đặt. Khách chưa bấm vẫn gặp trang cảnh báo như thường.
+	@ngrok_seen {
+		header Cookie *abuse_interstitial=*
+		not path /assets/* /tiles/* /glyphs/* /models/*
+	}
+	header @ngrok_seen +Set-Cookie "abuse_interstitial={host}; Path=/; Max-Age=604800; Secure; SameSite=Lax"
+
 	# API nội bộ (trình giả lập, EMQX gọi xác thực) chỉ dùng trong mạng compose.
 	@internal path /internal /internal/*
 	handle @internal {

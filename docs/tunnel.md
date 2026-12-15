@@ -63,6 +63,8 @@ Theo trang giá và tài liệu ngrok ngày 14/12/2026:
 - Một dev domain, không chọn được tên.
 - Trình duyệt mở tên miền lần đầu sẽ gặp trang cảnh báo của ngrok, bấm "Visit Site" một lần. PWA cài lên màn hình chính trên iPhone có kho cookie riêng nên gặp lại trang này một lần. Theo tài liệu ngrok, máy gọi không phải trình duyệt (như VNPay gọi IPN) không gặp trang này; kiểm bằng một lần nạp sandbox rồi `docker compose logs api`, phải thấy yêu cầu `/api/v1/payments/vnpay/ipn`.
 
+- Safari trên iPhone (gặp ở bản 26.6, ngày 15/12/2026) gửi cookie của trang cảnh báo lúc mở trang nhưng không gửi lúc tải JS, CSS và gọi API. Ngrok khi đó trả trang cảnh báo với mã 200 thay cho tệp, nên màn hình trắng, còn nhật ký của container tunnel không ghi gì. `infra/caddy/Caddyfile` đã đặt lại cookie này cho khách đã bấm "Visit Site". Gặp lại màn trắng thì xem phản hồi của tệp JS có header `Ngrok-Error-Code: ERR_NGROK_6024` hay không.
+
 ## Tắt tunnel
 
 Chạy `python scripts/cai-khoa.py --tunnel tat` (bật lại: `--tunnel bat`). Làm tay thì:
