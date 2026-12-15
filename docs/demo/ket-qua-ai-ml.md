@@ -68,7 +68,7 @@ Gammerman và Shafer, 2005; Lei và cộng sự, 2018). Lượt dự báo giữ 
 
 | Chỉ số | Yêu cầu | Ngưỡng | Số mẫu | Kết quả | Đạt | Model, phiên bản prompt | `run_id` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Phân loại ảnh Báo hỏng đúng loại lỗi | FR-42, NFR-21 | ≥ 70% | 30 ảnh chụp (đang có 0/30) | Chờ ảnh chụp, chạy lệnh `uv run python -m app.ml.eval.llm --task damage` | Chưa đo | Chưa gọi model; prompt `classify_damage_photo` v1 | — |
+| Phân loại ảnh Báo hỏng đúng loại lỗi | FR-42, NFR-21 | ≥ 70% | 22/30 ảnh chụp, giấy phép mở | 95,5% (21/22) | Trên ngưỡng, còn thiếu 8 ảnh | `claude-opus-5-5`; prompt `classify_damage_photo` v1 | `eval:llm.damage:20261215T074826:f166a1` |
 | Chấm Ảnh trả xe đúng đạt/không đạt | FR-47, NFR-21 | ≥ 70% | 30 ảnh tổng hợp, không phải ảnh chụp | 100% (30/30) | Đạt trên ảnh tổng hợp | `claude-opus-5-5`; prompt `check_return_photo` v1 | `eval:llm.return:20261215T062941:354442` |
 | Chấm Ảnh đội mũ đúng có/không mũ | FR-48, NFR-21 | ≥ 70% | 30 ảnh tổng hợp, không phải ảnh chụp | 100% (30/30) | Đạt trên ảnh tổng hợp | `claude-opus-5-5`; prompt `check_helmet_photo` v1 | `eval:llm.helmet:20261215T062957:481f01` |
 | Phân loại khiếu nại Cước đúng loại | FR-50 | ≥ 70% | 30 khiếu nại soạn tay | 96,7% (29/30) | Đạt | `claude-opus-5-5`; prompt `triage_complaint` v2 | `eval:llm.complaint:20261215T062920:3aa926` |
@@ -76,6 +76,17 @@ Gammerman và Shafer, 2005; Lei và cộng sự, 2018). Lượt dự báo giữ 
 
 Ảnh tổng hợp là hình vẽ đơn giản, dễ hơn ảnh chụp ngoài bãi. Vì vậy 100% ở hai dòng ảnh chỉ cho thấy
 đường gọi AI và cách chấm chạy đúng, chưa nói được độ đúng với ảnh người dùng chụp.
+
+Ảnh Báo hỏng là ảnh chụp thật, lấy từ Wikimedia Commons và Flickr (nguồn từng ảnh ở
+`backend/tests/fixtures/ai/CREDITS.md`). Nhãn gán trước khi đo, tên tệp không gửi cho AI. Khoảng tin cậy
+95% (Wilson) của 21/22 là 78–99%. Bộ ảnh này còn hai chỗ yếu:
+
+- Lốp, ghi đông, xích và bàn đạp đủ 5 ảnh mỗi loại; gãy vỡ và loại khác có 3; phanh chỉ có 1. Chưa thể nói
+  gì về độ đúng với lỗi phanh.
+- Chỉ một ảnh là scooter điện, còn lại là xe đạp hoặc phụ tùng xe đạp, không phải xe của hệ thống.
+
+Ảnh chấm sai là `d25`: xe đạp bị xe buýt cán, nhãn gãy vỡ, AI xếp vào lốp và vành. Mức nặng nhẹ đúng
+19/22; ba ảnh lệch đều do AI báo nặng cho lỗi nhãn nhẹ.
 
 Khiếu nại bị chấm khác nhãn là `kn-09`: "Tôi đã đỗ xe vào bãi và bấm kết thúc nhưng đồng hồ vẫn chạy
 thêm một lúc lâu". Nhãn là tính sai thời gian, AI xếp vào không kết thúc được chuyến. Câu này đọc theo
@@ -87,8 +98,9 @@ cả hai nghĩa.
 2. Chạy từng lệnh `app.ml.eval.llm` ở bảng đầu trang, hoặc gộp: `uv run python -m app.ml.eval report --llm`.
 3. Đo chatbot riêng: `uv run python -m app.integrations.ai.latency`.
 
-Báo hỏng cần 30 ảnh chụp thật trong `backend/tests/fixtures/ai/images/damage/`, đúng tên tệp trong
-`damage.csv` (xem `CREDITS.md`). Hiện thư mục trống, nên dòng này vẫn "Chưa đo". Ảnh trả
+Ảnh Báo hỏng còn thiếu 8 tấm: `d06`, `d07`, `d09`, `d10` (phanh), `d22`, `d24` (gãy vỡ), `d29`, `d30`
+(chân chống, màn hình). Chụp theo cột `mo_ta` của `damage.csv`, đặt đúng tên tệp vào
+`backend/tests/fixtures/ai/images/damage/`, ghi vào `CREDITS.md` rồi chạy lại. Ảnh trả
 xe và Ảnh đội mũ chấm trên ảnh tổng hợp cho tới khi có ảnh chụp.
 
 ## Thời gian phản hồi
@@ -96,7 +108,7 @@ xe và Ảnh đội mũ chấm trên ảnh tổng hợp cho tới khi có ảnh 
 | Việc | Yêu cầu | Ngưỡng | Trung vị | Chậm nhất | Đạt |
 | --- | --- | --- | --- | --- | --- |
 | Chatbot trả lời | NFR-18 | ≤ 5 giây | 1,78 giây | p95 2,33 giây | Đạt |
-| Phân loại ảnh Báo hỏng | NFR-18 | ≤ 10 giây | Chờ ảnh chụp, chạy lệnh `uv run python -m app.ml.eval.llm --task damage` | — | Chưa đo |
+| Phân loại ảnh Báo hỏng | NFR-18 | ≤ 10 giây | 2,35 giây | 3,38 giây | Đạt |
 | Chấm Ảnh trả xe | NFR-18 | ≤ 10 giây | 1,96 giây | 3,79 giây | Đạt |
 | Chấm Ảnh đội mũ | NFR-18 | ≤ 10 giây | 1,77 giây | 3,01 giây | Đạt |
 | Phân loại và tóm tắt khiếu nại Cước | FR-50 | ≤ 10 giây | 2,21 giây | 3,34 giây | Đạt |

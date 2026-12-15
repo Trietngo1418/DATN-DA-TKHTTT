@@ -9,16 +9,16 @@ Bảng đối chiếu 55 FR và 24 NFR của PRD với màn hoặc API, kiểm t
 | Loại | Đạt | Một phần | Chưa làm | Cộng |
 | --- | --- | --- | --- | --- |
 | FR | 50 | 5 | 0 | 55 |
-| NFR | 17 | 7 | 0 | 24 |
+| NFR | 18 | 6 | 0 | 24 |
 
-12 yêu cầu mới làm một phần, 0 yêu cầu chưa làm. Phần còn thiếu của từng
+11 yêu cầu mới làm một phần, 0 yêu cầu chưa làm. Phần còn thiếu của từng
 yêu cầu ghi ở mục "Chỗ còn thiếu" cuối trang.
 
 Lần chạy kiểm tra gần nhất, tối 14/12/2026:
 
 | Bộ kiểm tra | Kết quả |
 | --- | --- |
-| Backend, pytest | 544 qua |
+| Backend, pytest | 567 qua (chạy lại 15/12/2026) |
 | Trình giả lập, pytest | 26 qua |
 | Web, Vitest | 444 qua |
 | Web, Playwright (khổ 1366 và 360) | 60 qua, 2 bỏ qua |
@@ -95,7 +95,7 @@ có ít nhất một kiểm tra, không kiểm tra nào trượt. 6 yêu cầu c
 | FR-47 | Ảnh trả xe, Cờ vi phạm | NT-13 `/app/chuyen/tra-xe`; QT-12; POST return-photos, violation-review | `test_trip_flow.py` | qua 1 | 9.5 · 5323f6b, 853ca36 | Đạt | Độ đúng với model thật nằm ở NFR-21 |
 | FR-48 | Ảnh đội mũ trước khi mở khóa xe đạp điện | NT-08 `/app/mu/:code`; POST `/me/helmet-checks` | `test_trip_flow.py` | qua 1 | 9.4 · 5323f6b, 75905ae | Đạt | Độ đúng với model thật nằm ở NFR-21 |
 | FR-49 | Nguy cơ hỏng (bảo trì dự đoán) | QT-08 `/admin/nguy-co-hong`; GET `/staff/failure-risk` | `test_ml_models.py` ×3, `test_ml_risk_api.py` | qua 5 | 11.5 · ee6a472, ff2dc35, a44ad3e | Đạt |  |
-| FR-50 | AI phân loại, tóm tắt khiếu nại Cước | QT-17, QT-18; `/staff/complaints` | `test_complaint_ai.py` | qua 1 | 9.9 · 3376ba9, 8b553e7 | Một phần | Tóm tắt chưa có Cước ước tính (`estimated_fare` để trống); độ đúng với model thật chưa đo |
+| FR-50 | AI phân loại, tóm tắt khiếu nại Cước | QT-17, QT-18; `/staff/complaints` | `test_complaint_ai.py` | qua 1 | 9.9 · 3376ba9, 8b553e7 | Một phần | Tóm tắt chưa có Cước ước tính (`estimated_fare` để trống). Với model thật: đúng loại 29/30, tóm tắt không bịa số 30/30 |
 | FR-51 | Nhóm hành vi (K-means) | QT-25 `/admin/bao-cao/nhom-hanh-vi`; `/staff/behavior-clusters` | `test_ml_models.py`, `test_reports_behavior.py` | qua 3 | 11.7, 12.5 · 53b053d, 5290bc8 | Đạt |  |
 | FR-52 | Điểm lái | NT-15, NT-17, QT-12, QT-14; `/me/trips/{id}/driving`, `/staff/renters/{id}/driving-score` | `test_driving_score.py` ×5, `test_seed_trips.py` | qua 6 | 10.4 · 61d2092, b630c6a | Đạt |  |
 | FR-53 | Danh sách, chi tiết chuyến cho quản trị | QT-11 `/admin/chuyen`, QT-12; GET `/staff/trips` | `test_driving_score.py`, `test_seed_trips.py`, `test_staff_renters.py` | qua 3 | 5.9, 9.6, 10.4 · 75f8caf, efb37b1 | Đạt |  |
@@ -113,16 +113,16 @@ có ít nhất một kiểm tra, không kiểm tra nào trượt. 6 yêu cầu c
 | NFR-10 | Nhật ký cho thao tác đổi giá, đổi tiền, khóa tài khoản | QT-28; `/staff/audit-logs` | `test_audit_facets.py`, `test_complaints.py`, `test_staff_accounts.py` ×2, `test_staff_renters.py`, `test_stations_zones_admin.py` | qua 6 | 1.4, 6.3–6.6, 8.1 · 4e13976, 18900d0 | Đạt |  |
 | NFR-11 | Web quản trị tối ưu 1366 px, phân trang | Mọi màn QT | `test_seed_trips.py`, `test_staff_vehicles.py` | qua 2 | 5.1, 5.8, 5.9, 15.1 · 75f8caf, c70d45f, 1541d18 | Đạt | 15.1 soát 21 màn ở 1366 px, không tràn ngang; danh sách chuyến phân trang 20 dòng trên 6.451 chuyến |
 | NFR-12 | Mật khẩu băm bcrypt | Bảng `user_account` | `test_register_otp.py` | qua 1 | 2.1 · bcfb5d4 | Đạt |  |
-| NFR-13 | HTTPS khi triển khai | Caddy, tunnel ngrok | `test_public_base_url.py` ×2, checklist dòng 12 | qua 2, thủ công 1 | 1.11 · 1ed2c1f | Một phần | Chưa chạy tunnel với tài khoản ngrok thật |
+| NFR-13 | HTTPS khi triển khai | Caddy, tunnel ngrok | `test_public_base_url.py` ×2, checklist dòng 12 | qua 2, thủ công 1 | 1.11 · 1ed2c1f | Một phần | Tunnel chạy bằng tài khoản ngrok thật từ 15/12, mở app được trên iPhone qua 5G. Chưa đo độ trễ chấm xe giữa điện thoại và máy tính theo checklist |
 | NFR-14 | Xe xác thực bằng Mã thiết bị riêng | EMQX, `/internal/mqtt/auth`, `/acl` | `test_mqtt_internal.py` ×2 | qua 2 | 3.2 · 000f14c | Đạt |  |
 | NFR-15 | Sao lưu tự động, khôi phục được | Dịch vụ `backup` | checklist dòng 13 | thủ công 1 | 1.12 · e84e0bb, 2638ef3 | Đạt | Đã thử khi làm story trên container tạm: khớp 42 bảng, khôi phục 100 Chuyến. Chưa có kiểm thử tự động; dòng kiểm tay chưa chạy lại trên stack compose đầy đủ |
 | NFR-16 | Chạy cả hệ thống bằng một lệnh | `compose.yaml`, `scripts/demo-init.sh` | checklist dòng 11 | thủ công 1 | 1.1 · bd75904, d0e5488; bb06ebf | Một phần | Chạy được trên compose project riêng của máy phát triển; chưa thử trên máy mới |
 | NFR-17 | Tài liệu API OpenAPI | `/docs` | `test_acceptance_khung.py`, `test_openapi_cli.py` | qua 2 | 1.3 · ff58ae9, 8df1408 | Đạt |  |
-| NFR-18 | Chatbot ≤ 5 giây, chấm ảnh ≤ 10 giây | Cổng AI | `test_chatbot.py` | qua 1 | 9.1, 9.8 · bbc2453, 6f72a7b | Một phần | Có hạn chờ trong cổng AI; chưa đo với model thật |
+| NFR-18 | Chatbot ≤ 5 giây, chấm ảnh ≤ 10 giây | Cổng AI | `test_chatbot.py` | qua 1 | 9.1, 9.8 · bbc2453, 6f72a7b | Đạt | Đo với model thật 15/12: chatbot trung vị 1,78 giây, p95 2,33 giây; chấm ảnh chậm nhất 3,79 giây |
 | NFR-19 | Chatbot chỉ đọc dữ liệu người đang chat; khóa AI ở server | POST `/me/chat` | `test_chatbot.py` | qua 1 | 9.1, 9.8 · bbc2453, 6f72a7b | Đạt |  |
 | NFR-20 | Kết quả AI chỉ là gợi ý | QT-10, QT-12, QT-17 | `test_chatbot.py`, `test_complaint_ai.py`, `test_damage_ai.py`, `test_damage_reports.py` | qua 4 | 9.3–9.9 · f5907fe, 5323f6b | Đạt | Chưa có kiểm thử riêng cho thao tác bỏ cờ vi phạm |
-| NFR-21 | MAPE ≤ 30%; ba loại chấm ảnh ≥ 70% | `python -m app.ml.eval all`, `app.ml.eval.backtest`, `app.ml.eval.llm` | `test_ml_models.py` | qua 1 | 11.6 · 88566c3, 4470c71 | Một phần | MAPE dự báo có trong kiểm thử mô hình; độ đúng ba loại chấm ảnh chưa đo. Bảng số đo ở `docs/demo/ket-qua-ai-ml.md` chờ lượt kiểm lùi của phần AI |
-| NFR-22 | Bắt ≥ 8/10 bất thường; quãng đường sai ≤ 20% | `python -m app.ml.eval all` | `test_ml_models.py` | qua 2 | 11.1, 11.3, 11.4 · 8bd3d35, b290afc | Một phần | Đạt trên lịch sử tổng hợp trong kiểm thử; bảng số đo chờ lượt kiểm lùi của phần AI |
+| NFR-21 | MAPE ≤ 30%; ba loại chấm ảnh ≥ 70% | `python -m app.ml.eval all`, `app.ml.eval.backtest`, `app.ml.eval.llm` | `test_ml_models.py` | qua 1 | 11.6 · 88566c3, 4470c71 | Một phần | MAPE dự báo tuần thử 17,8%. Ảnh Báo hỏng đúng 21/22 ảnh chụp, thiếu 8 ảnh; Ảnh trả xe và Ảnh đội mũ mới đo trên ảnh tổng hợp. Bảng số đo ở `docs/demo/ket-qua-ai-ml.md` |
+| NFR-22 | Bắt ≥ 8/10 bất thường; quãng đường sai ≤ 20% | `python -m app.ml.eval all` | `test_ml_models.py` | qua 2 | 11.1, 11.3, 11.4 · 8bd3d35, b290afc | Một phần | Trên lịch sử tổng hợp: bắt 10/10 bất thường, quãng đường sai 6,1%. Chưa so với quãng đường Xe giả lập chạy thật (FR-45) |
 | NFR-23 | Cảnh 3D ≥ 30 FPS, tải ≤ 5 giây | 3D trong `/admin` | checklist dòng 17 | thủ công 1 | 13.1, 13.5, 15.1 · 4afba4f, 4abe0b3 | Một phần | Máy bàn RTX 3090 Ti: 290–305 FPS, tải 2,5 giây; chưa đo trên laptop demo |
 | NFR-24 | Quyền xem và hạn giữ ảnh trả xe, ảnh đội mũ | API ảnh, job dọn ảnh | `test_damage_reports.py`, `test_trip_flow.py` ×2 | qua 3 | 7.1, 9.7 · d9ad466, 5323f6b | Đạt |  |
 
@@ -136,16 +136,14 @@ FR làm một phần:
 - **FR-36 Dashboard.** Chưa hiện số tỉ lệ sử dụng cả kỳ dù API đã trả. Cột Bãi đếm xe sẵn sàng,
   PRD đếm xe đang đỗ.
 - **FR-45 Quãng đường còn đi được.** Chưa so dự đoán với quãng đường Xe giả lập chạy thật.
-- **FR-50 Tóm tắt khiếu nại.** Tóm tắt thiếu Cước ước tính. Độ đúng với model thật chưa đo.
+- **FR-50 Tóm tắt khiếu nại.** Tóm tắt thiếu Cước ước tính.
 
 NFR làm một phần:
 - **NFR-01.** Chưa kiểm trên điện thoại thật, bước làm ở `docs/demo/kiem-dien-thoai.md`.
-- **NFR-13.** Chưa chạy tunnel ngrok bằng tài khoản thật, bước làm ở `docs/tunnel.md`.
+- **NFR-13.** Tunnel đã chạy; còn đo độ trễ chấm xe trên điện thoại theo dòng NFR-13 của checklist.
 - **NFR-16.** Chưa thử trên máy mới, theo dòng NFR-16 của checklist.
-- **NFR-18.** Chưa đo thời gian chatbot và chấm ảnh với model AI thật.
-- **NFR-21, NFR-22.** Bảng số đo ở `docs/demo/ket-qua-ai-ml.md` chờ lượt kiểm lùi của phần AI.
-  Độ đúng ba loại chấm ảnh chưa đo. Lệnh `python -m app.ml.eval report` mà story 15.4 nêu chưa
-  có; tạm chạy từng lệnh đánh giá ghi trong tệp đó.
+- **NFR-21.** Thiếu 8 ảnh Báo hỏng (4 ảnh phanh). Ảnh trả xe và Ảnh đội mũ chưa đo trên ảnh chụp thật.
+- **NFR-22.** Quãng đường còn đi được chưa so với Xe giả lập chạy thật, cùng việc với FR-45.
 - **NFR-23.** Chưa đo FPS trên laptop demo.
 
 Một số chỗ hở nhỏ ở các dòng Đạt, xem đủ ở cột Ghi chú:
