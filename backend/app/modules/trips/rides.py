@@ -147,7 +147,7 @@ async def request_unlock(
     c = await commands.send_command(
         session, v.id, CommandKind.UNLOCK, CommandPurpose.TRIP_START, requested_by=user.id
     )
-    await plan.save_plan(session, c.id, v.id, destination_station_id, helmet)
+    await plan.save_plan(session, user, c.id, v, destination_station_id, helmet)
     return c, v.code
 
 

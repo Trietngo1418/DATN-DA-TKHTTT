@@ -130,7 +130,8 @@ export const OPS_TEXT = {
   stationsShort: (station: string, gap: number, slot: string) =>
     `${station} thiếu ${gap} xe cho khung ${slot}`,
   stationsOk: (slot: string) => `Mọi bãi đủ xe cho khung ${slot}`,
-  nowCol: "Đang sẵn sàng",
+  nowCol: "Sẵn sàng",
+  parkedCol: "Đang đỗ",
   nextCol: (slot: string) => `Khung ${slot}`,
   peakCol: (slot: string, days: number) => `Cao điểm ${slot}, ${days} ngày tới`,
   noForecast: "Chưa có lần chạy dự báo",
@@ -145,7 +146,11 @@ export const OPS_TEXT = {
   typesLowest: (type: string, n: string) => `${type} chạy ít nhất: mỗi xe ${n} chuyến một ngày`,
   type: "Loại xe",
   trips: "Chuyến",
-  perVehicleDay: "Chuyến/xe/ngày",
+  // Đầu cột xuống dòng đúng chỗ ở thẻ hẹp: "Chuyến/" rồi "xe/ngày", "Tỉ lệ" rồi "sử dụng".
+  perVehicleDay: "Chuyến/\u200bxe/ngày",
+  utilization: "Tỉ\u00a0lệ sử\u00a0dụng",
+  utilizationHow: "Số phút có chuyến chia số phút xe cho thuê được",
+  wholeFleet: "Cả đội xe",
   noCompare: (days: number) => `Kỳ trước chỉ có chuyến trong ${days} ngày nên chưa so được.`,
   // Thời gian xử lý: một dòng, bảng mở khi cần.
   handlingLine: (claim: string) => `Thường mất ${claim} để có người nhận việc.`,

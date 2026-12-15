@@ -86,6 +86,8 @@ async def trip_facts(session: AsyncSession, trip: Trip) -> TripFacts:
             for at, text, category in reports.all()
         ],
         off_route=trip.off_route or None,
+        # Đổi điểm đến giữa Chuyến thì số ước tính lúc mở khóa không còn nói về Chuyến này.
+        estimated_fare=None if trip.destination_changed else trip.estimated_fare,
     )
 
 

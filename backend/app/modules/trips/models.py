@@ -133,6 +133,8 @@ class Trip(Base):
     suggested_route: Mapped[Any | None] = mapped_column(
         Geography(geometry_type="LINESTRING", srid=4326, spatial_index=False)
     )
+    # Cước ước tính theo Tuyến gợi ý lúc mở khóa (FR-11), dữ liệu cho tóm tắt khiếu nại (FR-50).
+    estimated_fare: Mapped[int | None] = mapped_column(BigInteger)
     # Đổi hay chọn điểm đến giữa Chuyến: km tính theo thực tế (FR-14).
     destination_changed: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
@@ -186,6 +188,7 @@ class UnlockPlan(Base):
         Geography(geometry_type="LINESTRING", srid=4326, spatial_index=False)
     )
     route_m: Mapped[int | None] = mapped_column(Integer)
+    estimated_fare: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )

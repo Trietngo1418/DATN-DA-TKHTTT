@@ -262,3 +262,26 @@ def test_nguoi_doi_loai_luc_ai_dang_cham_va_bao_hong_ngoai_chuyen(run_db) -> Non
     # Báo hỏng gửi sau Chuyến không đi kèm; khiếu nại đã quyết định thì không đổi loại chính thức.
     assert late_trip.damage_reports == []
     assert rows[ids[1]][0] == "broken_mid_trip" and rows[ids[1]][2] == "unclassified"
+
+
+@pytest.mark.req("FR-50")
+def test_tom_tat_co_cuoc_uoc_tinh_tru_khi_doi_diem_den(run_db) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        ids = [
+            (await _trip(sm, u, minutes=12, meters=1800, fare=13_000, damage=None)).id
+            for _ in range(2)
+        ]
+        async with sm() as s, s.begin():
+            for trip_id, changed in zip(ids, (False, True), strict=True):
+                trip = await s.get(Trip, trip_id)
+                trip.estimated_fare, trip.destination_changed = 9_500, changed
+        async with sm() as s:
+            facts = [await complaint_ai.trip_facts(s, await s.get(Trip, i)) for i in ids]
+        triage = await FakeLlm().triage_complaint("Cước cao hơn lúc app báo", facts[0])
+        return facts, triage.summary
+
+    (kept, dropped), summary = run_db(body)
+    assert kept.estimated_fare == 9_500 and "9.500đ" in summary
+    assert dropped.estimated_fare is None

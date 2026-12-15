@@ -680,6 +680,8 @@ def test_di_dung_tuyen_tra_dung_bai_diem_den_km_theo_tuyen(
     seconds = int((trip.ended_at - trip.started_at).total_seconds())
     assert trip.fare == compute_fare(tariff, seconds, route["length_m"]).total
     assert hist.json()["billed_by_route"] is True
+    # Chuyến giữ đúng Cước ước tính app đã hiện trước khi mở khóa (FR-50).
+    assert trip.estimated_fare == want_est.total
 
 
 @pytest.mark.req("FR-14")
@@ -758,7 +760,7 @@ def test_doi_diem_den_giua_chuyen_va_tim_duong_loi_deu_tinh_km_thuc_te(
     changed, trip, broken, unlock2 = run_db(body)
     assert changed.status_code == 200 and changed.json()["fare"] is None
     assert trip.destination_changed and not trip.billed_by_route
-    assert trip.billed_m == trip.actual_m
+    assert trip.billed_m == trip.actual_m and trip.estimated_fare is None
     assert broken.status_code == 200
     assert broken.json()["route"] is None and broken.json()["fare"] is None
     assert unlock2.status_code == 202

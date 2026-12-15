@@ -1,6 +1,6 @@
 // QT-07 Chi tiết xe (story 5.8, FR-23, FR-28): thông tin, trạng thái, bản tin gần nhất, lệnh khóa,
 // mở, bật còi (chờ xe xác nhận tối đa 30 giây, như panel xe), nhãn QR, lịch sử Chuyến có phân trang,
-// mục Báo hỏng (rỗng tới Epic 7). Quản trị viên có thêm Sửa xe, Xóa xe; Nhân viên vận hành không thấy.
+// mọi Báo hỏng của xe. Quản trị viên có thêm Sửa xe, Xóa xe; Nhân viên vận hành không thấy.
 // Bố cục R11.3: 8 cột trái là định danh xe và dòng thời gian (Chuyến, Báo hỏng), 4 cột phải là trạng
 // thái (bản tin gần nhất) và hành động (sửa, xóa, điều khiển từ xa, nhãn QR).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import { SHELL_TEXT, VEHICLES_TEXT as T } from "@/copy/admin";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { VehicleDamage } from "../damage/VehicleDamage";
 import { adminErrorText } from "../forms";
 import { ADMIN_PATHS } from "../nav";
 import { adminKeys } from "../queries";
@@ -81,10 +82,7 @@ export function VehicleDetail() {
               show="renter"
               empty={T.noTrips}
             />
-            <Card>
-              <CardTitle>{T.damage}</CardTitle>
-              <p className="text-body-md text-ink-secondary">{T.noDamage}</p>
-            </Card>
+            {perms.has("damage.handle") ? <VehicleDamage vehicleId={vehicle.data.id} /> : null}
           </div>
           <div className="col-span-4 flex min-w-0 flex-col gap-4">
             <StatusCard v={vehicle.data} canEdit={perms.has("catalog.manage")} />

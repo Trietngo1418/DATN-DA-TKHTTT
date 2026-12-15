@@ -30,6 +30,7 @@ from app.modules.catalog import repo as catalog_repo
 from app.modules.catalog.pricing import Fare, compute_fare, select_tariff
 from app.modules.discovery import service as discovery
 from app.modules.fleet import positions
+from app.modules.fleet.models import Vehicle
 from app.modules.trips import repo, service
 from app.modules.trips.models import Trip, UnlockPlan
 
@@ -95,18 +96,21 @@ async def estimate(
 
 async def save_plan(
     session: AsyncSession,
+    user: CurrentUser,
     command_id: uuid.UUID,
-    vehicle_id: uuid.UUID,
+    vehicle: Vehicle,
     station_id: uuid.UUID | None,
     helmet_check_id: uuid.UUID | None = None,
 ) -> None:
-    """Giữ điểm đến và lượt Ảnh đội mũ của lệnh mở tới khi Xe xác nhận."""
+    """Giữ điểm đến, Cước ước tính và lượt Ảnh đội mũ của lệnh mở tới khi Xe xác nhận."""
     if station_id is None and helmet_check_id is None:
         return
-    route = None
+    route, fare = None, None
     if station_id is not None:
         st = await station(session, station_id)
-        route = await _route(session, await positions.vehicle_position(session, vehicle_id), st)
+        route = await _route(session, await positions.vehicle_position(session, vehicle.id), st)
+        if route is not None:
+            fare = await _estimate_fare(session, user, vehicle.vehicle_type, route)
     session.add(
         UnlockPlan(
             command_id=command_id,
@@ -114,6 +118,7 @@ async def save_plan(
             helmet_check_id=helmet_check_id,
             route=_line_wkt(route.line) if route else None,
             route_m=route.length_m if route else None,
+            estimated_fare=fare.total if fare else None,
         )
     )
     await session.flush()
@@ -127,13 +132,20 @@ async def apply_plan(session: AsyncSession, trip: Trip, command_id: uuid.UUID) -
                 UnlockPlan.destination_station_id,
                 UnlockPlan.route_m,
                 func.ST_AsEWKT(UnlockPlan.route),
+                UnlockPlan.estimated_fare,
                 UnlockPlan.helmet_check_id,
             ).where(UnlockPlan.command_id == command_id)
         )
     ).first()
     if row is None:
         return None
-    trip.destination_station_id, trip.suggested_route_m, trip.suggested_route, helmet = row
+    (
+        trip.destination_station_id,
+        trip.suggested_route_m,
+        trip.suggested_route,
+        trip.estimated_fare,
+        helmet,
+    ) = row
     await session.execute(delete(UnlockPlan).where(UnlockPlan.command_id == command_id))
     await session.flush()
     return helmet

@@ -90,7 +90,7 @@ const STATUS_TONE: Record<DamageStatus, "overdue" | "warning" | "default"> = {
 };
 
 /** Chip trạng thái; phiếu quá hạn hiện "Quá hạn" kèm dấu cảnh báo để khác chip "Mới". */
-function ReportChip({ r, now }: { r: DamageReport; now: number }) {
+export function ReportChip({ r, now }: { r: DamageReport; now: number }) {
   return isOverdue(r, now) ? (
     <StatusChip tone="overdue" icon={<Icon name="alert" size={12} />}>
       {T.overdueChip}
@@ -333,7 +333,7 @@ function ReportRow({ r, now, href }: { r: DamageReport; now: number; href: strin
 }
 
 /** Loại · mức trên một dòng; chưa đặt mức thì ghi nhạt. */
-function KindText({
+export function KindText({
   category,
   severity,
 }: {

@@ -8,19 +8,19 @@ Bảng đối chiếu 55 FR và 24 NFR của PRD với màn hoặc API, kiểm t
 
 | Loại | Đạt | Một phần | Chưa làm | Cộng |
 | --- | --- | --- | --- | --- |
-| FR | 50 | 5 | 0 | 55 |
+| FR | 54 | 1 | 0 | 55 |
 | NFR | 18 | 6 | 0 | 24 |
 
-11 yêu cầu mới làm một phần, 0 yêu cầu chưa làm. Phần còn thiếu của từng
+7 yêu cầu mới làm một phần, 0 yêu cầu chưa làm. Phần còn thiếu của từng
 yêu cầu ghi ở mục "Chỗ còn thiếu" cuối trang.
 
 Lần chạy kiểm tra gần nhất, tối 14/12/2026:
 
 | Bộ kiểm tra | Kết quả |
 | --- | --- |
-| Backend, pytest | 567 qua (chạy lại 15/12/2026) |
+| Backend, pytest | 568 qua (chạy lại 15/12/2026) |
 | Trình giả lập, pytest | 26 qua |
-| Web, Vitest | 444 qua |
+| Web, Vitest | 470 qua (chạy lại 15/12/2026) |
 | Web, Playwright (khổ 1366 và 360) | 60 qua, 2 bỏ qua |
 
 Hai ca Playwright bỏ qua là ca chỉ chạy ở một khổ màn, bỏ qua có chủ ý ở khổ kia. Cả 79 yêu cầu
@@ -61,14 +61,14 @@ có ít nhất một kiểm tra, không kiểm tra nào trượt. 6 yêu cầu c
 | FR-13 | Trả xe trong bán kính Bãi, khóa, tính Cước, trừ Ví | NT-11, NT-14, NT-15; POST `/me/trips/current/end` | `test_stations_zones_admin.py`, `test_trip_flow.py` ×2 | qua 3 | 4.12, 4.14, 6.2 · f376c38, 3268ba1 | Đạt |  |
 | FR-14 | Cước theo tuyến; lệch tuyến tính km thực | `trips/plan.py`; NT-15 | `test_trip_flow.py` ×3 | qua 3 | 10.3 · e58352d | Đạt | Kiểm thử tự động giả lập cả Chuyến đúng tuyến và Chuyến lệch tuyến như PRD. Trình giả lập chưa có kịch bản lệch tuyến dựng sẵn, nên buổi demo chỉ thấy ca đúng tuyến |
 | FR-15 | Đánh giá chuyến 1–5 sao | NT-15 `/app/chuyen/xong/:tripId`; QT-12; POST `/me/trips/{id}/rating` | `test_seed_trips.py`, `test_trip_flow.py` | qua 2 | 4.14, 5.9 · 3732ed2, 75f8caf | Đạt |  |
-| FR-16 | Nạp tiền qua VNPay sandbox | NT-20 `/app/vi/nap-tien`, NT-21; POST `/me/topups`, GET `/payments/vnpay/ipn` | `test_topup_vnpay.py`, checklist dòng 14 | qua 1, thủ công 1 | 8.2 · 6ef7521, 4ca5d6d | Một phần | Chưa chạy với khóa sandbox thật; thiếu `VNPAY_TMN_CODE` thì dùng cổng giả |
+| FR-16 | Nạp tiền qua VNPay sandbox | NT-20 `/app/vi/nap-tien`, NT-21; POST `/me/topups`, GET `/payments/vnpay/ipn` | `test_topup_vnpay.py`, checklist dòng 14 | qua 1, thủ công 1 | 8.2 · 6ef7521, 4ca5d6d | Đạt | Nạp thử 50.000đ bằng thẻ NCB trên sandbox VNPay thật ngày 15/12: nhận IPN, số dư tăng đúng. Thiếu `VNPAY_TMN_CODE` thì dùng cổng giả |
 | FR-17 | Số dư và lịch sử giao dịch Ví | NT-19 `/app/vi`; GET `/me/wallet`, `/me/wallet/transactions` | `test_wallet.py` | qua 1 | 4.2, 4.16 · 6376a98, c2883e7 | Đạt |  |
 | FR-18 | Lịch sử chuyến và lộ trình | NT-16 `/app/lich-su`, NT-17; GET `/me/trips`, `/me/trips/{id}/track` | `test_trip_flow.py` | qua 1 | 4.16 · 89801ff | Đạt |  |
 | FR-19 | Báo hỏng kèm ảnh | NT-22 `/app/bao-hong/:code`; QT-09, QT-10; POST `/me/damage-reports` | `test_damage_reports.py` ×3 | qua 3 | 7.1 · a7a6b34, c9b7621 | Đạt |  |
 | FR-20 | Thông báo trong app, 6 loại | NT-25 `/app/thong-bao`; GET `/me/notifications` | `test_damage_reports.py` ×2, `test_notifications.py` | qua 6 | 4.10, 4.12, 7.3, 8.4, 8.6 · 157945a, dc836e5 | Đạt | Chưa kiểm liền cả 6 tình huống trong một lượt |
 | FR-21 | Khiếu nại Cước | NT-18 `/app/lich-su/:tripId/khieu-nai`; QT-17; POST `/me/complaints` | `test_complaints.py` | qua 1 | 8.4 · e4c074f | Đạt |  |
 | FR-22 | Bản đồ đội xe 2D | QT-01 `/admin`; GET `/staff/fleet`, `/stream` | `test_staff_fleet.py` ×2 | qua 2 | 5.1 · d99171f, 0b1952e | Đạt |  |
-| FR-23 | Danh sách xe, lọc, chi tiết xe | QT-05 `/admin/xe`, QT-07 `/admin/xe/:id`; GET `/staff/vehicles` | `test_staff_vehicles.py`, `test_vehicle_panel.py` | qua 2 | 5.8, 7.1 · 3df3bac | Một phần | Chi tiết xe (QT-07) ghi cứng "Chưa có báo hỏng nào", chưa gọi API Báo hỏng của xe |
+| FR-23 | Danh sách xe, lọc, chi tiết xe | QT-05 `/admin/xe`, QT-07 `/admin/xe/:id`; GET `/staff/vehicles` | `test_staff_vehicles.py`, `test_vehicle_panel.py` | qua 2 | 5.8, 7.1 · 3df3bac | Đạt |  |
 | FR-24 | Khóa, mở, bật còi từ xa; hỏi lại khi xe đang chạy | QT-02 panel xe (2D và 3D), QT-07; POST `/staff/vehicles/{id}/commands` | `test_vehicle_panel.py` ×2 | qua 2 | 3.5, 5.3 · 588c12d, 52bcf9f | Đạt |  |
 | FR-25 | Vào và ra bảo trì | QT-02, QT-08; POST `/staff/vehicles/{id}/maintenance` | `test_damage_reports.py`, `test_vehicle_panel.py` ×3 | qua 4 | 5.3, 7.3 · 793c8c6, 52bcf9f | Đạt | Chi tiết xe (QT-07) không có nút bảo trì; dùng panel xe trên bản đồ |
 | FR-26 | Xử lý Báo hỏng; mức nặng chặn thuê | QT-10 `/admin/bao-hong`; PATCH `/staff/damage-reports/{id}` | `test_damage_reports.py` ×4, `test_seed_trips.py`, `test_vehicle_panel.py` | qua 6 | 7.1, 7.3 · a7a6b34, c9b7621 | Đạt |  |
@@ -81,7 +81,7 @@ có ít nhất một kiểm tra, không kiểm tra nào trượt. 6 yêu cầu c
 | FR-33 | Nạp, hoàn tiền thủ công | QT-14 khối Ví; POST `/staff/renters/{id}/wallet-adjustments` | `test_topup_vnpay.py` | qua 1 | 8.1 · 6ef7521, 39d8154 | Đạt |  |
 | FR-34 | Duyệt khiếu nại Cước | QT-17, QT-18 `/admin/tien`; `/staff/complaints`, decision | `test_complaints.py` ×2 | qua 2 | 8.4, 8.6 · e4c074f, f989d25 | Đạt |  |
 | FR-35 | Bảng giá theo loại, ngày hiệu lực | QT-21 `/admin/danh-muc/bang-gia`; `/staff/tariffs` | `test_tariffs_admin.py` | qua 6 | 4.1, 4.5, 6.3 · bae9b36, 697500e | Đạt |  |
-| FR-36 | Dashboard thống kê | QT-22, QT-23 `/admin/bao-cao`, QT-24; `/staff/reports/operations`, `/revenue` | `test_reports_operations.py` ×3, `test_reports_revenue.py` ×2, `test_seed_trips.py` | qua 6 | 5.9, 12.1, 12.3 · 3e941a6, 8eb9c30, bcc5281 | Một phần | Màn chỉ dùng tỉ lệ sử dụng giờ cao điểm để kết luận, chưa hiện số tỉ lệ sử dụng cả kỳ (API có); cột Bãi hiện xe sẵn sàng/sức chứa, PRD tính đang đỗ/sức chứa |
+| FR-36 | Dashboard thống kê | QT-22, QT-23 `/admin/bao-cao`, QT-24; `/staff/reports/operations`, `/revenue` | `test_reports_operations.py` ×3, `test_reports_revenue.py` ×2, `test_seed_trips.py` | qua 6 | 5.9, 12.1, 12.3 · 3e941a6, 8eb9c30, bcc5281 | Đạt | Tỉ lệ sử dụng cả kỳ theo Loại xe hiện khi chọn kỳ từ 7 ngày |
 | FR-37 | Xuất Excel | Tab Doanh thu; GET `/staff/reports/revenue.xlsx` | `test_reports_revenue.py` | qua 1 | 12.3 · 6117860 | Đạt | Chọn kỳ có sẵn, chưa chọn ngày tự do |
 | FR-38 | Nhật ký thao tác | QT-28 `/admin/tai-khoan/nhat-ky`; `/staff/audit-logs` | `test_audit_facets.py`, `test_audit_settings_admin.py` | qua 2 | 6.5 · 18900d0, 6cbf733 | Đạt |  |
 | FR-39 | Nhận bản tin xe 10 giây khi chạy, 5 phút khi đỗ | Cầu MQTT, `/internal/mqtt/*`; Trình giả lập | `test_fleet_telemetry.py`, `test_vehicle.py` ×3 | qua 4 | 3.2, 3.4 · 000f14c, 3995374 | Đạt | Hồ sơ demo của Trình giả lập gửi 60 giây/lần khi đỗ, có chủ ý |
@@ -95,7 +95,7 @@ có ít nhất một kiểm tra, không kiểm tra nào trượt. 6 yêu cầu c
 | FR-47 | Ảnh trả xe, Cờ vi phạm | NT-13 `/app/chuyen/tra-xe`; QT-12; POST return-photos, violation-review | `test_trip_flow.py` | qua 1 | 9.5 · 5323f6b, 853ca36 | Đạt | Độ đúng với model thật nằm ở NFR-21 |
 | FR-48 | Ảnh đội mũ trước khi mở khóa xe đạp điện | NT-08 `/app/mu/:code`; POST `/me/helmet-checks` | `test_trip_flow.py` | qua 1 | 9.4 · 5323f6b, 75905ae | Đạt | Độ đúng với model thật nằm ở NFR-21 |
 | FR-49 | Nguy cơ hỏng (bảo trì dự đoán) | QT-08 `/admin/nguy-co-hong`; GET `/staff/failure-risk` | `test_ml_models.py` ×3, `test_ml_risk_api.py` | qua 5 | 11.5 · ee6a472, ff2dc35, a44ad3e | Đạt |  |
-| FR-50 | AI phân loại, tóm tắt khiếu nại Cước | QT-17, QT-18; `/staff/complaints` | `test_complaint_ai.py` | qua 1 | 9.9 · 3376ba9, 8b553e7 | Một phần | Tóm tắt chưa có Cước ước tính (`estimated_fare` để trống). Với model thật: đúng loại 29/30, tóm tắt không bịa số 30/30 |
+| FR-50 | AI phân loại, tóm tắt khiếu nại Cước | QT-17, QT-18; `/staff/complaints` | `test_complaint_ai.py` | qua 1 | 9.9 · 3376ba9, 8b553e7 | Đạt | Cước ước tính lưu từ lúc mở khóa, Chuyến trước 15/12 để trống. Với model thật: đúng loại 29/30, tóm tắt không bịa số 30/30 |
 | FR-51 | Nhóm hành vi (K-means) | QT-25 `/admin/bao-cao/nhom-hanh-vi`; `/staff/behavior-clusters` | `test_ml_models.py`, `test_reports_behavior.py` | qua 3 | 11.7, 12.5 · 53b053d, 5290bc8 | Đạt |  |
 | FR-52 | Điểm lái | NT-15, NT-17, QT-12, QT-14; `/me/trips/{id}/driving`, `/staff/renters/{id}/driving-score` | `test_driving_score.py` ×5, `test_seed_trips.py` | qua 6 | 10.4 · 61d2092, b630c6a | Đạt |  |
 | FR-53 | Danh sách, chi tiết chuyến cho quản trị | QT-11 `/admin/chuyen`, QT-12; GET `/staff/trips` | `test_driving_score.py`, `test_seed_trips.py`, `test_staff_renters.py` | qua 3 | 5.9, 9.6, 10.4 · 75f8caf, efb37b1 | Đạt |  |
@@ -129,14 +129,7 @@ có ít nhất một kiểm tra, không kiểm tra nào trượt. 6 yêu cầu c
 ## Chỗ còn thiếu
 
 FR làm một phần:
-- **FR-16 Nạp tiền VNPay.** Chưa chạy với khóa sandbox thật. Cần đăng ký merchant thử, điền
-  `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET`, mở tunnel để VNPay gọi được IPN.
-- **FR-23 Chi tiết xe.** Khối Báo hỏng ở QT-07 ghi cứng "Chưa có báo hỏng nào", chưa gọi API Báo
-  hỏng của xe.
-- **FR-36 Dashboard.** Chưa hiện số tỉ lệ sử dụng cả kỳ dù API đã trả. Cột Bãi đếm xe sẵn sàng,
-  PRD đếm xe đang đỗ.
 - **FR-45 Quãng đường còn đi được.** Chưa so dự đoán với quãng đường Xe giả lập chạy thật.
-- **FR-50 Tóm tắt khiếu nại.** Tóm tắt thiếu Cước ước tính.
 
 NFR làm một phần:
 - **NFR-01.** Chưa kiểm trên điện thoại thật, bước làm ở `docs/demo/kiem-dien-thoai.md`.

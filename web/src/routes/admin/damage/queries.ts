@@ -13,6 +13,7 @@ export const damageKeys = {
   open: ["staff", "damage", "open"] as const,
   done: (page: number) => ["staff", "damage", "done", page] as const,
   detail: (id: string) => ["staff", "damage", "detail", id] as const,
+  vehicle: (id: string, page: number) => ["staff", "damage", "vehicle", id, page] as const,
 };
 
 /** Panel xe (story 5.3) hiện Báo hỏng chưa xong của xe: sửa phiếu thì làm mới cả panel. */
@@ -22,6 +23,7 @@ const PANEL_PREFIX = ["staff", "vehicle-panel"] as const;
 const DAMAGE_POLL_MS = 30_000;
 export const OPEN_CAP = 200;
 export const DONE_PAGE_SIZE = 50;
+export const VEHICLE_PAGE_SIZE = 10;
 
 export function useOpenReports() {
   return useQuery({
@@ -46,6 +48,21 @@ export function useDoneReports(page: number, enabled: boolean) {
         }),
       ),
     enabled,
+    placeholderData: keepPreviousData,
+    refetchInterval: DAMAGE_POLL_MS,
+  });
+}
+
+/** Mọi Báo hỏng của một xe, cả đã xong, mới nhất trước (QT-07, FR-23). */
+export function useVehicleReports(vehicleId: string, page: number) {
+  return useQuery({
+    queryKey: damageKeys.vehicle(vehicleId, page),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/staff/damage-reports", {
+          params: { query: { vehicle_id: vehicleId, page, page_size: VEHICLE_PAGE_SIZE } },
+        }),
+      ),
     placeholderData: keepPreviousData,
     refetchInterval: DAMAGE_POLL_MS,
   });

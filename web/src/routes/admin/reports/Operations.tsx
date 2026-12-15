@@ -35,7 +35,9 @@ import {
   stationGaps,
   type TodoItem,
   todoItems,
+  tripsPerVehicleDay,
   upcomingShortages,
+  utilization,
   vehiclesNeeded,
   vnDate,
   vnHourOf,
@@ -372,7 +374,7 @@ function ShortCell({ n }: { n: number }) {
       title={O.gapShort(n)}
       className={cn(
         tdClass,
-        "whitespace-nowrap bg-danger-surface text-right font-semibold text-danger-strong num",
+        "whitespace-nowrap bg-danger-surface px-2 text-right font-semibold text-danger-strong num",
       )}
     >
       <span className="sr-only">{O.gapShort(n)}</span>
@@ -466,13 +468,14 @@ function StationsTable({
           <thead>
             <tr>
               <th className={th}>{O.station}</th>
+              <th className={cn(th, "text-right")}>{O.parkedCol}</th>
               <th className={cn(th, "text-right")}>{O.nowCol}</th>
               {showNext && slotH !== null ? (
                 <th className={cn(th, "text-right")}>{O.nextCol(slotText(slotH))}</th>
               ) : null}
               <th className={th}>{O.suggestion}</th>
               {days.map((d) => (
-                <th key={d} className={cn(th, "text-right")}>
+                <th key={d} className={cn(th, "px-2 text-right")}>
                   {dayHead(d)}
                 </th>
               ))}
@@ -491,8 +494,11 @@ function StationsTable({
                     {g.station.name}
                   </td>
                   <td className={cn(tdClass, "text-right num")}>
-                    {formatNumber(g.station.available)}
+                    {formatNumber(g.station.parked)}
                     <span className="text-ink-tertiary">/{g.station.capacity}</span>
+                  </td>
+                  <td className={cn(tdClass, "text-right num")}>
+                    {formatNumber(g.station.available)}
                   </td>
                   {showNext && slotH !== null ? (
                     g.gap === null ? (
@@ -523,8 +529,16 @@ function StationsTable({
   );
 }
 
+// Bốn cột trong thẻ hẹp 4/12: đầu cột được xuống dòng, lề ô 8px để vừa khổ 1366.
+const headClass = cn(thClass, "whitespace-normal px-2 text-right align-bottom");
+const cellClass = cn(tdClass, "px-2");
+/** Tỉ lệ sử dụng chỉ vài phần trăm nên giữ một chữ số lẻ để so được các loại xe. */
+const sharePct = (r: number) => `${formatDecimal(r * 100)}%`;
+
 function TypesCard({ o }: { o: Operations }) {
   const rows = o.by_type.filter((t) => t.vehicles > 0);
+  const fleetUse = utilization(o);
+  const perDay = tripsPerVehicleDay(o);
   const lowest =
     rows.length >= 2
       ? rows.reduce((a, b) => (b.trips_per_vehicle_day < a.trips_per_vehicle_day ? b : a))
@@ -542,23 +556,37 @@ function TypesCard({ o }: { o: Operations }) {
       <table className={tableClass}>
         <thead>
           <tr>
-            <th className={thClass}>{O.type}</th>
-            <th className={cn(thClass, "text-right")}>{O.trips}</th>
-            <th className={cn(thClass, "text-right")}>{O.perVehicleDay}</th>
+            <th className={cn(headClass, "text-left")}>{O.type}</th>
+            <th className={headClass}>{O.trips}</th>
+            <th className={headClass}>{O.perVehicleDay}</th>
+            <th title={O.utilizationHow} className={headClass}>
+              {O.utilization}
+            </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((t) => (
             <tr key={t.vehicle_type}>
-              <td className={cn(tdClass, "whitespace-nowrap text-ink")}>
+              <td className={cn(cellClass, "whitespace-nowrap text-ink")}>
                 {VEHICLE_TYPE_TEXT[t.vehicle_type]}
               </td>
-              <td className={cn(tdClass, "text-right num")}>{formatNumber(t.trips)}</td>
-              <td className={cn(tdClass, "text-right num")}>
+              <td className={cn(cellClass, "text-right num")}>{formatNumber(t.trips)}</td>
+              <td className={cn(cellClass, "text-right num")}>
                 {formatDecimal(t.trips_per_vehicle_day)}
               </td>
+              <td className={cn(cellClass, "text-right num")}>{sharePct(t.utilization)}</td>
             </tr>
           ))}
+          {rows.length >= 2 && fleetUse !== null ? (
+            <tr className="font-semibold text-ink">
+              <td className={cn(cellClass, "whitespace-nowrap")}>{O.wholeFleet}</td>
+              <td className={cn(cellClass, "text-right num")}>{formatNumber(o.trips)}</td>
+              <td className={cn(cellClass, "text-right num")}>
+                {perDay === null ? O.dash : formatDecimal(perDay)}
+              </td>
+              <td className={cn(cellClass, "text-right num")}>{sharePct(fleetUse)}</td>
+            </tr>
+          ) : null}
         </tbody>
       </table>
       {o.prev_comparable ? null : (
