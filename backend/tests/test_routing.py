@@ -10,10 +10,13 @@ from collections.abc import Callable
 import httpx
 import pytest
 
+from app.core.enums import CampusCode
 from app.integrations.routing import Route
+from app.integrations.routing.campus import CampusRouting
 from app.integrations.routing.fake import FakeRouting
 from app.integrations.routing.ors import OrsRouting
 from app.modules.discovery import service
+from app.seed.catalog import catalog_seed, inside
 
 pytestmark = pytest.mark.req("FR-11")
 
@@ -154,3 +157,37 @@ def test_tuyen_mot_diem_van_luu_duoc(run_db) -> None:
 
     cached = run_db(again)
     assert cached is not None and cached.length_m == 0
+
+
+def _centers() -> dict[str, tuple[float, float]]:
+    return {s.name: s.center for s in catalog_seed().stations}
+
+
+def test_trong_co_so_n_di_qua_cau_khong_ra_duong_pho() -> None:
+    """Ký túc xá → giảng đường chừng 0,3 km qua cầu (UJ-2), cả tuyến trong khuôn viên."""
+    at, ngoai = _centers(), FakeRouting()
+    r = asyncio.run(CampusRouting(ngoai).route(at["Bãi ký túc xá"], at["Bãi giảng đường"]))
+    assert r is not None and ngoai.calls == []
+    assert 250 < r.length_m < 330 and 100 < r.duration_s < 135
+    assert r.line[0] == at["Bãi ký túc xá"] and r.line[-1] == at["Bãi giảng đường"]
+    for (x1, y1), (x2, y2) in zip(r.line, r.line[1:], strict=False):
+        for i in range(21):
+            p = (x1 + (x2 - x1) * i / 20, y1 + (y2 - y1) * i / 20)
+            assert inside(CampusCode.N, p), p
+
+
+def test_xe_do_lech_bai_van_bam_duong_noi_bo() -> None:
+    at, ngoai = _centers(), FakeRouting()
+    x, y = at["Bãi ký túc xá"]
+    r = asyncio.run(CampusRouting(ngoai).route((x + 0.00008, y - 0.00005), at["Bãi tòa N1"]))
+    assert r is not None and ngoai.calls == [] and 200 < r.length_m < 330
+    cung_cho = asyncio.run(CampusRouting(ngoai).route((x, y), (x, y)))
+    assert cung_cho is not None and len(cung_cho.line) == 2 and cung_cho.length_m == 0
+
+
+def test_ra_ngoai_co_so_n_thi_hoi_dich_vu_tim_duong() -> None:
+    at, ngoai = _centers(), FakeRouting()
+    port = CampusRouting(ngoai)
+    for a, b in (("Bãi giảng đường", "Bãi cổng chính B"), ("Bãi cổng chính B", "Bãi cổng chính A")):
+        asyncio.run(port.route(at[a], at[b]))
+    assert len(ngoai.calls) == 2

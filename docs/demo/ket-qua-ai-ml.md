@@ -95,13 +95,13 @@ xe và Ảnh đội mũ chấm trên ảnh tổng hợp cho tới khi có ảnh 
 
 | Việc | Yêu cầu | Ngưỡng | Trung vị | Chậm nhất | Đạt |
 | --- | --- | --- | --- | --- | --- |
-| Chatbot trả lời (`claude-sonnet-5-5`, 20 câu) | NFR-18 | ≤ 5 giây | 1,78 giây | p95 2,33 giây | Đạt |
+| Chatbot trả lời | NFR-18 | ≤ 5 giây | 1,78 giây | p95 2,33 giây | Đạt |
 | Phân loại ảnh Báo hỏng | NFR-18 | ≤ 10 giây | Chờ ảnh chụp, chạy lệnh `uv run python -m app.ml.eval.llm --task damage` | — | Chưa đo |
 | Chấm Ảnh trả xe | NFR-18 | ≤ 10 giây | 1,96 giây | 3,79 giây | Đạt |
 | Chấm Ảnh đội mũ | NFR-18 | ≤ 10 giây | 1,77 giây | 3,01 giây | Đạt |
 | Phân loại và tóm tắt khiếu nại Cước | FR-50 | ≤ 10 giây | 2,21 giây | 3,34 giây | Đạt |
 
-Chatbot đổi từ `claude-opus-5-5` sang `claude-sonnet-5-5` ngày 15/12/2026 theo quyết định của người
+Chatbot đo 20 câu hỏi mẫu. Chatbot đổi từ `claude-opus-5-5` sang `claude-sonnet-5-5` ngày 15/12/2026 theo quyết định của người
 làm đồ án. Cùng 20 câu hỏi với prompt v2, Opus cho trung vị 2,25 giây, p95 3,65 giây.
 
 ### Chi phí và chặn lạm dụng của chatbot

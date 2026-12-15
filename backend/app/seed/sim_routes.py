@@ -79,7 +79,7 @@ def _stations() -> dict[str, tuple[CampusCode, Coord]]:
     return {s.name: (s.campus, s.center) for s in catalog_seed().stations}
 
 
-def _shortest(nodes: dict[str, Coord], edges: list[tuple[str, str]], a: str, b: str) -> list[str]:
+def shortest(nodes: dict[str, Coord], edges: list[tuple[str, str]], a: str, b: str) -> list[str]:
     adj: dict[str, list[str]] = {n: [] for n in nodes}
     for u, v in edges:
         adj[u].append(v)
@@ -116,17 +116,23 @@ def _route(name: str, campus: str, start: str, end: str, types: list[str], pts: 
     }
 
 
+def n_graph() -> tuple[dict[str, Coord], list[tuple[str, str]]]:
+    """Mạng đường nội bộ Cơ sở N (nút, cạnh); Tuyến gợi ý trong trường cũng đi theo mạng này."""
+    at = {n: p for n, (c, p) in _stations().items() if c is CampusCode.N}
+    return {**at, **N_WAYPOINTS}, N_EDGES
+
+
 def sim_routes() -> dict[str, Any]:
     stations = _stations()
     routes: list[dict[str, Any]] = []
 
     n_stations = [n for n, (c, _) in stations.items() if c is CampusCode.N]
-    nodes = {**{n: stations[n][1] for n in n_stations}, **N_WAYPOINTS}
+    nodes, _ = n_graph()
     for a in n_stations:
         for b in n_stations:
             if a == b:
                 continue
-            pts = [nodes[n] for n in _shortest(nodes, N_EDGES, a, b)]
+            pts = [nodes[n] for n in shortest(nodes, N_EDGES, a, b)]
             routes.append(_route(f"n-{SLUG[a]}-{SLUG[b]}", "N", a, b, ALL, pts))
 
     for name, a, line, rev, b in INTER_CAMPUS:

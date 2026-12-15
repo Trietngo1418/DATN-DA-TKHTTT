@@ -1,4 +1,5 @@
-"""Cổng tìm đường (AD-31): OpenRouteService, profile `cycling-regular` cho cả ba Loại xe.
+"""Cổng tìm đường (AD-31): OpenRouteService, profile `cycling-regular` cho cả ba Loại xe; hai đầu
+đều trong Cơ sở N thì đi theo mạng đường nội bộ (`campus.py`).
 
 Adapter trả `None` khi dịch vụ lỗi hay quá 3 giây; nơi gọi coi như không có Tuyến gợi ý và
 km tính theo thực tế. Cache theo cặp điểm nằm ở discovery (bảng `route_cache`), không ở đây.
@@ -37,9 +38,10 @@ def get_routing() -> RoutingPort:
 
             _port = FakeRouting()
         else:
+            from app.integrations.routing.campus import CampusRouting
             from app.integrations.routing.ors import OrsRouting
 
-            _port = OrsRouting(settings.routing_base_url, settings.ors_api_key)
+            _port = CampusRouting(OrsRouting(settings.routing_base_url, settings.ors_api_key))
     return _port
 
 
