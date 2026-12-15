@@ -22,9 +22,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
-from typing import Any, Literal, Protocol
+from typing import Annotated, Any, Literal, Protocol
+from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from app.core.enums import (
     ComplaintCategory,
@@ -84,6 +85,12 @@ class Photo(BaseModel):
     data: bytes
 
 
+# CSDL giữ giờ UTC; model đọc JSON theo mặt chữ nên mọi mốc gửi đi phải là giờ Việt Nam.
+LocalTime = Annotated[
+    datetime, AfterValidator(lambda at: at.astimezone(ZoneInfo("Asia/Ho_Chi_Minh")))
+]
+
+
 class ChatTurn(BaseModel):
     role: Literal["user", "assistant"]
     text: str
@@ -97,7 +104,7 @@ class TariffLine(BaseModel):
 
 
 class TripBrief(BaseModel):
-    started_at: datetime
+    started_at: LocalTime
     minutes: int
     distance_m: int
     fare: int
@@ -107,15 +114,25 @@ class TripBrief(BaseModel):
     to_station: str | None = None
 
 
+class RentalRules(BaseModel):
+    """Luật thuê đang áp dụng, cùng nguồn với `/public/rules`; prompt không viết cứng số nào."""
+
+    min_unlock_balance: int
+    low_battery_pct: int
+    reservation_hold_minutes: int
+
+
 class ChatContext(BaseModel):
     """Số liệu server lấy sẵn của chính người đang chat (AD-20, NFR-19).
 
     Không có mã người dùng, email hay dữ liệu của ai khác; chatbot không có công cụ ghi.
     """
 
+    now: LocalTime
     renter_kind: RenterKind
     balance: int
     debt: int
+    rules: RentalRules
     tariffs: list[TariffLine] = Field(default_factory=list)
     recent_trips: list[TripBrief] = Field(default_factory=list)
 
@@ -123,7 +140,7 @@ class ChatContext(BaseModel):
 class DamageNote(BaseModel):
     """Báo hỏng gửi trong Chuyến, kèm theo dữ liệu Chuyến khi phân loại khiếu nại."""
 
-    created_at: datetime
+    created_at: LocalTime
     description: str
     category: DamageCategory | None = None
 
@@ -132,8 +149,8 @@ class TripFacts(BaseModel):
     """Dữ liệu của đúng Chuyến bị khiếu nại (FR-50); không gửi gì của Chuyến khác."""
 
     vehicle_type: VehicleType
-    started_at: datetime
-    ended_at: datetime
+    started_at: LocalTime
+    ended_at: LocalTime
     minutes: int
     distance_m: int
     fare: int
@@ -352,6 +369,10 @@ class GuardedLlm:
     def __init__(self, timeouts: Mapping[Task, float] | None = None) -> None:
         self.timeouts: dict[Task, float] = {**TIMEOUTS, **(timeouts or {})}
 
+    def model_for(self, task: Task) -> str:
+        """Model của một hàm; adapter có model riêng cho từng hàm thì cài lại."""
+        return self.model
+
     async def _call(self, task: Task, prompt: Prompt, request: Request) -> dict[str, Any]:
         raise NotImplementedError
 
@@ -376,7 +397,7 @@ class GuardedLlm:
         meta = AiMeta(
             task=task,
             provider=self.provider,
-            model=self.model,
+            model=self.model_for(task),
             prompt_version=prompt.version,
             latency_ms=round((time.perf_counter() - started) * 1000),
             error=error,

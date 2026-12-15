@@ -5,6 +5,7 @@ Không có khóa AI nên dùng `FakeLlm`; bản ghi lời gọi của nó cho bi
 
 import asyncio
 import time
+import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 
@@ -12,8 +13,11 @@ import pytest
 from authutil import bearer, client_for, make_user
 from sqlalchemy import func, select
 
+from app.core import clock
 from app.core.audit import AuditLog
+from app.core.config import get_settings
 from app.core.enums import UserRole, WalletTxnKind
+from app.core.errors import AppError
 from app.integrations.ai import set_llm
 from app.integrations.ai.fake import FakeLlm
 from app.integrations.ai.port import ChatRequest
@@ -93,6 +97,12 @@ def test_hoi_so_du_tra_dung_so_du_trong_5_giay(run_db, fake: FakeLlm) -> None:
     assert price.json()["link"] == "tariffs" and "/phút" in price.json()["reply"]
     ctx = fake.calls[0].request.context
     assert ctx.balance == 125_000 and ctx.debt == 0 and len(ctx.recent_trips) == 2
+    # Luật thuê cùng số với /public/rules, để chatbot nói được ví tối thiểu và thời gian giữ xe.
+    assert ctx.rules.model_dump() == {
+        "min_unlock_balance": 10_000,
+        "low_battery_pct": 20,
+        "reservation_hold_minutes": 10,
+    }
     # Bảng giá đúng loại Người thuê (sinh viên), mỗi Loại xe một dòng.
     assert len({t.vehicle_type for t in ctx.tariffs}) == len(ctx.tariffs) > 0
 
@@ -205,3 +215,43 @@ def test_quyen_gioi_han_va_dau_vao(run_db, fake: FakeLlm) -> None:
     assert blank.status_code == 422 and long.status_code == 422
     assert ok == [200] * chat.RATE_LIMIT
     assert limited.status_code == 429 and limited.json()["error"]["code"] == "CHAT_RATE_LIMITED"
+
+
+def test_tran_cau_hoi_moi_ngay(run_db, fake: FakeLlm, monkeypatch) -> None:
+    """Đủ trần trong ngày thì 429 và không gọi AI; người khác vẫn hỏi được."""
+    monkeypatch.setattr(get_settings(), "chat_daily_limit", 3)
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await _renter(sm, "sv@st.ueh.edu.vn", topup=10_000)
+        other = await _renter(sm, "ban@st.ueh.edu.vn", topup=10_000)
+        q = {"message": "Giá thuê?"}
+        async with client_for(sm) as c:
+            ok = [(await c.post(CHAT, json=q, headers=bearer(u))).status_code for _ in range(3)]
+            over = await c.post(CHAT, json=q, headers=bearer(u))
+            calls = len(fake.calls)
+            ban = await c.post(CHAT, json=q, headers=bearer(other))
+        return ok, over, calls, ban
+
+    ok, over, calls, ban = run_db(body)
+    assert ok == [200] * 3 and calls == 3
+    assert over.status_code == 429
+    assert over.json()["error"]["code"] == "CHAT_DAILY_LIMITED"
+    assert over.json()["error"]["details"] == {"limit": 3}
+    assert ban.status_code == 200
+
+
+def test_tran_ngay_tinh_theo_gio_viet_nam(fake: FakeLlm, monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "chat_daily_limit", 1)
+    at = clock.FakeClock(datetime(2026, 12, 15, 16, 50, tzinfo=UTC))  # 23:50 giờ Việt Nam
+    clock.set_clock(at)
+    u = uuid.uuid4()
+    try:
+        chat._check_limits(u)
+        with pytest.raises(AppError) as e:
+            chat._check_limits(u)
+        assert e.value.code == "CHAT_DAILY_LIMITED"
+        at.advance(timedelta(minutes=15))
+        chat._check_limits(u)
+    finally:
+        clock.reset_clock()

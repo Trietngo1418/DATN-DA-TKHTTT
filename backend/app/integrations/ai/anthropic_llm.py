@@ -1,9 +1,10 @@
 """Adapter Anthropic của `LlmPort` (AD-20).
 
 Một lời gọi Messages API mỗi hàm: system prompt có phiên bản, đầu ra JSON theo `OUTPUT_SCHEMAS`
-(`output_config.format`), `output_config.effort` lấy từ `AI_EFFORT` (mặc định `low`). Model
-Opus 5.5 luôn bật suy nghĩ thích ứng nên không gửi tham số `thinking`. Client đặt
-`max_retries=0`; timeout từng hàm do `GuardedLlm` áp lên cả lời gọi và cũng truyền vào SDK.
+(`output_config.format`), `output_config.effort` lấy từ `AI_EFFORT` (mặc định `low`). Chatbot
+chạy `AI_CHAT_MODEL`, bốn hàm còn lại chạy `AI_MODEL`. Không gửi tham số `thinking`, để model tự
+quyết. Client đặt `max_retries=0`; timeout từng hàm do `GuardedLlm` áp lên cả lời gọi và cũng truyền
+vào SDK.
 
 `AI_FALLBACKS=default` bật server-side fallback (beta): model từ chối vì chính sách thì API chạy
 lại cùng yêu cầu trên model dự phòng mặc định trong cùng lời gọi. Kết quả cuối vẫn là
@@ -104,17 +105,22 @@ class AnthropicLlm(GuardedLlm):
         fallbacks: str = "default",
         timeouts: dict | None = None,
         client: anthropic.AsyncAnthropic | None = None,
+        chat_model: str | None = None,
     ) -> None:
         super().__init__(timeouts)
         self.model = model
+        self.chat_model = chat_model or model
         self.effort = effort
         self.fallbacks = fallbacks
         self._client = client or anthropic.AsyncAnthropic(api_key=api_key, max_retries=0)
 
+    def model_for(self, task: Task) -> str:
+        return self.chat_model if task == "chat" else self.model
+
     async def _call(self, task: Task, prompt: Prompt, request: Request) -> dict[str, Any]:
         system, messages = build_messages(task, prompt, request)
         params: dict[str, Any] = {
-            "model": self.model,
+            "model": self.model_for(task),
             "max_tokens": MAX_TOKENS,
             "system": system,
             "messages": messages,

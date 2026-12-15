@@ -1864,7 +1864,7 @@ export interface paths {
         put?: never;
         /**
          * Hỏi chatbot hỗ trợ
-         * @description Trả lời về giá, cách thuê, trả xe, số dư, Nợ cước và Chuyến gần đây của chính người hỏi. Chỉ đọc, không tạo Giao dịch hay phiếu. `reply = null` khi AI lỗi hoặc quá 5 giây. Quá 12 câu mỗi phút thì 429 `CHAT_RATE_LIMITED`.
+         * @description Trả lời về giá, cách thuê, trả xe, số dư, Nợ cước và Chuyến gần đây của chính người hỏi. Chỉ đọc, không tạo Giao dịch hay phiếu. `reply = null` khi AI lỗi hoặc quá 5 giây. Quá 12 câu mỗi phút thì 429 `CHAT_RATE_LIMITED`, quá số câu mỗi ngày (`CHAT_DAILY_LIMIT`) thì 429 `CHAT_DAILY_LIMITED`.
          */
         post: operations["chat_api_v1_me_chat_post"];
         delete?: never;

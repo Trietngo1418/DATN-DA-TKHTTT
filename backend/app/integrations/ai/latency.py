@@ -133,15 +133,15 @@ def memlog_line(model: str, effort: str, chat: Stats, images: Stats) -> str:
     )
     if chat.samples_ms and not chat.passed:
         text += (
-            " p95 của chat vượt 5 giây: đo lại bằng --model với model nhanh hơn và đổi AI_MODEL"
-            " (cổng 3 đã chốt chatbot dùng model nhanh hơn khi vượt)."
+            " p95 của chat vượt 5 giây: đo lại bằng --model với model nhanh hơn rồi đổi"
+            " AI_CHAT_MODEL (cổng 3 đã chốt chatbot dùng model nhanh hơn khi vượt)."
         )
     return text
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="app.integrations.ai.latency")
-    parser.add_argument("--model", help="đo với model khác AI_MODEL")
+    parser.add_argument("--model", help="đo mọi hàm với model này thay cho cấu hình")
     parser.add_argument("--chat", type=int, default=20, help="số câu hỏi chatbot (tối đa 20)")
     parser.add_argument("--images", type=int, default=10, help="số ảnh mẫu")
     parser.add_argument("--memlog", action="store_true", help="ghi kết quả vào memlog kiến trúc")
@@ -154,17 +154,22 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = get_settings()
     if args.model:
-        settings = settings.model_copy(update={"ai_model": args.model})
+        settings = settings.model_copy(update={"ai_model": args.model, "ai_chat_model": args.model})
     if resolve_provider(settings) == "fake" and not args.allow_fake:
         print("Cần ANTHROPIC_API_KEY trong .env để đo model thật.", file=sys.stderr)
         return 2
     llm = build_llm(settings)
     chat, images = asyncio.run(measure(llm, args.chat, args.images))
-    print(f"Độ trễ qua LlmPort: {llm.provider} / {llm.model}, effort {settings.ai_effort}")
+    print(
+        f"Độ trễ qua LlmPort: {llm.provider}, effort {settings.ai_effort}; "
+        f"chat {llm.model_for('chat')}, ảnh {llm.model}"
+    )
     print(chat.line())
     print(images.line())
     if args.memlog:
-        line = memlog_line(llm.model, settings.ai_effort, chat, images)
+        line = memlog_line(
+            f"{llm.model_for('chat')} (chat), {llm.model} (ảnh)", settings.ai_effort, chat, images
+        )
         with MEMLOG.open("a", encoding="utf-8", newline="\n") as f:
             f.write(line + "\n")
         print(f"Đã ghi memlog: {MEMLOG}")

@@ -1,8 +1,9 @@
 """Chatbot hỗ trợ Người thuê (story 9.8; FR-41, NFR-18, NFR-19, NFR-20; màn NT-24).
 
-`POST /me/chat` lấy sẵn ở server Bảng giá theo loại Người thuê, số dư Ví, Nợ cước và vài Chuyến
-gần nhất của chính người hỏi, rồi gọi `LlmPort.chat` qua cổng AI (AD-20). Không gửi mã người dùng,
-email hay dữ liệu của ai khác (`ChatContext`).
+`POST /me/chat` lấy sẵn ở server giờ hiện tại, luật thuê, Bảng giá theo loại Người thuê, số dư Ví,
+Nợ cước và vài Chuyến gần nhất của chính người hỏi, rồi gọi `LlmPort.chat` qua cổng AI (AD-20).
+Không gửi mã người dùng, email hay dữ liệu của ai khác (`ChatContext`). Mỗi người bị giới hạn số câu
+mỗi phút và mỗi ngày (`CHAT_DAILY_LIMIT`).
 
 Chatbot không có công cụ ghi: endpoint chỉ đọc, không tạo Giao dịch, phiếu hay lệnh nào. Không lưu
 cuộc trò chuyện; app giữ vài lượt gần nhất và gửi kèm. Lỗi AI hay quá 5 giây thì `reply = null`
@@ -14,20 +15,32 @@ import math
 import time
 import uuid
 from collections import deque
+from datetime import date
 from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
+from app.core.config import get_settings
 from app.core.deps import SessionDep
 from app.core.enums import RenterKind, VehicleType
 from app.core.errors import AppError
 from app.core.permissions import CurrentUser, Perm, require
 from app.integrations.ai import get_llm
-from app.integrations.ai.port import ChatContext, ChatLink, ChatTurn, LlmPort, TariffLine, TripBrief
+from app.integrations.ai.port import (
+    ChatContext,
+    ChatLink,
+    ChatTurn,
+    LlmPort,
+    RentalRules,
+    TariffLine,
+    TripBrief,
+)
 from app.modules.catalog import service as catalog_service
+from app.modules.catalog import settings as catalog_settings
 from app.modules.fleet.models import Vehicle
 from app.modules.trips import repo as trips_repo
 from app.modules.wallet import service as wallet_service
@@ -41,6 +54,7 @@ HISTORY_TURNS = 6
 # Mỗi Người thuê tối đa 12 câu hỏi mỗi phút: mỗi câu là một lời gọi dịch vụ AI tính tiền.
 RATE_LIMIT = 12
 RATE_WINDOW_S = 60.0
+TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 TurnText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1500)]
@@ -72,6 +86,26 @@ class ChatOut(BaseModel):
 
 
 _recent: dict[uuid.UUID, deque[float]] = {}
+_daily: dict[uuid.UUID, tuple[date, int]] = {}
+
+
+def _check_limits(user_id: uuid.UUID) -> None:
+    """Chặn hỏi dồn (mỗi phút) và hỏi quá nhiều (mỗi ngày). Đếm trong bộ nhớ của tiến trình."""
+    today = clock.now().astimezone(TZ).date()
+    day, used = _daily.get(user_id, (today, 0))
+    if day != today:
+        used = 0
+    limit = get_settings().chat_daily_limit
+    if used >= limit:
+        raise AppError(
+            "CHAT_DAILY_LIMITED",
+            "daily chat quota reached",
+            status_code=429,
+            details={"limit": limit},
+        )
+    if not _allow(user_id):
+        raise AppError("CHAT_RATE_LIMITED", "too many chat messages", status_code=429)
+    _daily[user_id] = (today, used + 1)
 
 
 def _allow(user_id: uuid.UUID) -> bool:
@@ -87,6 +121,7 @@ def _allow(user_id: uuid.UUID) -> bool:
 
 def reset_rate_limit() -> None:
     _recent.clear()
+    _daily.clear()
 
 
 async def build_context(session: AsyncSession, user: CurrentUser) -> ChatContext:
@@ -123,8 +158,20 @@ async def build_context(session: AsyncSession, user: CurrentUser) -> ChatContext
                 to_station=names.get(str(t.end_station_id)) if t.end_station_id else None,
             )
         )
+    s = get_settings()
+    rules = RentalRules(
+        min_unlock_balance=s.min_unlock_balance,
+        low_battery_pct=s.low_battery_pct,
+        reservation_hold_minutes=await catalog_settings.get(session, "reservation_hold_minutes"),
+    )
     return ChatContext(
-        renter_kind=kind, balance=bal.balance, debt=bal.debt, tariffs=tariffs, recent_trips=recent
+        now=clock.now(),
+        renter_kind=kind,
+        balance=bal.balance,
+        debt=bal.debt,
+        rules=rules,
+        tariffs=tariffs,
+        recent_trips=recent,
     )
 
 
@@ -135,12 +182,12 @@ async def build_context(session: AsyncSession, user: CurrentUser) -> ChatContext
     description=(
         "Trả lời về giá, cách thuê, trả xe, số dư, Nợ cước và Chuyến gần đây của chính người "
         "hỏi. Chỉ đọc, không tạo Giao dịch hay phiếu. `reply = null` khi AI lỗi hoặc quá 5 giây. "
-        "Quá 12 câu mỗi phút thì 429 `CHAT_RATE_LIMITED`."
+        "Quá 12 câu mỗi phút thì 429 `CHAT_RATE_LIMITED`, quá số câu mỗi ngày "
+        "(`CHAT_DAILY_LIMIT`) thì 429 `CHAT_DAILY_LIMITED`."
     ),
 )
 async def chat(body: ChatIn, session: SessionDep, user: Chatter, llm: Llm) -> ChatOut:
-    if not _allow(user.id):
-        raise AppError("CHAT_RATE_LIMITED", "too many chat messages", status_code=429)
+    _check_limits(user.id)
     # Đọc xong thì trả kết nối CSDL trước khi chờ dịch vụ AI (tới 5 giây).
     async with session.begin():
         context = await build_context(session, user)

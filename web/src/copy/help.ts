@@ -19,6 +19,7 @@ export const HELP_TEXT = {
   busy: "Chatbot đang tạm bận.",
   retry: "Hỏi lại câu này",
   rateLimited: "Bạn chờ một phút rồi hỏi tiếp nhé.",
+  dailyLimited: "Hôm nay bạn hỏi đủ số câu rồi, mai hỏi tiếp nhé.",
   inputLabel: "Câu hỏi của bạn",
   remaining: (n: number) => `Còn ${n} ký tự`,
   send: "Gửi",

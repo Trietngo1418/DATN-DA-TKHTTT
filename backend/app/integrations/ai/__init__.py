@@ -32,6 +32,7 @@ def build_llm(settings: Settings) -> LlmPort:
         return AnthropicLlm(
             api_key=settings.anthropic_api_key,
             model=settings.ai_model,
+            chat_model=settings.ai_chat_model,
             effort=settings.ai_effort,
             fallbacks=settings.ai_fallbacks,
         )

@@ -73,6 +73,10 @@ class Settings(BaseSettings):
     ai_provider: Literal["auto", "anthropic", "fake"] = "auto"
     anthropic_api_key: str | None = None
     ai_model: str = "claude-opus-5-5"
+    # Chatbot trả lời ngắn, gọi nhiều: dùng model rẻ và nhanh hơn. Bỏ trống thì theo `ai_model`.
+    ai_chat_model: str | None = "claude-sonnet-5-5"
+    # Mỗi Người thuê hỏi chatbot tối đa bao nhiêu câu một ngày (giờ Việt Nam), để chặn lạm dụng.
+    chat_daily_limit: int = 40
     ai_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
     # Model từ chối vì chính sách thì API chạy lại trên model dự phòng mặc định; "off" để tắt.
     ai_fallbacks: Literal["default", "off"] = "default"

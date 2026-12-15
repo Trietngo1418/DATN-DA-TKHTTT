@@ -236,7 +236,13 @@ export default function Help() {
             </ol>
           )}
           {showError ? (
-            <FormAlert>{code === "CHAT_RATE_LIMITED" ? T.rateLimited : errorText(code)}</FormAlert>
+            <FormAlert>
+              {code === "CHAT_RATE_LIMITED"
+                ? T.rateLimited
+                : code === "CHAT_DAILY_LIMITED"
+                  ? T.dailyLimited
+                  : errorText(code)}
+            </FormAlert>
           ) : null}
           {/* Bám đáy màn khi cuộn qua cuộc trò chuyện dài; nền thẻ che các lượt chạy bên dưới. */}
           <form

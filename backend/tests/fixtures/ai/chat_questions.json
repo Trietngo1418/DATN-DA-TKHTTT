@@ -1,8 +1,10 @@
 {
   "context": {
+    "now": "2026-12-12T09:00:00+07:00",
     "renter_kind": "student",
     "balance": 45500,
     "debt": 0,
+    "rules": {"min_unlock_balance": 10000, "low_battery_pct": 20, "reservation_hold_minutes": 10},
     "tariffs": [
       {"vehicle_type": "e_scooter", "unlock_fee": 2000, "per_minute": 500, "per_km": 1000},
       {"vehicle_type": "e_bike", "unlock_fee": 1000, "per_minute": 250, "per_km": 500},

@@ -295,6 +295,22 @@ def test_anthropic_gui_dung_tham_so_va_doc_json() -> None:
     assert image["type"] == "image" and image["source"]["media_type"] == "image/jpeg"
 
 
+def test_chatbot_chay_model_rieng() -> None:
+    client, sent = _client(_response('{"reply": "Chào bạn", "link": "none"}'))
+    llm = AnthropicLlm(api_key="k", model="lon", chat_model="nhanh", client=client)
+    assert run(llm.chat("x", chat_context())).meta.model == "nhanh"
+    assert run(llm.check_return_photo(photo("r16-fail.jpg"))).meta.model == "lon"
+    assert [c["model"] for c in sent.calls] == ["nhanh", "lon"]
+    # Không đặt model riêng thì chatbot theo model chung.
+    assert AnthropicLlm(api_key="k", model="lon", client=client).model_for("chat") == "lon"
+
+
+def test_gio_gui_cho_model_la_gio_viet_nam() -> None:
+    ctx = chat_context().model_copy(update={"recent_trips": []})
+    utc = ctx.model_validate({**ctx.model_dump(), "now": "2026-12-11T18:30:00Z"})
+    assert utc.model_dump(mode="json")["now"] == "2026-12-12T01:30:00+07:00"
+
+
 def test_anthropic_tat_fallback_dung_endpoint_thuong() -> None:
     client, sent = _client(_response('{"helmet_on": true, "reason": "Đội mũ"}'))
     llm = AnthropicLlm(api_key="k", model="m", fallbacks="off", client=client)

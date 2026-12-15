@@ -1,7 +1,8 @@
 # Kết quả AI và học máy
 
 Bảng số liệu cho báo cáo đồ án (story 15.3, phần 15.4). Phần học máy điền từ lần chạy
-`report` ngày 15/12/2026. Phần AI tạo sinh chưa đo vì máy chưa có khóa API. Mỗi ô kèm `run_id`
+`report` ngày 15/12/2026. Phần AI tạo sinh đo cùng ngày bằng model thật, trừ dòng ảnh Báo hỏng còn
+chờ đủ ảnh chụp. Mỗi ô kèm `run_id`
 của lần chạy đó, để số trong báo cáo khớp với số trên màn quản trị.
 
 ## Lệnh đo
@@ -61,41 +62,57 @@ Gammerman và Shafer, 2005; Lei và cộng sự, 2018). Lượt dự báo giữ 
 
 ## AI tạo sinh
 
-Chưa đo. Máy chạy bảng này không có `ANTHROPIC_API_KEY`. Không có khóa thì `get_llm()` trả về
-`FakeLlm`. `FakeLlm` đọc nhãn từ tên tệp nên luôn được 100%: số đó không phải số đo AI, không điền
-vào đây.
+Đo ngày 15/12/2026 bằng `claude-opus-5-5`, mức suy luận `low`. Không có khóa thì `get_llm()` trả về
+`FakeLlm`, bản giả đọc nhãn từ tên tệp nên luôn được 100%: số đó không phải số đo AI, không điền vào
+đây.
 
 | Chỉ số | Yêu cầu | Ngưỡng | Số mẫu | Kết quả | Đạt | Model, phiên bản prompt | `run_id` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Phân loại ảnh Báo hỏng đúng loại lỗi | FR-42, NFR-21 | ≥ 70% | 30 ảnh chụp (đang có 0/30) | Chờ khóa API và ảnh chụp, chạy lệnh `uv run python -m app.ml.eval.llm --task damage` | Chưa đo | Chưa gọi model; prompt `classify_damage_photo` v1 | — |
-| Chấm Ảnh trả xe đúng đạt/không đạt | FR-47, NFR-21 | ≥ 70% | 30 ảnh tổng hợp | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task return --synthetic` | Chưa đo | Chưa gọi model; prompt `check_return_photo` v1 | — |
-| Chấm Ảnh đội mũ đúng có/không mũ | FR-48, NFR-21 | ≥ 70% | 30 ảnh tổng hợp | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task helmet --synthetic` | Chưa đo | Chưa gọi model; prompt `check_helmet_photo` v1 | — |
-| Phân loại khiếu nại Cước đúng loại | FR-50 | ≥ 70% | 30 khiếu nại soạn tay | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task complaint` | Chưa đo | Chưa gọi model; prompt `triage_complaint` v2 | — |
-| Tóm tắt khiếu nại không bịa số | FR-50 | 30/30 | 30 khiếu nại soạn tay | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task complaint` | Chưa đo | Chưa gọi model; prompt `triage_complaint` v2 | — |
+| Phân loại ảnh Báo hỏng đúng loại lỗi | FR-42, NFR-21 | ≥ 70% | 30 ảnh chụp (đang có 0/30) | Chờ ảnh chụp, chạy lệnh `uv run python -m app.ml.eval.llm --task damage` | Chưa đo | Chưa gọi model; prompt `classify_damage_photo` v1 | — |
+| Chấm Ảnh trả xe đúng đạt/không đạt | FR-47, NFR-21 | ≥ 70% | 30 ảnh tổng hợp, không phải ảnh chụp | 100% (30/30) | Đạt trên ảnh tổng hợp | `claude-opus-5-5`; prompt `check_return_photo` v1 | `eval:llm.return:20261215T062941:354442` |
+| Chấm Ảnh đội mũ đúng có/không mũ | FR-48, NFR-21 | ≥ 70% | 30 ảnh tổng hợp, không phải ảnh chụp | 100% (30/30) | Đạt trên ảnh tổng hợp | `claude-opus-5-5`; prompt `check_helmet_photo` v1 | `eval:llm.helmet:20261215T062957:481f01` |
+| Phân loại khiếu nại Cước đúng loại | FR-50 | ≥ 70% | 30 khiếu nại soạn tay | 96,7% (29/30) | Đạt | `claude-opus-5-5`; prompt `triage_complaint` v2 | `eval:llm.complaint:20261215T062920:3aa926` |
+| Tóm tắt khiếu nại không bịa số | FR-50 | 30/30 | 30 khiếu nại soạn tay | 30/30 | Đạt | `claude-opus-5-5`; prompt `triage_complaint` v2 | `eval:llm.complaint:20261215T062920:3aa926` |
 
-Ghi rõ ảnh thật hay ảnh tổng hợp ở cột "Số mẫu" khi điền.
+Ảnh tổng hợp là hình vẽ đơn giản, dễ hơn ảnh chụp ngoài bãi. Vì vậy 100% ở hai dòng ảnh chỉ cho thấy
+đường gọi AI và cách chấm chạy đúng, chưa nói được độ đúng với ảnh người dùng chụp.
 
-### Khi có khóa API
+Khiếu nại bị chấm khác nhãn là `kn-09`: "Tôi đã đỗ xe vào bãi và bấm kết thúc nhưng đồng hồ vẫn chạy
+thêm một lúc lâu". Nhãn là tính sai thời gian, AI xếp vào không kết thúc được chuyến. Câu này đọc theo
+cả hai nghĩa.
 
-1. Đặt `ANTHROPIC_API_KEY` trong `.env` ở gốc repo.
-2. Chạy `uv run python -m app.ml.eval report --llm` trong `backend/`. Lệnh chấm bốn tác vụ bằng
-   model thật, ghi `model_run` cho từng tác vụ, rồi in bảng AI và bảng thời gian phản hồi đã điền.
-3. Chép năm dòng AI và bốn dòng thời gian phản hồi vào đây, kèm `run_id` lệnh in ra.
-4. Đo chatbot riêng: `uv run python -m app.integrations.ai.latency`.
+### Đo lại
+
+1. Đặt `ANTHROPIC_API_KEY` trong `.env` ở gốc repo (`python scripts/cai-khoa.py anthropic`).
+2. Chạy từng lệnh `app.ml.eval.llm` ở bảng đầu trang, hoặc gộp: `uv run python -m app.ml.eval report --llm`.
+3. Đo chatbot riêng: `uv run python -m app.integrations.ai.latency`.
 
 Báo hỏng cần 30 ảnh chụp thật trong `backend/tests/fixtures/ai/images/damage/`, đúng tên tệp trong
-`damage.csv` (xem `CREDITS.md`). Hiện thư mục trống, nên dòng này vẫn "Chưa đo" dù có khóa. Ảnh trả
+`damage.csv` (xem `CREDITS.md`). Hiện thư mục trống, nên dòng này vẫn "Chưa đo". Ảnh trả
 xe và Ảnh đội mũ chấm trên ảnh tổng hợp cho tới khi có ảnh chụp.
 
 ## Thời gian phản hồi
 
 | Việc | Yêu cầu | Ngưỡng | Trung vị | Chậm nhất | Đạt |
 | --- | --- | --- | --- | --- | --- |
-| Chatbot trả lời | NFR-18 | ≤ 5 giây | Chờ khóa API, chạy lệnh `uv run python -m app.integrations.ai.latency` | — | Chưa đo |
-| Phân loại ảnh Báo hỏng | NFR-18 | ≤ 10 giây | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task damage` | — | Chưa đo |
-| Chấm Ảnh trả xe | NFR-18 | ≤ 10 giây | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task return --synthetic` | — | Chưa đo |
-| Chấm Ảnh đội mũ | NFR-18 | ≤ 10 giây | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task helmet --synthetic` | — | Chưa đo |
-| Phân loại và tóm tắt khiếu nại Cước | FR-50 | ≤ 10 giây | Chờ khóa API, chạy lệnh `uv run python -m app.ml.eval.llm --task complaint` | — | Chưa đo |
+| Chatbot trả lời (`claude-sonnet-5-5`, 20 câu) | NFR-18 | ≤ 5 giây | 1,78 giây | p95 2,33 giây | Đạt |
+| Phân loại ảnh Báo hỏng | NFR-18 | ≤ 10 giây | Chờ ảnh chụp, chạy lệnh `uv run python -m app.ml.eval.llm --task damage` | — | Chưa đo |
+| Chấm Ảnh trả xe | NFR-18 | ≤ 10 giây | 1,96 giây | 3,79 giây | Đạt |
+| Chấm Ảnh đội mũ | NFR-18 | ≤ 10 giây | 1,77 giây | 3,01 giây | Đạt |
+| Phân loại và tóm tắt khiếu nại Cước | FR-50 | ≤ 10 giây | 2,21 giây | 3,34 giây | Đạt |
+
+Chatbot đổi từ `claude-opus-5-5` sang `claude-sonnet-5-5` ngày 15/12/2026 theo quyết định của người
+làm đồ án. Cùng 20 câu hỏi với prompt v2, Opus cho trung vị 2,25 giây, p95 3,65 giây.
+
+### Chi phí và chặn lạm dụng của chatbot
+
+Một câu hỏi tốn trung bình khoảng 2.265 token vào và 108 token ra (đo 3 câu, chưa có lịch sử trò
+chuyện). Theo giá `claude-sonnet-5-5` ngày 15/12/2026 là 2 USD và 10 USD một triệu token, một câu hết
+khoảng 0,006 USD. Câu hỏi có kèm lịch sử trò chuyện tốn nhiều hơn.
+
+Các mức chặn: chỉ trả lời về việc thuê xe, câu ngoài lề nhận đúng một câu từ chối; mỗi câu hỏi tối đa
+500 ký tự; mỗi người tối đa 12 câu một phút và `CHAT_DAILY_LIMIT` câu một ngày (mặc định 40); phải đăng
+nhập bằng tài khoản Người thuê.
 
 ## Thông tin lần chạy
 
@@ -104,8 +121,8 @@ xe và Ảnh đội mũ chấm trên ảnh tổng hợp cho tới khi có ảnh 
 | Ngày chạy | 15/12/2026 |
 | Seed dữ liệu, ngày kết thúc lịch sử | 20261214, kiểm lùi seed 20261214–20261223; lịch sử hồ sơ `ml` đến hết 13/12/2026 |
 | Seed mô hình | 20261214 |
-| Model AI, mức suy luận | Chưa gọi (chờ khóa API); cấu hình `AI_MODEL` claude-opus-5-5, `AI_EFFORT` low |
-| Phiên bản prompt từng tác vụ | `classify_damage_photo` v1, `check_return_photo` v1, `check_helmet_photo` v1, `triage_complaint` v2, `chat` v2 |
+| Model AI, mức suy luận | `claude-opus-5-5` cho ảnh và khiếu nại (`AI_MODEL`), `claude-sonnet-5-5` cho chatbot (`AI_CHAT_MODEL`), mức `low` (`AI_EFFORT`) |
+| Phiên bản prompt từng tác vụ | `classify_damage_photo` v1, `check_return_photo` v1, `check_helmet_photo` v1, `triage_complaint` v2, `chat` v3 |
 | Luật sinh dữ liệu | `docs/du-lieu-lich-su-hoc-may.md` |
 | Commit của mã | `7d03390` |
 | Lệnh | `uv run python -m app.ml.eval report --no-db` (18 giây). Chạy hai lần, số giống hệt |
