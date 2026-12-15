@@ -224,3 +224,16 @@ export const photoShift = (u: number) =>
 /** Chương 2, kịch bản: sau màn nhập mã, điện thoại hiện "Đang mở khóa N-05" rồi "Đã mở khóa" tới lúc xe lăn bánh. */
 export const UNLOCKING_AT = lerp(stop("2").a, stop("2").b, 0.62);
 export const UNLOCKED_AT = lerp(stop("2").a, stop("2").b, 0.86);
+
+/**
+ * Chương 1, "Xe nào hiện cũng đi được": soi pin lần lượt từng xe của hàng (thứ tự `KTX_ROW`). Xe đủ pin được đánh
+ * dấu rồi hiện vào danh sách trên điện thoại; xe pin yếu (xe thứ hai) mờ đi, danh sách không có nó. Cả hàng xong
+ * trước giữa đoạn dừng, nên nhảy thẳng tới chương là thấy kết quả.
+ */
+export const ROW_AT: readonly number[] = [0.02, 0.12, 0.22, 0.3, 0.38].map((k) =>
+  lerp(stop("1").a, stop("1").b, k),
+);
+/** Số xe đã soi xong ở tiến độ u. */
+export const rowAt = (u: number): number => ROW_AT.filter((a) => u >= a).length;
+/** Sau danh sách là thẻ của N-05, dẫn vào chương 2 (mở khóa đúng chiếc đó). */
+export const CARD_AT = lerp(stop("1").a, stop("1").b, 0.9);

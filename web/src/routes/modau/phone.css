@@ -316,3 +316,97 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* Chương 1: danh sách xe của bãi, rồi thẻ của N-05. Dòng nào hiện là lượt soi pin đã tới xe đó (copy.css). */
+.hud[data-mode="list"] [data-s="card"] {
+  opacity: 1;
+}
+.hud .md-bay,
+.hud .md-vehicle {
+  transition:
+    opacity 0.25s,
+    translate 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.hud .md-bay {
+  padding: 14px 22px 26px;
+}
+.hud[data-mode="list"] .md-vehicle,
+.hud[data-mode="card"] .md-bay {
+  opacity: 0;
+  translate: 0 28px;
+}
+.md-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.md-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: calc(var(--on) * 86px);
+  opacity: var(--on);
+  overflow: hidden;
+  transition:
+    height 0.35s cubic-bezier(0.2, 0.8, 0.3, 1),
+    opacity 0.3s;
+}
+.md-list b {
+  white-space: nowrap;
+  font-size: 26px;
+  font-weight: 600;
+}
+.md-list .md-level {
+  flex: 1;
+  margin-left: 4px;
+}
+.md-list .pct {
+  width: 72px;
+  font-family: var(--font-display);
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.md-list .type {
+  margin-left: auto;
+  font-size: 22px;
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-list li,
+  .md-tick,
+  .md-batt {
+    transition: none;
+  }
+}
+/* Khổ dọc: hai cột, dòng thấp. */
+.md-sheet .md-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 24px;
+  margin-top: 8px;
+}
+.md-sheet .md-list svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.md-sheet .md-list li {
+  gap: 8px;
+  height: 46px;
+}
+.md-sheet .md-list b {
+  font-size: 17px;
+}
+.md-sheet .md-list .md-level {
+  display: none;
+}
+.md-sheet .md-list .pct {
+  margin-left: auto;
+  font-size: 26px;
+}
+.md-sheet .md-list .type {
+  font-size: 15px;
+}

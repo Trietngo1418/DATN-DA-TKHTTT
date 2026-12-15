@@ -35,7 +35,6 @@ import {
   TRACK_VH,
 } from "@/three/modau/story";
 import { GD_BAY_NAME } from "@/three/modau/Vehicles";
-import { KTX_BAY_NAME } from "../../../../tools/models/src/ktx/place";
 import { After } from "./After";
 import { AnchorProjector, Chapters } from "./Chapters";
 import { ModauMap } from "./ModauMap";
@@ -163,10 +162,10 @@ function Film({ params }: { params: URLSearchParams }) {
     return {
       // Chưa có bảng giá thì dùng giá mẫu, như số mẫu của chữ: màn chuyến, màn chốt không bao giờ trống.
       price: (tariffs.data && studentPrices(tariffs.data.items).e_scooter) || SAMPLE_SCOOTER_PRICE,
-      ktxCount: map.data ? count(KTX_BAY_NAME) : numbers.ktxBay,
+      lowBatteryPct: numbers.lowBatteryPct,
       classCount: map.data ? count(GD_BAY_NAME) : 10,
     };
-  }, [map.data, tariffs.data, numbers.ktxBay]);
+  }, [map.data, tariffs.data, numbers.lowBatteryPct]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("is-portrait", portrait);

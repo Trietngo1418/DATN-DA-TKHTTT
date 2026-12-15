@@ -8,10 +8,12 @@ import "./phone.css";
 import { Environment, Lightformer } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { Map as MapLibre, Marker } from "maplibre-gl";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
+import { VehicleDot } from "@/components/VehicleDot";
 import { MODAU_TEXT } from "@/copy/modau";
 import { RETURN_PHOTO_TEXT as RP } from "@/copy/trip";
+import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDistance, formatFareBreakdown, formatMoney } from "@/lib/format";
 import { ensureMapRuntime } from "@/map/protocol";
 import type { Price } from "@/map/publicData";
@@ -21,13 +23,14 @@ import { modelUrl } from "@/three/modau/assets";
 import { live } from "@/three/modau/live";
 import { n05RideS, RIDE_TOTAL } from "@/three/modau/rig";
 import { clamp } from "@/three/modau/story";
-import { GD_BAY_NAME as GD_BAY } from "@/three/modau/Vehicles";
+import { GD_BAY_NAME as GD_BAY, KTX_ROW } from "@/three/modau/Vehicles";
 import { loadModel } from "@/three/models";
 import { LECH_3_7 } from "../../../../tools/models/src/campus/plan";
-import { ktxToScene } from "../../../../tools/models/src/ktx/place";
+import { KTX_BAY_NAME, ktxToScene } from "../../../../tools/models/src/ktx/place";
 import { fareOf, KTX_TO_CLASS } from "./numbers";
 
 export type PhoneMode =
+  | "list"
   | "card"
   | "code"
   | "unlocking"
@@ -45,6 +48,53 @@ const FRAME_H = 806;
 
 /** N-05 của kịch bản: pin, quãng còn đi (số minh họa, khớp thẻ pin trên xe ở chương 1). */
 export const N05 = { code: "N-05", pct: 82, rangeKm: 21 } as const;
+
+/** Dấu kiểm bạc hà. */
+export function Tick() {
+  return (
+    <i className="md-tick">
+      <svg viewBox="0 0 24 24" aria-hidden>
+        <path d="M5 12.5l4.2 4.2L19 7" />
+      </svg>
+    </i>
+  );
+}
+
+/** Vạch mức pin có nấc ở ngưỡng cho thuê: thẻ trên xe và danh sách trên điện thoại dùng chung một hình. */
+export function Level({ pct, min }: { pct: number; min: number }) {
+  return (
+    <span className="md-level">
+      <i style={{ width: `${pct}%` }} />
+      <u style={{ left: `${min}%` }} />
+    </span>
+  );
+}
+
+/** Danh sách xe của Bãi ký túc xá trên app: cùng thứ tự với hàng xe ngoài sân, xe pin yếu không có dòng nào. Mỗi
+ * dòng hiện khi lượt soi pin tới xe đó (`--seen` của lớp chữ). */
+function BayList({ min }: { min: number }) {
+  return (
+    <ul className="md-list">
+      {KTX_ROW.map((r, row) =>
+        r.low ? null : (
+          <li key={r.code} style={{ "--row": row } as CSSProperties}>
+            <VehicleDot vehicleType={r.type} mode="renter" onCard size={28} />
+            <b>{r.code}</b>
+            {r.pct === undefined ? (
+              <span className="type">{VEHICLE_TYPE_TEXT[r.type]}</span>
+            ) : (
+              <>
+                <Level pct={r.pct} min={min} />
+                <span className="pct">{MODAU_TEXT.batteryPct(r.pct)}</span>
+              </>
+            )}
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
+
 /** Chuyến mẫu tới lúc N-05 đã đi quãng `s` m trên tuyến dựng (tỉ lệ theo chuyến mẫu Bãi ký túc xá → Bãi giảng
  * đường): giây và mét tăng cùng xe, khóa xe là đủ 1 phút 15 giây, 0,3 km. */
 function tripAt(s: number): { seconds: number; meters: number } {
@@ -164,18 +214,21 @@ const ROUTE_AM: [number, number, number][] = (
 const ON_BRIDGE = cur(-42.8, 190);
 const GD_AT = cur(4.4, 29.2);
 
-/** Ghim bãi kiểu app người thuê: ô "P" mực và số xe sẵn sàng; ghim lớn thêm tên bãi. */
-function pinEl(name: string, n: number, big: boolean): HTMLElement {
+/** Ghim bãi kiểu app người thuê: ô "P" mực và số xe sẵn sàng (nếu có); ghim lớn thêm tên bãi. */
+function pinEl(name: string, n: number | undefined, big: boolean): HTMLElement {
   const root = document.createElement("div");
   root.className = "md-pin";
   root.dataset.big = big ? "1" : "0";
   const p = document.createElement("span");
   p.className = "p";
   p.textContent = "P";
-  const c = document.createElement("span");
-  c.className = "n";
-  c.textContent = String(n);
-  root.append(p, c);
+  root.append(p);
+  if (n !== undefined) {
+    const c = document.createElement("span");
+    c.className = "n";
+    c.textContent = String(n);
+    root.append(c);
+  }
   if (big) {
     const t = document.createElement("span");
     t.className = "name";
@@ -185,7 +238,7 @@ function pinEl(name: string, n: number, big: boolean): HTMLElement {
   return root;
 }
 
-type Pin = { at: [number, number, number]; name: string; n: number; big?: boolean };
+type Pin = { at: [number, number, number]; name: string; n?: number; big?: boolean };
 
 function PhoneMap({
   center,
@@ -228,6 +281,11 @@ function PhoneMap({
     }
     // KTX mới xây chưa có trong bản đồ nền: vẽ mặt bằng chữ U cùng màu lớp nhà của nền.
     map.once("load", () => {
+      // Bản đồ danh sách xe chỉ cần ghim bãi: tên phường, tên đường bị mép máy cắt thì bỏ.
+      if (!route) {
+        for (const l of map.getStyle().layers)
+          if (l.type === "symbol") map.setLayoutProperty(l.id, "visibility", "none");
+      }
       const fill = map
         .getStyle()
         .layers.find((l) => l.type === "fill" && l.id.includes("building"));
@@ -364,9 +422,10 @@ function HelmetView({ scale }: { scale: number }) {
 export type PhoneData = {
   /** Giá sinh viên của scooter điện; null khi bảng giá chưa về (màn bỏ dòng giá, không hiện số đoán). */
   price: Price | null;
-  /** Xe sẵn sàng ở Bãi ký túc xá và Bãi giảng đường (số thật). */
-  ktxCount: number;
+  /** Xe sẵn sàng ở Bãi giảng đường (số thật). */
   classCount: number;
+  /** Ngưỡng pin cho thuê (%), theo luật thuê của hệ thống. */
+  lowBatteryPct: number;
 };
 
 /** Dòng cách tính cước, xuống dòng sau phí mở khóa như màn app. */
@@ -391,6 +450,12 @@ function Sheet({ mode, data }: { mode: PhoneMode; data: PhoneData }) {
   const p = data.price;
   return (
     <div className="md-sheet" aria-hidden data-mode={mode} data-dark={dark ? "1" : "0"}>
+      {mode === "list" ? (
+        <>
+          <p className="title">{KTX_BAY_NAME}</p>
+          <BayList min={data.lowBatteryPct} />
+        </>
+      ) : null}
       {mode === "card" ? (
         <>
           <p className="sub">{N05.code} · Scooter điện</p>
@@ -488,8 +553,8 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
   const dark = DARK.has(mode);
   const p = data.price;
   const ktxPins = useMemo(
-    () => [{ at: ktxToScene(56, 0, 34.1), name: "Bãi ký túc xá", n: data.ktxCount, big: true }],
-    [data.ktxCount],
+    () => [{ at: ktxToScene(56, 0, 34.1), name: KTX_BAY_NAME, big: true }],
+    [],
   );
   const classPins = useMemo(
     () => [{ at: GD_AT, name: GD_BAY, n: data.classCount }],
@@ -512,10 +577,13 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
     >
       <div className="hud-phone">
         <div className="hud-screen">
-          {has("card") ? (
+          {has("list") || has("card") ? (
             <section data-s="card">
-              <PhoneMap center={centre} zoom={17.2} bearing={-37} pins={ktxPins} />
-              <div className="sheet">
+              <PhoneMap center={centre} zoom={16.3} bearing={-37} pins={ktxPins} padBottom={430} />
+              <div className="sheet md-bay">
+                <BayList min={data.lowBatteryPct} />
+              </div>
+              <div className="sheet md-vehicle">
                 <p className="t-sub">{N05.code} · Scooter điện</p>
                 <p className="t-big">Pin {N05.pct}%</p>
                 <div className="hud-bar">

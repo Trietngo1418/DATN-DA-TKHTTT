@@ -10,19 +10,161 @@
 .md-copy .blk {
   visibility: hidden;
 }
+/* Bề rộng đúng bằng chữ: thẻ neo né theo khung này. */
+.md-copy .blk p.sub {
+  width: fit-content;
+}
 .md-copy .chips {
   z-index: 3;
 }
-.md-copy .batt.low {
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 600;
-  padding: 8px 10px;
-  margin-top: -36px;
+/* Chương 1, soi pin từng xe: thẻ trên ghi đông có số pin và vạch mức, nấc đen là ngưỡng cho thuê. `--seen` là số xe
+   đã soi, `--row` là thứ tự xe trong hàng; `--on` thành 1 khi lượt soi tới xe đó. */
+.md-copy {
+  --seen: 0;
 }
-html.is-portrait .md-copy .batt.low {
-  font-size: 13px;
-  padding: 6px 8px;
+.md-copy .md-batt,
+.md-copy .md-low,
+.md-list li {
+  --on: clamp(0, calc(var(--seen) - var(--row)), 1);
+}
+.md-copy .md-batt {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* Cỡ thẻ theo bề rộng khung để giữ tỉ lệ với xe: 26px chữ ở khung 1440 trở xuống, 35px ở 1920. */
+  font-size: clamp(26px, 1.82vw, 35px);
+  margin: -2em 0 0 -1.7em;
+  padding: 0.3em 0.45em 0.4em;
+  width: 3.4em;
+  border-radius: 0.54em;
+  background: var(--color-card);
+  color: var(--color-ink);
+  visibility: hidden;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+.md-copy .md-batt b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.md-copy .md-batt .md-level {
+  margin-top: 6px;
+}
+/* Xe đạp không có pin: chỉ có dấu kiểm. */
+.md-copy .md-batt:not(:has(b)) {
+  width: 0;
+  padding: 0;
+  margin-left: 0;
+  background: none;
+}
+.md-copy .md-batt:not(:has(b)) .md-tick {
+  position: static;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+}
+.md-tick {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-mint);
+  opacity: var(--on);
+  scale: var(--on);
+  transition:
+    opacity 0.2s,
+    scale 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.md-tick svg {
+  width: 62%;
+  height: 62%;
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.md-level {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-mist);
+}
+.md-level i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--color-vehicle-teal);
+  transition: background-color 0.3s;
+}
+.md-level u {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-ink);
+  transition: background-color 0.3s;
+}
+/* N-03 là xe thứ hai của hàng: soi tới nó thì thẻ đỏ, câu "Pin yếu" hiện trên sân trước đầu xe. */
+.md-copy .md-low {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 9px 14px;
+  border-radius: 999px;
+  translate: -60% calc((1 - var(--on)) * 10px);
+  background: var(--color-danger-strong);
+  color: var(--color-card);
+  font-size: clamp(17px, 1.2vw, 23px);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  visibility: hidden;
+}
+.md-copy:is([data-seen="0"], [data-seen="1"]) .md-low {
+  /* biome-ignore lint/complexity/noImportantStyles: lớp neo ghi độ hiện bằng style inline mỗi khung */
+  opacity: 0 !important;
+}
+.md-copy:not([data-seen="0"], [data-seen="1"]) .md-batt[data-low="1"] {
+  background: var(--color-danger-strong);
+  color: var(--color-card);
+}
+.md-copy:not([data-seen="0"], [data-seen="1"]) .md-batt[data-low="1"] .md-level {
+  background: rgb(255 255 255 / 0.3);
+}
+.md-copy:not([data-seen="0"], [data-seen="1"]) .md-batt[data-low="1"] .md-level :is(i, u) {
+  background: var(--color-card);
+}
+html.is-portrait .md-copy .md-batt {
+  font-size: 20px;
+  width: 66px;
+  margin: -46px 0 0 -33px;
+  padding: 7px 9px 9px;
+  border-radius: 12px;
+}
+html.is-portrait .md-copy .md-tick {
+  top: -9px;
+  right: -9px;
+  width: 22px;
+  height: 22px;
+}
+html.is-portrait .md-copy .md-low {
+  translate: -44% calc((1 - var(--on)) * 10px);
+  padding: 7px 12px;
+  font-size: 14px;
 }
 .md-copy .md-place,
 .md-copy .md-label {

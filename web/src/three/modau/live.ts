@@ -13,4 +13,6 @@ export const live = {
   reduced: false,
   /** Độ hiện chung của lớp chữ (1 thường; tắt dần rồi hiện lại trong cú bay). */
   fade: 1,
+  /** Chương 1: số xe của hàng đã soi pin (0 tới `ROW_AT.length`), đuổi theo `rowAt(u)` từng xe một. */
+  row: 0,
 };

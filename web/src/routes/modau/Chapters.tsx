@@ -25,12 +25,14 @@ import {
 } from "@/three/modau/sabanGeo";
 import {
   blockOpacity,
+  CARD_AT,
   LOCK_AT,
   nearestStop,
   PHOTO_FROM,
   PHOTO_OK,
   photoShift,
   RIDE_COPY_FROM,
+  rowAt,
   STOPS,
   type StopId,
   stopIndex,
@@ -38,10 +40,10 @@ import {
   UNLOCKED_AT,
   UNLOCKING_AT,
 } from "@/three/modau/story";
-import { GD_HERO_SLOT, gdSlot, KTX_ROW, ktxSlot } from "@/three/modau/Vehicles";
+import { GD_HERO_SLOT, gdSlot, KTX_ROW } from "@/three/modau/Vehicles";
 import { LECH_3_7 } from "../../../../tools/models/src/campus/plan";
 import { ktxToScene } from "../../../../tools/models/src/ktx/place";
-import { Phone, type PhoneData, type PhoneMode } from "./Phone";
+import { Level, Phone, type PhoneData, type PhoneMode, Tick } from "./Phone";
 
 /* ---------- thẻ neo trên cảnh ---------- */
 
@@ -53,6 +55,10 @@ type Anchor = {
   track?: (u: number) => V3;
   kind: "place" | "batt" | "low" | "label" | "time" | "card";
   text: string;
+  /** Chương 1: thứ tự của xe trong hàng (soi tới thì thẻ đổi), mức pin và xe pin yếu. */
+  row?: number;
+  pct?: number;
+  low?: boolean;
   /** Dòng phụ của thẻ (thẻ ước tính, thẻ chốt). */
   lines?: string[];
   /** Độ dời thẻ khỏi chấm neo (px), cuống chéo nối chấm với góc thẻ. */
@@ -102,6 +108,10 @@ function tableAnchors(n: ModauNumbers): Anchor[] {
   ];
 }
 
+/** Điểm trong ô đỗ thứ `slot`, cách tâm ô `ahead` m về phía đầu xe, cao `y` m. */
+const inSlot = (slot: number, ahead: number, y: number): V3 =>
+  ktxToScene(56 - ahead, 0.07 + y, 27.9 + 0.78 * (slot + 0.5));
+
 function anchors(n: ModauNumbers): Anchor[] {
   const out: Anchor[] = [
     // Nhãn bãi neo trên biển P có thật ở mép bãi (chương 0).
@@ -114,17 +124,28 @@ function anchors(n: ModauNumbers): Anchor[] {
       text: MODAU_TEXT.craneLabel,
     },
   ];
-  // Thẻ pin cùng một độ cao ngay trên ghi đông mọi xe điện (chương 1).
-  for (const r of KTX_ROW) {
-    if (r.pct === undefined) continue;
-    const [x, y, z] = ktxSlot(r.slot);
+  // Chương 1: thẻ pin cùng một độ cao ngay trên ghi đông; xe đạp không có pin, chỉ có dấu kiểm. Câu "Pin yếu" nằm
+  // trên mặt sân trước đầu N-03, không chen giữa các thẻ pin.
+  KTX_ROW.forEach((r, row) => {
     out.push({
       id: "1",
-      at: [x, y + 1.3, z],
-      kind: r.low ? "low" : "batt",
-      text: r.low ? MODAU_TEXT.lowBattery : MODAU_TEXT.batteryPct(r.pct),
+      at: r.pct === undefined ? inSlot(r.slot, 0.7, 1.08) : inSlot(r.slot, 0, 1.26),
+      kind: "batt",
+      text: r.pct === undefined ? "" : MODAU_TEXT.batteryPct(r.pct),
+      row,
+      pct: r.pct,
+      low: r.low,
     });
-  }
+    if (r.low) {
+      out.push({
+        id: "1",
+        at: inSlot(r.slot, 0.82, 0),
+        kind: "low",
+        text: MODAU_TEXT.lowBattery,
+        row,
+      });
+    }
+  });
   return [...out, ...tableAnchors(n)];
 }
 
@@ -134,6 +155,8 @@ const anchorNodes: {
   at: Vector3;
   id: StopId;
   track?: (u: number) => V3;
+  /** Khoảng hở thêm với khối chữ (px): thẻ pin có dấu kiểm nhô lên trên góc. */
+  gap: number;
 }[] = [];
 
 /** Chỗ N-05 trên màn (px) khi đã đỗ ở ô trả xe: điện thoại dời tới đó lúc chụp ảnh trả xe (`AnchorProjector` ghi). */
@@ -186,7 +209,10 @@ export function AnchorProjector() {
       // Chỗ đặt: thử đứng yên, rồi sát trên hay sát dưới từng vật cản (thẻ đã đặt, khối chữ), chọn chỗ dời ít nhất
       // không chạm vật cản nào và không chui dưới thanh trên. Dời một lượt rồi thôi (soát 15/12) thì thẻ né thẻ này
       // lại đè thẻ kia.
-      const obstacles = [...placed, ...copy];
+      const obstacles = [
+        ...placed,
+        ...copy.map((c) => new DOMRect(c.x, c.y, c.width, c.height + a.gap)),
+      ];
       const left = r.left + dx;
       const free = (d: number) =>
         r.top + d >= 96 &&
@@ -216,7 +242,14 @@ function Anchors({ n }: { n: ModauNumbers }) {
     anchorNodes.length = 0;
     list.forEach((a, i) => {
       const el = refs.current[i];
-      if (el) anchorNodes.push({ el, at: new Vector3(...a.at), id: a.id, track: a.track });
+      if (el)
+        anchorNodes.push({
+          el,
+          at: new Vector3(...a.at),
+          id: a.id,
+          track: a.track,
+          gap: a.kind === "batt" ? 14 : 0,
+        });
     });
     return () => {
       anchorNodes.length = 0;
@@ -226,11 +259,12 @@ function Anchors({ n }: { n: ModauNumbers }) {
     <div aria-hidden className="chips">
       {list.map((a, i) => (
         <span
-          key={`${a.id}-${a.text}`}
+          key={`${a.id}-${a.row ?? ""}-${a.kind}-${a.text}`}
           ref={(el) => {
             refs.current[i] = el;
           }}
-          className={`${a.kind === "batt" ? "batt" : a.kind === "low" ? "batt low" : `md-${a.kind}`}${a.wideOnly ? " md-wide-only" : ""}`}
+          className={`md-${a.kind}${a.wideOnly ? " md-wide-only" : ""}`}
+          data-low={a.low ? "1" : undefined}
           style={
             a.lead
               ? ({
@@ -239,7 +273,9 @@ function Anchors({ n }: { n: ModauNumbers }) {
                   "--sw": `${Math.hypot(18 + a.lead[0], 14 + a.lead[1])}px`,
                   "--sa": `${(-Math.atan2(14 + a.lead[1], 18 + a.lead[0]) * 180) / Math.PI}deg`,
                 } as CSSProperties)
-              : undefined
+              : a.row === undefined
+                ? undefined
+                : ({ "--row": a.row } as CSSProperties)
           }
         >
           {a.kind === "card" ? (
@@ -248,6 +284,16 @@ function Anchors({ n }: { n: ModauNumbers }) {
               {(a.lines ?? []).map((l) => (
                 <em key={l}>{l}</em>
               ))}
+            </>
+          ) : a.kind === "batt" ? (
+            <>
+              {a.pct === undefined ? null : (
+                <>
+                  <b>{a.text}</b>
+                  <Level pct={a.pct} min={n.lowBatteryPct} />
+                </>
+              )}
+              {a.low ? null : <Tick />}
             </>
           ) : (
             a.text
@@ -288,7 +334,7 @@ function scrimImage(vertical: boolean): string {
   return `url(${c.toDataURL()})`;
 }
 
-/** Mặt nạ mờ dần xuống dưới (đặc tới 70% rồi trong dần): màn mờ chương 1 chỉ phủ vùng chữ, hàng xe ở nửa dưới
+/** Mặt nạ mờ dần xuống dưới (đặc tới 84%, hết câu phụ, rồi trong dần): màn mờ chương 1 chỉ phủ vùng chữ, hàng xe ở nửa dưới
  * giữ nguyên màu. Ảnh canvas nhỏ kéo giãn như màn mờ, không dùng gradient CSS. */
 function fadeDownMask(): string {
   const c = document.createElement("canvas");
@@ -298,7 +344,7 @@ function fadeDownMask(): string {
   if (!g) return "";
   const grad = g.createLinearGradient(0, 0, 0, 128);
   grad.addColorStop(0, "rgba(0,0,0,1)");
-  grad.addColorStop(0.7, "rgba(0,0,0,1)");
+  grad.addColorStop(0.84, "rgba(0,0,0,1)");
   grad.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = grad;
   g.fillRect(0, 0, 4, 128);
@@ -361,8 +407,12 @@ function phoneModeAt(u: number): PhoneMode | undefined {
   if (u >= UNLOCKED_AT && u < RIDE_COPY_FROM) return "unlocked";
   if (u >= UNLOCKING_AT && u < RIDE_COPY_FROM) return "unlocking";
   if (u >= PHOTO_FROM && u < LOCK_AT) return "photo";
+  if (u < CARD_AT) return "list";
   return PHONE_AT[STOPS[nearestStop(u)].id];
 }
+
+/** Cách nhau giữa hai xe liên tiếp của lượt soi pin (ms). */
+const ROW_STEP_MS = 160;
 
 const PHONE_AT: Partial<Record<StopId, PhoneMode>> = {
   "1": "card",
@@ -389,6 +439,7 @@ export function Chapters({
   const phoneBox = useRef<HTMLDivElement>(null);
   const dock = useRef<HTMLDivElement>(null);
   const sheets = useRef<(HTMLDivElement | null)[]>([]);
+  const root = useRef<HTMLDivElement>(null);
   // Chưa có màn nào trước khi điện thoại hiện lần đầu: không dựng bản đồ điện thoại ở chương 0.
   const [mode, setMode] = useState<PhoneMode | null>(null);
   const bgH = useMemo(() => scrimImage(false), []);
@@ -397,8 +448,21 @@ export function Chapters({
 
   useEffect(() => {
     let raf = 0;
-    const tick = () => {
+    let stepped = 0;
+    const tick = (now: number) => {
       const u = live.u;
+      // Soi pin từng xe một: cuộn nhanh thì các xe vẫn lần lượt, không đổi cùng lúc. Chương 1 chưa hiện hay đã qua
+      // thì về thẳng kết quả.
+      const goal = rowAt(u);
+      const jump = live.reduced || stopOpacity("1", u) < 0.01;
+      if (live.row !== goal && (jump || now - stepped > ROW_STEP_MS)) {
+        live.row = jump ? goal : live.row + Math.sign(goal - live.row);
+        stepped = now;
+      }
+      if (root.current && root.current.dataset.seen !== String(live.row)) {
+        root.current.dataset.seen = String(live.row);
+        root.current.style.setProperty("--seen", String(live.row));
+      }
       BLOCKS.forEach((b, i) => {
         const el = blocks.current[i];
         if (!el) return;
@@ -460,7 +524,7 @@ export function Chapters({
   // Giờ trên thanh trạng thái theo màn đang hiện: buổi chiều chỉ ở màn chụp ảnh đội mũ (chương 5).
   const clock = mode === "helmet" ? "16:30" : "7:52";
   return (
-    <div className="landing md-copy">
+    <div ref={root} className="landing md-copy" data-seen="0">
       <Anchors n={numbers} />
       {BLOCKS.map((b, i) => {
         const t = chapterText(b.ch, numbers);

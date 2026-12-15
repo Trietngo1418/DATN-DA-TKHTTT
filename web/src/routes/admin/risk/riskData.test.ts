@@ -27,7 +27,6 @@ function item(over: Partial<RiskItem> = {}): RiskItem {
 }
 
 describe("màn xe dễ hỏng", () => {
-
   it("yếu tố viết bằng lời thường kèm đơn vị, không lộ mã", () => {
     expect(factorsText(item())).toBe("báo hỏng 10 lần trong 90 ngày, đổ 3 lần");
     expect(

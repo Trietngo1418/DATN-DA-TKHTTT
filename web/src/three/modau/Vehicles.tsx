@@ -34,7 +34,7 @@ const DETAIL = ["scooter-n05.glb", "ebike.glb", "bike.glb"] as const;
 /** Bán kính quanh máy dùng bản chi tiết (m). */
 export const NEAR = 8;
 
-/** `fade`: xe app đang ẩn (pin yếu), vẽ khối xám nhạt như bản thử cổng b. */
+/** `fade`: xe pin yếu, chuyển dần sang khối xám nhạt khi chương 1 soi tới nó (`GhostFade`). */
 export type Pose = { type: number; matrix: Matrix4; code?: string; fade?: boolean };
 
 type Part = { geometry: BufferGeometry; material: Material | Material[]; local: Matrix4 };
@@ -61,17 +61,41 @@ function partsOf(scene: Mesh["parent"]): Part[] {
   return out;
 }
 
-/** Vật liệu xe app đang ẩn: khối đặc xám nhạt, tương phản thấp, không ảnh (bản thử `prep(fade)`). */
+/** Độ mờ của xe pin yếu: 0 như xe thường, 1 là khối xám nhạt, tắt đèn. Dùng chung cho mọi vật liệu của nó. */
+const ghost = { value: 0 };
+
+/** Vật liệu xe pin yếu: như xe thường, ngả dần sang xám nhạt tương phản thấp theo `ghost`. */
 function faded(x: Material): Material {
-  const c = x.clone() as Material & { color?: Color; map?: unknown; emissive?: Color };
-  if (c.color) {
-    const l = c.color.getHSL({ h: 0, s: 0, l: 0 }).l;
-    c.color.setHSL(0, 0, 0.55 + l * 0.35);
-  }
-  if (c.emissive) c.emissive.setRGB(0, 0, 0);
-  if ("map" in c) c.map = null;
-  c.needsUpdate = true;
+  const c = x.clone();
+  c.onBeforeCompile = (sh) => {
+    sh.uniforms.uGhost = ghost;
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uGhost;")
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        {
+          float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+          float lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55 + 0.35 * (hi + lo) * 0.5), uGhost);
+        }`,
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1.0 - uGhost;",
+      );
+  };
+  c.customProgramCacheKey = () => "modau-ghost";
   return c;
+}
+
+/** Chương 1 soi tới xe pin yếu thì nó mờ đi trong chừng nửa giây; cuộn ngược thì trở lại. */
+function GhostFade() {
+  useFrame((_, dt) => {
+    const goal = live.row > LOW_ROW ? 1 : 0;
+    ghost.value = live.reduced ? goal : goal + (ghost.value - goal) * Math.exp(-dt / 0.16);
+  });
+  return null;
 }
 
 /** Tải lưới của ba Loại xe ở một bản (vừa hoặc chi tiết); `null` khi chưa tải xong hoặc chưa được tải. */
@@ -202,6 +226,7 @@ export function LodVehicles({
 
   return (
     <>
+      {anyFade ? <GhostFade /> : null}
       {[...farMeshes, ...nearMeshes, ...farFade, ...nearFade].flat().map((m) => (
         <primitive key={m.uuid} object={m} />
       ))}
@@ -212,8 +237,8 @@ export function LodVehicles({
 /** Tâm ô thứ i của Bãi ký túc xá (vạch ở v = 27,9 + 0,78 k trong ktx.ts), như bản thử cổng b. */
 export const ktxSlot = (i: number) => ktxToScene(56.0, 0.07, 27.9 + 0.78 * (i + 0.5));
 
-/** Hàng xe Bãi ký túc xá của khung chương 1 đã duyệt (bản thử cổng b): ô, mã, pin; N-03 pin yếu vẽ mờ như app ẩn
- * nó. Xe khác của bãi theo dữ liệu nạp đỗ ở các ô ngoài khung (`KTX_SPARE`). */
+/** Hàng xe Bãi ký túc xá của khung chương 1 đã duyệt (bản thử cổng b): ô, mã, pin, từ trái sang phải khung hình;
+ * N-03 pin yếu nên app không hiện. Xe khác của bãi theo dữ liệu nạp đỗ ở các ô ngoài khung (`KTX_SPARE`). */
 export const KTX_ROW: readonly {
   slot: number;
   code: string;
@@ -227,6 +252,7 @@ export const KTX_ROW: readonly {
   { slot: 4, code: "N-07", type: "e_bike", pct: 76 },
   { slot: 3, code: "N-08", type: "bike" },
 ];
+const LOW_ROW = KTX_ROW.findIndex((r) => r.low);
 const KTX_SPARE = [2, 1, 0, 11, 12, 13, 14, 15];
 
 /** Mã xe của người thuê trong kịch bản: đi từ Bãi ký túc xá (ô 8) tới Bãi giảng đường (ô 6 của hàng mái che). */

@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import { CHAPTER_IDS } from "./assets";
 import {
   blockOpacity,
+  CARD_AT,
   chapterAt,
   chapterEntry,
   chapterHash,
   craneMix,
   nearestStop,
   RIDE_COPY_FROM,
+  ROW_AT,
+  rowAt,
   SLOW_ZONES,
   STOPS,
   scrollFor,
@@ -156,5 +159,16 @@ describe("làm mượt", () => {
     expect(blockOpacity("3", RIDE_COPY_FROM + 0.01)).toBe(1);
     expect(blockOpacity("3", STOPS[stopIndex("3")].a)).toBe(1);
     expect(blockOpacity("3", STOPS[stopIndex("3")].a + 0.01)).toBe(1);
+  });
+
+  it("chương 1 soi pin từng xe, giữa đoạn dừng đã xong cả hàng và vẫn còn ở danh sách", () => {
+    const s = STOPS[stopIndex("1")];
+    expect(rowAt(s.a)).toBe(0);
+    expect(rowAt(ROW_AT[1] - 1e-6)).toBe(1);
+    expect(rowAt(ROW_AT[1] + 1e-6)).toBe(2);
+    const mid = stopEntry(stopIndex("1"));
+    expect(rowAt(mid)).toBe(ROW_AT.length);
+    expect(CARD_AT).toBeGreaterThan(mid);
+    expect(CARD_AT).toBeLessThan(s.b);
   });
 });
