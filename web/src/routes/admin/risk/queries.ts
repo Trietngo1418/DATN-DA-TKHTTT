@@ -19,7 +19,10 @@ export function useFailureRisk() {
   });
 }
 
-type RerunPath = "/api/v1/staff/failure-risk/runs" | "/api/v1/staff/behavior-clusters/runs";
+type RerunPath =
+  | "/api/v1/staff/failure-risk/runs"
+  | "/api/v1/staff/behavior-clusters/runs"
+  | "/api/v1/staff/forecasts/runs";
 
 /**
  * Nút "Chạy lại": gửi yêu cầu, hỏi trạng thái mỗi 2 giây, xong thì làm mới `refresh`.

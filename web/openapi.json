@@ -7126,6 +7126,175 @@
         ]
       }
     },
+    "/api/v1/staff/sim/drive/{vehicle_code}": {
+      "get": {
+        "tags": [
+          "simcontrol"
+        ],
+        "summary": "Màn lái thử: Xe, ngưỡng sự kiện, điểm trừ, Điểm lái tạm tính, Cảnh báo đang mở",
+        "operationId": "drive_info_api_v1_staff_sim_drive__vehicle_code__get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Vehicle Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveInfoOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/sim/drive": {
+      "post": {
+        "tags": [
+          "simcontrol"
+        ],
+        "summary": "Một khung lái thử: Xe ảo gửi bản tin như cảm biến đọc được",
+        "operationId": "drive_frame_api_v1_staff_sim_drive_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveFrameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveAckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/sim/drive/end": {
+      "post": {
+        "tags": [
+          "simcontrol"
+        ],
+        "summary": "Thôi lái thử: Xe ảo đứng yên tại chỗ",
+        "operationId": "drive_end_api_v1_staff_sim_drive_end_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveEndIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveAckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/staff/failure-risk": {
       "get": {
         "tags": [
@@ -8566,6 +8735,14 @@
               }
             ],
             "title": "Running Run Id"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ClusterCheckOut"
+            },
+            "type": "array",
+            "title": "Checks",
+            "description": "Độ khớp của mô hình với các kiểu người thuê đã biết, từ lần chạy đang hiện"
           }
         },
         "type": "object",
@@ -9055,6 +9232,34 @@
           "text"
         ],
         "title": "ChatTurnIn"
+      },
+      "ClusterCheckOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Kiểu người thuê đã biết của dữ liệu mẫu"
+          },
+          "share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share",
+            "description": "Tỉ lệ người kiểu này nằm cùng một nhóm"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed",
+            "description": "Đạt ngưỡng ≥ 80% và tên nhóm khớp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "share",
+          "passed"
+        ],
+        "title": "ClusterCheckOut"
       },
       "ClusterFeatureOut": {
         "properties": {
@@ -10213,6 +10418,282 @@
           "station_id"
         ],
         "title": "DestinationIn"
+      },
+      "DriveAckOut": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted",
+            "description": "Khung lái: False khi khung tới quá sát khung trước nên bị bỏ"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accepted"
+        ],
+        "title": "DriveAckOut"
+      },
+      "DriveEndIn": {
+        "properties": {
+          "vehicle_code": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Vehicle Code",
+            "examples": [
+              "N-05"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_code"
+        ],
+        "title": "DriveEndIn"
+      },
+      "DriveFrameIn": {
+        "properties": {
+          "vehicle_code": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 1,
+            "title": "Vehicle Code",
+            "examples": [
+              "N-05"
+            ]
+          },
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "heading": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": 0.0,
+            "title": "Heading",
+            "description": "Hướng đầu xe, độ theo chiều kim đồng hồ từ bắc"
+          },
+          "speed_kmh": {
+            "type": "number",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Speed Kmh"
+          },
+          "ax": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": -30.0,
+            "title": "Ax",
+            "description": "Gia tốc dọc (m/s²), âm là giảm tốc"
+          },
+          "ay": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": -30.0,
+            "title": "Ay",
+            "description": "Gia tốc ngang (m/s²)"
+          },
+          "tilt_deg": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Tilt Deg",
+            "description": "Góc nghiêng so với phương thẳng đứng"
+          },
+          "events": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "hard_brake",
+                "hard_accel",
+                "fall"
+              ]
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Events",
+            "description": "Sự kiện cảm biến phát hiện trong khung này (mỗi loại tối đa một lần)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_code",
+          "lon",
+          "lat",
+          "heading",
+          "speed_kmh",
+          "ax",
+          "ay",
+          "tilt_deg"
+        ],
+        "title": "DriveFrameIn"
+      },
+      "DriveInfoOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct"
+          },
+          "lock": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lock"
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "in_area": {
+            "type": "boolean",
+            "title": "In Area",
+            "description": "Xe đang ở Cơ sở N (lái thử chỉ ở Cơ sở N)"
+          },
+          "speed_limit_kmh": {
+            "type": "integer",
+            "title": "Speed Limit Kmh",
+            "description": "Giới hạn tốc độ scooter điện (cấu hình)"
+          },
+          "hard_brake_ms2": {
+            "type": "number",
+            "title": "Hard Brake Ms2",
+            "description": "Ngưỡng phanh gấp, gia tốc dọc âm (m/s²)"
+          },
+          "hard_accel_ms2": {
+            "type": "number",
+            "title": "Hard Accel Ms2",
+            "description": "Ngưỡng tăng tốc gấp (m/s²)"
+          },
+          "fall_tilt_deg": {
+            "type": "number",
+            "title": "Fall Tilt Deg",
+            "description": "Góc nghiêng mô hình bất thường coi là đổ"
+          },
+          "weights": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Weights",
+            "description": "Điểm trừ mỗi lần: phanh gấp, tăng tốc gấp, đổ"
+          },
+          "trip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DriveTripOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chuyến đang mở trên Xe"
+          },
+          "open_alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertKind"
+            },
+            "type": "array",
+            "title": "Open Alerts",
+            "description": "Loại Cảnh báo chưa xử lý của Xe"
+          },
+          "driving": {
+            "type": "boolean",
+            "title": "Driving",
+            "description": "Trình giả lập đang nhận khung lái cho Xe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "status",
+          "battery_pct",
+          "lock",
+          "lon",
+          "lat",
+          "in_area",
+          "speed_limit_kmh",
+          "hard_brake_ms2",
+          "hard_accel_ms2",
+          "fall_tilt_deg",
+          "weights",
+          "trip",
+          "open_alerts",
+          "driving"
+        ],
+        "title": "DriveInfoOut"
+      },
+      "DriveTripOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "driving_score": {
+            "type": "integer",
+            "title": "Driving Score",
+            "description": "Điểm lái tạm tính tới lúc này, trọng số hiện hành"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts",
+            "description": "Số Sự kiện lái theo loại trong Chuyến"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "driving_score",
+          "counts"
+        ],
+        "title": "DriveTripOut"
       },
       "DrivingEventKind": {
         "enum": [

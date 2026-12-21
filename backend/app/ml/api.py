@@ -452,6 +452,12 @@ class OtherGroupOut(BaseModel):
     )
 
 
+class ClusterCheckOut(BaseModel):
+    name: str = Field(description="Kiểu người thuê đã biết của dữ liệu mẫu")
+    share: float = Field(ge=0, le=1, description="Tỉ lệ người kiểu này nằm cùng một nhóm")
+    passed: bool = Field(description="Đạt ngưỡng ≥ 80% và tên nhóm khớp")
+
+
 class BehaviorClustersOut(BaseModel):
     run_id: str | None = Field(description="Lần chạy thành công mới nhất; null khi chưa chạy")
     trigger: RunTrigger | None
@@ -461,6 +467,10 @@ class BehaviorClustersOut(BaseModel):
     groups: list[BehaviorClusterOut] = Field(description="Nhóm từ 5 người, đông nhất trước")
     other: OtherGroupOut | None
     running_run_id: str | None
+    checks: list[ClusterCheckOut] = Field(
+        default_factory=list,
+        description="Độ khớp của mô hình với các kiểu người thuê đã biết, từ lần chạy đang hiện",
+    )
 
 
 ClusterName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
@@ -533,7 +543,28 @@ async def behavior_clusters(session: SessionDep, _: BehaviorViewer) -> BehaviorC
         groups=[_cluster_out(c, total) for c in big],
         other=other,
         running_run_id=manual.running("cluster"),
+        checks=_cluster_checks(run),
     )
+
+
+def _cluster_checks(run: ModelRun | None) -> list[ClusterCheckOut]:
+    """Độ khớp lưu trong `metrics` của lần chạy (`purity_<kiểu>`, nhãn "<kiểu>: ..."). Không nạp
+    module mô hình ở đây: nó kéo theo scikit-learn vào mọi lần gọi API."""
+    metrics = (run.metrics if run else None) or {}
+    out: list[ClusterCheckOut] = []
+    for code, m in sorted(metrics.items()):
+        if not code.startswith("purity_") or not isinstance(m, dict):
+            continue
+        value, label = m.get("model"), m.get("label")
+        if isinstance(value, int | float) and isinstance(label, str):
+            out.append(
+                ClusterCheckOut(
+                    name=label.split(":", 1)[0].strip(),
+                    share=max(0.0, min(1.0, float(value))),
+                    passed=bool(m.get("passed")),
+                )
+            )
+    return out
 
 
 @staff.patch(

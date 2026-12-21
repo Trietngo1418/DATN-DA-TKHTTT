@@ -147,6 +147,10 @@ def test_nhom_hanh_vi_tong_hop_doi_ten_va_chi_quan_tri_vien(
     names = [g["suggested_name"] for g in groups]
     assert len(names) == len(set(names))  # tên gợi ý duy nhất trong một lần chạy
     assert set(MAIN_PERSONAS.values()) <= set(names)
+    # Độ khớp với kiểu người thuê đã biết, lấy từ metrics của lần chạy đang hiện.
+    checks = {c["name"]: c for c in body["checks"]}
+    assert set(checks) == set(MAIN_PERSONAS.values())
+    assert all(0 <= c["share"] <= 1 and isinstance(c["passed"], bool) for c in checks.values())
     # Kiểu 3 người gài sẵn ở story 11.1 rơi vào nhóm nhỏ, gộp thành "Khác"; dưới 5 người thì
     # không lộ tâm cụm của nhóm nhỏ đó.
     other = body["other"]
@@ -211,3 +215,25 @@ def test_chua_chay_thi_rong(run_db) -> None:
 
     body = run_db(go)
     assert body["run_id"] is None and body["groups"] == [] and body["other"] is None
+    assert body["checks"] == []
+
+
+def test_ten_goi_y_nhom_it_khi_thue() -> None:
+    import pandas as pd
+
+    from app.ml.models.cluster import suggest_name
+
+    base = {
+        "inter_campus_share": 0.05,
+        "avg_distance_km": 1.0,
+        "avg_duration_min": 6.0,
+        "peak_share": 0.5,
+        "weekend_share": 0.08,
+    }
+    assert suggest_name(pd.Series({**base, "active_days": 4.25})) == "Ít khi thuê"
+    assert suggest_name(pd.Series({**base, "active_days": 20})) == "Đi ngắn trong khuôn viên"
+    # Kiểu đã biết đứng trước: liên cơ sở, cuối tuần không bị đổi thành "Ít khi thuê".
+    assert (
+        suggest_name(pd.Series({**base, "weekend_share": 0.9, "active_days": 4}))
+        == "Dùng cuối tuần"
+    )

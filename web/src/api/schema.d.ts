@@ -1734,6 +1734,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/sim/drive/{vehicle_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Màn lái thử: Xe, ngưỡng sự kiện, điểm trừ, Điểm lái tạm tính, Cảnh báo đang mở */
+        get: operations["drive_info_api_v1_staff_sim_drive__vehicle_code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/sim/drive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Một khung lái thử: Xe ảo gửi bản tin như cảm biến đọc được */
+        post: operations["drive_frame_api_v1_staff_sim_drive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/sim/drive/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thôi lái thử: Xe ảo đứng yên tại chỗ */
+        post: operations["drive_end_api_v1_staff_sim_drive_end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/failure-risk": {
         parameters: {
             query?: never;
@@ -2271,6 +2322,11 @@ export interface components {
             other: components["schemas"]["OtherGroupOut"] | null;
             /** Running Run Id */
             running_run_id: string | null;
+            /**
+             * Checks
+             * @description Độ khớp của mô hình với các kiểu người thuê đã biết, từ lần chạy đang hiện
+             */
+            checks?: components["schemas"]["ClusterCheckOut"][];
         };
         /** BehaviorGroupOut */
         BehaviorGroupOut: {
@@ -2483,6 +2539,24 @@ export interface components {
             role: "user" | "assistant";
             /** Text */
             text: string;
+        };
+        /** ClusterCheckOut */
+        ClusterCheckOut: {
+            /**
+             * Name
+             * @description Kiểu người thuê đã biết của dữ liệu mẫu
+             */
+            name: string;
+            /**
+             * Share
+             * @description Tỉ lệ người kiểu này nằm cùng một nhóm
+             */
+            share: number;
+            /**
+             * Passed
+             * @description Đạt ngưỡng ≥ 80% và tên nhóm khớp
+             */
+            passed: boolean;
         };
         /** ClusterFeatureOut */
         ClusterFeatureOut: {
@@ -2947,6 +3021,144 @@ export interface components {
              * Format: uuid
              */
             station_id: string;
+        };
+        /** DriveAckOut */
+        DriveAckOut: {
+            /**
+             * Accepted
+             * @description Khung lái: False khi khung tới quá sát khung trước nên bị bỏ
+             */
+            accepted: boolean;
+        };
+        /** DriveEndIn */
+        DriveEndIn: {
+            /**
+             * Vehicle Code
+             * @example N-05
+             */
+            vehicle_code: string;
+        };
+        /** DriveFrameIn */
+        DriveFrameIn: {
+            /**
+             * Vehicle Code
+             * @example N-05
+             */
+            vehicle_code: string;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /**
+             * Heading
+             * @description Hướng đầu xe, độ theo chiều kim đồng hồ từ bắc
+             */
+            heading: number;
+            /** Speed Kmh */
+            speed_kmh: number;
+            /**
+             * Ax
+             * @description Gia tốc dọc (m/s²), âm là giảm tốc
+             */
+            ax: number;
+            /**
+             * Ay
+             * @description Gia tốc ngang (m/s²)
+             */
+            ay: number;
+            /**
+             * Tilt Deg
+             * @description Góc nghiêng so với phương thẳng đứng
+             */
+            tilt_deg: number;
+            /**
+             * Events
+             * @description Sự kiện cảm biến phát hiện trong khung này (mỗi loại tối đa một lần)
+             */
+            events?: ("hard_brake" | "hard_accel" | "fall")[];
+        };
+        /** DriveInfoOut */
+        DriveInfoOut: {
+            /** Code */
+            code: string;
+            status: components["schemas"]["VehicleStatus"];
+            /** Battery Pct */
+            battery_pct: number;
+            /** Lock */
+            lock: string | null;
+            /** Lon */
+            lon: number | null;
+            /** Lat */
+            lat: number | null;
+            /**
+             * In Area
+             * @description Xe đang ở Cơ sở N (lái thử chỉ ở Cơ sở N)
+             */
+            in_area: boolean;
+            /**
+             * Speed Limit Kmh
+             * @description Giới hạn tốc độ scooter điện (cấu hình)
+             */
+            speed_limit_kmh: number;
+            /**
+             * Hard Brake Ms2
+             * @description Ngưỡng phanh gấp, gia tốc dọc âm (m/s²)
+             */
+            hard_brake_ms2: number;
+            /**
+             * Hard Accel Ms2
+             * @description Ngưỡng tăng tốc gấp (m/s²)
+             */
+            hard_accel_ms2: number;
+            /**
+             * Fall Tilt Deg
+             * @description Góc nghiêng mô hình bất thường coi là đổ
+             */
+            fall_tilt_deg: number;
+            /**
+             * Weights
+             * @description Điểm trừ mỗi lần: phanh gấp, tăng tốc gấp, đổ
+             */
+            weights: {
+                [key: string]: number;
+            };
+            /** @description Chuyến đang mở trên Xe */
+            trip: components["schemas"]["DriveTripOut"] | null;
+            /**
+             * Open Alerts
+             * @description Loại Cảnh báo chưa xử lý của Xe
+             */
+            open_alerts: components["schemas"]["AlertKind"][];
+            /**
+             * Driving
+             * @description Trình giả lập đang nhận khung lái cho Xe
+             */
+            driving: boolean;
+        };
+        /** DriveTripOut */
+        DriveTripOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Driving Score
+             * @description Điểm lái tạm tính tới lúc này, trọng số hiện hành
+             */
+            driving_score: number;
+            /**
+             * Counts
+             * @description Số Sự kiện lái theo loại trong Chuyến
+             */
+            counts: {
+                [key: string]: number;
+            };
         };
         /**
          * DrivingEventKind
@@ -10652,6 +10864,130 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimVehicleOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    drive_info_api_v1_staff_sim_drive__vehicle_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveInfoOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    drive_frame_api_v1_staff_sim_drive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveFrameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveAckOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    drive_end_api_v1_staff_sim_drive_end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriveEndIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DriveAckOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Lỗi */

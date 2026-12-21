@@ -19,6 +19,7 @@ NAME = "cluster"
 K_RANGE = range(2, 9)
 MIN_GROUP = 5  # nhóm dưới 5 người gộp vào "Khác" ở API tổng hợp
 TARGET_PURITY = 0.8
+RARE_ACTIVE_DAYS = 6
 MAIN_PERSONAS = {
     "inter_campus_peak": "Đi liên cơ sở giờ cao điểm",
     "short_on_campus": "Đi ngắn trong khuôn viên",
@@ -34,6 +35,9 @@ def suggest_name(center: pd.Series) -> str:
         return "Đi liên cơ sở ngoài giờ cao điểm"
     if center.weekend_share >= 0.5:
         return "Dùng cuối tuần"
+    # Dưới khoảng 1,5 ngày thuê mỗi tuần (30 ngày): nhịp thưa nói rõ hơn quãng đi.
+    if center.active_days <= RARE_ACTIVE_DAYS:
+        return "Ít khi thuê"
     if center.avg_distance_km >= 12 and center.peak_share < 0.3:
         return "Đi đường dài ngoài giờ cao điểm"
     if center.avg_distance_km <= 1.5:

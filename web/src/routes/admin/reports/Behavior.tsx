@@ -1,37 +1,37 @@
-// Tab nhóm người thuê của Báo cáo thống kê (QT-25, story 12.5, FR-51; chỉ Quản trị viên). Theo
-// nghiên cứu KPI 14/12/2026 mục 4.3: câu kết luận so tỉ trọng doanh thu với tỉ trọng người; biểu đồ
-// tỉ trọng người, chuyến, doanh thu của từng nhóm; mỗi nhóm một câu "là ai" và một việc nên làm (bảng
-// giá, nhắc, bãi xe). Chỉ số tổng hợp, không tên hay mã người thuê; nhóm dưới 5 người là "Khác".
-// Lọc loại người thuê, Loại xe; đổi tên nhóm và chạy lại ngay trên tab.
+// Tab nhóm người thuê của Báo cáo thống kê (QT-25, story 12.5, FR-51; chỉ Quản trị viên). Làm lại
+// 21/12/2026 theo hướng D1 "tiêu đề là kết luận" (`audit-ui-2026-12-21/report-redo/JUDGE.md`): câu to
+// nói nhóm nào trả phần doanh thu lớn hơn hẳn phần người của mình; biểu đồ quả tạ phần người và phần
+// doanh thu của mọi nhóm; khối "Nhóm do mô hình tự chia" cho thấy mô hình tách đúng các kiểu người thuê
+// đã biết (vạch 80%); mỗi nhóm một dòng: số người, là ai, việc nên làm. Chỉ số tổng hợp, không tên hay
+// mã người thuê; nhóm dưới 5 người gộp một dòng. Đổi tên nhóm và chạy lại ngay trên tab.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api, unwrap } from "@/api/client";
-import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { RENTER_KIND_TEXT } from "@/copy/account";
 import { BEHAVIOR_TEXT as B } from "@/copy/behavior";
+import { capFirst, BEH_TEXT as H, lowFirst } from "@/copy/reportDecide";
+import { formatDecimal } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { adminErrorText } from "../forms";
-import { HeroBlock, heroButtonClass } from "../hero";
 import { ADMIN_PATHS } from "../nav";
 import { useRerun } from "../risk/queries";
 import { Card, inputClass, PillSelect } from "../ui";
 import {
-  behaviorHero,
-  type CentroidOf,
+  type Clusters,
   type Group,
-  type Behavior as Report,
+  HEAD_RATIO,
   share,
-  standoutLine,
   todoOf,
   todoText,
   whoText,
 } from "./behaviorData";
-import { Headline } from "./Headline";
+import { Dumbbell, ThresholdBars } from "./decisionCharts";
 import { useReportFilters } from "./queries";
 import { ReportsFrame } from "./Reports";
 import { shortDay, vnDate } from "./reportData";
+import { Lead, Num, OutlineLink, SectionHead, Sheet } from "./sheet";
 
 type RenterKind = "student" | "staff";
 const KINDS: readonly RenterKind[] = ["student", "staff"];
@@ -42,12 +42,6 @@ const behaviorKeys = {
     ["staff", "reports", "behavior", "report", kind, type] as const,
   clusters: ["staff", "reports", "behavior", "clusters"] as const,
 };
-
-const SERIES = [
-  { key: "renter_share", label: B.series.renters, bar: "bg-line" },
-  { key: "trip_share", label: B.series.trips, bar: "bg-ink-tertiary" },
-  { key: "revenue_share", label: B.series.revenue, bar: "bg-chart-1" },
-] as const;
 
 export function Behavior() {
   const [filters, setFilters] = useReportFilters();
@@ -100,34 +94,20 @@ export function Behavior() {
       periodFilter={false}
       rangeText={range}
       extraFilters={
-        <>
-          <PillSelect<RenterKind | "all">
-            label={B.renterKindLabel}
-            value={kind ?? "all"}
-            options={[
-              { value: "all", label: B.allKinds },
-              ...KINDS.map((k) => ({ value: k, label: RENTER_KIND_TEXT[k] })),
-            ]}
-            onChange={(v) => {
-              const p = new URLSearchParams(sp);
-              if (v === "all") p.delete("nguoi-thue");
-              else p.set("nguoi-thue", v);
-              setSp(p, { replace: true });
-            }}
-          />
-          <Button
-            variant="ghost"
-            size="md"
-            className="ml-auto"
-            disabled={rerun.running}
-            onClick={rerun.start}
-          >
-            {rerun.running ? B.rerunning : B.rerun}
-          </Button>
-          {rerun.failed ? (
-            <p className="w-full text-body-sm text-danger-strong">{B.rerunFailed}</p>
-          ) : null}
-        </>
+        <PillSelect<RenterKind | "all">
+          label={B.renterKindLabel}
+          value={kind ?? "all"}
+          options={[
+            { value: "all", label: B.allKinds },
+            ...KINDS.map((k) => ({ value: k, label: RENTER_KIND_TEXT[k] })),
+          ]}
+          onChange={(v) => {
+            const p = new URLSearchParams(sp);
+            if (v === "all") p.delete("nguoi-thue");
+            else p.set("nguoi-thue", v);
+            setSp(p, { replace: true });
+          }}
+        />
       }
     >
       {body}
@@ -155,123 +135,169 @@ export function Behavior() {
         <p className="m-0 max-w-[48ch] text-pretty font-semibold text-ink text-title-dialog">
           {B.noRun}
         </p>
+        <Button size="md" disabled={rerun.running} onClick={rerun.start}>
+          {rerun.running ? B.rerunning : B.rerun}
+        </Button>
+        {rerun.failed ? (
+          <p className="m-0 text-body-md text-danger-strong">{B.rerunFailed}</p>
+        ) : null}
       </Card>,
     );
 
-  const hero = behaviorHero(r, centroidOf);
+  const named = r.groups.filter((g) => g.cluster_id !== null && g.renter_share > 0);
+  const top = named.reduce<Group | null>(
+    (best, g) =>
+      !best || g.revenue_share / g.renter_share > best.revenue_share / best.renter_share ? g : best,
+    null,
+  );
+  const pays = !!top && top.revenue_share / top.renter_share >= HEAD_RATIO;
+  const other = r.groups.find((g) => g.cluster_id === null);
+  const c = clusters.data;
   return frame(
-    <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-12 content-start gap-4 overflow-y-auto pb-2">
+    <Sheet>
       {r.trips ? (
-        // Khối đen trọn hàng (luật R1): tab này không có thẻ tóm tắt nào đáng đứng cạnh. Việc của
-        // các nhóm khác đã có ở thẻ "Việc nên làm" bên dưới nên khối đen không nhắc lại.
-        <HeroBlock
-          className="col-span-12 min-h-0"
-          figure={hero.figure}
-          title={hero.title}
-          line={hero.line}
-          tone={hero.pays ? "warn" : "calm"}
-          figureClass={hero.pays ? "text-display-lg" : "text-display-md"}
-          action={
-            hero.pays ? (
-              <Link to={ADMIN_PATHS.tariffs} className={heroButtonClass}>
-                {B.openTariffs}
-              </Link>
-            ) : null
-          }
-        />
+        <div className="flex flex-col gap-8">
+          {pays && top ? (
+            <>
+              <Lead
+                title={
+                  <>
+                    <Num>{H.people(top.renters)}</Num> {lowFirst(top.name ?? B.other)} {H.pays}{" "}
+                    <Num tone="model">{share(top.revenue_share)}</Num> {H.revenue}
+                  </>
+                }
+                line={H.lead(share(top.renter_share), `${formatDecimal(top.avg_distance_km)} km`)}
+              />
+              <div>
+                <Button size="lg" asChild>
+                  <Link to={ADMIN_PATHS.tariffs}>{B.openTariffs}</Link>
+                </Button>
+              </div>
+            </>
+          ) : (
+            <Lead title={B.heroEven} />
+          )}
+        </div>
       ) : (
-        <Card className="col-span-12 flex min-h-60 items-center justify-center">
-          <p className="m-0 font-semibold text-ink text-title-dialog">{B.noTrips}</p>
-        </Card>
+        <Lead title={B.noTrips} />
       )}
       {r.trips ? (
-        <>
-          {/* Hàng B: bằng chứng và việc nên làm ngang hàng nhau, chia 6/6, cùng cao. */}
-          <ShareChart r={r} />
-          <Groups r={r} centroidOf={centroidOf} suggestedOf={suggestedOf} />
-        </>
+        <div className="grid grid-cols-[minmax(0,1fr)_300px] gap-12">
+          <div className="min-w-0">
+            <SectionHead
+              title={
+                pays && top
+                  ? H.dumbTitleTimes(
+                      top.name ?? B.other,
+                      formatDecimal(top.revenue_share / top.renter_share),
+                    )
+                  : H.dumbTitle
+              }
+              sub={H.dumbSub}
+            />
+            <Dumbbell
+              label={H.dumbLabel}
+              rows={r.groups.map((g) => ({
+                key: g.cluster_id ?? "other",
+                name: g.name ?? B.other,
+                a: g.renter_share,
+                b: g.revenue_share,
+                aText: H.dumbPeople(share(g.renter_share)),
+                bText: H.dumbRevenue(share(g.revenue_share)),
+                strong: pays && g === top,
+              }))}
+            />
+          </div>
+          {c ? <ModelPanel c={c} rerun={rerun} /> : <div />}
+        </div>
       ) : null}
-    </div>,
-  );
-}
-
-function ShareChart({ r }: { r: Report }) {
-  return (
-    <Card className="col-span-6 min-w-0">
-      <Headline>{standoutLine(r)}</Headline>
-      <ul className="m-0 flex list-none flex-wrap gap-x-5 gap-y-1 p-0 pb-4">
-        {SERIES.map((s) => (
-          <li key={s.key} className="flex items-center gap-2 text-body-md text-ink-secondary">
-            <span aria-hidden className={cn("h-2.5 w-4 rounded-xs", s.bar)} />
-            {s.label}
-          </li>
-        ))}
-      </ul>
-      <ul className="m-0 flex list-none flex-col gap-5 p-0">
-        {r.groups.map((g) => (
-          <li key={g.cluster_id ?? "other"} className="flex flex-col gap-1">
-            <div className="flex items-center gap-2 pb-1">
-              <span className="font-semibold text-body-lg text-ink">{g.name ?? B.other}</span>
-              {g.standout ? <Badge tone="warning">{B.standout}</Badge> : null}
-            </div>
-            {SERIES.map((s) => (
-              <div key={s.key} className="grid grid-cols-[minmax(0,1fr)_44px] items-center gap-3">
-                <span className="h-2.5 rounded-xs bg-mist">
-                  <span
-                    role="img"
-                    aria-label={`${s.label} ${share(g[s.key])}`}
-                    className={cn("block h-full rounded-xs", s.bar)}
-                    style={{ width: `${Math.max(1, g[s.key] * 100)}%` }}
-                  />
-                </span>
-                <span className="text-right text-body-md text-ink num">{share(g[s.key])}</span>
-              </div>
+      {r.trips ? (
+        <section className="border-line border-t">
+          <ol className="m-0 list-none p-0">
+            {named.map((g) => (
+              <GroupRow
+                key={g.cluster_id ?? "other"}
+                g={g}
+                centroid={centroidOf(g.cluster_id)}
+                suggested={suggestedOf(g.cluster_id)}
+                // Nhóm đã có nút Mở bảng giá ở câu đầu trang thì dòng nhóm không lặp nút.
+                hideTariff={pays && g === top}
+              />
             ))}
-          </li>
-        ))}
-      </ul>
-    </Card>
+          </ol>
+          {other && other.renters > 0 ? (
+            <p className="m-0 pt-5 text-body-lg text-ink-secondary">
+              {H.others(other.renters, share(other.revenue_share))}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+    </Sheet>,
   );
 }
 
-function Groups({
-  r,
-  centroidOf,
-  suggestedOf,
-}: {
-  r: Report;
-  centroidOf: CentroidOf;
-  suggestedOf: (id: string | null) => string | null;
-}) {
-  const withTodo = r.groups.filter((g) => todoOf(g, centroidOf(g.cluster_id))).length;
+function ModelPanel({ c, rerun }: { c: Clusters; rerun: ReturnType<typeof useRerun> }) {
+  const features = c.groups[0]?.centroid.length ?? 0;
+  const checks = c.checks ?? [];
+  const ok = checks.filter((x) => x.passed).length;
+  const until = c.data_end ? shortDay(vnDate(new Date(Date.parse(c.data_end) - 1))) : null;
+  const stale = c.data_end ? Date.now() - Date.parse(c.data_end) > 2 * 86_400_000 : false;
   return (
-    <Card className="col-span-6 min-w-0">
-      <Headline>{withTodo ? B.groupsTitle(withTodo) : B.groupsNone}</Headline>
-      <ol className="m-0 flex list-none flex-col p-0">
-        {r.groups.map((g, i) => (
-          <GroupRow
-            key={g.cluster_id ?? "other"}
-            g={g}
-            first={i === 0}
-            centroid={centroidOf(g.cluster_id)}
-            suggested={suggestedOf(g.cluster_id)}
+    <aside className="flex flex-col gap-4">
+      <h3 className="m-0 font-semibold text-body-lg text-ink">{H.modelTitle}</h3>
+      <p className="m-0 text-body-md text-ink-secondary">{H.modelLine(c.renters, features)}</p>
+      {checks.length ? (
+        <div className="flex flex-col gap-3 pt-1">
+          <p className="m-0 font-semibold text-body-md text-ink">
+            {H.checksTitle(ok, checks.length)}
+          </p>
+          <ThresholdBars
+            threshold={0.8}
+            rows={checks.map((x) => ({
+              label: x.name,
+              value: x.share,
+              text: share(x.share),
+              ok: x.passed,
+            }))}
           />
-        ))}
-      </ol>
-    </Card>
+        </div>
+      ) : null}
+      {until ? (
+        <p className="m-0 flex items-center gap-2 text-body-md text-ink-secondary">
+          <span
+            aria-hidden
+            className={cn(
+              "size-2.5 rounded-full",
+              stale ? "border-2 border-warning" : "bg-status-available",
+            )}
+          />
+          {H.dataUntil(until)}
+        </p>
+      ) : null}
+      <Button
+        variant="ghost"
+        size="md"
+        className="self-start"
+        disabled={rerun.running}
+        onClick={rerun.start}
+      >
+        {rerun.running ? B.rerunning : B.rerun}
+      </Button>
+      {rerun.failed ? <p className="m-0 text-body-md text-danger-strong">{B.rerunFailed}</p> : null}
+    </aside>
   );
 }
 
 function GroupRow({
   g,
-  first,
   centroid,
   suggested,
+  hideTariff = false,
 }: {
   g: Group;
-  first: boolean;
   centroid: Parameters<typeof whoText>[1];
   suggested: string | null;
+  hideTariff?: boolean;
 }) {
   const todo = todoOf(g, centroid);
   const [editing, setEditing] = useState(false);
@@ -293,74 +319,82 @@ function GroupRow({
     onError: () => qc.invalidateQueries({ queryKey: behaviorKeys.all }),
   });
 
-  return (
-    <li className={cn("flex flex-col gap-1.5 py-3", !first && "border-line border-t")}>
-      {editing ? (
-        <form
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (name.trim()) rename.mutate(name.trim());
+  const nameRow: ReactNode = editing ? (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (name.trim()) rename.mutate(name.trim());
+      }}
+    >
+      <label className="sr-only" htmlFor={`ten-${g.cluster_id}`}>
+        {B.renameLabel}
+      </label>
+      <input
+        id={`ten-${g.cluster_id}`}
+        className={cn(inputClass, "max-w-[280px]")}
+        value={name}
+        maxLength={60}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <Button type="submit" size="md" disabled={rename.isPending || !name.trim()}>
+        {B.renameSave}
+      </Button>
+      <Button type="button" variant="text" size="md" onClick={() => setEditing(false)}>
+        {B.renameCancel}
+      </Button>
+      {g.renamed && suggested ? (
+        <Button type="button" variant="text" size="md" onClick={() => rename.mutate(null)}>
+          {B.renameReset}
+        </Button>
+      ) : null}
+      {rename.isError ? (
+        <p role="alert" className="w-full text-body-sm text-danger-strong">
+          {adminErrorText(rename.error)}
+        </p>
+      ) : null}
+    </form>
+  ) : (
+    <div className="flex items-baseline gap-3">
+      <span className="font-semibold text-ink text-title-page">{g.name ?? B.other}</span>
+      {g.cluster_id ? (
+        <Button
+          variant="text"
+          size="md"
+          onClick={() => {
+            setName(g.name ?? "");
+            setEditing(true);
           }}
         >
-          <label className="sr-only" htmlFor={`ten-${g.cluster_id}`}>
-            {B.renameLabel}
-          </label>
-          <input
-            id={`ten-${g.cluster_id}`}
-            className={cn(inputClass, "max-w-[280px]")}
-            value={name}
-            maxLength={60}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <Button type="submit" size="md" disabled={rename.isPending || !name.trim()}>
-            {B.renameSave}
-          </Button>
-          <Button type="button" variant="text" size="md" onClick={() => setEditing(false)}>
-            {B.renameCancel}
-          </Button>
-          {g.renamed && suggested ? (
-            <Button type="button" variant="text" size="md" onClick={() => rename.mutate(null)}>
-              {B.renameReset}
-            </Button>
-          ) : null}
-          {rename.isError ? (
-            <p role="alert" className="w-full text-body-sm text-danger-strong">
-              {adminErrorText(rename.error)}
-            </p>
-          ) : null}
-        </form>
-      ) : (
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="font-semibold text-body-lg text-ink">{g.name ?? B.other}</span>
-          {g.cluster_id ? (
-            <Button
-              variant="text"
-              size="md"
-              onClick={() => {
-                setName(g.name ?? "");
-                setEditing(true);
-              }}
-            >
-              {B.rename}
-            </Button>
-          ) : null}
-        </div>
-      )}
-      <p className="text-body-md text-ink-secondary">{whoText(g, centroid)}</p>
-      {todo ? (
-        <>
-          {/* Audit 21/12: bỏ chip "Nhắc", "Bảng giá"; lối sang bảng giá là nút riêng, không nằm cuối câu. */}
-          <p className="text-body-md text-ink">{todoText(todo)}</p>
-          {todo.kind === "tariff" ? (
-            <Button variant="ghost" size="md" className="self-start" asChild>
-              <Link to={ADMIN_PATHS.tariffs}>{B.openTariffs}</Link>
-            </Button>
-          ) : null}
-        </>
-      ) : g.cluster_id ? (
-        <p className="text-body-md text-ink-tertiary">{B.doNothing}</p>
+          {B.rename}
+        </Button>
       ) : null}
+    </div>
+  );
+  return (
+    <li className="grid grid-cols-[112px_minmax(0,1fr)_auto] items-start gap-x-8 border-line border-b py-6 last:border-b-0">
+      <span className="flex flex-col">
+        <span className="font-display font-semibold text-display-xs text-ink leading-none num">
+          {g.renters}
+        </span>
+        <span className="pt-1 text-body-md text-ink-secondary">{H.peopleUnit}</span>
+      </span>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        {nameRow}
+        <p className="m-0 text-body-lg text-ink-secondary">
+          {capFirst(whoText(g, centroid).replace(/^\d+ người, /, ""))}
+        </p>
+        {todo ? (
+          <p className="m-0 text-body-lg text-ink">{todoText(todo)}</p>
+        ) : (
+          <p className="m-0 text-body-lg text-ink-tertiary">{B.doNothing}</p>
+        )}
+      </div>
+      {todo?.kind === "tariff" && !hideTariff ? (
+        <OutlineLink to={ADMIN_PATHS.tariffs}>{B.openTariffs}</OutlineLink>
+      ) : (
+        <span />
+      )}
     </li>
   );
 }

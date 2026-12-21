@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { SHELL_TEXT } from "@/copy/admin";
 import { REPORT_PERIODS, type ReportPeriod, REPORTS_TEXT as T } from "@/copy/reports";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
+import { cn } from "@/lib/utils";
 import { VEHICLE_TYPES } from "@/lib/vehicleDot";
 import { ADMIN_PATHS } from "../nav";
 import { AdminToolbar, usePerms } from "../shell";
@@ -18,14 +19,22 @@ export function PillSelect<V extends string>({
   value,
   options,
   onChange,
+  bordered = false,
 }: {
   label: string;
   value: V;
   options: readonly { value: V; label: string }[];
   onChange: (v: V) => void;
+  /** Đặt trên nền thẻ: viền mảnh thay cho nền trắng. */
+  bordered?: boolean;
 }) {
   return (
-    <label className="relative inline-flex min-h-11 items-center rounded-pill bg-card pr-9 pl-4 text-button-md font-medium text-ink hover:bg-mist">
+    <label
+      className={cn(
+        "relative inline-flex min-h-11 items-center rounded-pill bg-card pr-9 pl-4 text-button-md font-medium text-ink hover:bg-mist",
+        bordered && "border border-line",
+      )}
+    >
       <span className="sr-only">{label}</span>
       <select
         value={value}
@@ -50,6 +59,10 @@ type Props = {
   campusFilter?: boolean;
   /** Tab nhóm người thuê dùng cửa sổ 30 ngày cố định của lần chia nhóm, không chọn kỳ. */
   periodFilter?: boolean;
+  /** Tab tự đặt bộ lọc loại xe ở khối của nó thì tắt ở thanh trên. */
+  typeFilter?: boolean;
+  /** Khoảng ngày ở thanh trên khi không có bộ chọn kỳ; tab tự đặt bộ chọn kỳ thì tắt. */
+  showRange?: boolean;
   /** Bộ lọc, nút riêng của tab, đặt cuối hàng lọc. */
   extraFilters?: ReactNode;
   rangeText: string;
@@ -61,6 +74,8 @@ export function ReportsFrame({
   onFilters,
   campusFilter = true,
   periodFilter = true,
+  typeFilter = true,
+  showRange = true,
   extraFilters,
   rangeText,
   children,
@@ -84,7 +99,7 @@ export function ReportsFrame({
     <>
       <title>{SHELL_TEXT.title(T.screen)}</title>
       {/* Có chọn kỳ thì khoảng ngày nằm ngay trong nhãn kỳ ("7 ngày · 08/12–14/12"). */}
-      <AdminToolbar title={T.screen} status={periodFilter ? undefined : rangeText}>
+      <AdminToolbar title={T.screen} status={periodFilter || !showRange ? undefined : rangeText}>
         {tabs.length > 1 ? <PillTabs label={T.tabs} items={tabs} /> : null}
       </AdminToolbar>
       <div className="flex shrink-0 flex-wrap items-center gap-2 pb-3">
@@ -99,15 +114,17 @@ export function ReportsFrame({
             onChange={(v) => onFilters({ campus: v === "all" ? null : v })}
           />
         ) : null}
-        <PillSelect
-          label={T.typeLabel}
-          value={filters.type ?? "all"}
-          options={[
-            { value: "all", label: T.allTypes },
-            ...VEHICLE_TYPES.map((t) => ({ value: t, label: VEHICLE_TYPE_TEXT[t] })),
-          ]}
-          onChange={(v) => onFilters({ type: v === "all" ? null : v })}
-        />
+        {typeFilter ? (
+          <PillSelect
+            label={T.typeLabel}
+            value={filters.type ?? "all"}
+            options={[
+              { value: "all", label: T.allTypes },
+              ...VEHICLE_TYPES.map((t) => ({ value: t, label: VEHICLE_TYPE_TEXT[t] })),
+            ]}
+            onChange={(v) => onFilters({ type: v === "all" ? null : v })}
+          />
+        ) : null}
         {periodFilter ? (
           <PillSelect<ReportPeriod>
             label={T.periodLabel}
