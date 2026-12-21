@@ -174,7 +174,11 @@ class Fleet:
             if name == "reset" and self.offline_until.pop(code, None) is not None:
                 self._to_start.append(code)
             ok = v.scenario(name, params, now)
-        log("kịch bản", kich_ban=name, xe=code, ap_duoc=ok, tham_so=params or None)
+        shown = {
+            key: f"{len(val)} điểm" if key == "path" and isinstance(val, list) else val
+            for key, val in params.items()
+        }
+        log("kịch bản", kich_ban=name, xe=code, ap_duoc=ok, tham_so=shown or None)
         return ok
 
     def on_cmd(self, code: str, raw: bytes) -> None:
@@ -245,6 +249,8 @@ class Fleet:
                 tags.append("fall")
             if v.ride is not None:
                 tags.append("move_without_trip" if v.lock == "locked" else "route")
+            if v.pace > 1:
+                tags.append("pace")
             if tags:
                 out[code] = tags
         return out

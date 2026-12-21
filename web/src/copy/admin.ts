@@ -982,24 +982,22 @@ export const STAFF_TEXT = {
 
 /** QT-30 điều khiển máy giả lập (story 5.12), công cụ demo chỉ Quản trị viên thấy. */
 export const SIM_TEXT = {
-  demoNote: "Chỉ tác động lên xe giả lập, không đụng tới xe thật.",
-  status: "Máy giả lập",
   online: "Đang chạy",
   offline: "Đang tắt",
   offlineNote:
     "Máy giả lập chưa báo tin trong 30 giây qua, kịch bản gửi lúc này sẽ không có tác dụng.",
   mqttDown: "Máy chủ chưa nối được kênh điều khiển xe nên chưa gửi được kịch bản.",
-  lastSeen: (at: string) => `Tin gần nhất lúc ${at}`,
-  never: "Chưa nhận tin nào",
-  // Ba số của máy giả lập gom thành một câu, không dựng ba ô số 0.
-  counts: (vehicles: number, connected: number, moving: number) =>
-    vehicles === 0
-      ? "Chưa có xe ảo nào nối vào."
-      : `${vehicles} xe ảo, ${connected} xe đang nối, ${moving} xe đang chạy.`,
-  send: "Gửi kịch bản",
-  vehicle: "Xe",
-  pickVehicle: "Chọn xe giả lập",
-  scenario: "Kịch bản",
+  // Màn một chạm (21/12): danh sách xe bên trái, mỗi kịch bản một nút bên phải.
+  list: "Xe giả lập",
+  search: "Tìm mã xe",
+  noMatch: "Không có xe nào khớp mã này.",
+  inTrip: "Đang có chuyến",
+  others: "Xe khác",
+  toward: (station: string) => `tới ${station}`,
+  noDestination: "Chưa chọn điểm đến",
+  incidents: "Sự cố",
+  runTo: "Chạy tới",
+  runName: (station: string) => `Chạy tới ${station}`,
   names: {
     route: "Chạy theo tuyến",
     battery_drop: "Tụt pin",
@@ -1008,45 +1006,34 @@ export const SIM_TEXT = {
     fall: "Đổ xe",
     disconnect: "Mất kết nối",
     move_without_trip: "Di chuyển khi không có chuyến",
+    pace: "Tua nhanh",
     reset: "Về bình thường",
   },
+  // Nhãn nút có tham số cố định.
+  batteryTo: (pct: number) => `Tụt pin về ${pct}%`,
+  disconnectFor: (minutes: number) => `Mất kết nối ${minutes} phút`,
+  pace: (factor: number) => `Tua nhanh ×${factor}`,
   effects: {
-    route: 'Xe chạy dọc tuyến. Xe không có chuyến sẽ bị báo "chạy khi không có chuyến".',
-    battery_drop: "Pin tụt về mức đã nhập, dưới 20% thì xe chuyển sang pin yếu.",
     hard_brake: "Xe giảm tốc đột ngột, ghi một lần phanh gấp vào điểm lái.",
     hard_accel: "Xe vọt tốc độ đột ngột, ghi một lần tăng tốc gấp vào điểm lái.",
     fall: "Cảm biến báo xe đổ nghiêng, hệ thống mở cảnh báo đổ xe.",
-    disconnect: "Xe ngừng gửi bản tin trong số giây đã nhập rồi nối lại.",
+    battery_drop: "Pin tụt ngay, dưới 20% thì xe chuyển sang pin yếu.",
+    disconnect: "Xe ngừng gửi bản tin 2 phút rồi tự nối lại.",
     move_without_trip: "Xe tự di chuyển dù không ai thuê, hệ thống mở cảnh báo.",
     reset: "Bỏ mọi kịch bản đang chạy, xe đứng yên và gửi bản tin bình thường.",
+    run: (station: string) => `Xe chạy tới ${station} rồi dừng.`,
+    paceOn: "Xe đi nhanh gấp 10 lần nhưng vẫn báo tốc độ thường, cước theo phút ít đi tương ứng.",
+    paceOff: "Xe về tốc độ thường.",
   },
-  // Mô tả "Chạy theo tuyến" theo xe đang chọn: xe không có chuyến thì nói rõ sẽ mở cảnh báo.
+  // "Chạy tới" với xe không có chuyến: nói rõ sẽ mở cảnh báo.
   routeNoTrip: (code: string) =>
     `${code} không có chuyến nên sẽ bị báo "chạy khi không có chuyến".`,
-  // Xe trong chuyến hoặc đang bảo trì: máy chủ không xét cảnh báo này (fleet/alerts.check_on_ingest).
-  routeNoAlert: (code: string, maintenance: boolean) =>
-    `${code} ${maintenance ? "đang bảo trì" : "đang trong chuyến"}, chạy tuyến không bị báo.`,
   bikeNoBattery: "Xe đạp không có pin.",
-  route: "Tuyến",
-  routeAuto: "Tuyến gần xe nhất",
-  routeName: (from: string, to: string, km: string) => `${from} → ${to} · ${km}`,
-  battery: "Mức pin mới (%)",
-  batteryHint: "Từ 0 đến 100, bỏ trống thì dùng 15.",
-  batteryError: "Nhập số nguyên từ 0 đến 100.",
-  seconds: "Thời gian mất kết nối (giây)",
-  secondsHint: "Từ 5 đến 3.600, bỏ trống thì dùng 120.",
-  secondsError: "Nhập số nguyên từ 5 đến 3.600.",
-  vehicleError: "Chọn một xe giả lập.",
-  submit: (name: string, code: string) => `Gửi "${name}" cho ${code}`,
-  submitEmpty: "Gửi kịch bản",
+  activeNow: (list: string) => `Kịch bản đang chạy: ${list}.`,
   sending: "Đang gửi",
   sent: (name: string, code: string, at: string) => `Đã gửi "${name}" cho ${code} lúc ${at}.`,
   openMap: "Mở bản đồ đội xe",
   openVehicle: "Xem xe",
-  active: "Kịch bản đang chạy",
-  noActive: "Chưa xe nào chạy kịch bản.",
-  history: "Đã gửi trong phiên này",
-  noHistory: "Chưa gửi kịch bản nào.",
   loading: "Đang tải",
   noVehicles: "Chưa có xe giả lập nào, hãy thêm xe ở danh sách xe.",
 } as const;

@@ -55,7 +55,22 @@ from app.modules.wallet import service as wallet
 
 log = logging.getLogger(__name__)
 
+
 # Bước giữa hai bản tin nhanh hơn mức này là GPS nhảy, không cộng vào km (AD-11).
+def _no_scale(_v: Vehicle) -> int:
+    return 1
+
+
+# Hệ số nới ngưỡng nhảy GPS theo Xe. Mặc định 1; màn giả lập (simcontrol) gắn hệ số tua nhanh của
+# Xe ảo khi cài, để Chuyến không phụ thuộc vào công cụ demo.
+_jump_scale: Callable[[Vehicle], int] = _no_scale
+
+
+def set_jump_scale(fn: Callable[[Vehicle], int] | None) -> None:
+    global _jump_scale
+    _jump_scale = fn or _no_scale
+
+
 JUMP_MAX_KMH = {
     VehicleType.E_SCOOTER.value: 40.0,
     VehicleType.E_BIKE.value: 50.0,
@@ -239,7 +254,8 @@ async def on_telemetry(
         dt = (at - trip.last_fix_at).total_seconds()
         if dt > 0:
             d = haversine_m(trip.last_lon, trip.last_lat, lon, lat)
-            if d / dt * 3.6 <= JUMP_MAX_KMH.get(v.vehicle_type, 50.0):
+            jump_max = JUMP_MAX_KMH.get(v.vehicle_type, 50.0) * _jump_scale(v)
+            if d / dt * 3.6 <= jump_max:
                 trip.actual_m += round(d)
             else:
                 log.info("gps jump skipped", extra={"trip_id": str(trip.id), "m": round(d)})

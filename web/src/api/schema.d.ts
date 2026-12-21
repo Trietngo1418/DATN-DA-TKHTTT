@@ -1700,6 +1700,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/sim/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xe ảo cho màn giả lập: Xe đang có Chuyến trước, kèm bãi đích và kịch bản đang chạy */
+        get: operations["sim_vehicle_list_api_v1_staff_sim_vehicles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/failure-risk": {
         parameters: {
             query?: never;
@@ -4211,7 +4228,7 @@ export interface components {
          * @description Bảy kịch bản của AD-30, thêm `reset` để đưa Xe ảo về bình thường.
          * @enum {string}
          */
-        Scenario: "route" | "battery_drop" | "hard_brake" | "hard_accel" | "fall" | "disconnect" | "move_without_trip" | "reset";
+        Scenario: "route" | "battery_drop" | "hard_brake" | "hard_accel" | "fall" | "disconnect" | "move_without_trip" | "pace" | "reset";
         /** ScenarioIn */
         ScenarioIn: {
             /**
@@ -4225,6 +4242,17 @@ export interface components {
              * @description Kịch bản route: tên tuyến lưu sẵn; bỏ trống thì chọn tuyến gần Xe
              */
             route?: string | null;
+            /**
+             * To Station
+             * @description Kịch bản route: tên Bãi muốn chạy tới (thay cho `route`), Xe tự chọn tuyến
+             * @example Bãi tòa N1
+             */
+            to_station?: string | null;
+            /**
+             * Pace
+             * @description Kịch bản pace: hệ số tua nhanh, 1 là chạy thường, mặc định 10
+             */
+            pace?: number | null;
             /**
              * Battery Pct
              * @description Kịch bản battery_drop: mức pin mới, mặc định 15
@@ -4396,6 +4424,60 @@ export interface components {
             active: {
                 [key: string]: string[];
             };
+        };
+        /** SimVehicleOut */
+        SimVehicleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Code
+             * @example N-08
+             */
+            code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            /** @description Cơ sở gần chỗ Xe đang đứng */
+            campus: components["schemas"]["CampusCode"];
+            status: components["schemas"]["VehicleStatus"];
+            /**
+             * Battery Pct
+             * @description Xe đạp không có pin: null
+             */
+            battery_pct: number | null;
+            /**
+             * Speed Kmh
+             * @description Tốc độ trong bản tin gần nhất
+             */
+            speed_kmh: number | null;
+            /**
+             * Station Name
+             * @description Bãi Xe đang đứng (theo vị trí gần nhất); null khi ngoài mọi bãi
+             */
+            station_name: string | null;
+            /** In Trip */
+            in_trip: boolean;
+            /**
+             * Trip Started At
+             * @description Lúc Chuyến đang mở bắt đầu
+             */
+            trip_started_at: string | null;
+            /**
+             * Destination
+             * @description Bãi đích của Chuyến đang mở; null khi không có Chuyến hoặc chưa chọn
+             */
+            destination: string | null;
+            /**
+             * Active
+             * @description Kịch bản đang có hiệu lực (theo `sim/status`)
+             */
+            active: string[];
+            /**
+             * Pace
+             * @description Hệ số tua nhanh, 1 là chạy thường
+             */
+            pace: number;
         };
         /** StaffAccountIn */
         StaffAccountIn: {
@@ -10472,6 +10554,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimRouteOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    sim_vehicle_list_api_v1_staff_sim_vehicles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimVehicleOut"][];
                 };
             };
             /** @description Lỗi */

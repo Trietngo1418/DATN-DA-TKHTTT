@@ -7030,6 +7030,46 @@
         ]
       }
     },
+    "/api/v1/staff/sim/vehicles": {
+      "get": {
+        "tags": [
+          "simcontrol"
+        ],
+        "summary": "Xe ảo cho màn giả lập: Xe đang có Chuyến trước, kèm bãi đích và kịch bản đang chạy",
+        "operationId": "sim_vehicle_list_api_v1_staff_sim_vehicles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SimVehicleOut"
+                  },
+                  "type": "array",
+                  "title": "Response Sim Vehicle List Api V1 Staff Sim Vehicles Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/staff/failure-risk": {
       "get": {
         "tags": [
@@ -13030,6 +13070,7 @@
           "fall",
           "disconnect",
           "move_without_trip",
+          "pace",
           "reset"
         ],
         "title": "Scenario",
@@ -13061,6 +13102,36 @@
             ],
             "title": "Route",
             "description": "Kịch bản route: tên tuyến lưu sẵn; bỏ trống thì chọn tuyến gần Xe"
+          },
+          "to_station": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Station",
+            "description": "Kịch bản route: tên Bãi muốn chạy tới (thay cho `route`), Xe tự chọn tuyến",
+            "examples": [
+              "Bãi tòa N1"
+            ]
+          },
+          "pace": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace",
+            "description": "Kịch bản pace: hệ số tua nhanh, 1 là chạy thường, mặc định 10"
           },
           "battery_pct": {
             "anyOf": [
@@ -13397,6 +13468,127 @@
           "active"
         ],
         "title": "SimStatusOut"
+      },
+      "SimVehicleOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "examples": [
+              "N-08"
+            ]
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode",
+            "description": "Cơ sở gần chỗ Xe đang đứng"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "battery_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Battery Pct",
+            "description": "Xe đạp không có pin: null"
+          },
+          "speed_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed Kmh",
+            "description": "Tốc độ trong bản tin gần nhất"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name",
+            "description": "Bãi Xe đang đứng (theo vị trí gần nhất); null khi ngoài mọi bãi"
+          },
+          "in_trip": {
+            "type": "boolean",
+            "title": "In Trip"
+          },
+          "trip_started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Started At",
+            "description": "Lúc Chuyến đang mở bắt đầu"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination",
+            "description": "Bãi đích của Chuyến đang mở; null khi không có Chuyến hoặc chưa chọn"
+          },
+          "active": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Active",
+            "description": "Kịch bản đang có hiệu lực (theo `sim/status`)"
+          },
+          "pace": {
+            "type": "integer",
+            "title": "Pace",
+            "description": "Hệ số tua nhanh, 1 là chạy thường"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "vehicle_type",
+          "campus",
+          "status",
+          "battery_pct",
+          "speed_kmh",
+          "station_name",
+          "in_trip",
+          "trip_started_at",
+          "destination",
+          "active",
+          "pace"
+        ],
+        "title": "SimVehicleOut"
       },
       "StaffAccountIn": {
         "properties": {

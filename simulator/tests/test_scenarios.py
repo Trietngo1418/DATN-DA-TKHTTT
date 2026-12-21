@@ -5,10 +5,12 @@ import json
 from datetime import timedelta
 from typing import Any
 
-from conftest import KTX, T0, make_vehicle
+import pytest
+from conftest import KTX, T0, cmd, make_vehicle
 from test_fleet import FakeLink, fleet_msg, make_fleet, start
 
 from sim import contract, geo
+from sim.geo import distance_m
 
 
 def scenario(name: str, code: str, device_code: str, sid: str = "s-1", **params: Any) -> bytes:
@@ -177,3 +179,102 @@ def test_reset_noi_lai_ngay(routes) -> None:
         assert "N-01" not in f.offline_until and f.links["N-01"].connected
 
     asyncio.run(main())
+
+
+# --- Màn giả lập một chạm (21/12): chạy tới bãi, tuyến gửi sớm không bị ghi đè, tua nhanh ---------
+
+
+def test_tuyen_toi_bai_chon_tuyen_gan_roi_noi_hai_tuyen(routes) -> None:
+    assert routes.toward(KTX, "e_scooter", "Bãi tòa N1").name == "n-ktx-n1"
+    # Từ ký túc xá sang Cơ sở B: tuyến trong khuôn viên tới quảng trường nối tuyến liên cơ sở.
+    long = routes.toward(KTX, "bike", "Bãi cổng chính B")
+    assert long.name == "n-ktx-quang-truong+n-quang-truong-b"
+    assert long.start == "Bãi ký túc xá" and long.end == "Bãi cổng chính B"
+    q, b = routes.by_name["n-ktx-quang-truong"], routes.by_name["n-quang-truong-b"]
+    assert long.length_m == pytest.approx(q.length_m + b.length_m, abs=1)
+    # Scooter điện không có tuyến sang B; bãi không có tuyến tới thì None.
+    assert routes.toward(KTX, "e_scooter", "Bãi cổng chính B") is None
+    assert routes.toward(KTX, "bike", "Bãi không có") is None
+
+
+def test_tuyen_gui_ngay_sau_khi_mo_khoa_khong_bi_tuyen_tu_chon_ghi_de(routes) -> None:
+    v = make_vehicle(routes=routes)
+    v.step(T0)
+    v.handle_cmd(cmd("unlock", T0), T0)
+    assert v.scenario("route", {"to": "Bãi tòa N1"}, T0 + timedelta(seconds=1))
+    for s in range(2, 12):
+        v.step(T0 + timedelta(seconds=s))
+    assert v.ride is not None and v.ride.route.name == "n-ktx-n1"
+
+
+def test_tua_nhanh_di_xa_gap_muoi_lan_nhung_bao_toc_do_thuong(routes) -> None:
+    slow, fast = make_vehicle(routes=routes), make_vehicle(routes=routes)
+    for v in (slow, fast):
+        v.step(T0)
+        v.start_ride(routes.by_name["n-ktx-giang-duong"])
+    assert fast.scenario("pace", {"factor": 10}, T0)
+    for s in range(1, 6):
+        slow.step(T0 + timedelta(seconds=s))
+        sent = fast.step(T0 + timedelta(seconds=s))
+    assert fast.ride.pos_m == pytest.approx(slow.ride.pos_m * 10, rel=0.15)
+    assert fast.speed_kmh <= 14.0
+    assert all(p["speed_kmh"] <= 14.0 for p in sent)
+    assert not fast.scenario("pace", {"factor": 50}, T0)
+    assert not fast.scenario("pace", {"factor": True}, T0)
+    assert fast.scenario("reset", {}, T0 + timedelta(seconds=6)) and fast.pace == 1
+
+
+def test_fleet_bao_xe_dang_tua_nhanh(routes) -> None:
+    f, _ = make_fleet(routes)
+    f.apply_fleet(fleet_msg())
+    code, v = next(iter(f.vehicles.items()))
+    assert f.apply_scenario("pace", json.loads(scenario("pace", code, v.device_code, factor=10)))
+    assert "pace" in f.active()[code]
+
+
+def test_tuyen_gui_kem_duong_cua_chuyen_thi_xe_chay_dung_duong_do(routes) -> None:
+    v = make_vehicle(routes=routes)
+    v.step(T0)
+    north = geo.move(KTX, 0, 100)
+    east = geo.move(north, 90, 100)
+    path = [list(KTX), list(north), list(east)]
+    assert v.scenario("route", {"to": "Bãi tòa N1", "path": path}, T0)
+    assert v.ride.route.name == "chuyen" and v.ride.route.end == "Bãi tòa N1"
+    seen = []
+    for s in range(1, 120):
+        v.step(T0 + timedelta(seconds=s))
+        seen.append(v.position)
+    # Đi lên phía bắc trước (kinh độ gần như giữ nguyên), rồi sang đông, dừng ở điểm cuối.
+    assert any(abs(p[0] - KTX[0]) < 1e-6 and p[1] > KTX[1] + 0.0004 for p in seen)
+    assert v.position == pytest.approx(east) and v.speed_kmh == 0
+    # Đường sai định dạng thì bỏ qua, dùng tuyến lưu sẵn tới bãi.
+    w = make_vehicle(routes=routes)
+    w.step(T0)
+    assert w.scenario("route", {"to": "Bãi tòa N1", "path": [[1, "x"], [2, 3]]}, T0)
+    assert w.ride.route.name == "n-ktx-n1"
+
+
+@pytest.mark.parametrize(
+    ("name", "frac", "to"),
+    [
+        ("n-ktx-n1", 0.5, "Bãi tòa N1"),
+        ("n-quang-truong-ktx", 0.8, "Bãi ký túc xá"),
+        ("a-b", 0.5, "Bãi cổng chính B"),
+        ("n-quang-truong-b", 0.3, "Bãi cổng chính B"),
+    ],
+)
+def test_xe_dung_giua_tuyen_chay_toi_bai_di_tiep_khong_quay_dau(routes, name, frac, to) -> None:
+    r = routes.by_name[name]
+    p, _ = r.at(r.length_m * frac)
+    found = routes.toward(p, "bike", to)
+    assert found is not None
+    ride = found.from_here(p)
+    # Đi tiếp từ chỗ đứng: quãng còn lại không dài hơn phần còn lại của tuyến cũ (sai số vài mét).
+    assert ride.length_m <= r.length_m * (1 - frac) + 5
+    assert distance_m(ride.points[0], p) < 1
+
+
+def test_tuyen_vong_khong_bi_chieu_vao_doan_cuoi(routes) -> None:
+    loop = routes.by_name["a-vong"]
+    ride = loop.from_here(loop.points[0])
+    assert ride.length_m == pytest.approx(loop.length_m, abs=1)

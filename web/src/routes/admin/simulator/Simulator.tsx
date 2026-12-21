@@ -1,72 +1,87 @@
-// QT-30 điều khiển máy giả lập (story 5.12, AD-30): công cụ demo, chỉ Quản trị viên. Chọn một xe giả
-// lập và một kịch bản (chạy theo tuyến, tụt pin, phanh gấp, tăng tốc gấp, đổ xe, mất kết nối, di
-// chuyển khi không có chuyến, về bình thường), gửi `POST /staff/sim/scenarios`; trạng thái máy giả
-// lập và kịch bản đang có hiệu lực hỏi lại `GET /staff/sim/status` mỗi 3 giây.
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
-import { Link } from "react-router";
+// QT-30 điều khiển máy giả lập (story 5.12, AD-30; làm lại một chạm 21/12): công cụ demo, chỉ Quản
+// trị viên. Trái: xe ảo, xe đang có chuyến xếp trước kèm bãi đích. Phải: mỗi kịch bản một nút, bấm là
+// gửi `POST /staff/sim/scenarios`, không còn biểu mẫu. Chuyến thường không cần bấm gì: máy chủ tự cho
+// xe ảo chạy tới bãi đích người thuê đã chọn. Danh sách và trạng thái hỏi lại mỗi 3 giây.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
-import { NAV_TEXT, SHELL_TEXT, SIM_TEXT as T, TOOLBAR_TEXT } from "@/copy/admin";
+import { NAV_TEXT, SHELL_TEXT, SIM_TEXT as T } from "@/copy/admin";
+import { ALERT_TEXT } from "@/copy/alerts";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { formatTime, formatWalkDistance } from "@/lib/format";
+import { PANEL_TEXT } from "@/copy/vehiclePanel";
+import { formatDecimal, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { adminErrorText } from "../forms";
 import { ADMIN_PATHS } from "../nav";
 import { AdminToolbar } from "../shell";
 import { Card, CardTitle, Field, inputClass } from "../ui";
 import {
-  activeRows,
+  type Action,
+  activeTags,
+  BATTERY_LOW,
+  bayTargets,
   blocked,
-  bodyOf,
-  checkDraft,
-  type Draft,
-  type DraftIssues,
+  bodyFor,
+  DISCONNECT_S,
+  INCIDENTS,
+  type Incident,
+  PACE_FAST,
+  pickDefault,
   routeOpensAlert,
-  routesFor,
-  SCENARIOS,
-  type Scenario,
   type SimRoute,
+  type SimRow,
   type SimStatus,
-  type SimVehicle,
+  splitRows,
 } from "./simData";
 
-const STATUS_POLL_MS = 3_000;
-const PAGE = 50;
-
-type Sent = { id: string; scenario: Scenario; code: string; at: Date };
-
-/** Mọi xe giả lập (API phân trang tối đa 50 dòng): đọc hết các trang. */
-async function allSimVehicles(): Promise<SimVehicle[]> {
-  const out: SimVehicle[] = [];
-  for (let page = 1; ; page++) {
-    const data = await unwrap(
-      api.GET("/api/v1/staff/vehicles", {
-        params: { query: { simulated: true, page, page_size: PAGE } },
-      }),
-    );
-    out.push(...data.items);
-    if (out.length >= data.total || data.items.length === 0) return out;
-  }
-}
+const POLL_MS = 3_000;
+const SIM_KEY = ["staff", "sim"] as const;
 
 export function Simulator() {
+  const qc = useQueryClient();
   const status = useQuery({
-    queryKey: ["staff", "sim", "status"],
+    queryKey: [...SIM_KEY, "status"],
     queryFn: () => unwrap(api.GET("/api/v1/staff/sim/status")),
-    refetchInterval: STATUS_POLL_MS,
+    refetchInterval: POLL_MS,
   });
-  const vehicles = useQuery({ queryKey: ["staff", "sim", "vehicles"], queryFn: allSimVehicles });
+  const vehicles = useQuery({
+    queryKey: [...SIM_KEY, "vehicles"],
+    queryFn: () => unwrap(api.GET("/api/v1/staff/sim/vehicles")),
+    refetchInterval: POLL_MS,
+  });
   const routes = useQuery({
-    queryKey: ["staff", "sim", "routes"],
+    queryKey: [...SIM_KEY, "routes"],
     queryFn: () => unwrap(api.GET("/api/v1/staff/sim/routes")),
     staleTime: Number.POSITIVE_INFINITY,
   });
-  const [history, setHistory] = useState<Sent[]>([]);
-  const record = (s: Sent) => {
-    setHistory((h) => [s, ...h].slice(0, 20));
-    status.refetch();
-  };
+  const [params, setParams] = useSearchParams();
+  const [query, setQuery] = useState("");
+  const rows = vehicles.data ?? [];
+  const chosen = params.get("xe");
+  const selected = rows.find((r) => r.code === chosen) ?? pickDefault(rows);
+  const select = (code: string) =>
+    setParams(
+      (p) => {
+        p.set("xe", code);
+        return p;
+      },
+      { replace: true },
+    );
+  // Ghi xe chọn sẵn vào địa chỉ: lần hỏi lại sau có chuyến mới cũng không đổi xe dưới tay người bấm.
+  const fallback = selected?.code;
+  useEffect(() => {
+    if (fallback && !rows.some((r) => r.code === chosen)) {
+      setParams(
+        (p) => {
+          p.set("xe", fallback);
+          return p;
+        },
+        { replace: true },
+      );
+    }
+  }, [fallback, chosen, rows, setParams]);
 
   const st = status.data;
   return (
@@ -83,407 +98,311 @@ export function Simulator() {
           {T.openMap}
         </Link>
       </AdminToolbar>
-      {/* R11.5: biểu mẫu 8 cột, cột phụ 4 cột cao bằng biểu mẫu (thẻ cuối giãn tới đáy). */}
       <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
-        <SendCard
-          vehicles={vehicles.data}
-          vehiclesLoading={vehicles.isPending}
-          routes={routes.data ?? []}
-          onSent={record}
-        />
-        <div className="col-span-4 flex min-h-0 min-w-0 flex-col gap-4">
-          <StatusCard st={st} loading={status.isPending} error={status.error} />
-          <ActiveCard
-            active={st?.active}
-            vehicles={vehicles.data ?? []}
-            onSent={record}
-            disabled={!st?.mqtt_connected}
-          />
-          <Card className="flex min-h-0 flex-1 flex-col">
-            <CardTitle>{T.history}</CardTitle>
-            {history.length === 0 ? (
-              <p className="text-body-md text-ink-secondary">{T.noHistory}</p>
-            ) : (
-              <ol className="m-0 flex min-h-0 list-none flex-col overflow-y-auto p-0">
-                {history.map((h) => (
-                  <li
-                    key={h.id}
-                    className="flex items-baseline justify-between gap-3 border-line border-t py-2"
-                  >
-                    <span className="min-w-0 truncate text-body-md">
-                      <b className="font-semibold">{h.code}</b> {T.names[h.scenario]}
-                    </span>
-                    <span className="shrink-0 text-body-md text-ink-secondary num">
-                      {formatTime(h.at)}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+        <Card className="col-span-4 flex min-h-0 flex-col">
+          <CardTitle aside={rows.length > 0 ? String(rows.length) : undefined}>{T.list}</CardTitle>
+          <Field label={T.search}>
+            {(p) => (
+              <input
+                {...p}
+                type="search"
+                autoComplete="off"
+                className={inputClass}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
             )}
-          </Card>
-        </div>
+          </Field>
+          <div className="-mx-2 mt-3 min-h-0 flex-1 overflow-y-auto px-2">
+            <VehicleList
+              rows={rows}
+              query={query}
+              loading={vehicles.isPending}
+              error={vehicles.error}
+              selected={selected?.code}
+              onSelect={select}
+            />
+          </div>
+        </Card>
+        <ControlCard
+          key={selected?.code ?? ""}
+          v={selected}
+          routes={routes.data ?? []}
+          routesError={routes.error}
+          st={st}
+          loading={vehicles.isPending}
+          onSent={() => qc.invalidateQueries({ queryKey: SIM_KEY })}
+        />
       </div>
     </>
   );
 }
 
-function SendCard({
-  vehicles,
-  vehiclesLoading,
+function VehicleList({
+  rows,
+  query,
+  loading,
+  error,
+  selected,
+  onSelect,
+}: {
+  rows: readonly SimRow[];
+  query: string;
+  loading: boolean;
+  error: unknown;
+  selected: string | undefined;
+  onSelect: (code: string) => void;
+}) {
+  if (loading) return <p className="m-0 text-body-md text-ink-secondary">{T.loading}</p>;
+  if (error) return <p className="m-0 text-body-md text-danger-strong">{adminErrorText(error)}</p>;
+  if (rows.length === 0)
+    return <p className="m-0 text-body-md text-ink-secondary">{T.noVehicles}</p>;
+  const { inTrip, others } = splitRows(rows, query);
+  if (inTrip.length + others.length === 0) {
+    return <p className="m-0 text-body-md text-ink-secondary">{T.noMatch}</p>;
+  }
+  // Chưa xe nào có chuyến thì danh sách không cần tiêu đề nhóm.
+  const titled = inTrip.length > 0;
+  const group = (title: string, list: SimRow[]) =>
+    list.length === 0 ? null : (
+      <section className="flex flex-col gap-1" aria-label={title}>
+        {titled ? <h3 className="m-0 py-1 font-semibold text-body-md text-ink">{title}</h3> : null}
+        <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+          {list.map((r) => (
+            <li key={r.id}>
+              <VehicleRow v={r} on={r.code === selected} onSelect={onSelect} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  return (
+    <div className="flex flex-col gap-4">
+      {group(T.inTrip, inTrip)}
+      {group(T.others, others)}
+    </div>
+  );
+}
+
+function VehicleRow({
+  v,
+  on,
+  onSelect,
+}: {
+  v: SimRow;
+  on: boolean;
+  onSelect: (code: string) => void;
+}) {
+  const tags = activeTags(v);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => onSelect(v.code)}
+      className={cn(
+        "flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-sm px-2 py-1.5 text-left hover:bg-mist",
+        on && "bg-mist",
+      )}
+    >
+      <span className="text-body-md">
+        <b className="font-semibold text-ink">{v.code}</b>{" "}
+        <span className="text-ink-secondary">{VEHICLE_TYPE_TEXT[v.vehicle_type]}</span>
+      </span>
+      <span className="max-w-full truncate text-body-md text-ink-secondary">{where(v)}</span>
+      {tags.length > 0 ? (
+        <span className="text-body-md text-ink">{tags.map(tagName).join(", ")}</span>
+      ) : null}
+    </button>
+  );
+}
+
+/** Xe đang ở đâu: bãi đích nếu đang có chuyến, không thì bãi đang đỗ. */
+function where(v: SimRow) {
+  if (v.in_trip) return v.destination ? T.toward(v.destination) : T.noDestination;
+  return v.station_name ?? PANEL_TEXT.noStation;
+}
+
+function tagName(tag: string) {
+  return tag in T.names ? T.names[tag as keyof typeof T.names] : tag;
+}
+
+function statusLine(v: SimRow) {
+  const parts: string[] = [VEHICLE_STATUS_TEXT[v.status], where(v)];
+  if (v.speed_kmh != null && v.speed_kmh >= 1) {
+    parts.push(PANEL_TEXT.speed(formatDecimal(v.speed_kmh)));
+  }
+  if (v.battery_pct != null) parts.push(ALERT_TEXT.battery(v.battery_pct));
+  return parts.join(" · ");
+}
+
+function incidentLabel(s: Incident) {
+  if (s === "battery_drop") return T.batteryTo(BATTERY_LOW);
+  if (s === "disconnect") return T.disconnectFor(DISCONNECT_S / 60);
+  return T.names[s];
+}
+
+function actionName(a: Action) {
+  if (a.kind === "incident") return incidentLabel(a.scenario);
+  if (a.kind === "run") return T.runName(a.station);
+  if (a.kind === "pace") return T.pace(PACE_FAST);
+  return T.names.reset;
+}
+
+function effectOf(a: Action) {
+  if (a.kind === "incident") return T.effects[a.scenario];
+  if (a.kind === "run") return T.effects.run(a.station);
+  if (a.kind === "pace") return a.on ? T.effects.paceOn : T.effects.paceOff;
+  return T.effects.reset;
+}
+
+function ControlCard({
+  v,
   routes,
+  routesError,
+  st,
+  loading,
   onSent,
 }: {
-  vehicles: SimVehicle[] | undefined;
-  vehiclesLoading: boolean;
+  v: SimRow | undefined;
   routes: readonly SimRoute[];
-  onSent: (s: Sent) => void;
+  routesError: unknown;
+  st: SimStatus | undefined;
+  loading: boolean;
+  onSent: () => void;
 }) {
-  const [draft, setDraft] = useState<Draft>({
-    vehicleId: "",
-    scenario: "route",
-    route: "",
-    battery: "",
-    seconds: "",
-  });
-  const [issues, setIssues] = useState<DraftIssues>({});
   const [done, setDone] = useState<string | null>(null);
-  const vehicle = vehicles?.find((v) => v.id === draft.vehicleId);
-  const choices = routesFor(routes, vehicle);
-  const effect = (s: Scenario) => {
-    if (blocked(s, vehicle)) return T.bikeNoBattery;
-    if (s !== "route" || !vehicle) return T.effects[s];
-    return routeOpensAlert(vehicle)
-      ? T.routeNoTrip(vehicle.code)
-      : T.routeNoAlert(vehicle.code, vehicle.status === "maintenance");
-  };
-
   const send = useMutation({
-    mutationFn: (code: string) =>
-      unwrap(api.POST("/api/v1/staff/sim/scenarios", { body: bodyOf(draft, code) })),
-    onSuccess: (r) => {
-      const at = new Date();
-      setDone(T.sent(T.names[r.scenario], r.vehicle_code, formatTime(at)));
-      onSent({ id: r.id, scenario: r.scenario, code: r.vehicle_code, at });
+    mutationFn: ({ code, a }: { code: string; a: Action }) =>
+      unwrap(api.POST("/api/v1/staff/sim/scenarios", { body: bodyFor(code, a) })),
+    onMutate: () => setDone(null),
+    onSuccess: (r, { a }) => {
+      setDone(`${T.sent(actionName(a), r.vehicle_code, formatTime(new Date()))} ${effectOf(a)}`);
+      onSent();
     },
   });
 
-  const set = (next: Partial<Draft>) => {
-    setDraft({ ...draft, ...next });
-    setDone(null);
-    send.reset();
-  };
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const found = checkDraft(draft);
-    setIssues(found);
-    if (found.vehicle || found.battery || found.seconds || !vehicle) return;
-    if (blocked(draft.scenario, vehicle)) return;
-    send.mutate(vehicle.code);
-  };
-
-  const byCampus = (vehicles ?? []).reduce<Record<string, SimVehicle[]>>((acc, v) => {
-    acc[v.campus] = [...(acc[v.campus] ?? []), v];
-    return acc;
-  }, {});
+  if (!v) {
+    return (
+      <Card className="col-span-8">
+        <p className="m-0 text-body-md text-ink-secondary">{loading ? T.loading : T.noVehicles}</p>
+      </Card>
+    );
+  }
+  const code = v.code;
+  const go = (a: Action) => send.mutate({ code, a });
+  const off = !st?.mqtt_connected || send.isPending;
+  const tags = activeTags(v);
+  const bays = bayTargets(routes, v);
+  const fast = v.pace > 1;
 
   return (
-    <Card className="col-span-8 flex min-h-0 flex-col overflow-y-auto">
-      <CardTitle aside={T.demoNote}>{T.send}</CardTitle>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Field
-          label={T.vehicle}
-          error={issues.vehicle ? T.vehicleError : null}
-          className="max-w-[420px]"
-        >
-          {(p) => (
-            <select
-              {...p}
-              className={inputClass}
-              value={draft.vehicleId}
-              disabled={vehiclesLoading}
-              onChange={(e) => {
-                const next = vehicles?.find((v) => v.id === e.target.value);
-                // Đổi sang xe đạp khi đang chọn "Tụt pin": kịch bản đó bị khóa, quay về kịch bản đầu.
-                const scenario = blocked(draft.scenario, next) ? SCENARIOS[0] : draft.scenario;
-                set({ vehicleId: e.target.value, route: "", scenario });
-                setIssues({ ...issues, vehicle: undefined });
-              }}
-            >
-              <option value="">{vehiclesLoading ? T.loading : T.pickVehicle}</option>
-              {Object.entries(byCampus).map(([campus, list]) => (
-                <optgroup key={campus} label={TOOLBAR_TEXT.campusName(campus)}>
-                  {list.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.code} · {VEHICLE_TYPE_TEXT[v.vehicle_type]} ·{" "}
-                      {VEHICLE_STATUS_TEXT[v.status]}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          )}
-        </Field>
-        {vehicles && vehicles.length === 0 ? (
-          <p className="text-body-md text-ink-secondary">{T.noVehicles}</p>
-        ) : null}
-
-        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="mb-1 font-medium text-body-md text-ink">{T.scenario}</legend>
-          <div className="grid grid-cols-2 gap-2">
-            {SCENARIOS.map((s) => {
-              const off = blocked(s, vehicle);
-              const on = draft.scenario === s;
-              return (
-                <label
-                  key={s}
-                  className={cn(
-                    "flex cursor-pointer gap-3 rounded-md border px-3 py-2",
-                    on ? "border-ink bg-mist" : "border-line hover:border-ink-tertiary",
-                    off && "cursor-not-allowed opacity-50",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="scenario"
-                    value={s}
-                    checked={on}
-                    disabled={off}
-                    onChange={() => set({ scenario: s })}
-                    className="mt-1 size-4 accent-ink"
-                  />
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-body-md font-semibold text-ink">{T.names[s]}</span>
-                    <span className="text-body-md text-ink-secondary">{effect(s)}</span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        {draft.scenario === "route" ? (
-          <Field label={T.route} className="max-w-[420px]">
-            {(p) => (
-              <select
-                {...p}
-                className={inputClass}
-                value={draft.route}
-                disabled={!vehicle}
-                onChange={(e) => set({ route: e.target.value })}
-              >
-                <option value="">{T.routeAuto}</option>
-                {choices.map((r) => (
-                  <option key={r.name} value={r.name}>
-                    {T.routeName(r.from_station, r.to_station, formatWalkDistance(r.length_m))}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-        ) : null}
-        {draft.scenario === "battery_drop" ? (
-          <NumberField
-            label={T.battery}
-            hint={T.batteryHint}
-            error={issues.battery ? T.batteryError : null}
-            value={draft.battery}
-            onChange={(battery) => {
-              set({ battery });
-              setIssues({ ...issues, battery: undefined });
-            }}
-          />
-        ) : null}
-        {draft.scenario === "disconnect" ? (
-          <NumberField
-            label={T.seconds}
-            hint={T.secondsHint}
-            error={issues.seconds ? T.secondsError : null}
-            value={draft.seconds}
-            onChange={(seconds) => {
-              set({ seconds });
-              setIssues({ ...issues, seconds: undefined });
-            }}
-          />
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" size="md" disabled={send.isPending}>
-            {send.isPending
-              ? T.sending
-              : vehicle
-                ? T.submit(T.names[draft.scenario], vehicle.code)
-                : T.submitEmpty}
-          </Button>
-          {vehicle ? (
+    <Card className="col-span-8 flex min-h-0 flex-col gap-6 overflow-y-auto">
+      <div className="flex flex-col gap-1">
+        <CardTitle
+          aside={
             <Link
-              to={`${ADMIN_PATHS.vehicles}/${vehicle.id}`}
+              to={`${ADMIN_PATHS.vehicles}/${v.id}`}
               className="text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
             >
               {T.openVehicle}
             </Link>
-          ) : null}
-        </div>
-        {done ? (
-          <p role="status" className="text-body-md text-ink">
-            {done}
-          </p>
+          }
+        >
+          {v.code} · {VEHICLE_TYPE_TEXT[v.vehicle_type]}
+        </CardTitle>
+        <p className="m-0 text-body-lg text-ink num">{statusLine(v)}</p>
+        {tags.length > 0 ? (
+          <p className="m-0 text-body-md text-ink">{T.activeNow(tags.map(tagName).join(", "))}</p>
         ) : null}
+        {st && !st.online ? (
+          <p className="m-0 text-body-md text-ink-secondary">{T.offlineNote}</p>
+        ) : null}
+        {st && !st.mqtt_connected ? (
+          <p className="m-0 text-body-md text-danger-strong">{T.mqttDown}</p>
+        ) : null}
+      </div>
+
+      <ButtonGroup label={T.incidents}>
+        {/* Nút không áp được cho xe này (xe đạp không có pin, xe đang có người đi) thì ẩn hẳn. */}
+        {INCIDENTS.filter((s) => !blocked(s, v)).map((s) => (
+          <Button
+            key={s}
+            variant="ghost"
+            size="md"
+            disabled={off}
+            onClick={() => go({ kind: "incident", scenario: s })}
+          >
+            {incidentLabel(s)}
+          </Button>
+        ))}
+        <Button variant="ghost" size="md" disabled={off} onClick={() => go({ kind: "reset" })}>
+          {T.names.reset}
+        </Button>
+      </ButtonGroup>
+
+      {routesError ? (
+        <p role="alert" className="m-0 text-body-md text-danger-strong">
+          {adminErrorText(routesError)}
+        </p>
+      ) : bays.length > 0 ? (
+        <ButtonGroup label={T.runTo} note={routeOpensAlert(v) ? T.routeNoTrip(v.code) : null}>
+          {bays.map((b) => (
+            <Button
+              key={b}
+              variant="ghost"
+              size="md"
+              disabled={off}
+              onClick={() => go({ kind: "run", station: b })}
+            >
+              {b}
+            </Button>
+          ))}
+        </ButtonGroup>
+      ) : null}
+
+      <ButtonGroup label={T.names.pace} hideLabel>
+        <Button
+          variant="ghost"
+          size="md"
+          aria-pressed={fast}
+          disabled={off}
+          className={cn(fast && "border-ink bg-mist text-ink")}
+          onClick={() => go({ kind: "pace", on: !fast })}
+        >
+          {T.pace(PACE_FAST)}
+        </Button>
+      </ButtonGroup>
+
+      <div aria-live="polite" className="min-h-6">
+        {send.isPending ? <p className="m-0 text-body-md text-ink-secondary">{T.sending}</p> : null}
+        {done ? <p className="m-0 text-body-md text-ink">{done}</p> : null}
         {send.isError ? (
-          <p role="alert" className="text-body-md text-danger-strong">
+          <p role="alert" className="m-0 text-body-md text-danger-strong">
             {adminErrorText(send.error)}
           </p>
         ) : null}
-      </form>
+      </div>
     </Card>
   );
 }
 
-function NumberField({
+function ButtonGroup({
   label,
-  hint,
-  error,
-  value,
-  onChange,
+  hideLabel = false,
+  note,
+  children,
 }: {
   label: string;
-  hint: string;
-  error: string | null;
-  value: string;
-  onChange: (v: string) => void;
+  /** Nút trong nhóm đã tự nói tên nhóm (Tua nhanh ×10): chỉ giữ tên cho trình đọc màn hình. */
+  hideLabel?: boolean;
+  note?: string | null;
+  children: ReactNode;
 }) {
   return (
-    <Field label={label} hint={hint} error={error} className="max-w-[240px]">
-      {(p) => (
-        <input
-          {...p}
-          inputMode="numeric"
-          autoComplete="off"
-          className={inputClass}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      )}
-    </Field>
-  );
-}
-
-function StatusCard({
-  st,
-  loading,
-  error,
-}: {
-  st: SimStatus | undefined;
-  loading: boolean;
-  error: unknown;
-}) {
-  return (
-    <Card>
-      <CardTitle
-        aside={
-          st ? (st.last_seen_at ? T.lastSeen(formatTime(st.last_seen_at)) : T.never) : undefined
-        }
-      >
-        {T.status}
-      </CardTitle>
-      {loading ? (
-        <p className="text-body-md text-ink-secondary">{T.loading}</p>
-      ) : error || !st ? (
-        <p className="text-body-md text-danger-strong">{adminErrorText(error)}</p>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <p className="m-0 flex items-center gap-2 font-semibold text-body-lg">
-            <span
-              aria-hidden="true"
-              className={cn(
-                "size-2.5 rounded-full",
-                st.online ? "bg-status-available" : "bg-status-offline",
-              )}
-            />
-            {st.online ? T.online : T.offline}
-          </p>
-          {st.online ? null : (
-            <p className="m-0 text-body-md text-ink-secondary">{T.offlineNote}</p>
-          )}
-          {st.mqtt_connected ? null : (
-            <p className="m-0 text-body-md text-danger-strong">{T.mqttDown}</p>
-          )}
-          <p className="m-0 border-line border-t pt-3 text-body-md text-ink num">
-            {T.counts(st.vehicles, st.connected, st.moving)}
-          </p>
-        </div>
-      )}
-    </Card>
-  );
-}
-
-function ActiveCard({
-  active,
-  vehicles,
-  onSent,
-  disabled,
-}: {
-  active: SimStatus["active"] | undefined;
-  vehicles: SimVehicle[];
-  onSent: (s: Sent) => void;
-  disabled: boolean;
-}) {
-  const reset = useMutation({
-    mutationFn: (code: string) =>
-      unwrap(
-        api.POST("/api/v1/staff/sim/scenarios", {
-          body: { vehicle_code: code, scenario: "reset" },
-        }),
-      ),
-    onSuccess: (r) =>
-      onSent({ id: r.id, scenario: r.scenario, code: r.vehicle_code, at: new Date() }),
-  });
-  const rows = activeRows(active);
-  const idOf = (code: string) => vehicles.find((v) => v.code === code)?.id;
-  return (
-    <Card>
-      <CardTitle aside={rows.length > 0 ? String(rows.length) : undefined}>{T.active}</CardTitle>
-      {rows.length === 0 ? (
-        <p className="m-0 text-body-md text-ink-secondary">{T.noActive}</p>
-      ) : (
-        <ul className="m-0 flex list-none flex-col p-0">
-          {rows.map(([code, list]) => {
-            const id = idOf(code);
-            return (
-              <li key={code} className="flex items-center gap-3 border-line border-t py-2">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  {id ? (
-                    <Link
-                      to={`${ADMIN_PATHS.vehicles}/${id}`}
-                      className="font-semibold text-body-md text-ink no-underline hover:underline"
-                    >
-                      {code}
-                    </Link>
-                  ) : (
-                    <b className="font-semibold text-body-md">{code}</b>
-                  )}
-                  <span className="truncate text-body-md text-ink-secondary">
-                    {list.map((s) => (s in T.names ? T.names[s as Scenario] : s)).join(", ")}
-                  </span>
-                </span>
-                <Button
-                  variant="ghost"
-                  size="md"
-                  disabled={disabled || reset.isPending}
-                  onClick={() => reset.mutate(code)}
-                >
-                  {T.names.reset}
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {reset.isError ? (
-        <p role="alert" className="mt-2 text-body-md text-danger-strong">
-          {adminErrorText(reset.error)}
-        </p>
-      ) : null}
-    </Card>
+    <section className="flex flex-col gap-2" aria-label={label}>
+      {hideLabel ? null : <h3 className="m-0 font-semibold text-body-md text-ink">{label}</h3>}
+      <div className="flex flex-wrap gap-2">{children}</div>
+      {note ? <p className="m-0 text-body-md text-ink-secondary">{note}</p> : null}
+    </section>
   );
 }

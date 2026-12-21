@@ -33,5 +33,13 @@ def move(p: Coord, heading_deg: float, meters: float) -> Coord:
     )
 
 
+def offset_m(origin: Coord, p: Coord) -> tuple[float, float]:
+    """Toạ độ phẳng (mét, đông và bắc) của p so với origin."""
+    return (
+        (p[0] - origin[0]) * _m_per_deg_lon(origin[1]),
+        (p[1] - origin[1]) * M_PER_DEG_LAT,
+    )
+
+
 def lerp(a: Coord, b: Coord, t: float) -> Coord:
     return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)

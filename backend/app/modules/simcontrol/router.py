@@ -3,13 +3,13 @@ giả lập còn sống. Backend kiểm rồi publish `sim/control/<kịch bản
 
 import uuid
 from datetime import datetime
-from functools import lru_cache
 from typing import Any
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.core.deps import SessionDep
+from app.core.enums import CampusCode, VehicleStatus, VehicleType
 from app.core.permissions import Perm, require
 from app.modules.simcontrol import service
 from app.modules.simcontrol.service import Scenario
@@ -29,6 +29,18 @@ class ScenarioIn(BaseModel):
         max_length=64,
         description="Kịch bản route: tên tuyến lưu sẵn; bỏ trống thì chọn tuyến gần Xe",
     )
+    to_station: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Kịch bản route: tên Bãi muốn chạy tới (thay cho `route`), Xe tự chọn tuyến",
+        examples=["Bãi tòa N1"],
+    )
+    pace: int | None = Field(
+        default=None,
+        ge=1,
+        le=service.PACE_FAST,
+        description="Kịch bản pace: hệ số tua nhanh, 1 là chạy thường, mặc định 10",
+    )
     battery_pct: int | None = Field(
         default=None, ge=0, le=100, description="Kịch bản battery_drop: mức pin mới, mặc định 15"
     )
@@ -42,6 +54,10 @@ class ScenarioIn(BaseModel):
     def params(self) -> dict[str, Any]:
         if self.scenario == Scenario.ROUTE and self.route:
             return {"route": self.route}
+        if self.scenario == Scenario.ROUTE and self.to_station:
+            return {"to": self.to_station}
+        if self.scenario == Scenario.PACE:
+            return {"factor": self.pace or service.PACE_FAST}
         if self.scenario == Scenario.BATTERY_DROP and self.battery_pct is not None:
             return {"battery_pct": self.battery_pct}
         if self.scenario == Scenario.DISCONNECT and self.seconds is not None:
@@ -113,30 +129,71 @@ class SimRouteOut(BaseModel):
     length_m: int
 
 
-@lru_cache(maxsize=1)
-def _routes() -> tuple[SimRouteOut, ...]:
-    from app.seed.catalog import catalog_seed
-    from app.seed.sim_routes import sim_routes
-
-    campus_of = {s.name: s.campus.value for s in catalog_seed().stations}
-    return tuple(
-        SimRouteOut(
-            name=r["name"],
-            campus=r["campus"],
-            from_station=r["from"],
-            from_campus=campus_of.get(r["from"], r["campus"]),
-            to_station=r["to"],
-            types=list(r["types"]),
-            length_m=r["length_m"],
-        )
-        for r in sim_routes()["routes"]
-    )
-
-
 @staff.get(
     "/routes",
     response_model=list[SimRouteOut],
     summary="Tuyến lưu sẵn của Xe ảo (tham số `route` của kịch bản chạy theo tuyến)",
 )
 async def sim_route_list() -> list[SimRouteOut]:
-    return list(_routes())
+    return [
+        SimRouteOut(
+            name=r.name,
+            campus=r.campus,
+            from_station=r.from_station,
+            from_campus=r.from_campus,
+            to_station=r.to_station,
+            types=list(r.types),
+            length_m=r.length_m,
+        )
+        for r in service.sim_route_list()
+    ]
+
+
+# --- Xe ảo cho màn giả lập một chạm ---------------------------------------------------------------
+
+
+class SimVehicleOut(BaseModel):
+    id: uuid.UUID
+    code: str = Field(examples=["N-08"])
+    vehicle_type: VehicleType
+    campus: CampusCode = Field(description="Cơ sở gần chỗ Xe đang đứng")
+    status: VehicleStatus
+    battery_pct: int | None = Field(description="Xe đạp không có pin: null")
+    speed_kmh: float | None = Field(description="Tốc độ trong bản tin gần nhất")
+    station_name: str | None = Field(
+        description="Bãi Xe đang đứng (theo vị trí gần nhất); null khi ngoài mọi bãi"
+    )
+    in_trip: bool
+    trip_started_at: datetime | None = Field(description="Lúc Chuyến đang mở bắt đầu")
+    destination: str | None = Field(
+        description="Bãi đích của Chuyến đang mở; null khi không có Chuyến hoặc chưa chọn"
+    )
+    active: list[str] = Field(description="Kịch bản đang có hiệu lực (theo `sim/status`)")
+    pace: int = Field(description="Hệ số tua nhanh, 1 là chạy thường")
+
+
+@staff.get(
+    "/vehicles",
+    response_model=list[SimVehicleOut],
+    summary="Xe ảo cho màn giả lập: Xe đang có Chuyến trước, kèm bãi đích và kịch bản đang chạy",
+)
+async def sim_vehicle_list(session: SessionDep) -> list[SimVehicleOut]:
+    rows = await service.sim_vehicles(session)
+    return [
+        SimVehicleOut(
+            id=r.id,
+            code=r.code,
+            vehicle_type=VehicleType(r.vehicle_type),
+            campus=CampusCode(r.campus),
+            status=VehicleStatus(r.status),
+            battery_pct=r.battery_pct,
+            speed_kmh=r.speed_kmh,
+            station_name=r.station_name,
+            in_trip=r.in_trip,
+            trip_started_at=r.trip_started_at,
+            destination=r.destination,
+            active=r.active,
+            pace=r.pace,
+        )
+        for r in rows
+    ]

@@ -17,10 +17,11 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from pydantic import BaseModel
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import clock
+from app.core import clock, events
 from app.core.enums import RenterKind, VehicleType
 from app.core.errors import AppError
 from app.core.permissions import CurrentUser
@@ -151,6 +152,12 @@ async def apply_plan(session: AsyncSession, trip: Trip, command_id: uuid.UUID) -
     return helmet
 
 
+class DestinationChanged(BaseModel):
+    """Sự kiện nội bộ `trips.destination_changed` (không qua SSE). `id` là mã Chuyến."""
+
+    id: uuid.UUID
+
+
 async def change_destination(
     session: AsyncSession, user: CurrentUser, station_id: uuid.UUID
 ) -> tuple[Trip, Plan]:
@@ -171,6 +178,7 @@ async def change_destination(
     trip.suggested_route_m = route.length_m if route else None
     trip.off_route_since = None
     await session.flush()
+    events.emit(session, events.Event("trips.destination_changed", DestinationChanged(id=trip.id)))
     return trip, Plan(st.id, st.name, route, None)
 
 

@@ -6,6 +6,7 @@
 - Đang có tuyến thì đi dọc tuyến với tốc độ theo Loại xe; Xe điện hao pin theo quãng đường.
 - Xe đạp thường không có pin nên không gửi `battery_pct`.
 - Kịch bản (story 3.5, AD-30) đổi hành vi qua `scenario`; mọi thay đổi chỉ tới backend qua bản tin.
+- Tua nhanh: quãng đường mỗi bước nhân `pace`, tốc độ và gia tốc báo đi vẫn như chạy thường.
 """
 
 import random
@@ -35,8 +36,12 @@ HARD_ACCEL_MS2 = 4.5
 PUSHED_KMH = 6.0
 PUSHED_M = 120.0
 DEFAULT_LOW_BATTERY = 15
+# Tua nhanh (màn giả lập): Xe đi nhanh gấp `pace` lần theo đồng hồ thật nhưng vẫn báo tốc độ thường,
+# để chuyến liên cơ sở 35 phút xong trong vài phút mà không sinh cảnh báo quá tốc độ.
+PACE_MAX = 10
 SCENARIOS = (
     "route",
+    "pace",
     "battery_drop",
     "hard_brake",
     "hard_accel",
@@ -45,6 +50,23 @@ SCENARIOS = (
     "move_without_trip",
     "reset",
 )
+
+
+def _path(raw: Any) -> list[Coord] | None:
+    """Đường gửi kèm kịch bản route: ít nhất hai điểm [kinh độ, vĩ độ] hợp lệ, sai thì bỏ qua."""
+    if not isinstance(raw, list) or len(raw) < 2:
+        return None
+    out: list[Coord] = []
+    for p in raw:
+        if not (isinstance(p, list | tuple) and len(p) == 2):
+            return None
+        lon, lat = p
+        if not all(isinstance(c, int | float) and not isinstance(c, bool) for c in (lon, lat)):
+            return None
+        if not (-180 <= lon <= 180 and -90 <= lat <= 90):
+            return None
+        out.append((float(lon), float(lat)))
+    return out
 
 
 @dataclass
@@ -92,6 +114,7 @@ class VirtualVehicle:
         self.fallen = False
         self.ride: Ride | None = None
         self.ride_at: datetime | None = None
+        self.pace = 1
         self.events: list[dict[str, Any]] = []
         # Gia tốc của phanh gấp / tăng tốc gấp chờ áp vào bước kế tiếp.
         self.impulse: float | None = None
@@ -174,7 +197,7 @@ class VirtualVehicle:
         cap = max(MAX_KMH[self.vehicle_type], r.cruise_kmh)
         new = min(cap, max(0.0, target + self.rng.uniform(-1.2, 1.2)))
         ax = max(-3.0, min(3.0, (new - self.speed_kmh) / 3.6 / dt))
-        dist = (self.speed_kmh + new) / 2 / 3.6 * dt
+        dist = (self.speed_kmh + new) / 2 / 3.6 * dt * self.pace
         r.pos_m += dist
         self.position, self.heading = r.route.at(r.pos_m)
         self.speed_kmh = new
@@ -194,7 +217,8 @@ class VirtualVehicle:
         self.ride = Ride(route.from_here(self.position), base * self.rng.uniform(0.9, 1.1))
 
     def start_auto_ride(self) -> bool:
-        if self.routes is None or self.lock != "unlocked":
+        # Đã có tuyến (backend gửi tuyến tới bãi đích ngay sau khi mở) thì không chọn tuyến khác.
+        if self.routes is None or self.lock != "unlocked" or self.ride is not None:
             return False
         route = self.routes.pick(self.position, self.vehicle_type, self.rng)
         if route is None:
@@ -222,16 +246,31 @@ class VirtualVehicle:
         kịch bản không áp được cho Xe này (ví dụ tụt pin xe đạp, không có tuyến)."""
         if name == "route":
             route = None
-            if self.routes is not None:
-                wanted = params.get("route")
-                route = (
-                    self.routes.by_name.get(wanted)
-                    if isinstance(wanted, str)
-                    else self.routes.pick(self.position, self.vehicle_type, self.rng)
-                )
+            wanted, to, path = params.get("route"), params.get("to"), _path(params.get("path"))
+            if path is not None:
+                # Đường app vẽ cho Chuyến: Xe chạy đúng đường người thuê thấy trên bản đồ.
+                route = Route("chuyen", path, end=to if isinstance(to, str) else "")
+            elif self.routes is not None:
+                if isinstance(wanted, str):
+                    route = self.routes.by_name.get(wanted)
+                elif isinstance(to, str):
+                    route = self.routes.toward(self.position, self.vehicle_type, to)
+                else:
+                    route = self.routes.pick(self.position, self.vehicle_type, self.rng)
             if route is None:
                 return False
+            # Tuyến gửi tới trong 5 giây đầu sau khi mở khóa thay cho tuyến tự chọn.
+            self.ride_at = None
             self.start_ride(route)
+        elif name == "pace":
+            factor = params.get("factor", PACE_MAX)
+            if (
+                not isinstance(factor, int)
+                or isinstance(factor, bool)
+                or not 1 <= factor <= PACE_MAX
+            ):
+                return False
+            self.pace = factor
         elif name == "battery_drop":
             if not self.electric:
                 return False
@@ -243,6 +282,7 @@ class VirtualVehicle:
             self.impulse = HARD_BRAKE_MS2 if name == "hard_brake" else HARD_ACCEL_MS2
             self._event(name, now)
         elif name == "fall":
+            self.ride_at = None
             self.stop()
             self.fallen = True
             self.tilt_deg = FALLEN_TILT_DEG
@@ -254,8 +294,11 @@ class VirtualVehicle:
             if route is None:
                 heading = self.rng.uniform(0, 360)
                 route = Route("pushed", [self.position, geo.move(self.position, heading, PUSHED_M)])
+            self.ride_at = None
             self.start_ride(route, PUSHED_KMH)
         elif name == "reset":
+            self.ride_at = None
+            self.pace = 1
             self.stop()
             self.fallen = False
             self.impulse = None
