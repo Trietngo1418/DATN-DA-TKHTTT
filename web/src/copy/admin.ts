@@ -122,6 +122,13 @@ export const ADMIN_ERROR_TEXT: Record<string, string> = {
   BEHAVIOR_CLUSTER_STALE: "Vừa có lần chia nhóm mới, số liệu đã tải lại. Hãy đổi tên lại.",
   BEHAVIOR_CLUSTER_NOT_FOUND: "Nhóm này không còn, số liệu đã tải lại.",
   ML_RUN_IN_PROGRESS: "Đang có một lần chạy lại chưa xong, hãy chờ kết quả.",
+  // TẠM, CHỜ DUYỆT (21/12): lỗi của màn lái thử. Năm phương án mỗi dòng ở
+  // _bmad-output/implementation-artifacts/minigame/COPY-OPTIONS.md, đang dùng phương án đề xuất.
+  DRIVE_SCOOTER_ONLY: "Chỉ lái thử được scooter điện.",
+  DRIVE_OUT_OF_AREA: "Xe đã ra khỏi Cơ sở N, hãy quay đầu để lái tiếp.",
+  DRIVE_BUSY: "Xe này đang được lái ở thẻ khác, hãy chờ 10 giây rồi thử lại.",
+  DRIVE_MAINTENANCE: "Xe đang bảo trì nên không lái thử được.",
+  DRIVE_TRIP_OTHER: "Xe đang trong chuyến của người thuê khác.",
 };
 
 export const CATALOG_TEXT = {

@@ -140,13 +140,17 @@ class Fleet:
             if added or removed:
                 log("danh sách Xe ảo", them=len(added), bot=len(removed), tong=len(self.vehicles))
             return
+        if topic in (contract.DRIVE_TOPIC, contract.DRIVE_END_TOPIC):
+            self.apply_drive(msg, end=topic == contract.DRIVE_END_TOPIC)
+            return
         name = topic.removeprefix(contract.CONTROL_PREFIX)
         if name in SCENARIOS:
             self.apply_scenario(name, msg)
         else:
             log("bỏ tin điều khiển lạ", topic=topic)
 
-    def apply_scenario(self, name: str, msg: dict[str, Any]) -> bool:
+    def _first_time(self, msg: dict[str, Any]) -> bool:
+        """Tin có `id` đã làm rồi (QoS 1 gửi lại) thì False."""
         sid = str(msg.get("id", ""))
         if sid and sid in self._seen:
             return False
@@ -154,6 +158,39 @@ class Fleet:
             self._seen[sid] = None
             while len(self._seen) > SEEN_MEMORY:
                 self._seen.popitem(last=False)
+        return True
+
+    def apply_drive(self, msg: dict[str, Any], *, end: bool = False) -> bool:
+        """Khung lái hay lệnh thôi lái từ màn lái thử. Chỉ ghi log lúc bắt đầu và lúc thôi lái."""
+        if not self._first_time(msg):
+            return False
+        code = str(msg.get("code", "")).upper()
+        v = self.vehicles.get(code)
+        if v is None or v.device_code != msg.get("device_code"):
+            log("khung lái cho Xe không có trong Trình giả lập", xe=code)
+            return False
+        now = self.clock()
+        if end:
+            ok = v.end_drive(now)
+            if ok:
+                log("thôi lái thử", xe=code)
+                # Báo trạng thái ở vòng kế cho màn lái thấy ngay, không chờ 10 giây.
+                self._last_status = None
+            return ok
+        frame = contract.parse_drive(msg.get("frame"))
+        if frame is None:
+            log("bỏ khung lái sai định dạng", xe=code)
+            return False
+        started = not v.manual
+        v.drive(frame, now)
+        if started:
+            log("bắt đầu lái thử", xe=code)
+            self._last_status = None
+        return True
+
+    def apply_scenario(self, name: str, msg: dict[str, Any]) -> bool:
+        if not self._first_time(msg):
+            return False
         code = str(msg.get("code", "")).upper()
         v = self.vehicles.get(code)
         if v is None or v.device_code != msg.get("device_code"):
@@ -243,6 +280,8 @@ class Fleet:
         out: dict[str, list[str]] = {}
         for code, v in self.vehicles.items():
             tags = []
+            if v.manual:
+                tags.append("manual")
             if code in self.offline_until:
                 tags.append("disconnect")
             if v.fallen:

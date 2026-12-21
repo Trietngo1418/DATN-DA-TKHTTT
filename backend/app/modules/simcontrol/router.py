@@ -3,15 +3,15 @@ giả lập còn sống. Backend kiểm rồi publish `sim/control/<kịch bản
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from app.core.deps import SessionDep
-from app.core.enums import CampusCode, VehicleStatus, VehicleType
-from app.core.permissions import Perm, require
-from app.modules.simcontrol import service
+from app.core.enums import AlertKind, CampusCode, VehicleStatus, VehicleType
+from app.core.permissions import CurrentUser, Perm, require
+from app.modules.simcontrol import drive, service
 from app.modules.simcontrol.service import Scenario
 
 staff = APIRouter(
@@ -197,3 +197,146 @@ async def sim_vehicle_list(session: SessionDep) -> list[SimVehicleOut]:
         )
         for r in rows
     ]
+
+
+# --- Lái thử (màn lái của quản trị, 21/12) --------------------------------------------------------
+
+DriveEvent = Literal["hard_brake", "hard_accel", "fall"]
+DriveBlocked = Literal["DRIVE_MAINTENANCE", "DRIVE_TRIP_OTHER"]
+Driver = Annotated[CurrentUser, Depends(require(Perm.SIMULATOR_CONTROL))]
+SESSION_ID = Field(
+    min_length=8,
+    max_length=64,
+    description="Mã phiên lái do trình duyệt tạo khi bắt đầu lái; cùng Xe chỉ một phiên một lúc",
+)
+
+
+class DriveFrameIn(BaseModel):
+    vehicle_code: str = Field(min_length=1, max_length=16, examples=["N-05"])
+    session_id: str = SESSION_ID
+    lon: float = Field(ge=-180, le=180)
+    lat: float = Field(ge=-90, le=90)
+    heading: float = Field(
+        ge=0, le=360, description="Hướng đầu xe, độ theo chiều kim đồng hồ từ bắc"
+    )
+    speed_kmh: float = Field(ge=0, le=60)
+    ax: float = Field(ge=-30, le=30, description="Gia tốc dọc (m/s²), âm là giảm tốc")
+    ay: float = Field(ge=-30, le=30, description="Gia tốc ngang (m/s²)")
+    tilt_deg: float = Field(ge=0, le=90, description="Góc nghiêng so với phương thẳng đứng")
+    events: list[DriveEvent] = Field(
+        default_factory=list,
+        max_length=3,
+        description="Sự kiện cảm biến phát hiện trong khung này (mỗi loại tối đa một lần)",
+    )
+
+
+class DriveAckOut(BaseModel):
+    accepted: bool = Field(
+        description="Khung lái: False khi khung bị bỏ (quá sát khung trước, vị trí nhảy quá xa)"
+    )
+
+
+class DriveEndIn(BaseModel):
+    vehicle_code: str = Field(min_length=1, max_length=16, examples=["N-05"])
+    session_id: str = SESSION_ID
+
+
+class DriveTripOut(BaseModel):
+    id: uuid.UUID
+    started_at: datetime
+    driving_score: int = Field(description="Điểm lái tạm tính tới lúc này, trọng số hiện hành")
+    counts: dict[str, int] = Field(description="Số Sự kiện lái theo loại trong Chuyến")
+
+
+class DriveInfoOut(BaseModel):
+    code: str
+    status: VehicleStatus
+    battery_pct: int
+    lock: str | None
+    lon: float | None
+    lat: float | None
+    in_area: bool = Field(description="Xe đang ở Cơ sở N (lái thử chỉ ở Cơ sở N)")
+    speed_limit_kmh: int = Field(description="Giới hạn tốc độ scooter điện (cấu hình)")
+    hard_brake_ms2: float = Field(description="Ngưỡng phanh gấp, gia tốc dọc âm (m/s²)")
+    hard_accel_ms2: float = Field(description="Ngưỡng tăng tốc gấp (m/s²)")
+    fall_tilt_deg: float = Field(description="Góc nghiêng mô hình bất thường coi là đổ")
+    weights: dict[str, int] = Field(description="Điểm trừ mỗi lần: phanh gấp, tăng tốc gấp, đổ")
+    trip: DriveTripOut | None = Field(description="Chuyến đang mở trên Xe")
+    open_alerts: list[AlertKind] = Field(description="Loại Cảnh báo chưa xử lý của Xe")
+    driving: bool = Field(description="Trình giả lập đang nhận khung lái cho Xe")
+    blocked: DriveBlocked | None = Field(
+        description="Lý do không lái được: Xe bảo trì, Xe trong Chuyến của người thuê khác"
+    )
+
+
+@staff.get(
+    "/drive/{vehicle_code}",
+    response_model=DriveInfoOut,
+    summary="Màn lái thử: Xe, ngưỡng sự kiện, điểm trừ, Điểm lái tạm tính, Cảnh báo đang mở",
+)
+async def drive_info(vehicle_code: str, session: SessionDep) -> DriveInfoOut:
+    i = await drive.info(session, vehicle_code)
+    return DriveInfoOut(
+        code=i.code,
+        status=VehicleStatus(i.status),
+        battery_pct=i.battery_pct,
+        lock=i.lock,
+        lon=i.lon,
+        lat=i.lat,
+        in_area=i.in_area,
+        speed_limit_kmh=i.speed_limit_kmh,
+        hard_brake_ms2=i.hard_brake_ms2,
+        hard_accel_ms2=i.hard_accel_ms2,
+        fall_tilt_deg=i.fall_tilt_deg,
+        weights=i.weights,
+        trip=(
+            DriveTripOut(
+                id=i.trip.id,
+                started_at=i.trip.started_at,
+                driving_score=i.trip.score,
+                counts=i.trip.counts,
+            )
+            if i.trip
+            else None
+        ),
+        open_alerts=[AlertKind(k) for k in i.open_alerts],
+        driving=i.driving,
+        blocked=i.blocked,  # type: ignore[arg-type]
+    )
+
+
+@staff.post(
+    "/drive",
+    response_model=DriveAckOut,
+    status_code=202,
+    summary="Một khung lái thử: Xe ảo gửi bản tin như cảm biến đọc được",
+)
+async def drive_frame(body: DriveFrameIn, session: SessionDep, user: Driver) -> DriveAckOut:
+    ok = await drive.send_frame(
+        session,
+        body.vehicle_code,
+        drive.Frame(
+            lon=body.lon,
+            lat=body.lat,
+            heading=body.heading,
+            speed_kmh=body.speed_kmh,
+            ax=body.ax,
+            ay=body.ay,
+            tilt_deg=body.tilt_deg,
+            events=tuple(dict.fromkeys(body.events)),
+        ),
+        user.id,
+        body.session_id,
+    )
+    return DriveAckOut(accepted=ok)
+
+
+@staff.post(
+    "/drive/end",
+    response_model=DriveAckOut,
+    status_code=202,
+    summary="Thôi lái thử: Xe ảo đứng yên tại chỗ",
+)
+async def drive_end(body: DriveEndIn, session: SessionDep, user: Driver) -> DriveAckOut:
+    await drive.end(session, body.vehicle_code, user.id, body.session_id)
+    return DriveAckOut(accepted=True)

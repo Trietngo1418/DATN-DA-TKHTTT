@@ -153,3 +153,18 @@ Quản trị viên gọi `POST /api/v1/staff/sim/scenarios`; backend kiểm Xe (
 | `reset` | | về bình thường: dừng, dựng xe, nối lại nếu đang ngắt |
 
 Tin trùng `id` (QoS 1 gửi lại) bị bỏ; `device_code` không khớp Xe ảo thì bỏ. Mọi thay đổi tới backend chỉ qua `telemetry` như xe thật, Trình giả lập không chạm CSDL. `GET /api/v1/staff/sim/status` trả bản `sim/status` mới nhất, thêm `active` (kịch bản đang có hiệu lực theo mã xe) và `online` (báo trong 30 giây gần nhất).
+
+### `sim/control/drive`, `sim/control/drive_end`: lái thử (21/12)
+
+Màn lái thử của Quản trị viên (`/admin/gia-lap/lai/<mã xe>`, chỉ scooter ảo ở Cơ sở N) gửi khoảng 4 khung mỗi giây qua `POST /api/v1/staff/sim/drive`; backend kiểm (Xe ảo, scooter, trong 700 m quanh tâm Cơ sở N, các trường trong khoảng), bỏ khung tới sát khung trước dưới 100 ms (trừ khung có sự kiện) rồi publish:
+
+```json
+{ "v": 1, "id": "…", "at": "…", "code": "N-05", "device_code": "dev-0123456789ab",
+  "frame": { "lon": 106.6405, "lat": 10.7059, "heading": 92.0, "speed_kmh": 12.4, "ax": -7.1, "ay": 0.4, "tilt_deg": 6.5, "events": ["hard_brake"] } }
+```
+
+Khung thường QoS 0, khung có sự kiện QoS 1 (Trình giả lập bỏ tin trùng `id`). Xe ảo nhận khung thì thôi tự chạy, đứng đúng vị trí, tư thế trong khung, gửi `telemetry` mỗi giây và gửi ngay khi có sự kiện; `accel.x` của bản tin là gia tốc dọc lớn nhất (theo trị tuyệt đối), `tilt_deg` là góc nghiêng lớn nhất từ bản tin trước (đổ rồi dựng ngay vẫn vào bản tin). `POST /api/v1/staff/sim/drive/end` publish `sim/control/drive_end` (QoS 1): Xe đứng yên tại chỗ, nghiêng từ 60° trở lên thì coi như đang nằm (85°). Không còn khung nào trong 10 giây thì Xe ảo tự thôi lái như vậy. Khi đang lái, `sim/status` có thẻ `manual` cho Xe.
+
+Ngưỡng màn lái dùng (`GET /api/v1/staff/sim/drive/<mã xe>`): phanh gấp −6,5 m/s², tăng tốc gấp +4,5 m/s² (như kịch bản trên); đổ khi góc nghiêng vượt phân vị 99 của đặc trưng `max_tilt_deg` trong mô hình bất thường đang dùng (mặc định 20°). Sự kiện vẫn đi theo `events` của `telemetry` nên Điểm lái và Cảnh báo đổ xe là của hệ thống thật.
+
+Phiên lái gắn với người lái: mỗi khung mang `session_id` do trình duyệt tạo; khung của tài khoản hay phiên khác trong 10 giây sau khung cuối bị từ chối `409 DRIVE_BUSY`. Backend bỏ khung có vị trí suy ra tốc độ quá 40 km/h so với khung nhận trước, gạt sự kiện cùng loại lặp lại trong 1 giây. Không lái Xe đang bảo trì (`409 DRIVE_MAINTENANCE`) hay Xe đang trong Chuyến của người thuê khác tài khoản demo `lananh.nguyen@st.ueh.edu.vn` (`409 DRIVE_TRIP_OTHER`); `GET` trả lý do ở trường `blocked`.

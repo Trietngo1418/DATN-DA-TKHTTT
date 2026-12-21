@@ -3026,7 +3026,7 @@ export interface components {
         DriveAckOut: {
             /**
              * Accepted
-             * @description Khung lái: False khi khung tới quá sát khung trước nên bị bỏ
+             * @description Khung lái: False khi khung bị bỏ (quá sát khung trước, vị trí nhảy quá xa)
              */
             accepted: boolean;
         };
@@ -3037,6 +3037,11 @@ export interface components {
              * @example N-05
              */
             vehicle_code: string;
+            /**
+             * Session Id
+             * @description Mã phiên lái do trình duyệt tạo khi bắt đầu lái; cùng Xe chỉ một phiên một lúc
+             */
+            session_id: string;
         };
         /** DriveFrameIn */
         DriveFrameIn: {
@@ -3045,6 +3050,11 @@ export interface components {
              * @example N-05
              */
             vehicle_code: string;
+            /**
+             * Session Id
+             * @description Mã phiên lái do trình duyệt tạo khi bắt đầu lái; cùng Xe chỉ một phiên một lúc
+             */
+            session_id: string;
             /** Lon */
             lon: number;
             /** Lat */
@@ -3134,6 +3144,11 @@ export interface components {
              * @description Trình giả lập đang nhận khung lái cho Xe
              */
             driving: boolean;
+            /**
+             * Blocked
+             * @description Lý do không lái được: Xe bảo trì, Xe trong Chuyến của người thuê khác
+             */
+            blocked: ("DRIVE_MAINTENANCE" | "DRIVE_TRIP_OTHER") | null;
         };
         /** DriveTripOut */
         DriveTripOut: {

@@ -9,12 +9,13 @@ import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
 import { NAV_TEXT, SHELL_TEXT, SIM_TEXT as T } from "@/copy/admin";
 import { ALERT_TEXT } from "@/copy/alerts";
+import { DRIVE_TEXT } from "@/copy/drive";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { PANEL_TEXT } from "@/copy/vehiclePanel";
 import { formatDecimal, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { adminErrorText } from "../forms";
-import { ADMIN_PATHS } from "../nav";
+import { ADMIN_PATHS, drivePath } from "../nav";
 import { AdminToolbar } from "../shell";
 import { Card, CardTitle, Field, inputClass, linkClass } from "../ui";
 import {
@@ -220,6 +221,7 @@ function where(v: SimRow) {
 }
 
 function tagName(tag: string) {
+  if (tag === "manual") return DRIVE_TEXT.manualTag;
   return tag in T.names ? T.names[tag as keyof typeof T.names] : tag;
 }
 
@@ -315,6 +317,22 @@ function ControlCard({
           <p className="m-0 text-body-md text-danger-strong">{T.mqttDown}</p>
         ) : null}
       </div>
+
+      {/* Lái thử (21/12): nút tô đầy duy nhất của màn, chỉ cho scooter đang ở Cơ sở N. Máy giả lập
+          tắt thì khóa như các nút kịch bản (lái lúc này xe trên bản đồ không chạy theo). */}
+      {v.vehicle_type === "e_scooter" && v.campus === "N" ? (
+        <div>
+          {st?.online && st.mqtt_connected ? (
+            <Button variant="primary" size="md" asChild>
+              <Link to={drivePath(v.code)}>{DRIVE_TEXT.open(v.code)}</Link>
+            </Button>
+          ) : (
+            <Button variant="primary" size="md" disabled>
+              {DRIVE_TEXT.open(v.code)}
+            </Button>
+          )}
+        </div>
+      ) : null}
 
       <ButtonGroup label={T.incidents}>
         {/* Nút không áp được cho xe này (xe đạp không có pin, xe đang có người đi) thì ẩn hẳn. */}

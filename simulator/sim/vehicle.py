@@ -7,6 +7,9 @@
 - Xe đạp thường không có pin nên không gửi `battery_pct`.
 - Kịch bản (story 3.5, AD-30) đổi hành vi qua `scenario`; mọi thay đổi chỉ tới backend qua bản tin.
 - Tua nhanh: quãng đường mỗi bước nhân `pace`, tốc độ và gia tốc báo đi vẫn như chạy thường.
+- Lái thử (21/12): khung lái từ màn lái của quản trị thay hẳn chuyển động tự chạy. Xe ảo nhận vị
+  trí, tốc độ, gia tốc, góc nghiêng và sự kiện như cảm biến đọc được, gửi bản tin mỗi giây và gửi
+  ngay khi có sự kiện. Không còn khung nào trong 10 giây hay nhận lệnh thôi lái thì Xe đứng yên.
 """
 
 import random
@@ -39,6 +42,12 @@ DEFAULT_LOW_BATTERY = 15
 # Tua nhanh (màn giả lập): Xe đi nhanh gấp `pace` lần theo đồng hồ thật nhưng vẫn báo tốc độ thường,
 # để chuyến liên cơ sở 35 phút xong trong vài phút mà không sinh cảnh báo quá tốc độ.
 PACE_MAX = 10
+# Lái thử: chu kỳ gửi khi đang lái, mốc coi như người lái đã rời màn, góc nghiêng coi như xe nằm.
+MANUAL_INTERVAL_S = 1.0
+MANUAL_TIMEOUT_S = 10.0
+LYING_TILT_DEG = 60.0
+# Hai khung cách nhau xa hơn mức này (m) thì không tính hao pin cho quãng đó.
+MANUAL_MAX_STEP_M = 50.0
 SCENARIOS = (
     "route",
     "pace",
@@ -123,6 +132,12 @@ class VirtualVehicle:
         self.next_send: datetime | None = None
         self.last_step: datetime | None = None
         self.acks: dict[str, dict[str, Any]] = {}
+        # Lái thử: lúc nhận khung lái gần nhất (None là không ai lái) và gia tốc dọc lớn nhất
+        # (theo trị tuyệt đối) từ bản tin trước, để bản tin báo đúng đỉnh của cú phanh, cú vọt ga.
+        self.manual_at: datetime | None = None
+        self.manual_peak: float | None = None
+        # Góc nghiêng lớn nhất từ lần gửi trước: đổ rồi dựng lại trong một giây vẫn vào bản tin.
+        self.manual_tilt: float | None = None
 
     # --- trạng thái ---
 
@@ -139,7 +154,13 @@ class VirtualVehicle:
         """ "Đang chạy" theo FR-39: đang mở khóa hoặc đang chuyển động."""
         return self.lock == "unlocked" or self.moving
 
+    @property
+    def manual(self) -> bool:
+        return self.manual_at is not None
+
     def interval(self) -> timedelta:
+        if self.manual:
+            return timedelta(seconds=MANUAL_INTERVAL_S)
         return self.moving_interval if self.running else self.parked_interval
 
     # --- vòng thời gian ---
@@ -152,10 +173,19 @@ class VirtualVehicle:
         dt = (now - self.last_step).total_seconds() if self.last_step else 0.0
         self.last_step = now
         was_moving = self.moving
-        if self.ride_at is not None and now >= self.ride_at:
+        if self.manual_at is not None and (now - self.manual_at).total_seconds() > (
+            MANUAL_TIMEOUT_S
+        ):
+            self.end_drive(now)
+        if self.manual:
+            # Người lái điều khiển: không tự chạy, không tự chọn tuyến sau khi mở khóa.
             self.ride_at = None
-            self.start_auto_ride()
-        self._advance(max(dt, 0.0))
+            self.ride = None
+        else:
+            if self.ride_at is not None and now >= self.ride_at:
+                self.ride_at = None
+                self.start_auto_ride()
+            self._advance(max(dt, 0.0))
         if not was_moving and self.moving and self.lock == "locked":
             # Bắt đầu chuyển động lúc đang khóa: gửi ngay (AD-6), không chờ chu kỳ 5 phút.
             self.send_now = True
@@ -164,7 +194,15 @@ class VirtualVehicle:
         if self.next_send is not None and self.running and self.next_send > now + self.interval():
             self.next_send = now + self.interval()
         if self.send_now or self.events or self.next_send is None or now >= self.next_send:
+            latest, tilt = self.accel, self.tilt_deg
+            if self.manual_peak is not None:
+                self.accel = (round(self.manual_peak, 3), self.accel[1], G)
+                self.manual_peak = None
+            if self.manual_tilt is not None:
+                self.tilt_deg = max(self.tilt_deg, self.manual_tilt)
+                self.manual_tilt = None
             payload = self.telemetry(now)
+            self.accel, self.tilt_deg = latest, tilt
             self.events = []
             self.send_now = False
             self.next_send = now + self.interval()
@@ -241,6 +279,51 @@ class VirtualVehicle:
             }
         )
 
+    # --- lái thử ---
+
+    def drive(self, frame: contract.DriveFrame, now: datetime) -> None:
+        """Áp một khung lái: Xe ở đúng chỗ, đúng tư thế người lái thấy trên màn."""
+        first = self.manual_at is None
+        self.manual_at = now
+        self.ride = None
+        self.ride_at = None
+        new = (frame.lon, frame.lat)
+        if self.electric and not first:
+            step = geo.distance_m(self.position, new)
+            if step <= MANUAL_MAX_STEP_M:
+                drain = DRAIN_PCT_PER_KM[self.vehicle_type] * step / 1000
+                self.battery = max(0.0, (self.battery or 0) - drain)
+        self.position = new
+        self.heading = frame.heading
+        self.speed_kmh = frame.speed_kmh
+        if self.manual_peak is None or abs(frame.ax) > abs(self.manual_peak):
+            self.manual_peak = frame.ax
+        self.accel = (round(frame.ax, 3), round(frame.ay, 3), G)
+        self.tilt_deg = frame.tilt_deg
+        if self.manual_tilt is None or frame.tilt_deg > self.manual_tilt:
+            self.manual_tilt = frame.tilt_deg
+        self.fallen = frame.tilt_deg >= LYING_TILT_DEG
+        for kind in frame.events:
+            self._event(kind, now)
+        if first:
+            self.send_now = True
+
+    def end_drive(self, now: datetime) -> bool:
+        """Thôi lái: Xe đứng yên tại chỗ, đang nằm thì vẫn nằm. Trả False khi không ai đang lái."""
+        if self.manual_at is None:
+            return False
+        self.manual_at = None
+        self.manual_peak = None
+        self.manual_tilt = None
+        self.ride = None
+        self.ride_at = None
+        self.speed_kmh = 0.0
+        self.accel = (0.0, 0.0, G)
+        self.fallen = self.tilt_deg >= LYING_TILT_DEG
+        self.tilt_deg = FALLEN_TILT_DEG if self.fallen else PARKED_TILT_DEG
+        self.send_now = True
+        return True
+
     def scenario(self, name: str, params: dict[str, Any], now: datetime) -> bool:
         """Đổi hành vi theo kịch bản (trừ `disconnect`, do `Fleet` ngắt client). Trả False khi
         kịch bản không áp được cho Xe này (ví dụ tụt pin xe đạp, không có tuyến)."""
@@ -297,6 +380,9 @@ class VirtualVehicle:
             self.ride_at = None
             self.start_ride(route, PUSHED_KMH)
         elif name == "reset":
+            self.manual_at = None
+            self.manual_peak = None
+            self.manual_tilt = None
             self.ride_at = None
             self.pace = 1
             self.stop()

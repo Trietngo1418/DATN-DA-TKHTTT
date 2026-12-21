@@ -20,6 +20,7 @@ import { Revenue } from "./reports/Revenue";
 import { FailureRisk } from "./risk/FailureRisk";
 import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
+import { DriveScreen } from "./simulator/drive/DriveScreen";
 import { Simulator } from "./simulator/Simulator";
 import { TripDetail } from "./trips/TripDetail";
 import { Trips } from "./trips/Trips";
@@ -71,7 +72,10 @@ export default function AdminArea() {
           <Route path="*" element={<Navigate to={ADMIN_PATHS.staffAccounts} replace />} />
         </Route>
         <Route path="cau-hinh" element={gate(["settings.manage"], <Settings />)} />
-        <Route path="gia-lap" element={gate(["simulator.control"], <Simulator />)} />
+        <Route path="gia-lap">
+          <Route index element={gate(["simulator.control"], <Simulator />)} />
+          <Route path="lai/:code" element={gate(["simulator.control"], <DriveScreen />)} />
+        </Route>
         <Route path="*" element={<Navigate to={ADMIN_PATHS.fleetMap} replace />} />
       </Route>
     </Routes>
