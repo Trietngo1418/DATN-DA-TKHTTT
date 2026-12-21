@@ -133,3 +133,13 @@
 3. Gộp 3 người lẻ nhóm, trả 6% doanh thu. · Tên nhóm: Hiếm khi thuê
 4. 3 người còn lại trả 6% doanh thu. · Tên nhóm: Ít thuê
 5. Nhóm dưới 5 người: 3 người, 6% doanh thu. · Tên nhóm: Thỉnh thoảng thuê
+
+## R19. Nhóm hành vi, tiêu đề phần kiểm tra mô hình (cuối trang)
+
+Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đọc không hiểu "đã biết").
+
+- a ★ "Mô hình nhận ra cả 3 kiểu người thuê cài sẵn trong dữ liệu giả lập"
+- b "Thử trên dữ liệu giả lập: mô hình tìm lại đủ 3 kiểu người thuê"
+- c "3 kiểu người thuê cài trong Trình giả lập đều được mô hình tìm ra"
+- d "Mô hình chia đúng 3/3 kiểu người thuê mà dữ liệu giả lập cài sẵn"
+- e "Kiểm tra bằng 3 kiểu người thuê cài sẵn: mô hình nhận ra cả 3"

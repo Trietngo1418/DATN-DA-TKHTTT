@@ -27,7 +27,7 @@ import {
   todoText,
   whoText,
 } from "./behaviorData";
-import { Dumbbell, ThresholdBars } from "./decisionCharts";
+import { ThresholdBars } from "./decisionCharts";
 import { useReportFilters } from "./queries";
 import { ReportsFrame } from "./Reports";
 import { shortDay, vnDate } from "./reportData";
@@ -152,6 +152,7 @@ export function Behavior() {
   );
   const pays = !!top && top.revenue_share / top.renter_share >= HEAD_RATIO;
   const other = r.groups.find((g) => g.cluster_id === null);
+  const maxShare = Math.max(0.01, ...named.flatMap((g) => [g.renter_share, g.revenue_share]));
   const c = clusters.data;
   return frame(
     <Sheet>
@@ -182,48 +183,25 @@ export function Behavior() {
         <Lead title={B.noTrips} />
       )}
       {r.trips ? (
-        <div className="grid grid-cols-[minmax(0,1fr)_300px] gap-12">
-          <div className="min-w-0">
-            <SectionHead
-              title={
-                pays && top
-                  ? H.dumbTitleTimes(
-                      top.name ?? B.other,
-                      formatDecimal(top.revenue_share / top.renter_share),
-                    )
-                  : H.dumbTitle
-              }
-              sub={H.dumbSub}
-            />
-            <Dumbbell
-              label={H.dumbLabel}
-              rows={r.groups.map((g) => ({
-                key: g.cluster_id ?? "other",
-                name: g.name ?? B.other,
-                a: g.renter_share,
-                b: g.revenue_share,
-                aText: H.dumbPeople(share(g.renter_share)),
-                bText: H.dumbRevenue(share(g.revenue_share)),
-                strong: pays && g === top,
-              }))}
-            />
-          </div>
-          {c ? <ModelPanel c={c} rerun={rerun} /> : <div />}
-        </div>
-      ) : null}
-      {r.trips ? (
-        <section className="border-line border-t">
-          <ol className="m-0 list-none p-0">
-            {named.map((g) => (
-              <GroupRow
-                key={g.cluster_id ?? "other"}
-                g={g}
-                centroid={centroidOf(g.cluster_id)}
-                suggested={suggestedOf(g.cluster_id)}
-                // Nhóm đã có nút Mở bảng giá ở câu đầu trang thì dòng nhóm không lặp nút.
-                hideTariff={pays && g === top}
-              />
-            ))}
+        // Mỗi nhóm đúng một dòng: ai, cần làm gì, và hai thanh cùng thang (phần người, phần doanh thu)
+        // ngay cạnh, để không phải dò qua lại giữa một biểu đồ riêng và một danh sách riêng.
+        <section className="flex flex-col">
+          <SectionHead title={H.dumbTitle} />
+          <ol className="m-0 list-none border-line border-t p-0" aria-label={H.dumbLabel}>
+            {[...named]
+              .sort((a, b) => b.revenue_share - a.revenue_share)
+              .map((g) => (
+                <GroupRow
+                  key={g.cluster_id ?? "other"}
+                  g={g}
+                  centroid={centroidOf(g.cluster_id)}
+                  suggested={suggestedOf(g.cluster_id)}
+                  max={maxShare}
+                  strong={pays && g === top}
+                  // Nhóm đã có nút Mở bảng giá ở câu đầu trang thì dòng nhóm không lặp nút.
+                  hideTariff={pays && g === top}
+                />
+              ))}
           </ol>
           {other && other.renters > 0 ? (
             <p className="m-0 pt-5 text-body-lg text-ink-secondary">
@@ -232,6 +210,7 @@ export function Behavior() {
           ) : null}
         </section>
       ) : null}
+      {r.trips && c ? <ModelPanel c={c} rerun={rerun} /> : null}
     </Sheet>,
   );
 }
@@ -243,11 +222,31 @@ function ModelPanel({ c, rerun }: { c: Clusters; rerun: ReturnType<typeof useRer
   const until = c.data_end ? shortDay(vnDate(new Date(Date.parse(c.data_end) - 1))) : null;
   const stale = c.data_end ? Date.now() - Date.parse(c.data_end) > 2 * 86_400_000 : false;
   return (
-    <aside className="flex flex-col gap-4">
-      <h3 className="m-0 font-semibold text-body-lg text-ink">{H.modelTitle}</h3>
-      <p className="m-0 text-body-md text-ink-secondary">{H.modelLine(c.renters, features)}</p>
+    <aside className="grid grid-cols-[minmax(0,1fr)_360px] gap-x-12 gap-y-4 border-line border-t pt-8">
+      <div className="flex flex-col items-start gap-3">
+        <h3 className="m-0 font-semibold text-body-lg text-ink">{H.modelTitle}</h3>
+        <p className="m-0 text-body-md text-ink-secondary">{H.modelLine(c.renters, features)}</p>
+        {until ? (
+          <p className="m-0 flex items-center gap-2 text-body-md text-ink-secondary">
+            <span
+              aria-hidden
+              className={cn(
+                "size-2.5 rounded-full",
+                stale ? "border-2 border-warning" : "bg-status-available",
+              )}
+            />
+            {H.dataUntil(until)}
+          </p>
+        ) : null}
+        <Button variant="ghost" size="md" disabled={rerun.running} onClick={rerun.start}>
+          {rerun.running ? B.rerunning : B.rerun}
+        </Button>
+        {rerun.failed ? (
+          <p className="m-0 text-body-md text-danger-strong">{B.rerunFailed}</p>
+        ) : null}
+      </div>
       {checks.length ? (
-        <div className="flex flex-col gap-3 pt-1">
+        <div className="flex flex-col gap-3">
           <p className="m-0 font-semibold text-body-md text-ink">
             {H.checksTitle(ok, checks.length)}
           </p>
@@ -262,28 +261,6 @@ function ModelPanel({ c, rerun }: { c: Clusters; rerun: ReturnType<typeof useRer
           />
         </div>
       ) : null}
-      {until ? (
-        <p className="m-0 flex items-center gap-2 text-body-md text-ink-secondary">
-          <span
-            aria-hidden
-            className={cn(
-              "size-2.5 rounded-full",
-              stale ? "border-2 border-warning" : "bg-status-available",
-            )}
-          />
-          {H.dataUntil(until)}
-        </p>
-      ) : null}
-      <Button
-        variant="ghost"
-        size="md"
-        className="self-start"
-        disabled={rerun.running}
-        onClick={rerun.start}
-      >
-        {rerun.running ? B.rerunning : B.rerun}
-      </Button>
-      {rerun.failed ? <p className="m-0 text-body-md text-danger-strong">{B.rerunFailed}</p> : null}
     </aside>
   );
 }
@@ -292,11 +269,16 @@ function GroupRow({
   g,
   centroid,
   suggested,
+  max,
+  strong = false,
   hideTariff = false,
 }: {
   g: Group;
   centroid: Parameters<typeof whoText>[1];
   suggested: string | null;
+  /** Phần lớn nhất trong mọi nhóm: hai thanh của mọi dòng chung một thang. */
+  max: number;
+  strong?: boolean;
   hideTariff?: boolean;
 }) {
   const todo = todoOf(g, centroid);
@@ -372,7 +354,7 @@ function GroupRow({
     </div>
   );
   return (
-    <li className="grid grid-cols-[112px_minmax(0,1fr)_auto] items-start gap-x-8 border-line border-b py-6 last:border-b-0">
+    <li className="grid grid-cols-[96px_minmax(0,1fr)_340px] items-start gap-x-10 border-line border-b py-6 last:border-b-0">
       <span className="flex flex-col">
         <span className="font-display font-semibold text-display-xs text-ink leading-none num">
           {g.renters}
@@ -389,12 +371,46 @@ function GroupRow({
         ) : (
           <p className="m-0 text-body-lg text-ink-tertiary">{B.doNothing}</p>
         )}
+        {todo?.kind === "tariff" && !hideTariff ? (
+          <span className="pt-2">
+            <OutlineLink to={ADMIN_PATHS.tariffs}>{B.openTariffs}</OutlineLink>
+          </span>
+        ) : null}
       </div>
-      {todo?.kind === "tariff" && !hideTariff ? (
-        <OutlineLink to={ADMIN_PATHS.tariffs}>{B.openTariffs}</OutlineLink>
-      ) : (
-        <span />
-      )}
+      <ShareBars people={g.renter_share} revenue={g.revenue_share} max={max} strong={strong} />
     </li>
+  );
+}
+
+/** Hai thanh cùng thang: phần người (xám) trên, phần doanh thu (đậm) dưới. Thanh dưới dài hơn
+ *  thanh trên nghĩa là nhóm trả nhiều hơn phần người của mình. */
+function ShareBars({
+  people,
+  revenue,
+  max,
+  strong,
+}: {
+  people: number;
+  revenue: number;
+  max: number;
+  strong: boolean;
+}) {
+  const w = (v: number) => `${Math.max(1, (v / max) * 100)}%`;
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_128px] items-center gap-x-3 gap-y-2 pt-1">
+      <span className="block h-3">
+        <span className="block h-full rounded-xs bg-ink-tertiary" style={{ width: w(people) }} />
+      </span>
+      <span className="text-body-md text-ink-secondary num">{H.dumbPeople(share(people))}</span>
+      <span className="block h-3">
+        <span
+          className={cn("block h-full rounded-xs", strong ? "bg-chart-1" : "bg-ink")}
+          style={{ width: w(revenue) }}
+        />
+      </span>
+      <span className={cn("font-semibold text-body-md num", strong ? "text-chart-1" : "text-ink")}>
+        {H.dumbRevenue(share(revenue))}
+      </span>
+    </div>
   );
 }

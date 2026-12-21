@@ -64,7 +64,7 @@ import {
   vehicleInfo,
 } from "@/map/publicData";
 import { VehicleCard } from "@/map/VehicleCard";
-import { AccountBar } from "./AccountBar";
+import { AccountBar, OFFLINE_ID } from "./AccountBar";
 import { APP_PATHS, damagePath, destinationPath, scanPath } from "./paths";
 import { BalanceCard, HeldPanel, useHoldCountdown } from "./RenterDock";
 import { RenterRail } from "./RenterRail";
@@ -283,7 +283,10 @@ export default function VehicleMap() {
               <BrandMark />
               <span className="hidden sm:inline">{BRAND}</span>
             </Link>
-            <AccountBar className={cn("pointer-events-auto md:order-3", renter && "lg:ml-auto")} />
+            <AccountBar
+              className={cn("pointer-events-auto md:order-3", renter && "lg:ml-auto")}
+              offlineText={trip ? undefined : MAP_TRIP_TEXT.offline}
+            />
           </div>
           <div
             className={cn(
@@ -337,11 +340,6 @@ export default function VehicleMap() {
                           {reserveError}
                         </p>
                       ) : null}
-                      {!online && !trip ? (
-                        <p id="the-xe-mat-mang" className="m-0 text-body-md text-ink">
-                          {MAP_TRIP_TEXT.offline}
-                        </p>
-                      ) : null}
                     </>
                   )
                 }
@@ -391,7 +389,7 @@ export default function VehicleMap() {
                         <Button
                           className="w-full lg:hidden"
                           disabled
-                          aria-describedby="the-xe-mat-mang"
+                          aria-describedby={online ? undefined : OFFLINE_ID}
                         >
                           {UNLOCK_TEXT.scan}
                         </Button>
@@ -510,19 +508,11 @@ export default function VehicleMap() {
                   </Button>
                 ) : (
                   <>
-                    {online ? null : (
-                      <p
-                        id="mat-mang"
-                        className="m-0 rounded-xl bg-card px-4 py-2 text-body-md text-ink"
-                      >
-                        {MAP_TRIP_TEXT.offline}
-                      </p>
-                    )}
                     {/* Đang giữ xe: vẫn quét ở cạnh xe, màn quét chỉ nhận đúng xe đang giữ. */}
                     <Button
                       className="w-full"
                       disabled={!online}
-                      aria-describedby={online ? undefined : "mat-mang"}
+                      aria-describedby={online ? undefined : OFFLINE_ID}
                       onClick={() =>
                         navigate(hold ? scanPath(hold.vehicle_code, null, "map") : APP_PATHS.scan)
                       }
@@ -558,31 +548,22 @@ export default function VehicleMap() {
                   <Button asChild className="w-full">
                     <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
                   </Button>
+                ) : hold ? (
+                  // Đang giữ xe: không bắt gõ lại mã của chính xe đó (audit C1).
+                  <Button
+                    className="w-full"
+                    disabled={unlock.pending || !online}
+                    onClick={() => unlockHeld(hold.vehicle_code)}
+                  >
+                    {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(hold.vehicle_code)}
+                  </Button>
                 ) : (
-                  <>
-                    {online ? null : (
-                      <p className="m-0 text-body-md text-ink">{MAP_TRIP_TEXT.offline}</p>
-                    )}
-                    {hold ? (
-                      // Đang giữ xe: không bắt gõ lại mã của chính xe đó (audit C1).
-                      <Button
-                        className="w-full"
-                        disabled={unlock.pending || !online}
-                        onClick={() => unlockHeld(hold.vehicle_code)}
-                      >
-                        {unlock.pending
-                          ? UNLOCK_TEXT.checking
-                          : UNLOCK_TEXT.unlock(hold.vehicle_code)}
-                      </Button>
-                    ) : (
-                      <CodeUnlock
-                        className="flex"
-                        pending={unlock.pending}
-                        disabled={!online}
-                        onUnlock={(code) => unlock.check(code)}
-                      />
-                    )}
-                  </>
+                  <CodeUnlock
+                    className="flex"
+                    pending={unlock.pending}
+                    disabled={!online}
+                    onUnlock={(code) => unlock.check(code)}
+                  />
                 )}
               </div>
             }

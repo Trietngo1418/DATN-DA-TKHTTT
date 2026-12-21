@@ -160,9 +160,10 @@ export const BEH_TEXT = {
   modelTitle: "Nhóm do mô hình tự chia",
   modelLine: (n: number, features: number) => `Chia ${n} người theo ${features} thói quen đi xe.`,
   checksTitle: (ok: number, all: number) =>
+    // Ba kiểu người thuê do Trình giả lập cài sẵn: biết trước đáp án nên đo được mô hình chia đúng chưa.
     ok === all
-      ? `${all} kiểu người thuê đã biết đều được tách đúng`
-      : `${ok}/${all} kiểu người thuê đã biết được tách đúng`,
+      ? `Mô hình nhận ra cả ${all} kiểu người thuê cài sẵn trong dữ liệu giả lập`
+      : `Mô hình nhận ra ${ok}/${all} kiểu người thuê cài sẵn trong dữ liệu giả lập`,
   checksNote: "Vạch đen là ngưỡng 80%.",
   dataUntil: (day: string) => `Dữ liệu tới ${day}`,
   others: (n: number, pct: string) =>

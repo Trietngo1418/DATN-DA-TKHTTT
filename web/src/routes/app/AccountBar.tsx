@@ -26,7 +26,10 @@ const ROUND =
 /** Dải báo mất mạng ở đỉnh màn. Vùng aria-live luôn có mặt để trình đọc màn hình báo khi đổi.
  *  Khi hiện, biến CSS `--offline-gap` bằng chiều cao dải để thanh trên của màn lùi xuống.
  *  `text`: câu riêng của màn (chuyến, kết thúc chuyến); không truyền thì dùng câu chung. */
-export function OfflineBanner({ text }: { text?: string } = {}) {
+/** id của dải mất mạng, để nút bị tắt trỏ `aria-describedby` vào. */
+export const OFFLINE_ID = "mat-mang";
+
+export function OfflineBanner({ text, id }: { text?: string; id?: string } = {}) {
   const online = useOnline();
   const strip = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
@@ -45,6 +48,7 @@ export function OfflineBanner({ text }: { text?: string } = {}) {
       {online ? null : (
         <p
           ref={strip}
+          id={id}
           className="m-0 bg-ink px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-center text-body-md text-card"
         >
           {text ?? T.offline}
@@ -156,7 +160,14 @@ function RenterBell() {
   );
 }
 
-export function AccountBar({ className }: { className?: string }) {
+/** `offlineText`: màn tự nói hệ quả của mất mạng ở dải trên, không lặp lại một dòng nữa trong màn. */
+export function AccountBar({
+  className,
+  offlineText,
+}: {
+  className?: string;
+  offlineText?: string;
+}) {
   const session = useSession();
   useEffect(() => registerAppShell(), []);
   const user = session.data;
@@ -194,7 +205,7 @@ export function AccountBar({ className }: { className?: string }) {
   return (
     <div className={className}>
       {body}
-      <OfflineBanner />
+      <OfflineBanner text={offlineText} id={offlineText ? OFFLINE_ID : undefined} />
     </div>
   );
 }
