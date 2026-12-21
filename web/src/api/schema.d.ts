@@ -2835,6 +2835,12 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** DamageKindOut */
+        DamageKindOut: {
+            category: components["schemas"]["DamageCategory"];
+            /** Count */
+            count: number;
+        };
         /** DamageReportDetailOut */
         DamageReportDetailOut: {
             /**
@@ -3254,6 +3260,31 @@ export interface components {
              * @description 1–3 yếu tố đóng góp lớn nhất
              */
             factors: components["schemas"]["RiskFactorOut"][];
+            /**
+             * Station Name
+             * @description Bãi Xe đang đỗ; null khi ngoài bãi
+             */
+            station_name: string | null;
+            /**
+             * Damage Kinds
+             * @description Báo hỏng 90 ngày qua theo loại, nhiều nhất trước (tối đa 3): việc cần kiểm
+             */
+            damage_kinds: components["schemas"]["DamageKindOut"][];
+            /**
+             * Last Repair At
+             * @description Lần ra bảo trì gần nhất
+             */
+            last_repair_at: string | null;
+            /**
+             * Repairs 90D
+             * @description Số lần vào bảo trì trong 90 ngày qua
+             */
+            repairs_90d: number;
+            /**
+             * Maintenance Since
+             * @description Đang bảo trì từ lúc này; null nếu không
+             */
+            maintenance_since: string | null;
         };
         /** FailureRiskListOut */
         FailureRiskListOut: {
@@ -3276,6 +3307,11 @@ export interface components {
             running_run_id: string | null;
             /** Items */
             items: components["schemas"]["FailureRiskItemOut"][];
+            /**
+             * Unclaimed
+             * @description Báo hỏng mới chưa ai nhận, Xe chưa vào bảo trì
+             */
+            unclaimed?: components["schemas"]["UnclaimedReportOut"][];
         };
         /** FareBreakdownOut */
         FareBreakdownOut: {
@@ -5530,6 +5566,25 @@ export interface components {
              * @description K9: trip_minutes ÷ available_minutes
              */
             utilization: number;
+        };
+        /**
+         * UnclaimedReportOut
+         * @description Báo hỏng chưa ai nhận trên Xe vẫn cho thuê: hỏng chắc chắn, gấp hơn dự đoán.
+         */
+        UnclaimedReportOut: {
+            /** Report Id */
+            report_id: string;
+            /** Vehicle Id */
+            vehicle_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            campus: components["schemas"]["CampusCode"];
+            category: components["schemas"]["DamageCategory"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * UnlockCheckIn

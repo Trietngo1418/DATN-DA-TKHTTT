@@ -27,7 +27,7 @@ from sqlalchemy import func, select
 
 from app.core import audit, clock
 from app.core.deps import SessionDep
-from app.core.enums import CampusCode, VehicleStatus, VehicleType
+from app.core.enums import CampusCode, DamageCategory, VehicleStatus, VehicleType
 from app.core.errors import AppError
 from app.core.permissions import CurrentUser, Perm, require
 from app.ml import manual
@@ -52,7 +52,8 @@ from app.ml.results import (
 )
 from app.ml.runs import ModelRun, RunStatus, RunTrigger, get_run
 from app.modules.catalog.models import Campus, Station
-from app.modules.fleet.models import Vehicle
+from app.modules.fleet.models import MaintenancePeriod, Vehicle
+from app.modules.maintenance.models import DamageReport
 
 staff = APIRouter(prefix="/staff", tags=["ml"])
 public = APIRouter(prefix="/public", tags=["ml"])
@@ -106,6 +107,31 @@ class FailureRiskItemOut(BaseModel):
         ),
     )
     factors: list[RiskFactorOut] = Field(description="1–3 yếu tố đóng góp lớn nhất")
+    station_name: str | None = Field(description="Bãi Xe đang đỗ; null khi ngoài bãi")
+    damage_kinds: list["DamageKindOut"] = Field(
+        description="Báo hỏng 90 ngày qua theo loại, nhiều nhất trước (tối đa 3): việc cần kiểm"
+    )
+    last_repair_at: datetime | None = Field(description="Lần ra bảo trì gần nhất")
+    repairs_90d: int = Field(description="Số lần vào bảo trì trong 90 ngày qua")
+    maintenance_since: datetime | None = Field(
+        description="Đang bảo trì từ lúc này; null nếu không"
+    )
+
+
+class DamageKindOut(BaseModel):
+    category: DamageCategory
+    count: int = Field(ge=1)
+
+
+class UnclaimedReportOut(BaseModel):
+    """Báo hỏng chưa ai nhận trên Xe vẫn cho thuê: hỏng chắc chắn, gấp hơn dự đoán."""
+
+    report_id: str
+    vehicle_id: str
+    vehicle_code: str
+    campus: CampusCode
+    category: DamageCategory
+    created_at: datetime
 
 
 class RiskEvaluationOut(BaseModel):
@@ -123,6 +149,9 @@ class FailureRiskListOut(BaseModel):
     evaluation: RiskEvaluationOut | None
     running_run_id: str | None = Field(description="Lần chạy lại đang chạy, nếu có")
     items: list[FailureRiskItemOut]
+    unclaimed: list[UnclaimedReportOut] = Field(
+        default_factory=list, description="Báo hỏng mới chưa ai nhận, Xe chưa vào bảo trì"
+    )
 
 
 def _data_end(run: ModelRun) -> datetime | None:
@@ -193,6 +222,75 @@ async def failure_risk(session: SessionDep, _: ForecastViewer) -> FailureRiskLis
                 .order_by(FailureRisk.rank)
             )
             rows = list((await session.execute(stmt)).all())
+        now = clock.now()
+        since = now - timedelta(days=90)
+        ids = [v.id for _, v, _ in rows]
+        kinds: dict[uuid.UUID, list[DamageKindOut]] = {}
+        for vid, cat, n in (
+            await session.execute(
+                select(DamageReport.vehicle_id, DamageReport.category, func.count())
+                # "Khác" không chỉ ra chỗ cần kiểm: bỏ trước khi lấy ba loại nhiều nhất.
+                .where(
+                    DamageReport.vehicle_id.in_(ids),
+                    DamageReport.created_at >= since,
+                    DamageReport.category != DamageCategory.OTHER,
+                )
+                .group_by(DamageReport.vehicle_id, DamageReport.category)
+                .order_by(func.count().desc(), DamageReport.category)
+            )
+        ).all():
+            kinds.setdefault(vid, []).append(DamageKindOut(category=cat, count=n))
+        repairs: dict[uuid.UUID, tuple[datetime | None, int, datetime | None]] = {
+            vid: (last, n, open_since)
+            for vid, last, n, open_since in (
+                await session.execute(
+                    select(
+                        MaintenancePeriod.vehicle_id,
+                        func.max(MaintenancePeriod.ended_at),
+                        func.count().filter(MaintenancePeriod.started_at >= since),
+                        func.max(MaintenancePeriod.started_at).filter(
+                            MaintenancePeriod.ended_at.is_(None)
+                        ),
+                    )
+                    .where(MaintenancePeriod.vehicle_id.in_(ids))
+                    .group_by(MaintenancePeriod.vehicle_id)
+                )
+            ).all()
+        }
+        stations: dict[uuid.UUID, str] = dict(
+            (
+                await session.execute(
+                    select(Station.id, Station.name).where(
+                        Station.id.in_([v.station_id for _, v, _ in rows if v.station_id])
+                    )
+                )
+            ).all()
+        )
+        unclaimed = [
+            UnclaimedReportOut(
+                report_id=str(d.id),
+                vehicle_id=str(v.id),
+                vehicle_code=v.code,
+                campus=campus_code,
+                category=d.category,  # type: ignore[arg-type]
+                created_at=d.created_at,
+            )
+            for d, v, campus_code in (
+                await session.execute(
+                    select(DamageReport, Vehicle, Campus.code)
+                    .join(Vehicle, Vehicle.id == DamageReport.vehicle_id)
+                    .join(Campus, Campus.id == Vehicle.campus_id)
+                    .where(
+                        DamageReport.status == "new",
+                        DamageReport.assignee_id.is_(None),
+                        # Chỉ xe còn cho thuê; xe bảo trì, pin yếu, mất kết nối đã ngừng cho thuê.
+                        Vehicle.status.in_(["available", "reserved", "in_trip"]),
+                    )
+                    .order_by(DamageReport.created_at)
+                    .limit(20)
+                )
+            ).all()
+        ]
     items = [
         FailureRiskItemOut(
             vehicle_id=str(v.id),
@@ -204,6 +302,11 @@ async def failure_risk(session: SessionDep, _: ForecastViewer) -> FailureRiskLis
             rank=r.rank,
             risk=r.risk,
             factors=_factors(r.top_factors, r.features),
+            station_name=stations.get(v.station_id) if v.station_id else None,
+            damage_kinds=kinds.get(v.id, [])[:3],
+            last_repair_at=repairs.get(v.id, (None, 0, None))[0],
+            repairs_90d=repairs.get(v.id, (None, 0, None))[1],
+            maintenance_since=repairs.get(v.id, (None, 0, None))[2],
         )
         for r, v, campus in rows
     ]
@@ -215,6 +318,7 @@ async def failure_risk(session: SessionDep, _: ForecastViewer) -> FailureRiskLis
         evaluation=_evaluation(run.metrics) if run else None,
         running_run_id=manual.running("risk"),
         items=items,
+        unclaimed=unclaimed,
     )
 
 

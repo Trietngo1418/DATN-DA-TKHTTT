@@ -80,11 +80,20 @@ def test_chay_lai_chi_quan_tri_vien_ket_qua_du_xe_va_khong_tu_doi_trang_thai(
                     s, RunRecord("eval:risk:seed", "risk", "eval", "cli", status="succeeded")
                 )
             broken = await _run_with_broken_publisher(sm)
+            await _damage_and_repair(sm, renter)
             still = await c.get("/api/v1/staff/failure-risk", headers=bearer(operator))
+        # Trả N-03 về trạng thái cũ: phần dưới kiểm hệ thống không tự đổi trạng thái Xe.
+        async with sm() as s, s.begin():
+            await s.execute(
+                Vehicle.__table__.update()
+                .where(Vehicle.code == "N-03")
+                .values(status=before["N-03"])
+            )
         async with sm() as s:
             after = dict((await s.execute(select(Vehicle.code, Vehicle.status))).all())
         assert broken.status == "failed" and broken.error == "publish RuntimeError", broken.error
         assert still.json()["run_id"] == run_id and len(still.json()["items"]) == 50
+        _check_damage_fields(still.json())
         return (
             empty,
             denied,
@@ -130,6 +139,78 @@ def test_chay_lai_chi_quan_tri_vien_ket_qua_du_xe_va_khong_tu_doi_trang_thai(
     # Hệ thống không tự chuyển bảo trì: trạng thái Xe giữ nguyên sau khi chấm.
     assert after == before
     assert {i["status"] for i in items} == set(before.values())
+
+
+async def _damage_and_repair(sm, renter) -> None:
+    """N-02: hai phiếu phanh (một phiếu chưa ai nhận), một lần bảo trì xong 3 ngày trước."""
+    from app.modules.fleet.models import MaintenancePeriod
+    from app.modules.maintenance.models import DamageReport
+
+    now = clock.now()
+    async with sm() as s, s.begin():
+        vid = (await s.execute(select(Vehicle.id).where(Vehicle.code == "N-02"))).scalar_one()
+        # Phiếu quá 90 ngày và loại "khác" không đếm; phiếu đã có người nhận không vào `unclaimed`.
+        for cat, status, days, claimed in (
+            ("brake", "resolved", 10, False),
+            ("brake", "new", 1, False),
+            ("tire", "resolved", 100, False),
+            ("other", "resolved", 5, False),
+            ("tire", "new", 2, True),
+        ):
+            at = now - timedelta(days=days)
+            s.add(
+                DamageReport(
+                    vehicle_id=vid,
+                    reporter_id=renter.id,
+                    category=cat,
+                    reported_category=cat,
+                    status=status,
+                    created_at=at,
+                    updated_at=at,
+                    closed_at=at if status == "resolved" else None,
+                    assignee_id=renter.id if claimed else None,
+                    claimed_at=at if claimed else None,
+                )
+            )
+        # N-03 đang bảo trì (kỳ còn mở) và có phiếu mới: không vào `unclaimed`.
+        vid3 = (await s.execute(select(Vehicle.id).where(Vehicle.code == "N-03"))).scalar_one()
+        s.add(MaintenancePeriod(vehicle_id=vid3, started_at=now - timedelta(hours=5)))
+        await s.execute(
+            Vehicle.__table__.update().where(Vehicle.id == vid3).values(status="maintenance")
+        )
+        s.add(
+            DamageReport(
+                vehicle_id=vid3,
+                reporter_id=renter.id,
+                category="brake",
+                reported_category="brake",
+                status="new",
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        s.add(
+            MaintenancePeriod(
+                vehicle_id=vid, started_at=now - timedelta(days=4), ended_at=now - timedelta(days=3)
+            )
+        )
+
+
+def _check_damage_fields(body) -> None:
+    by_code = {i["code"]: i for i in body["items"]}
+    n02 = by_code["N-02"]
+    assert n02["damage_kinds"] == [
+        {"category": "brake", "count": 2},
+        {"category": "tire", "count": 1},
+    ]
+    assert n02["repairs_90d"] == 1 and n02["last_repair_at"] is not None
+    assert n02["maintenance_since"] is None
+    assert all("station_name" in i and len(i["damage_kinds"]) <= 3 for i in body["items"])
+    unclaimed = [u for u in body["unclaimed"] if u["vehicle_code"] == "N-02"]
+    assert len(unclaimed) == 1 and unclaimed[0]["category"] == "brake"
+    assert unclaimed[0]["campus"] == "N"
+    assert not [u for u in body["unclaimed"] if u["vehicle_code"] == "N-03"]
+    assert by_code["N-03"]["maintenance_since"] is not None
 
 
 async def _run_with_broken_publisher(sm):

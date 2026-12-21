@@ -146,3 +146,107 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 
 
 **Đã duyệt 21/12/2026: theo ★ hết.**
+
+## Tab Nguy cơ hỏng (21/12, sau phản biện ba góc)
+
+### R20. Câu đầu
+- a ★ Kiểm **9 xe** trước khi cho thuê tiếp
+- b **9 xe** nên kiểm trước khi cho thuê tiếp
+- c Kiểm **9 xe** dễ bị báo hỏng nhất tuần này
+- d **9 xe** dễ bị báo hỏng trong 7 ngày, nên kiểm trước
+- e Kéo **9 xe** đi kiểm trước khi cho thuê tiếp
+
+### R21. Câu phụ
+- a ★ Chỗ hỏng lặp lại nhiều nhất: tay lái ở 7 xe, gãy vỡ ở 6 xe.
+- b Hay hỏng nhất: tay lái (7 xe), gãy vỡ (6 xe).
+- c 7 xe từng hỏng tay lái, 6 xe từng gãy vỡ.
+- d Kiểm tay lái trước: 7 xe từng hỏng chỗ này.
+- e Tay lái và gãy vỡ lặp lại ở phần lớn danh sách.
+
+### R22. Nút chép và dòng đầu đoạn chép
+- a ★ Chép danh sách 9 xe · Kiểm trước khi cho thuê tiếp (22/12):
+- b Chép 9 xe cần kiểm · Xe cần kiểm (22/12):
+- c Chép danh sách kiểm · Danh sách kiểm xe ngày 22/12:
+- d Chép cho đội kỹ thuật · Gửi đội kỹ thuật (22/12):
+- e Chép 9 mã xe · Kiểm 9 xe (22/12):
+
+### R23. Dòng báo hỏng chưa ai nhận
+- a ★ 2 xe bị báo hỏng chưa ai nhận, vẫn cho thuê: N-04 phanh 14/12, N-28 lốp 15/12 · Mở phiếu hỏng
+- b 2 phiếu hỏng chưa ai nhận, xe vẫn cho thuê: … · Mở phiếu hỏng
+- c N-04, N-28 đã bị báo hỏng mà vẫn cho thuê · Nhận phiếu
+- d 2 xe đang hỏng vẫn cho thuê, chưa ai nhận phiếu: … · Xem phiếu
+- e Chưa ai nhận 2 phiếu hỏng: … · Mở phiếu hỏng
+
+### R24. Tiêu đề danh sách
+- a ★ 10 xe đầu danh sách · Xe dễ bị báo hỏng trong 7 ngày nhất ở trên
+- b 10 xe dễ bị báo hỏng nhất · Xếp theo khả năng bị báo hỏng trong 7 ngày
+- c Thứ tự kiểm · Xe dễ bị báo hỏng nhất ở trên
+- d 10 xe nên kiểm trước · Theo thứ tự mô hình xếp
+- e Danh sách kiểm · 10 xe đầu theo mô hình
+
+### R25. Dòng dưới mỗi xe
+- a ★ Báo hỏng 90 ngày: tay lái 4, gãy vỡ 3, đã sửa 8 lần, lần cuối 10/12 · Đang bảo trì từ 21/12 · Đang có chuyến, kéo khi trả xe
+- b 90 ngày qua hỏng tay lái 4 lần, gãy vỡ 3 lần; sửa 8 lần, gần nhất 10/12
+- c Tay lái 4, gãy vỡ 3 (90 ngày) · sửa 8 lần, lần cuối 10/12
+- d Đã hỏng: tay lái 4, gãy vỡ 3 · Đã sửa 8 lần, gần nhất 10/12
+- e Hỏng lặp lại: tay lái 4, gãy vỡ 3 · sửa lần cuối 10/12
+
+### R26. Gập phần còn lại
+- a ★ Xem 40 xe còn lại · Ẩn 40 xe còn lại
+- b Hiện 40 xe còn lại · Thu gọn
+- c 40 xe khác · Ẩn bớt
+- d Cả 50 xe · Chỉ 10 xe đầu
+- e Xem hết danh sách · Thu gọn
+
+### R27. Khung độ tin
+- a ★ Danh sách này / Xếp theo km · 7,3/10 xe · 7/10 xe đầu bị báo hỏng trong 7 ngày sau
+- b Mô hình / Theo km · 7,3 trên 10 xe · 7 trong 10 xe đầu bị báo hỏng tuần sau đó
+- c Danh sách AI / Luật theo km · 7,3/10 · trúng 7/10 xe đầu
+- d Danh sách này / Cách cũ · 7,3/10 xe · 7/10 xe đầu đúng là bị báo hỏng
+- e Xếp bằng AI / Xếp theo km · 7,3/10 xe · đo lại: 7/10 xe đầu bị báo hỏng
+
+### R28. Dòng giới hạn
+- a ★ Đo trên lịch sử giả lập. AI chỉ gợi ý thứ tự kiểm, không tự chuyển xe.
+- b Kết quả đo trên dữ liệu giả lập; hệ thống không tự chuyển xe vào bảo trì.
+- c AI gợi ý thứ tự kiểm, người quyết định chuyển xe.
+- d Đo trên lịch sử giả lập, chỉ để tham khảo.
+- e AI xếp thứ tự, không tự chuyển xe. Số đo trên dữ liệu giả lập.
+
+**R20–R28 đã duyệt 21/12/2026: theo ★ hết.**
+
+## Chữ mới sau lượt review và góp ý 21/12 tối (đang chạy theo ★, chờ duyệt)
+
+### R29. Bãi cho xe đang đỗ xe cần kiểm (tab Vận hành và Nguy cơ hỏng)
+- a ★ 4 xe cần kiểm đang ở bãi giảng đường: kéo đi kiểm thì bãi chỉ còn dư 3, không đủ chở 7 xe sang ký túc xá sáng mai. / …: khi chở 7 xe sang ký túc xá, chọn xe khác.
+- b Bãi giảng đường có 4 xe cần kiểm; bớt 4 xe này thì chỉ chở được 3 trên 7 xe sang ký túc xá.
+- c Kéo 4 xe cần kiểm ở bãi giảng đường thì lệnh chở sáng mai thiếu 4 xe.
+- d 4 trong số xe định chở từ bãi giảng đường đang cần kiểm.
+- e Lệnh chở 7 xe từ bãi giảng đường đụng 4 xe cần kiểm.
+
+### R30. Nút và dòng thêm vào lệnh chép
+- a ★ Xem xe cần kiểm · Mở lệnh chở xe · Không chở N-25, N-21, xe cần kiểm. · Báo hỏng chưa ai nhận: N-04 (phanh)
+- b Xem danh sách kiểm · Xem lệnh chở · Đừng chở N-25, N-21 (cần kiểm). · Chưa ai nhận: N-04 (phanh)
+- c Mở xe cần kiểm · Sang tab Vận hành · Giữ lại N-25, N-21 để kiểm. · Phiếu hỏng mới: N-04 (phanh)
+- d Xe cần kiểm · Lệnh chở xe · Trừ N-25, N-21. · Hỏng chưa xử lý: N-04 (phanh)
+- e Xem 9 xe · Xem lệnh · Không lấy N-25, N-21. · N-04 phanh, chưa ai nhận
+
+### R31. Khung độ tin của dự báo (user hỏi "cái này thể hiện gì")
+- a ★ Dự báo sát hơn cách đoán cũ · Sai trung bình khi đoán số chuyến của mỗi bãi trong 3 giờ · Mô hình sai 13% / Lấy số tuần trước sai 16% · 8/10 lần số chuyến thật nằm trong khoảng dự báo · Dữ liệu tới 14/12, lập lúc 21:07 21/12
+- b Dự báo đúng hơn lấy số tuần trước · Mỗi bãi, mỗi 3 giờ, dự báo lệch trung bình bao nhiêu · …
+- c Dự báo tin được hơn cách cũ · Đo bằng độ sai trung bình theo từng bãi, từng khung 3 giờ · …
+- d Mô hình đoán sát hơn · Sai số trung bình mỗi bãi mỗi 3 giờ · …
+- e Dự báo hơn cách đoán theo tuần trước · Mức sai khi đoán số chuyến · …
+
+### R32. Khung độ tin của Nguy cơ hỏng, dòng phụ
+- a ★ Số xe bị báo hỏng trong 7 ngày sau, trong 10 xe đầu
+- b Trong 10 xe đầu, bao nhiêu xe bị báo hỏng tuần sau đó
+- c Đo bằng số xe bị báo hỏng trong 10 xe đầu
+- d 10 xe đầu: số xe thật sự bị báo hỏng trong 7 ngày
+- e Đếm xe bị báo hỏng trong 7 ngày, ở 10 xe đầu
+
+### R33. Trạng thái khác
+- a ★ Mô hình chưa chạy lần nào, kết quả sẽ có sau lần chạy hằng ngày. · Các xe đứng đầu danh sách đang bảo trì hoặc đang có chuyến
+- b Chưa có kết quả, mô hình sẽ chạy trong ngày. · Xe đứng đầu đều đang bảo trì hoặc đang chạy
+- c Kết quả sẽ có sau lần chạy tự động đầu tiên. · Không xe nào cần kiểm ngay
+- d Mô hình chưa có lần chạy nào. · 10 xe đầu không còn xe nào kéo được ngay
+- e Chờ lần chạy hằng ngày để có danh sách. · Các xe đầu danh sách chưa kéo được lúc này

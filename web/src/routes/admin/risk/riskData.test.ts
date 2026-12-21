@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  checkText,
-  codesText,
+  checkList,
+  commonKinds,
   factorsText,
-  focusItems,
+  kindsText,
   type RiskItem,
+  toCheck,
   trustNumbers,
 } from "./riskData";
 
@@ -22,6 +23,14 @@ function item(over: Partial<RiskItem> = {}): RiskItem {
       { code: "damage_reports_90d", label: "Báo hỏng 90 ngày qua", value: 10, unit: "lần" },
       { code: "falls", label: "Số lần đổ xe", value: 3, unit: "lần" },
     ],
+    station_name: "Bãi giảng đường",
+    damage_kinds: [
+      { category: "handlebar", count: 4 },
+      { category: "broken", count: 2 },
+    ],
+    last_repair_at: "2026-12-09T03:00:00Z",
+    repairs_90d: 8,
+    maintenance_since: null,
     ...over,
   };
 }
@@ -42,28 +51,49 @@ describe("màn xe dễ hỏng", () => {
     ).toBe("252 km từ lần bảo trì trước, hao 1,3% pin mỗi km, yếu tố mới 4 lần");
   });
 
-  it("việc nên làm theo yếu tố lớn nhất", () => {
-    expect(checkText(item())).toBe("xem lại chỗ từng hỏng");
-    expect(checkText(item({ factors: [] }))).toBe("kiểm tra tổng quát");
-  });
-
-  it("khối đầu: tối đa 3 xe chưa bảo trì, giữ thứ tự", () => {
-    const items = [
-      item({ code: "A", status: "maintenance" }),
-      item({ code: "B" }),
-      item({ code: "C", status: "low_battery" }),
-      item({ code: "D" }),
-      item({ code: "E" }),
-    ];
-    expect(focusItems(items).map((i) => i.code)).toEqual(["B", "C", "D"]);
-    expect(codesText(["N-31"])).toBe("N-31");
-    expect(codesText(["N-31", "N-12", "N-13"])).toBe("N-31, N-12 và N-13");
-  });
-
   it("độ tin: số xe trúng làm tròn", () => {
     expect(
       trustNumbers({ top10_hits: 5.71, baseline_hits: 4.14, base_rate: 0.28, passed: true }),
     ).toEqual({ hits: 5.7, base: 4.1, random: 2.8 });
     expect(trustNumbers(null)).toBeNull();
+  });
+
+  it("việc cần kiểm lấy từ loại báo hỏng thật, chỗ lặp lại tính theo số xe", () => {
+    expect(kindsText(item())).toBe("tay lái 4, gãy vỡ 2");
+    expect(kindsText(item({ damage_kinds: [{ category: "other", count: 3 }] }))).toBe("");
+    const cars = [
+      item(),
+      item({ vehicle_id: "v2", code: "N-25", damage_kinds: [{ category: "handlebar", count: 3 }] }),
+      item({ vehicle_id: "v3", code: "A-04", damage_kinds: [{ category: "tire", count: 1 }] }),
+    ];
+    // Loại chỉ có ở một xe, hay chỉ hỏng một lần ở mỗi xe, thì không nêu.
+    expect(commonKinds(cars)).toEqual([["tay lái", 2]]);
+  });
+
+  it("xe cần kiểm: 10 xe đầu trừ xe đang bảo trì", () => {
+    const many = Array.from({ length: 12 }, (_, k) =>
+      item({ vehicle_id: `v${k}`, code: `N-${k}`, rank: k + 1 }),
+    );
+    many[0] = { ...many[0], status: "maintenance" };
+    expect(toCheck(many).map((i) => i.rank)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it("danh sách chép gom theo bãi, trong bãi giữ thứ hạng, xe ngoài bãi ghi riêng", () => {
+    const text = checkList(
+      [
+        item(),
+        item({ code: "N-05", station_name: "Bãi tòa N1", damage_kinds: [] }),
+        item({ code: "N-25", damage_kinds: [{ category: "brake", count: 2 }] }),
+        item({ code: "B-04", station_name: null }),
+      ],
+      "Kiểm:",
+      "Ngoài bãi",
+    );
+    expect(text.split("\n")).toEqual([
+      "Kiểm:",
+      "Bãi giảng đường: N-31 (tay lái 4, gãy vỡ 2), N-25 (phanh 2)",
+      "Bãi tòa N1: N-05 (báo hỏng 10 lần trong 90 ngày, đổ 3 lần)",
+      "Ngoài bãi: B-04 (tay lái 4, gãy vỡ 2)",
+    ]);
   });
 });

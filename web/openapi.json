@@ -9881,6 +9881,24 @@
         ],
         "title": "DamageChangeOut"
       },
+      "DamageKindOut": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/DamageCategory"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "count"
+        ],
+        "title": "DamageKindOut"
+      },
       "DamageReportDetailOut": {
         "properties": {
           "id": {
@@ -10886,6 +10904,57 @@
             "type": "array",
             "title": "Factors",
             "description": "1–3 yếu tố đóng góp lớn nhất"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name",
+            "description": "Bãi Xe đang đỗ; null khi ngoài bãi"
+          },
+          "damage_kinds": {
+            "items": {
+              "$ref": "#/components/schemas/DamageKindOut"
+            },
+            "type": "array",
+            "title": "Damage Kinds",
+            "description": "Báo hỏng 90 ngày qua theo loại, nhiều nhất trước (tối đa 3): việc cần kiểm"
+          },
+          "last_repair_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Repair At",
+            "description": "Lần ra bảo trì gần nhất"
+          },
+          "repairs_90d": {
+            "type": "integer",
+            "title": "Repairs 90D",
+            "description": "Số lần vào bảo trì trong 90 ngày qua"
+          },
+          "maintenance_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maintenance Since",
+            "description": "Đang bảo trì từ lúc này; null nếu không"
           }
         },
         "type": "object",
@@ -10898,7 +10967,12 @@
           "battery_pct",
           "rank",
           "risk",
-          "factors"
+          "factors",
+          "station_name",
+          "damage_kinds",
+          "last_repair_at",
+          "repairs_90d",
+          "maintenance_since"
         ],
         "title": "FailureRiskItemOut"
       },
@@ -10984,6 +11058,14 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "unclaimed": {
+            "items": {
+              "$ref": "#/components/schemas/UnclaimedReportOut"
+            },
+            "type": "array",
+            "title": "Unclaimed",
+            "description": "Báo hỏng mới chưa ai nhận, Xe chưa vào bảo trì"
           }
         },
         "type": "object",
@@ -16174,6 +16256,44 @@
           "utilization"
         ],
         "title": "TypeOpsOut"
+      },
+      "UnclaimedReportOut": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "title": "Report Id"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "category": {
+            "$ref": "#/components/schemas/DamageCategory"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "vehicle_id",
+          "vehicle_code",
+          "campus",
+          "category",
+          "created_at"
+        ],
+        "title": "UnclaimedReportOut",
+        "description": "Báo hỏng chưa ai nhận trên Xe vẫn cho thuê: hỏng chắc chắn, gấp hơn dự đoán."
       },
       "UnlockCheckIn": {
         "properties": {

@@ -1,8 +1,9 @@
 // Khung chung của ba tab Báo cáo thống kê bản 21/12/2026: một tờ liền trên thẻ, câu kết luận to nhất
 // trang (số trong câu dùng Barlow), tiêu đề khối là câu kết luận, dòng việc có chấm mức độ và nút viền.
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
+import { SHIFT_TEXT as S } from "@/copy/reportDecide";
 import { cn } from "@/lib/utils";
 import { Card } from "../ui";
 
@@ -99,4 +100,43 @@ export function Sheet({ children }: { children: ReactNode }) {
 
 export function Rule() {
   return <hr className="m-0 border-0 border-line border-t" />;
+}
+
+/** Nút chép một lệnh hay danh sách để dán vào nhóm chat của đội; chép hỏng thì hiện chữ để chép tay. */
+export function CopyOrder({
+  text,
+  label,
+  quiet = false,
+}: {
+  text: string;
+  label: string;
+  /** Dòng việc phụ: nút viền thay cho nút tô đầy. */
+  quiet?: boolean;
+}) {
+  const [state, setState] = useState<"idle" | "done" | "failed">("idle");
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Button
+        size={quiet ? "md" : "lg"}
+        variant={quiet ? "ghost" : undefined}
+        onClick={() =>
+          navigator.clipboard
+            .writeText(text)
+            .then(() => setState("done"))
+            .catch(() => setState("failed"))
+        }
+      >
+        {label}
+      </Button>
+      {state === "done" ? (
+        <p role="status" className="m-0 text-body-md text-ink-secondary">
+          {S.copied}
+        </p>
+      ) : state === "failed" ? (
+        <p role="alert" className="m-0 text-body-md text-ink">
+          {S.copyFailed}: <span className="select-all">{text}</span>
+        </p>
+      ) : null}
+    </div>
+  );
 }

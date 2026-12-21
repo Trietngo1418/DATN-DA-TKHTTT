@@ -4,7 +4,7 @@
 // hình vừa là bằng chứng vừa là lệnh chở; độ tin của dự báo đứng cạnh hình; (2) việc khác trước ca;
 // (3) lưới thiếu xe cả ngày, chỉ tô ô thiếu; (4) kỳ đã qua theo loại xe, bộ chọn kỳ nằm ở đây. Một tờ
 // liền, không thẻ lồng, không khối đen, không chú giải rời. Không có doanh thu (NFR-09).
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { VehicleDot } from "@/components/VehicleDot";
@@ -23,16 +23,19 @@ import { VEHICLE_TYPES } from "@/lib/vehicleDot";
 import { jobCounts, lateMinutes, span } from "../fleet/monitorData";
 import { useWorkQueue } from "../fleet/monitorQueries";
 import { ADMIN_PATHS } from "../nav";
-import { useRerun } from "../risk/queries";
+import { useFailureRisk, useRerun } from "../risk/queries";
+import { toCheck } from "../risk/riskData";
 import { usePerms } from "../shell";
 import { Card, tableClass, tdClass, thClass } from "../ui";
 import { DeltaBars, ErrorBars, GapArrows, ShortGrid, TenDots } from "./decisionCharts";
 import { useForecasts, useOperations, useReportFilters, type VehicleType } from "./queries";
 import { PillSelect, ReportsFrame } from "./Reports";
 import { hoursText, inCampus, periodRange, previousRange, shortDay, vnDate } from "./reportData";
-import { Lead, Num, OutlineLink, Rule, SectionHead, Sheet, TaskRow } from "./sheet";
+import { CopyOrder, Lead, Num, OutlineLink, Rule, SectionHead, Sheet, TaskRow } from "./sheet";
 import {
   campusShortfalls,
+  clashText,
+  donorClashes,
   type ShiftPlan,
   type StationDay,
   shiftDay,
@@ -61,44 +64,6 @@ function orderParts(plan: ShiftPlan): string[] {
   return plan.moves.map((m) => S.movePart(m.n, lowFirst(stationShort(m.from.st.name))));
 }
 
-function CopyOrder({
-  text,
-  label,
-  quiet = false,
-}: {
-  text: string;
-  label: string;
-  /** Dòng việc phụ: nút viền thay cho nút tô đầy. */
-  quiet?: boolean;
-}) {
-  const [state, setState] = useState<"idle" | "done" | "failed">("idle");
-  return (
-    <div className="flex flex-wrap items-center gap-4">
-      <Button
-        size={quiet ? "md" : "lg"}
-        variant={quiet ? "ghost" : undefined}
-        onClick={() =>
-          navigator.clipboard
-            .writeText(text)
-            .then(() => setState("done"))
-            .catch(() => setState("failed"))
-        }
-      >
-        {label}
-      </Button>
-      {state === "done" ? (
-        <p role="status" className="m-0 text-body-md text-ink-secondary">
-          {S.copied}
-        </p>
-      ) : state === "failed" ? (
-        <p role="alert" className="m-0 text-body-md text-ink">
-          {S.copyFailed}: <span className="select-all">{text}</span>
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 function Trust({ fc }: { fc: Forecasts }) {
   const ev = fc.evaluation;
   const rerun = useRerun("/api/v1/staff/forecasts/runs", forecastKeys, fc.running_run_id);
@@ -113,6 +78,7 @@ function Trust({ fc }: { fc: Forecasts }) {
       <h3 className="m-0 font-semibold text-body-lg text-ink">
         {ev.mape < ev.baseline_mape ? S.trustBetter : S.trustWorse}
       </h3>
+      <p className="-mt-2 m-0 text-body-md text-ink-secondary">{S.trustSub}</p>
       <ErrorBars
         rows={[
           { label: S.trustModel, value: ev.mape, text: S.trustError(pct(ev.mape)), model: true },
@@ -162,11 +128,14 @@ function ShiftLead({
   day,
   today,
   hasForecast,
+  skip,
 }: {
   plan: ShiftPlan | null;
   day: string;
   today: boolean;
   hasForecast: boolean;
+  /** Xe cần kiểm ở bãi cho: lệnh chép ghi thêm "không chở". */
+  skip: string[];
 }) {
   const canRun = usePerms().has("settings.manage");
   if (!hasForecast) return <Lead title={S.noForecast} line={canRun ? S.noForecastLead : null} />;
@@ -211,7 +180,12 @@ function ShiftLead({
       <div>
         <CopyOrder
           label={S.copyOrder(moved)}
-          text={S.order(parts, receiverName, by, shortDay(day))}
+          text={[
+            S.order(parts, receiverName, by, shortDay(day)),
+            skip.length ? S.orderSkip(skip.join(", ")) : null,
+          ]
+            .filter(Boolean)
+            .join("\n")}
         />
       </div>
     </>
@@ -594,6 +568,7 @@ export function Operations() {
   const ops = useOperations(range, filters);
   const prev = useOperations(prevRange, filters);
   const forecasts = useForecasts();
+  const risk = useFailureRisk();
 
   const rangeText = T.range(shortDay(range.start), shortDay(range.end));
   const prevText = T.range(shortDay(prevRange.start), shortDay(prevRange.end));
@@ -634,11 +609,36 @@ export function Operations() {
   const hasForecast = days.some((d) => d.slots.length > 0);
   const plans = hasForecast ? shiftPlans(days) : [];
   const plan = plans[0] ?? null;
+  // Xe cần kiểm (tab Nguy cơ hỏng) đang đỗ ở bãi cho: không chở, và báo khi phần dư không còn đủ.
+  const risky = toCheck(risk.data?.items ?? []).filter((i) => i.status !== "in_trip");
+  const clashes = donorClashes(plans, risky);
 
   return frame(
     <Sheet>
       <div className="flex flex-col gap-8">
-        <ShiftLead plan={plan} day={day} today={today} hasForecast={hasForecast} />
+        <ShiftLead
+          plan={plan}
+          day={day}
+          today={today}
+          hasForecast={hasForecast}
+          skip={clashes
+            .filter((c) => c.receiver === plan?.receiver.st.name)
+            .flatMap((c) => c.codes)}
+        />
+        {clashes.length ? (
+          // Lệnh chở ở câu đầu lấy xe ở bãi đang đỗ xe cần kiểm (tab Nguy cơ hỏng): báo ngay dưới lệnh.
+          <ul className="m-0 list-none border-line border-y p-0">
+            {clashes.map((c) => (
+              <TaskRow
+                key={c.lot}
+                tone={c.left >= c.moved ? "warn" : "bad"}
+                action={<OutlineLink to={ADMIN_PATHS.failureRisk}>{S.openRisk}</OutlineLink>}
+              >
+                {clashText(c)}
+              </TaskRow>
+            ))}
+          </ul>
+        ) : null}
       </div>
       {plan ? (
         <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-12">
