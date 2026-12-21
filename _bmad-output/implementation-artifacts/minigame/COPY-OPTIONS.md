@@ -185,3 +185,6 @@ Xe đang có chuyến của một người thuê không phải tài khoản demo
 3. Xe đang chở người thuê khác, hãy chọn xe khác.
 4. Chuyến trên xe này không phải của tài khoản demo.
 5. Xe đang bận chuyến của người khác.
+
+
+**Đã duyệt 21/12/2026: theo ★ hết.**

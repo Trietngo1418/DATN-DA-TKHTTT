@@ -1,7 +1,5 @@
-// TẠM, CHỜ DUYỆT (21/12): chữ mới của màn lái thử (`/admin/gia-lap/lai/<mã xe>`) và nút mở màn ở Trình
-// giả lập. Mỗi chuỗi có năm phương án ở
-// _bmad-output/implementation-artifacts/minigame/COPY-OPTIONS.md; ở đây đang dùng phương án đề xuất.
-// Duyệt xong thì đổi theo lựa chọn của user và bỏ ghi chú này. Chữ đã có (tên sự kiện, "Điểm lái",
+// Chữ của màn lái thử (`/admin/gia-lap/lai/<mã xe>`) và nút mở màn ở Trình giả lập. User duyệt 21/12
+// theo phương án ★ ở _bmad-output/implementation-artifacts/minigame/COPY-OPTIONS.md. Chữ đã có (tên sự kiện, "Điểm lái",
 // "Xe đổ", "Mất kết nối", "Đang tải") lấy từ copy/admin.ts, copy/trip.ts, copy/alerts.ts.
 
 export const DRIVE_TEXT = {

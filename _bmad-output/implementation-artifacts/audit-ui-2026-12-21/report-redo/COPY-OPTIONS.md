@@ -143,3 +143,6 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 - c "3 kiểu người thuê cài trong Trình giả lập đều được mô hình tìm ra"
 - d "Mô hình chia đúng 3/3 kiểu người thuê mà dữ liệu giả lập cài sẵn"
 - e "Kiểm tra bằng 3 kiểu người thuê cài sẵn: mô hình nhận ra cả 3"
+
+
+**Đã duyệt 21/12/2026: theo ★ hết.**
