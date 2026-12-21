@@ -68,7 +68,30 @@ type PasswordFieldProps = Omit<TextFieldProps, "type" | "trailing"> & {
   hideLabel: string;
 };
 
-/** Ô mật khẩu có nút hiện, ẩn (chữ, vì bộ 15 biểu tượng không có con mắt). */
+/** Con mắt nét mảnh kiểu Lucide, vẽ tại chỗ để bộ biểu tượng chung giữ nguyên. Đang hiện mật
+ *  khẩu thì có gạch chéo (bấm để ẩn). */
+function EyeIcon({ slashed }: { slashed: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={20}
+      height={20}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      focusable="false"
+    >
+      <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
+      <circle cx="12" cy="12" r="3" />
+      {slashed ? <path d="m3 3 18 18" /> : null}
+    </svg>
+  );
+}
+
+/** Ô mật khẩu có nút con mắt 44px để hiện, ẩn; tên nút đọc qua aria-label. */
 export function PasswordField({ showLabel, hideLabel, ...props }: PasswordFieldProps) {
   const [shown, setShown] = useState(false);
   return (
@@ -79,10 +102,10 @@ export function PasswordField({ showLabel, hideLabel, ...props }: PasswordFieldP
         <button
           type="button"
           onClick={() => setShown((s) => !s)}
-          aria-pressed={shown}
-          className="min-h-touch cursor-pointer rounded-sm px-3 text-body-sm font-medium text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
+          aria-label={shown ? hideLabel : showLabel}
+          className="grid size-11 cursor-pointer place-items-center rounded-sm text-ink-secondary hover:text-ink"
         >
-          {shown ? hideLabel : showLabel}
+          <EyeIcon slashed={shown} />
         </button>
       }
     />

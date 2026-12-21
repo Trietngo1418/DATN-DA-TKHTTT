@@ -1,10 +1,13 @@
-// Báo hỏng (QT-09 danh sách, QT-10 chi tiết phiếu; story 7.1 + 7.3, FR-19, FR-26, UC31, UC33).
+// Phiếu hỏng (QT-09 danh sách, QT-10 chi tiết phiếu; story 7.1 + 7.3, FR-19, FR-26, UC31, UC33).
+// Audit 21/12: tiêu đề chi tiết là mã xe và mô tả (F-19); phiếu còn mở mà xe vẫn cho thuê thì có dải
+// cảnh báo kèm nút "Vào bảo trì" (F-20); một nút tô đầy theo bước: phiếu mới "Nhận việc", đang xử lý
+// "Đóng phiếu" kèm "Lưu thay đổi" viền (F-21).
 // Danh sách (luật bố cục R11.2): một thẻ kéo tới đáy, bảng phiếu theo "Chưa xong · Quá hạn · Đã xong",
 // mỗi ô một dòng. Bấm phiếu mở trang chi tiết (`?phieu=`, R11.3): 8 cột trái là định danh (mã, ảnh, mô
 // tả, xe, người báo, hạn) và lịch sử phiếu; 4 cột phải là xử lý (gợi ý AI, loại lỗi, mức, trạng thái chỉ
 // đi tới, ghi chú nội bộ, nút chính "Xác nhận và nhận việc" hoặc "Lưu thay đổi", "Đóng phiếu").
 // Bộ lọc và phiếu đang mở nằm trên URL (`?xem=`, `?phieu=`, `?trang=`).
-import { Fragment, type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { Badge, type BadgeTone } from "@/components/Badge";
@@ -12,7 +15,6 @@ import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
 import { Icon } from "@/components/Icon";
 import { SegmentedToggle } from "@/components/SegmentedToggle";
-import { ToggleGroupItem, ToggleGroupSingle } from "@/components/ui/toggle-group";
 import { SHELL_TEXT } from "@/copy/admin";
 import {
   DAMAGE_CATEGORIES,
@@ -23,11 +25,14 @@ import {
 } from "@/copy/damage";
 import { errorText } from "@/copy/errors";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
+import { PANEL_TEXT } from "@/copy/vehiclePanel";
 import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AiSuggestion } from "../AiSuggestion";
+import { ConfirmPair } from "../ConfirmPair";
+import { useSetMaintenance } from "../fleet/panelQueries";
 import { useFleet, usePermissions } from "../queries";
-import { AdminToolbar } from "../shell";
+import { AdminToolbar, usePerms } from "../shell";
 import {
   Card,
   CardTitle,
@@ -37,20 +42,23 @@ import {
   ListEmpty,
   ListFilters,
   ListPager,
+  linkClass,
   tdClass,
   thClass,
 } from "../ui";
 import {
   ageOf,
   changeBits,
+  closeProblem,
   type DamageDetail,
   type DamageReport,
   type DamageSeverity,
   type DamageStatus,
   type Draft,
   damageAiView,
+  descriptionInTitle,
   draftOf,
-  draftProblem,
+  dueAt,
   isOverdue,
   minutesSince,
   overdueFirst,
@@ -58,8 +66,7 @@ import {
   readPage,
   readView,
   reportCode,
-  STATUSES,
-  statusAllowed,
+  reportTitle,
   stepFor,
 } from "./damageData";
 import {
@@ -249,18 +256,17 @@ function DamageList() {
 function DamageDetailPage({ id }: { id: string }) {
   const [params] = useSearchParams();
   const { pathname } = useLocation();
+  const report = useReport(id);
   const rest = new URLSearchParams(params);
   rest.delete("phieu");
   const query = rest.toString();
   const back = query ? `${pathname}?${query}` : pathname;
+  const title = report.data ? reportTitle(report.data) : T.detail;
   return (
     <>
-      <title>{SHELL_TEXT.title(T.detail)}</title>
-      <AdminToolbar title={T.detail}>
-        <Link
-          to={back}
-          className="text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
-        >
+      <title>{SHELL_TEXT.title(title)}</title>
+      <AdminToolbar title={title}>
+        <Link to={back} className={cn(linkClass, "text-body-md")}>
           {T.back}
         </Link>
       </AdminToolbar>
@@ -282,6 +288,7 @@ function ListSkeleton() {
 
 function ReportRow({ r, now, href }: { r: DamageReport; now: number; href: string }) {
   const late = isOverdue(r, now);
+  const due = new Date(dueAt(r)).toISOString();
   const resolved = r.status === "resolved";
   return (
     <tr className="relative h-11 hover:bg-mist">
@@ -289,7 +296,7 @@ function ReportRow({ r, now, href }: { r: DamageReport; now: number; href: strin
         {/* Cả hàng bấm được: liên kết phủ kín hàng, bàn phím vẫn chỉ dừng một lần mỗi phiếu. */}
         <Link
           to={href}
-          className="font-semibold text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:underline"
+          className="font-semibold text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
         >
           {T.code(reportCode(r.id))}
         </Link>
@@ -321,7 +328,7 @@ function ReportRow({ r, now, href }: { r: DamageReport; now: number; href: strin
               late ? "font-semibold text-danger-strong" : "text-ink-secondary",
             )}
           >
-            {late ? T.overdueBy(T.age(ageOf(minutesSince(r.due_at, now)))) : when(r.due_at)}
+            {late ? T.overdueBy(T.age(ageOf(minutesSince(due, now)))) : when(due)}
           </td>
           <td className={tdClass}>
             <ReportChip r={r} now={now} />
@@ -376,12 +383,15 @@ function ReportDetail({ id }: { id: string }) {
     );
   }
   const photos = r.photos.length > 0;
+  // Mô tả đã nằm trọn ở tiêu đề thì không nhắc lại dưới ảnh.
+  const describedInTitle = descriptionInTitle(r.description);
   return (
     <div className="grid min-h-0 flex-1 grid-cols-12 items-start gap-4 overflow-y-auto">
       <div className="col-span-8 flex min-w-0 flex-col gap-4">
+        <StillRenting r={r} />
         <Card className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
-            <h2 className="m-0 whitespace-nowrap font-semibold text-title-page">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h2 className="m-0 whitespace-nowrap font-mono text-body-md text-ink-secondary">
               {T.code(reportCode(r.id))}
             </h2>
             <ReportChip r={r} now={Date.now()} />
@@ -389,10 +399,8 @@ function ReportDetail({ id }: { id: string }) {
           <div className={cn("grid gap-6", photos && "grid-cols-2")}>
             {photos ? <Photos photos={r.photos} code={r.vehicle_code} /> : null}
             <div className="flex min-w-0 flex-col gap-3">
-              {r.description ? (
-                <blockquote className="m-0 border-ink border-l-2 pl-3 text-body-lg text-ink">
-                  {r.description}
-                </blockquote>
+              {r.description && !describedInTitle ? (
+                <blockquote className="m-0 text-body-lg text-ink">{r.description}</blockquote>
               ) : null}
               <ReportFacts r={r} />
             </div>
@@ -430,10 +438,12 @@ function ReportFacts({ r, className }: { r: DamageDetail; className?: string }) 
       {vehicle ? <Fact label={T.vehicleStatus}>{VEHICLE_STATUS_TEXT[vehicle.status]}</Fact> : null}
       {r.status !== "resolved" ? (
         <Fact label={T.due}>
-          <span className={cn(late && "text-danger-strong")}>{when(r.due_at)}</span>
+          <span className={cn(late && "text-danger-strong")}>
+            {when(new Date(dueAt(r)).toISOString())}
+          </span>
         </Fact>
       ) : null}
-      <Fact label={T.assignee}>{r.assignee_id ? (r.assignee_name ?? T.otherStaff) : T.nobody}</Fact>
+      {r.assignee_id ? <Fact label={T.assignee}>{r.assignee_name ?? T.otherStaff}</Fact> : null}
     </dl>
   );
 }
@@ -504,29 +514,33 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const body = patchOf(r, draft, step);
-  const problem = draftProblem(draft);
+  const closeBody = patchOf(r, { ...draft, status: "resolved" }, step);
+  // Đóng phiếu luôn gửi trạng thái "đã xong", nên xét luật đóng trên bản nháp đã đổi trạng thái.
+  const problem = closeProblem(draft);
   const editable = step === "claim" || step === "edit";
+  const ai = damageAiView(r);
   const change = (p: Partial<Draft>) => {
     setError(null);
     setDraft((d) => ({ ...d, ...p }));
   };
 
-  const submit = () => {
-    setTried(true);
-    if (problem || !body) return;
+  const send = (b: typeof body) => {
+    if (!b) return;
     setError(null);
-    patch.mutate(body, {
+    patch.mutate(b, {
       onError: (e) => setError(errorText(e instanceof ApiError ? e.code : null)),
     });
   };
-
-  const closing = draft.status === "resolved" && r.status !== "resolved";
-  const label =
-    step === "claim" ? (closing ? T.claimAndClose : T.claim) : closing ? T.close : T.save;
+  // Đóng phiếu cần có mức; nhận việc và lưu thì không.
+  const close = () => {
+    setTried(true);
+    if (problem) return;
+    send(closeBody);
+  };
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
-      <AiSuggestion view={damageAiView(r)} />
+      {ai ? <AiSuggestion view={ai} /> : null}
 
       {editable ? (
         <>
@@ -558,48 +572,48 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
               </p>
             ) : draft.severity === "major" && r.severity !== "major" ? (
               <p className="m-0 text-body-md text-ink-secondary">{T.majorEffect}</p>
+            ) : r.severity === "major" && draft.severity === "minor" ? (
+              <p className="m-0 text-body-md text-ink-secondary">{T.downgrade}</p>
             ) : null}
           </div>
-          <StatusStepper
-            saved={r.status}
-            value={draft.status}
-            onChange={(s) => change({ status: s })}
-          />
           <div className="flex flex-col gap-2">
             <label htmlFor={noteId} className={FIELD_LABEL}>
               {T.note}
             </label>
             <textarea
               id={noteId}
-              aria-describedby={`${noteId}-h`}
               rows={3}
               maxLength={2000}
               value={draft.note}
               onChange={(e) => change({ note: e.target.value })}
               className={cn(inputClass, "min-h-20 resize-y py-2")}
             />
-            <p id={`${noteId}-h`} className="m-0 text-body-md text-ink-secondary">
-              {T.noteHint}
-            </p>
           </div>
           <div className="flex flex-col gap-2 border-line border-t pt-4">
-            {closing ? (
-              <p className="m-0 text-body-md text-ink-secondary">{T.closeNotice}</p>
-            ) : null}
-            <Button
-              size="lg"
-              onClick={submit}
-              disabled={patch.isPending || (step === "edit" && !body)}
-            >
-              {label}
-            </Button>
+            {step === "claim" ? (
+              <Button size="lg" onClick={() => send(body)} disabled={patch.isPending}>
+                {T.claim}
+              </Button>
+            ) : (
+              <>
+                <p className="m-0 text-body-md text-ink-secondary">{T.closeNotice}</p>
+                <Button size="lg" onClick={close} disabled={patch.isPending}>
+                  {T.close}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="lg"
+                  onClick={() => send(body)}
+                  disabled={patch.isPending || !body}
+                >
+                  {T.save}
+                </Button>
+              </>
+            )}
             {error ? (
               <p role="alert" className="m-0 text-body-md text-danger-strong">
                 {error}
               </p>
-            ) : null}
-            {r.severity === "major" ? (
-              <p className="m-0 text-body-md text-ink-secondary">{T.downgrade}</p>
             ) : null}
           </div>
         </>
@@ -632,45 +646,55 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
   );
 }
 
-/** Mới > Đang xử lý > Đã xong; chỉ đi tới. */
-function StatusStepper({
-  saved,
-  value,
-  onChange,
-}: {
-  saved: DamageStatus;
-  value: DamageStatus;
-  onChange: (s: DamageStatus) => void;
-}) {
-  const labelId = useId();
-  // Radix ToggleGroup lo phím mũi tên và vai radio; chevron xen giữa không nhận tiêu điểm.
+/** Xe còn cho thuê được trong lúc phiếu chưa xong (F-20): dải cảnh báo, kèm nút vào bảo trì khi có quyền. */
+const RENTING = new Set(["available", "reserved", "in_use"]);
+
+function StillRenting({ r }: { r: DamageDetail }) {
+  const fleet = useFleet();
+  const perms = usePerms();
+  const set = useSetMaintenance(r.vehicle_id);
+  const [error, setError] = useState<string | null>(null);
+  // Bấm lần đầu chỉ hỏi lại tại chỗ, như trang Nguy cơ hỏng.
+  const [asking, setAsking] = useState(false);
+  const vehicle = fleet.data?.vehicles.find((v) => v.id === r.vehicle_id);
+  if (r.status === "resolved" || !vehicle || !RENTING.has(vehicle.status)) return null;
   return (
-    <div className="flex flex-col gap-2">
-      <FieldLabel id={labelId}>{T.status}</FieldLabel>
-      <ToggleGroupSingle
-        value={value}
-        onValueChange={(v) => onChange(v as DamageStatus)}
-        aria-labelledby={labelId}
-        className="flex-wrap gap-0.5"
-      >
-        {STATUSES.map((s, k) => (
-          <Fragment key={s}>
-            {k > 0 ? <Icon name="chev" size={12} className="text-ink-tertiary" /> : null}
-            <ToggleGroupItem
-              value={s}
-              disabled={!statusAllowed(saved, s)}
-              className={cn(
-                "inline-flex min-h-touch cursor-pointer items-center whitespace-nowrap rounded-pill px-2.5 text-body-md font-medium md:min-h-9",
-                "text-ink-secondary hover:bg-mist hover:text-ink",
-                "data-[state=on]:bg-mist data-[state=on]:font-semibold data-[state=on]:text-ink data-[state=on]:ring-1 data-[state=on]:ring-ink data-[state=on]:ring-inset",
-                "disabled:cursor-default disabled:text-ink-tertiary disabled:hover:bg-transparent",
-              )}
-            >
-              {DAMAGE_STATUS_TEXT[s]}
-            </ToggleGroupItem>
-          </Fragment>
-        ))}
-      </ToggleGroupSingle>
+    <div
+      role="status"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-surface px-5 py-3"
+    >
+      <p className="m-0 font-semibold text-body-lg text-ink">{T.stillRenting(r.vehicle_code)}</p>
+      {!perms.has("fleet.command") ? null : asking ? (
+        <ConfirmPair
+          confirm={PANEL_TEXT.enter}
+          pending={set.isPending}
+          onCancel={() => setAsking(false)}
+          onConfirm={() => {
+            setError(null);
+            set.mutate("enter", {
+              onSettled: () => setAsking(false),
+              onError: (e) => setError(errorText(e instanceof ApiError ? e.code : null)),
+            });
+          }}
+        />
+      ) : (
+        <Button
+          variant="ghost"
+          size="md"
+          disabled={set.isPending}
+          onClick={() => {
+            setError(null);
+            setAsking(true);
+          }}
+        >
+          {PANEL_TEXT.enter}
+        </Button>
+      )}
+      {error ? (
+        <p role="alert" className="m-0 w-full text-body-md text-danger-strong">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

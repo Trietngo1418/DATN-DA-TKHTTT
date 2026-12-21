@@ -145,9 +145,7 @@ export function NumberRow({
           {label}
         </span>
         {detail && tone !== "zero" ? (
-          <span title={detail} className="truncate text-body-md text-ink-secondary">
-            {detail}
-          </span>
+          <span className="text-pretty text-body-md text-ink-secondary">{detail}</span>
         ) : null}
       </div>
       <span

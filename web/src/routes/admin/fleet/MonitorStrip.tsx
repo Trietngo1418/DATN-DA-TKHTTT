@@ -1,11 +1,10 @@
-// Khối Tình hình, đầu cột panel bên trái màn giám sát (story 5.7: K1 Xe dùng được, K2 Bãi hết xe, việc
-// quá hạn; story 12.1: bãi sẽ thiếu ở cao điểm kế tiếp). Luật trình bày 14/12/2026 và luật bố cục
-// R7, R11.4: việc gấp nhất thành số lớn kèm một câu 16px; tối đa hai việc sau là dòng 16px có chấm dưới
-// đường kẻ mảnh; số trong ngưỡng không ghi; không có gì thì một câu yên tâm. Mỗi việc bấm được tới chỗ
-// xử lý. Số xe sẵn sàng ở bãi đếm từ ảnh chụp đội xe đang sống, dự báo từ `/staff/forecasts`.
+// Mảnh dùng chung của khối việc nổi trên bản đồ đội xe (story 5.7, 12.1): bảng nổi, số lớn, dòng có
+// chấm, lối tới chỗ xử lý. Audit 21/12: khối "Tình hình" gộp vào Hàng việc (F-01); K1 Xe dùng được,
+// K2 Bãi hết xe và bãi sẽ thiếu ở cao điểm kế tiếp thành tối đa hai dòng có chấm dưới hàng việc
+// (`useSituationLines`); số lớn duy nhất là số việc quá hạn. Số xe sẵn sàng ở bãi đếm từ ảnh chụp đội
+// xe đang sống, dự báo từ `/staff/forecasts`.
 import { type ReactNode, useMemo } from "react";
 import { Link } from "react-router";
-import { MONITOR_TEXT as T } from "@/copy/admin";
 import { cn } from "@/lib/utils";
 import type { CampusKey } from "@/map/campuses";
 import { ADMIN_PATHS } from "../nav";
@@ -13,9 +12,9 @@ import { useForecasts } from "../reports/queries";
 import { usePerms } from "../shell";
 import { tripPath } from "../trips/tripData";
 import type { StaffVehicle } from "./fleetData";
-import { campusLabel, type StripLine, stripView, type Target } from "./monitorData";
-import { useMonitorStrip, useWorkQueue } from "./monitorQueries";
-import { peakView, situation } from "./peakData";
+import { type StripLine, stripView, type Target } from "./monitorData";
+import { useMonitorStrip } from "./monitorQueries";
+import { peakView, SITUATION_REST, situation } from "./peakData";
 
 export type Pickers = {
   onPickVehicle: (id: string) => void;
@@ -84,24 +83,19 @@ export function DotLine({ tone, children }: { tone: "alert" | "warn"; children: 
 const ROW =
   "flex w-full items-start gap-2.5 rounded-md px-1 py-1.5 text-left text-body-md text-ink no-underline hover:bg-mist";
 
-export function MonitorStrip({
-  campus,
-  vehicles,
-  ...pick
-}: {
-  campus: CampusKey;
-  /** Mọi Xe: nguyên nhân thiếu xe của Cơ sở đang xem, Cơ sở của từng việc quá hạn. */
-  vehicles: readonly StaffVehicle[];
-} & Pickers) {
+/** Dòng có chấm của K1, K2, cao điểm cho Cơ sở đang xem: đỏ trước vàng, tối đa hai dòng. */
+export function useSituationLines(
+  campus: CampusKey,
+  vehicles: readonly StaffVehicle[],
+): StripLine[] {
   const strip = useMonitorStrip();
-  const queue = useWorkQueue();
   const perms = usePerms();
   const forecasts = useForecasts(perms.has("forecast.view"));
   const stations = forecasts.data?.stations;
-  const view = useMemo(() => {
-    if (!strip.data) return null;
+  return useMemo(() => {
+    if (!strip.data) return [];
     const now = Date.now();
-    const lines = stripView(strip.data, campus, vehicles, queue.data ?? [], now).lines;
+    const lines = stripView(strip.data, campus, vehicles).lines;
     const available = new Map<string, number>();
     for (const v of vehicles)
       if (v.station_id && v.status === "available")
@@ -110,37 +104,12 @@ export function MonitorStrip({
       stations && vehicles.length
         ? peakView(stations, campus, (id) => available.get(id) ?? 0, now)
         : null;
-    return situation(lines, peak, campus);
-  }, [strip.data, campus, vehicles, queue.data, stations]);
-  if (!view) return null;
-  const { lead, rest } = view;
-
-  return (
-    <OverlayCard title={T.strip(campusLabel(campus))}>
-      {lead ? (
-        <>
-          <ToTarget target={lead.target} pick={pick} className="-mx-1 flex-col gap-2 px-1 py-1">
-            <LeadFigure text={lead.figure} tone={lead.tone} />
-            <span className="text-body-lg text-ink num">{lead.lead}</span>
-          </ToTarget>
-          {rest.length ? (
-            <ul className="m-0 mt-2 flex list-none flex-col border-line border-t p-0 pt-1.5">
-              {rest.map((l) => (
-                <li key={l.key}>
-                  <Row line={l} pick={pick} />
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </>
-      ) : (
-        <p className="m-0 text-body-lg text-ink">{view.calm}</p>
-      )}
-    </OverlayCard>
-  );
+    const { lead, rest } = situation(lines, peak, campus);
+    return lead ? [lead, ...rest].slice(0, SITUATION_REST) : [];
+  }, [strip.data, campus, vehicles, stations]);
 }
 
-function Row({ line, pick }: { line: StripLine; pick: Pickers }) {
+export function SituationRow({ line, pick }: { line: StripLine; pick: Pickers }) {
   return (
     <ToTarget target={line.target} pick={pick}>
       <DotLine tone={line.tone}>{line.text}</DotLine>
@@ -149,7 +118,7 @@ function Row({ line, pick }: { line: StripLine; pick: Pickers }) {
 }
 
 /** Bấm tới chỗ xử lý: danh sách Xe, trang Chuyến, panel Xe hay bãi, hoặc đổi Cơ sở. */
-function ToTarget({
+export function ToTarget({
   target: t,
   pick,
   className,

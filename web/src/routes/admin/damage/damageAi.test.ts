@@ -16,7 +16,7 @@ describe("gợi ý AI của phiếu báo hỏng", () => {
       title: "AI đoán lỗi gãy vỡ, mức nặng",
       lines: ["Xe đã vào bảo trì theo mức này tới khi nhân viên chốt."],
     });
-    expect(damageAiView({ ...r, ai_severity: "minor", severity: "minor" }).lines).toEqual([
+    expect(damageAiView({ ...r, ai_severity: "minor", severity: "minor" })?.lines).toEqual([
       "Phiếu tạm dùng kết quả này tới khi nhân viên chốt.",
     ]);
   });
@@ -31,18 +31,19 @@ describe("gợi ý AI của phiếu báo hỏng", () => {
         { at: "", actor_id: "u1", actor_name: "Hùng", changes: { severity: {} } },
       ],
     };
-    expect(damageAiView(edited).lines).toEqual(["Nhân viên đã chốt lỗi lốp, mức nhẹ."]);
-    expect(damageAiView({ ...edited, category: "broken", severity: "major" }).lines).toEqual([
+    expect(damageAiView(edited)?.lines).toEqual(["Nhân viên đã chốt lỗi lốp, mức nhẹ."]);
+    expect(damageAiView({ ...edited, category: "broken", severity: "major" })?.lines).toEqual([
       "Nhân viên đã chốt đúng như gợi ý.",
     ]);
   });
 
-  it("AI chưa phân loại: nhân viên tự chọn; phiếu đã xong thì không nhắc", () => {
+  it("AI chưa đoán được: một dòng khi phiếu có ảnh, không ảnh thì không có khối", () => {
     const none = { ...r, ai_category: null, ai_severity: null, changes: [] };
-    expect(damageAiView(none)).toEqual({
-      title: "AI chưa phân loại được ảnh này",
-      lines: ["Chọn loại và mức ở dưới."],
+    expect(damageAiView({ ...none, photos: ["/a.jpg"] })).toEqual({
+      title: "AI chưa đoán được loại lỗi từ ảnh",
+      lines: [],
     });
-    expect(damageAiView({ ...none, status: "resolved" }).lines).toEqual([]);
+    expect(damageAiView({ ...none, photos: [] })).toBeNull();
+    expect(damageAiView(none)).toBeNull();
   });
 });

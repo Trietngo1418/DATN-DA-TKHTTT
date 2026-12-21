@@ -349,23 +349,15 @@ function GroupRow({
       )}
       <p className="text-body-md text-ink-secondary">{whoText(g, centroid)}</p>
       {todo ? (
-        <p className="flex items-start gap-2 text-body-md text-ink">
-          <Badge className="mt-0.5">{B.todo[todo.kind]}</Badge>
-          <span className="min-w-0">
-            {todoText(todo)}
-            {todo.kind === "tariff" ? (
-              <>
-                {" "}
-                <Link
-                  to={ADMIN_PATHS.tariffs}
-                  className="whitespace-nowrap text-ink underline decoration-1 underline-offset-4"
-                >
-                  {B.openTariffs}
-                </Link>
-              </>
-            ) : null}
-          </span>
-        </p>
+        <>
+          {/* Audit 21/12: bỏ chip "Nhắc", "Bảng giá"; lối sang bảng giá là nút riêng, không nằm cuối câu. */}
+          <p className="text-body-md text-ink">{todoText(todo)}</p>
+          {todo.kind === "tariff" ? (
+            <Button variant="ghost" size="md" className="self-start" asChild>
+              <Link to={ADMIN_PATHS.tariffs}>{B.openTariffs}</Link>
+            </Button>
+          ) : null}
+        </>
       ) : g.cluster_id ? (
         <p className="text-body-md text-ink-tertiary">{B.doNothing}</p>
       ) : null}

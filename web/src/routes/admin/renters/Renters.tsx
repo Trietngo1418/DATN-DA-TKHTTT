@@ -146,7 +146,7 @@ export function Renters() {
                   <td className={cn(tdClass, "max-w-[360px]")}>
                     <Link
                       to={renterPath(r.id)}
-                      className="block truncate font-semibold text-ink no-underline hover:underline"
+                      className="block truncate font-semibold text-ink no-underline hover:underline focus-visible:underline"
                     >
                       {r.full_name?.trim() || displayName(r)}
                     </Link>

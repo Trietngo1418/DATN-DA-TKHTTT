@@ -194,7 +194,7 @@ export function Vehicles() {
                   <span className="flex items-center gap-2">
                     <Link
                       to={vehiclePath(v.id)}
-                      className="font-semibold text-ink no-underline num hover:underline"
+                      className="font-semibold text-ink no-underline num hover:underline focus-visible:underline"
                     >
                       {v.code}
                     </Link>

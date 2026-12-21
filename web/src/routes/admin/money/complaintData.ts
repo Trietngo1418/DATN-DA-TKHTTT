@@ -98,9 +98,32 @@ export function maxRefund(c: StaffComplaint): number {
   return Math.max(0, fare - c.refunded_for_trip);
 }
 
-/** Số tiền điền sẵn: số Người thuê mong hoàn, không vượt phần còn hoàn được. */
+/**
+ * Khoản cước bị khiếu nại theo loại (audit 21/12, A4): GPS, lộ trình sai thì tiền theo km; sai thời
+ * gian, không trả được xe thì tiền theo phút; trừ hai lần, xe hỏng giữa chuyến thì cả cước. Loại khác
+ * hay chưa phân loại thì chưa biết khoản nào (null).
+ */
+export function disputedPart(c: Pick<StaffComplaint, "category" | "fare">): number | null {
+  const f = c.fare;
+  if (!f) return null;
+  switch (c.category) {
+    case "gps_route":
+      return f.distance_fee;
+    case "wrong_time":
+    case "cannot_end":
+      return f.minute_fee;
+    case "double_charge":
+    case "broken_mid_trip":
+      return f.total;
+    default:
+      return null;
+  }
+}
+
+/** Số tiền điền sẵn: phần bị khiếu nại, không vượt số Người thuê mong hoàn và phần còn hoàn được. */
 export function suggestedRefund(c: StaffComplaint): number {
-  return Math.min(c.requested_amount, maxRefund(c));
+  const part = disputedPart(c);
+  return Math.min(c.requested_amount, part ?? c.requested_amount, maxRefund(c));
 }
 
 export type AmountProblem = "empty" | "zero" | "over";

@@ -12,6 +12,7 @@ import { useStreamEvents } from "@/api/stream";
 import { BadgeCount } from "@/components/BadgeCount";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { NavRow } from "@/components/NavRow";
 import { RENTER_MENU_TEXT as M, RENTER_KIND_TEXT, SHELL_TEXT as T } from "@/copy/account";
 import { initials } from "@/lib/account";
 import { useOnline } from "@/lib/online";
@@ -23,8 +24,9 @@ const ROUND =
   "grid size-11 shrink-0 place-items-center rounded-full border border-line bg-card text-ink";
 
 /** Dải báo mất mạng ở đỉnh màn. Vùng aria-live luôn có mặt để trình đọc màn hình báo khi đổi.
- *  Khi hiện, biến CSS `--offline-gap` bằng chiều cao dải để thanh trên của màn lùi xuống. */
-export function OfflineBanner() {
+ *  Khi hiện, biến CSS `--offline-gap` bằng chiều cao dải để thanh trên của màn lùi xuống.
+ *  `text`: câu riêng của màn (chuyến, kết thúc chuyến); không truyền thì dùng câu chung. */
+export function OfflineBanner({ text }: { text?: string } = {}) {
   const online = useOnline();
   const strip = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
@@ -45,7 +47,7 @@ export function OfflineBanner() {
           ref={strip}
           className="m-0 bg-ink px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-center text-body-md text-card"
         >
-          {T.offline}
+          {text ?? T.offline}
         </p>
       )}
     </div>
@@ -101,18 +103,11 @@ function RenterMenu({ user }: { user: ProfileOut }) {
           <nav aria-label={T.menuTitle} className="mt-8">
             <ul className="m-0 list-none p-0">
               {RENTER_MENU.map((key) => (
-                <li key={key} className="border-t border-mist">
-                  <Link
-                    to={RENTER_PATHS[key]}
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-touch items-center justify-between gap-3 py-3 text-body-lg text-ink no-underline hover:text-ink-secondary"
-                  >
-                    {M[key]}
-                    <Icon name="chev" size={18} className="text-ink-tertiary" />
-                  </Link>
-                </li>
+                <NavRow key={key} to={RENTER_PATHS[key]} onClick={() => setOpen(false)}>
+                  {M[key]}
+                </NavRow>
               ))}
-              <li className="border-t border-mist">
+              <li className="border-line border-t">
                 <button
                   type="button"
                   disabled={logout.isPending}

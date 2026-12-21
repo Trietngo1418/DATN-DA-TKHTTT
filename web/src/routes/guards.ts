@@ -7,7 +7,8 @@
 // sai vai trò thì về bề mặt của vai trò đó. Quyền chi tiết vẫn do API kiểm (403), loader chỉ lo
 // điều hướng. Người dùng lấy từ cache phiên `sessionQuery` (gọi /me/profile khi cache cũ).
 import { type LoaderFunctionArgs, redirect } from "react-router";
-import { sessionQuery } from "@/api/account";
+import { type ProfileOut, sessionQuery } from "@/api/account";
+import { ApiError } from "@/api/client";
 import { queryClient } from "@/api/queries";
 import { homeFor, nextPathFor, signInPath, type UserRole } from "@/lib/account";
 import { sectionOf } from "./app/menu";
@@ -17,9 +18,23 @@ function pathOf(request: Request): string {
   return `${url.pathname}${url.search}`;
 }
 
+/** Người dùng của phiên. Mất mạng (mở lại PWA khi offline, audit C3) thì không ném lỗi ra màn
+ *  sập: dùng phiên còn trong cache nếu có, không thì `undefined` (chưa biết là ai) để màn vẫn mở
+ *  và tự báo mất mạng. Quyền thật vẫn do API kiểm. */
+async function sessionUser(): Promise<ProfileOut | null | undefined> {
+  try {
+    return await queryClient.fetchQuery(sessionQuery);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 0)
+      return queryClient.getQueryData(sessionQuery.queryKey);
+    throw err;
+  }
+}
+
 export function requireRole(...roles: UserRole[]) {
   return async function guard({ request }: LoaderFunctionArgs) {
-    const user = await queryClient.fetchQuery(sessionQuery);
+    const user = await sessionUser();
+    if (user === undefined) return null;
     if (!user) throw redirect(signInPath(pathOf(request)));
     if (!roles.includes(user.role)) throw redirect(homeFor(user.role));
     return null;

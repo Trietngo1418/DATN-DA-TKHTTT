@@ -75,19 +75,26 @@ export function alertLine(a: Pick<Alert, "kind" | "detail" | "vehicle_code">): s
 
 export type NextStep = "claim" | "resolve" | "other" | "done";
 
-/** Nút của dòng: mới thì Nhận việc; mình đang xử lý thì Đã xử lý; người khác nhận thì chỉ đọc. */
-export function nextStep(a: Pick<Alert, "status" | "assignee_id">, me: string | null): NextStep {
+export type NextStepOrClose = NextStep | "close";
+
+/** Nút của dòng: mới thì Nhận việc, trừ khi điều kiện đã hết (nhóm "Có thể đóng"): khi đó "Đã xử
+ *  lý" nhận và đóng một lần; mình đang xử lý thì Đã xử lý; người khác nhận thì chỉ đọc. */
+export function nextStep(
+  a: Pick<Alert, "status" | "assignee_id"> & Partial<Pick<Alert, "cleared_at">>,
+  me: string | null,
+): NextStepOrClose {
   if (a.status === "resolved") return "done";
-  if (a.status === "new") return "claim";
+  if (a.status === "new") return a.cleared_at ? "close" : "claim";
   return me && a.assignee_id === me ? "resolve" : "other";
 }
 
-/** Tông chip trạng thái: mới thì đỏ, trừ khi điều kiện đã hết (xe đã dựng lại, đã về vùng): khi
- *  đó cảnh báo vẫn chờ người đóng nhưng không còn là sự cố, dùng màu trung tính. */
+/** Tông chip trạng thái: đỏ chỉ khi việc trễ thật (`late`: cờ quá hạn của hàng việc, cùng hạn K3
+ *  với bản đồ). Cảnh báo mới còn trong hạn, hay đã hết điều kiện, dùng màu trung tính. */
 export function alertTone(
   a: Pick<Alert, "status" | "cleared_at">,
+  late: boolean,
 ): "overdue" | "warning" | "default" {
-  if (a.status === "new") return a.cleared_at ? "default" : "overdue";
+  if (a.status === "new") return late && !a.cleared_at ? "overdue" : "default";
   return a.status === "in_progress" ? "warning" : "default";
 }
 

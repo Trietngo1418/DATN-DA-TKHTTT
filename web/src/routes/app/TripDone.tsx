@@ -1,11 +1,13 @@
-// Màn Kết thúc chuyến (NT-15, story 4.14): Cước chốt cỡ lớn kèm dòng cách tính bằng tiền, km tính
-// theo đường app vẽ hay theo thực tế, thời gian, quãng đường, số dư mới; có Nợ cước thì hiện riêng
-// kèm lối nạp tiền. Chỗ Điểm lái giữ sẵn (story 10.5). Đánh giá 1 đến 5 sao (mỗi sao vùng chạm
-// 44px) và nhận xét tùy chọn; bỏ qua thì không lưu gì, "Xong" về bản đồ. Đầu màn là xe 3D đã khóa
-// (điểm nhấn thứ ba của story 13.7).
+// Màn Kết thúc chuyến (NT-15, story 4.14): tiêu đề "Đã trả xe" và dòng "N-08 khóa ở <bãi> lúc
+// 16:36", Cước chốt là số to nhất ngay dưới kèm dòng cách tính bằng tiền, rồi "Ví còn ...". Km,
+// thời gian nằm ở Chi tiết chuyến (audit 21/12). Có Nợ cước thì một khối riêng với nút nạp mang
+// số tiền đủ để thuê lại. Điểm lái (story 10.5). Đánh giá 1 đến 5 sao (mỗi sao vùng chạm 44px) và
+// nhận xét tùy chọn. Một nút tô đầy "Xong" dính đáy: đã chấm sao mà chưa gửi thì "Xong" gửi luôn
+// rồi về bản đồ (gửi lỗi vẫn về); mất mạng thì về luôn. "Xong" không bao giờ bị khóa. Đầu màn là
+// ảnh xe đứng yên (story 13.7, không xoay ở màn này).
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { useWallet } from "@/api/renter";
 import { type TripOut, useRateTrip, useTrip } from "@/api/trips";
@@ -14,16 +16,18 @@ import { Icon } from "@/components/Icon";
 import { MoneyFigure } from "@/components/MoneyFigure";
 import { errorText } from "@/copy/errors";
 import { TRIP_DONE_TEXT as T } from "@/copy/trip";
-import { formatDistance, formatDuration, formatMoney } from "@/lib/format";
-import { fareBreakdown } from "@/lib/trip";
+import { formatMoney, formatTime } from "@/lib/format";
+import { useOnline } from "@/lib/online";
+import { doneAction, fareBreakdown } from "@/lib/trip";
 import { cn } from "@/lib/utils";
+import { topupToRent } from "@/lib/wallet";
 import { OfflineBanner } from "./AccountBar";
 import { DrivingScore } from "./DrivingScore";
 import { APP_PATHS, damagePath } from "./paths";
 import { RenterRail } from "./RenterRail";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
-import { Vehicle3D } from "./Vehicle3D";
+import { VEHICLE_STILL } from "./vehicleModel";
 
 export default function TripDone() {
   const { tripId = "" } = useParams();
@@ -78,88 +82,129 @@ export default function TripDone() {
 }
 
 function Done({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare"]> }) {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
   const wallet = useWallet();
-  const km = formatDistance(fare.billed_m);
+  const rate = useRateTrip(qc, trip.id);
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState("");
   const w = wallet.data;
+  const need = w ? topupToRent(w.balance, w.debt) : null;
+  const ended = trip.ended_at ? formatTime(trip.ended_at) : "";
+
+  const online = useOnline();
+  // Đã chấm sao mà chưa bấm gửi: "Xong" gửi đánh giá rồi về bản đồ, thành công hay lỗi đều về.
+  const unsent = !trip.rating && !rate.isSuccess ? stars : 0;
+  const finish = () => {
+    const action = doneAction({ unsentStars: unsent, online, sending: rate.isPending });
+    if (action === "leave") {
+      navigate(APP_PATHS.map);
+      return;
+    }
+    rate.mutate(
+      { rating: stars, comment: comment.trim() || null },
+      { onSettled: () => navigate(APP_PATHS.map) },
+    );
+  };
 
   return (
-    <main className="min-h-dvh bg-card px-gutter-mobile pt-[calc(1.5rem+var(--offline-gap,0px))] pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-gutter-desktop md:pt-[calc(3rem+var(--offline-gap,0px))] lg:bg-canvas lg:pt-[calc(2rem+var(--offline-gap,0px))] lg:pl-[296px]">
+    <main className="flex min-h-dvh flex-col bg-card px-gutter-mobile pt-[calc(1.5rem+var(--offline-gap,0px))] md:px-gutter-desktop md:pt-[calc(3rem+var(--offline-gap,0px))] lg:bg-canvas lg:pt-[calc(2rem+var(--offline-gap,0px))] lg:pb-8 lg:pl-[296px]">
       <RenterRail />
       <title>{T.documentTitle}</title>
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 lg:max-w-[640px] lg:rounded-3xl lg:bg-card lg:p-10">
-        {/* Điểm nhấn 3D thứ ba (story 13.7): xe đã khóa, dải đèn đỏ, chốt khóa hạ. */}
-        <Vehicle3D type={trip.vehicle_type} className="h-36 md:h-44" />
-        <span className="inline-flex items-center gap-2 self-start rounded-pill bg-mint px-3 py-1.5 text-body-md font-medium text-ink">
-          <Icon name="check" size={16} />
-          {/* Một khối chữ: khoảng cách của flex không chen vào giữa mã xe và phần câu. */}
-          <span>
-            {withCode(T.locked(trip.vehicle_code, trip.end_station_name), trip.vehicle_code)}
-          </span>
-        </span>
-        <MoneyFigure amount={fare.total} breakdown={fareBreakdown(fare)} srLabel={T.fare} />
-        <p className="-mt-3 m-0 text-pretty text-body-sm text-ink-secondary">
-          {trip.billed_by_route ? T.byRoute(km) : T.byActual(km)}
-        </p>
-
-        <dl className="m-0 flex flex-col">
-          <Row label={T.time} value={formatDuration(fare.minutes)} />
-          <Row label={T.distance} value={formatDistance(trip.actual_m)} />
-          {w ? <Row label={T.balance} value={formatMoney(w.balance)} strong /> : null}
-          {w && w.debt > 0 ? (
-            <div className="flex flex-col gap-2 border-line border-t py-3">
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-body-md font-semibold text-danger-strong">{T.debt}</dt>
-                <dd className="m-0 text-body-lg font-semibold text-danger-strong num">
-                  {formatMoney(w.debt)}
-                </dd>
-              </div>
-              <p className="m-0 text-pretty text-body-sm text-ink-secondary">{T.debtNote}</p>
-              <Button asChild variant="ghost" className="self-start">
-                <Link to={APP_PATHS.topup}>{T.topup}</Link>
-              </Button>
-            </div>
+      <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col gap-6 lg:max-w-[640px] lg:flex-none lg:rounded-3xl lg:bg-card lg:p-10">
+        {/* Xe đã khóa, đứng yên (điểm nhấn thứ ba của story 13.7). */}
+        <div aria-hidden className="relative h-28 overflow-hidden rounded-2xl bg-mist md:h-36">
+          <img
+            src={VEHICLE_STILL[trip.vehicle_type]}
+            alt=""
+            draggable={false}
+            className="absolute inset-0 size-full object-contain"
+          />
+        </div>
+        <header className="flex flex-col gap-1">
+          <h1 className="m-0 flex items-center gap-2 font-semibold text-ink text-title-page">
+            <span
+              aria-hidden
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-mint text-ink"
+            >
+              <Icon name="check" size={18} />
+            </span>
+            {T.title}
+          </h1>
+          <p className="m-0 text-pretty text-body-md text-ink-secondary">
+            {withCode(T.locked(trip.vehicle_code, trip.end_station_name, ended), trip.vehicle_code)}
+          </p>
+        </header>
+        <div className="flex flex-col gap-3">
+          <MoneyFigure amount={fare.total} breakdown={fareBreakdown(fare)} srLabel={T.fare} />
+          {w ? (
+            <p className="m-0 text-body-lg font-semibold text-ink num">
+              {T.balance(formatMoney(w.balance))}
+            </p>
           ) : null}
-        </dl>
+        </div>
+        {w && w.debt > 0 ? (
+          <div className="flex flex-col gap-2 border-line border-t pt-4">
+            <p className="m-0 flex items-baseline justify-between gap-4 text-body-lg font-semibold text-danger-strong">
+              <span>{T.debt}</span>
+              <span className="num">{formatMoney(w.debt)}</span>
+            </p>
+            <p className="m-0 text-pretty text-body-md text-ink-secondary">{T.debtNote}</p>
+            {need ? (
+              <Button asChild variant="ghost" size="md" className="self-start">
+                <Link to={`${APP_PATHS.topup}?so-tien=${need}`}>{T.topup(formatMoney(need))}</Link>
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
 
-        <DrivingScore tripId={trip.id} detailTo={APP_PATHS.tripDetail(trip.id)} />
+        <DrivingScore
+          tripId={trip.id}
+          detailTo={APP_PATHS.tripDetail(trip.id)}
+          className="border-line border-t pt-5"
+        />
 
-        <Rating trip={trip} />
+        <Rating
+          trip={trip}
+          rate={rate}
+          stars={stars}
+          setStars={setStars}
+          comment={comment}
+          setComment={setComment}
+        />
 
-        <div className="flex flex-col gap-2">
-          <Button asChild size="lg" className="w-full">
-            <Link to={APP_PATHS.map}>{T.done}</Link>
+        {/* Một nút tô đầy duy nhất, dính đáy trên điện thoại. */}
+        <div className="sticky bottom-0 -mx-gutter-mobile mt-auto flex flex-col gap-1 bg-card px-gutter-mobile pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:-mx-gutter-desktop md:px-gutter-desktop lg:static lg:mx-0 lg:p-0">
+          <Button size="lg" className="w-full" onClick={finish}>
+            {T.done}
           </Button>
           <Button asChild variant="text" className="self-center">
             <Link to={damagePath(trip.vehicle_code, trip.id)}>{T.report}</Link>
           </Button>
         </div>
       </div>
-      <OfflineBanner />
+      <OfflineBanner text={T.offline} />
     </main>
   );
 }
 
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-line border-t py-3">
-      <dt className="text-body-md text-ink-secondary">{label}</dt>
-      <dd
-        className={cn(
-          "m-0 text-right num",
-          strong ? "text-body-lg font-semibold text-ink" : "text-body-md text-ink",
-        )}
-      >
-        {value}
-      </dd>
-    </div>
-  );
-}
+type RateMutation = ReturnType<typeof useRateTrip>;
 
-function Rating({ trip }: { trip: TripOut }) {
-  const qc = useQueryClient();
-  const rate = useRateTrip(qc, trip.id);
-  const [stars, setStars] = useState(0);
-  const [comment, setComment] = useState("");
+function Rating({
+  trip,
+  rate,
+  stars,
+  setStars,
+  comment,
+  setComment,
+}: {
+  trip: TripOut;
+  rate: RateMutation;
+  stars: number;
+  setStars: (n: number) => void;
+  comment: string;
+  setComment: (s: string) => void;
+}) {
   const commentId = useId();
   const hintId = useId();
 
@@ -191,7 +236,6 @@ function Rating({ trip }: { trip: TripOut }) {
     <form onSubmit={submit} className="flex flex-col gap-3 border-line border-t pt-5">
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-1 p-0 text-body-md font-semibold text-ink">{T.rate}</legend>
-        <p className="m-0 text-pretty text-body-sm text-ink-secondary">{T.rateHint}</p>
         <div className="-ml-2.5 flex">
           {[1, 2, 3, 4, 5].map((n) => (
             <label
@@ -237,7 +281,13 @@ function Rating({ trip }: { trip: TripOut }) {
         </p>
       ) : null}
       {stars > 0 ? (
-        <Button type="submit" className="self-start" disabled={rate.isPending}>
+        <Button
+          type="submit"
+          variant="ghost"
+          size="md"
+          className="self-start"
+          disabled={rate.isPending}
+        >
           {rate.isPending ? T.sending : T.send}
         </Button>
       ) : null}

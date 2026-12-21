@@ -3,12 +3,16 @@
 // 10 giây. Thanh trên theo Nav Pill của style gốc: tên dịch vụ trên viên thuốc trắng, góc phải là
 // AccountBar. Khách (story 4.4): thẻ xe có nút "Đăng nhập để thuê xe". Người thuê (story 4.5): giá theo
 // loại của mình, thẻ số dư có lối nạp tiền ở đáy. Link QR trên xe `/app/x/<qr_token>` mở bản đồ với
-// thẻ của đúng xe đó (xe không còn cho thuê thì thẻ nói lý do). Story 4.6: thẻ xe có "Giữ xe 10 phút"
-// và "Mở khóa N-05"; đáy có panel Xe đang giữ và nút lớn "Quét để mở khóa". Story 4.8: nút lớn mở màn
-// quét (mất mạng thì khóa kèm lý do); đang có Chuyến mở thì nút đưa về màn Chuyến.
+// thẻ của đúng xe đó (xe không còn cho thuê thì thẻ nói lý do và có nút "Chọn xe khác").
+// Thẻ xe của Người thuê (audit 21/12, quyết định 4): hai nút viền "Giữ xe 10 phút", "Chọn điểm đến"
+// và một nút tô đầy "Quét để mở khóa" mở màn quét; không còn nút mở khóa một chạm (mở khóa phải đứng
+// cạnh xe), kể cả xe đang giữ: màn quét khi đó chỉ nhận đúng xe đang giữ. Đáy bản đồ có dải Xe đang
+// giữ và nút lớn "Quét để mở khóa"; đang có Chuyến mở thì nút đưa về màn Chuyến. Mất mạng thì nút quét
+// tắt, thẻ kèm câu mất mạng.
 // Laptop từ 1024px (story 4.18): thanh bên trái thay menu, bản đồ trong khung bo lớn; cột trái là
 // danh sách xe gom theo bãi kèm ô nhập mã để mở khóa, mở thẻ xe thì cột thu thành dải hẹp; thẻ xe
-// nằm bên phải, nút chính của thẻ là ô nhập mã in trên xe.
+// nằm bên phải, nút chính của thẻ là ô nhập mã chỉ nhận mã của xe đang xem. Laptop không quét được nên
+// xe đang giữ có nút "Mở khóa N-05", không bắt gõ lại mã (audit C1).
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -27,6 +31,7 @@ import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
 import { Icon } from "@/components/Icon";
+import { NavRow } from "@/components/NavRow";
 import { errorText } from "@/copy/errors";
 import { BRAND } from "@/copy/landing";
 import { GUEST_MAP_TEXT as T } from "@/copy/map";
@@ -45,6 +50,7 @@ import { hasOpenDialog } from "@/lib/dialogStack";
 import { useOnline } from "@/lib/online";
 import { qrPath, qrTokenOf } from "@/lib/qr";
 import { formatCountdown } from "@/lib/reservation";
+import { takeRememberedUnlock } from "@/lib/unlock";
 import { cn } from "@/lib/utils";
 import type { VehicleType } from "@/lib/vehicleDot";
 import { vehicleGroups } from "@/lib/vehicleList";
@@ -59,9 +65,10 @@ import {
 } from "@/map/publicData";
 import { VehicleCard } from "@/map/VehicleCard";
 import { AccountBar } from "./AccountBar";
-import { APP_PATHS, damagePath, destinationPath } from "./paths";
+import { APP_PATHS, damagePath, destinationPath, scanPath } from "./paths";
 import { BalanceCard, HeldPanel, useHoldCountdown } from "./RenterDock";
 import { RenterRail } from "./RenterRail";
+import { RenterVehicleCard } from "./RenterVehicleCard";
 import { useUnlockFlow } from "./UnlockDialogs";
 import { prefetchVehicle3D, Vehicle3D } from "./Vehicle3D";
 import { CodeUnlock, VehicleListPanel, VehicleListStrip } from "./VehicleList";
@@ -102,6 +109,15 @@ export default function VehicleMap() {
     qrApplied.current = qrToken;
     if (map.data.vehicles.some((v) => v.code === code && v.lon != null)) setSelected(code);
   }, [qr.data, map.data, qrToken]);
+  // Quay về từ nạp tiền (hộp từ chối "Nạp 10.000đ"): mở lại thẻ của xe đang định mở, nếu xe còn
+  // trên bản đồ. Chỉ một lần mỗi lần vào bản đồ.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!renter || !map.data || qrToken || restored.current) return;
+    restored.current = true;
+    const code = takeRememberedUnlock();
+    if (code && map.data.vehicles.some((v) => v.code === code && v.lon != null)) setSelected(code);
+  }, [renter, map.data, qrToken]);
   const leaveQr = () => {
     if (qrToken) navigate("/app", { replace: true });
   };
@@ -122,6 +138,7 @@ export default function VehicleMap() {
   const cancel = useCancelReservation(qc);
   const left = useHoldCountdown(hold, held.dataUpdatedAt, () => refreshReservation(qc));
   const unlock = useUnlockFlow({ enabled: !!renter, onPickOther: close });
+  const unlockHeld = (code: string, batteryPct?: number | null) => unlock.check(code, batteryPct);
   const trip = useCurrentTrip(!!renter).data ?? null;
   const online = useOnline();
 
@@ -281,103 +298,146 @@ export default function VehicleMap() {
           <div
             ref={cardRef}
             className={cn(
-              "absolute inset-x-0 bottom-0 z-10 md:inset-x-auto md:right-8 md:bottom-8 md:w-[380px]",
-              renter &&
-                "lg:top-24 lg:right-6 lg:bottom-auto lg:max-h-[calc(100%-13rem)] lg:overflow-y-auto lg:rounded-xl",
+              "absolute inset-x-0 bottom-0 z-10 flex max-h-[calc(100dvh-9rem)] flex-col md:inset-x-auto md:right-8 md:bottom-8 md:w-[380px]",
+              renter && "lg:top-24 lg:right-6 lg:bottom-auto lg:max-h-[calc(100%-13rem)]",
             )}
           >
-            <VehicleCard
-              vehicle={info}
-              price={prices[info.vehicleType]}
-              onClose={close}
-              visual={<Vehicle3D type={info.vehicleType} className="-mt-1 h-32 md:h-36" />}
-              className="rounded-b-none pb-[calc(24px+env(safe-area-inset-bottom))] md:rounded-b-xl md:pb-card"
-              priceLabel={renter ? R.priceLabel(kind) : undefined}
-              priceLink={
-                <Link
-                  to="/app/bang-gia"
-                  className="inline-flex min-h-touch items-center text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
-                >
-                  {R.tariffs}
-                </Link>
-              }
-              note={
-                unavailable ? (
-                  <p role="status" className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
-                    {unavailable} {R.pickOther}
-                  </p>
-                ) : minorDamage ? (
-                  <p className="m-0 flex items-start gap-2 rounded-md bg-mist p-3 text-pretty text-body-md text-ink">
-                    <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
-                    <span>{DAMAGE_CARD_TEXT.minor(minorDamage)}</span>
-                  </p>
-                ) : null
-              }
-              signInTo={signInTo}
-              actions={
-                renter && trip ? (
-                  // Đang có chuyến: không giữ hay mở thêm xe, lối duy nhất là về chuyến đó.
-                  <div className="flex flex-col gap-2">
+            {renter ? (
+              <RenterVehicleCard
+                vehicle={info}
+                price={prices[info.vehicleType]}
+                onClose={close}
+                muted={!!unavailable}
+                visual={<Vehicle3D type={info.vehicleType} className="size-full rounded-lg" />}
+                className="rounded-b-none md:rounded-b-xl"
+                note={
+                  unavailable ? (
+                    <p
+                      role="status"
+                      className="m-0 flex items-start gap-2 rounded-md bg-mist p-3 text-pretty text-body-md text-ink"
+                    >
+                      <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
+                      <span>{unavailable}</span>
+                    </p>
+                  ) : (
+                    <>
+                      {minorDamage ? (
+                        <p className="m-0 flex items-start gap-2 rounded-md bg-mist p-3 text-pretty text-body-md text-ink">
+                          <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
+                          <span>{DAMAGE_CARD_TEXT.minor(minorDamage)}</span>
+                        </p>
+                      ) : null}
+                      {heldThis && left !== null && !trip ? (
+                        <p className="num m-0 rounded-md bg-mist p-3 text-body-md text-ink">
+                          {RESERVE_TEXT.heldThis(formatCountdown(left))}
+                        </p>
+                      ) : null}
+                      {reserveError ? (
+                        <p role="alert" className="m-0 text-body-md text-danger-strong">
+                          {reserveError}
+                        </p>
+                      ) : null}
+                      {!online && !trip ? (
+                        <p id="the-xe-mat-mang" className="m-0 text-body-md text-ink">
+                          {MAP_TRIP_TEXT.offline}
+                        </p>
+                      ) : null}
+                    </>
+                  )
+                }
+                extra={
+                  // Lối phụ là dòng điều hướng (luật link 21/12): cả dòng bấm được, dấu › bên phải.
+                  <ul className="m-0 border-line border-t p-0">
+                    <NavRow to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</NavRow>
+                  </ul>
+                }
+                footer={
+                  trip ? (
+                    // Đang có chuyến: không giữ hay mở thêm xe, lối duy nhất là về chuyến đó.
                     <Button asChild className="w-full">
                       <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
                     </Button>
-                    <Button asChild variant="text" className="self-center">
-                      <Link to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</Link>
+                  ) : unavailable ? (
+                    <Button className="w-full" onClick={close}>
+                      {UNLOCK_TEXT.otherVehicle}
                     </Button>
-                  </div>
-                ) : renter && !unavailable ? (
-                  <div className="flex flex-col gap-2">
-                    {heldThis && left !== null ? (
-                      <p className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
-                        {RESERVE_TEXT.heldThis(formatCountdown(left))}
-                      </p>
-                    ) : null}
-                    {reserveError ? (
-                      <p role="alert" className="m-0 text-body-md text-danger-strong">
-                        {reserveError}
-                      </p>
-                    ) : null}
-                    <div className="flex gap-2">
-                      {heldThis ? null : (
+                  ) : (
+                    <>
+                      <div className="flex gap-2">
+                        {heldThis ? null : (
+                          <Button
+                            variant="ghost"
+                            className="flex-1 px-3"
+                            disabled={reserve.isPending}
+                            onClick={() => reserve.mutate(info.code, { onSuccess: close })}
+                          >
+                            {reserve.isPending ? RESERVE_TEXT.holding : RESERVE_TEXT.hold}
+                          </Button>
+                        )}
+                        {/* Bước tùy chọn (NT-05): không tính vào số lần chạm tới lúc mở khóa. */}
+                        <Button asChild variant="ghost" className="flex-1 px-3">
+                          <Link to={destinationPath(info.code)}>{UNLOCK_TEXT.destination}</Link>
+                        </Button>
+                      </div>
+                      {/* Điện thoại: luôn quét ở cạnh xe rồi mới mở khóa, kể cả xe đang giữ (quyết định
+                          4: không mở khóa một chạm từ xa); màn quét chỉ nhận đúng xe này. */}
+                      {online ? (
+                        <Button asChild className="w-full lg:hidden">
+                          <Link to={heldThis ? scanPath(info.code, null, "map") : APP_PATHS.scan}>
+                            {UNLOCK_TEXT.scan}
+                          </Link>
+                        </Button>
+                      ) : (
                         <Button
-                          variant="ghost"
-                          className="flex-1 px-3"
-                          disabled={reserve.isPending}
-                          onClick={() => reserve.mutate(info.code, { onSuccess: close })}
+                          className="w-full lg:hidden"
+                          disabled
+                          aria-describedby="the-xe-mat-mang"
                         >
-                          {reserve.isPending ? RESERVE_TEXT.holding : RESERVE_TEXT.hold}
+                          {UNLOCK_TEXT.scan}
                         </Button>
                       )}
-                      {/* Bước tùy chọn (NT-05): không tính vào số lần chạm tới lúc mở khóa. */}
-                      <Button asChild variant="ghost" className="flex-1 px-3">
-                        <Link to={destinationPath(info.code)}>{UNLOCK_TEXT.destination}</Link>
-                      </Button>
-                    </div>
-                    <Button
-                      className="w-full lg:hidden"
-                      disabled={unlock.pending || !online}
-                      onClick={() => unlock.check(info.code, info.batteryPct)}
-                    >
-                      {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(info.code)}
-                    </Button>
-                    {/* Laptop không quét QR được: mở khóa bằng mã in trên xe. */}
-                    <CodeUnlock
-                      className="hidden lg:flex"
-                      pending={unlock.pending}
-                      disabled={!online}
-                      onUnlock={(code) =>
-                        unlock.check(code, code === info.code ? info.batteryPct : undefined)
-                      }
-                    />
-                    <Button asChild variant="text" className="self-center">
-                      <Link to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</Link>
-                    </Button>
-                  </div>
-                ) : renter ? (
-                  false
-                ) : undefined
-              }
-            />
+                      {heldThis ? (
+                        // Laptop, xe đang giữ: không bắt gõ lại mã của chính xe đó (audit C1).
+                        <Button
+                          className="hidden w-full lg:flex"
+                          disabled={unlock.pending || !online}
+                          onClick={() => unlockHeld(info.code, info.batteryPct)}
+                        >
+                          {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(info.code)}
+                        </Button>
+                      ) : (
+                        <>
+                          {/* Laptop không quét QR được: gõ mã in trên xe, chỉ nhận mã của xe này. */}
+                          <CodeUnlock
+                            className="hidden lg:flex"
+                            expectCode={info.code}
+                            pending={unlock.pending}
+                            disabled={!online}
+                            onUnlock={(code) => unlock.check(code, info.batteryPct)}
+                          />
+                        </>
+                      )}
+                    </>
+                  )
+                }
+              />
+            ) : (
+              <VehicleCard
+                vehicle={info}
+                price={prices[info.vehicleType]}
+                onClose={close}
+                visual={<Vehicle3D type={info.vehicleType} className="-mt-1 h-32 md:h-36" />}
+                className="min-h-0 overflow-y-auto rounded-b-none pb-[calc(24px+env(safe-area-inset-bottom))] md:rounded-b-xl md:pb-card"
+                note={
+                  unavailable ? (
+                    <p role="status" className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
+                      {unavailable}
+                    </p>
+                  ) : null
+                }
+                signInTo={signInTo}
+              />
+            )}
           </div>
         ) : (
           <div
@@ -427,7 +487,7 @@ export default function VehicleMap() {
                 role="alert"
                 className="pointer-events-auto flex w-full items-center justify-between gap-4 rounded-xl bg-card p-panel"
               >
-                <p className="m-0 text-body-md text-ink">{T.error}</p>
+                <p className="m-0 text-body-md text-ink">{T.loadError}</p>
                 <Button variant="ghost" size="md" onClick={() => map.refetch()}>
                   {T.retry}
                 </Button>
@@ -458,19 +518,16 @@ export default function VehicleMap() {
                         {MAP_TRIP_TEXT.offline}
                       </p>
                     )}
+                    {/* Đang giữ xe: vẫn quét ở cạnh xe, màn quét chỉ nhận đúng xe đang giữ. */}
                     <Button
                       className="w-full"
-                      disabled={unlock.pending || !online}
+                      disabled={!online}
                       aria-describedby={online ? undefined : "mat-mang"}
                       onClick={() =>
-                        hold ? unlock.check(hold.vehicle_code) : navigate(APP_PATHS.scan)
+                        navigate(hold ? scanPath(hold.vehicle_code, null, "map") : APP_PATHS.scan)
                       }
                     >
-                      {unlock.pending
-                        ? UNLOCK_TEXT.checking
-                        : hold
-                          ? UNLOCK_TEXT.unlock(hold.vehicle_code)
-                          : UNLOCK_TEXT.scan}
+                      {UNLOCK_TEXT.scan}
                     </Button>
                   </>
                 )}
@@ -506,12 +563,25 @@ export default function VehicleMap() {
                     {online ? null : (
                       <p className="m-0 text-body-md text-ink">{MAP_TRIP_TEXT.offline}</p>
                     )}
-                    <CodeUnlock
-                      className="flex"
-                      pending={unlock.pending}
-                      disabled={!online}
-                      onUnlock={(code) => unlock.check(code)}
-                    />
+                    {hold ? (
+                      // Đang giữ xe: không bắt gõ lại mã của chính xe đó (audit C1).
+                      <Button
+                        className="w-full"
+                        disabled={unlock.pending || !online}
+                        onClick={() => unlockHeld(hold.vehicle_code)}
+                      >
+                        {unlock.pending
+                          ? UNLOCK_TEXT.checking
+                          : UNLOCK_TEXT.unlock(hold.vehicle_code)}
+                      </Button>
+                    ) : (
+                      <CodeUnlock
+                        className="flex"
+                        pending={unlock.pending}
+                        disabled={!online}
+                        onUnlock={(code) => unlock.check(code)}
+                      />
+                    )}
                   </>
                 )}
               </div>

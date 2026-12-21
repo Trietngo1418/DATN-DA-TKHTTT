@@ -16,6 +16,13 @@ type AppPageProps = {
   bar?: boolean;
   /** Màn nhiều cột trên laptop (Ví): thẻ trắng rộng tối đa 1040px thay vì 560px. */
   wide?: boolean;
+  /**
+   * Cụm nút chính dính đáy (Ví, Nạp tiền). Điện thoại: thẻ kéo dài tới đáy màn nên nút luôn nằm sát
+   * đáy, kể cả khi nội dung ngắn; cụm nút bo theo góc dưới của thẻ.
+   */
+  footer?: ReactNode;
+  /** Lớp thêm cho cụm nút đáy (Ví ẩn ở khổ rộng vì nút đã ở cột trái). */
+  footerClassName?: string;
   children: ReactNode;
 };
 
@@ -26,6 +33,8 @@ export function AppPage({
   back,
   bar = true,
   wide = false,
+  footer,
+  footerClassName,
   children,
 }: AppPageProps) {
   // Laptop (story 4.18): Người thuê có thanh bên trái; nút "Về bản đồ xe" thừa vì thanh đã có mục đó.
@@ -35,6 +44,7 @@ export function AppPage({
       className={cn(
         "min-h-dvh px-gutter-mobile pt-[calc(1rem+var(--offline-gap,0px))] pb-12 md:px-gutter-desktop md:pt-[calc(1.5rem+var(--offline-gap,0px))]",
         rail && RAIL_GUTTER,
+        footer && "max-md:pb-0",
       )}
     >
       <title>{documentTitle}</title>
@@ -56,6 +66,9 @@ export function AppPage({
         className={cn(
           "mx-auto mt-8 w-full rounded-3xl bg-card p-card md:mt-16 md:p-10",
           wide ? "max-w-[1040px]" : "max-w-[560px]",
+          // Từ đỉnh thẻ (1rem + thanh 44px + 2rem) tới đáy màn: nút dính đáy dù nội dung ngắn.
+          footer &&
+            "max-md:flex max-md:min-h-[calc(100dvh-5.75rem-var(--offline-gap,0px))] max-md:flex-col",
         )}
       >
         <h1 className="m-0 text-balance font-semibold text-ink text-title-page">{headline}</h1>
@@ -63,6 +76,16 @@ export function AppPage({
           <div className="mt-3 text-pretty text-body-lg text-ink-secondary">{lede}</div>
         ) : null}
         <div className="mt-8">{children}</div>
+        {footer ? (
+          <div
+            className={cn(
+              "sticky bottom-0 -mx-card -mb-card mt-auto flex flex-col gap-3 rounded-b-3xl bg-card px-card pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:-mx-10 md:-mb-10 md:px-10 md:pb-10",
+              footerClassName,
+            )}
+          >
+            {footer}
+          </div>
+        ) : null}
       </section>
     </main>
   );

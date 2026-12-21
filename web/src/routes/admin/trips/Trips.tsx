@@ -190,7 +190,7 @@ export function Trips() {
                   <td className={cn(tdClass, "whitespace-nowrap num")}>
                     <Link
                       to={tripPath(t.id)}
-                      className="text-ink no-underline hover:underline"
+                      className="text-ink no-underline hover:underline focus-visible:underline"
                       onClick={(e) => e.stopPropagation()}
                     >
                       {formatDate(t.started_at)} {formatTime(t.started_at)}

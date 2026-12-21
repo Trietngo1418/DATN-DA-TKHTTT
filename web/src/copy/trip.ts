@@ -15,10 +15,10 @@ export const SCAN_TEXT = {
   starting: "Đang mở máy ảnh",
   checking: "Đang kiểm tra xe",
   denied: "Trình duyệt chưa cho dùng máy ảnh. Bạn cho phép trong cài đặt, hoặc nhập mã in trên xe.",
-  noCamera: "Không mở được máy ảnh trên máy này. Bạn nhập mã in trên xe nhé.",
-  insecure: "Máy ảnh chỉ mở được qua đường dẫn https. Bạn nhập mã in trên xe nhé.",
+  noCamera: "Không mở được máy ảnh, nhập mã in trên xe.",
+  insecure: "Không mở được máy ảnh, nhập mã in trên xe.",
   unknownQr: "Mã QR này không phải mã trên xe. Bạn quét lại mã dán trên thân xe.",
-  qrNotFound: "Mã QR này không khớp với xe nào, bạn thử nhập mã in trên thân xe nhé.",
+  qrNotFound: "Mã QR này không khớp xe nào. Quét lại hoặc nhập mã in trên xe.",
   offline: "Đang mất mạng nên chưa mở khóa được. Có mạng lại thì quét tiếp.",
 } as const;
 
@@ -27,35 +27,34 @@ export const UNLOCKING_TEXT = {
   pending: (code: string) => `Đang mở khóa ${code}`,
   pendingNote: "Xe mở xong mới tính tiền, có khi phải chờ tới 30 giây.",
   failed: (code: string) => `Chưa mở khóa được ${code}`,
-  failedNote: "Đã chờ 30 giây mà xe chưa mở. Chuyến chưa bắt đầu nên bạn không bị trừ tiền.",
+  failedNote: "Chuyến chưa bắt đầu nên bạn không bị trừ tiền.",
   retry: "Thử lại",
   retrying: "Đang gửi lại lệnh",
   other: "Chọn xe khác",
   opened: (code: string) => `${code} đã mở khóa`,
   missing: "Không tìm thấy lượt mở khóa này.",
   toMap: "Về bản đồ xe",
-  error: "Chưa hỏi được trạng thái xe, bạn kiểm tra mạng nhé. App vẫn hỏi lại.",
-  stuck: "Xe chưa trả lời lệnh mở. Chuyến chưa bắt đầu nên bạn chưa bị trừ tiền.",
+  error: "Chưa lấy được trạng thái xe, đang thử lại.",
+  stuck: "Xe chưa phản hồi, bạn chưa bị trừ tiền.",
 } as const;
 
 /** Nút ở đáy bản đồ khi đang có Chuyến mở. */
 export const MAP_TRIP_TEXT = {
   current: (code: string) => `Về chuyến đang đi · ${code}`,
-  offline: "Đang mất mạng nên chưa mở khóa được.",
+  offline: "Đang mất mạng, chưa mở khóa được xe.",
 } as const;
 
 /** Màn Chuyến đang chạy (NT-10) và hộp thoại Yêu cầu trả xe (NT-12). */
 export const TRIP_TEXT = {
   documentTitle: `Chuyến đang đi · ${ACCOUNT_BRAND}`,
   riding: (code: string) => `Đang đi · ${code}`,
-  onRoute: "Đúng tuyến",
   offRoute: "Lệch tuyến",
   fare: "Cước tạm tính",
   time: "thời gian",
   distance: "quãng đường",
   to: (name: string) => `Tới ${name}`,
-  offRouteNote: "Bạn đã đi lệch tuyến app vẽ nên quãng đường tính theo thực tế.",
-  changedNote: "Bạn đã chọn điểm đến giữa chuyến nên quãng đường tính theo thực tế.",
+  offRouteNote: "Đã lệch đường gợi ý, km tính theo thực tế.",
+  changedNote: "Đã đổi điểm đến giữa chuyến, km tính theo thực tế.",
   balance: "Số dư",
   batteryLabel: "Pin",
   /** Story 11.3: đường còn lại tới điểm đến dài hơn quãng còn đi được. */
@@ -75,42 +74,41 @@ export const TRIP_TEXT = {
   end: "Kết thúc chuyến",
   /** Laptop (story 4.18): kết thúc cần chụp ảnh xe trong bãi nên phải làm trên điện thoại. */
   endOnPhone: "Kết thúc chuyến trên điện thoại",
-  endOnPhoneNote: (address: string, email: string) =>
-    `Tới bãi, mở ${address} trên điện thoại, đăng nhập bằng ${email} rồi chụp ảnh xe để khóa.`,
+  endOnPhoneNote: (email: string) =>
+    `Đăng nhập ${email} trên điện thoại, chụp ảnh xe trong bãi để khóa.`,
+  /** Dòng trạng thái bãi dưới số cước, đổi theo vị trí xe (audit 21/12, C-10). */
+  stationLeft: (distance: string, name: string) => `Còn ${distance} tới ${name}`,
+  stationInside: (name: string) => `Đã vào ${name}`,
+  /** Dải mất mạng của màn chuyến (C-11). */
+  offline: "Đang mất mạng, chuyến vẫn đang tính cước.",
   none: "Bạn không có chuyến nào đang đi",
   noneNote: "Quét mã QR trên xe để bắt đầu một chuyến mới.",
   loading: "Đang tải chuyến",
-  error: "Chưa tải được chuyến đang đi, bạn kiểm tra mạng nhé. App vẫn hỏi lại.",
+  error: "Chưa tải được chuyến đang đi.",
   retry: "Thử lại",
-  guide: "Chỉ đường tới bãi",
-  returnTag: "Xe cần kiểm tra",
-  returnTitle: "Trả xe này ở bãi gần nhất",
+  guide: (name: string) => `Chỉ đường tới ${name}`,
+  returnTitle: (code: string) => `Trả ${code} ở bãi gần nhất`,
   returnBody: "Xe vừa bị báo hỏng nặng nên cần kiểm tra. Cước chỉ tính tới lúc bạn trả xe.",
   returnOk: "Đã hiểu",
   choose: "Chọn điểm đến",
   change: "Đổi",
   chooseAsk: "Bạn định trả xe ở bãi nào?",
-  chooseNote:
-    "Chọn hay đổi điểm đến giữa chuyến thì km tính theo thực tế. App vẫn vẽ đường cho bạn.",
+  chooseNote: "Chọn bãi giữa chuyến thì km tính theo đường đi thật.",
   chooseGo: "Đi tới bãi này",
 } as const;
 
 /** Hộp thoại chưa trả xe được (NT-11): ngoài bãi, trong vùng cấm đỗ, chưa có vị trí mới. */
 export const NOT_HERE_TEXT = {
   title: "Chưa trả xe ở đây được",
-  outsideTag: "Ngoài bãi xe",
-  noParkingTag: "Vùng cấm đỗ",
   outside: (name: string, distance: string) =>
     `Bãi gần nhất là ${name}, cách đây ${distance}. Cước vẫn tính cho tới khi bạn trả xe.`,
   noParking: (name: string, distance: string) =>
-    `Xe đang trong vùng cấm đỗ. Bãi gần nhất đỗ được là ${name}, cách đây ${distance}. Cước vẫn tính cho tới khi bạn trả xe.`,
+    `Chỗ này cấm đỗ. Bãi gần nhất là ${name}, cách đây ${distance}.`,
   unknown: "Xe đang ở ngoài mọi bãi xe. Cước vẫn tính cho tới khi bạn trả xe.",
-  guide: "Chỉ đường tới bãi",
+  guide: (name: string) => `Chỉ đường tới ${name}`,
   keepRiding: "Tiếp tục chuyến",
-  staleTag: "Chưa có vị trí",
   staleTitle: "Chưa lấy được vị trí xe",
-  stale:
-    "Xe chưa gửi vị trí mới nên app chưa biết xe đã vào bãi chưa. Bạn đứng cạnh xe rồi thử lại sau ít giây nhé.",
+  stale: "Đứng cạnh xe rồi thử lại sau ít giây.",
   retry: "Thử lại",
 } as const;
 
@@ -118,33 +116,35 @@ export const NOT_HERE_TEXT = {
 export const LOCKING_TEXT = {
   documentTitle: `Đang khóa xe · ${ACCOUNT_BRAND}`,
   pending: (code: string) => `Đang khóa ${code}`,
-  pendingNote: "Đang chờ xe xác nhận đã khóa, tối đa 30 giây.",
+  pendingNote: "Tiền chỉ trừ một lần, khi xe báo đã khóa.",
   failed: (code: string) => `Chưa khóa được ${code}`,
-  failedNote: "Chuyến vẫn đang mở. Bấm khóa lại, tiền chỉ trừ một lần khi xe đã khóa.",
+  failedNote: "Chuyến vẫn mở. Khóa lại không làm trừ tiền hai lần.",
   retry: "Khóa lại",
   help: "Gọi trợ giúp",
   toTrip: "Về chuyến đang đi",
-  missing: "Không tìm thấy lượt khóa xe này.",
+  missing: "Không tìm thấy lượt khóa xe",
   toMap: "Về bản đồ xe",
-  stuck: "Xe chưa trả lời lệnh khóa. Chuyến vẫn mở, bạn về màn chuyến để khóa lại.",
+  stuck: "Xe chưa phản hồi, chuyến vẫn mở và cước vẫn tính.",
 } as const;
 
 /** Màn Kết thúc chuyến (NT-15) và đánh giá chuyến. */
 export const TRIP_DONE_TEXT = {
   documentTitle: `Kết thúc chuyến · ${ACCOUNT_BRAND}`,
-  locked: (code: string, station: string | null) =>
-    station ? `${code} đã khóa ở ${station}` : `${code} đã khóa`,
+  /** Tiêu đề và dòng dưới (C-30): giờ khóa là bằng chứng nếu cần khiếu nại. */
+  title: "Đã trả xe",
+  locked: (code: string, station: string | null, time: string) =>
+    station ? `${code} khóa ở ${station} lúc ${time}` : `${code} khóa lúc ${time}`,
+  /** Chỉ cho trình đọc màn hình: số tiền đứng ngay dưới tiêu đề, không nhãn (C-31). */
   fare: "Cước chuyến",
   byRoute: (km: string) => `Quãng đường tính cước ${km} theo đường app vẽ.`,
   byActual: (km: string) => `Quãng đường tính cước ${km} theo thực tế.`,
-  time: "Thời gian",
-  distance: "Quãng đường đã đi",
-  balance: "Đã trừ từ ví, còn",
+  balance: (amount: string) => `Ví còn ${amount}`,
   debt: "Nợ cước",
-  debtNote: "Số dư không đủ nên phần thiếu thành nợ cước. Nạp tiền thì app trả nợ trước.",
-  topup: "Nạp tiền",
+  debtNote: "Phần thiếu thành nợ cước, tiền nạp sẽ trả nợ này trước.",
+  topup: (amount: string) => `Nạp ${amount}`,
   rate: "Đánh giá chuyến",
-  rateHint: "Chấm sao giúp đội vận hành biết xe và dịch vụ thế nào. Bỏ qua cũng được.",
+  /** Dải mất mạng của màn kết thúc (C-12). */
+  offline: "Đang mất mạng, chưa gửi được đánh giá.",
   star: (n: number) => `${n} sao`,
   comment: "Nhận xét thêm",
   commentHint: "Không bắt buộc, tối đa 500 ký tự.",
@@ -159,7 +159,7 @@ export const TRIP_DONE_TEXT = {
   toTrip: "Về chuyến đang đi",
   missing: "Không tìm thấy chuyến này",
   toMap: "Về bản đồ xe",
-  error: "Chưa tải được chuyến này, bạn kiểm tra mạng rồi thử lại nhé.",
+  error: "Chưa tải được chuyến này.",
   retry: "Thử lại",
 } as const;
 
@@ -169,7 +169,7 @@ export const PHOTO_TEXT = {
   reshoot: "Chụp lại",
   pick: "Chọn ảnh có sẵn",
   starting: "Đang mở máy ảnh",
-  checking: "Đang chấm ảnh, chờ tối đa 10 giây",
+  checking: "Đang kiểm tra ảnh",
   denied: "Trình duyệt chưa cho dùng máy ảnh. Bạn cho phép trong cài đặt, hoặc chọn ảnh có sẵn.",
   missing: "Không mở được máy ảnh trên máy này, bạn chọn ảnh có sẵn nhé.",
   insecure: "Máy ảnh chỉ mở được qua đường dẫn https, bạn chọn ảnh có sẵn nhé.",
@@ -183,7 +183,8 @@ export const RETURN_PHOTO_TEXT = {
   back: "Quay lại chuyến",
   inStation: (name: string) => `Trong ${name}`,
   hint: "Dựng xe ngay ngắn, chụp cả chiếc xe",
-  attempt: (n: number, max: number) => `Lần ${n} / ${max}`,
+  /** Chỉ hiện từ lần 2 (C-28): lần đầu là bình thường. */
+  attempt: (n: number, max: number) => `Lần ${n}/${max}`,
   retry: "Ảnh chưa thấy rõ xe dựng ngay ngắn. Bạn dựng lại xe rồi chụp lần nữa nhé.",
   locking: "Đang gửi lệnh khóa xe",
 } as const;
@@ -196,7 +197,7 @@ export const HELMET_TEXT = {
   hint: "Đội mũ bảo hiểm rồi chụp một ảnh",
   forCode: (code: string) => `Mở khóa ${code}`,
   required: "Xe đạp điện cần ảnh đội mũ thì mới mở khóa.",
-  optional: "Xe đạp không bắt buộc ảnh đội mũ, bạn bỏ qua cũng được.",
+  optional: "Không bắt buộc với xe đạp.",
   skip: "Bỏ qua, mở khóa luôn",
   fail: "Chưa thấy mũ bảo hiểm trong ảnh. Bạn đội mũ, cài quai rồi chụp lại nhé.",
   error: "App chưa chấm được ảnh này, bạn chụp lại giúp nhé.",
@@ -205,14 +206,14 @@ export const HELMET_TEXT = {
 
 /** Lịch sử chuyến (NT-16, story 4.16 phần 4.17). */
 export const TRIPS_TEXT = {
-  documentTitle: `Chuyến của tôi · ${ACCOUNT_BRAND}`,
-  headline: "Chuyến của tôi",
+  documentTitle: `Lịch sử chuyến · ${ACCOUNT_BRAND}`,
+  headline: "Lịch sử chuyến",
   back: "Về bản đồ xe",
   list: "Các chuyến, mới nhất trước",
   loading: "Đang tải các chuyến.",
-  error: "Chưa tải được lịch sử chuyến, bạn kiểm tra mạng rồi thử lại nhé.",
+  error: "Chưa tải được lịch sử chuyến.",
   retry: "Thử lại",
-  empty: "Bạn chưa đi chuyến nào. Chọn một xe trên bản đồ để bắt đầu.",
+  empty: "Chưa có chuyến nào, quét QR trên xe để bắt đầu.",
   toMap: "Về bản đồ xe",
   running: "Đang đi",
   returnedAt: (station: string) => `trả ở ${station}`,
@@ -231,7 +232,7 @@ export const TRIP_DETAIL_TEXT = {
   zoomOut: "Thu nhỏ lộ trình",
   trackLoading: "Đang tải lộ trình.",
   noTrack: "Chuyến này chưa có dữ liệu vị trí nên chưa vẽ được lộ trình.",
-  trackError: "Chưa tải được lộ trình, bạn thử lại sau nhé.",
+  trackError: "Chưa tải được lộ trình.",
   time: "Thời gian",
   distance: "Quãng đường đã đi",
   station: "Trả xe ở",
@@ -239,7 +240,7 @@ export const TRIP_DETAIL_TEXT = {
   notRated: "Chưa đánh giá",
   stars: (n: number) => `${n} sao`,
   loading: "Đang tải chuyến",
-  error: "Chưa tải được chuyến này, bạn kiểm tra mạng rồi thử lại nhé.",
+  error: "Chưa tải được chuyến này.",
   retry: "Thử lại",
   missing: "Không tìm thấy chuyến này",
   running: "Chuyến này chưa kết thúc",
@@ -253,9 +254,8 @@ export const DRIVING_TEXT = {
   scoreLabel: (n: number) => `${n} trên 100 điểm`,
   pending: "Chưa có cho chuyến này",
   loading: "Đang tải điểm lái.",
-  error: "Chưa tải được điểm lái, bạn thử lại sau nhé.",
-  rule: "Mỗi chuyến bắt đầu từ 100 điểm, điểm lái không làm đổi cước.",
-  clean: "Chuyến này không có lần phanh gấp, tăng tốc gấp, quá tốc độ hay đổ xe nào.",
+  error: "Chưa tải được điểm lái.",
+  rule: "Điểm lái không làm đổi cước.",
   list: "Các lần bị trừ điểm",
   /** Tên loại viết hoa đầu cho dòng danh sách. */
   kind: {
@@ -288,15 +288,10 @@ export const DESTINATION_TEXT = {
   title: "Chọn điểm đến",
   back: "Về bản đồ xe",
   forCode: (code: string) => `Xe ${code}`,
-  ask: "Bạn định trả xe ở bãi nào?",
   estimating: "Đang vẽ đường và tính cước.",
-  estimateTo: (name: string) => `Ước tính tới ${name}`,
-  summary: (km: string, minutes: string) => `${km} · khoảng ${minutes}`,
-  byRoute: (name: string) =>
-    `Đi đúng đường này và trả ở ${name} thì km tính theo đường app vẽ. Tiền phút tính theo thời gian đi thật.`,
-  noRoute: (name: string) =>
-    `App chưa vẽ được đường tới ${name}. Bạn vẫn mở khóa được, km sẽ tính theo thực tế.`,
-  skip: "Bỏ qua, chọn sau",
+  estimateTo: (name: string) => `Tới ${name}`,
+  byRoute: (name: string) => `Trả xe ở ${name} theo đường này thì km giữ đúng ước tính.`,
+  noRoute: (name: string) => `Chưa có đường gợi ý tới ${name}, km sẽ tính theo thực tế.`,
   /** Story 11.3: quãng còn đi được theo mô hình ngắn hơn đường tới bãi. */
   short: (name: string) => `Pin có thể không đủ tới ${name}`,
   shortNote: (code: string, range: string, route: string) =>

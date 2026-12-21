@@ -37,7 +37,7 @@ Owner = Annotated[CurrentUser, Depends(require(Perm.WALLET_OWN))]
 WalletManager = Annotated[CurrentUser, Depends(require(Perm.WALLET_MANAGE))]
 
 
-def txn_out(t: WalletTxn) -> WalletTxnOut:
+def txn_out(t: WalletTxn, vehicle_code: str | None = None) -> WalletTxnOut:
     return WalletTxnOut(
         id=str(t.id),
         kind=t.kind,
@@ -48,6 +48,7 @@ def txn_out(t: WalletTxn) -> WalletTxnOut:
         debt_after=t.debt_after,
         reason=t.reason,
         trip_id=str(t.trip_id) if t.trip_id else None,
+        vehicle_code=vehicle_code,
         created_at=t.created_at,
     )
 
@@ -70,8 +71,12 @@ async def my_transactions(
     page_size: Annotated[int, Query(ge=1, le=service.PAGE_MAX)] = service.PAGE_MAX,
 ) -> WalletTxnPage:
     rows, total = await service.my_transactions(session, user.id, page=page, page_size=page_size)
+    codes = await service.trip_vehicle_codes(session, rows)
     return WalletTxnPage(
-        items=[txn_out(t) for t in rows], total=total, page=page, page_size=page_size
+        items=[txn_out(t, codes.get(t.trip_id) if t.trip_id else None) for t in rows],
+        total=total,
+        page=page,
+        page_size=page_size,
     )
 
 
@@ -193,8 +198,12 @@ async def renter_transactions(
     async with session.begin():
         await payments.require_renter(session, renter_id)
     rows, total = await service.my_transactions(session, renter_id, page=page, page_size=page_size)
+    codes = await service.trip_vehicle_codes(session, rows)
     return WalletTxnPage(
-        items=[txn_out(t) for t in rows], total=total, page=page, page_size=page_size
+        items=[txn_out(t, codes.get(t.trip_id) if t.trip_id else None) for t in rows],
+        total=total,
+        page=page,
+        page_size=page_size,
     )
 
 

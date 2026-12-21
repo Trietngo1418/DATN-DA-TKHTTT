@@ -20,7 +20,9 @@ export const buttonVariants = cva(
           "rounded-sm bg-ink text-card hover:bg-ink/85 active:bg-ink-secondary disabled:bg-mist disabled:text-ink-tertiary",
         ghost:
           "rounded-xs border-[1.5px] border-ink-secondary bg-transparent text-ink-secondary hover:border-ink hover:text-ink active:bg-mist disabled:border-line disabled:text-ink-tertiary",
-        text: "rounded-xs bg-transparent px-1 text-ink underline decoration-1 underline-offset-4 hover:decoration-2",
+        // Luật link (chốt 21/12/2026, Text Link Button của style gốc): không gạch chân thường trực,
+        // chữ đậm màu mực, gạch chân chỉ khi rê chuột hoặc khi tập trung bằng bàn phím.
+        text: "rounded-xs bg-transparent px-1 font-semibold text-ink decoration-1 underline-offset-4 hover:underline focus-visible:underline",
         // Chỉ dùng trong bước hỏi lại.
         danger:
           "rounded-xs bg-danger-strong text-card hover:brightness-90 active:brightness-75 disabled:bg-mist disabled:text-ink-tertiary",

@@ -676,6 +676,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/trips/current/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đường từ Xe tới một Bãi để chỉ đường giữa Chuyến; không đổi điểm đến, km giữ nguyên */
+        post: operations["guide_api_v1_me_trips_current_guide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/unlocks/{command_id}": {
         parameters: {
             query?: never;
@@ -4938,7 +4955,10 @@ export interface components {
             empty_stations: number;
             /** In Peak */
             in_peak: boolean;
-            /** Overdue */
+            /**
+             * Overdue
+             * @description Việc quá hạn (Cảnh báo, Báo hỏng), cùng hàm đếm với hàng việc
+             */
             overdue: number;
             /** Oldest Overdue Minutes */
             oldest_overdue_minutes: number | null;
@@ -5730,6 +5750,11 @@ export interface components {
             /** Trip Id */
             trip_id: string | null;
             /**
+             * Vehicle Code
+             * @description Mã xe của Chuyến (giao dịch cước, hoàn khiếu nại), ví dụ N-05
+             */
+            vehicle_code?: string | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -5797,6 +5822,8 @@ export interface components {
              * @description Loại lỗi của Báo hỏng; Cảnh báo, cờ thì null
              */
             category?: string | null;
+            /** @description Cơ sở của Xe; web đếm việc theo Cơ sở bằng trường này */
+            campus?: components["schemas"]["CampusCode"] | null;
         };
         /**
          * ZoneIn
@@ -7960,6 +7987,48 @@ export interface operations {
         };
     };
     change_destination_api_v1_me_trips_current_destination_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteEstimateOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    guide_api_v1_me_trips_current_guide_post: {
         parameters: {
             query?: never;
             header?: never;

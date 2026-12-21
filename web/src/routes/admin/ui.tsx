@@ -75,6 +75,11 @@ export function Field({ label, hint, error, className, children }: FieldProps) {
   );
 }
 
+/** Lối chữ của web quản trị (luật link 21/12, Design/DESIGN (2).md): chữ đậm màu mực, không gạch chân
+ *  thường trực; gạch chân chỉ khi rê chuột hay tiêu điểm bàn phím. */
+export const linkClass =
+  "rounded-xs font-semibold text-ink no-underline decoration-1 underline-offset-4 hover:underline focus-visible:underline";
+
 /** Bảng dữ liệu: đầu bảng chữ thường 13px màu phụ, hàng cách nhau bằng đường kẻ. */
 export const tableClass = "w-full border-collapse text-left text-body-md";
 export const thClass =

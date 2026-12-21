@@ -197,6 +197,15 @@ async def change_destination(
     return _plan(await rides.change_destination(session, user, body.station_id))
 
 
+@me.post(
+    "/trips/current/guide",
+    response_model=RouteEstimateOut,
+    summary="Đường từ Xe tới một Bãi để chỉ đường giữa Chuyến; không đổi điểm đến, km giữ nguyên",
+)
+async def guide(session: SessionDep, user: Renter, body: DestinationIn) -> RouteEstimateOut:
+    return _plan(await rides.guide(session, user, body.station_id))
+
+
 @me.get(
     "/unlocks/{command_id}",
     response_model=CommandStateOut,

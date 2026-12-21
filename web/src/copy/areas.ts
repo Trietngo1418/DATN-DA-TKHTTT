@@ -19,7 +19,10 @@ export const ADMIN_TEXT = {
 export const ROUTE_ERROR_TEXT = {
   documentTitle: "Không mở được trang · Xe hai bánh UEH",
   headline: "Không mở được trang",
-  note: "Trang vừa được cập nhật hoặc mạng bị ngắt giữa chừng. Tải lại thường sẽ khắc phục được.",
+  note: "Có thể mạng vừa ngắt hoặc trang vừa cập nhật.",
   reload: "Tải lại trang",
   home: "Về trang mở đầu",
+  // Lối về theo khu (E-07): cùng chữ với nút về bản đồ ở app thuê và web quản trị.
+  homeApp: "Về bản đồ xe",
+  homeAdmin: "Về bản đồ đội xe",
 } as const;

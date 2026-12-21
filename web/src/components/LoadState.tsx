@@ -1,6 +1,7 @@
 // Trạng thái tải và lỗi dùng chung (audit 21/12, luật "Lỗi, tải, rỗng"): đang tải là khung xương đúng
 // hình danh sách để bố cục không nhảy; lỗi là một câu kèm nút Thử lại. Chữ lấy từ copy của từng màn.
 import { Button } from "@/components/Button";
+import { COMMON_TEXT } from "@/copy/errors";
 import { cn } from "@/lib/utils";
 
 /** Một vạch xám nhạt thay cho chữ đang tải. */
@@ -44,16 +45,17 @@ export function ListSkeleton({
   );
 }
 
-/** Lỗi tải: một câu và nút viền Thử lại. */
+/** Lỗi tải: một câu ("Chưa tải được <tên>.", xem `loadErrorText`) và nút viền Thử lại. */
 export function LoadError({
   text,
-  retry,
+  retry = COMMON_TEXT.retry,
   onRetry,
   compact = false,
   className,
 }: {
   text: string;
-  retry: string;
+  /** Mặc định "Thử lại" theo bảng từ chuẩn. */
+  retry?: string;
   onRetry: () => void;
   /** Quản trị: chữ 14px. */
   compact?: boolean;

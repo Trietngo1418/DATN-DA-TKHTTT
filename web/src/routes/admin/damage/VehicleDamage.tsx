@@ -52,7 +52,7 @@ export function VehicleDamage({ vehicleId }: { vehicleId: string }) {
                     <td className={cn(tdClass, "whitespace-nowrap num")}>
                       <Link
                         to={to}
-                        className="font-semibold text-ink no-underline hover:underline"
+                        className="font-semibold text-ink no-underline hover:underline focus-visible:underline"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {reportCode(r.id)}

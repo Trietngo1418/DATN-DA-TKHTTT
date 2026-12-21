@@ -410,5 +410,6 @@ export function weekendShare(days: readonly { day: string; total: number }[]): n
   const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
   const we = avg(days.filter((d) => isWeekend(d.day)).map((d) => d.total));
   const wd = avg(days.filter((d) => !isWeekend(d.day)).map((d) => d.total));
-  return we === null || wd === null || wd <= 0 ? null : we / wd;
+  // Luật số 0 (F-26): một bên bằng 0 thì không so, tránh câu "thu bằng 0% ngày thường".
+  return we === null || wd === null || wd <= 0 || we <= 0 ? null : we / wd;
 }

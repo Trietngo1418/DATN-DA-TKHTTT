@@ -3,7 +3,7 @@
 // khi đó luôn bằng 0, tiền nạp trả nợ trước).
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { type ReservationOut, useWallet } from "@/api/renter";
+import { type ReservationOut, usePublicVehicle, useWallet } from "@/api/renter";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { RESERVE_TEXT as R, RENTER_MAP_TEXT as T } from "@/copy/renter";
@@ -25,7 +25,7 @@ export function BalanceCard({ className }: { className?: string }) {
         className,
       )}
     >
-      {/* Không nhãn trên số (audit 21/12): số dư đứng một mình; nợ cước có chữ "Nợ cước" sau số. */}
+      {/* Không nhãn trên số (audit 21/12, D-01): số dư đứng một mình; nợ viết liền "Nợ cước 4.200đ". */}
       <Link
         to="/app/vi"
         aria-label={
@@ -35,6 +35,7 @@ export function BalanceCard({ className }: { className?: string }) {
         }
         className="flex min-w-0 items-baseline gap-2 py-1 text-ink no-underline"
       >
+        {inDebt ? <span className="text-body-md text-danger-strong">{T.debt}</span> : null}
         <span
           className={cn(
             "num text-body-lg font-semibold",
@@ -43,7 +44,6 @@ export function BalanceCard({ className }: { className?: string }) {
         >
           {w ? formatMoney(inDebt ? w.debt : w.balance) : T.balanceLoading}
         </span>
-        {inDebt ? <span className="text-body-sm text-danger-strong">{T.debt}</span> : null}
       </Link>
       <Link
         to={TOPUP_PATH}
@@ -84,7 +84,7 @@ export function useHoldCountdown(
   return left;
 }
 
-/** Panel Xe đang giữ: mã xe, thời gian còn lại (đếm ngược), lối hủy. */
+/** Dải Xe đang giữ (audit 21/12, C1): một dòng trả lời xe nào, ở bãi nào, còn bao lâu; lối hủy. */
 export function HeldPanel({
   reservation,
   secondsLeft,
@@ -99,21 +99,33 @@ export function HeldPanel({
   className?: string;
 }) {
   const code = reservation.vehicle_code;
+  // Xe đang giữ không còn trên bản đồ: tên bãi lấy từ tra cứu công khai theo mã xe.
+  const station = usePublicVehicle(code).data?.station_name ?? null;
   return (
     <section
       aria-label={R.until(code, formatTime(reservation.expires_at))}
       className={cn("flex items-center gap-3 rounded-xl bg-card py-3 pr-2 pl-4", className)}
     >
-      <div className="min-w-0 flex-1">
-        <p className="m-0 text-body-sm text-ink-secondary">
-          {R.heldLabel} · <span className="whitespace-nowrap font-semibold text-ink">{code}</span>
-        </p>
-        {/* Không đọc lại mỗi giây: nhãn của panel đã có giờ hết hạn. */}
-        <p
-          aria-hidden
-          className="num m-0 mt-1 font-display-type text-[32px] uppercase leading-none text-ink"
-        >
-          {R.left(formatCountdown(secondsLeft))}
+      {/* Không đọc lại mỗi giây: nhãn của dải đã có giờ hết hạn. */}
+      {/* Mỗi phần (mã, bãi, giờ còn lại) không gãy giữa chừng. Chật thì phần sau xuống dòng và dấu "·"
+          đứng đầu dòng bị cắt đi (dòng lùi trái bằng đúng chỗ của dấu, khung ẩn phần tràn): không dòng
+          nào bắt đầu hay kết thúc bằng "·". */}
+      <div
+        aria-hidden
+        className="num min-w-0 flex-1 overflow-hidden text-body-md font-semibold text-ink"
+      >
+        <p className="m-0 -ml-3.5 flex flex-wrap">
+          {R.held(code, station, formatCountdown(secondsLeft))
+            .split(" · ")
+            .map((part, i) => (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: thứ tự các phần cố định theo câu B-27.
+                key={i}
+                className="relative whitespace-nowrap pl-3.5 before:absolute before:left-1 before:content-['·']"
+              >
+                {part}
+              </span>
+            ))}
         </p>
       </div>
       <Button variant="ghost" size="md" disabled={cancelling} onClick={onCancel}>

@@ -5,8 +5,10 @@ import {
   commandStuckInMs,
   destinationOptions,
   distanceBasis,
+  doneAction,
   fareBreakdown,
   formatTripClock,
+  formatTripDuration,
   guideStationId,
   metersBetween,
   notHereBefore,
@@ -16,6 +18,7 @@ import {
   remainingAlong,
   routeMinutes,
   routeTag,
+  stationStatus,
   trackBounds,
   tripPollMs,
   tripSeconds,
@@ -295,5 +298,78 @@ describe("nhắc pin theo quãng còn đi được (story 11.3)", () => {
     expect(remainingAlong(line, [106.7, 10.702])).toBe(111);
     expect(remainingAlong(line, null)).toBeNull();
     expect(remainingAlong([[106.7, 10.7]], [106.7, 10.7])).toBeNull();
+  });
+});
+
+describe("stationStatus", () => {
+  const near = { station_id: "s1", station_name: "Bãi tòa N1", distance_m: 120, inside: false };
+  it("đã vào bãi thì nói tên bãi đó, bất kể điểm đến", () => {
+    expect(
+      stationStatus({ ...near, inside: true, distance_m: 3 }, null, {
+        name: "Bãi giảng đường",
+        leftM: 300,
+      }),
+    ).toEqual({ inside: true, name: "Bãi tòa N1", distanceM: 0 });
+  });
+  it("ngoài bãi: ưu tiên bãi đang chỉ đường, rồi điểm đến, rồi bãi gần nhất", () => {
+    const dest = { name: "Bãi giảng đường", leftM: 300 };
+    expect(stationStatus(near, { id: "s9", name: "Bãi ký túc xá", leftM: 80 }, dest)?.name).toBe(
+      "Bãi ký túc xá",
+    );
+    expect(stationStatus(near, null, dest)).toEqual({
+      inside: false,
+      name: "Bãi giảng đường",
+      distanceM: 300,
+    });
+    expect(stationStatus(near, null, { name: null, leftM: null })).toEqual({
+      inside: false,
+      name: "Bãi tòa N1",
+      distanceM: 120,
+    });
+    expect(stationStatus(null, null, { name: null, leftM: null })).toBeNull();
+  });
+});
+
+describe("stationStatus khi chỉ đường tới bãi gần nhất", () => {
+  const near = { station_id: "s1", station_name: "Bãi tòa N1", distance_m: 120, inside: false };
+  const dest = { name: "Bãi giảng đường", leftM: 300 };
+  it("lấy cùng số khoảng cách với hộp chưa trả xe, không lấy số theo tuyến", () => {
+    expect(stationStatus(near, { id: "s1", name: "Bãi tòa N1", leftM: 180 }, dest)).toEqual({
+      inside: false,
+      name: "Bãi tòa N1",
+      distanceM: 120,
+    });
+  });
+  it("tuyến chỉ đường chưa tải xong vẫn có số của bãi gần nhất", () => {
+    expect(
+      stationStatus(near, { id: "s1", name: "Bãi tòa N1", leftM: null }, dest)?.distanceM,
+    ).toBe(120);
+    // Bãi khác bãi gần nhất mà chưa có tuyến: về dòng của điểm đến.
+    expect(stationStatus(near, { id: "s9", name: "Bãi ký túc xá", leftM: null }, dest)?.name).toBe(
+      "Bãi giảng đường",
+    );
+  });
+});
+
+describe("formatTripDuration", () => {
+  it("giờ:phút như mẫu C-09, bỏ giây", () => {
+    expect(formatTripDuration(0)).toBe("0:00");
+    expect(formatTripDuration(20 * 60 + 14)).toBe("0:20");
+    expect(formatTripDuration(3672)).toBe("1:01");
+  });
+});
+
+describe("doneAction (nút Xong ở màn Kết thúc chuyến)", () => {
+  it("chưa chấm sao thì rời màn ngay", () => {
+    expect(doneAction({ unsentStars: 0, online: true, sending: false })).toBe("leave");
+  });
+  it("đã chấm sao, còn mạng thì gửi trước; gửi xong hay lỗi đều rời màn qua onSettled", () => {
+    expect(doneAction({ unsentStars: 4, online: true, sending: false })).toBe("send");
+  });
+  it("mất mạng thì rời màn luôn, bỏ đánh giá chưa gửi", () => {
+    expect(doneAction({ unsentStars: 4, online: false, sending: false })).toBe("leave");
+  });
+  it("đang gửi dở (mạng chập chờn, lệnh gửi bị treo) mà bấm lại thì rời màn", () => {
+    expect(doneAction({ unsentStars: 4, online: true, sending: true })).toBe("leave");
   });
 });

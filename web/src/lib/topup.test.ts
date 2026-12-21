@@ -6,6 +6,7 @@ import {
   parseAmount,
   TOPUP_POLL_LIMIT_MS,
   TOPUP_POLL_MS,
+  topupPreset,
 } from "./topup";
 
 describe("parseAmount", () => {
@@ -65,5 +66,26 @@ describe("nextPollMs", () => {
 
   it("quá giới hạn thì dừng, để người dùng tự hỏi lại", () => {
     expect(nextPollMs("pending", 0, TOPUP_POLL_LIMIT_MS)).toBe(false);
+  });
+});
+
+describe("topupPreset", () => {
+  it("không có số hay số hỏng thì về mức mặc định", () => {
+    expect(topupPreset(null)).toEqual({ choice: 50_000, other: "" });
+    expect(topupPreset("")).toEqual({ choice: 50_000, other: "" });
+    expect(topupPreset("abc")).toEqual({ choice: 50_000, other: "" });
+    expect(topupPreset("14200.5")).toEqual({ choice: 50_000, other: "" });
+  });
+
+  it("ngoài 10.000đ đến 5.000.000đ thì về mức mặc định, đúng biên thì nhận", () => {
+    expect(topupPreset("9999")).toEqual({ choice: 50_000, other: "" });
+    expect(topupPreset("5000001")).toEqual({ choice: 50_000, other: "" });
+    expect(topupPreset("10000")).toEqual({ choice: "other", other: "10.000" });
+    expect(topupPreset("5000000")).toEqual({ choice: "other", other: "5.000.000" });
+  });
+
+  it("trùng mức có sẵn thì chọn mức đó, khác thì điền ô Số khác", () => {
+    expect(topupPreset("20000")).toEqual({ choice: 20_000, other: "" });
+    expect(topupPreset("14200")).toEqual({ choice: "other", other: "14.200" });
   });
 });

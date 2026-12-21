@@ -176,7 +176,7 @@ export function Revenue() {
   return frame(
     <div className="grid min-h-0 flex-1 auto-rows-min grid-cols-12 content-start gap-4 overflow-y-auto pb-2">
       {/* Hàng A: khối đen 8 cột (luật R3) và thẻ thu một xe mỗi ngày 4 cột, cùng cao 256. */}
-      <section className="col-span-8 flex h-64 min-w-0 flex-col gap-4 rounded-2xl bg-ink p-7 text-card">
+      <section className="col-span-8 flex min-h-64 min-w-0 flex-col gap-4 rounded-2xl bg-ink p-7 text-card">
         <div className="flex min-h-0 flex-1 items-center gap-8">
           <p className="m-0 shrink-0 whitespace-nowrap font-display-type text-display-lg uppercase leading-none num">
             {figure}
@@ -194,16 +194,15 @@ export function Revenue() {
             ) : null}
           </div>
         </div>
-        <ul className="m-0 flex list-none gap-6 border-card/15 border-t p-0 pt-3">
+        <ul className="m-0 flex list-none items-start gap-6 border-card/15 border-t p-0 pt-3">
           {refunds.length ? (
             refunds.slice(0, 2).map((line) => (
               <li
                 key={line}
-                title={line}
-                className="flex min-w-0 flex-1 items-center gap-2.5 text-body-md text-card/80"
+                className="flex min-w-0 flex-1 items-start gap-2.5 text-body-md text-card/80"
               >
-                <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
-                <span className="truncate">{line}</span>
+                <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-warning" />
+                <span className="text-pretty">{line}</span>
               </li>
             ))
           ) : (
@@ -211,7 +210,7 @@ export function Revenue() {
           )}
         </ul>
       </section>
-      <Card className="col-span-4 flex h-64 min-w-0 flex-col">
+      <Card className="col-span-4 flex min-h-64 min-w-0 flex-col">
         <Headline>{perVehicleSentence(r) ?? R.perVehicle}</Headline>
         <ul className="m-0 mt-auto flex list-none flex-col gap-3 p-0">
           {perVehicle.map((t) => (
@@ -338,7 +337,8 @@ export function Revenue() {
           </tbody>
         </table>
         <div className="mt-auto flex flex-col items-start gap-2 pt-4">
-          <Button size="md" onClick={onExport} disabled={exporting}>
+          {/* Nút viền: nút tô đầy duy nhất của màn là nút trong khối đen. */}
+          <Button variant="ghost" size="md" onClick={onExport} disabled={exporting}>
             {exporting ? R.exporting : R.export(T.periods[filters.period].toLowerCase())}
           </Button>
           {exportError ? (

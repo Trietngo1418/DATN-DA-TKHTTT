@@ -1,6 +1,7 @@
 // Khối Điểm lái (story 10.4) dùng ở Kết thúc chuyến (NT-15) và Chi tiết chuyến (NT-17): điểm trên
 // 100, câu luật một dòng, danh sách các lần bị trừ điểm (loại, giờ, điểm trừ) đánh số khớp với số
-// trên lộ trình. Chuyến chưa có điểm (chuyến cũ, chưa đóng) thì "Chưa có cho chuyến này".
+// trên lộ trình; không bị trừ lần nào thì không in gì thêm (điểm 100 đã nói đủ, audit 21/12).
+// Chuyến chưa có điểm (chuyến cũ, chưa đóng) thì "Chưa có cho chuyến này".
 import { type Map as MapLibre, Marker } from "maplibre-gl";
 import { useEffect } from "react";
 import { Link } from "react-router";
@@ -39,7 +40,7 @@ export function DrivingScore({
         {score !== null ? (
           <p className="m-0 flex items-baseline gap-1">
             <span className="sr-only">{T.scoreLabel(score)}</span>
-            <span aria-hidden className="font-semibold text-ink text-title-page num">
+            <span aria-hidden className="font-semibold text-body-lg text-ink num">
               {score}
             </span>
             <span aria-hidden className="text-body-sm text-ink-secondary">
@@ -61,9 +62,7 @@ export function DrivingScore({
                 <EventRow key={e.id} e={e} n={i + 1} />
               ))}
             </ol>
-          ) : (
-            <p className="m-0 text-pretty text-body-md text-ink-secondary">{T.clean}</p>
-          )}
+          ) : null}
           {detailTo && d.events.length > 0 ? (
             <Button asChild variant="ghost" className="self-start">
               <Link to={detailTo}>{T.toDetail}</Link>

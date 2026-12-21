@@ -1,5 +1,6 @@
 // Luật số tiền nạp (FR-16, story 8.2) và nhịp hỏi trạng thái đơn ở màn Kết quả nạp tiền.
 // Giới hạn khớp `TopupIn` ở server (10.000đ đến 5.000.000đ); server vẫn kiểm lại.
+import { formatNumber } from "./format";
 
 export const TOPUP_MIN = 10_000;
 export const TOPUP_MAX = 5_000_000;
@@ -43,4 +44,17 @@ export function nextPollMs(
 ): number | false {
   if (status !== "pending") return false;
   return now - startedAt < TOPUP_POLL_LIMIT_MS ? TOPUP_POLL_MS : false;
+}
+
+/** Lựa chọn ban đầu của màn Nạp tiền từ `?so-tien=` (nút "Nạp 14.200đ" ở ví, hộp từ chối, màn kết
+ *  thúc): trùng mức có sẵn thì chọn mức đó, khác thì điền ô "Số khác" (viết kiểu "33.500"); ngoài 10.000đ đến
+ *  5.000.000đ hay không phải số nguyên thì về mức mặc định. */
+export function topupPreset(raw: string | null): { choice: number | "other"; other: string } {
+  const asked = raw === null || raw.trim() === "" ? Number.NaN : Number(raw);
+  if (!Number.isInteger(asked) || asked < TOPUP_MIN || asked > TOPUP_MAX) {
+    return { choice: TOPUP_DEFAULT, other: "" };
+  }
+  return (TOPUP_PRESETS as readonly number[]).includes(asked)
+    ? { choice: asked, other: "" }
+    : { choice: "other", other: formatNumber(asked) };
 }

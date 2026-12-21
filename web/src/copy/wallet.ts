@@ -7,7 +7,7 @@ export const TOPUP_TEXT = {
   documentTitle: `Nạp tiền · ${ACCOUNT_BRAND}`,
   headline: "Nạp tiền",
   back: "Về ví",
-  balanceNow: (balance: number) => `Số dư hiện có ${formatMoney(balance)}.`,
+  balanceNow: (balance: number) => `Ví đang có ${formatMoney(balance)}`,
   balanceLoading: "Đang tải số dư.",
   amountLabel: "Số tiền nạp",
   other: "Số khác",
@@ -23,34 +23,32 @@ export const TOPUP_TEXT = {
   debtTitle: (debt: number) => `Bạn đang nợ cước ${formatMoney(debt)}`,
   debtSplit: (toDebt: number, toBalance: number) =>
     toBalance > 0
-      ? `Tiền nạp trả nợ trước: ${formatMoney(toDebt)} trả nợ, ${formatMoney(toBalance)} vào số dư.`
+      ? `${formatMoney(toDebt)} trả nợ, ${formatMoney(toBalance)} vào ví.`
       : `Cả ${formatMoney(toDebt)} dùng để trả nợ, số dư chưa tăng.`,
   submit: (amount: number) => `Nạp ${formatMoney(amount)} qua VNPay`,
   submitInvalid: "Nạp qua VNPay",
   submitting: "Đang mở trang VNPay",
-  note: "Bạn sẽ sang trang thanh toán của VNPay. Thanh toán xong, app tự đưa bạn quay lại.",
 } as const;
 
 export const TOPUP_RESULT_TEXT = {
   documentTitle: `Kết quả nạp tiền · ${ACCOUNT_BRAND}`,
   back: "Về ví",
   pendingHeadline: "Đang chờ xác nhận",
-  pendingLede: "VNPay đang báo kết quả về. Màn tự cập nhật, bạn không cần thanh toán lại.",
+  pendingLede: "Bạn không cần thanh toán lại.",
   slowHeadline: "Chưa có kết quả",
   slowLede:
     "VNPay chưa báo kết quả cho đơn này. Nếu đã thanh toán, tiền sẽ vào ví khi VNPay xác nhận.",
   checkAgain: "Hỏi lại kết quả",
   paidHeadline: "Đã nạp tiền",
+  /** Nạp xong mà vẫn còn nợ thì không báo thành công trọn vẹn (D-11). */
+  paidDebtHeadline: (debt: number) => `Đã nạp, còn nợ ${formatMoney(debt)}`,
   paidLabel: "Số tiền nạp",
   newBalance: (balance: number) => `Số dư mới ${formatMoney(balance)}`,
-  debtLeft: (debt: number) => `Còn nợ cước ${formatMoney(debt)}.`,
-  paidNote: "Giao dịch nạp nằm đầu lịch sử trong Ví.",
   failedHeadline: "Chưa nạp được",
   failedLede: (amount: number) =>
-    `Đơn nạp ${formatMoney(amount)} đã hủy hoặc thanh toán không thành. Không có tiền nào bị cộng, số dư giữ nguyên.`,
+    `Đơn nạp ${formatMoney(amount)} chưa thanh toán xong, số dư giữ nguyên.`,
   missingHeadline: "Không tìm thấy đơn nạp",
-  missingLede: "Đơn nạp này không có hoặc không phải của bạn. Số dư trong Ví vẫn là số đúng.",
-  errorLede: "App chưa tải được trạng thái của đơn nạp này, bạn kiểm tra mạng rồi hỏi lại nhé.",
+  errorLede: "Chưa tải được kết quả nạp tiền.",
   toMap: "Về bản đồ xe",
   toWallet: "Xem ví",
   again: "Nạp lại",
@@ -63,28 +61,31 @@ export const WALLET_TEXT = {
   balance: "Số dư",
   debt: "Nợ cước",
   loading: "Đang tải ví.",
-  error: "Chưa tải được ví, bạn kiểm tra mạng rồi thử lại nhé.",
-  retry: "Tải lại",
+  error: "Chưa tải được ví.",
+  retry: "Thử lại",
+  /** Chỉ hiện khi thiếu tiền hoặc đang nợ (D-02 bỏ dòng "đủ tiền"). */
   state: {
-    ok: "Không có nợ cước, đủ mở khóa (từ 10.000đ).",
-    low: "Cần từ 10.000đ mới mở khóa được xe.",
-    debt: "Nạp tiền thì trả nợ trước, hết nợ mới mở khóa được xe.",
+    low: (short: number) => `Thiếu ${formatMoney(short)} để mở khóa xe.`,
+    debt: (debt: number) => `Đang nợ ${formatMoney(debt)}, chưa thuê được xe.`,
   },
   topup: "Nạp tiền",
+  /** Nút nạp mang số đủ để thuê lại (D-05): nợ cộng phần thiếu tới mức mở khóa. */
+  topupAmount: (amount: number) => `Nạp ${formatMoney(amount)}`,
   txns: "Giao dịch",
   txnsLoading: "Đang tải giao dịch.",
   txnsError: "Chưa tải được giao dịch.",
-  empty: "Ví chưa có giao dịch nào, bạn nạp tiền rồi đi chuyến đầu tiên nhé.",
+  empty: "Chưa có giao dịch nào, nạp từ 10.000đ để thuê chuyến đầu.",
   kind: {
     topup: "Nạp tiền qua VNPay",
     trip_charge: "Cước chuyến",
     refund: "Hoàn tiền khiếu nại",
-    manual_topup: "Nạp tiền qua phòng quản lý xe",
+    manual_topup: "Nạp tiền tại phòng quản lý xe",
     manual_refund: "Hoàn tiền từ phòng quản lý xe",
   },
+  /** Dòng cước mang mã xe để các dòng phân biệt được (D-06). */
+  tripCharge: (code: string) => `Cước chuyến ${code}`,
   debtAdded: (n: number) => `${formatMoney(n)} thành nợ cước`,
   debtPaid: (n: number) => `trả nợ ${formatMoney(n)}`,
-  balanceAfter: (n: number) => `số dư ${formatMoney(n)}`,
   tripLink: "Xem chuyến",
   page: (page: number, pages: number) => `Trang ${page}/${pages}`,
   prev: "Trang trước",

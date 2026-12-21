@@ -404,6 +404,9 @@ class WorkItemOut(BaseModel):
     overdue: bool
     urgent: bool = Field(description="Di chuyển khi không có Chuyến hoặc ra khỏi vùng")
     category: str | None = Field(None, description="Loại lỗi của Báo hỏng; Cảnh báo, cờ thì null")
+    campus: CampusCode | None = Field(
+        None, description="Cơ sở của Xe; web đếm việc theo Cơ sở bằng trường này"
+    )
 
 
 class K1Out(BaseModel):
@@ -427,7 +430,9 @@ class StripOut(BaseModel):
     k2: K2Out | None = Field(description="Bãi hết xe lâu nhất")
     empty_stations: int
     in_peak: bool
-    overdue: int
+    overdue: int = Field(
+        description="Việc quá hạn (Cảnh báo, Báo hỏng), cùng hàm đếm với hàng việc"
+    )
     oldest_overdue_minutes: int | None
 
 
@@ -455,6 +460,7 @@ async def work_queue(session: SessionDep, _: Watcher) -> list[WorkItemOut]:
             overdue=i.overdue,
             urgent=i.urgent,
             category=i.category,
+            campus=i.campus,
         )
         for i in items
     ]

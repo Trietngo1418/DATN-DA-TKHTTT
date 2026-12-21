@@ -92,16 +92,7 @@ export default function Activate() {
   const error = verify.error ?? resend.error;
 
   return (
-    <AccountLayout
-      documentTitle={T.documentTitle}
-      headline={T.headline}
-      lede={lede}
-      footer={
-        <Button asChild variant="text">
-          <Link to="/app/dang-nhap">{T.signIn}</Link>
-        </Button>
-      }
-    >
+    <AccountLayout documentTitle={T.documentTitle} headline={T.headline} lede={lede}>
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         {knownEmail ? null : (
           <TextField
@@ -128,17 +119,23 @@ export default function Activate() {
           <FormNote>{sent.email_sent ? T.resent : T.notSent}</FormNote>
         ) : null}
         {!resend.isSuccess && sent && !sent.email_sent ? <FormNote>{T.notSent}</FormNote> : null}
-        <Button type="submit" disabled={verify.isPending} className="w-full">
-          {verify.isPending ? T.submitting : T.submit}
-        </Button>
-        <Button
-          variant="ghost"
-          onClick={onResend}
-          disabled={resend.isPending || normalizeEmail(email) === ""}
-          className="w-full"
-        >
-          {resend.isPending ? T.resending : T.resend}
-        </Button>
+        <div className="flex flex-col gap-3">
+          <Button type="submit" disabled={verify.isPending} className="w-full">
+            {verify.isPending ? T.submitting : T.submit}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={onResend}
+            disabled={resend.isPending || normalizeEmail(email) === ""}
+            className="w-full"
+          >
+            {resend.isPending ? T.resending : T.resend}
+          </Button>
+          {/* Lối phụ là nút viền trong thẻ (luật link 21/12/2026). */}
+          <Button asChild variant="ghost" className="w-full">
+            <Link to="/app/dang-nhap">{T.signIn}</Link>
+          </Button>
+        </div>
       </form>
     </AccountLayout>
   );

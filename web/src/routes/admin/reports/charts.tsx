@@ -309,7 +309,9 @@ export function StackedDays({
   const max = Math.max(1, ...totals, ...days.map((d) => d.previous));
   const ys = ticks(max);
   const top = ys[ys.length - 1];
-  const left = PAD.l + 24;
+  // Lề trái đủ cho nhãn trục Y dài nhất ("1,5 triệu"): chữ 13px rộng khoảng 7,5px mỗi ký tự.
+  const labelW = Math.max(0, ...ys.map((v) => fmt(v).length)) * 7.5;
+  const left = Math.max(PAD.l + 24, Math.ceil(labelW) + 12);
   const band = (W - left - PAD.r) / Math.max(1, days.length);
   const barW = Math.max(6, Math.min(36, band * 0.6));
   const cx = (i: number) => left + band * (i + 0.5);
@@ -430,7 +432,7 @@ export function TableToggle({
       aria-expanded={open}
       onClick={onToggle}
       className={cn(
-        "cursor-pointer text-help text-ink-secondary underline underline-offset-2 hover:text-ink",
+        "cursor-pointer rounded-xs font-semibold text-help text-ink no-underline decoration-1 underline-offset-4 hover:underline focus-visible:underline",
         className,
       )}
     >

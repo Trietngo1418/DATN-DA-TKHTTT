@@ -15,6 +15,7 @@ import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { MAINTENANCE_BLOCK_TEXT } from "@/copy/vehiclePanel";
 import { formatDate, formatDecimal, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ConfirmPair } from "../ConfirmPair";
 import { blockReasons } from "../fleet/panelData";
 import { HeroBlock, heroButtonClass, NumberRow } from "../hero";
 import { ADMIN_PATHS } from "../nav";
@@ -44,6 +45,12 @@ export function FailureRisk() {
   );
   const enter = useEnterMaintenance();
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  // Xe đang được hỏi lại trước khi vào bảo trì (audit 21/12: bấm một lần chưa chạy), kèm nơi bấm:
+  // khối đen hay hàng của bảng. Xe đứng đầu có ở cả hai nơi nhưng chỉ nơi vừa bấm hiện cặp nút.
+  type Where = "hero" | "row";
+  const [asking, setAsking] = useState<{ id: string; where: Where } | null>(null);
+  const isAsking = (i: RiskItem, where: Where) =>
+    asking?.id === i.vehicle_id && asking.where === where;
   const canRerun = perms.has("settings.manage");
   const canCommand = perms.has("fleet.command");
 
@@ -57,6 +64,7 @@ export function FailureRisk() {
 
   const toMaintenance = (i: RiskItem) => {
     setNote(null);
+    setAsking(null);
     enter.mutate(i.vehicle_id, {
       onSuccess: () => setNote({ ok: true, text: T.entered(i.code) }),
       onError: (e) => {
@@ -76,35 +84,51 @@ export function FailureRisk() {
 
   const canEnter = (i: RiskItem) =>
     canCommand && i.status !== "maintenance" && i.status !== "in_trip";
+  /** Bước hỏi lại tại chỗ: nút nguy hiểm "Vào bảo trì" chạy thật, "Hủy" bỏ qua. */
+  const confirmPair = (i: RiskItem, onDark = false) => (
+    <ConfirmPair
+      confirm={T.enter}
+      pending={enter.isPending}
+      onDark={onDark}
+      onConfirm={() => toMaintenance(i)}
+      onCancel={() => setAsking(null)}
+    />
+  );
   const heroAction = (i: RiskItem) =>
     canEnter(i) ? (
-      <button
-        type="button"
-        className={heroButtonClass}
-        disabled={enter.isPending}
-        onClick={() => toMaintenance(i)}
-      >
-        {enter.isPending && enter.variables === i.vehicle_id ? T.entering : T.enter}
-      </button>
+      isAsking(i, "hero") ? (
+        confirmPair(i, true)
+      ) : (
+        <button
+          type="button"
+          className={heroButtonClass}
+          disabled={enter.isPending}
+          onClick={() => setAsking({ id: i.vehicle_id, where: "hero" })}
+        >
+          {enter.isPending && enter.variables === i.vehicle_id ? T.entering : T.enter}
+        </button>
+      )
     ) : (
       <Link to={vehiclePath(i.vehicle_id)} className={heroButtonClass}>
         {T.open}
       </Link>
     );
   const action = (i: RiskItem, variant: "ghost" | "text" = "ghost") =>
-    canEnter(i) ? (
+    !canEnter(i) ? null : isAsking(i, "row") ? (
+      confirmPair(i)
+    ) : (
       <Button
         variant={variant}
         size="md"
         disabled={enter.isPending}
         onClick={(e) => {
           e.stopPropagation();
-          toMaintenance(i);
+          setAsking({ id: i.vehicle_id, where: "row" });
         }}
       >
         {enter.isPending && enter.variables === i.vehicle_id ? T.entering : T.enter}
       </Button>
-    ) : null;
+    );
 
   return (
     <>
@@ -260,7 +284,7 @@ export function FailureRisk() {
                           <Link
                             to={vehiclePath(i.vehicle_id)}
                             onClick={(e) => e.stopPropagation()}
-                            className="font-semibold text-ink no-underline num hover:underline"
+                            className="font-semibold text-ink no-underline num hover:underline focus-visible:underline"
                           >
                             {i.code}
                           </Link>

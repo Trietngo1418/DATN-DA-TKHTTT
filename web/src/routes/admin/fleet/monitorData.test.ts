@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  isCleared,
+  jobCounts,
+  jobsByLateness,
   lateMinutes,
+  overdueElsewhere,
+  queueLead,
   type Strip,
   span,
-  splitByCampus,
   stripView,
   type WorkItem,
   workChip,
@@ -53,18 +57,20 @@ function strip(over: Partial<Strip> = {}): Strip {
 }
 
 describe("span", () => {
-  it("dưới 1 giờ theo phút, dưới 2 ngày theo giờ, còn lại theo ngày", () => {
+  it("dưới 1 giờ theo phút, dưới 1 ngày theo giờ, từ 1 ngày chỉ ghi ngày (F-12)", () => {
     expect(span(25)).toBe("25 phút");
     expect(span(130)).toBe("2 giờ 10");
     expect(span(120)).toBe("2 giờ");
-    expect(span(47 * 60)).toBe("47 giờ");
+    expect(span(23 * 60 + 59)).toBe("23 giờ 59");
+    expect(span(24 * 60)).toBe("1 ngày");
+    expect(span(147 * 60 + 16)).toBe("6 ngày");
     expect(span(62_186)).toBe("43 ngày");
   });
 });
 
 describe("dải số", () => {
   it("mọi số trong ngưỡng: không dòng nào, màn hiện câu yên tâm", () => {
-    const v = stripView(strip(), "N", [], [], NOW);
+    const v = stripView(strip(), "N", []);
     expect(v.lines).toEqual([]);
   });
 
@@ -79,8 +85,6 @@ describe("dải số", () => {
       strip({ k1: [{ campus: "N", usable: 31, total: 37, need: 34, red: true }] }),
       "N",
       vehicles,
-      [],
-      NOW,
     );
     expect(v.lines[0]).toEqual({
       key: "k1",
@@ -97,8 +101,6 @@ describe("dải số", () => {
       strip({ k1: [{ campus: "N", usable: 33, total: 37, need: 34, red: false }] }),
       "N",
       [{ id: "m", campus: "N", status: "maintenance" }],
-      [],
-      NOW,
     );
     expect(v.lines[0]?.tone).toBe("warn");
     expect(v.lines[0]?.text).toBe("Thiếu 1 xe dùng được, phần lớn do xe đang bảo trì");
@@ -112,7 +114,7 @@ describe("dải số", () => {
       minutes: 40,
       level: "warn",
     };
-    const warn = stripView(strip({ k2, empty_stations: 2 }), "N", [], [], NOW);
+    const warn = stripView(strip({ k2, empty_stations: 2 }), "N", []);
     expect(warn.lines[0]).toEqual({
       key: "k2",
       tone: "warn",
@@ -125,70 +127,10 @@ describe("dải số", () => {
       strip({ k2: { ...k2, minutes: 70, level: "alert" }, empty_stations: 1 }),
       "N",
       [],
-      [],
-      NOW,
     );
     expect(late.lines[0]?.text).toBe("Bãi tòa N1 hết xe 1 giờ 10 · chuyển xe tới ngay");
-    const ok = stripView(strip({ k2: { ...k2, minutes: 25, level: "ok" } }), "N", [], [], NOW);
+    const ok = stripView(strip({ k2: { ...k2, minutes: 25, level: "ok" } }), "N", []);
     expect(ok.lines).toEqual([]);
-  });
-
-  it("việc quá hạn nêu việc trễ nhất và phần trễ, không phải tuổi", () => {
-    const items = [
-      item({ id: "a1", deadline_at: ago(10) }),
-      item({
-        id: "t9",
-        kind: "violation",
-        subtype: "pending",
-        vehicle_code: "N-05",
-        deadline_at: ago(90),
-      }),
-      item({ id: "a3", overdue: false, deadline_at: ago(-30) }),
-    ];
-    const v = stripView(strip({ overdue: 2 }), "N", VEH, items, NOW);
-    expect(v.lines).toEqual([
-      {
-        key: "overdue",
-        tone: "alert",
-        text: "2 việc quá hạn · trễ nhất ảnh trả xe N-05 chờ xét, quá 1 giờ 30",
-        figure: "2 việc trễ",
-        lead: "Trễ nhất là ảnh trả xe N-05 chờ xét, quá 1 giờ 30.",
-        target: { kind: "trip", id: "t9" },
-      },
-    ]);
-    const one = stripView(strip({ overdue: 1 }), "N", VEH, [items[0] as WorkItem], NOW);
-    expect(one.lines[0]?.text).toBe("N-21 mất kết nối quá hạn 10 phút · xử lý ngay");
-    expect(one.lines[0]?.figure).toBe("Trễ 10 phút");
-    expect(one.lines[0]?.lead).toBe("N-21 mất kết nối đã quá hạn, xử lý ngay.");
-  });
-
-  it("đỏ xếp trước vàng", () => {
-    const v = stripView(
-      strip({
-        k1: [{ campus: "N", usable: 33, total: 37, need: 34, red: false }],
-        overdue: 1,
-      }),
-      "N",
-      VEH,
-      [item()],
-      NOW,
-    );
-    expect(v.lines.map((l) => l.key)).toEqual(["overdue", "k1"]);
-  });
-
-  it("việc quá hạn ở Cơ sở khác: một dòng chuyển sang, không trộn vào Cơ sở đang xem", () => {
-    const items = [item({ id: "x", vehicle_id: "a1", vehicle_code: "A-01" })];
-    const v = stripView(strip({ overdue: 1 }), "N", VEH, items, NOW);
-    expect(v.lines).toEqual([
-      {
-        key: "overdue-A",
-        tone: "alert",
-        text: "Cơ sở A có 1 việc quá hạn · mở để xem",
-        figure: "1 việc trễ",
-        lead: "Các việc này ở Cơ sở A, bấm để chuyển sang.",
-        target: { kind: "campus", campus: "A" },
-      },
-    ]);
   });
 
   it("bãi hết xe ở Cơ sở khác ghi kèm tên Cơ sở", () => {
@@ -199,7 +141,7 @@ describe("dải số", () => {
       minutes: 70,
       level: "alert",
     };
-    const v = stripView(strip({ k2, empty_stations: 1 }), "N", VEH, [], NOW);
+    const v = stripView(strip({ k2, empty_stations: 1 }), "N", VEH);
     expect(v.lines[0]?.text).toBe(
       "Bãi cổng chính A (Cơ sở A) hết xe 1 giờ 10 · chuyển xe tới ngay",
     );
@@ -224,22 +166,17 @@ describe("hàng việc", () => {
       ).text,
     ).toBe("Bãi quảng trường · chờ 2 giờ 10 · còn 45 phút · Hùng");
     expect(workDetail(item(), NOW)).toEqual({
-      text: "Bãi quảng trường · chờ 2 giờ 10",
+      text: "Bãi quảng trường",
       late: "quá hạn 10 phút",
     });
     expect(workDetail(item({ deadline_at: null, overdue: false }), NOW).late).toBeNull();
     expect(lateMinutes(item({ deadline_at: null }), NOW)).toBeNull();
   });
 
-  it("chip đỏ chỉ khi quá hạn hoặc việc gấp chưa ai nhận", () => {
-    expect(workChip(item())).toEqual({ text: "Quá hạn", tone: "overdue" });
-    expect(workChip(item({ overdue: false, urgent: true }))).toEqual({
-      text: "Mới",
-      tone: "overdue",
-    });
-    expect(workChip(item({ overdue: false }))).toEqual({ text: "Mới", tone: "default" });
-    expect(workChip(item({ overdue: false, status: "in_progress" })).text).toBe("Đang xử lý");
-    expect(workChip(item({ overdue: false, kind: "violation" })).text).toBe("Chờ xét");
+  it("chip chỉ cho việc đang có người xử lý; quá hạn và mới không gắn chip (F-08)", () => {
+    expect(workChip(item())).toBeNull();
+    expect(workChip(item({ overdue: false }))).toBeNull();
+    expect(workChip(item({ status: "in_progress" }))).toBe("Đang xử lý");
   });
 
   it("việc và chỗ xử lý theo loại", () => {
@@ -251,20 +188,91 @@ describe("hàng việc", () => {
     expect(workTarget(item({ kind: "violation", id: "t1" }))).toEqual({ kind: "trip", id: "t1" });
   });
 
-  it("lọc theo Cơ sở đang xem, đếm việc ở Cơ sở khác, bỏ xe không rõ", () => {
+  it("một hàm đếm: chỉ Cảnh báo và Báo hỏng, tổng bằng tổng các Cơ sở", () => {
+    const items = [
+      item({ id: "1", campus: "N" }),
+      item({ id: "2", kind: "damage", subtype: "major", campus: "N", overdue: false }),
+      item({ id: "3", campus: "A" }),
+      item({ id: "4", kind: "damage", subtype: "minor", campus: "B" }),
+      // Cờ chờ xét không phải việc của khối này: nằm ở trang Chuyến.
+      item({ id: "5", kind: "violation", subtype: "pending", campus: "N" }),
+    ];
+    const all = jobCounts(items);
+    expect(all).toEqual({ alerts: 2, damage: 2, overdue: 3, total: 4 });
+    const per = (["N", "A", "B"] as const).map((c) => jobCounts(items, c));
+    expect(per.map((c) => c.total)).toEqual([2, 1, 1]);
+    expect(per.reduce((n, c) => n + c.alerts, 0)).toBe(all.alerts);
+    expect(per.reduce((n, c) => n + c.damage, 0)).toBe(all.damage);
+    expect(per.reduce((n, c) => n + c.overdue, 0)).toBe(all.overdue);
+  });
+
+  it("API cũ chưa có Cơ sở thì tra theo Xe; xe lạ không vào Cơ sở nào", () => {
     const campusOf = new Map([
       ["v1", "N" as const],
       ["v2", "A" as const],
-      ["v3", "A" as const],
     ]);
     const items = [
       item({ id: "1", vehicle_id: "v1" }),
       item({ id: "2", vehicle_id: "v2" }),
-      item({ id: "3", vehicle_id: "v3" }),
-      item({ id: "4", vehicle_id: "lạ" }),
+      item({ id: "3", vehicle_id: "lạ" }),
     ];
-    const out = splitByCampus(items, campusOf, "N");
-    expect(out.here.map((i) => i.id)).toEqual(["1"]);
-    expect(out.others).toEqual([["A", 2]]);
+    expect(jobCounts(items, "N", campusOf).total).toBe(1);
+    expect(jobCounts(items, "A", campusOf).total).toBe(1);
+    expect(jobCounts(items).total).toBe(3);
+  });
+
+  it("sắp theo độ trễ: quá hạn lâu nhất trước, rồi việc gấp, rồi theo API", () => {
+    const items = [
+      item({ id: "cu", overdue: false, deadline_at: ago(-30), campus: "N" }),
+      item({ id: "tre10", deadline_at: ago(10), campus: "N" }),
+      item({ id: "gap", overdue: false, urgent: true, deadline_at: ago(-2), campus: "N" }),
+      item({ id: "tre90", kind: "damage", subtype: "major", deadline_at: ago(90), campus: "N" }),
+      item({ id: "khac", campus: "A" }),
+    ];
+    expect(jobsByLateness(items, "N", NOW).map((i) => i.id)).toEqual([
+      "tre90",
+      "tre10",
+      "gap",
+      "cu",
+    ]);
+    expect(overdueElsewhere(items, "N", ["N", "B", "A"])).toEqual([["A", 1]]);
+  });
+
+  it("số lớn chỉ đếm việc quá hạn của Cơ sở đang xem; không có thì chỉ còn lối sang Cơ sở khác", () => {
+    const items = [
+      item({ id: "a", campus: "A", overdue: false, deadline_at: ago(6 * 24 * 60) }),
+      ...[1, 2, 3, 4, 5].map((k) => item({ id: `n${k}`, campus: "N" })),
+    ];
+    const hereA = jobsByLateness(items, "A", NOW);
+    expect(queueLead(hereA, overdueElsewhere(items, "A", ["N", "A", "B"]), NOW)).toEqual({
+      figure: null,
+      elsewhere: ["N"],
+    });
+    const hereN = jobsByLateness(items, "N", NOW);
+    expect(queueLead(hereN, overdueElsewhere(items, "N", ["N", "A", "B"]), NOW)).toEqual({
+      figure: "5 việc quá hạn",
+      elsewhere: [],
+    });
+    expect(queueLead(hereN.slice(0, 1), [], NOW).figure).toBe("Quá hạn 10 phút");
+  });
+
+  it("cảnh báo đã hết điều kiện: hạn đã qua nhưng API không tính quá hạn thì không đỏ, xếp cuối", () => {
+    // A-01 xe đổ đã được dựng lại: hạn nhận qua 6 ngày, `overdue` false.
+    const cleared = item({ id: "da-dung", overdue: false, deadline_at: ago(6 * 24 * 60) });
+    expect(isCleared(cleared, NOW)).toBe(true);
+    expect(workDetail(cleared, NOW)).toEqual({
+      text: "Bãi quảng trường · chờ 2 giờ 10",
+      late: null,
+    });
+    // Báo hỏng không có "hết điều kiện"; việc còn hạn hay quá hạn thật cũng không phải.
+    expect(isCleared(item({ kind: "damage", overdue: false }), NOW)).toBe(false);
+    expect(isCleared(item(), NOW)).toBe(false);
+    expect(isCleared(item({ overdue: false, deadline_at: ago(-5) }), NOW)).toBe(false);
+    const items = [
+      cleared,
+      item({ id: "cu", overdue: false, deadline_at: ago(-30) }),
+      item({ id: "tre", deadline_at: ago(10) }),
+    ].map((i) => ({ ...i, campus: "N" as const }));
+    expect(jobsByLateness(items, "N", NOW).map((i) => i.id)).toEqual(["tre", "cu", "da-dung"]);
   });
 });

@@ -12,7 +12,7 @@ describe("menu ảnh đại diện", () => {
       "Khiếu nại và báo hỏng",
       "Bảng giá",
       "Trợ giúp",
-      "Hồ sơ, đổi mật khẩu",
+      "Hồ sơ",
       "Đăng xuất",
     ]);
   });

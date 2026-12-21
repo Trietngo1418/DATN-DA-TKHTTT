@@ -60,6 +60,26 @@ export function formatTripClock(seconds: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+/** Thời lượng trên màn chuyến (C-09): giờ:phút "0:20", "1:05". Không in giây để khỏi lẫn với giờ
+ *  trong ngày kiểu "20:14". */
+export function formatTripDuration(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return `${h}:${String(m).padStart(2, "0")}`;
+}
+
+/** Nút "Xong" của màn Kết thúc chuyến: đã chấm sao mà chưa gửi và còn mạng thì gửi trước rồi rời
+ *  màn (gửi xong hay lỗi đều rời, xem `onSettled`). Mất mạng, chưa chấm sao, hoặc đang gửi dở mà
+ *  bấm lần nữa thì rời màn ngay: không bao giờ giữ người thuê lại vì đánh giá. */
+export function doneAction(s: {
+  unsentStars: number;
+  online: boolean;
+  sending: boolean;
+}): "send" | "leave" {
+  return s.unsentStars > 0 && s.online && !s.sending ? "send" : "leave";
+}
+
 /** Dòng cách tính Cước bằng tiền từ `FareOut` của server. */
 export function fareBreakdown(f: FareOut): string {
   return formatFareBreakdown({
@@ -255,4 +275,28 @@ export function remainingAlong(
   let rest = best;
   for (let i = nearest; i < line.length - 1; i += 1) rest += metersBetween(line[i], line[i + 1]);
   return Math.round(rest);
+}
+
+export type StationStatus = { inside: boolean; name: string; distanceM: number | null };
+
+/** Dòng trạng thái bãi của màn chuyến (audit 21/12, C-10): đã vào bãi nào, hoặc còn bao xa tới
+ *  bãi đang chỉ đường, bãi điểm đến hay bãi gần nhất (theo thứ tự đó). Bãi đang chỉ đường chính là
+ *  bãi gần nhất (thường gặp: bấm từ hộp "Chưa trả xe ở đây được") thì lấy cùng số khoảng cách server
+ *  gửi như hộp đó, để hai chỗ không nói hai số khác nhau. */
+export function stationStatus(
+  station: StationSpot | null | undefined,
+  guide: { id: string; name: string; leftM: number | null } | null,
+  destination: { name: string | null | undefined; leftM: number | null },
+): StationStatus | null {
+  if (station?.inside) return { inside: true, name: station.station_name, distanceM: 0 };
+  if (guide) {
+    const sameAsNearest = station && station.station_id === guide.id;
+    const left = sameAsNearest ? station.distance_m : guide.leftM;
+    if (left !== null) return { inside: false, name: guide.name, distanceM: left };
+  }
+  if (destination.name && destination.leftM !== null) {
+    return { inside: false, name: destination.name, distanceM: destination.leftM };
+  }
+  if (station) return { inside: false, name: station.station_name, distanceM: station.distance_m };
+  return null;
 }

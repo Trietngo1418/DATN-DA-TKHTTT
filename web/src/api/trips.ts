@@ -86,6 +86,18 @@ export function useChangeDestination(qc: QueryClient) {
   });
 }
 
+/** Đường từ xe tới một Bãi để chỉ đường giữa Chuyến (hộp chưa trả xe, yêu cầu trả xe). Chỉ đọc:
+ *  không đổi điểm đến nên km vẫn tính như cũ (audit 21/12). Đổi bãi thì hỏi lại. */
+export function useGuideRoute(stationId: string | null) {
+  return useQuery({
+    queryKey: ["me", "trip", "guide", stationId] as const,
+    queryFn: () =>
+      unwrap(api.POST("/api/v1/me/trips/current/guide", { body: { station_id: stationId ?? "" } })),
+    enabled: !!stationId,
+    staleTime: 60_000,
+  });
+}
+
 /** Trạng thái lệnh khóa của lần kết thúc chuyến. */
 export function useTripEnd(id: string, streamOpen: boolean) {
   return useQuery({

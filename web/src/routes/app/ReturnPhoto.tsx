@@ -1,29 +1,28 @@
 // Màn chụp Ảnh trả xe (NT-13, story 9.5): mở sau "Kết thúc chuyến" khi Xe đã trong bãi. Khung
-// bốn góc, nhãn "Lần 1 / 3", lối quay lại chuyến. AI chấm xe đỗ ngay ngắn: chưa đạt thì chụp lại;
+// bốn góc, nhãn lượt chụp chỉ hiện từ lần 2 ("Lần 2/3"), lối quay lại chuyến. AI chấm xe đỗ ngay ngắn: chưa đạt thì chụp lại;
 // server trả `proceed` (đạt, hoặc hết 3 lần) thì gửi lệnh kết thúc và sang màn Đang khóa xe.
-// Người thuê không thấy Cờ vi phạm. Xe đã ra khỏi bãi thì hộp thoại NT-11.
-import { useQueryClient } from "@tanstack/react-query";
+// Người thuê không thấy Cờ vi phạm. Xe đã ra khỏi bãi thì hộp thoại NT-11; "Chỉ đường tới <bãi>"
+// về màn chuyến và vẽ đường tới bãi đó, không đổi điểm đến.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { ApiError } from "@/api/client";
-import { useChangeDestination, useCurrentTrip, useEndTrip, useReturnPhoto } from "@/api/trips";
+import { useCurrentTrip, useEndTrip, useReturnPhoto } from "@/api/trips";
 import { errorText } from "@/copy/errors";
 import { PHOTO_TEXT, RETURN_PHOTO_TEXT as T } from "@/copy/trip";
 import { guideStationId, notHereOf } from "@/lib/trip";
 import { NotHereDialog, type Stop } from "./NotHereDialog";
 import { PhotoShot } from "./PhotoShot";
 import { APP_PATHS, lockingPath } from "./paths";
+import type { GuideTo } from "./Trip";
 
 const ATTEMPT_KEY = (tripId: string) => `ueh:anh-tra-xe:${tripId}`;
 
 export default function ReturnPhoto() {
   const navigate = useNavigate();
-  const qc = useQueryClient();
   const trip = useCurrentTrip().data;
   const photo = useReturnPhoto();
   const end = useEndTrip();
-  const guide = useChangeDestination(qc);
-  // Lượt chụp kế tiếp nhớ theo Chuyến trong tab (tải lại trang vẫn đúng "Lần 2 / 3").
+  // Lượt chụp kế tiếp nhớ theo Chuyến trong tab (tải lại trang vẫn đúng "Lần 2/3").
   const [attempt, setAttemptState] = useState(1);
   const tripId = trip?.id;
   useEffect(() => {
@@ -95,7 +94,7 @@ export default function ReturnPhoto() {
         hint={T.hint}
         leave={{ label: T.back, icon: "back", onClick: () => navigate(APP_PATHS.trip) }}
         chip={station ? T.inStation(station) : null}
-        attempt={T.attempt(Math.min(attempt, max), max)}
+        attempt={attempt > 1 ? T.attempt(Math.min(attempt, max), max) : null}
         busy={photo.isPending || end.isPending}
         busyText={end.isPending ? T.locking : PHOTO_TEXT.checking}
         message={message}
@@ -105,9 +104,11 @@ export default function ReturnPhoto() {
       />
       <NotHereDialog
         stop={stop}
-        busy={guide.isPending || end.isPending}
+        busy={end.isPending}
         onClose={() => navigate(APP_PATHS.trip)}
-        onGuide={(id) => guide.mutate(id, { onSettled: () => navigate(APP_PATHS.trip) })}
+        onGuide={(id, name) =>
+          navigate(APP_PATHS.trip, { state: { guide: { id, name: name ?? "" } satisfies GuideTo } })
+        }
         onRetry={() => {
           setStop(null);
           lock();

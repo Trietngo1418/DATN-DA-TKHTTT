@@ -55,7 +55,7 @@ describe("thanh bên theo vai trò (NFR-09)", () => {
   it("Quản trị viên thấy đủ mọi mục", () => {
     const total = NAV.reduce((n, g) => n + g.items.length, 0);
     expect(labels(ADMIN)).toHaveLength(total);
-    expect(navFor(ADMIN).map((g) => g.label)).toEqual(["Giám sát", "Vận hành", "Quản trị viên"]);
+    expect(navFor(ADMIN).map((g) => g.label)).toEqual(["Giám sát", "Vận hành", "Thiết lập"]);
   });
 
   it("tài khoản không có quyền nhân viên thì thanh bên trống", () => {

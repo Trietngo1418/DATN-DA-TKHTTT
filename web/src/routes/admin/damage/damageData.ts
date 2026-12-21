@@ -40,18 +40,30 @@ export function reportCode(id: string): string {
   return `BH-${id.replace(/-/g, "").slice(-4).toUpperCase()}`;
 }
 
-export function isOverdue(r: Pick<DamageReport, "status" | "due_at">, now: number): boolean {
-  return r.status !== "resolved" && Date.parse(r.due_at) < now;
+/** Bảng hạn K3 của Báo hỏng, khớp `DAMAGE_DEADLINES` ở `reports/monitor.py` (giờ, tính từ lúc gửi):
+ *  chưa ai nhận thì xét hạn nhận, đã nhận thì xét hạn xong; chưa đặt mức thì theo mức nhẹ. Hàng việc
+ *  trên bản đồ và trang Phiếu hỏng cùng dùng luật này nên một phiếu chỉ có một hạn (audit 21/12, C4).
+ *  Trường `due_at` của API là hạn xong cũ, không dùng để xét quá hạn. */
+const K3_DAMAGE_HOURS: Record<DamageSeverity, { claim: number; done: number }> = {
+  major: { claim: 4, done: 48 },
+  minor: { claim: 24, done: 7 * 24 },
+};
+
+type Dated = Pick<DamageReport, "status" | "severity" | "created_at" | "claimed_at">;
+
+/** Hạn của phiếu theo K3 (mốc thời gian, ms). */
+export function dueAt(r: Omit<Dated, "status">): number {
+  const k = K3_DAMAGE_HOURS[r.severity ?? "minor"];
+  return Date.parse(r.created_at) + (r.claimed_at ? k.done : k.claim) * 3_600_000;
+}
+
+export function isOverdue(r: Dated, now: number): boolean {
+  return r.status !== "resolved" && dueAt(r) < now;
 }
 
 /** Phiếu quá hạn lên đầu (hạn sớm nhất trước), còn lại giữ thứ tự của máy chủ (mới nhất trước). */
-export function overdueFirst<T extends Pick<DamageReport, "status" | "due_at">>(
-  items: readonly T[],
-  now: number,
-): T[] {
-  const late = items
-    .filter((r) => isOverdue(r, now))
-    .sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at));
+export function overdueFirst<T extends Dated>(items: readonly T[], now: number): T[] {
+  const late = items.filter((r) => isOverdue(r, now)).sort((a, b) => dueAt(a) - dueAt(b));
   return [...late, ...items.filter((r) => !isOverdue(r, now))];
 }
 
@@ -67,6 +79,29 @@ export function ageOf(minutes: number): Age {
   if (m < 60) return { n: m, unit: "minute" };
   if (m < 24 * 60) return { n: Math.floor(m / 60), unit: "hour" };
   return { n: Math.floor(m / (24 * 60)), unit: "day" };
+}
+
+/** Mô tả ngắn thì làm tiêu đề cùng mã xe; dài hơn thì tiêu đề là loại, mức và mô tả nằm dưới ảnh. */
+const TITLE_MAX = 60;
+
+/** Mô tả làm tiêu đề: bỏ khoảng trắng và dấu câu cuối ("Phanh kêu rít khi bóp." thành "Phanh kêu
+ *  rít khi bóp"), vì tiêu đề không có dấu chấm (mẫu F-19). */
+function titleText(description: string | null | undefined): string {
+  return (description ?? "").trim().replace(/[\s.!。…]+$/u, "");
+}
+
+export function descriptionInTitle(description: string | null | undefined): boolean {
+  const text = titleText(description);
+  return !!text && text.length <= TITLE_MAX;
+}
+
+/** Tiêu đề phiếu (F-19): "N-28 · Lốp sau xẹp, đi bị lắc"; không có mô tả thì "N-28 · Lốp, nặng". */
+export function reportTitle(
+  r: Pick<DamageReport, "vehicle_code" | "category" | "severity"> & { description?: string | null },
+): string {
+  if (descriptionInTitle(r.description)) return `${r.vehicle_code} · ${titleText(r.description)}`;
+  const sev = r.severity ? DAMAGE_SEVERITY_TEXT[r.severity].toLowerCase() : T.unrated;
+  return `${r.vehicle_code} · ${DAMAGE_CATEGORY_TEXT[r.category]}, ${sev}`;
 }
 
 /** Việc tiếp theo của người đang xem: nhận việc, sửa (đã nhận), người khác đang giữ, đã đóng. */
@@ -101,6 +136,11 @@ export function draftOf(
 /** Đóng phiếu cần đã có mức (backend `DAMAGE_SEVERITY_REQUIRED`). */
 export function draftProblem(d: Draft): "severity_required" | null {
   return d.status === "resolved" && !d.severity ? "severity_required" : null;
+}
+
+/** Luật của nút "Đóng phiếu": nút gửi trạng thái "đã xong" dù bản nháp còn ở trạng thái cũ. */
+export function closeProblem(d: Draft): "severity_required" | null {
+  return draftProblem({ ...d, status: "resolved" });
 }
 
 /**
@@ -163,16 +203,18 @@ const AI_FIELDS = ["category", "severity"] as const;
 /**
  * Khối gợi ý AI của phiếu (story 9.3): AI đoán gì, và so với loại, mức đang ghi trên phiếu. Chưa
  * nhân viên nào sửa hai trường đó thì phiếu đang dùng đúng gợi ý (AI chép sang); nhân viên sửa rồi
- * thì ghi nhân viên chốt gì.
+ * thì ghi nhân viên chốt gì. AI chưa đoán được thì một dòng, chỉ khi phiếu có ảnh.
  */
 export function damageAiView(
   r: Pick<
     DamageDetail,
     "ai_category" | "ai_severity" | "category" | "severity" | "status" | "changes"
-  >,
-): { title: string; lines: string[] } {
+  > &
+    Partial<Pick<DamageDetail, "photos">>,
+): { title: string; lines: string[] } | null {
   const open = r.status !== "resolved";
-  if (!r.ai_category) return { title: T.aiNone, lines: open ? [T.aiNoneDo] : [] };
+  // AI chỉ đoán từ ảnh: phiếu không ảnh thì không có khối gợi ý (F-22).
+  if (!r.ai_category) return r.photos?.length ? { title: T.aiNone, lines: [] } : null;
   const sev = (s: DamageSeverity | null) => (s ? DAMAGE_SEVERITY_TEXT[s] : null);
   const title = T.aiGuess(DAMAGE_CATEGORY_TEXT[r.ai_category], sev(r.ai_severity));
   const staffEdited = r.changes.some(

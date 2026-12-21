@@ -3,6 +3,7 @@
 // kèm đường dẫn quay lại; Người thuê mở /admin thì về /app. Thanh công cụ trên cùng do từng màn dựng
 // bằng `AdminToolbar`, để màn bản đồ có công tắc 2D/3D, chọn Cơ sở, lọc Loại xe còn màn danh sách có tiêu đề.
 import { useQueryClient } from "@tanstack/react-query";
+import { DropdownMenu } from "radix-ui";
 import { createContext, type ReactNode, useContext, useEffect } from "react";
 import { Link, Navigate, Outlet, useNavigate } from "react-router";
 import { useLogout, useSession } from "@/api/account";
@@ -13,9 +14,13 @@ import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { ADMIN_BRAND, ROLE_TEXT, SHELL_TEXT as T } from "@/copy/admin";
+import { ALERT_TEXT } from "@/copy/alerts";
+import { DAMAGE_TEXT } from "@/copy/damage";
 import { errorText } from "@/copy/errors";
 import { cn } from "@/lib/utils";
-import { useAlertStream, useUnclaimedAlerts } from "./alerts/queries";
+import { useAlertStream } from "./alerts/queries";
+import { useDamageStream } from "./damage/queries";
+import { useJobCounts } from "./fleet/monitorQueries";
 import {
   ADMIN_PATHS,
   CHANGE_PASSWORD_PATH,
@@ -69,10 +74,13 @@ export function AdminShell() {
   const qc = useQueryClient();
   const logout = useLogout(qc);
   const navigate = useNavigate();
-  // Luồng Cảnh báo và số Cảnh báo mới: chạy ở vỏ để chuông, mục Cảnh báo đúng trên mọi màn.
-  const watchAlerts = !!session.data?.permissions.includes("alert.handle");
+  // Luồng Cảnh báo, Báo hỏng và số việc: chạy ở vỏ để chuông, thanh bên đúng trên mọi màn. Mọi số
+  // việc đọc từ một nguồn (`useJobCounts`, audit 21/12 quyết định 5B).
+  const have = session.data?.permissions ?? [];
+  const watchAlerts = have.includes("alert.handle");
   useAlertStream(watchAlerts);
-  const unclaimed = useUnclaimedAlerts(watchAlerts);
+  useDamageStream(have.includes("damage.handle"));
+  const jobs = useJobCounts(have.includes("fleet.view"));
 
   if (session.isPending) {
     return (
@@ -130,7 +138,11 @@ export function AdminShell() {
           groups={navFor(perms).map((g) => ({
             ...g,
             items: g.items.map((i) =>
-              i.to === ADMIN_PATHS.alerts ? { ...i, badge: unclaimed, badgeLabel: T.bellCount } : i,
+              i.to === ADMIN_PATHS.alerts
+                ? { ...i, badge: jobs.all.alerts, badgeLabel: ALERT_TEXT.count }
+                : i.to === ADMIN_PATHS.damage
+                  ? { ...i, badge: jobs.all.damage, badgeLabel: DAMAGE_TEXT.count }
+                  : i,
             ),
           }))}
           user={{
@@ -139,25 +151,11 @@ export function AdminShell() {
             role: roleLabel,
           }}
           userActions={
-            <div className="flex items-center gap-1">
-              <Link
-                to={CHANGE_PASSWORD_PATH}
-                className="rounded-xs px-1 py-1 text-body-sm text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
-              >
-                {T.changePassword}
-              </Link>
-              <span aria-hidden className="text-body-sm text-ink-tertiary">
-                ·
-              </span>
-              <button
-                type="button"
-                disabled={logout.isPending}
-                onClick={leave}
-                className="cursor-pointer rounded-xs px-1 py-1 text-body-sm text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
-              >
-                {T.signOut}
-              </button>
-            </div>
+            <UserMenu
+              onChangePassword={() => navigate(CHANGE_PASSWORD_PATH)}
+              onSignOut={leave}
+              busy={logout.isPending}
+            />
           }
         />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -165,6 +163,50 @@ export function AdminShell() {
         </div>
       </div>
     </PermsContext.Provider>
+  );
+}
+
+const MENU_ITEM =
+  "flex min-h-10 cursor-pointer select-none items-center rounded-md px-3 text-body-md font-medium text-ink outline-none data-[highlighted]:bg-mist data-[disabled]:text-ink-tertiary";
+
+/** Menu ba chấm của ô người dùng: đổi mật khẩu, đăng xuất (luật link: lối phụ vào menu). */
+function UserMenu({
+  onChangePassword,
+  onSignOut,
+  busy,
+}: {
+  onChangePassword: () => void;
+  onSignOut: () => void;
+  busy: boolean;
+}) {
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
+        aria-label={`${T.changePassword}, ${T.signOut}`}
+        className="grid size-9 cursor-pointer place-items-center rounded-full text-ink hover:bg-card focus-visible:bg-card data-[state=open]:bg-card"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="currentColor">
+          <circle cx="5" cy="12" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="19" cy="12" r="1.8" />
+        </svg>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          side="top"
+          align="end"
+          sideOffset={6}
+          className="z-50 min-w-[180px] rounded-lg bg-card p-1 shadow-[0_8px_24px_rgba(13,13,12,0.12)]"
+        >
+          <DropdownMenu.Item className={MENU_ITEM} onSelect={onChangePassword}>
+            {T.changePassword}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className={MENU_ITEM} disabled={busy} onSelect={onSignOut}>
+            {T.signOut}
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }
 
@@ -188,7 +230,8 @@ type ToolbarProps = {
 /** Thanh công cụ trên cùng của mọi màn quản trị: công cụ bên trái, giờ làm mới và chuông bên phải. */
 export function AdminToolbar({ title, children, status, className }: ToolbarProps) {
   const perms = usePerms();
-  const unclaimed = useUnclaimedAlerts(perms.has("alert.handle"));
+  // Chuông đếm Cảnh báo bằng cùng nguồn với thanh bên và khối việc trên bản đồ.
+  const jobs = useJobCounts(perms.has("fleet.view"));
   return (
     <header className={cn("flex min-h-11 shrink-0 flex-wrap items-center gap-3 pb-3", className)}>
       {title ? <h1 className="m-0 mr-2 font-semibold text-ink text-title-page">{title}</h1> : null}
@@ -205,8 +248,8 @@ export function AdminToolbar({ title, children, status, className }: ToolbarProp
           >
             <Icon name="bell" size={20} />
             <BadgeCount
-              count={unclaimed}
-              label={T.bellCount}
+              count={jobs.all.alerts}
+              label={ALERT_TEXT.count}
               className="absolute -top-0.5 -right-0.5"
             />
           </Link>

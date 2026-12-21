@@ -1,23 +1,27 @@
 // Màn Quét QR hoặc nhập mã xe (NT-06, story 4.8): máy ảnh sau mở ngay, khung quét, nút đèn pin,
 // lối nhập mã in trên xe và nút đóng. Quét được link QR trên xe (`/app/x/<qr_token>`) hoặc mã xe
-// thì đi tiếp luồng mở khóa (kiểm điều kiện, từ chối hay gửi lệnh mở khóa).
+// thì đi tiếp luồng mở khóa (kiểm điều kiện, từ chối hay gửi lệnh mở khóa). Đi từ Chọn điểm đến
+// (`?xe=N-02&den=<bãi>`): chỉ nhận đúng xe đó, mở khóa kèm Bãi điểm đến; đóng màn thì về lại bước chọn.
+// Xe đang giữ mở từ bản đồ (`?xe=N-05&tu=ban-do`): cũng chỉ nhận đúng xe đó, đóng màn thì về bản đồ.
 // Thư viện quét: `qr-scanner` (nimiq, MIT): dùng BarcodeDetector khi trình duyệt có (Chrome
 // Android), còn lại giải mã trong Web Worker (Safari iOS); đèn pin qua ràng buộc `torch` của luồng
 // máy ảnh, Safari iOS chưa hỗ trợ nên nút đèn báo lý do.
 import { useQueryClient } from "@tanstack/react-query";
 import QrScanner from "qr-scanner";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { api, unwrap } from "@/api/client";
 import { renterKeys } from "@/api/renter";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { UNLOCK_TEXT } from "@/copy/renter";
 import { SCAN_TEXT as T } from "@/copy/trip";
 import { useOnline } from "@/lib/online";
 import { parseScanned } from "@/lib/trip";
+import { normalizeVehicleCode } from "@/lib/unlock";
 import { cn } from "@/lib/utils";
 import { OfflineBanner } from "./AccountBar";
-import { APP_PATHS } from "./paths";
+import { APP_PATHS, destinationPath } from "./paths";
 import { useUnlockFlow } from "./UnlockDialogs";
 
 type Camera = "starting" | "on" | "denied" | "missing" | "insecure";
@@ -35,7 +39,26 @@ export default function Scan() {
   const [torch, setTorch] = useState<boolean | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const unlock = useUnlockFlow({ enabled: true, onPickOther: () => navigate(APP_PATHS.map) });
+  const [params] = useSearchParams();
+  const expect = normalizeVehicleCode(params.get("xe") ?? "");
+  const destination = expect ? params.get("den") : null;
+  // Xe đang giữ mở từ bản đồ (`&tu=ban-do`): đóng màn thì về bản đồ.
+  const closeTo =
+    expect && params.get("tu") !== "ban-do"
+      ? `${destinationPath(expect)}${destination ? `?bai=${encodeURIComponent(destination)}` : ""}`
+      : APP_PATHS.map;
+  const unlock = useUnlockFlow({
+    enabled: true,
+    onPickOther: () => navigate(APP_PATHS.map),
+    expectCode: expect,
+    destination,
+  });
+  // Mã của xe khác với xe đã chọn điểm đến: báo chưa khớp, không mở khóa.
+  const mismatch = (code: string) => {
+    if (!expect || code === expect) return false;
+    setNote(UNLOCK_TEXT.codeMismatch(expect));
+    return true;
+  };
   // Đọc trong hàm quét (đăng ký một lần) mà không phải dựng lại máy quét.
   const paused = useRef(false);
   paused.current = busy || unlock.pending || unlock.open || !online;
@@ -58,7 +81,7 @@ export default function Scan() {
     setNote(null);
     try {
       if ("vehicle_code" in target) {
-        unlock.check(target.vehicle_code);
+        if (!mismatch(target.vehicle_code)) unlock.check(target.vehicle_code);
         return;
       }
       // Lấy mã xe và pin từ mã QR để hộp thoại từ chối có tên xe và số thật.
@@ -72,7 +95,7 @@ export default function Scan() {
           ),
         staleTime: 10_000,
       });
-      unlock.check(v.code, v.battery_pct);
+      if (!mismatch(v.code)) unlock.check(v.code, v.battery_pct);
     } catch {
       setNote(T.qrNotFound);
     } finally {
@@ -166,7 +189,7 @@ export default function Scan() {
           type="button"
           aria-label={T.close}
           className={ROUND}
-          onClick={() => navigate(APP_PATHS.map)}
+          onClick={() => navigate(closeTo)}
         >
           <Icon name="x" />
         </button>

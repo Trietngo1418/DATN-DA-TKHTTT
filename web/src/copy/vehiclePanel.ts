@@ -22,10 +22,10 @@ export const PANEL_TEXT = {
   someRenter: "người thuê",
   station: "Bãi",
   noStation: "Không ở bãi nào",
-  lastSeen: "Bản tin gần nhất",
+  lastSeen: "Tín hiệu gần nhất",
   lastSeenValue: (time: string, locked: boolean | null) =>
-    locked == null ? time : `${time} · khóa: ${locked ? "đóng" : "mở"}`,
-  never: "Chưa có bản tin",
+    locked == null ? time : `${time} · ${locked ? "đang khóa" : "đang mở khóa"}`,
+  never: "Chưa có tín hiệu",
   actions: "Lệnh cho xe",
   lock: "Khóa xe",
   unlock: "Mở khóa xe",
@@ -79,6 +79,6 @@ export const PANEL_TEXT = {
 
 /** Lý do nút bảo trì bị chặn (backend `MAINTENANCE_BLOCKED`, `details.reasons`). */
 export const MAINTENANCE_BLOCK_TEXT: Record<MaintenanceBlock, string> = {
-  VEHICLE_IN_TRIP: "Xe đang có chuyến nên chưa vào bảo trì được. Chờ người thuê trả xe.",
+  VEHICLE_IN_TRIP: "Xe đang có chuyến, trả xe xong mới vào bảo trì được.",
   MAJOR_DAMAGE_OPEN: "Còn báo hỏng nặng chưa xong. Đóng phiếu rồi mới đưa xe ra khỏi bảo trì.",
 };

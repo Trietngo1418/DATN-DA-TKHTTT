@@ -57,11 +57,19 @@ describe("bước kế tiếp của một dòng", () => {
 });
 
 describe("màu trạng thái của một dòng", () => {
-  it("mới thì đỏ; điều kiện đã hết thì trung tính dù chưa ai nhận", () => {
-    expect(alertTone({ status: "new", cleared_at: null })).toBe("overdue");
-    expect(alertTone({ status: "new", cleared_at: "2026-12-21T09:24:48Z" })).toBe("default");
-    expect(alertTone({ status: "in_progress", cleared_at: null })).toBe("warning");
-    expect(alertTone({ status: "resolved", cleared_at: null })).toBe("default");
+  it("đỏ chỉ khi quá hạn thật; mới còn hạn hay đã hết điều kiện thì trung tính", () => {
+    expect(alertTone({ status: "new", cleared_at: null }, true)).toBe("overdue");
+    expect(alertTone({ status: "new", cleared_at: null }, false)).toBe("default");
+    expect(alertTone({ status: "new", cleared_at: "2026-12-21T09:24:48Z" }, true)).toBe("default");
+    expect(alertTone({ status: "in_progress", cleared_at: null }, false)).toBe("warning");
+    expect(alertTone({ status: "resolved", cleared_at: null }, false)).toBe("default");
+  });
+
+  it("cảnh báo đã hết điều kiện, chưa ai nhận thì nút là đóng luôn", () => {
+    expect(
+      nextStep({ status: "new", assignee_id: null, cleared_at: "2026-12-15T06:20:00Z" }, "me"),
+    ).toBe("close");
+    expect(nextStep({ status: "new", assignee_id: null, cleared_at: null }, "me")).toBe("claim");
   });
 });
 

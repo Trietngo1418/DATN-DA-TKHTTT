@@ -1,6 +1,8 @@
 """Hàng việc và dải số màn giám sát (story 5.7; EXPERIENCE.md K1, K2, K3).
 
 Hàng việc gộp Cảnh báo chưa xử lý, Báo hỏng chưa xong (khi bảng có) và Cờ vi phạm chờ xét.
+"Việc" đếm trên web quản trị (chuông, thanh bên, khối việc, tab cơ sở; audit 21/12, quyết định
+5B) chỉ gồm Cảnh báo và Báo hỏng: `count_jobs` là hàm đếm duy nhất, dải số dùng lại nó.
 Hạn lấy từ bảng hạn K3: việc chưa nhận xét hạn nhận, việc đang làm xét hạn xong. Thứ tự: di
 chuyển khi không có Chuyến và ra khỏi vùng lên đầu, rồi việc quá hạn, rồi việc cũ trước. Cảnh báo
 đã hết điều kiện vẫn nằm trong hàng việc nhưng không quá hạn, không gấp.
@@ -58,6 +60,7 @@ class WorkItem:
     overdue: bool
     urgent: bool
     category: str | None = None  # loại lỗi của Báo hỏng (tire, brake, ...)
+    campus: str | None = None  # Cơ sở của Xe (`vehicle.campus_id`), cùng nguồn với bản đồ đội xe
 
 
 def _deadline(opened: datetime, claimed: datetime | None, pair) -> datetime | None:  # noqa: ANN001
@@ -83,6 +86,7 @@ def _item(
     now: datetime,
     category: str | None = None,
     cleared: bool = False,
+    campus: str | None = None,
 ) -> WorkItem:
     deadline = _deadline(opened, claimed, pair)
     # Cảnh báo mà điều kiện đã hết (xe đã dựng lại, đã về vùng) vẫn chờ người đóng, nhưng không còn
@@ -102,6 +106,7 @@ def _item(
         overdue=not cleared and deadline is not None and now > deadline,
         urgent=not cleared and kind == "alert" and subtype in URGENT,
         category=category,
+        campus=campus,
     )
 
 
@@ -118,8 +123,10 @@ async def _alerts(session: AsyncSession, now: datetime) -> list[WorkItem]:
             UserAccount.full_name,
             UserAccount.email,
             Alert.cleared_at,
+            Campus.code,
         )
         .join(Vehicle, Vehicle.id == Alert.vehicle_id)
+        .join(Campus, Campus.id == Vehicle.campus_id)
         .outerjoin(Station, Station.id == Vehicle.station_id)
         .outerjoin(UserAccount, UserAccount.id == Alert.assignee_id)
         .where(Alert.status != AlertStatus.RESOLVED.value)
@@ -138,15 +145,17 @@ async def _alerts(session: AsyncSession, now: datetime) -> list[WorkItem]:
             ALERT_DEADLINES.get(kind, DEFAULT_ALERT),
             now,
             cleared=cleared is not None,
+            campus=campus,
         )
-        for i, kind, vid, code, st, opened, claimed, name, email, cleared in rows.all()
+        for i, kind, vid, code, st, opened, claimed, name, email, cleared, campus in rows.all()
     ]
 
 
 async def _violations(session: AsyncSession, now: datetime) -> list[WorkItem]:
     rows = await session.execute(
-        select(Trip.id, Trip.vehicle_id, Vehicle.code, Station.name, Trip.ended_at)
+        select(Trip.id, Trip.vehicle_id, Vehicle.code, Station.name, Trip.ended_at, Campus.code)
         .join(Vehicle, Vehicle.id == Trip.vehicle_id)
+        .join(Campus, Campus.id == Vehicle.campus_id)
         .outerjoin(Station, Station.id == Trip.end_station_id)
         .where(Trip.violation_status == ViolationStatus.PENDING.value)
     )
@@ -163,8 +172,9 @@ async def _violations(session: AsyncSession, now: datetime) -> list[WorkItem]:
             None,
             (None, VIOLATION_DEADLINE),
             now,
+            campus=campus,
         )
-        for i, vid, code, st, ended in rows.all()
+        for i, vid, code, st, ended, campus in rows.all()
     ]
 
 
@@ -183,8 +193,10 @@ async def _damage(session: AsyncSession, now: datetime) -> list[WorkItem]:
             DamageReport.claimed_at,
             UserAccount.full_name,
             UserAccount.email,
+            Campus.code,
         )
         .join(Vehicle, Vehicle.id == DamageReport.vehicle_id)
+        .join(Campus, Campus.id == Vehicle.campus_id)
         .outerjoin(Station, Station.id == Vehicle.station_id)
         .outerjoin(UserAccount, UserAccount.id == DamageReport.assignee_id)
         .where(DamageReport.status != DamageStatus.RESOLVED.value)
@@ -203,8 +215,9 @@ async def _damage(session: AsyncSession, now: datetime) -> list[WorkItem]:
             DAMAGE_DEADLINES.get(sev or "minor", DAMAGE_DEADLINES["minor"]),
             now,
             cat,
+            campus=campus,
         )
-        for i, vid, code, st, sev, cat, created, claimed, name, email in rows.all()
+        for i, vid, code, st, sev, cat, created, claimed, name, email, campus in rows.all()
     ]
 
 
@@ -219,6 +232,29 @@ async def work_queue(session: AsyncSession) -> list[WorkItem]:
         await _alerts(session, now) + await _damage(session, now) + await _violations(session, now)
     )
     return sorted(items, key=_order)
+
+
+JOB_KINDS = ("alert", "damage")
+
+
+@dataclass(frozen=True, slots=True)
+class JobCount:
+    campus: str | None  # None: toàn hệ thống
+    alerts: int
+    damage: int
+    overdue: int
+
+
+def count_jobs(items: list[WorkItem], campus: str | None = None) -> JobCount:
+    """Đếm việc (Cảnh báo, Báo hỏng) của một Cơ sở hay toàn hệ thống. Web đếm bằng hàm cùng luật
+    (`monitorData.jobCounts`) trên chính `/staff/work-queue`, nên mọi con số trên màn khớp nhau."""
+    jobs = [i for i in items if i.kind in JOB_KINDS and (campus is None or i.campus == campus)]
+    return JobCount(
+        campus=campus,
+        alerts=sum(1 for i in jobs if i.kind == "alert"),
+        damage=sum(1 for i in jobs if i.kind == "damage"),
+        overdue=sum(1 for i in jobs if i.overdue),
+    )
 
 
 # --- Dải số ----------------------------------------------------------------------------------
@@ -321,12 +357,13 @@ async def strip(session: AsyncSession) -> Strip:
     now = clock.now()
     in_peak = await _peak_now(session, now)
     k2, empty = await _k2(session, now, in_peak)
-    overdue = [i for i in await work_queue(session) if i.overdue]
+    items = await work_queue(session)
+    overdue = [i for i in items if i.kind in JOB_KINDS and i.overdue]
     return Strip(
         k1=await _k1(session),
         k2=k2,
         empty_stations=empty,
         in_peak=in_peak,
-        overdue=len(overdue),
+        overdue=count_jobs(items).overdue,
         oldest_overdue_minutes=max((i.age_minutes for i in overdue), default=None),
     )

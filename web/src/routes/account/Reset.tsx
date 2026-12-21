@@ -9,7 +9,12 @@ import { setSessionUser, useResetLink, useResetPassword } from "@/api/account";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/Button";
 import { PasswordField, TextField } from "@/components/TextField";
-import { FIELD_TEXT as F, PASSWORD_PROBLEM_TEXT, RESET_TEXT as T } from "@/copy/account";
+import {
+  FIELD_TEXT as F,
+  FORGOT_TEXT,
+  PASSWORD_PROBLEM_TEXT,
+  RESET_TEXT as T,
+} from "@/copy/account";
 import { errorText } from "@/copy/errors";
 import { type PasswordProblem, passwordProblem } from "@/lib/account";
 import { AccountLayout, FormAlert } from "./AccountLayout";
@@ -18,6 +23,12 @@ function forgotPath(email: unknown): string {
   return typeof email === "string" && email !== ""
     ? `/app/quen-mat-khau?email=${encodeURIComponent(email)}`
     : "/app/quen-mat-khau";
+}
+
+function loginPath(email: unknown): string {
+  return typeof email === "string" && email !== ""
+    ? `/app/dang-nhap?email=${encodeURIComponent(email)}`
+    : "/app/dang-nhap";
 }
 
 export default function Reset() {
@@ -79,9 +90,15 @@ export default function Reset() {
           </p>
         }
       >
-        <Button asChild className="w-full">
-          <Link to={forgotPath(email)}>{T.resend}</Link>
-        </Button>
+        <div className="flex flex-col gap-3">
+          <Button asChild className="w-full">
+            <Link to={forgotPath(email)}>{T.resend}</Link>
+          </Button>
+          {/* Lối về đăng nhập cho người đã nhớ ra mật khẩu (audit 21/12). */}
+          <Button asChild variant="ghost" className="w-full">
+            <Link to={loginPath(email)}>{FORGOT_TEXT.back}</Link>
+          </Button>
+        </div>
       </AccountLayout>
     );
   }

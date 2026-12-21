@@ -73,7 +73,7 @@ export function TripHistory({ filter, withFare, show, title = T.trips, empty }: 
                     <td className={cn(tdClass, "whitespace-nowrap num")}>
                       <Link
                         to={tripPath(t.id)}
-                        className="text-ink no-underline hover:underline"
+                        className="text-ink no-underline hover:underline focus-visible:underline"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {formatDate(t.started_at)} {formatTime(t.started_at)}
@@ -85,7 +85,7 @@ export function TripHistory({ filter, withFare, show, title = T.trips, empty }: 
                       <td className={cn(tdClass, "max-w-[180px] truncate")}>
                         <Link
                           to={`${ADMIN_PATHS.renters}/${t.renter_id}`}
-                          className="text-ink no-underline hover:underline"
+                          className="text-ink no-underline hover:underline focus-visible:underline"
                           onClick={(e) => e.stopPropagation()}
                         >
                           {t.renter_email}

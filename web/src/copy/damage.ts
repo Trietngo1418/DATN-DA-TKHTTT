@@ -39,7 +39,7 @@ export const DAMAGE_STATUS_TEXT: Record<DamageStatus, string> = {
 
 /** Màn Báo hỏng của web quản trị. */
 export const DAMAGE_TEXT = {
-  screen: "Báo hỏng",
+  screen: "Phiếu hỏng",
   views: "Lọc phiếu",
   open: (n: number) => `Chưa xong · ${n}`,
   openPlain: "Chưa xong",
@@ -95,7 +95,6 @@ export const DAMAGE_TEXT = {
   vehicleStatus: "Trạng thái xe",
   due: "Hạn xử lý",
   assignee: "Người xử lý",
-  nobody: "Chưa ai nhận",
   otherStaff: "Nhân viên khác",
   aiGuess: (category: string, severity: string | null) =>
     severity
@@ -106,21 +105,20 @@ export const DAMAGE_TEXT = {
   aiAgreed: "Nhân viên đã chốt đúng như gợi ý.",
   aiDiff: (category: string, severity: string | null) =>
     `Nhân viên đã chốt lỗi ${lowerFirst(category)}${severity ? `, mức ${lowerFirst(severity)}` : ""}.`,
-  aiNone: "AI chưa phân loại được ảnh này",
-  aiNoneDo: "Chọn loại và mức ở dưới.",
+  aiNone: "AI chưa đoán được loại lỗi từ ảnh",
   category: "Loại lỗi",
   severity: "Mức độ",
   status: "Trạng thái phiếu",
   majorEffect:
     "Mức nặng đưa xe vào bảo trì nên không ai thuê được. Người đang đi xe này sẽ được yêu cầu trả xe.",
   note: "Ghi chú nội bộ",
-  noteHint: "Người báo không thấy ghi chú này.",
   closeNotice: "Đóng phiếu thì người báo nhận thông báo.",
-  claim: "Xác nhận và nhận việc",
-  claimAndClose: "Nhận việc và đóng phiếu",
+  claim: "Nhận việc",
   save: "Lưu thay đổi",
   close: "Đóng phiếu",
-  downgrade: "Hạ xuống mức nhẹ thì xe vẫn ở bảo trì cho tới khi đưa ra ở màn xe.",
+  downgrade: "Mức nhẹ không tự đưa xe ra khỏi bảo trì.",
+  /** Dải cảnh báo khi phiếu còn mở mà xe vẫn Sẵn sàng (F-20). */
+  stillRenting: (code: string) => `${code} vẫn đang cho thuê.`,
   severityRequired: "Chọn mức độ trước khi đóng phiếu.",
   otherHas: (who: string) => `${who} đang xử lý phiếu này.`,
   closedOn: (time: string) => `Phiếu đã đóng lúc ${time}.`,

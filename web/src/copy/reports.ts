@@ -66,7 +66,6 @@ export const OPS_TEXT = {
     `${station} thiếu xe lúc ${slot}, ${day}`,
   heroDonor: (station: string) => `Lấy từ ${station}.`,
   heroDonorSpare: (n: number) => `Bãi này còn dư ${n} xe lúc đó.`,
-  heroNoDonor: "Lúc đó các bãi khác cũng không dư xe.",
   heroUnlock: (code: string, tries: number) =>
     `Xe ${code} mở khóa hỏng trong ${tries} lần thử, 24 giờ qua`,
   heroUnlockDo: "Kiểm tra kết nối 4G của xe trước khi cho thuê tiếp.",
@@ -127,8 +126,8 @@ export const OPS_TEXT = {
   forecastRange: "Khoảng dự báo 80%",
   forecastWithRange: (f: string, lo: string, hi: string) => `${f}, khoảng ${lo} tới ${hi}`,
   // Bãi xe: thiếu, dư cho khung kế tiếp.
-  stationsShort: (station: string, gap: number, slot: string) =>
-    `${station} thiếu ${gap} xe cho khung ${slot}`,
+  // Câu kết luận về bãi thiếu chỉ nằm ở khối đen; bảng chỉ có tên (F-30).
+  stationsTitle: "Bãi xe",
   stationsOk: (slot: string) => `Mọi bãi đủ xe cho khung ${slot}`,
   nowCol: "Sẵn sàng",
   parkedCol: "Đang đỗ",
@@ -144,6 +143,8 @@ export const OPS_TEXT = {
   // Theo loại xe (kỳ từ 7 ngày).
   types: "Theo loại xe",
   typesLowest: (type: string, n: string) => `${type} chạy ít nhất: mỗi xe ${n} chuyến một ngày`,
+  // Luật số 0 (F-28): loại xe không có chuyến nào thì không viết "mỗi xe 0 chuyến".
+  typesNone: (type: string) => `${type} chưa chạy chuyến nào trong kỳ`,
   type: "Loại xe",
   trips: "Chuyến",
   // Đầu cột xuống dòng đúng chỗ ở thẻ hẹp: "Chuyến/" rồi "xe/ngày", "Tỉ lệ" rồi "sử dụng".
@@ -151,13 +152,15 @@ export const OPS_TEXT = {
   utilization: "Tỉ\u00a0lệ sử\u00a0dụng",
   utilizationHow: "Số phút có chuyến chia số phút xe cho thuê được",
   wholeFleet: "Cả đội xe",
-  noCompare: (days: number) => `Kỳ trước chỉ có chuyến trong ${days} ngày nên chưa so được.`,
+  noCompare: (days: number) =>
+    days === 0
+      ? "Kỳ trước chưa có chuyến nên chưa so được."
+      : `Kỳ trước chỉ có chuyến trong ${days} ngày nên chưa so được.`,
   // Thời gian xử lý: một dòng, bảng mở khi cần.
   handlingLine: (claim: string) => `Thường mất ${claim} để có người nhận việc.`,
   underMinute: "chưa tới 1 phút",
   handlingLate: (work: string, median: string, deadline: string) =>
     `${work} thường xong sau ${median}, quá hạn ${deadline}`,
-  handlingNone: "Kỳ này chưa loại việc nào trễ hạn.",
   handlingEmpty: "Kỳ này chưa mở việc nào.",
   showHandling: "Xem từng loại việc",
   hideHandling: "Thu gọn",
@@ -199,7 +202,10 @@ export const REVENUE_TEXT = {
   whyLowerFare: (type: string) => `Chủ yếu vì mỗi chuyến ${type} thu được ít hơn.`,
   whyMoreRefunds: "Chủ yếu vì hoàn tiền nhiều hơn.",
   whyFewerRefunds: "Chủ yếu nhờ hoàn tiền ít hơn.",
-  noCompare: (days: number) => `Kỳ trước chỉ có chuyến trong ${days} ngày nên chưa so được.`,
+  noCompare: (days: number) =>
+    days === 0
+      ? "Kỳ trước chưa có chuyến nên chưa so được."
+      : `Kỳ trước chỉ có chuyến trong ${days} ngày nên chưa so được.`,
   perVehicle: "Bình quân một xe mỗi ngày",
   perVehicleGap: (low: string, high: string, pct: string) =>
     `Một ${low} mỗi ngày thu ít hơn ${high} ${pct}`,
@@ -214,7 +220,7 @@ export const REVENUE_TEXT = {
   refundRateHigh: (pct: string) =>
     `Tiền hoàn đã lên tới ${pct} tổng cước, bạn nên xem lại cách tính cước`,
   openComplaints: "Mở khiếu nại",
-  byDayWeekend: (pct: string) => `Thứ Bảy, Chủ nhật chỉ thu bằng ${pct} ngày thường`,
+  byDayWeekend: (pct: string) => `Cuối tuần thu bằng ${pct} ngày thường`,
   byDayTop: (day: string, amount: string) => `Ngày thu nhiều nhất là ${day}, được ${amount}`,
   byDayEmpty: "Kỳ này chưa có doanh thu",
   byDay: "Doanh thu theo ngày",

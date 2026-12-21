@@ -1,7 +1,10 @@
 // Màn Đang khóa xe (NT-14, story 4.12): chờ xe xác nhận khóa sau "Kết thúc chuyến". SSE
 // `trips.trip_ended` tới thì sang màn Kết thúc chuyến; `trips.lock_failed` thì hỏi lại lệnh. Mất SSE
 // thì hỏi lệnh mỗi giây. App không tự đếm 30 giây: chỉ khi server báo `failed` mới hiện thất bại
-// ("Khóa lại" gửi lệnh mới, tiền chỉ trừ một lần khi xe đã khóa).
+// ("Khóa lại" gửi lệnh mới, tiền chỉ trừ một lần khi xe đã khóa), lối phụ duy nhất là "Gọi trợ
+// giúp" (khớp EXPERIENCE.md, C-24). Quá hạn mà server chưa chốt
+// (kẹt): vòng chờ dừng, chỉ còn "Gọi trợ giúp"; không có "Thử lại" (server trả 409 khi lệnh cũ còn
+// chờ) và không có "Về chuyến đang đi" (màn chuyến thấy lệnh khóa đang chờ lại đưa về đây).
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -10,7 +13,7 @@ import { useStreamEvents, useStreamStatus } from "@/api/stream";
 import { refreshAfterTrip, tripKeys, useEndTrip, useTripEnd } from "@/api/trips";
 import { Button } from "@/components/Button";
 import { errorText } from "@/copy/errors";
-import { LOCKING_TEXT as T } from "@/copy/trip";
+import { LOCKING_TEXT as T, TRIP_TEXT } from "@/copy/trip";
 import { RENTER_PATHS } from "./menu";
 import { APP_PATHS, lockingPath, tripDonePath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
@@ -75,6 +78,7 @@ export default function Locking() {
         title={withCode(T.failed(code), code)}
         note={T.failedNote}
         error={retryError}
+        offlineText={TRIP_TEXT.offline}
         actions={
           <>
             <Button
@@ -91,9 +95,6 @@ export default function Locking() {
             <Button asChild variant="ghost" className="w-full">
               <Link to={RENTER_PATHS.help}>{T.help}</Link>
             </Button>
-            <Button asChild variant="text" className="w-full">
-              <Link to={APP_PATHS.trip}>{T.toTrip}</Link>
-            </Button>
           </>
         }
       />
@@ -104,12 +105,14 @@ export default function Locking() {
     <StatusScreen
       documentTitle={T.documentTitle}
       tone="waiting"
+      stuck={stuck}
       title={code ? withCode(T.pending(code), code) : T.pending("xe")}
       note={stuck ? T.stuck : T.pendingNote}
+      offlineText={TRIP_TEXT.offline}
       actions={
         stuck ? (
           <Button asChild variant="ghost" className="w-full">
-            <Link to={APP_PATHS.trip}>{T.toTrip}</Link>
+            <Link to={RENTER_PATHS.help}>{T.help}</Link>
           </Button>
         ) : null
       }

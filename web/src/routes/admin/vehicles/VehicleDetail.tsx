@@ -20,7 +20,7 @@ import { ADMIN_PATHS } from "../nav";
 import { adminKeys } from "../queries";
 import { AdminToolbar, usePerms } from "../shell";
 import { TripHistory } from "../trips/TripHistory";
-import { Card, CardTitle } from "../ui";
+import { Card, CardTitle, linkClass } from "../ui";
 import { QrLabel } from "./QrLabel";
 import { VehicleDialog } from "./VehicleDialog";
 import {
@@ -57,10 +57,7 @@ export function VehicleDetail() {
         {SHELL_TEXT.title(vehicle.data ? `${T.detail} ${vehicle.data.code}` : T.detail)}
       </title>
       <AdminToolbar title={T.detail}>
-        <Link
-          to={ADMIN_PATHS.vehicles}
-          className="text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
-        >
+        <Link to={ADMIN_PATHS.vehicles} className={cn(linkClass, "text-body-md")}>
           {T.back}
         </Link>
       </AdminToolbar>

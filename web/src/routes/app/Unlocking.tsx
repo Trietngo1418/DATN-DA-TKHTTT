@@ -1,6 +1,8 @@
 // Màn Đang mở khóa (NT-09, story 4.8 phần 4.9): chờ xe xác nhận mở. SSE `trips.trip_started` tới
 // thì sang màn Chuyến; `trips.unlock_failed` thì hỏi lại lệnh. Mất SSE thì hỏi lệnh mỗi giây. App
 // không tự đếm 30 giây: chỉ khi server báo `failed` mới hiện màn thất bại (thử lại, chọn xe khác).
+// Quá hạn mà server chưa chốt (kẹt): vòng chờ dừng, không có nút "Thử lại" (lệnh cũ còn chờ nên
+// server trả 409 COMMAND_PENDING), chỉ có lối chọn xe khác.
 // Điểm nhấn 3D (story 13.7): xe của đúng Loại xe xoay chậm trong lúc chờ; xe mở thì chốt khóa bánh
 // nhấc, dải đèn sang bạc hà, màn giữ lại một nhịp ngắn rồi mới sang màn Chuyến.
 import { useQueryClient } from "@tanstack/react-query";
@@ -124,17 +126,16 @@ export default function Unlocking() {
     <StatusScreen
       documentTitle={T.documentTitle}
       tone={opened ? "done" : "waiting"}
+      stuck={stuck}
       visual={
         vehicleType ? (
           <Vehicle3D type={vehicleType} unlocked={opened} className="h-44 w-full md:h-52">
-            {/* Góc trên phải: vòng chờ khi đang chờ xe, dấu tích bạc hà khi xe đã mở. */}
+            {/* Xe đã mở: dấu tích bạc hà ở góc. Lúc chờ, vòng chờ to nằm dưới hình (StatusScreen). */}
             {opened ? (
               <span className="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-mint text-ink">
                 <Icon name="check" size={18} />
               </span>
-            ) : (
-              <span className="absolute top-3 right-3 size-9 rounded-full border-[4px] border-card border-t-ink motion-safe:animate-spin" />
-            )}
+            ) : null}
           </Vehicle3D>
         ) : undefined
       }
@@ -146,7 +147,7 @@ export default function Unlocking() {
       actions={
         stuck ? (
           <Button variant="ghost" className="w-full" onClick={() => navigate(APP_PATHS.map)}>
-            {T.toMap}
+            {T.other}
           </Button>
         ) : null
       }

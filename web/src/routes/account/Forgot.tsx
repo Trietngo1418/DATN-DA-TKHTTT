@@ -44,8 +44,9 @@ export default function Forgot() {
     if (address !== "") send(address, false);
   }
 
+  // Lối phụ là nút viền trong thẻ, dưới nút chính (luật link 21/12/2026).
   const back = (
-    <Button asChild variant="text">
+    <Button asChild variant="ghost" className="w-full">
       <Link to={`/app/dang-nhap?email=${encodeURIComponent(sent?.email ?? normalizeEmail(email))}`}>
         {T.back}
       </Link>
@@ -63,20 +64,22 @@ export default function Forgot() {
             <p className="m-0 mt-1">{T.ttl(sent.ttl_minutes)}</p>
           </>
         }
-        footer={back}
       >
         <div className="flex flex-col gap-5">
           {!sent.email_sent ? <FormNote>{T.notSent}</FormNote> : null}
           {sent.email_sent && resent && !forgot.error ? <FormNote>{T.resent}</FormNote> : null}
           {forgot.error ? <FormAlert>{apiErrorText(forgot.error)}</FormAlert> : null}
-          <Button
-            variant="ghost"
-            onClick={() => send(sent.email, true)}
-            disabled={forgot.isPending}
-            className="w-full"
-          >
-            {forgot.isPending ? T.resending : T.resend}
-          </Button>
+          <div className="flex flex-col gap-3">
+            <Button
+              variant="ghost"
+              onClick={() => send(sent.email, true)}
+              disabled={forgot.isPending}
+              className="w-full"
+            >
+              {forgot.isPending ? T.resending : T.resend}
+            </Button>
+            {back}
+          </div>
         </div>
       </AccountLayout>
     );
@@ -90,7 +93,6 @@ export default function Forgot() {
       documentTitle={T.documentTitle}
       headline={T.headline}
       lede={<p className="m-0">{T.lede}</p>}
-      footer={back}
     >
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         <TextField
@@ -105,15 +107,18 @@ export default function Forgot() {
           }}
           error={empty ? F.emailEmpty : unknown ? errorText(code) : null}
         />
-        {unknown ? (
-          <Button asChild variant="text" className="-mt-3 self-start">
-            <Link to="/app/dang-ky">{T.register}</Link>
-          </Button>
-        ) : null}
         {forgot.error && !unknown ? <FormAlert>{apiErrorText(forgot.error)}</FormAlert> : null}
-        <Button type="submit" disabled={forgot.isPending} className="w-full">
-          {forgot.isPending ? T.submitting : T.submit}
-        </Button>
+        <div className="flex flex-col gap-3">
+          <Button type="submit" disabled={forgot.isPending} className="w-full">
+            {forgot.isPending ? T.submitting : T.submit}
+          </Button>
+          {unknown ? (
+            <Button asChild variant="ghost" className="w-full">
+              <Link to="/app/dang-ky">{T.register}</Link>
+            </Button>
+          ) : null}
+          {back}
+        </div>
       </form>
     </AccountLayout>
   );

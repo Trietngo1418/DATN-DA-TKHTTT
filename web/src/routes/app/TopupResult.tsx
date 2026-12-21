@@ -1,6 +1,8 @@
 // Màn Kết quả nạp tiền (NT-21, story 8.2): VNPay trả người dùng về đây kèm `?don=<id>`. Màn chỉ
 // đọc trạng thái đơn ở server (IPN mới là nơi cộng tiền), hỏi lại mỗi 1,5 giây khi đơn còn chờ,
-// quá 2 phút thì thôi tự hỏi và cho người dùng tự bấm hỏi lại.
+// quá 2 phút thì thôi tự hỏi và cho người dùng tự bấm hỏi lại. Nạp xong mà vẫn còn nợ thì tiêu đề
+// nói số nợ còn lại và nút chính là nạp tiếp, không báo thành công rồi đẩy về bản đồ (audit 21/12,
+// D-11). Đang chờ thì không có nút tô đầy: không có gì để làm ngoài chờ.
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -10,6 +12,7 @@ import { Button } from "@/components/Button";
 import { MoneyFigure } from "@/components/MoneyFigure";
 import { TOPUP_RESULT_TEXT as T } from "@/copy/wallet";
 import { nextPollMs, TOPUP_POLL_LIMIT_MS } from "@/lib/topup";
+import { topupAgainAfterPaid } from "@/lib/wallet";
 import { AppPage } from "./AppPage";
 import { TOPUP_PATH } from "./RenterDock";
 
@@ -75,7 +78,7 @@ export default function TopupResult() {
   if (missing) {
     return page(
       T.missingHeadline,
-      T.missingLede,
+      null,
       <Actions>
         <LinkButton to="/app/vi" variant="primary">
           {T.toWallet}
@@ -101,8 +104,9 @@ export default function TopupResult() {
 
   const o = order.data;
   if (o?.status === "paid") {
+    const again = topupAgainAfterPaid(o.balance, o.debt);
     return page(
-      T.paidHeadline,
+      again !== null ? T.paidDebtHeadline(o.debt ?? 0) : T.paidHeadline,
       null,
       <div role="status">
         <MoneyFigure
@@ -111,14 +115,16 @@ export default function TopupResult() {
           breakdown={o.balance != null ? T.newBalance(o.balance) : ""}
           size="sm"
         />
-        {o.debt ? (
-          <p className="m-0 mt-2 text-body-md text-danger-strong num">{T.debtLeft(o.debt)}</p>
-        ) : null}
-        <p className="m-0 mt-4 text-body-md text-ink-secondary">{T.paidNote}</p>
         <Actions>
-          <LinkButton to="/app" variant="primary">
-            {T.toMap}
-          </LinkButton>
+          {again !== null ? (
+            <LinkButton to={`${TOPUP_PATH}?so-tien=${again}`} variant="primary">
+              {T.again}
+            </LinkButton>
+          ) : (
+            <LinkButton to="/app" variant="primary">
+              {T.toMap}
+            </LinkButton>
+          )}
           <LinkButton to="/app/vi" variant="ghost">
             {T.toWallet}
           </LinkButton>
@@ -152,7 +158,7 @@ export default function TopupResult() {
           {T.checkAgain}
         </Button>
       ) : null}
-      <LinkButton to="/app/vi" variant={slow ? "ghost" : "primary"}>
+      <LinkButton to="/app/vi" variant="ghost">
         {T.toWallet}
       </LinkButton>
     </Actions>,

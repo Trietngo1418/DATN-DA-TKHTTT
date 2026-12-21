@@ -209,7 +209,7 @@ function RenterDrivingBody({ d }: { d: RenterDriving }) {
                     <Link
                       to={`${ADMIN_PATHS.trips}/${t.trip_id}`}
                       aria-label={T.tripLink(when, score)}
-                      className="text-ink no-underline hover:underline num"
+                      className="text-ink no-underline hover:underline focus-visible:underline num"
                     >
                       {when}
                     </Link>

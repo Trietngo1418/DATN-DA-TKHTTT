@@ -8,18 +8,18 @@ export const ERROR_TEXT = {
   FORBIDDEN: "Tài khoản này không có quyền làm việc đó.",
   NOT_FOUND: "Không tìm thấy nội dung cần mở.",
   METHOD_NOT_ALLOWED: "Thao tác này không được phép.",
-  INTERNAL_ERROR: "Máy chủ đang gặp sự cố, bạn thử lại sau ít phút nhé.",
+  INTERNAL_ERROR: "Đang có sự cố, thử lại sau ít phút.",
   SETTING_OUT_OF_RANGE: "Giá trị nằm ngoài khoảng cho phép.",
   SETTING_INVALID_TYPE: "Giá trị phải là số nguyên.",
   SETTING_UNKNOWN: "Mục cấu hình này không tồn tại.",
-  NETWORK_ERROR: "Không kết nối được máy chủ, hãy kiểm tra mạng rồi thử lại.",
+  NETWORK_ERROR: "Chưa kết nối được, kiểm tra mạng rồi thử lại.",
   // Tài khoản: đăng ký và kích hoạt
   EMAIL_INVALID: "Email chưa đúng dạng, bạn kiểm tra lại nhé.",
   EMAIL_NOT_UEH: "Hãy dùng email trường đuôi @st.ueh.edu.vn hoặc @ueh.edu.vn.",
   EMAIL_TAKEN: "Email này đã có tài khoản. Bạn đăng nhập hoặc lấy lại mật khẩu nhé.",
-  TERMS_NOT_ACCEPTED: "Bạn cần đồng ý điều khoản thì mới tạo được tài khoản.",
-  LOCATION_NOT_ALLOWED: "Bạn cần cho phép dùng vị trí thì mới tạo được tài khoản.",
-  EMAIL_NOT_REGISTERED: "Email này chưa đăng ký tài khoản.",
+  TERMS_NOT_ACCEPTED: "Đồng ý điều khoản sử dụng để tạo tài khoản.",
+  LOCATION_NOT_ALLOWED: "Cho phép dùng vị trí để tạo tài khoản.",
+  EMAIL_NOT_REGISTERED: "Dùng email trường đã đăng ký, đuôi @st.ueh.edu.vn hoặc @ueh.edu.vn.",
   ALREADY_ACTIVATED: "Tài khoản này đã kích hoạt rồi, bạn đăng nhập nhé.",
   OTP_INVALID: "Mã chưa đúng, bạn xem lại thư nhé.",
   OTP_EXPIRED: "Mã đã hết hạn hoặc đã có mã mới. Gửi lại mã để nhận mã khác.",
@@ -31,7 +31,7 @@ export const ERROR_TEXT = {
   ACCOUNT_NOT_ACTIVATED: "Tài khoản này chưa kích hoạt bằng mã gửi qua email.",
   ACCOUNT_DISABLED: "Tài khoản này đã ngừng hoạt động. Bạn liên hệ phòng quản lý xe để hỏi thêm.",
   RESET_TOO_SOON: "Vừa gửi link xong, bạn chờ ít giây rồi gửi lại.",
-  RESET_LINK_INVALID: "Link này không dùng được nữa, có thể đã dùng rồi hoặc đã có link mới hơn.",
+  RESET_LINK_INVALID: "Mở link trong thư mới nhất, hoặc gửi lại link.",
   RESET_LINK_EXPIRED: "Link đặt lại mật khẩu đã hết hạn.",
   // Tài khoản: hồ sơ và đổi mật khẩu
   PHONE_INVALID: "Số điện thoại cần 10 chữ số, bắt đầu bằng 0.",
@@ -39,15 +39,14 @@ export const ERROR_TEXT = {
   WRONG_PASSWORD: "Mật khẩu hiện tại chưa đúng.",
   PASSWORD_UNCHANGED: "Mật khẩu mới cần khác mật khẩu hiện tại.",
   // Tài khoản bị Quản trị viên khóa (FR-31): không giữ xe, không mở khóa được.
-  ACCOUNT_LOCKED:
-    "Tài khoản đang bị khóa nên chưa thuê xe được. Bạn liên hệ phòng quản lý xe để hỏi thêm.",
+  ACCOUNT_LOCKED: "Tài khoản đang bị khóa, liên hệ phòng quản lý xe.",
   // Cảnh báo
   ALERT_NOT_FOUND: "Cảnh báo này không còn trong danh sách.",
   ALERT_TAKEN: "Việc này đã có người khác nhận.",
   ALERT_NOT_CLAIMED: "Cần nhận việc trước khi đánh dấu đã xử lý.",
   ALERT_RESOLVED: "Cảnh báo này đã được xử lý.",
   // Thuê xe: Đặt giữ và kiểm điều kiện mở khóa
-  VEHICLE_NOT_FOUND: "Không có xe nào mang mã này. Bạn xem lại mã in trên xe nhé.",
+  VEHICLE_NOT_FOUND: "Không có xe nào mang mã này, xem lại mã in trên thân xe.",
   VEHICLE_UNAVAILABLE: "Xe này vừa có người giữ hoặc đang được thuê. Bạn chọn xe khác nhé.",
   RESERVATION_EXISTS: "Bạn đang giữ một xe khác. Hủy giữ xe đó rồi mới giữ được xe này.",
   RESERVATION_NOT_FOUND: "Lượt giữ xe đã hết hạn hoặc đã hủy.",
@@ -56,11 +55,11 @@ export const ERROR_TEXT = {
   TOPUP_NOT_FOUND: "Không tìm thấy đơn nạp này.",
   // Chuyến: mở khóa, trả xe, ảnh
   TRIP_NOT_FOUND: "Bạn không có chuyến nào đang đi.",
-  COMMAND_NOT_FOUND: "Không tìm thấy lệnh gửi tới xe này.",
+  COMMAND_NOT_FOUND: "Không tìm thấy lượt mở khóa hay khóa xe này.",
   OUTSIDE_STATION: "Xe đang ở ngoài bãi nên chưa trả được. Bạn dắt xe vào bãi gần nhất nhé.",
   IN_NO_PARKING_ZONE:
     "Xe đang trong vùng cấm đỗ nên chưa trả được. Bạn dắt xe tới bãi gần nhất nhé.",
-  LOCATION_STALE: "Xe chưa gửi vị trí mới nên chưa trả được, bạn thử lại sau ít giây nhé.",
+  LOCATION_STALE: "Chưa lấy được vị trí xe, thử lại sau ít giây.",
   STATION_NOT_FOUND: "Không tìm thấy bãi xe này.",
   HELMET_CHECK_REQUIRED: "Xe đạp điện cần ảnh đội mũ bảo hiểm trước khi mở khóa.",
   HELMET_CHECK_INVALID: "Ảnh đội mũ đã hết hạn hoặc đã dùng rồi, bạn chụp lại nhé.",
@@ -73,7 +72,7 @@ export const ERROR_TEXT = {
   REFUND_EXCEEDS_FARE: "Số tiền mong hoàn không được vượt cước của chuyến.",
   CASE_NOT_FOUND: "Không tìm thấy khiếu nại hay phiếu báo hỏng này.",
   // Xe, lệnh xe và bảo trì
-  COMMAND_PENDING: "Xe đang chờ xác nhận một lệnh khác, đợi lệnh đó xong rồi gửi tiếp.",
+  COMMAND_PENDING: "Xe chưa xong thao tác trước, chờ ít giây.",
   MAINTENANCE_BLOCKED: "Chưa đổi được trạng thái bảo trì của xe này.",
   RENTER_NOT_FOUND: "Không tìm thấy người thuê này.",
   // Báo hỏng và ảnh
@@ -91,7 +90,24 @@ export const ERROR_TEXT = {
 
 export type KnownErrorCode = keyof typeof ERROR_TEXT;
 
-export const FALLBACK_ERROR_TEXT = "Có lỗi xảy ra, bạn thử lại sau ít phút nhé.";
+export const FALLBACK_ERROR_TEXT = "Chưa làm được việc này, thử lại sau ít phút.";
+
+/** Mẫu chung đã duyệt 21/12/2026 (G-02, G-03): dải mất mạng mặc định và nút tải lại. Màn nào có
+ *  câu mất mạng riêng (bản đồ, chuyến, kết thúc) thì dùng câu của màn đó. */
+export const COMMON_TEXT = {
+  offline: "Đang mất mạng.",
+  retry: "Thử lại",
+} as const;
+
+/** Lỗi tải (G-04, G-05): "Chưa tải được <tên>." kèm nút Thử lại đứng cạnh. */
+export function loadErrorText(what: string): string {
+  return `Chưa tải được ${what}.`;
+}
+
+/** Lỗi tải có tự thử lại (G-06): không nói số giây hay cơ chế, chỉ nói đang thử lại. */
+export function retryingText(what: string): string {
+  return `Chưa tải được ${what}, đang thử lại.`;
+}
 
 export function isKnownErrorCode(code: string): code is KnownErrorCode {
   return Object.hasOwn(ERROR_TEXT, code);
@@ -112,11 +128,12 @@ export type UnlockReasonContext = {
 
 /** Lý do từ chối mở khóa (FR-10), mỗi lý do một câu riêng. Mã khớp `UnlockRefusal` của backend. */
 export const UNLOCK_REASON_TEXT = {
-  ACCOUNT_LOCKED: () => "Tài khoản của bạn đang bị khóa nên chưa thuê được xe.",
-  HAS_ACTIVE_TRIP: () => "Bạn đang có một chuyến chưa kết thúc. Kết thúc chuyến đó rồi mở xe khác.",
+  ACCOUNT_LOCKED: () => "Tài khoản đang bị khóa, liên hệ phòng quản lý xe.",
+  HAS_ACTIVE_TRIP: () => "Kết thúc chuyến đang đi rồi mới mở được xe khác.",
+  // Có số nợ thì số nằm ở tiêu đề hộp từ chối ("Trả nợ 23.500đ để mở N-03"), câu chỉ còn ý trả nợ trước.
   HAS_DEBT: (c: UnlockReasonContext) =>
     c.debt != null && c.debt > 0
-      ? `Bạn còn nợ cước ${formatMoney(c.debt)}. Tiền nạp vào ví sẽ trả nợ trước.`
+      ? "Tiền nạp sẽ trả khoản nợ này trước."
       : "Bạn còn nợ cước. Tiền nạp vào ví sẽ trả nợ trước.",
   BALANCE_LOW: (c: UnlockReasonContext) =>
     c.balance != null
@@ -124,7 +141,7 @@ export const UNLOCK_REASON_TEXT = {
       : "Số dư dưới 10.000đ, chưa đủ để mở khóa.",
   BATTERY_LOW: (c: UnlockReasonContext) =>
     c.batteryPct != null
-      ? `Pin ${c.code ?? "xe"} còn ${c.batteryPct}%, xe điện cần từ 20% mới cho thuê.`
-      : "Pin xe còn dưới 20%, xe điện cần từ 20% mới cho thuê.",
+      ? `Pin ${c.code ?? "xe"} còn ${c.batteryPct}%, cần từ 20% mới cho thuê.`
+      : "Pin dưới 20% nên chưa cho thuê.",
   MAJOR_DAMAGE_OPEN: () => "Xe này đang chờ sửa một lỗi nặng nên chưa cho thuê.",
 } as const satisfies Record<string, (c: UnlockReasonContext) => string>;

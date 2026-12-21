@@ -102,12 +102,12 @@ Chữ trang mở đầu dưới đây chốt ở cổng b ngày 13/12/2026 cho k
 | Tiêu đề trang mở đầu | Không có dấu chấm cuối | Chốt 30/11 |
 | Tên loại xe | Scooter điện · Xe đạp điện · Xe đạp | Dùng mọi nơi |
 | Tên bãi ở Cơ sở N | Bãi ký túc xá · Bãi giảng đường · Bãi tòa N1 · Bãi quảng trường | Chốt 28/11; thêm Bãi ký túc xá theo correct course 13/12 |
-| Menu người thuê | Lịch sử chuyến · Ví · Khiếu nại và báo hỏng · Bảng giá · Trợ giúp · Hồ sơ, đổi mật khẩu · Đăng xuất | Đã áp, chờ duyệt ở cổng 1 |
+| Menu người thuê | Lịch sử chuyến · Ví · Khiếu nại và báo hỏng · Bảng giá · Trợ giúp · Hồ sơ · Đăng xuất | Đã áp, chờ duyệt ở cổng 1 |
 | Chờ mở khóa | Xe mở xong mới tính tiền, có khi phải chờ tới 30 giây. | Đã áp, chờ duyệt ở cổng 1 |
-| Mở khóa thất bại | Chưa mở khóa được N-05 · Đã chờ 30 giây mà xe chưa mở. Chuyến chưa bắt đầu nên bạn không bị trừ tiền. · [Thử lại] [Chọn xe khác] | Đã áp |
-| Khóa xe thất bại | Chưa khóa được N-05 · Chuyến vẫn đang mở. Bấm khóa lại; tiền chỉ trừ một lần khi xe đã khóa. · [Khóa lại] [Gọi trợ giúp] | Đã áp |
-| Ngoài bãi | Chưa trả xe ở đây được · Bãi gần nhất là Bãi tòa N1, cách đây 120 m. Cước vẫn tính cho tới khi bạn trả xe. · [Chỉ đường tới bãi] [Tiếp tục chuyến] | Đã áp |
-| Yêu cầu trả xe | Trả xe này ở bãi gần nhất · Xe vừa bị báo hỏng nặng nên cần kiểm tra. Cước chỉ tính tới lúc bạn trả xe. | Đã áp |
+| Mở khóa thất bại | Chưa mở khóa được N-05 · Chuyến chưa bắt đầu nên bạn không bị trừ tiền. · [Thử lại] [Chọn xe khác] | Đã áp; câu sửa theo C-19 ngày 21/12 |
+| Khóa xe thất bại | Chưa khóa được N-05 · Chuyến vẫn mở. Khóa lại không làm trừ tiền hai lần. · [Khóa lại] [Gọi trợ giúp] | Đã áp; câu sửa theo C-24 ngày 21/12 |
+| Ngoài bãi | Chưa trả xe ở đây được · Bãi gần nhất là Bãi tòa N1, cách đây 120 m. Cước vẫn tính cho tới khi bạn trả xe. · [Chỉ đường tới Bãi tòa N1] [Tiếp tục chuyến]. Chỉ đường chỉ vẽ đường (nét đứt màu mực, tuyến tới điểm đến mờ đi), không đổi điểm đến; nhãn trên bản đồ và dòng trạng thái bãi cùng ghi bãi đang chỉ đường, cùng số mét với hộp này. Bỏ chỉ đường: mở Đổi, giữ bãi điểm đến | Đã áp; nút sửa theo C-15 ngày 21/12 |
+| Yêu cầu trả xe | Trả N-08 ở bãi gần nhất · Xe vừa bị báo hỏng nặng nên cần kiểm tra. Cước chỉ tính tới lúc bạn trả xe. (bỏ nhãn "Xe cần kiểm tra") | Đã áp; tiêu đề sửa theo C-18 ngày 21/12 |
 | Khóa từ xa khi xe đang chạy | Khóa N-08 khi xe đang chạy 11 km/h? Động cơ ngắt ngay. Xe không có chuyến nào. Chờ xe xác nhận tối đa 30 giây, quá hạn thì báo thất bại. · [Khóa N-08] [Hủy] | Giữ theo quyết định 28/11 |
 
 Tên của thao tác cuối chuyến ("Kết thúc chuyến" hay "Trả xe") còn chờ quyết định ở cổng 1; đến lúc đó nút trên màn chuyến giữ chữ "Kết thúc chuyến".

@@ -3,7 +3,7 @@ export const MAP_TEXT = {
   stationRenter: (name: string, available: number) => `${name}, ${available} xe sẵn sàng`,
   stationAdmin: (name: string, parked: number, capacity: number) =>
     `${name}, ${parked} trên ${capacity} chỗ đang có xe`,
-  noWebgl: "Máy này không chạy được WebGL nên chưa vẽ được bản đồ.",
+  noWebgl: "Trình duyệt này chưa hiện được bản đồ. Mở bằng Chrome hoặc Safari bản mới.",
 } as const;
 
 /** Thẻ xe cho Khách (nhịp 6 của trang mở đầu và bản đồ xe `/app`). */
@@ -33,6 +33,8 @@ export const GUEST_MAP_TEXT = {
   back: "Về trang mở đầu",
   signIn: "Đăng nhập",
   error: "Chưa tải được bản đồ xe, có thể mạng đang chập chờn. Bạn bấm thử lại nhé.",
+  /** Lỗi tải ở bản đồ `/app` (câu cũ ở trên còn cho trang mở đầu). */
+  loadError: "Chưa tải được bản đồ xe.",
   loading: "Đang tải xe ở Cơ sở N",
   empty: "Lúc này chưa có xe sẵn sàng ở Cơ sở N.",
   retry: "Thử lại",

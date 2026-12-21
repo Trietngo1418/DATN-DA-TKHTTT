@@ -29,6 +29,15 @@ export const tripDonePath = (tripId: string) => `/app/chuyen/xong/${encodeURICom
 /** Màn chụp Ảnh đội mũ trước khi mở khóa xe đạp điện, xe đạp (NT-08); kèm Bãi điểm đến nếu đã chọn. */
 export const helmetPath = (code: string, destination?: string | null) =>
   `/app/mu/${encodeURIComponent(code)}${destination ? `?den=${encodeURIComponent(destination)}` : ""}`;
+/** Màn quét mang theo xe và Bãi điểm đến đã chọn ở Chọn điểm đến: quét xong mới mở khóa, kèm
+ *  điểm đến; màn quét chỉ nhận đúng xe đó. `from: "map"` (xe đang giữ, mở từ bản đồ): đóng màn quét
+ *  thì về bản đồ thay vì về bước chọn điểm đến. */
+export const scanPath = (
+  code: string,
+  destination?: string | null,
+  from: "destination" | "map" = "destination",
+) =>
+  `/app/quet?xe=${encodeURIComponent(code)}${destination ? `&den=${encodeURIComponent(destination)}` : ""}${from === "map" ? "&tu=ban-do" : ""}`;
 /** Màn Chọn điểm đến trước khi mở khóa (NT-05, tùy chọn). */
 export const destinationPath = (code: string) => `/app/diem-den/${encodeURIComponent(code)}`;
 /** Gửi khiếu nại cước một Chuyến (NT-18). */

@@ -10,8 +10,11 @@ export function StationChips({
   value,
   onChange,
   disabled,
+  hideLegend = false,
 }: {
   legend: string;
+  /** Tên nhóm chỉ cho trình đọc màn hình (tiêu đề màn đã nói cùng ý). */
+  hideLegend?: boolean;
   options: readonly { id: string; name: string }[];
   value: string | null;
   onChange: (id: string) => void;
@@ -20,7 +23,11 @@ export function StationChips({
   const name = useId();
   return (
     <fieldset className="m-0 border-0 p-0" disabled={disabled}>
-      <legend className="mb-3 p-0 text-body-md font-semibold text-ink">{legend}</legend>
+      <legend
+        className={cn("mb-3 p-0 text-body-md font-semibold text-ink", hideLegend && "sr-only")}
+      >
+        {legend}
+      </legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => {
           const on = value === o.id;

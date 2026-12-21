@@ -49,19 +49,19 @@ export function useUnclaimedAlerts(enabled: boolean): number {
   return open.data ? unclaimedCount(open.data.items) : 0;
 }
 
+/** Nhận việc, đóng việc đã nhận, hoặc "close": nhận rồi đóng luôn trong một bước (Cảnh báo đã hết
+ *  điều kiện, nhóm "Có thể đóng"; backend chỉ cho người đã nhận đóng). */
 export function useAlertAction() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, action }: { id: string; action: "claim" | "resolve" }) =>
-      unwrap(
-        action === "claim"
-          ? api.POST("/api/v1/staff/alerts/{alert_id}/claim", {
-              params: { path: { alert_id: id } },
-            })
-          : api.POST("/api/v1/staff/alerts/{alert_id}/resolve", {
-              params: { path: { alert_id: id } },
-            }),
-      ),
+    mutationFn: async ({ id, action }: { id: string; action: "claim" | "resolve" | "close" }) => {
+      const path = { params: { path: { alert_id: id } } };
+      if (action !== "resolve") {
+        await unwrap(api.POST("/api/v1/staff/alerts/{alert_id}/claim", path));
+        if (action === "claim") return;
+      }
+      await unwrap(api.POST("/api/v1/staff/alerts/{alert_id}/resolve", path));
+    },
     onSettled: () => qc.invalidateQueries({ queryKey: alertKeys.all }),
   });
 }

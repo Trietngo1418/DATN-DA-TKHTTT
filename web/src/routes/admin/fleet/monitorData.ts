@@ -1,7 +1,8 @@
-// Dữ liệu của dải số và hàng việc nổi trên bản đồ đội xe (story 5.7; EXPERIENCE.md K1, K2, K3).
-// Luật trình bày (14/12/2026): việc gấp nhất thành số lớn kèm một câu; việc khác là dòng có chấm, ghi
-// thẳng phần chênh, nêu tên bãi hay xe tệ nhất và việc cần làm; số trong ngưỡng không ghi; không có
-// gì thì một câu yên tâm. Hàm thuần, có test.
+// Dữ liệu của hàng việc và dải số nổi trên bản đồ đội xe (story 5.7; EXPERIENCE.md K1, K2, K3).
+// Audit 21/12 (quyết định 5B): "việc" là Cảnh báo và Báo hỏng; mọi con số việc trên web quản trị
+// (chuông, thanh bên, khối việc, tab cơ sở) đếm bằng `jobCounts` trên cùng `/staff/work-queue`, cùng
+// luật với `count_jobs` của backend. Số lớn duy nhất của khối việc là số việc quá hạn; K1, K2, cao
+// điểm là dòng có chấm. Hàm thuần, có test.
 import type { components } from "@/api/schema";
 import { MONITOR_TEXT as T, TOOLBAR_TEXT } from "@/copy/admin";
 import { ALERT_KIND_TEXT } from "@/copy/alerts";
@@ -20,11 +21,12 @@ export const K2_OFF_PEAK = 120;
 const UNUSABLE = ["low_battery", "maintenance", "offline"] as const;
 type Unusable = (typeof UNUSABLE)[number];
 
-/** Thời lượng: dưới 1 giờ theo phút, dưới 2 ngày theo giờ ("2 giờ 10"), còn lại theo ngày. */
+/** Thời lượng: dưới 1 giờ theo phút, dưới 1 ngày theo giờ ("2 giờ 10"), từ 1 ngày chỉ ghi ngày
+ *  ("6 ngày", không "147 giờ 16"). */
 export function span(minutes: number): string {
   const m = Math.max(0, Math.round(minutes));
   if (m < 60) return T.minutes(m);
-  if (m < 48 * 60) return T.hours(Math.floor(m / 60), m % 60);
+  if (m < 24 * 60) return T.hours(Math.floor(m / 60), m % 60);
   return T.days(Math.floor(m / (24 * 60)));
 }
 
@@ -77,58 +79,133 @@ export function lateMinutes(i: Pick<WorkItem, "deadline_at">, now: number): numb
   return Math.floor((now - new Date(i.deadline_at).getTime()) / 60_000);
 }
 
-/** Dòng phụ: "Bãi quảng trường · chờ 2 giờ 10 · quá hạn 10 phút · Hùng". */
+/** Cảnh báo mà điều kiện đã hết (xe đã dựng lại, đã về vùng): backend không tính quá hạn dù hạn
+ *  nhận đã qua (`monitor._item`, `cleared`). Việc này chỉ còn chờ người đóng: không tô đỏ, xếp
+ *  cuối, không giao nút "Nhận việc". */
+export function isCleared(
+  i: Pick<WorkItem, "kind" | "overdue" | "deadline_at">,
+  now: number,
+): boolean {
+  const late = lateMinutes(i, now);
+  return i.kind === "alert" && !i.overdue && late !== null && late > 0;
+}
+
+/** Dòng phụ: "Bãi quảng trường · chờ 2 giờ 10 · nhận trong 3 phút · Hùng". Việc quá hạn (theo cờ
+ *  `overdue` của API) thì phần trễ đứng riêng ở đầu dòng và bỏ tuổi việc (một con số thời gian mỗi
+ *  dòng). Cảnh báo đã hết điều kiện chỉ ghi tuổi việc. */
 export function workDetail(
-  i: Pick<WorkItem, "station_name" | "age_minutes" | "deadline_at" | "status" | "assignee_name">,
+  i: Pick<
+    WorkItem,
+    "station_name" | "age_minutes" | "deadline_at" | "status" | "assignee_name" | "overdue"
+  >,
   now: number,
 ): { text: string; late: string | null } {
   const parts: string[] = [];
   if (i.station_name) parts.push(i.station_name);
-  parts.push(T.wait(span(i.age_minutes)));
   const late = lateMinutes(i, now);
   let lateText: string | null = null;
-  if (late !== null && late > 0) lateText = T.late(span(late));
-  else if (late !== null)
-    parts.push(i.status === "new" ? T.claimIn(span(-late)) : T.left(span(-late)));
+  if (i.overdue && late !== null && late > 0) lateText = T.late(span(late));
+  else {
+    parts.push(T.wait(span(i.age_minutes)));
+    if (late !== null && late <= 0)
+      parts.push(i.status === "new" ? T.claimIn(span(-late)) : T.left(span(-late)));
+  }
   if (i.assignee_name) parts.push(i.assignee_name);
   return { text: parts.join(" · "), late: lateText };
 }
 
-export type Chip = { text: string; tone: "overdue" | "default" };
-
-/** Chip cuối dòng: chỉ quá hạn và Xe chạy khi không có chuyến, ra khỏi vùng chưa ai nhận mới đỏ. */
-export function workChip(i: Pick<WorkItem, "kind" | "status" | "overdue" | "urgent">): Chip {
-  if (i.overdue) return { text: T.chip.overdue, tone: "overdue" };
-  if (i.kind === "violation") return { text: T.chip.review, tone: "default" };
-  if (i.status === "in_progress") return { text: T.chip.working, tone: "default" };
-  return { text: T.chip.fresh, tone: i.urgent ? "overdue" : "default" };
+/** Chip cuối dòng: chỉ việc đang có người xử lý. Quá hạn đã đỏ ở dòng phụ, "Mới" là mặc định nên
+ *  không gắn chip (F-08, luật danh sách). */
+export function workChip(i: Pick<WorkItem, "status">): string | null {
+  return i.status === "in_progress" ? T.chip.working : null;
 }
 
-/** Việc của Cơ sở đang xem (API không lọc), giữ thứ tự của API; số việc ở từng Cơ sở khác. */
-export function splitByCampus(
+/** Việc đếm và hiện trên bản đồ: Cảnh báo và Báo hỏng. Cờ chờ xét nằm ở trang Chuyến. */
+export function isJob(i: Pick<WorkItem, "kind">): boolean {
+  return i.kind === "alert" || i.kind === "damage";
+}
+
+/** Cơ sở của việc: trường `campus` của API; API cũ chưa có thì tra theo Xe của đội xe. */
+export function itemCampus(
+  i: Pick<WorkItem, "vehicle_id"> & { campus?: string | null },
+  campusOf?: ReadonlyMap<string, CampusKey>,
+): CampusKey | null {
+  return (i.campus as CampusKey | null | undefined) ?? campusOf?.get(i.vehicle_id) ?? null;
+}
+
+export type JobCounts = { alerts: number; damage: number; overdue: number; total: number };
+
+/** Hàm đếm việc duy nhất của web quản trị: toàn hệ thống (`campus` bỏ trống) hay một Cơ sở. */
+export function jobCounts(
   items: readonly WorkItem[],
-  campusOf: ReadonlyMap<string, CampusKey>,
-  campus: CampusKey,
-): { here: WorkItem[]; others: [CampusKey, number][] } {
-  const here: WorkItem[] = [];
-  const others = new Map<CampusKey, number>();
+  campus?: CampusKey | null,
+  campusOf?: ReadonlyMap<string, CampusKey>,
+): JobCounts {
+  const out: JobCounts = { alerts: 0, damage: 0, overdue: 0, total: 0 };
   for (const i of items) {
-    const c = campusOf.get(i.vehicle_id);
-    if (!c) continue;
-    if (c === campus) here.push(i);
-    else others.set(c, (others.get(c) ?? 0) + 1);
+    if (!isJob(i)) continue;
+    if (campus && itemCampus(i, campusOf) !== campus) continue;
+    out.total += 1;
+    if (i.kind === "alert") out.alerts += 1;
+    else out.damage += 1;
+    if (i.overdue) out.overdue += 1;
   }
-  return { here, others: [...others.entries()].sort(([a], [b]) => a.localeCompare(b)) };
+  return out;
 }
 
-/** Ba số của dải: K1 và việc quá hạn của Cơ sở đang xem (Cơ sở khác có việc quá hạn thì thêm một
- *  dòng chuyển sang), K2 bãi hết xe lâu nhất toàn hệ thống. `vehicles`: mọi Xe. */
+/** Việc của một Cơ sở theo độ trễ: quá hạn lâu nhất trước, rồi việc gấp, rồi theo thứ tự của API;
+ *  cảnh báo đã hết điều kiện xếp cuối. */
+export function jobsByLateness(
+  items: readonly WorkItem[],
+  campus: CampusKey,
+  now: number,
+  campusOf?: ReadonlyMap<string, CampusKey>,
+): WorkItem[] {
+  const here = items.filter((i) => isJob(i) && itemCampus(i, campusOf) === campus);
+  const rank = (i: WorkItem) => (i.overdue ? 0 : i.urgent ? 1 : isCleared(i, now) ? 3 : 2);
+  return here
+    .map((i, k) => ({ i, k, late: i.overdue ? (lateMinutes(i, now) ?? 0) : 0 }))
+    .sort((a, b) => rank(a.i) - rank(b.i) || b.late - a.late || a.k - b.k)
+    .map((x) => x.i);
+}
+
+/** Cơ sở khác có việc quá hạn, theo thứ tự tab: lối "Sang Cơ sở A để xử lý" (F-10). */
+export function overdueElsewhere(
+  items: readonly WorkItem[],
+  campus: CampusKey,
+  order: readonly CampusKey[],
+  campusOf?: ReadonlyMap<string, CampusKey>,
+): [CampusKey, number][] {
+  return order
+    .filter((c) => c !== campus)
+    .map((c) => [c, jobCounts(items, c, campusOf).overdue] as [CampusKey, number])
+    .filter(([, n]) => n > 0);
+}
+
+/** Đầu khối việc: số lớn chỉ đếm việc quá hạn của Cơ sở đang xem (một việc thì ghi trễ bao lâu).
+ *  Cơ sở này không có việc quá hạn thì không có số lớn, chỉ còn lối sang Cơ sở khác có việc quá hạn
+ *  (F-10). `here`: việc của Cơ sở đang xem theo `jobsByLateness`. */
+export function queueLead(
+  here: readonly WorkItem[],
+  elsewhere: readonly [CampusKey, number][],
+  now: number,
+): { figure: string | null; elsewhere: CampusKey[] } {
+  const overdue = here.filter((i) => i.overdue);
+  const top = overdue[0];
+  if (!top) return { figure: null, elsewhere: elsewhere.map(([c]) => c) };
+  const figure =
+    overdue.length === 1
+      ? T.leadLate(span(lateMinutes(top, now) ?? 0))
+      : T.leadOverdue(overdue.length);
+  return { figure, elsewhere: [] };
+}
+
+/** Dòng có chấm dưới hàng việc: K1 của Cơ sở đang xem, K2 bãi hết xe lâu nhất toàn hệ thống. Việc
+ *  quá hạn không nằm ở đây: đó là số lớn của khối việc. `vehicles`: mọi Xe. */
 export function stripView(
   strip: Strip,
   campus: CampusKey,
   vehicles: readonly Pick<StaffVehicle, "id" | "status" | "campus">[],
-  items: readonly WorkItem[],
-  now: number,
 ): StripView {
   const lines: StripLine[] = [];
   const here = vehicles.filter((v) => v.campus === campus);
@@ -180,44 +257,7 @@ export function stripView(
     }
   }
 
-  const { here: mine, others } = splitByCampus(
-    items.filter((i) => i.overdue),
-    new Map(vehicles.map((v) => [v.id, v.campus])),
-    campus,
-  );
-  const overdue = mine
-    .map((i) => ({ i, late: lateMinutes(i, now) ?? 0 }))
-    .sort((a, b) => b.late - a.late);
-  const top = overdue[0];
-  if (top) {
-    // Giữa câu thì viết thường chữ đầu của "Ảnh trả xe"; mã xe đứng đầu thì giữ nguyên.
-    const what = workWhat(top.i);
-    const inline = top.i.kind === "violation" ? what.charAt(0).toLowerCase() + what.slice(1) : what;
-    lines.push({
-      key: "overdue",
-      tone: "alert",
-      text:
-        overdue.length === 1
-          ? T.overdueOne(what, span(top.late))
-          : T.overdueMany(overdue.length, inline, span(top.late)),
-      figure: overdue.length === 1 ? T.leadLate(span(top.late)) : T.leadOverdue(overdue.length),
-      lead:
-        overdue.length === 1 ? T.leadOverdueOne(what) : T.leadOverdueMany(inline, span(top.late)),
-      target: workTarget(top.i),
-    });
-  }
-  for (const [c, n] of others) {
-    lines.push({
-      key: `overdue-${c}`,
-      tone: "alert",
-      text: T.overdueElsewhere(campusLabel(c), n),
-      figure: T.leadOverdue(n),
-      lead: T.leadElsewhere(campusLabel(c)),
-      target: { kind: "campus", campus: c },
-    });
-  }
-
-  // Đỏ trước vàng; cùng màu thì giữ thứ tự K1, K2, việc quá hạn.
+  // Đỏ trước vàng; cùng màu thì giữ thứ tự K1, K2.
   lines.sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "alert" ? -1 : 1));
   return { lines };
 }

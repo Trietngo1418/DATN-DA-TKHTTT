@@ -22,7 +22,7 @@ import { fareParts } from "../money/complaintData";
 import { TrackMap } from "../money/TrackMap";
 import { ADMIN_PATHS } from "../nav";
 import { AdminToolbar, usePerms } from "../shell";
-import { Card, CardTitle } from "../ui";
+import { linkClass as backLinkClass, Card, CardTitle } from "../ui";
 import {
   type TripDetail as Detail,
   minutesOf,
@@ -52,10 +52,7 @@ export function TripDetail() {
     <>
       <title>{SHELL_TEXT.title(T.detail)}</title>
       <AdminToolbar title={T.detail}>
-        <Link
-          to={ADMIN_PATHS.trips}
-          className="text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
-        >
+        <Link to={ADMIN_PATHS.trips} className={cn(backLinkClass, "text-body-md")}>
           {T.back}
         </Link>
       </AdminToolbar>
@@ -150,7 +147,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const linkClass = "text-ink no-underline hover:underline";
+const linkClass = "text-ink no-underline hover:underline focus-visible:underline";
 
 function InfoCard({
   t,

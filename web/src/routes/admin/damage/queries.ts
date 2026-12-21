@@ -18,6 +18,8 @@ export const damageKeys = {
 
 /** Panel xe (story 5.3) hiện Báo hỏng chưa xong của xe: sửa phiếu thì làm mới cả panel. */
 const PANEL_PREFIX = ["staff", "vehicle-panel"] as const;
+/** Hàng việc (nguồn đếm của chuông, thanh bên, khối việc): phiếu đổi thì số đếm đổi ngay. */
+const QUEUE_KEY = ["staff", "alerts", "work-queue"] as const;
 
 /** Có SSE thì vẫn hỏi lại thưa để bù sự kiện lỡ khi rớt mạng. */
 const DAMAGE_POLL_MS = 30_000;
@@ -97,6 +99,7 @@ export function usePatchReport(id: string) {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: damageKeys.all });
       void qc.invalidateQueries({ queryKey: PANEL_PREFIX });
+      void qc.invalidateQueries({ queryKey: QUEUE_KEY });
       // Phiếu nặng đưa xe vào bảo trì: bản đồ đội xe đổi màu chấm.
       void qc.invalidateQueries({ queryKey: adminKeys.fleet });
     },
@@ -104,17 +107,17 @@ export function usePatchReport(id: string) {
 }
 
 /** Phiếu mới hay phiếu đổi (của mình hay người khác) làm mới danh sách, chi tiết và panel xe. */
-export function useDamageStream() {
+export function useDamageStream(enabled = true) {
   const qc = useQueryClient();
-  useEffect(
-    () =>
-      adminStream.subscribe(
-        ["maintenance.damage_report_created", "maintenance.damage_report_changed"],
-        () => {
-          void qc.invalidateQueries({ queryKey: damageKeys.all });
-          void qc.invalidateQueries({ queryKey: PANEL_PREFIX });
-        },
-      ),
-    [qc],
-  );
+  useEffect(() => {
+    if (!enabled) return;
+    return adminStream.subscribe(
+      ["maintenance.damage_report_created", "maintenance.damage_report_changed"],
+      () => {
+        void qc.invalidateQueries({ queryKey: damageKeys.all });
+        void qc.invalidateQueries({ queryKey: PANEL_PREFIX });
+        void qc.invalidateQueries({ queryKey: QUEUE_KEY });
+      },
+    );
+  }, [qc, enabled]);
 }

@@ -18,7 +18,7 @@ import { adminErrorText } from "../forms";
 import { ADMIN_PATHS } from "../nav";
 import { AdminToolbar, usePerms } from "../shell";
 import { TripHistory } from "../trips/TripHistory";
-import { Card, CardTitle } from "../ui";
+import { Card, CardTitle, linkClass } from "../ui";
 import { displayName, type RenterDetail, renterState } from "./renterData";
 import { WalletBlock } from "./WalletBlock";
 
@@ -37,10 +37,7 @@ export function RenterProfile() {
     <>
       <title>{SHELL_TEXT.title(T.profile)}</title>
       <AdminToolbar title={T.profile}>
-        <Link
-          to={ADMIN_PATHS.renters}
-          className="text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
-        >
+        <Link to={ADMIN_PATHS.renters} className={cn(linkClass, "text-body-md")}>
           {T.back}
         </Link>
       </AdminToolbar>

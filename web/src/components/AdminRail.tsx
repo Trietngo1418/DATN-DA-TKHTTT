@@ -3,7 +3,8 @@
 // người dùng nền mist ở đáy. Mục là NavLink nên
 // mục đang ở tự đổi theo đường dẫn và có `aria-current="page"`. Mục không có quyền thì không
 // truyền vào (EXPERIENCE.md: không có màn "bị chặn"). Màn thấp thì chỉ danh sách mục cuộn, ô người
-// dùng (đổi mật khẩu, đăng xuất) luôn thấy ở đáy.
+// dùng luôn thấy ở đáy; lối phụ (đổi mật khẩu, đăng xuất) nằm trong menu ba chấm cạnh tên (luật link
+// 21/12: không đặt lối chữ gạch chân).
 import type * as React from "react";
 import { NavLink } from "react-router";
 import { OVERLAY_TEXT } from "@/copy/overlay";
@@ -26,7 +27,7 @@ export type AdminRailProps = {
   brand: React.ReactNode;
   groups: RailGroup[];
   user: { initials: string; name: string; role: string };
-  /** Lối của ô người dùng (đổi mật khẩu, đăng xuất), xếp dưới tên trong cùng ô. */
+  /** Lối của ô người dùng (nút menu ba chấm), đặt cuối hàng tên. */
   userActions?: React.ReactNode;
   className?: string;
 };
@@ -70,8 +71,8 @@ export function AdminRail({ brand, groups, user, userActions, className }: Admin
           </div>
         ))}
       </nav>
-      <div className="mt-2 flex shrink-0 flex-col gap-2 rounded-toast bg-mist p-3">
-        <div className="flex items-center gap-2.5">
+      <div className="relative mt-2 flex shrink-0 flex-col gap-2 rounded-toast bg-mist p-3">
+        <div className="flex min-w-0 items-center gap-2.5">
           <span
             aria-hidden
             className="grid size-9 shrink-0 place-items-center rounded-full bg-ink font-semibold text-body-sm text-card"
@@ -79,11 +80,13 @@ export function AdminRail({ brand, groups, user, userActions, className }: Admin
             {user.initials}
           </span>
           <span className="flex min-w-0 flex-col">
-            <b className="truncate text-body-sm font-semibold">{user.name}</b>
+            <b className={cn("truncate text-body-sm font-semibold", userActions && "pr-8")}>
+              {user.name}
+            </b>
             <span className="text-body-sm text-ink-secondary">{user.role}</span>
           </span>
+          {userActions ? <span className="absolute top-2 right-2">{userActions}</span> : null}
         </div>
-        {userActions}
       </div>
     </aside>
   );

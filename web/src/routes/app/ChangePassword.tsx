@@ -48,7 +48,7 @@ export default function ChangePassword() {
 
   const code = change.error instanceof ApiError ? change.error.code : null;
   const currentError = issues.current
-    ? PASSWORD_PROBLEM_TEXT.empty
+    ? T.currentEmpty
     : code === "WRONG_PASSWORD"
       ? errorText(code)
       : null;

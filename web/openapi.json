@@ -2465,6 +2465,62 @@
         ]
       }
     },
+    "/api/v1/me/trips/current/guide": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Đường từ Xe tới một Bãi để chỉ đường giữa Chuyến; không đổi điểm đến, km giữ nguyên",
+        "operationId": "guide_api_v1_me_trips_current_guide_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestinationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteEstimateOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/unlocks/{command_id}": {
       "get": {
         "tags": [
@@ -14828,7 +14884,8 @@
           },
           "overdue": {
             "type": "integer",
-            "title": "Overdue"
+            "title": "Overdue",
+            "description": "Việc quá hạn (Cảnh báo, Báo hỏng), cùng hàm đếm với hàng việc"
           },
           "oldest_overdue_minutes": {
             "anyOf": [
@@ -16762,6 +16819,18 @@
             ],
             "title": "Trip Id"
           },
+          "vehicle_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Code",
+            "description": "Mã xe của Chuyến (giao dịch cước, hoàn khiếu nại), ví dụ N-05"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -16907,6 +16976,17 @@
             ],
             "title": "Category",
             "description": "Loại lỗi của Báo hỏng; Cảnh báo, cờ thì null"
+          },
+          "campus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CampusCode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Cơ sở của Xe; web đếm việc theo Cơ sở bằng trường này"
           }
         },
         "type": "object",

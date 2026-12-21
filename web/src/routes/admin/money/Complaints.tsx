@@ -25,6 +25,7 @@ import {
   ListCard,
   ListEmpty,
   ListFilters,
+  linkClass,
   PillSelect,
   personRowClass,
   tdClass,
@@ -41,8 +42,8 @@ import {
   type ComplaintStatus,
   categoryLabel,
   complaintAiView,
+  disputedPart,
   fareParts,
-  maxRefund,
   readFilter,
   renterLabel,
   STATUSES,
@@ -172,7 +173,7 @@ function ComplaintRow({ c, now, onOpen }: { c: StaffComplaint; now: Date; onOpen
             e.stopPropagation();
             onOpen();
           }}
-          className="block max-w-full cursor-pointer truncate text-left font-semibold text-ink hover:underline"
+          className="block max-w-full cursor-pointer truncate text-left font-semibold text-ink hover:underline focus-visible:underline"
         >
           {renterLabel(c)}
         </button>
@@ -203,7 +204,7 @@ function ComplaintPage({ id }: { id: string }) {
       <AdminToolbar title={T.detail}>
         <Link
           to={rest ? `${pathname}?${rest}` : pathname}
-          className="text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
+          className={cn(linkClass, "text-body-md")}
         >
           {T.back}
         </Link>
@@ -260,19 +261,26 @@ function ComplaintDetail({ id }: { id: string }) {
   const c = detail.data;
   const track = c.track ?? [];
   const tripAt = `${formatDate(c.trip_started_at)} ${formatTime(c.trip_started_at)}`;
+  const part = disputedPart(c);
   return (
     <div className="grid min-h-0 flex-1 grid-cols-12 items-start gap-4 overflow-y-auto">
       <div className="col-span-8 flex min-w-0 flex-col gap-4">
         <Card className="flex flex-col gap-4">
+          {/* Dòng to nhất là số tiền đang bàn (F-31); người gửi xuống dòng phụ. */}
           <header className="flex flex-col gap-1.5">
-            <h2 className="m-0 font-semibold text-ink text-title-page">{renterLabel(c)}</h2>
+            <h2 className="m-0 text-pretty font-semibold text-ink text-title-page num">
+              {T.claimLine(
+                formatMoney(c.requested_amount),
+                c.fare ? formatMoney(c.fare.total) : null,
+                part === null ? null : formatMoney(part),
+              )}
+            </h2>
             <p className="m-0 text-body-md text-ink-secondary num">
+              {c.renter_name ? `${c.renter_name} · ` : null}
               {T.head(c.renter_email, shortId(c.id))}
             </p>
           </header>
-          <blockquote className="m-0 border-ink border-l-2 pl-3 text-body-lg text-ink">
-            {c.content}
-          </blockquote>
+          <blockquote className="m-0 text-body-lg text-ink">{c.content}</blockquote>
           <dl className="m-0 grid grid-cols-2 gap-x-8">
             <Line label={T.trip}>{T.tripValue(c.vehicle_code, tripAt)}</Line>
             <Line label={T.distance}>{formatDistance(c.actual_m)}</Line>
@@ -283,7 +291,6 @@ function ComplaintDetail({ id }: { id: string }) {
             >
               {c.fare ? formatMoney(c.fare.total) : T.noFare}
             </Line>
-            <Line label={T.requested}>{formatMoney(c.requested_amount)}</Line>
             <Line label={T.refunded}>{formatMoney(c.refunded_for_trip)}</Line>
             {track.length === 0 ? (
               <Line label={T.route}>
@@ -473,11 +480,7 @@ function DecisionCard({
             />
           </fieldset>
           {decision === "accept" ? (
-            <Field
-              label={T.amount}
-              error={amountIssue ? amountText(amountIssue, c) : null}
-              hint={T.amountHint(formatMoney(c.requested_amount), formatMoney(maxRefund(c)))}
-            >
+            <Field label={T.amount} error={amountIssue ? amountText(amountIssue, c) : null}>
               {(p) => (
                 <input
                   {...p}
@@ -492,7 +495,7 @@ function DecisionCard({
               )}
             </Field>
           ) : null}
-          <Field label={T.note} hint={T.noteHint}>
+          <Field label={T.note}>
             {(p) => (
               <textarea
                 {...p}

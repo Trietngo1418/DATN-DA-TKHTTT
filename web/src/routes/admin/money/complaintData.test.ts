@@ -3,6 +3,7 @@ import {
   amountProblem,
   amountProblemOf,
   complaintAiView,
+  disputedPart,
   fareParts,
   maxRefund,
   readFilter,
@@ -63,6 +64,19 @@ describe("khiếu nại cước", () => {
     expect(suggestedRefund(complaint({ refunded_for_trip: 20_000 }))).toBe(550);
     expect(suggestedRefund(complaint())).toBe(1_600);
     expect(maxRefund(complaint({ fare: null }))).toBe(0);
+  });
+
+  it("điền sẵn đúng phần bị khiếu nại, không phải số người thuê đòi khi đòi nhiều hơn", () => {
+    // GPS lệch: phần bị khiếu nại là tiền theo km (6.550đ); đòi 9.000đ thì chỉ điền 6.550đ.
+    expect(disputedPart(complaint())).toBe(6_550);
+    expect(suggestedRefund(complaint({ requested_amount: 9_000 }))).toBe(6_550);
+    expect(disputedPart(complaint({ category: "wrong_time" }))).toBe(13_000);
+    expect(disputedPart(complaint({ category: "double_charge" }))).toBe(20_550);
+    // Chưa biết khoản nào: điền số đòi, không vượt phần còn hoàn được.
+    expect(disputedPart(complaint({ category: "other" }))).toBeNull();
+    expect(suggestedRefund(complaint({ category: "other", requested_amount: 30_000 }))).toBe(
+      20_550,
+    );
   });
 
   it("kiểm ô số tiền: trống, bằng 0, vượt phần còn hoàn được", () => {

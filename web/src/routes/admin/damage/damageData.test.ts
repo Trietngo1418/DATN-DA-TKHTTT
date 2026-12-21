@@ -2,15 +2,18 @@ import { describe, expect, it } from "vitest";
 import {
   ageOf,
   changeBits,
+  closeProblem,
   type Draft,
   draftOf,
   draftProblem,
+  dueAt,
   isOverdue,
   overdueFirst,
   patchOf,
   readPage,
   readView,
   reportCode,
+  reportTitle,
   statusAllowed,
   stepFor,
 } from "./damageData";
@@ -37,21 +40,48 @@ describe("mã phiếu và hạn", () => {
   it("lấy 4 ký tự cuối, viết hoa", () => {
     expect(reportCode("7c9e6679-7425-40de-944b-e07fc1f90ae7")).toBe("BH-0AE7");
   });
-  it("quá hạn chỉ khi chưa xong và đã qua hạn", () => {
+  it("hạn theo K3 như hàng việc: chưa nhận xét hạn nhận, đã nhận xét hạn xong", () => {
     const now = Date.parse("2026-12-14T10:00:00Z");
-    expect(isOverdue({ status: "new", due_at: "2026-12-14T09:00:00Z" }, now)).toBe(true);
-    expect(isOverdue({ status: "resolved", due_at: "2026-12-14T09:00:00Z" }, now)).toBe(false);
-    expect(isOverdue({ status: "in_progress", due_at: "2026-12-15T09:00:00Z" }, now)).toBe(false);
+    const sent = (h: number) => new Date(now - h * 3_600_000).toISOString();
+    const r = (over: Partial<Parameters<typeof isOverdue>[0]>) => ({
+      status: "new" as const,
+      severity: null,
+      created_at: sent(1),
+      claimed_at: null,
+      ...over,
+    });
+    // Nặng chưa ai nhận: hạn nhận 4 giờ.
+    expect(isOverdue(r({ severity: "major", created_at: sent(5) }), now)).toBe(true);
+    expect(isOverdue(r({ severity: "major", created_at: sent(3) }), now)).toBe(false);
+    // Nặng đã nhận: hạn xong 48 giờ.
+    const claimed = { status: "in_progress" as const, claimed_at: sent(4) };
+    expect(isOverdue(r({ ...claimed, severity: "major", created_at: sent(5) }), now)).toBe(false);
+    expect(isOverdue(r({ ...claimed, severity: "major", created_at: sent(49) }), now)).toBe(true);
+    // Chưa đặt mức thì theo mức nhẹ: hạn nhận 24 giờ, hạn xong 7 ngày.
+    expect(isOverdue(r({ created_at: sent(25) }), now)).toBe(true);
+    expect(isOverdue(r({ ...claimed, created_at: sent(25) }), now)).toBe(false);
+    expect(dueAt(r({ created_at: sent(0) }))).toBe(now + 24 * 3_600_000);
+    // Đã xong thì không quá hạn.
+    expect(isOverdue(r({ status: "resolved", created_at: sent(500) }), now)).toBe(false);
   });
 });
 
 describe("thứ tự", () => {
   it("quá hạn lên đầu theo hạn sớm nhất, còn lại giữ nguyên", () => {
     const now = Date.parse("2026-12-14T10:00:00Z");
-    const a = { id: "a", status: "new" as const, due_at: "2026-12-15T00:00:00Z" };
-    const b = { id: "b", status: "new" as const, due_at: "2026-12-14T08:00:00Z" };
-    const c = { id: "c", status: "in_progress" as const, due_at: "2026-12-13T08:00:00Z" };
-    const d = { id: "d", status: "new" as const, due_at: "2026-12-16T00:00:00Z" };
+    // Mức nhẹ chưa nhận: hạn = lúc gửi + 24 giờ.
+    const sentFor = (due: string) => new Date(Date.parse(due) - 24 * 3_600_000).toISOString();
+    const at = (id: string, status: "new" | "in_progress", due: string) => ({
+      id,
+      status,
+      severity: null,
+      created_at: sentFor(due),
+      claimed_at: null,
+    });
+    const a = at("a", "new", "2026-12-15T00:00:00Z");
+    const b = at("b", "new", "2026-12-14T08:00:00Z");
+    const c = at("c", "in_progress", "2026-12-13T08:00:00Z");
+    const d = at("d", "new", "2026-12-16T00:00:00Z");
     expect(overdueFirst([a, b, c, d], now).map((x) => x.id)).toEqual(["c", "b", "a", "d"]);
   });
   it("chưa có mức thì chọn sẵn mức AI gợi ý", () => {
@@ -111,6 +141,22 @@ describe("thân PATCH", () => {
   it("đóng phiếu cần mức", () => {
     expect(draftProblem({ ...draftOf(base), status: "resolved" })).toBe("severity_required");
     expect(draftProblem({ ...draftOf(base), status: "resolved", severity: "minor" })).toBeNull();
+  });
+  it("nút Đóng phiếu xét luật đóng dù bản nháp còn ở trạng thái đang xử lý", () => {
+    const r = { ...base, status: "in_progress" as const };
+    expect(draftProblem(draftOf(r))).toBeNull();
+    expect(closeProblem(draftOf(r))).toBe("severity_required");
+    expect(closeProblem({ ...draftOf(r), severity: "major" })).toBeNull();
+  });
+  it("tiêu đề phiếu bỏ dấu câu cuối của mô tả (F-19)", () => {
+    const r = { vehicle_code: "N-04", category: "brake" as const, severity: null };
+    expect(reportTitle({ ...r, description: "Phanh kêu rít khi bóp. " })).toBe(
+      "N-04 · Phanh kêu rít khi bóp",
+    );
+    expect(reportTitle({ ...r, description: "Khung sau nứt, xe rung mạnh khi chạy." })).toBe(
+      "N-04 · Khung sau nứt, xe rung mạnh khi chạy",
+    );
+    expect(reportTitle({ ...r, description: "Lốp sau xẹp" })).toBe("N-04 · Lốp sau xẹp");
   });
   it("trạng thái không lùi", () => {
     expect(statusAllowed("in_progress", "new")).toBe(false);

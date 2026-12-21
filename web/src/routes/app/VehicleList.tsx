@@ -157,16 +157,19 @@ export function VehicleListStrip({
   );
 }
 
-/** Mở khóa trên laptop bằng ô nhập mã in trên xe (không quét QR được): mã hợp lệ thì gọi `onUnlock`. */
+/** Mở khóa trên laptop bằng ô nhập mã in trên xe (không quét QR được): mã hợp lệ thì gọi `onUnlock`.
+ *  `expectCode` (thẻ xe, Chọn điểm đến): chỉ nhận mã của xe đang xem, mã khác thì báo chưa khớp. */
 export function CodeUnlock({
   onUnlock,
   pending,
   disabled,
+  expectCode,
   className,
 }: {
   onUnlock: (code: string) => void;
   pending: boolean;
   disabled?: boolean;
+  expectCode?: string;
   className?: string;
 }) {
   const id = useId();
@@ -177,6 +180,10 @@ export function CodeUnlock({
     const code = normalizeVehicleCode(value);
     if (!code) {
       setError(value.trim() ? U.codeFormat : U.codeEmpty);
+      return;
+    }
+    if (expectCode && code !== expectCode) {
+      setError(U.codeMismatch(expectCode));
       return;
     }
     setError(null);

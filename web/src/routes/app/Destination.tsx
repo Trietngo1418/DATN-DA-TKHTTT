@@ -1,7 +1,9 @@
-// Chọn điểm đến (NT-05, story 10.1 phần 10.2): bước tùy chọn mở từ thẻ xe. Chọn một Bãi thì app
-// hỏi `POST /me/route-estimates`, vẽ đường app vẽ trên bản đồ và hiện Cước ước tính cỡ lớn kèm
-// "0,5 km · khoảng 2 phút". Dịch vụ tìm đường lỗi thì nói chưa vẽ được, vẫn cho mở khóa. "Mở khóa"
-// gửi lệnh kèm Bãi điểm đến; "Bỏ qua, chọn sau" mở khóa không kèm (chọn lúc đang đi cũng được).
+// Chọn điểm đến (NT-05, story 10.1 phần 10.2): bước tùy chọn mở từ thẻ xe. Chỉ liệt kê Bãi hợp Loại
+// xe, gần trước. Chọn một Bãi thì app hỏi `POST /me/route-estimates`, vẽ đường gợi ý trên bản đồ và
+// hiện Cước ước tính cỡ lớn (thứ to nhất màn) kèm "0,5 km · khoảng 2 phút". Dịch vụ tìm đường lỗi thì
+// nói chưa có đường gợi ý, vẫn cho mở khóa. Màn này không mở khóa từ xa (audit 21/12): nút chính dính
+// đáy "Quét để mở khóa" mang xe và Bãi đã chọn sang màn quét, quét đúng xe mới gửi lệnh kèm điểm
+// đến. Trên laptop là ô gõ mã chỉ nhận mã của xe này.
 // Điện thoại: bản đồ trên, thẻ dưới; laptop: bản đồ phủ màn, thẻ nổi bên trái như màn Chuyến.
 import { useEffect, useMemo } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -16,24 +18,20 @@ import { errorText } from "@/copy/errors";
 import { UNLOCK_TEXT } from "@/copy/renter";
 import { DESTINATION_TEXT as T } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { formatDistance, formatDuration, formatWalkDistance } from "@/lib/format";
-import {
-  destinationOptions,
-  fareBreakdown,
-  rangeShort,
-  routeMinutes,
-  trackBounds,
-} from "@/lib/trip";
+import { formatDistance, formatWalkDistance } from "@/lib/format";
+import { useOnline } from "@/lib/online";
+import { destinationOptions, fareBreakdown, rangeShort, trackBounds } from "@/lib/trip";
 import { normalizeVehicleCode } from "@/lib/unlock";
 import type { LngLat } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
 import { toMapStations } from "@/map/publicData";
 import type { MapVehicle } from "@/map/types";
 import { OfflineBanner } from "./AccountBar";
-import { APP_PATHS } from "./paths";
+import { APP_PATHS, scanPath } from "./paths";
 import { StationChips } from "./StationChips";
 import { StatusScreen } from "./StatusScreen";
 import { useUnlockFlow, withCode } from "./UnlockDialogs";
+import { CodeUnlock } from "./VehicleList";
 
 export default function Destination() {
   const code = normalizeVehicleCode(useParams().code ?? "") ?? "";
@@ -81,6 +79,7 @@ function Chooser({ vehicle }: { vehicle: PublicVehicle }) {
   const stationId = params.get("bai");
   const publicMap = usePublicMap({ refetchMs: 60_000 });
   const unlock = useUnlockFlow({ enabled: true, onPickOther: () => navigate(APP_PATHS.map) });
+  const online = useOnline();
 
   const stations = useMemo(
     () => (publicMap.data ? toMapStations(publicMap.data) : []),
@@ -169,7 +168,7 @@ function Chooser({ vehicle }: { vehicle: PublicVehicle }) {
         </Link>
       </section>
 
-      <div className="relative z-10 -mt-6 flex flex-1 flex-col gap-6 rounded-t-3xl bg-card px-gutter-mobile pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:mt-0 lg:w-[440px] lg:overflow-y-auto lg:rounded-3xl lg:p-card">
+      <div className="relative z-10 -mt-6 flex flex-1 flex-col gap-6 rounded-t-3xl bg-card px-gutter-mobile pt-6 pb-0 lg:absolute lg:top-4 lg:bottom-4 lg:left-4 lg:mt-0 lg:w-[440px] lg:overflow-y-auto lg:rounded-3xl lg:p-card">
         <header className="flex flex-col gap-2">
           <Link
             to={APP_PATHS.map}
@@ -185,7 +184,13 @@ function Chooser({ vehicle }: { vehicle: PublicVehicle }) {
           <h1 className="m-0 font-semibold text-ink text-title-page">{T.title}</h1>
         </header>
 
-        <StationChips legend={T.ask} options={options} value={stationId} onChange={pick} />
+        <StationChips
+          legend={T.title}
+          hideLegend
+          options={options}
+          value={stationId}
+          onChange={pick}
+        />
 
         {chosen ? (
           <div aria-live="polite" className="flex flex-col gap-3">
@@ -222,12 +227,6 @@ function Chooser({ vehicle }: { vehicle: PublicVehicle }) {
                   amount={e.fare.total}
                   breakdown={fareBreakdown(e.fare)}
                 />
-                <p className="m-0 text-body-lg font-semibold text-ink num">
-                  {T.summary(
-                    formatDistance(e.route.length_m),
-                    formatDuration(routeMinutes(e.route.duration_s)),
-                  )}
-                </p>
                 <p className="m-0 text-pretty text-body-sm text-ink-secondary">
                   {T.byRoute(e.station_name)}
                 </p>
@@ -240,25 +239,18 @@ function Chooser({ vehicle }: { vehicle: PublicVehicle }) {
           </div>
         ) : null}
 
-        <div className="mt-auto flex flex-col gap-2">
-          {chosen && !estimate.isPending && !estimateError ? (
-            <Button
-              size="lg"
-              className="w-full"
-              disabled={unlock.pending}
-              onClick={() => unlock.check(vehicle.code, vehicle.battery_pct, chosen.id)}
-            >
-              {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(vehicle.code)}
-            </Button>
-          ) : null}
-          <Button
-            variant={chosen ? "text" : "ghost"}
-            className="w-full"
-            disabled={unlock.pending}
-            onClick={() => unlock.check(vehicle.code, vehicle.battery_pct, null)}
-          >
-            {T.skip}
+        {/* Nút chính dính đáy ngay từ đầu, không mở khóa từ xa: quét đúng xe này rồi mới gửi lệnh. */}
+        <div className="sticky bottom-0 z-10 -mx-gutter-mobile mt-auto flex flex-col gap-2 bg-card px-gutter-mobile pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] lg:-mx-card lg:px-card lg:pb-0">
+          <Button asChild size="lg" className="w-full lg:hidden">
+            <Link to={scanPath(vehicle.code, chosen?.id ?? null)}>{UNLOCK_TEXT.scan}</Link>
           </Button>
+          <CodeUnlock
+            className="hidden lg:flex"
+            expectCode={vehicle.code}
+            pending={unlock.pending}
+            disabled={!online}
+            onUnlock={(code) => unlock.check(code, vehicle.battery_pct, chosen?.id ?? null)}
+          />
         </div>
       </div>
       {unlock.dialogs}

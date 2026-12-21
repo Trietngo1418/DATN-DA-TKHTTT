@@ -575,6 +575,7 @@ def test_tra_xe_trong_vung_cam_do_bi_tu_choi_va_chi_bai_gan_nhat(run_db, now_clo
 
 ESTIMATE = "/api/v1/me/route-estimates"
 DEST = "/api/v1/me/trips/current/destination"
+GUIDE = "/api/v1/me/trips/current/guide"
 
 
 @pytest.fixture
@@ -687,6 +688,54 @@ def test_di_dung_tuyen_tra_dung_bai_diem_den_km_theo_tuyen(
     assert trip.estimated_fare == want_est.total
 
 
+@pytest.mark.req("FR-14")
+def test_chi_duong_toi_bai_khac_khong_doi_diem_den_km_van_theo_tuyen(
+    run_db, now_clock, rec, fake_routes
+) -> None:
+    """Audit 21/12 (R3): nút 'Chỉ đường tới bãi' chỉ vẽ đường, không âm thầm đổi điểm đến nên
+    km không chuyển sang tính thực tế. Dòng Ví của Chuyến mang mã xe ('Cước chuyến N-05')."""
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 50_000)
+        v, here, there = await _two_stations(sm)
+        async with client_for(sm) as c:
+            est = await c.post(
+                ESTIMATE,
+                json={"vehicle_code": v.code, "destination_station_id": str(there.id)},
+                headers=hu,
+            )
+            await c.post(
+                UNLOCK,
+                json={"vehicle_code": v.code, "destination_station_id": str(there.id)},
+                headers=hu,
+            )
+            await _ack_last(sm, rec, v)
+            guided = await c.post(GUIDE, json={"station_id": str(here.id)}, headers=hu)
+            cur = await c.get(CURRENT, headers=hu)
+            await _ride(sm, rec, now_clock, v, est.json()["route"]["line"])
+            trip = await _finish(sm, c, rec, now_clock, v, hu)
+            txns = await c.get("/api/v1/me/wallet/transactions", headers=hu)
+            no_trip = await c.post(GUIDE, json={"station_id": str(here.id)}, headers=hu)
+        return guided, cur, trip, txns, no_trip, v, here, there
+
+    guided, cur, trip, txns, no_trip, v, here, there = run_db(body)
+    g = guided.json()
+    assert guided.status_code == 200 and g["station_name"] == here.name and g["route"]["line"]
+    assert g["fare"] is None
+    c = cur.json()
+    assert c["destination_station_id"] == str(there.id) and not c["destination_changed"]
+    assert trip.destination_station_id == there.id and not trip.destination_changed
+    assert trip.billed_by_route
+    items = txns.json()["items"]
+    charge = next(t for t in items if t["kind"] == "trip_charge")
+    assert charge["trip_id"] == str(trip.id) and charge["vehicle_code"] == v.code
+    assert all(t["vehicle_code"] is None for t in items if t["trip_id"] is None)
+    assert no_trip.status_code == 404
+
+
 @pytest.mark.req("FR-30")
 def test_scooter_chi_chon_bai_cung_co_so_xe_dap_dien_sang_co_so_khac(
     run_db, now_clock, rec, fake_routes
@@ -722,16 +771,23 @@ def test_scooter_chi_chon_bai_cung_co_so_xe_dap_dien_sang_co_so_khac(
             )
             await c.post(UNLOCK, json={"vehicle_code": scooter.code}, headers=hu)
             await _ack_last(sm, rec, scooter)
+            # Chỉ đường cũng theo luật Cơ sở: scooter không được chỉ sang Bãi Cơ sở khác.
+            out["guide_far"] = await c.post(GUIDE, json={"station_id": str(far.id)}, headers=hu)
+            out["guide_near"] = await c.post(GUIDE, json={"station_id": str(near.id)}, headers=hu)
+            out["after_guide"] = await c.get(CURRENT, headers=hu)
             out["change_far"] = await c.put(DEST, json={"station_id": str(far.id)}, headers=hu)
             out["change_near"] = await c.put(DEST, json={"station_id": str(near.id)}, headers=hu)
         return out
 
     out = run_db(body)
-    for name in ("scooter_far", "unlock_far", "change_far"):
+    for name in ("scooter_far", "unlock_far", "guide_far", "change_far"):
         r = out[name]
         assert (r.status_code, r.json()["error"]["code"]) == (422, "DESTINATION_NOT_ALLOWED"), name
-    for name in ("scooter_near", "bike_far", "change_near"):
+    for name in ("scooter_near", "bike_far", "guide_near", "change_near"):
         assert out[name].status_code == 200, (name, out[name].text)
+    # Chỉ đường (kể cả bị từ chối) không đặt điểm đến cho Chuyến.
+    after = out["after_guide"].json()
+    assert after["destination_station_id"] is None and not after["destination_changed"]
 
 
 @pytest.mark.req("FR-14")

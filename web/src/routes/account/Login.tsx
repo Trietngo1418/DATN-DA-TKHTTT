@@ -2,6 +2,8 @@
 // (`renter` vào /app, `operator` và `admin` vào /admin) hoặc về `next` nếu cùng khu. Sai mật khẩu
 // thì một câu chung, không lộ email có tồn tại. Bị Khóa đăng nhập tạm thời thì nút đếm ngược
 // thời gian còn lại. Chưa kích hoạt thì có nút gửi mã và sang màn Kích hoạt.
+// Bố cục (audit 21/12): tiêu đề là tên dịch vụ, nút đen "Đăng nhập" và nút viền "Tạo tài khoản"
+// liền nhau trong tầm ngón cái. Mở từ web quản trị thì thay nút viền bằng câu tài khoản do cấp.
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -84,6 +86,8 @@ export default function Login() {
   }
 
   const code = login.error instanceof ApiError ? login.error.code : null;
+  // Nhân viên không tự đăng ký được: trang mở từ web quản trị không mời tạo tài khoản.
+  const staff = (params.get("next") ?? "").startsWith("/admin");
   const lockMinutes = Math.max(1, Math.ceil(secondsLeft / 60));
 
   let alert: string | null = null;
@@ -95,14 +99,8 @@ export default function Login() {
     <AccountLayout
       documentTitle={T.documentTitle}
       headline={T.headline}
-      footer={
-        <>
-          <span>{T.noAccount}</span>
-          <Button asChild variant="text">
-            <Link to="/app/dang-ky">{T.register}</Link>
-          </Button>
-        </>
-      }
+      brandInPill={false}
+      mapLink={!staff}
     >
       <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         <TextField
@@ -114,7 +112,7 @@ export default function Login() {
           onChange={(e) => setEmail(e.target.value)}
           error={issues.email ? F.emailEmpty : null}
         />
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col">
           <PasswordField
             label={F.password}
             autoComplete="current-password"
@@ -124,7 +122,14 @@ export default function Login() {
             showLabel={F.showPassword}
             hideLabel={F.hidePassword}
           />
-          <Button asChild variant="text" className="self-end">
+          {/* Lối cấp ba: nhẹ hơn nút viền "Tạo tài khoản" (500, màu phụ); mt-1 để vòng focus
+              không đè lên viền ô mật khẩu. */}
+          <Button
+            asChild
+            variant="text"
+            size="md"
+            className="mt-1 self-end font-medium text-ink-secondary hover:text-ink"
+          >
             <Link to={`/app/quen-mat-khau?email=${encodeURIComponent(normalizeEmail(email))}`}>
               {T.forgot}
             </Link>
@@ -147,9 +152,18 @@ export default function Login() {
             {resend.isPending ? T.sendingCode : T.sendCode}
           </Button>
         ) : null}
-        <Button type="submit" disabled={login.isPending || locked} className="w-full">
-          {locked ? T.retryIn(countdown(secondsLeft)) : login.isPending ? T.submitting : T.submit}
-        </Button>
+        <div className="flex flex-col gap-3">
+          <Button type="submit" disabled={login.isPending || locked} className="w-full">
+            {locked ? T.retryIn(countdown(secondsLeft)) : login.isPending ? T.submitting : T.submit}
+          </Button>
+          {staff ? (
+            <p className="m-0 text-center text-body-md text-ink-secondary">{T.staffNote}</p>
+          ) : (
+            <Button asChild variant="ghost" className="w-full">
+              <Link to="/app/dang-ky">{T.register}</Link>
+            </Button>
+          )}
+        </div>
       </form>
     </AccountLayout>
   );

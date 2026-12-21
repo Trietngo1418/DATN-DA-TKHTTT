@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { adminErrorText } from "../forms";
 import { ADMIN_PATHS } from "../nav";
 import { AdminToolbar } from "../shell";
-import { Card, CardTitle, Field, inputClass } from "../ui";
+import { Card, CardTitle, Field, inputClass, linkClass } from "../ui";
 import {
   type Action,
   activeTags,
@@ -91,10 +91,7 @@ export function Simulator() {
         title={NAV_TEXT.simulator}
         status={st ? (st.online ? T.online : T.offline) : undefined}
       >
-        <Link
-          to={ADMIN_PATHS.fleetMap}
-          className="text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
-        >
+        <Link to={ADMIN_PATHS.fleetMap} className={cn(linkClass, "text-body-md")}>
           {T.openMap}
         </Link>
       </AdminToolbar>
@@ -300,10 +297,7 @@ function ControlCard({
       <div className="flex flex-col gap-1">
         <CardTitle
           aside={
-            <Link
-              to={`${ADMIN_PATHS.vehicles}/${v.id}`}
-              className="text-body-md text-ink-secondary underline decoration-1 underline-offset-4 hover:text-ink"
-            >
+            <Link to={`${ADMIN_PATHS.vehicles}/${v.id}`} className={cn(linkClass, "text-body-md")}>
               {T.openVehicle}
             </Link>
           }

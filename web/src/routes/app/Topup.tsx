@@ -2,6 +2,7 @@
 // server tạo đơn và ký URL VNPay, app chuyển sang trang VNPay. Có Nợ cước thì nói trước phần nào
 // trả nợ, phần nào vào số dư (khớp cách server cộng tiền).
 import { type FormEvent, useEffect, useId, useState } from "react";
+import { useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { useCreateTopup, useWallet } from "@/api/renter";
 import { Button } from "@/components/Button";
@@ -14,9 +15,9 @@ import {
   amountProblem,
   debtSplit,
   parseAmount,
-  TOPUP_DEFAULT,
   TOPUP_MAX,
   TOPUP_PRESETS,
+  topupPreset,
 } from "@/lib/topup";
 import { AppPage } from "./AppPage";
 
@@ -29,11 +30,17 @@ const OPTIONS = [
 export default function Topup() {
   const wallet = useWallet();
   const create = useCreateTopup();
-  const [choice, setChoice] = useState(String(TOPUP_DEFAULT));
-  const [other, setOther] = useState("");
+  // Đi từ hộp từ chối mở khóa ("Nạp 33.500đ"): điền sẵn đúng số tiền nút đã ghi.
+  const [params] = useSearchParams();
+  const [preset] = useState(() => topupPreset(params.get("so-tien")));
+  const [choice, setChoice] = useState(() =>
+    preset.choice === "other" ? OTHER : String(preset.choice),
+  );
+  const [other, setOther] = useState(preset.other);
   const [touched, setTouched] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const debtId = useId();
+  const formId = useId();
 
   // Bấm "quay lại" từ trang VNPay, trình duyệt có thể dựng lại màn từ bộ nhớ đệm: mở lại nút.
   useEffect(() => {
@@ -74,8 +81,27 @@ export default function Topup() {
       headline={T.headline}
       lede={wallet.data ? T.balanceNow(wallet.data.balance) : T.balanceLoading}
       back={{ to: "/app/vi", label: T.back }}
+      // Nút chính dính đáy trên điện thoại; nút đã ghi "qua VNPay" nên không cần câu giải thích.
+      footer={
+        <>
+          {failure ? (
+            <p role="alert" className="m-0 text-body-md text-danger-strong">
+              {failure}
+            </p>
+          ) : null}
+          <Button
+            type="submit"
+            form={formId}
+            className="w-full"
+            disabled={busy}
+            aria-describedby={debt > 0 ? debtId : undefined}
+          >
+            {busy ? T.submitting : amount !== null ? T.submit(amount) : T.submitInvalid}
+          </Button>
+        </>
+      }
     >
-      <form noValidate onSubmit={submit} className="flex flex-col gap-6">
+      <form id={formId} noValidate onSubmit={submit} className="flex flex-col gap-6">
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
           <legend className="mb-3 p-0 text-body-md font-semibold text-ink">{T.amountLabel}</legend>
           <FilterChips
@@ -123,23 +149,6 @@ export default function Topup() {
             ) : null}
           </div>
         ) : null}
-
-        <div className="flex flex-col gap-3">
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={busy}
-            aria-describedby={debt > 0 ? debtId : undefined}
-          >
-            {busy ? T.submitting : amount !== null ? T.submit(amount) : T.submitInvalid}
-          </Button>
-          {failure ? (
-            <p role="alert" className="m-0 text-body-md text-danger-strong">
-              {failure}
-            </p>
-          ) : null}
-          <p className="m-0 text-body-md text-ink-secondary">{T.note}</p>
-        </div>
       </form>
     </AppPage>
   );

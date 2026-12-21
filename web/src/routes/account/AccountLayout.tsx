@@ -1,5 +1,7 @@
 // Khung chung của các màn tài khoản (đăng nhập, đăng ký, kích hoạt, quên và đặt mật khẩu,
 // điều khoản): viên thuốc tên dịch vụ ở trên, một thẻ trắng giữa nền xám, rộng tối đa 480px.
+// Form đặt thẳng trong thẻ, không lồng khối nền thứ hai; thẻ cao vừa nội dung. Khoảng cách trên
+// điện thoại giữ gọn để nút chính nằm trong khung đầu ở khổ 360x740 (audit 21/12).
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { BrandMark } from "@/components/BrandMark";
@@ -14,6 +16,10 @@ type AccountLayoutProps = {
   children: ReactNode;
   /** Lối phụ dưới thẻ, ví dụ lối sang màn đăng nhập. */
   footer?: ReactNode;
+  /** Tắt tên dịch vụ trên viên thuốc khi tiêu đề màn đã là tên dịch vụ (màn Đăng nhập). */
+  brandInPill?: boolean;
+  /** Nút "Bản đồ xe" góc trên. Tắt khi màn mở từ web quản trị (nhân viên không thuê xe). */
+  mapLink?: boolean;
 };
 
 export function AccountLayout({
@@ -22,6 +28,8 @@ export function AccountLayout({
   lede,
   children,
   footer,
+  brandInPill = true,
+  mapLink = true,
 }: AccountLayoutProps) {
   return (
     <main className="min-h-dvh px-gutter-mobile pt-4 pb-12 md:px-gutter-desktop md:pt-6">
@@ -30,21 +38,26 @@ export function AccountLayout({
         <Link
           to="/"
           aria-label={T.home}
-          className="inline-flex items-center gap-3 rounded-nav bg-card py-1.5 pr-1.5 pl-1.5 font-display-type text-[22px] uppercase leading-none text-ink no-underline sm:pr-5"
+          className={cn(
+            "inline-flex items-center gap-3 rounded-nav bg-card py-1.5 pr-1.5 pl-1.5 font-display-type text-[22px] uppercase leading-none text-ink no-underline",
+            brandInPill && "sm:pr-5",
+          )}
         >
           <BrandMark />
-          <span className="hidden sm:inline">{ACCOUNT_BRAND}</span>
+          {brandInPill ? <span className="hidden sm:inline">{ACCOUNT_BRAND}</span> : null}
         </Link>
-        <Button asChild variant="ghost" size="md" className="bg-card">
-          <Link to="/app">{T.map}</Link>
-        </Button>
+        {mapLink ? (
+          <Button asChild variant="ghost" size="md" className="bg-card">
+            <Link to="/app">{T.map}</Link>
+          </Button>
+        ) : null}
       </header>
-      <section className="mx-auto mt-8 w-full max-w-[480px] rounded-3xl bg-card p-card md:mt-16 md:p-10">
+      <section className="mx-auto mt-5 w-full max-w-[480px] rounded-3xl bg-card p-card md:mt-16 md:p-10">
         <h1 className="m-0 text-balance font-semibold text-ink text-title-page">{headline}</h1>
         {lede ? (
-          <div className="mt-3 text-pretty text-body-lg text-ink-secondary">{lede}</div>
+          <div className="mt-2 text-pretty text-body-lg text-ink-secondary">{lede}</div>
         ) : null}
-        <div className="mt-8">{children}</div>
+        <div className="mt-6 md:mt-8">{children}</div>
       </section>
       {footer ? (
         <div className="mx-auto mt-6 flex w-full max-w-[480px] flex-wrap items-center justify-center gap-x-2 text-body-md text-ink-secondary">

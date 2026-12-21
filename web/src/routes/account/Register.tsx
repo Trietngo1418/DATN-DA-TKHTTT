@@ -1,11 +1,11 @@
 // Màn Đăng ký (MĐ-03): email trường, mật khẩu, đồng ý điều khoản, cho phép vị trí. Thiếu một
 // trong hai sự đồng ý thì không gửi và nói lý do ngay tại ô. Email ngoài trường do backend từ
 // chối (EMAIL_NOT_UEH), chữ nhắc hiện dưới ô email. Xong thì sang màn Kích hoạt.
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useRegister } from "@/api/account";
 import { ApiError } from "@/api/client";
-import { Button } from "@/components/Button";
+import { Button, LINK_CLASS } from "@/components/Button";
 import { CheckboxField, PasswordField, TextField } from "@/components/TextField";
 import { FIELD_TEXT as F, PASSWORD_PROBLEM_TEXT, REGISTER_TEXT as T } from "@/copy/account";
 import { errorText } from "@/copy/errors";
@@ -30,6 +30,7 @@ export default function Register() {
   const [terms, setTerms] = useState(false);
   const [location, setLocation] = useState<LocationState>("idle");
   const [issues, setIssues] = useState<RegisterIssues>({});
+  const formRef = useRef<HTMLFormElement>(null);
 
   function askLocation() {
     if (!("geolocation" in navigator) || !window.isSecureContext) {
@@ -47,9 +48,16 @@ export default function Register() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    const found = registerIssues({ email, password, confirm, terms, location });
-    setIssues(found);
-    if (Object.keys(found).length > 0) return;
+    // Chỉ báo ô sai đầu tiên và đưa con trỏ tới đó, không chồng nhiều câu đỏ (audit 21/12).
+    const all = registerIssues({ email, password, confirm, terms, location });
+    const first = (Object.keys(all) as (keyof RegisterIssues)[])[0];
+    setIssues(first ? ({ [first]: all[first] } as RegisterIssues) : {});
+    if (first) {
+      requestAnimationFrame(() =>
+        formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
+      return;
+    }
     register.mutate(
       {
         email: normalizeEmail(email),
@@ -91,16 +99,8 @@ export default function Register() {
       documentTitle={T.documentTitle}
       headline={T.headline}
       lede={<p className="m-0">{T.lede}</p>}
-      footer={
-        <>
-          <span>{T.haveAccount}</span>
-          <Button asChild variant="text">
-            <Link to="/app/dang-nhap">{T.signIn}</Link>
-          </Button>
-        </>
-      }
     >
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
+      <form ref={formRef} noValidate onSubmit={onSubmit} className="flex flex-col gap-4 md:gap-5">
         <TextField
           label={F.email}
           hint={F.emailHint}
@@ -116,7 +116,7 @@ export default function Register() {
           error={emailError}
         />
         {pending ? (
-          <Button asChild variant="text" className="-mt-3 self-start">
+          <Button asChild variant="text" className="-mt-3 -ml-1 self-start">
             <Link to={`/app/kich-hoat?email=${encodeURIComponent(normalizeEmail(email))}`}>
               {T.activate}
             </Link>
@@ -148,7 +148,7 @@ export default function Register() {
             label={
               <>
                 {T.termsBefore}
-                <Link to="/app/dieu-khoan" className="text-ink underline underline-offset-4">
+                <Link to="/app/dieu-khoan" className={LINK_CLASS}>
                   {T.termsLink}
                 </Link>
               </>
@@ -166,9 +166,14 @@ export default function Register() {
           />
         </div>
         {formError ? <FormAlert>{errorText(apiError?.code)}</FormAlert> : null}
-        <Button type="submit" disabled={register.isPending} className="w-full">
-          {register.isPending ? T.submitting : T.submit}
-        </Button>
+        <div className="flex flex-col gap-3">
+          <Button type="submit" disabled={register.isPending} className="w-full">
+            {register.isPending ? T.submitting : T.submit}
+          </Button>
+          <Button asChild variant="ghost" className="w-full">
+            <Link to="/app/dang-nhap">{T.signIn}</Link>
+          </Button>
+        </div>
       </form>
     </AccountLayout>
   );

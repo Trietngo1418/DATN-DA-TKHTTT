@@ -19,7 +19,7 @@ type PhotoShotProps = {
   leave: { label: string; icon: "x" | "back"; onClick: () => void };
   /** Nhãn nhỏ ở giữa thanh trên (ví dụ "Trong Bãi tòa N1", "Mở khóa N-07"). */
   chip?: string | null;
-  /** Nhãn lượt chụp dưới nút, ví dụ "Lần 1 / 3". */
+  /** Nhãn lượt chụp dưới nút, ví dụ "Lần 2/3" (lần đầu không hiện). */
   attempt?: string | null;
   busy: boolean;
   busyText: string;
@@ -101,7 +101,7 @@ export function PhotoShot({
         </button>
         <span className="flex flex-1 justify-center">
           {chip ? (
-            <span className="rounded-pill bg-mint px-3 py-1.5 text-body-md font-medium text-ink">
+            <span className="rounded-pill bg-card px-3 py-1.5 text-body-md font-medium text-ink">
               {chip}
             </span>
           ) : null}
@@ -119,7 +119,7 @@ export function PhotoShot({
             {frame === "helmet" ? (
               <div
                 aria-hidden
-                className="h-[min(48vh,340px)] w-[min(60vw,260px)] rounded-[50%_50%_44%_44%] border-4 border-card border-dashed shadow-[0_0_0_200vmax_rgba(13,13,12,0.4)]"
+                className="h-[min(48vh,340px)] w-[min(60vw,260px)] rounded-[50%_50%_44%_44%] border-4 border-card shadow-[0_0_0_200vmax_rgba(13,13,12,0.4)]"
               />
             ) : (
               <div aria-hidden className="relative h-[min(40vh,320px)] w-[min(84vw,520px)]">

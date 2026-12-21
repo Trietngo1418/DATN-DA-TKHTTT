@@ -1,6 +1,6 @@
 // Lịch sử chuyến (NT-16, story 4.16 phần 4.17): chuyến mới nhất trước, mỗi dòng có ngày giờ, mã và
 // Loại xe, quãng đường, Bãi trả xe, Cước; chạm một dòng mở Chi tiết chuyến. Chuyến còn chạy dẫn về
-// màn Chuyến đang đi. Trống thì một câu và lối về bản đồ xe. Theo trang (`?trang=`). Đầu danh sách
+// màn Chuyến đang đi. Trống thì một câu và nút quét để mở khóa. Theo trang (`?trang=`). Đầu danh sách
 // có Điểm lái trung bình 10 chuyến gần nhất, mỗi dòng có Điểm lái của chuyến đó (story 10.4).
 import { Link, useSearchParams } from "react-router";
 import { TRIP_PAGE_SIZE, type TripOut, useMyDrivingScore, useTrips } from "@/api/trips";
@@ -8,7 +8,7 @@ import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { ListSkeleton, LoadError } from "@/components/LoadState";
-import { DRIVING_TEXT, TRIPS_TEXT as T } from "@/copy/trip";
+import { DRIVING_TEXT, SCAN_TEXT, TRIPS_TEXT as T } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatAverage } from "@/lib/driving";
 import { formatDistance, formatMoney } from "@/lib/format";
@@ -142,8 +142,9 @@ export default function Trips() {
       ) : (
         <div className="flex flex-col items-start gap-4">
           <p className="m-0 text-pretty text-body-lg text-ink-secondary">{T.empty}</p>
+          {/* Nút quay lại đã về bản đồ; lối tạo nội dung là quét QR trên xe. */}
           <Button asChild>
-            <Link to={APP_PATHS.map}>{T.toMap}</Link>
+            <Link to={APP_PATHS.scan}>{SCAN_TEXT.title}</Link>
           </Button>
         </div>
       )}

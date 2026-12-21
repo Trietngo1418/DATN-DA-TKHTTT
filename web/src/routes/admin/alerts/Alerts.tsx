@@ -1,7 +1,9 @@
 // QT-03 Cảnh báo (story 5.5 phần 5.6, FR-27, UC30): danh sách lọc theo trạng thái, loại, Xe; mỗi dòng
 // có trạng thái, người nhận việc và thời điểm từng lần đổi. "Nhận việc" chuyển mới → đang xử lý;
 // "Đã xử lý" chỉ hiện cho người đã nhận. Người khác đã nhận thì dòng chỉ đọc. Bộ lọc nằm trên URL.
-import { useMemo, useState } from "react";
+// Audit 21/12: nút trong hàng là nút viền; cả hàng bấm được, mở xe trên bản đồ đội xe; thời lượng từ
+// 1 ngày chỉ ghi ngày (F-12); cảnh báo đã hết điều kiện gom vào nhóm "Có thể đóng" ở cuối (F-11).
+import { Fragment, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { Badge } from "@/components/Badge";
@@ -12,8 +14,10 @@ import { SHELL_TEXT } from "@/copy/admin";
 import { ALERT_KIND_TEXT, ALERT_STATUS_TEXT, ALERT_TEXT as T } from "@/copy/alerts";
 import { errorText } from "@/copy/errors";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { formatDate, formatDuration, formatTime } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { span } from "../fleet/monitorData";
+import { useWorkQueue } from "../fleet/monitorQueries";
 import { ADMIN_PATHS } from "../nav";
 import { useFleet, usePermissions } from "../queries";
 import { AdminToolbar } from "../shell";
@@ -24,6 +28,7 @@ import {
   ListEmpty,
   ListFilters,
   ListPager,
+  linkClass,
   tdClass,
   thClass,
 } from "../ui";
@@ -49,6 +54,13 @@ export function Alerts() {
   const alerts = useAlerts(filter);
   const fleet = useFleet();
   const me = usePermissions().data?.user_id ?? null;
+  // Quá hạn thật lấy từ hàng việc (hạn K3 của bản đồ), để chip đỏ ở đây khớp dòng đỏ trên bản đồ.
+  const queue = useWorkQueue();
+  const late = useMemo(
+    () =>
+      new Set((queue.data ?? []).filter((i) => i.kind === "alert" && i.overdue).map((i) => i.id)),
+    [queue.data],
+  );
 
   const vehicles = useMemo(
     () =>
@@ -138,10 +150,7 @@ export function Alerts() {
                 <ListEmpty
                   text={T.emptyOpen}
                   action={
-                    <Link
-                      to={ADMIN_PATHS.fleetMap}
-                      className="text-body-md text-ink underline decoration-1 underline-offset-4"
-                    >
+                    <Link to={ADMIN_PATHS.fleetMap} className={cn(linkClass, "text-body-md")}>
                       {T.toMap}
                     </Link>
                   }
@@ -152,9 +161,24 @@ export function Alerts() {
             ) : null
           }
         >
-          {data?.items.map((a) => (
-            <AlertRow key={a.id} alert={a} me={me} />
-          ))}
+          {data
+            ? byCloseable(data.items).map((a, k, all) => (
+                <Fragment key={a.id}>
+                  {canClose(a) && (k === 0 || !canClose(all[k - 1] as Alert)) ? (
+                    <tr>
+                      <th
+                        colSpan={6}
+                        scope="colgroup"
+                        className="border-line border-b px-3 pt-5 pb-2 text-left font-semibold text-body-md text-ink"
+                      >
+                        {T.canClose}
+                      </th>
+                    </tr>
+                  ) : null}
+                  <AlertRow alert={a} me={me} late={late.has(a.id)} />
+                </Fragment>
+              ))
+            : null}
         </ListBody>
         <ListPager
           page={filter.page}
@@ -168,18 +192,21 @@ export function Alerts() {
 
 const BADGE_TONE = { overdue: "danger", warning: "warning", default: "neutral" } as const;
 
+/** Cảnh báo chưa xử lý mà điều kiện đã hết (xe đã dựng lại, đã về vùng): chỉ còn chờ người đóng. */
+const canClose = (a: Alert) => a.status !== "resolved" && !!a.cleared_at;
+
+/** Cảnh báo còn hiệu lực trước, nhóm "Có thể đóng" sau; trong nhóm giữ thứ tự của API. */
+function byCloseable(items: readonly Alert[]): Alert[] {
+  return [...items.filter((a) => !canClose(a)), ...items.filter(canClose)];
+}
+
 const stamp = (at: string) => `${formatTime(at)} · ${formatDate(at).slice(0, 5)}`;
 
-function AlertRow({ alert: a, me }: { alert: Alert; me: string | null }) {
+function AlertRow({ alert: a, me, late }: { alert: Alert; me: string | null; late: boolean }) {
   const action = useAlertAction();
   const [error, setError] = useState<string | null>(null);
   const step = nextStep(a, me);
-  const notes = [
-    T.severity[a.severity],
-    a.source === "ml" ? T.byModel : null,
-    a.cleared_at ? T.cleared : null,
-  ].filter(Boolean);
-  const run = (kind: "claim" | "resolve") => {
+  const run = (kind: "claim" | "resolve" | "close") => {
     setError(null);
     action.mutate(
       { id: a.id, action: kind },
@@ -190,42 +217,44 @@ function AlertRow({ alert: a, me }: { alert: Alert; me: string | null }) {
   };
 
   return (
-    <tr className="h-11">
+    <tr className="relative h-11 hover:bg-mist">
       <td className={cn(tdClass, "whitespace-nowrap")}>
-        <b className="font-semibold" title={VEHICLE_TYPE_TEXT[a.vehicle_type]}>
+        {/* Cả hàng bấm được: liên kết phủ kín hàng mở xe trên bản đồ; nút của hàng nổi trên liên kết. */}
+        <Link
+          to={`${ADMIN_PATHS.fleetMap}?xe=${a.vehicle_id}`}
+          title={VEHICLE_TYPE_TEXT[a.vehicle_type]}
+          className="font-semibold text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
+        >
           {a.vehicle_code}
-        </b>
+        </Link>
       </td>
-      {/* Ô giãn hết phần còn lại và cắt bằng "…" để hàng giữ một dòng (R7). */}
-      <td className={cn(tdClass, "w-full max-w-px")}>
-        <span className="block truncate">
-          <span className="font-medium">{capital(alertWhat(a))}</span>
-          <span className="text-ink-secondary"> · {notes.join(" · ")}</span>
-        </span>
+      <td className={cn(tdClass, "w-full")}>
+        <span className="font-medium">{capital(alertWhat(a))}</span>
+        <span className="text-ink-secondary"> · {T.severity[a.severity]}</span>
       </td>
       <td className={cn(tdClass, "whitespace-nowrap num")}>
         {stamp(a.opened_at)}
         {a.status !== "resolved" ? (
           <span className="text-ink-secondary">
             {" · "}
-            {T.wait(formatDuration(ageMinutes(a.opened_at, Date.now())))}
+            {T.wait(span(ageMinutes(a.opened_at, Date.now())))}
           </span>
         ) : null}
       </td>
       <td className={cn(tdClass, "whitespace-nowrap num")}>
-        <Badge tone={BADGE_TONE[alertTone(a)]}>{ALERT_STATUS_TEXT[a.status]}</Badge>
+        <Badge tone={BADGE_TONE[alertTone(a, late)]}>{ALERT_STATUS_TEXT[a.status]}</Badge>
         {a.resolved_at ? (
           <span className="ml-2 text-ink-secondary">{stamp(a.resolved_at)}</span>
         ) : null}
       </td>
       <td className={cn(tdClass, "whitespace-nowrap num")}>
-        {a.assignee_name ?? <span className="text-ink-secondary">{T.nobody}</span>}
+        {a.assignee_name}
         {a.claimed_at ? (
           <span className="text-ink-secondary"> · {T.claimedAt(formatTime(a.claimed_at))}</span>
         ) : null}
       </td>
       {/* Nút cao 40: ô hành động đệm 2px để hàng giữ cao 44. */}
-      <td className={cn(tdClass, "whitespace-nowrap py-0.5 text-right")}>
+      <td className={cn(tdClass, "relative z-10 whitespace-nowrap py-0.5 text-right")}>
         {step === "claim" ? (
           // Nút trong hàng là nút viền: màu mực đặc chỉ cho một hành động chính mỗi màn (audit 21/12).
           <Button
@@ -236,13 +265,8 @@ function AlertRow({ alert: a, me }: { alert: Alert; me: string | null }) {
           >
             {T.claim}
           </Button>
-        ) : step === "resolve" ? (
-          <Button
-            variant="ghost"
-            size="md"
-            disabled={action.isPending}
-            onClick={() => run("resolve")}
-          >
+        ) : step === "resolve" || step === "close" ? (
+          <Button variant="ghost" size="md" disabled={action.isPending} onClick={() => run(step)}>
             {T.resolve}
           </Button>
         ) : step === "other" ? (

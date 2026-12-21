@@ -206,6 +206,25 @@ async def change_destination(
     return trip, Plan(st.id, st.name, route, None)
 
 
+async def guide(session: AsyncSession, user: CurrentUser, station_id: uuid.UUID) -> Plan:
+    """Đường từ vị trí Xe tới một Bãi để chỉ đường giữa Chuyến (hộp chưa trả xe, yêu cầu trả xe).
+
+    Chỉ đọc: không đổi điểm đến, không đặt `destination_changed`, nên km vẫn tính như cũ."""
+    trip = await repo.open_trip_for_renter(session, user.id)
+    if trip is None:
+        raise AppError("TRIP_NOT_FOUND", "no open trip", status_code=404)
+    vehicle_type = await session.scalar(
+        select(Vehicle.vehicle_type).where(Vehicle.id == trip.vehicle_id)
+    )
+    st = await destination(session, trip.vehicle_id, vehicle_type or "", station_id)
+    origin: Point | None = None
+    if trip.last_lon is not None and trip.last_lat is not None:
+        origin = (trip.last_lon, trip.last_lat)
+    else:
+        origin = await positions.vehicle_position(session, trip.vehicle_id)
+    return Plan(st.id, st.name, await _route(session, origin, st), None)
+
+
 async def check_off_route(
     session: AsyncSession, trip: Trip, lon: float, lat: float, at: datetime
 ) -> None:

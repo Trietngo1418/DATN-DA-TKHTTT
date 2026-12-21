@@ -60,19 +60,18 @@ export const ALERT_TEXT = {
     action: "Việc tiếp theo",
   },
   battery: (pct: number) => `pin ${pct}%`,
-  byModel: "học máy",
-  cleared: "điều kiện đã hết",
+  /** Nhóm cảnh báo đã hết điều kiện (xe đã dựng lại, đã về vùng): chờ người đóng, không tô đỏ. */
+  canClose: "Có thể đóng",
   severity: { low: "mức thấp", medium: "mức vừa", high: "mức cao" },
   wait: (age: string) => `chờ ${age}`,
   claimedAt: (time: string) => `nhận lúc ${time}`,
-  nobody: "Chưa ai nhận",
   claim: "Nhận việc",
   resolve: "Đã xử lý",
   // Tên người nhận đã có ở cột Người nhận việc, cột việc tiếp theo không nhắc lại.
   otherHas: "Người khác đang xử lý",
   done: "Xong",
   /** Thông báo nổi trên bản đồ đội xe. */
-  toastMap: (code: string) => `${code} · bấm để mở xe`,
-  toastScene: (code: string) => `${code} · bấm để bay tới xe`,
+  toastMap: (code: string) => `Mở ${code}`,
+  toastScene: (code: string) => `Bay tới ${code}`,
   justNow: "vừa xong",
 } as const;

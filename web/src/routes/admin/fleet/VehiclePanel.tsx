@@ -2,6 +2,7 @@
 // bản tin gần nhất; lệnh khóa, mở, bật còi chờ xe xác nhận tối đa 30 giây (AD-8); khóa xe đang chạy
 // thì hỏi lại tại chỗ; vào và ra bảo trì, bị chặn kèm lý do. Dùng chung cho bản đồ 2D và cảnh 3D:
 // chỉ nhận `vehicleId` và `onClose`, tự tải dữ liệu, không phụ thuộc bản đồ. Theo mockups/admin-desktop.html màn 1.
+// Audit 21/12 (A1): đầu panel là việc đang mở của xe, việc đầu chưa ai nhận có nút "Nhận việc".
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "@/api/client";
@@ -9,15 +10,18 @@ import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { FloatingPanel } from "@/components/FloatingPanel";
 import { InlineConfirm } from "@/components/InlineConfirm";
-import { ALERT_KIND_TEXT } from "@/copy/alerts";
+import { ALERT_KIND_TEXT, ALERT_TEXT } from "@/copy/alerts";
 import { DAMAGE_CATEGORY_TEXT, DAMAGE_SEVERITY_TEXT } from "@/copy/damage";
 import { errorText } from "@/copy/errors";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { MAINTENANCE_BLOCK_TEXT, PANEL_TEXT as T } from "@/copy/vehiclePanel";
 import { formatDate, formatPercent, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { dueAt } from "../damage/damageData";
 import { ADMIN_PATHS } from "../nav";
 import { usePerms } from "../shell";
+import { linkClass } from "../ui";
+import { useClaimJob } from "./monitorQueries";
 import {
   blockReasons,
   type CommandKind,
@@ -122,6 +126,7 @@ function PanelContent({ p }: { p: VehiclePanelData }) {
         {VEHICLE_TYPE_TEXT[p.vehicle_type]}
         {p.speed_kmh != null && p.speed_kmh > MOVING_KMH ? ` · ${T.moving}` : ""}
       </p>
+      <OpenWork p={p} />
       <dl className="mt-3 flex flex-col text-body-md">
         <Row label={T.trip}>
           {p.trip ? (
@@ -167,7 +172,6 @@ function PanelContent({ p }: { p: VehiclePanelData }) {
         ) : null}
       </dl>
       {canCommand ? <Commands p={p} /> : null}
-      <OpenWork p={p} />
     </>
   );
 }
@@ -246,8 +250,10 @@ function Commands({ p }: { p: VehiclePanelData }) {
     p.trip ? (p.trip.renter_name ?? T.someRenter) : null,
   );
 
+  // Hàng nút dính đáy panel: panel dài phải cuộn thì nút vẫn trọn, không bị cắt ngang giữa nút.
+  // Âm đúng bằng đệm panel (16) để nền trắng phủ kín tới mép dưới thẻ.
   return (
-    <div className="mt-3 flex flex-col gap-3">
+    <div className="sticky -bottom-4 z-10 -mx-4 mt-3 -mb-4 flex flex-col gap-3 border-line border-t bg-card px-4 pt-3 pb-4">
       <fieldset className="flex min-w-0 flex-wrap gap-2">
         <legend className="sr-only">{T.actions}</legend>
         <Button
@@ -369,58 +375,117 @@ function useMaintenanceButton({ p }: { p: VehiclePanelData }) {
 
 function OpenWork({ p }: { p: VehiclePanelData }) {
   const perms = usePerms();
+  const claim = useClaimJob();
+  const [error, setError] = useState<string | null>(null);
+  // Một nút "Nhận việc": việc đầu chưa ai nhận, Cảnh báo trước Báo hỏng (cùng thứ tự với các mục).
+  // Cảnh báo đã hết điều kiện chỉ còn chờ đóng ở trang Cảnh báo: không giao nút nhận.
+  const first = perms.has("alert.handle")
+    ? p.alerts.find((a) => a.status === "new" && !a.cleared_at)
+    : undefined;
+  const firstDamage =
+    !first && perms.has("damage.handle")
+      ? p.damage_reports.find((d) => d.status === "new")
+      : undefined;
+  const target = first
+    ? ({ kind: "alert", id: first.id } as const)
+    : firstDamage
+      ? ({ kind: "damage", id: firstDamage.id } as const)
+      : null;
+  const claimButton = (id: string) =>
+    target?.id === id ? (
+      <span className="mt-1.5 flex flex-col gap-1">
+        <Button
+          variant="ghost"
+          size="md"
+          className="self-start"
+          disabled={claim.isPending}
+          onClick={() => {
+            setError(null);
+            claim.mutate(target, {
+              onError: (e) => setError(errorText(e instanceof ApiError ? e.code : null)),
+            });
+          }}
+        >
+          {ALERT_TEXT.claim}
+        </Button>
+        {error ? (
+          <span role="alert" className="text-body-md text-danger-strong">
+            {error}
+          </span>
+        ) : null}
+      </span>
+    ) : null;
+  if (!p.alerts.length && !p.damage_reports.length) return null;
   return (
-    <>
+    // Không lồng thẻ trong panel: chỉ một đường kẻ ngăn việc đang mở với phần thông tin xe.
+    <div className="mt-3 flex flex-col gap-3 border-line border-t pt-3">
       {p.alerts.length ? (
-        <section className="mt-3 border-line border-t pt-3">
-          <h3 className="m-0 font-semibold text-body-lg text-ink">{T.alerts(p.alerts.length)}</h3>
-          <ul className="mt-1 flex flex-col text-body-md">
+        <section>
+          <h3 className="m-0 font-semibold text-body-md text-ink">{T.alerts(p.alerts.length)}</h3>
+          <ul className="m-0 mt-1 flex list-none flex-col p-0 text-body-md">
             {p.alerts.map((a) => (
-              <li key={a.id} className="flex justify-between gap-3 py-1">
-                <span className="first-letter:uppercase">{ALERT_KIND_TEXT[a.kind]}</span>
-                <span className="text-ink-tertiary num">{when(a.opened_at)}</span>
+              <li key={a.id} className="flex flex-col py-1">
+                <span className="flex justify-between gap-3">
+                  <span className="first-letter:uppercase">{ALERT_KIND_TEXT[a.kind]}</span>
+                  <span className="text-ink-secondary num">{when(a.opened_at)}</span>
+                </span>
+                {claimButton(a.id)}
               </li>
             ))}
           </ul>
         </section>
       ) : null}
       {p.damage_reports.length ? (
-        <section className="mt-3 border-line border-t pt-3">
-          <h3 className="m-0 font-semibold text-body-lg text-ink">
+        <section>
+          <h3 className="m-0 font-semibold text-body-md text-ink">
             {T.damage(p.damage_reports.length)}
           </h3>
-          <ul className="mt-1 flex flex-col text-body-md">
+          <ul className="m-0 mt-1 flex list-none flex-col p-0 text-body-md">
             {p.damage_reports.map((d) => (
-              <li key={d.id} className="flex items-baseline justify-between gap-3 py-1">
-                <span>
-                  {DAMAGE_CATEGORY_TEXT[d.category]}
-                  {d.severity ? (
-                    <span
-                      className={cn(
-                        "text-ink-secondary",
-                        d.severity === "major" && "text-danger-strong",
+              <li key={d.id} className="flex flex-col py-1">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span>
+                    {DAMAGE_CATEGORY_TEXT[d.category]}
+                    {d.severity ? (
+                      <span
+                        className={cn(
+                          "text-ink-secondary",
+                          d.severity === "major" && "text-danger-strong",
+                        )}
+                      >
+                        {` · ${DAMAGE_SEVERITY_TEXT[d.severity].toLowerCase()}`}
+                      </span>
+                    ) : null}
+                    <span className="block text-body-md text-ink-secondary num">
+                      {/* Hạn K3 như hàng việc và trang Phiếu hỏng: chưa nhận xét hạn nhận. */}
+                      {T.dueBy(
+                        when(
+                          new Date(
+                            dueAt({
+                              severity: d.severity,
+                              created_at: d.created_at,
+                              claimed_at: d.status === "new" ? null : d.created_at,
+                            }),
+                          ).toISOString(),
+                        ),
                       )}
-                    >
-                      {` · ${DAMAGE_SEVERITY_TEXT[d.severity].toLowerCase()}`}
                     </span>
-                  ) : null}
-                  <span className="block text-body-md text-ink-tertiary num">
-                    {T.dueBy(when(d.due_at))}
                   </span>
+                  {perms.has("damage.handle") ? (
+                    <Link
+                      to={`${ADMIN_PATHS.damage}?phieu=${d.id}`}
+                      className={cn(linkClass, "shrink-0 text-body-md")}
+                    >
+                      {T.openDamage}
+                    </Link>
+                  ) : null}
                 </span>
-                {perms.has("damage.handle") ? (
-                  <Link
-                    to={`${ADMIN_PATHS.damage}?phieu=${d.id}`}
-                    className="shrink-0 text-body-md text-ink underline decoration-1 underline-offset-4 hover:decoration-2"
-                  >
-                    {T.openDamage}
-                  </Link>
-                ) : null}
+                {claimButton(d.id)}
               </li>
             ))}
           </ul>
         </section>
       ) : null}
-    </>
+    </div>
   );
 }

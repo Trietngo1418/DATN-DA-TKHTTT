@@ -11,11 +11,14 @@ khi tra khóa, nên hai lời gọi cùng khóa trên cùng ví chạy nối ti�
 import uuid
 from dataclasses import dataclass
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import audit, clock
 from app.core.enums import WalletTxnKind
 from app.core.errors import AppError
+from app.modules.fleet.models import Vehicle
+from app.modules.trips.models import Trip
 from app.modules.wallet import repo
 from app.modules.wallet.models import WalletTxn
 
@@ -114,3 +117,17 @@ async def my_transactions(
     size = min(page_size, PAGE_MAX)
     async with session.begin():
         return await repo.list_txns(session, user_id, offset=(page - 1) * size, limit=size)
+
+
+async def trip_vehicle_codes(session: AsyncSession, txns: list[WalletTxn]) -> dict[uuid.UUID, str]:
+    """Mã xe theo Chuyến của các giao dịch có `trip_id`, để dòng Ví ghi "Cước chuyến N-05"."""
+    ids = {t.trip_id for t in txns if t.trip_id is not None}
+    if not ids:
+        return {}
+    async with session.begin():
+        rows = await session.execute(
+            select(Trip.id, Vehicle.code)
+            .join(Vehicle, Vehicle.id == Trip.vehicle_id)
+            .where(Trip.id.in_(ids))
+        )
+        return {trip_id: code for trip_id, code in rows}

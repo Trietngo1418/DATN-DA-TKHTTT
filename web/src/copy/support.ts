@@ -22,7 +22,7 @@ export const COMPLAINT_TEXT = {
     format: "Chỉ nhập chữ số, ví dụ 3.500.",
     max: (fare: number) => `Số tiền mong hoàn không vượt cước ${formatMoney(fare)}.`,
   },
-  note: "Quản trị viên xem lộ trình rồi trả lời trong mục Khiếu nại và báo hỏng.",
+  note: "Phòng quản lý xe xem lộ trình rồi trả lời trong mục Khiếu nại và báo hỏng.",
   submit: "Gửi khiếu nại",
   sending: "Đang gửi",
   open: "Chuyến này chưa kết thúc nên chưa khiếu nại được.",
@@ -35,7 +35,7 @@ export const COMPLAINT_TEXT = {
 /** Khối khiếu nại ở cuối Chi tiết chuyến. */
 export const TRIP_COMPLAINT_TEXT = {
   title: "Cước có gì sai?",
-  body: "Gửi khiếu nại kèm lý do. Quản trị viên xem lộ trình và trả lời trong mục Khiếu nại và báo hỏng.",
+  body: "Gửi khiếu nại kèm lý do. Phòng quản lý xe xem lộ trình và trả lời trong mục Khiếu nại và báo hỏng.",
   button: "Gửi khiếu nại cước",
   pending: "Bạn đã gửi khiếu nại cho chuyến này, đang chờ xử lý.",
   view: "Xem khiếu nại",
@@ -56,16 +56,16 @@ export const CASE_STATE_TEXT = {
   other: "Đang xử lý",
 } as const;
 
-/** Màn Trợ giúp (NT-24): gọi đội vận hành, về chuyến đang đi, các lối tự xử lý. Khung trò chuyện
+/** Màn Trợ giúp (NT-24): gọi phòng quản lý xe, về chuyến đang đi, các lối tự xử lý. Khung trò chuyện
  *  với trợ lý gắn sau khi có API chatbot. */
 export const HELP_TEXT = {
-  // Màn Trợ giúp: khối chuyến đang đi và số đội vận hành (khung trợ lý dùng chữ ở copy/help.ts).
+  // Màn Trợ giúp: khối chuyến đang đi và số phòng quản lý xe (khung trợ lý dùng chữ ở copy/help.ts).
   tripOpen: (code: string) => `Bạn đang đi xe ${code}.`,
   tripNote: "Chuyến vẫn tính tiền tới khi xe khóa.",
   toTrip: "Về chuyến đang đi",
-  hotline: "Đội vận hành",
-  call: "Gọi đội vận hành",
-  callLabel: (n: string) => `Gọi đội vận hành số ${n}`,
+  hotline: "Phòng quản lý xe",
+  call: "Gọi phòng quản lý xe",
+  callLabel: (n: string) => `Gọi phòng quản lý xe số ${n}`,
 } as const;
 
 export const CASES_TEXT = {
@@ -93,7 +93,7 @@ export const CASE_TEXT = {
   photos: "Ảnh bạn đã gửi",
   photoAlt: (i: number) => `Ảnh ${i} chỗ hỏng`,
   noDescription: "Bạn không ghi mô tả.",
-  damageOpenNote: "Đội vận hành sẽ xem ảnh rồi sửa xe. App báo bạn khi xong.",
+  damageOpenNote: "Phòng quản lý xe sẽ xem ảnh rồi sửa xe. App báo bạn khi xong.",
   damageDoneNote: "Xe đã sửa xong, cảm ơn bạn đã báo.",
   meta: (code: string, when: string) => `Xe ${code} · ${when}`,
   content: "Nội dung bạn đã gửi",
@@ -102,9 +102,9 @@ export const CASE_TEXT = {
   refund: "Số tiền được hoàn",
   decidedAt: "Trả lời lúc",
   doneAt: "Xong lúc",
-  pendingNote: "Quản trị viên sẽ xem lộ trình rồi trả lời. App báo bạn khi có kết quả.",
+  pendingNote: "Phòng quản lý xe sẽ xem lộ trình rồi trả lời. App báo bạn khi có kết quả.",
   acceptedNote: "Tiền hoàn đã cộng vào ví của bạn.",
-  rejectedNote: "Quản trị viên đã xem lộ trình và giữ nguyên cước.",
+  rejectedNote: "Phòng quản lý xe đã xem lộ trình và giữ nguyên cước.",
   toTrip: "Xem chi tiết chuyến",
   loading: "Đang tải",
   missing: "Không tìm thấy khiếu nại hay phiếu báo hỏng này",
@@ -116,7 +116,7 @@ export const CASE_TEXT = {
 export const DAMAGE_REPORT_TEXT = {
   documentTitle: (code: string) => `Báo hỏng xe ${code} · ${ACCOUNT_BRAND}`,
   headline: (code: string) => `Báo hỏng xe ${code}`,
-  lede: "Ảnh rõ chỗ hỏng giúp đội vận hành sửa xe trước khi người sau gặp phải.",
+  lede: "Ảnh rõ chỗ hỏng giúp phòng quản lý xe sửa xe trước khi người sau gặp phải.",
   backMap: "Về bản đồ xe",
   backTrip: "Về chuyến đang chạy",
   backDetail: "Về chi tiết chuyến",

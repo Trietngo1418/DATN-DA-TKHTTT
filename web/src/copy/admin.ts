@@ -28,13 +28,13 @@ export const NAV_TEXT = {
   groups: {
     monitor: "Giám sát",
     ops: "Vận hành",
-    admin: "Quản trị viên",
+    admin: "Thiết lập",
   },
   fleetMap: "Bản đồ đội xe",
   alerts: "Cảnh báo",
   vehicles: "Danh sách xe",
   failureRisk: "Nguy cơ hỏng", // copy-ok: tên mục quản trị theo sitemap
-  damage: "Báo hỏng",
+  damage: "Phiếu hỏng",
   trips: "Chuyến",
   renters: "Người thuê",
   reports: "Báo cáo thống kê",
@@ -60,7 +60,6 @@ export const TOOLBAR_TEXT = {
   typeFilter: "Lọc theo loại xe",
   allTypes: "Tất cả",
   refreshed: (seconds: number, time: string) => `Làm mới ${seconds} giây · ${time}`,
-  live: (time: string) => `Trực tiếp ${time}`,
 } as const;
 
 export const FLEET_TEXT = {
@@ -83,8 +82,8 @@ export const FLEET_TEXT = {
     noBattery: "Không có pin",
     station: "Bãi",
     noStation: "Không ở bãi nào",
-    lastSeen: "Bản tin gần nhất",
-    never: "Chưa có bản tin",
+    lastSeen: "Tín hiệu gần nhất",
+    never: "Chưa có tín hiệu",
   },
 } as const;
 
@@ -534,15 +533,21 @@ export const COMPLAINT_TEXT = {
   accept: "Chấp nhận",
   reject: "Từ chối",
   amount: "Số tiền hoàn vào ví",
-  amountHint: (requested: string, max: string) =>
-    `Người thuê mong hoàn ${requested}, chuyến này còn hoàn được ${max}.`,
+  /** Dòng to nhất của khiếu nại (F-31): số đòi, cước, phần bị khiếu nại; vế chưa biết thì bỏ. */
+  claimLine: (requested: string, fare: string | null, part: string | null) =>
+    [
+      `Mong hoàn ${requested}`,
+      fare ? `cước ${fare}` : null,
+      part ? `phần bị khiếu nại ${part}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
   amountError: {
     empty: "Nhập số tiền hoàn, đơn vị đồng.",
     zero: "Số tiền hoàn phải lớn hơn 0.",
   },
   amountOver: (max: string) => `Chuyến này chỉ còn hoàn được ${max}.`,
   note: "Ghi chú nội bộ",
-  noteHint: "Người thuê không thấy ghi chú này.",
   submitAccept: (money: string) => `Chấp nhận, hoàn ${money}`,
   submitReject: "Từ chối khiếu nại",
   sending: "Đang lưu",
@@ -701,7 +706,7 @@ export const VEHICLES_TEXT = {
     status: "Trạng thái",
     battery: "Pin",
     station: "Bãi",
-    lastSeen: "Bản tin gần nhất",
+    lastSeen: "Tín hiệu gần nhất",
   },
   noBattery: "Không có pin",
   noStation: "Ngoài bãi",
@@ -731,8 +736,8 @@ export const VEHICLES_TEXT = {
   noLock: "Chưa rõ",
   inMaintenance: "Xe đang bảo trì.",
   inTrip: "Xe đang có chuyến.",
-  telemetry: "Bản tin gần nhất",
-  noTelemetry: "Xe chưa gửi bản tin nào.",
+  telemetry: "Tín hiệu gần nhất",
+  noTelemetry: "Xe chưa gửi tín hiệu nào.",
   tele: {
     at: "Giờ trên xe",
     received: "Máy chủ nhận",
@@ -1041,7 +1046,6 @@ export const SIM_TEXT = {
 /** Dải số và hàng việc nổi trên bản đồ đội xe (story 5.7, K1, K2, K3). Số trong ngưỡng không tô màu;
  *  dòng đỏ, vàng nói phần chênh và việc cần làm. */
 export const MONITOR_TEXT = {
-  strip: (campus: string) => `Tình hình ${campus}`,
   calm: "Chưa có việc gì cần làm ngay.",
   calmPeak: (slot: string) => `Chưa có việc gì cần làm ngay, các bãi đủ xe cho cao điểm ${slot}.`,
   // Việc đầu của khối tình hình: số lớn và câu đi kèm. Không nhắc lại số đã có trên chip Loại xe hay
@@ -1054,11 +1058,9 @@ export const MONITOR_TEXT = {
     `${station}, chuyển xe tới ngay.${more > 0 ? ` Thêm ${more} bãi khác hết xe.` : ""}`,
   leadEmptySoon: (station: string, left: string, more: number) =>
     `${station}, chuyển xe tới trong ${left}.${more > 0 ? ` Thêm ${more} bãi khác hết xe.` : ""}`,
-  leadLate: (span: string) => `Trễ ${span}`,
-  leadOverdue: (n: number) => `${n} việc trễ`,
-  leadOverdueOne: (what: string) => `${what} đã quá hạn, xử lý ngay.`,
-  leadOverdueMany: (what: string, span: string) => `Trễ nhất là ${what}, quá ${span}.`,
-  leadElsewhere: (campus: string) => `Các việc này ở ${campus}, bấm để chuyển sang.`,
+  leadLate: (span: string) => `Quá hạn ${span}`,
+  leadOverdue: (n: number) => `${n} việc quá hạn`,
+  leadElsewhere: (campus: string) => `Sang ${campus} để xử lý`,
   // Trước cao điểm. `when`: " ngày mai" hoặc ", còn 2 giờ 10".
   peakWhenTomorrow: " ngày mai",
   peakWhenLeft: (left: string) => `, còn ${left}`,
@@ -1082,31 +1084,28 @@ export const MONITOR_TEXT = {
   emptySoon: (station: string, span: string, left: string) =>
     `${station} hết xe ${span} · chuyển xe tới trong ${left}`,
   emptyMore: (n: number) => `thêm ${n} bãi khác hết xe`,
-  // Việc quá hạn
-  overdueOne: (what: string, span: string) => `${what} quá hạn ${span} · xử lý ngay`,
-  overdueMany: (n: number, what: string, span: string) =>
-    `${n} việc quá hạn · trễ nhất ${what}, quá ${span}`,
-  overdueElsewhere: (campus: string, n: number) => `${campus} có ${n} việc quá hạn · mở để xem`,
   elsewhere: (station: string, campus: string) => `${station} (${campus})`,
   // Hàng việc
   queueTitle: "Hàng việc",
-  queue: (n: number) => `${n} việc đang chờ`,
   collapse: "Thu gọn hàng việc",
   expand: "Mở hàng việc",
   emptyQueue: (campus: string) => `Không có việc nào chờ ở ${campus}.`,
-  loadError: "Chưa tải được hàng việc, bạn thử lại sau ít giây nhé.",
+  loadError: "Chưa tải được hàng việc.",
   loading: "Đang tải hàng việc",
   otherCampus: (campus: string, n: number) => `${campus} · ${n} việc`,
-  allAlerts: "Mở danh sách cảnh báo",
-  moreAlerts: (n: number) => `Còn ${n} việc, mở danh sách cảnh báo`,
+  // Một nguồn đếm (quyết định 5B): mỗi vế là một lối tới đúng trang.
+  jobAlerts: (n: number) => `Cảnh báo ${n}`,
+  jobDamage: (n: number) => `Phiếu hỏng ${n}`,
+  jobSep: " · ",
+  claim: "Nhận việc",
   wait: (span: string) => `chờ ${span}`,
   claimIn: (span: string) => `nhận trong ${span}`,
   left: (span: string) => `còn ${span}`,
   late: (span: string) => `quá hạn ${span}`,
   damage: (code: string, severity: string) => `${code} báo hỏng ${severity}`,
   photo: (code: string) => `Ảnh trả xe ${code} chờ xét`,
-  chip: { overdue: "Quá hạn", fresh: "Mới", working: "Đang xử lý", review: "Chờ xét" },
-  // Thời lượng: dưới 1 giờ theo phút, dưới 2 ngày theo giờ, còn lại theo ngày.
+  chip: { working: "Đang xử lý" },
+  // Thời lượng: dưới 1 giờ theo phút, dưới 1 ngày theo giờ, từ 1 ngày chỉ ghi ngày (F-12).
   minutes: (n: number) => `${n} phút`,
   hours: (h: number, m: number) => (m === 0 ? `${h} giờ` : `${h} giờ ${m}`),
   days: (n: number) => `${n} ngày`,

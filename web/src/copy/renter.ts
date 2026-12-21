@@ -11,16 +11,12 @@ export const RENTER_KIND_SHORT_TEXT: Record<RenterKind, string> = {
 
 /** Bản đồ xe khi Người thuê đã đăng nhập (thẻ số dư, thẻ xe, link QR). */
 export const RENTER_MAP_TEXT = {
-  priceLabel: (kind: RenterKind) =>
-    kind === "student" ? "Giá sinh viên" : "Giá giảng viên, nhân viên",
-  tariffs: "Xem bảng giá",
   balance: "Số dư",
   debt: "Nợ cước",
   topup: "Nạp tiền",
   balanceLoading: "Đang tải số dư",
   qrLoading: "Đang tìm xe theo mã QR",
-  qrNotFound: "Mã QR này không khớp xe nào. Bạn quét lại, hoặc chọn xe trên bản đồ.",
-  pickOther: "Bạn chọn xe khác trên bản đồ nhé.",
+  qrNotFound: "Mã QR này không khớp xe nào. Quét lại hoặc nhập mã in trên xe.",
   closeNote: "Đóng",
 } as const;
 
@@ -62,7 +58,7 @@ export const QR_UNAVAILABLE_TEXT: Record<VehicleStatus, string> = {
   available: "",
   reserved: "Xe này đang có người giữ.",
   in_trip: "Xe này đang có người đi.",
-  low_battery: "Xe này còn dưới 20% pin nên chưa cho thuê.",
+  low_battery: "Pin dưới 20% nên chưa cho thuê.",
   maintenance: "Xe này đang bảo trì.",
   offline: "Xe này đang mất kết nối.",
 };
@@ -87,10 +83,11 @@ export const TARIFFS_TEXT = {
 export const RESERVE_TEXT = {
   hold: "Giữ xe 10 phút",
   holding: "Đang giữ",
-  heldLabel: "Đang giữ xe",
-  left: (time: string) => `còn ${time}`,
+  /** Dải giữ xe: xe nào, ở đâu, còn bao lâu. */
+  held: (code: string, station: string | null, time: string) =>
+    station ? `${code} · ${station} · còn ${time}` : `${code} · còn ${time}`,
   until: (code: string, clock: string) => `Đang giữ ${code} tới ${clock}`,
-  heldThis: (time: string) => `Bạn đang giữ xe này, còn ${time}.`,
+  heldThis: (time: string) => `Còn ${time}, hết giờ xe về lại bản đồ.`,
   cancel: "Hủy giữ xe",
   cancelling: "Đang hủy",
   expired: (code: string) => `Hết giờ giữ ${code}, xe đã về lại bản đồ.`,
@@ -102,17 +99,19 @@ export const UNLOCK_TEXT = {
   unlock: (code: string) => `Mở khóa ${code}`,
   destination: "Chọn điểm đến",
   checking: "Đang kiểm tra xe",
-  codeTitle: "Mở khóa xe",
-  codeDescription: "Quét QR trên xe bằng máy ảnh điện thoại, hoặc nhập mã in trên xe.",
+  codeTitle: "Nhập mã xe",
   codeLabel: "Mã in trên xe",
   codeHint: "Ví dụ N-05",
   codeEmpty: "Nhập mã in trên xe.",
   codeFormat: "Mã xe gồm một chữ cái và số, ví dụ N-05.",
+  /** Laptop: ô mã trên thẻ xe chỉ nhận mã của xe đang xem. */
+  codeMismatch: (code: string) => `Mã chưa khớp với ${code}, xem lại mã in trên thân xe.`,
   submit: "Mở khóa",
   refusedTitle: (code: string) => `Chưa mở khóa được ${code}`,
-  groupRenter: "Tài khoản của bạn",
-  groupVehicle: (code: string) => `Xe ${code}`,
-  topup: "Nạp tiền",
+  /** Tiêu đề hộp từ chối là việc cần làm có số: thiếu tiền, hoặc đang nợ. */
+  shortTitle: (money: string, code: string) => `Thiếu ${money} để mở ${code}`,
+  debtTitle: (money: string, code: string) => `Trả nợ ${money} để mở ${code}`,
+  topup: (money: string) => `Nạp ${money}`,
   debt: "Xem nợ cước",
   help: "Hỏi trợ giúp",
   toTrip: "Về chuyến đang đi",

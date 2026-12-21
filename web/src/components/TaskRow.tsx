@@ -1,7 +1,8 @@
 // Hàng việc (DESIGN.md `task-row`): chấm trạng thái, mã xe đậm và việc, dòng phụ "vị trí · tuổi /
-// hạn · người nhận", chip trạng thái bên phải. Hàng cách nhau bằng đường kẻ `line`. Có `onSelect`
-// thì cả hàng là nút (mở xe hoặc phiếu), cao tối thiểu 44px. Việc tối đa hai dòng, dòng phụ một dòng
-// cắt bằng "…" (luật bố cục R7).
+// hạn · người nhận", chip trạng thái bên phải khi trạng thái khác mặc định. Hàng cách nhau bằng đường
+// kẻ `line`. Có `onSelect` thì cả hàng là nút (mở xe hoặc phiếu), cao tối thiểu 44px. Việc tối đa hai
+// dòng, dòng phụ một dòng cắt bằng "…" (luật bố cục R7). `action` (nút "Nhận việc" của dòng đầu, audit
+// 21/12) nằm ngoài nút của hàng để không lồng nút.
 import type * as React from "react";
 import { cn } from "@/lib/utils";
 import { Badge, STATUS_DOT } from "./Badge";
@@ -12,8 +13,11 @@ export type TaskRowProps = {
   status?: VehicleStatus;
   title: React.ReactNode;
   meta?: React.ReactNode;
-  chip: string;
+  /** Bỏ trống khi trạng thái là mặc định (luật danh sách: không gắn chip cho điều bình thường). */
+  chip?: string | null;
   chipTone?: "default" | "overdue" | "warning";
+  /** Nút riêng của hàng, đặt dưới dòng phụ. */
+  action?: React.ReactNode;
   /** Hàng đang chọn: nền mist. */
   active?: boolean;
   onSelect?: () => void;
@@ -28,6 +32,7 @@ export function TaskRow({
   meta,
   chip,
   chipTone = "default",
+  action,
   active = false,
   onSelect,
   className,
@@ -42,7 +47,7 @@ export function TaskRow({
         <b className="line-clamp-2 text-body-md font-semibold text-ink">{title}</b>
         {meta ? <small className="truncate text-body-md text-ink-secondary">{meta}</small> : null}
       </span>
-      <Badge tone={TONE[chipTone]}>{chip}</Badge>
+      {chip ? <Badge tone={TONE[chipTone]}>{chip}</Badge> : <span />}
     </>
   );
   const base = cn(
@@ -69,6 +74,7 @@ export function TaskRow({
       ) : (
         <div className={base}>{body}</div>
       )}
+      {action ? <div className="flex flex-col gap-1 pb-2.5 pl-[22px]">{action}</div> : null}
     </li>
   );
 }

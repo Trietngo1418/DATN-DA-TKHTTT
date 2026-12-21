@@ -241,6 +241,11 @@ async def change_destination(
         return p
 
 
+async def guide(session: AsyncSession, user: CurrentUser, station_id: uuid.UUID) -> plan.Plan:
+    async with session.begin():
+        return await plan.guide(session, user, station_id)
+
+
 # --- Bản tin trong Chuyến (AD-11) ------------------------------------------------------------
 
 

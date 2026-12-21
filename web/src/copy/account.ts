@@ -35,21 +35,20 @@ export const ACCOUNT_LAYOUT_TEXT = {
 export const REGISTER_TEXT = {
   documentTitle: `Đăng ký · ${ACCOUNT_BRAND}`,
   headline: "Đăng ký",
-  lede: "Thuê xe cần email trường. Mã kích hoạt sẽ gửi về hộp thư đó.",
+  lede: "Mã kích hoạt sẽ gửi về email trường của bạn.",
   termsBefore: "Tôi đồng ý với ",
   termsLink: "điều khoản sử dụng",
   location: "Cho phép dùng vị trí",
-  locationHint: "App cần vị trí để chỉ xe gần bạn và kiểm tra bãi trả xe.",
+  locationHint: "Vị trí dùng để chỉ xe gần bạn và kiểm tra bãi lúc trả xe.",
   locationAsking: "Đang chờ trình duyệt hỏi quyền vị trí.",
   locationDenied:
     "Trình duyệt đang chặn vị trí. Bạn mở quyền vị trí trong cài đặt của trình duyệt rồi thử lại.",
   locationUnsupported:
     "Trình duyệt này không cho dùng vị trí. Hãy mở trang bằng Chrome hoặc Safari trên điện thoại.",
-  needTerms: "Bạn cần đồng ý điều khoản thì mới tạo được tài khoản.",
-  needLocation: "Bạn cần cho phép dùng vị trí thì mới tạo được tài khoản.",
+  needTerms: "Đồng ý điều khoản sử dụng để tạo tài khoản.",
+  needLocation: "Cho phép dùng vị trí để tạo tài khoản.",
   submit: "Tạo tài khoản",
   submitting: "Đang tạo tài khoản",
-  haveAccount: "Đã có tài khoản?",
   signIn: "Đăng nhập",
   pending: "Email này đã đăng ký nhưng chưa kích hoạt.",
   activate: "Nhập mã kích hoạt",
@@ -58,7 +57,7 @@ export const REGISTER_TEXT = {
 export const TERMS_TEXT = {
   documentTitle: `Điều khoản sử dụng · ${ACCOUNT_BRAND}`,
   headline: "Điều khoản sử dụng",
-  note: "Bản tạm để minh họa, chưa có giá trị pháp lý.",
+  note: "Bản dùng thử, chưa có giá trị pháp lý.",
   clauses: [
     "Mỗi tài khoản gắn với một email trường và chỉ một người. Bạn tự giữ mật khẩu của mình.",
     "Ví cần còn từ 10.000đ mới mở khóa được xe. Tiền chỉ trừ một lần, lúc xe đã khóa ở bãi.",
@@ -67,7 +66,7 @@ export const TERMS_TEXT = {
     "Vị trí của bạn chỉ dùng trong lúc tìm xe và lúc đang thuê. Ảnh đội mũ và ảnh trả xe lưu có thời hạn.",
     "Xe hỏng giữa đường thì báo hỏng trong app. Thấy cước sai thì gửi khiếu nại để được xem lại.",
   ],
-  back: "Quay lại đăng ký",
+  back: "Quay lại",
 } as const;
 
 export const ACTIVATE_TEXT = {
@@ -95,7 +94,7 @@ export const ACTIVATE_TEXT = {
 
 export const LOGIN_TEXT = {
   documentTitle: `Đăng nhập · ${ACCOUNT_BRAND}`,
-  headline: "Đăng nhập",
+  headline: ACCOUNT_BRAND,
   forgot: "Quên mật khẩu?",
   submit: "Đăng nhập",
   submitting: "Đang đăng nhập",
@@ -106,8 +105,9 @@ export const LOGIN_TEXT = {
   notActivated: "Tài khoản này chưa kích hoạt. Mã kích hoạt sẽ gửi về email trường của bạn.",
   sendCode: "Gửi mã kích hoạt",
   sendingCode: "Đang gửi mã",
-  noAccount: "Chưa có tài khoản?",
-  register: "Đăng ký",
+  register: "Tạo tài khoản",
+  /** Trang đăng nhập mở từ web quản trị (`next` bắt đầu bằng /admin): nhân viên không tự đăng ký. */
+  staffNote: "Tài khoản nhân viên do Quản trị viên cấp.",
 } as const;
 
 export const FORGOT_TEXT = {
@@ -159,7 +159,7 @@ export const SHELL_TEXT = {
   bell: "Thông báo",
   unread: (n: number) => `${n} thông báo chưa đọc`,
   toAdmin: "Vào web quản trị",
-  offline: "Đang mất mạng, bản đồ xe sẽ cập nhật khi có mạng lại.",
+  offline: "Đang mất mạng.",
   back: "Quay lại",
 } as const;
 
@@ -170,7 +170,7 @@ export const RENTER_MENU_TEXT = {
   support: "Khiếu nại và báo hỏng",
   tariffs: "Bảng giá",
   help: "Trợ giúp",
-  profile: "Hồ sơ, đổi mật khẩu",
+  profile: "Hồ sơ",
   signOut: "Đăng xuất",
   notifications: "Thông báo",
 } as const;
@@ -181,7 +181,7 @@ export const RAIL_TEXT = {
   home: "Về trang mở đầu",
   map: "Bản đồ xe",
   riding: "Đang đi",
-  profile: "Mở hồ sơ, đổi mật khẩu",
+  profile: "Hồ sơ",
   balance: (money: string) => `số dư ${money}`,
   debt: (money: string) => `nợ ${money}`,
 } as const;
@@ -196,7 +196,6 @@ export const PROFILE_TEXT = {
   headline: "Hồ sơ",
   email: "Email trường",
   kind: "Loại tài khoản",
-  readOnly: "Email và loại tài khoản gắn với email trường nên không đổi được.",
   fullName: "Họ và tên",
   phone: "Số điện thoại",
   phoneHint: "10 số, bắt đầu bằng 0",
@@ -204,13 +203,16 @@ export const PROFILE_TEXT = {
   saving: "Đang lưu",
   saved: "Đã lưu hồ sơ.",
   changePassword: "Đổi mật khẩu",
+  // Mẫu G-04 (errors.ts loadErrorText), nút Thử lại đứng cạnh.
+  loadError: "Chưa tải được hồ sơ.",
 } as const;
 
 export const CHANGE_PASSWORD_TEXT = {
   documentTitle: `Đổi mật khẩu · ${ACCOUNT_BRAND}`,
   headline: "Đổi mật khẩu",
-  lede: "Đổi xong, các máy khác đang đăng nhập tài khoản này sẽ phải đăng nhập lại.",
+  lede: "Các máy khác đang đăng nhập sẽ phải đăng nhập lại.",
   current: "Mật khẩu hiện tại",
+  currentEmpty: "Nhập mật khẩu hiện tại.",
   next: "Mật khẩu mới",
   submit: "Đổi mật khẩu",
   submitting: "Đang đổi",

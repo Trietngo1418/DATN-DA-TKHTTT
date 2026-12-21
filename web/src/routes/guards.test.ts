@@ -1,5 +1,5 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { type ProfileOut, sessionKey } from "@/api/account";
 import { queryClient } from "@/api/queries";
 import { routes } from "@/router";
@@ -30,7 +30,10 @@ async function outcome(run: Promise<unknown>): Promise<string | null> {
   }
 }
 
-afterEach(() => queryClient.clear());
+afterEach(() => {
+  queryClient.clear();
+  vi.unstubAllGlobals();
+});
 
 describe("chặn route theo vai trò", () => {
   it("chưa đăng nhập thì về màn Đăng nhập kèm đường dẫn quay lại", async () => {
@@ -57,6 +60,14 @@ describe("chặn route theo vai trò", () => {
     expect(await outcome(skipIfSignedIn(args("/app/dang-nhap?next=/admin")))).toBe("/app");
     queryClient.setQueryData(sessionKey, null);
     expect(await outcome(skipIfSignedIn(args("/app/dang-nhap")))).toBeNull();
+  });
+
+  it("mất mạng thì không rơi vào màn sập: còn phiên trong cache thì dùng, không thì vẫn mở màn", async () => {
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+    expect(await outcome(requireRole("renter")(args("/app/vi")))).toBeNull();
+    queryClient.setQueryData(sessionKey, user("operator"));
+    await queryClient.invalidateQueries({ queryKey: sessionKey });
+    expect(await outcome(requireRole("renter")(args("/app/vi")))).toBe("/admin");
   });
 
   it("mọi route khu quản trị đều gắn chặn", () => {

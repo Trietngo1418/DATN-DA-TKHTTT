@@ -115,7 +115,7 @@ function heroOf(
   const donorLines = (d: { station: string; spare: number } | null) =>
     d
       ? { line: O.heroDonor(d.station), sub: O.heroDonorSpare(d.spare) }
-      : { line: O.heroNoDonor, sub: null };
+      : { line: null, sub: null };
   if (!t)
     return {
       figure: O.heroCalm,
@@ -192,7 +192,7 @@ function heroOf(
  */
 function Hero({ hero, rest }: { hero: HeroData; rest: TodoItem[] }) {
   return (
-    <section className="col-span-8 flex h-64 min-w-0 flex-col gap-4 rounded-2xl bg-ink p-7 text-card">
+    <section className="col-span-8 flex min-h-64 min-w-0 flex-col gap-4 rounded-2xl bg-ink p-7 text-card">
       <div className="flex min-h-0 flex-1 items-center gap-8">
         <p className="m-0 shrink-0 whitespace-nowrap font-display-type text-display-lg uppercase leading-none num">
           {hero.figure}
@@ -225,22 +225,22 @@ function Hero({ hero, rest }: { hero: HeroData; rest: TodoItem[] }) {
         </div>
       </div>
       {rest.length ? (
-        <ul className="m-0 flex list-none gap-6 border-card/15 border-t p-0 pt-3">
+        <ul className="m-0 flex list-none items-start gap-6 border-card/15 border-t p-0 pt-3">
           {rest.map((t) => (
             <li key={todoText(t)} className="min-w-0 flex-1">
               <Link
                 to={ADMIN_PATHS.fleetMap}
                 title={todoText(t)}
-                className="flex items-center gap-2.5 text-body-md text-card/80 no-underline hover:text-card"
+                className="flex items-start gap-2.5 text-body-md text-card/80 no-underline hover:text-card hover:underline focus-visible:underline"
               >
                 <span
                   aria-hidden
                   className={cn(
-                    "size-2 shrink-0 rounded-full",
+                    "mt-1.5 size-2 shrink-0 rounded-full",
                     URGENT.has(t.kind) ? "bg-danger" : "bg-warning",
                   )}
                 />
-                <span className="truncate">{todoText(t)}</span>
+                <span className="text-pretty">{todoText(t)}</span>
               </Link>
             </li>
           ))}
@@ -325,7 +325,7 @@ function FleetCard({ o }: { o: Operations }) {
     ...(zeros.length ? [O.noneOf(zeros)] : []),
   ].join(" · ");
   return (
-    <Card className="col-span-4 flex h-64 min-w-0 flex-col">
+    <Card className="col-span-4 flex min-h-64 min-w-0 flex-col">
       <Headline>{O.fleet}</Headline>
       {shown.map((m) => (
         <NumberRow
@@ -338,10 +338,7 @@ function FleetCard({ o }: { o: Operations }) {
         />
       ))}
       {othersText ? (
-        <p
-          title={othersText}
-          className="m-0 mt-auto shrink-0 truncate border-line border-t pt-2.5 text-body-md text-ink-tertiary"
-        >
+        <p className="m-0 mt-auto shrink-0 text-pretty border-line border-t pt-2.5 text-body-md text-ink-secondary">
           {othersText}
         </p>
       ) : null}
@@ -417,7 +414,7 @@ function StationsTable({
       : slotH === null
         ? O.noForecast
         : worst && worst.gap !== null && worst.gap < 0
-          ? O.stationsShort(worst.station.name, -worst.gap, slotText(slotH))
+          ? O.stationsTitle
           : O.stationsOk(slotText(slotH));
   const peakOf = (id: string) => {
     const st = forecasts.find((f) => f.station_id === id);
@@ -438,8 +435,9 @@ function StationsTable({
     const worstPeak = Math.max(0, ...short.map((p) => p.gap));
     let hint: { text: string; strong: boolean } | null = null;
     if (g.gap !== null && g.gap < 0) hint = { text: O.addNow(-g.gap), strong: true };
-    else if (short.length)
-      hint = { text: O.addBefore(worstPeak, dayHead(short[0].day)), strong: true };
+    // "Thêm N xe trước <ngày>" lấy đúng số thiếu của ngày đó, trùng số của khối đen và ô ngày đó.
+    else if (short[0])
+      hint = { text: O.addBefore(short[0].gap, dayHead(short[0].day)), strong: true };
     else if (g.slot?.suggestion === "remove") hint = { text: O.canRemove, strong: false };
     return {
       g,
@@ -546,12 +544,14 @@ function TypesCard({ o }: { o: Operations }) {
   return (
     <Card className="min-w-0">
       <Headline>
-        {lowest
-          ? O.typesLowest(
-              VEHICLE_TYPE_TEXT[lowest.vehicle_type],
-              formatDecimal(lowest.trips_per_vehicle_day),
-            )
-          : O.types}
+        {!lowest
+          ? O.types
+          : lowest.trips_per_vehicle_day > 0
+            ? O.typesLowest(
+                VEHICLE_TYPE_TEXT[lowest.vehicle_type],
+                formatDecimal(lowest.trips_per_vehicle_day),
+              )
+            : O.typesNone(VEHICLE_TYPE_TEXT[lowest.vehicle_type])}
       </Headline>
       <table className={tableClass}>
         <thead>
@@ -611,11 +611,19 @@ function HandlingCard({ o }: { o: Operations }) {
       h.close_deadline_minutes != null &&
       h.median_close_minutes > h.close_deadline_minutes,
   );
+  const claimLine = busiestKind
+    ? O.handlingLine(
+        (busiestKind.median_claim_minutes ?? 0) < 1
+          ? O.underMinute
+          : minutesText(busiestKind.median_claim_minutes ?? 0),
+      )
+    : null;
+  // Không loại việc nào trễ thì không in câu "chưa trễ" (F-29): câu thời gian nhận việc lên tiêu đề.
   const title =
     opened === 0
       ? O.handlingEmpty
       : late.length === 0
-        ? O.handlingNone
+        ? (claimLine ?? O.work)
         : late
             .map((h) =>
               O.handlingLate(
@@ -628,14 +636,8 @@ function HandlingCard({ o }: { o: Operations }) {
   return (
     <Card className="min-w-0">
       <Headline>{title}</Headline>
-      {busiestKind ? (
-        <p className="-mt-1 mb-2 text-body-md text-ink-secondary">
-          {O.handlingLine(
-            (busiestKind.median_claim_minutes ?? 0) < 1
-              ? O.underMinute
-              : minutesText(busiestKind.median_claim_minutes ?? 0),
-          )}
-        </p>
+      {claimLine && title !== claimLine ? (
+        <p className="-mt-1 mb-2 text-body-md text-ink-secondary">{claimLine}</p>
       ) : null}
       <TableToggle
         open={open}

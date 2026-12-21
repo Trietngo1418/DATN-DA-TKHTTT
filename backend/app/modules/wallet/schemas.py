@@ -24,6 +24,9 @@ class WalletTxnOut(BaseModel):
     debt_after: int
     reason: str | None
     trip_id: str | None
+    vehicle_code: str | None = Field(
+        default=None, description="Mã xe của Chuyến (giao dịch cước, hoàn khiếu nại), ví dụ N-05"
+    )
     created_at: datetime
 
 

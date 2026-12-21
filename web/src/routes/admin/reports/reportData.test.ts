@@ -265,5 +265,10 @@ describe("vì sao doanh thu đổi", () => {
     ];
     expect(weekendShare(days)).toBe(0.5);
     expect(weekendShare(days.slice(0, 1))).toBeNull();
+    // Luật số 0: cuối tuần không thu đồng nào thì không viết câu "bằng 0% ngày thường".
+    const idle = days.map((d) =>
+      d.day === "2026-12-11" || d.day === "2026-12-14" ? d : { ...d, total: 0 },
+    );
+    expect(weekendShare(idle)).toBeNull();
   });
 });
