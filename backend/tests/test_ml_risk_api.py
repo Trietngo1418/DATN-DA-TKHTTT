@@ -205,7 +205,7 @@ def _check_damage_fields(body) -> None:
     ]
     assert n02["repairs_90d"] == 1 and n02["last_repair_at"] is not None
     assert n02["maintenance_since"] is None
-    assert all("station_name" in i and len(i["damage_kinds"]) <= 3 for i in body["items"])
+    assert all("station_name" in i and len(i["damage_kinds"]) <= 5 for i in body["items"])
     unclaimed = [u for u in body["unclaimed"] if u["vehicle_code"] == "N-02"]
     assert len(unclaimed) == 1 and unclaimed[0]["category"] == "brake"
     assert unclaimed[0]["campus"] == "N"

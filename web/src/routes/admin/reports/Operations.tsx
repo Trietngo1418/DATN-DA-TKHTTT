@@ -1,14 +1,14 @@
-// Tab Vận hành (QT-22, QT-23), làm lại 21/12/2026 theo hướng D1 "tiêu đề là kết luận" của
-// `_bmad-output/implementation-artifacts/audit-ui-2026-12-21/report-redo/JUDGE.md`. Màn trả lời câu
-// hỏi đầu ca theo thứ tự: (1) bãi nào thiếu xe buổi sáng ca tới và chở từ đâu, bằng một câu to và một
-// hình vừa là bằng chứng vừa là lệnh chở; độ tin của dự báo đứng cạnh hình; (2) việc khác trước ca;
-// (3) lưới thiếu xe cả ngày, chỉ tô ô thiếu; (4) kỳ đã qua theo loại xe, bộ chọn kỳ nằm ở đây. Một tờ
-// liền, không thẻ lồng, không khối đen, không chú giải rời. Không có doanh thu (NFR-09).
+// Tab Vận hành (QT-22, QT-23), bản 21/12/2026 tối (audit gọn chữ). Đọc theo thứ tự: (1) câu kết luận
+// "<bãi> thiếu N xe sáng mai" và một nút chép lệnh; (2) bảng lệnh chở: mỗi bãi cho một dòng, phần dư
+// chia thanh chở / xe cần kiểm, mã xe cần kiểm thành thẻ, dòng cuối "Còn thiếu" khi chở hết vẫn thiếu;
+// (3) một dải độ tin của dự báo; (4) lưới thiếu xe cả ngày, tiêu đề là chỗ cả cơ sở thiếu nặng nhất;
+// (5) một danh sách việc, mỗi dòng nhãn · số · ca tệ nhất ›; (6) kỳ đã qua theo loại xe. Mỗi sự việc
+// hiện một lần. Không có doanh thu (NFR-09).
 import { type ReactNode, useMemo } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/Button";
 import { VehicleDot } from "@/components/VehicleDot";
-import { capFirst, lowFirst, SHIFT_TEXT as S, stationShort } from "@/copy/reportDecide";
+import { BEH_TEXT, capFirst, lowFirst, SHIFT_TEXT as S, stationShort } from "@/copy/reportDecide";
 import {
   minutesText,
   OPS_TEXT as O,
@@ -17,7 +17,7 @@ import {
   REPORTS_TEXT as T,
 } from "@/copy/reports";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { formatDecimal, formatNumber, formatPercentFromRatio, formatTime } from "@/lib/format";
+import { formatDecimal, formatNumber, formatPercentFromRatio } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { VEHICLE_TYPES } from "@/lib/vehicleDot";
 import { jobCounts, lateMinutes, span } from "../fleet/monitorData";
@@ -27,15 +27,13 @@ import { useFailureRisk, useRerun } from "../risk/queries";
 import { toCheck } from "../risk/riskData";
 import { usePerms } from "../shell";
 import { Card, tableClass, tdClass, thClass } from "../ui";
-import { DeltaBars, ErrorBars, GapArrows, ShortGrid, TenDots } from "./decisionCharts";
+import { DeltaBars, ShortGrid } from "./decisionCharts";
 import { useForecasts, useOperations, useReportFilters, type VehicleType } from "./queries";
 import { PillSelect, ReportsFrame } from "./Reports";
 import { hoursText, inCampus, periodRange, previousRange, shortDay, vnDate } from "./reportData";
-import { CopyOrder, Lead, Num, OutlineLink, Rule, SectionHead, Sheet, TaskRow } from "./sheet";
+import { CopyOrder, Lead, Num, OutlineLink, Rule, SectionHead, Sheet } from "./sheet";
 import {
   campusShortfalls,
-  clashText,
-  donorClashes,
   type ShiftPlan,
   type StationDay,
   shiftDay,
@@ -57,69 +55,62 @@ function dayText(d: string): string {
 const slotText = (from: number, to: number) => `${from}h–${to}h`; // copy-ok: khoảng giờ "15h–18h"
 const pct = (r: number) => formatPercentFromRatio(Math.abs(r));
 const forecastKeys = ["staff", "forecasts"] as const;
+const lot = (name: string) => capFirst(stationShort(name));
 
 /* ------------------------------------------------------------------ */
 
-function orderParts(plan: ShiftPlan): string[] {
-  return plan.moves.map((m) => S.movePart(m.n, lowFirst(stationShort(m.from.st.name))));
+const moved = (plan: ShiftPlan) => -plan.receiver.slot.gap - plan.uncovered;
+
+/** Lệnh chép: chỉ bãi có chở, rồi các xe cần kiểm không được chở. */
+function orderText(plan: ShiftPlan, day: string): string {
+  const parts = plan.moves
+    .filter((m) => m.n > 0)
+    .map((m) => S.movePart(m.n, lowFirst(stationShort(m.from.st.name))));
+  const held = plan.moves.flatMap((m) => m.held);
+  return [
+    S.order(parts, plan.receiver.st.name, `${plan.by}h`, shortDay(day)),
+    held.length ? S.orderSkip(held.join(", ")) : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
-function Trust({ fc }: { fc: Forecasts }) {
+/** Dải độ tin của dự báo: đoán gì · mô hình sai bao nhiêu · cách cũ sai bao nhiêu · dữ liệu tới ngày nào. */
+function TrustStrip({ fc }: { fc: Forecasts }) {
   const ev = fc.evaluation;
   const rerun = useRerun("/api/v1/staff/forecasts/runs", forecastKeys, fc.running_run_id);
   // Chạy lại mô hình cần quyền cấu hình (MlRunner); Nhân viên vận hành chỉ xem.
   const canRun = usePerms().has("settings.manage");
   if (!ev) return null;
-  const hits = Math.round((ev.interval_coverage ?? 0) * 10);
   const until = fc.data_end ? shortDay(vnDate(new Date(Date.parse(fc.data_end) - 1))) : null;
   const stale = fc.data_end ? Date.now() - Date.parse(fc.data_end) > 2 * 86_400_000 : false;
+  const better = ev.mape < ev.baseline_mape;
   return (
-    <aside className="flex flex-col gap-4">
-      <h3 className="m-0 font-semibold text-body-lg text-ink">
-        {ev.mape < ev.baseline_mape ? S.trustBetter : S.trustWorse}
-      </h3>
-      <p className="-mt-2 m-0 text-body-md text-ink-secondary">{S.trustSub}</p>
-      <ErrorBars
-        rows={[
-          { label: S.trustModel, value: ev.mape, text: S.trustError(pct(ev.mape)), model: true },
-          {
-            label: S.trustBaseline,
-            value: ev.baseline_mape,
-            text: S.trustError(pct(ev.baseline_mape)),
-          },
-        ]}
-      />
-      <div className="flex flex-col gap-2 pt-2">
-        <TenDots hit={hits} label={S.trustDots(hits)} />
-        <p className="m-0 text-body-md text-ink-secondary">
-          <span className="font-semibold text-ink">{S.trustHits(hits)}</span> {S.trustHitsTail}
-        </p>
-      </div>
-      {fc.finished_at && until ? (
-        <p className="m-0 flex items-center gap-2 text-body-md text-ink-secondary">
-          <span
-            aria-hidden
-            className={cn(
-              "size-2.5 rounded-full",
-              stale ? "border-2 border-warning" : "bg-status-available",
-            )}
-          />
-          {S.trustMeta(`${formatTime(fc.finished_at)} ${shortDay(vnDate(fc.finished_at))}`, until)}
-        </p>
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-body-md">
+      <span className="text-ink-secondary">{S.trustWhat}</span>
+      <span className={cn("font-semibold", better ? "text-ink" : "text-danger-strong")}>
+        {S.trustModel} {S.trustError(pct(ev.mape))}
+      </span>
+      <span className="text-ink-secondary">
+        {S.trustBaseline} {S.trustError(pct(ev.baseline_mape))}
+      </span>
+      {until ? (
+        <span
+          className={cn(
+            "rounded-full px-2.5 py-0.5",
+            stale ? "border border-warning text-ink" : "bg-mist text-ink-secondary",
+          )}
+        >
+          {BEH_TEXT.dataUntil(until)}
+        </span>
       ) : null}
       {canRun && (stale || rerun.running) ? (
-        <Button
-          variant="ghost"
-          size="md"
-          className="self-start"
-          disabled={rerun.running}
-          onClick={rerun.start}
-        >
+        <Button variant="ghost" size="md" disabled={rerun.running} onClick={rerun.start}>
           {rerun.running ? S.rerunning : S.rerun}
         </Button>
       ) : null}
-      {rerun.failed ? <p className="m-0 text-body-md text-danger-strong">{S.rerunFailed}</p> : null}
-    </aside>
+      {rerun.failed ? <span className="text-danger-strong">{S.rerunFailed}</span> : null}
+    </div>
   );
 }
 
@@ -128,111 +119,135 @@ function ShiftLead({
   day,
   today,
   hasForecast,
-  skip,
 }: {
   plan: ShiftPlan | null;
   day: string;
   today: boolean;
   hasForecast: boolean;
-  /** Xe cần kiểm ở bãi cho: lệnh chép ghi thêm "không chở". */
-  skip: string[];
 }) {
   const canRun = usePerms().has("settings.manage");
   if (!hasForecast) return <Lead title={S.noForecast} line={canRun ? S.noForecastLead : null} />;
   if (!plan) return <Lead title={S.noShortage(today)} />;
   const need = -plan.receiver.slot.gap;
-  const parts = orderParts(plan);
-  const receiverName = plan.receiver.st.name;
-  if (plan.moves.length === 0)
-    return (
-      <>
-        <Lead
-          title={
-            <>
-              {receiverName} {S.short} <Num tone="bad">{S.vehicles(need)}</Num> {S.when(today)}
-            </>
-          }
-          line={S.noDonor}
-        />
-        <div>
-          <Button size="lg" asChild>
-            <Link to={ADMIN_PATHS.tariffs}>{S.openTariffs}</Link>
-          </Button>
-        </div>
-      </>
-    );
-  const moved = need - plan.uncovered;
-  const by = `${plan.by}h`;
+  const n = moved(plan);
   return (
     <>
       <Lead
         title={
           <>
-            {receiverName} {S.short} <Num tone="bad">{S.vehicles(need)}</Num> {S.when(today)}
+            {plan.receiver.st.name} {S.short} <Num tone="bad">{S.vehicles(need)}</Num>{" "}
+            {S.when(today)}
           </>
         }
-        line={
-          <>
-            {S.moveLead(parts, by)} {plan.uncovered > 0 ? S.uncovered(plan.uncovered) : null}
-          </>
-        }
+        line={plan.moves.length === 0 ? S.noDonor : S.moveLine(n, `${plan.by}h`, plan.uncovered)}
       />
-      <div>
-        <CopyOrder
-          label={S.copyOrder(moved)}
-          text={[
-            S.order(parts, receiverName, by, shortDay(day)),
-            skip.length ? S.orderSkip(skip.join(", ")) : null,
-          ]
-            .filter(Boolean)
-            .join("\n")}
-        />
+      <div className="flex flex-wrap items-start gap-3">
+        {n > 0 ? (
+          <CopyOrder label={S.copyOrder(n)} text={orderText(plan, day)} />
+        ) : (
+          <Button size="lg" asChild>
+            <Link to={ADMIN_PATHS.tariffs}>{S.openTariffs}</Link>
+          </Button>
+        )}
+        {n > 0 && plan.uncovered > 0 ? (
+          <OutlineLink to={ADMIN_PATHS.tariffs}>{S.openTariffs}</OutlineLink>
+        ) : null}
       </div>
     </>
   );
 }
 
-function ShiftChart({ plan, day }: { plan: ShiftPlan; day: string }) {
-  const need = -plan.receiver.slot.gap;
-  const moved = need - plan.uncovered;
-  const to = lowFirst(stationShort(plan.receiver.st.name));
-  const title =
-    plan.moves.length === 0
-      ? S.chartTitleNone(plan.campus)
-      : plan.uncovered > 0
-        ? S.chartTitlePartial(moved, need)
-        : S.chartTitle(plan.moves.length, need, to);
+/** Xe dư của một bãi cho, mỗi xe một ô: xanh là chở đi, viền vàng có mã là xe cần kiểm (giữ lại),
+ *  xám là dư nhưng không cần chở. Đếm ô là thấy vì sao chở ít hơn số thiếu. */
+function DonorRow({ m }: { m: ShiftPlan["moves"][number] }) {
+  const rest = Math.max(0, m.from.slot.gap - m.n - m.held.length);
   return (
-    <div className="min-w-0">
-      <SectionHead
-        title={title}
-        sub={S.chartSub(plan.receiver.slot.from, plan.receiver.slot.to, dayText(day))}
-      />
-      <GapArrows
-        label={S.chartLabel}
-        rows={plan.rows.map((r) => ({
-          key: r.st.id,
-          name: capFirst(stationShort(r.st.name)),
-          gap: r.slot.gap,
-          low: r.slot.low,
-          high: r.slot.high,
-          strong: r === plan.receiver,
-        }))}
-        moves={plan.moves.map((m) => ({
-          fromKey: m.from.st.id,
-          toKey: plan.receiver.st.id,
-          n: m.n,
-          label: S.arrow(m.n),
-        }))}
-        text={{
-          short: S.axisShort,
-          spare: S.axisSpare,
-          shortN: S.barShort,
-          spareN: S.barSpare,
-          even: S.barEven,
-          range: S.barRange,
-        }}
-      />
+    <li className="grid grid-cols-[140px_minmax(0,1fr)_auto] items-center gap-4 border-line border-b py-3">
+      <span className="text-body-lg text-ink">{lot(m.from.st.name)}</span>
+      <span className="flex flex-wrap items-center gap-1.5">
+        {Array.from({ length: m.n }, (_, k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: ô xe không có mã
+          <span key={`n${k}`} aria-hidden className="size-6 rounded-sm bg-chart-1" />
+        ))}
+        {m.held.map((c) => (
+          <span
+            key={c}
+            className="flex h-6 items-center rounded-sm border-2 border-warning px-1.5 text-body-sm text-ink num"
+          >
+            {c}
+          </span>
+        ))}
+        {Array.from({ length: rest }, (_, k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: ô xe không có mã
+          <span key={`r${k}`} aria-hidden className="size-6 rounded-sm bg-line" />
+        ))}
+      </span>
+      <span
+        className={cn(
+          "whitespace-nowrap text-body-lg",
+          m.n ? "font-semibold text-ink" : "text-ink-tertiary",
+        )}
+      >
+        {S.moveN(m.n)}
+      </span>
+    </li>
+  );
+}
+
+/** Lệnh chở theo bãi cho, có chú thích ô; cơ sở khác (xem tất cả cơ sở) thêm nhóm có nút chép riêng. */
+function OrderTable({ plans, day, today }: { plans: ShiftPlan[]; day: string; today: boolean }) {
+  const withMoves = plans.filter((p) => p.moves.length);
+  if (!withMoves.length) return null;
+  const all = withMoves.flatMap((p) => p.moves);
+  const anyHeld = all.some((m) => m.held.length);
+  const anyRest = all.some((m) => m.from.slot.gap - m.n - m.held.length > 0);
+  const to = lowFirst(stationShort(withMoves[0].receiver.st.name));
+  return (
+    <div className="flex max-w-[760px] flex-col gap-4">
+      <p className="m-0 flex flex-wrap items-center gap-x-5 gap-y-1 text-body-md text-ink-secondary">
+        <span className="flex items-center gap-2">
+          <span aria-hidden className="size-3.5 rounded-xs bg-chart-1" />
+          {S.keyMove(to)}
+        </span>
+        {anyHeld ? (
+          <span className="flex items-center gap-2">
+            <span aria-hidden className="size-3.5 rounded-xs border-2 border-warning" />
+            {S.keyHeld}
+          </span>
+        ) : null}
+        {anyRest ? (
+          <span className="flex items-center gap-2">
+            <span aria-hidden className="size-3.5 rounded-xs bg-line" />
+            {S.keyRest}
+          </span>
+        ) : null}
+      </p>
+      {withMoves.map((p, k) => (
+        <div key={p.campus} className="flex flex-col">
+          {k > 0 ? (
+            <p className="m-0 pt-4 pb-2 font-semibold text-body-lg text-ink">
+              {p.receiver.st.name} {S.short} {S.vehicles(-p.receiver.slot.gap)} {S.when(today)}
+              {". "}
+              {S.moveLine(moved(p), `${p.by}h`, p.uncovered)}
+            </p>
+          ) : null}
+          <ul className="m-0 list-none border-line border-t p-0">
+            {p.moves.map((m) => (
+              <DonorRow key={m.from.st.id} m={m} />
+            ))}
+          </ul>
+          {k > 0 && moved(p) > 0 ? (
+            <div className="pt-3">
+              <CopyOrder quiet label={S.copyOrder(moved(p))} text={orderText(p, day)} />
+            </div>
+          ) : null}
+        </div>
+      ))}
+      {anyHeld ? (
+        <div>
+          <OutlineLink to={ADMIN_PATHS.failureRisk}>{S.openRisk}</OutlineLink>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -242,11 +257,14 @@ function DayGrid({
   day,
   today,
   first,
+  tariffsAbove,
 }: {
   days: StationDay[];
   day: string;
   today: boolean;
   first?: string;
+  /** Bảng lệnh chở đã có nút "Mở bảng giá": không lặp ở đây. */
+  tariffsAbove: boolean;
 }) {
   const short = shortStations(days, first);
   if (!short.length) return null;
@@ -262,7 +280,7 @@ function DayGrid({
   const rows = [
     ...short.map((st) => ({
       key: st.id,
-      name: st.name,
+      name: lot(st.name),
       cells: cols.map((c) => st.slots.find((s) => s.from === c.from)?.gap ?? null),
     })),
     ...campuses.map((c) => ({
@@ -279,9 +297,23 @@ function DayGrid({
     })),
   ];
   const rest = days.length - short.length;
+  // Tiêu đề là chỗ cả cơ sở thiếu nặng nhất (chở nội bộ không bù được): việc của bảng giá.
+  const wide = campusShortfalls(days)[0];
   return (
     <section>
-      <SectionHead title={S.gridTitle(short.length, today)} sub={S.gridSub(dayText(day))} />
+      <SectionHead
+        title={
+          wide
+            ? S.campusWide(today, wide.campus, -wide.gap, slotText(wide.from, wide.to))
+            : S.gridTitle(short.length, today)
+        }
+        sub={dayText(day)}
+        aside={
+          wide && !tariffsAbove ? (
+            <OutlineLink to={ADMIN_PATHS.tariffs}>{S.openTariffs}</OutlineLink>
+          ) : null
+        }
+      />
       <ShortGrid
         label={S.gridLabel}
         cols={cols.map((c) => slotText(c.from, c.to))}
@@ -289,7 +321,7 @@ function DayGrid({
         cellText={S.gridCell}
       />
       {rest > 0 || quietFrom !== null ? (
-        <p className="m-0 pt-4 text-body-lg text-ink-secondary">
+        <p className="m-0 pt-4 text-body-md text-ink-secondary">
           {rest > 0 && quietFrom !== null
             ? S.gridRestQuiet(quietFrom)
             : rest > 0
@@ -301,100 +333,113 @@ function DayGrid({
   );
 }
 
-function Others({
-  o,
-  days,
-  plan,
-  more,
-  day,
-  today,
-  campus,
-}: {
-  o: Operations;
-  days: StationDay[];
-  plan: ShiftPlan | null;
-  /** Kế hoạch sáng của các cơ sở khác (ngoài cơ sở ở câu đầu). */
-  more: ShiftPlan[];
-  day: string;
-  today: boolean;
-  campus: string | null;
-}) {
+type Task = {
+  key: string;
+  tone: "bad" | "warn";
+  label: string;
+  value: string;
+  worst: string;
+  to: string;
+};
+
+/** Một danh sách việc: chấm mức · nhãn · số · ca tệ nhất · ›. Bấm cả dòng mở màn liên quan. */
+function Tasks({ o, campus, today }: { o: Operations; campus: string | null; today: boolean }) {
   const queue = useWorkQueue();
   const now = Date.now();
-  const rows: { key: string; tone: "bad" | "warn"; text: ReactNode; action?: ReactNode }[] = [];
-  for (const p of more) {
-    const parts = orderParts(p);
-    const need = -p.receiver.slot.gap;
-    rows.push({
-      key: `plan-${p.campus}`,
-      tone: "bad",
-      text: `${p.receiver.st.name} ${S.short} ${S.vehicles(need)} ${S.when(today)}. ${
-        p.moves.length ? S.moveLead(parts, `${p.by}h`) : S.noDonor
-      }`,
-      action: p.moves.length ? (
-        <CopyOrder
-          quiet
-          label={S.copyOrder(need - p.uncovered)}
-          text={S.order(parts, p.receiver.st.name, `${p.by}h`, shortDay(day))}
-        />
-      ) : (
-        <OutlineLink to={ADMIN_PATHS.tariffs}>{S.openTariffs}</OutlineLink>
-      ),
-    });
-  }
-  // Cả cơ sở thiếu: chở nội bộ không bù được (khung đó khác buổi sáng đã có kế hoạch).
-  for (const c of campusShortfalls(days)) {
-    if (plan && plan.moves.length === 0 && plan.campus === c.campus && c.from < 12) continue;
-    rows.push({
-      key: `campus-${c.campus}`,
-      tone: "bad",
-      text: S.campusWide(today, c.campus, -c.gap, slotText(c.from, c.to)),
-      action: <OutlineLink to={ADMIN_PATHS.tariffs}>{S.openTariffs}</OutlineLink>,
-    });
-  }
+  const rows: Task[] = [];
   const all = queue.data ?? [];
   const counts = jobCounts(all, (campus as "N" | "A" | "B" | null) ?? null);
-  const items = all.filter((i) => i.overdue && (!campus || i.campus === campus));
-  if (counts.overdue > 0) {
-    const oldest = Math.max(0, ...items.map((i) => lateMinutes(i, now) ?? 0));
+  const overdue = all.filter((i) => i.overdue && (!campus || i.campus === campus));
+  if (counts.overdue > 0)
     rows.push({
       key: "overdue",
       tone: "bad",
-      text: S.overdue(counts.overdue, span(oldest)),
-      action: <OutlineLink to={ADMIN_PATHS.fleetMap}>{S.openQueue}</OutlineLink>,
+      label: S.taskOverdue,
+      value: formatNumber(counts.overdue),
+      worst: span(Math.max(0, ...overdue.map((i) => lateMinutes(i, now) ?? 0))),
+      to: ADMIN_PATHS.fleetMap,
     });
-  }
   for (const v of o.unlock_failures)
     rows.push({
       key: `unlock-${v.code}`,
       tone: "bad",
-      text: S.unlock(v.code, v.failed ?? 0, v.tries ?? 0),
-      action: <OutlineLink to={`${ADMIN_PATHS.vehicles}?q=${v.code}`}>{S.openVehicle}</OutlineLink>,
+      label: S.taskUnlock,
+      value: `${v.failed ?? 0}/${v.tries ?? 0}`,
+      worst: v.code,
+      to: `${ADMIN_PATHS.vehicles}?q=${v.code}`,
+    });
+  // Loại việc chờ nhận lâu nhất so với hạn.
+  const slow = o.handling
+    .filter(
+      (h) =>
+        h.median_claim_minutes != null &&
+        h.claim_deadline_minutes != null &&
+        h.median_claim_minutes > h.claim_deadline_minutes,
+    )
+    .sort(
+      (a, b) =>
+        (b.median_claim_minutes ?? 0) / (b.claim_deadline_minutes ?? 1) -
+        (a.median_claim_minutes ?? 0) / (a.claim_deadline_minutes ?? 1),
+    )[0];
+  if (slow)
+    rows.push({
+      key: "slow",
+      tone: "warn",
+      label: S.taskWait(O.workKinds[`${slow.kind}:${slow.subtype}`] ?? slow.kind),
+      value: span(slow.median_claim_minutes ?? 0),
+      worst: S.taskDeadline(minutesText(slow.claim_deadline_minutes ?? 0)),
+      to: ADMIN_PATHS.alerts,
     });
   const nr = o.not_rentable;
   if (nr.count > 0 && nr.count >= Math.max(1, Math.ceil(nr.total * 0.1)))
     rows.push({
       key: "down",
       tone: "warn",
-      text: `${S.down(nr.count, nr.total)}${
-        nr.longest
-          ? S.downLongest(
-              nr.longest.code,
-              `${O.why(nr.longest.status)}${nr.longest.hours == null ? "" : ` ${hoursText(nr.longest.hours)}`}`,
-            )
-          : ""
-      }`,
-      action: <OutlineLink to={ADMIN_PATHS.vehicles}>{S.openVehicles}</OutlineLink>,
+      label: S.taskDown,
+      value: `${nr.count}/${nr.total}`,
+      worst: nr.longest
+        ? `${nr.longest.code} · ${O.why(nr.longest.status)}${
+            nr.longest.hours == null ? "" : ` ${hoursText(nr.longest.hours)}`
+          }`
+        : "",
+      to: ADMIN_PATHS.vehicles,
+    });
+  const idle = o.idle[0];
+  if (idle)
+    rows.push({
+      key: "idle",
+      tone: "warn",
+      label: S.taskIdle,
+      value: formatNumber(o.idle_count),
+      worst: `${idle.code} · ${lowFirst(stationShort(idle.station ?? O.dash))}`,
+      to: ADMIN_PATHS.vehicles,
     });
   return (
     <section>
       <SectionHead title={S.othersTitle(today)} />
       {rows.length ? (
-        <ul className="m-0 list-none p-0">
+        <ul className="m-0 list-none border-line border-t p-0">
           {rows.map((r) => (
-            <TaskRow key={r.key} tone={r.tone} action={r.action}>
-              {r.text}
-            </TaskRow>
+            <li key={r.key} className="border-line border-b">
+              <Link
+                to={r.to}
+                className="flex min-h-12 items-center gap-4 px-1 py-2 text-ink no-underline hover:bg-mist focus-visible:bg-mist"
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-2.5 shrink-0 rounded-full",
+                    r.tone === "bad" ? "bg-danger" : "bg-warning",
+                  )}
+                />
+                <span className="min-w-0 flex-1 text-body-lg">{r.label}</span>
+                <span className="w-20 text-right font-semibold text-body-lg num">{r.value}</span>
+                <span className="w-56 truncate text-body-md text-ink-secondary">{r.worst}</span>
+                <span aria-hidden className="pr-2 text-ink-tertiary">
+                  ›
+                </span>
+              </Link>
+            </li>
           ))}
         </ul>
       ) : (
@@ -410,7 +455,6 @@ function PastPeriod({
   period,
   onPeriod,
   rangeText,
-  prevText,
   type,
   onType,
 }: {
@@ -419,7 +463,6 @@ function PastPeriod({
   period: ReportPeriod;
   onPeriod: (p: ReportPeriod) => void;
   rangeText: string;
-  prevText: string;
   type: VehicleType | null;
   onType: (t: VehicleType | null) => void;
 }) {
@@ -438,25 +481,10 @@ function PastPeriod({
       : top.d < 0
         ? S.weekFewer(label, -top.d, typeName(top.t.vehicle_type))
         : S.weekMore(label, top.d, typeName(top.t.vehicle_type));
-  // Loại việc chờ nhận lâu nhất so với hạn.
-  const slow = o.handling
-    .filter(
-      (h) =>
-        h.median_claim_minutes != null &&
-        h.claim_deadline_minutes != null &&
-        h.median_claim_minutes > h.claim_deadline_minutes,
-    )
-    .sort(
-      (a, b) =>
-        (b.median_claim_minutes ?? 0) / (b.claim_deadline_minutes ?? 1) -
-        (a.median_claim_minutes ?? 0) / (a.claim_deadline_minutes ?? 1),
-    )[0];
-  const idle = o.idle[0];
   return (
     <section>
       <SectionHead
         title={title}
-        sub={comparable ? S.weekSub(rangeText, prevText) : S.weekSubNoPrev(rangeText)}
         aside={
           <span className="flex flex-wrap gap-2">
             <PillSelect
@@ -531,31 +559,6 @@ function PastPeriod({
           ))}
         </tbody>
       </table>
-      <ul className="m-0 mt-4 list-none p-0">
-        {slow ? (
-          <TaskRow
-            tone="warn"
-            action={<OutlineLink to={ADMIN_PATHS.alerts}>{S.openAlerts}</OutlineLink>}
-          >
-            {S.waitLine(
-              O.workKinds[`${slow.kind}:${slow.subtype}`] ?? slow.kind,
-              span(slow.median_claim_minutes ?? 0),
-              minutesText(slow.claim_deadline_minutes ?? 0),
-            )}
-          </TaskRow>
-        ) : null}
-        {idle ? (
-          <TaskRow
-            tone="warn"
-            action={<OutlineLink to={ADMIN_PATHS.vehicles}>{S.openVehicles}</OutlineLink>}
-          >
-            {S.idle(o.idle_count, idle.code, lowFirst(idle.station ?? O.dash))}
-          </TaskRow>
-        ) : null}
-      </ul>
-      {o.unlock_failures.length === 0 ? (
-        <p className="m-0 pt-4 text-body-lg text-ink-secondary">{S.noUnlockFail}</p>
-      ) : null}
     </section>
   );
 }
@@ -571,7 +574,6 @@ export function Operations() {
   const risk = useFailureRisk();
 
   const rangeText = T.range(shortDay(range.start), shortDay(range.end));
-  const prevText = T.range(shortDay(prevRange.start), shortDay(prevRange.end));
   const frame = (body: ReactNode) => (
     <ReportsFrame
       filters={filters}
@@ -607,65 +609,33 @@ export function Operations() {
   const fcStations = (forecasts.data?.stations ?? []).filter((s) => inCampus(s, filters.campus));
   const days = stationDays(fcStations, day);
   const hasForecast = days.some((d) => d.slots.length > 0);
-  const plans = hasForecast ? shiftPlans(days) : [];
-  const plan = plans[0] ?? null;
-  // Xe cần kiểm (tab Nguy cơ hỏng) đang đỗ ở bãi cho: không chở, và báo khi phần dư không còn đủ.
+  // Xe cần kiểm (tab Nguy cơ hỏng) không chở: phần dư của bãi cho trừ đi các xe này.
   const risky = toCheck(risk.data?.items ?? []).filter((i) => i.status !== "in_trip");
-  const clashes = donorClashes(plans, risky);
+  const plans = hasForecast ? shiftPlans(days, risky) : [];
+  const plan = plans[0] ?? null;
+  const tariffsAbove = !!plan && (plan.uncovered > 0 || moved(plan) === 0);
 
   return frame(
     <Sheet>
       <div className="flex flex-col gap-8">
-        <ShiftLead
-          plan={plan}
-          day={day}
-          today={today}
-          hasForecast={hasForecast}
-          skip={clashes
-            .filter((c) => c.receiver === plan?.receiver.st.name)
-            .flatMap((c) => c.codes)}
-        />
-        {clashes.length ? (
-          // Lệnh chở ở câu đầu lấy xe ở bãi đang đỗ xe cần kiểm (tab Nguy cơ hỏng): báo ngay dưới lệnh.
-          <ul className="m-0 list-none border-line border-y p-0">
-            {clashes.map((c) => (
-              <TaskRow
-                key={c.lot}
-                tone={c.left >= c.moved ? "warn" : "bad"}
-                action={<OutlineLink to={ADMIN_PATHS.failureRisk}>{S.openRisk}</OutlineLink>}
-              >
-                {clashText(c)}
-              </TaskRow>
-            ))}
-          </ul>
-        ) : null}
+        <ShiftLead plan={plan} day={day} today={today} hasForecast={hasForecast} />
+        <OrderTable plans={plans} day={day} today={today} />
+        {forecasts.data?.evaluation ? <TrustStrip fc={forecasts.data} /> : null}
       </div>
-      {plan ? (
-        <div className="grid grid-cols-[minmax(0,1fr)_320px] gap-12">
-          <ShiftChart plan={plan} day={day} />
-          {forecasts.data ? <Trust fc={forecasts.data} /> : null}
-        </div>
-      ) : forecasts.data?.evaluation ? (
-        <div className="max-w-[360px]">
-          <Trust fc={forecasts.data} />
-        </div>
-      ) : null}
-      <Rule />
-      <Others
-        o={o}
-        days={days}
-        plan={plan}
-        more={plans.slice(1)}
-        day={day}
-        today={today}
-        campus={filters.campus}
-      />
       {hasForecast && shortStations(days).length ? (
         <>
           <Rule />
-          <DayGrid days={days} day={day} today={today} first={plan?.receiver.st.id} />
+          <DayGrid
+            days={days}
+            day={day}
+            today={today}
+            first={plan?.receiver.st.id}
+            tariffsAbove={tariffsAbove}
+          />
         </>
       ) : null}
+      <Rule />
+      <Tasks o={o} campus={filters.campus} today={today} />
       <Rule />
       <PastPeriod
         o={o}
@@ -673,7 +643,6 @@ export function Operations() {
         period={filters.period}
         onPeriod={(p) => setFilters({ period: p })}
         rangeText={rangeText}
-        prevText={prevText}
         type={filters.type}
         onType={(t) => setFilters({ type: t })}
       />

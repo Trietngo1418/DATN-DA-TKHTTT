@@ -14,10 +14,7 @@ export const SHIFT_TEXT = {
   short: "thiếu",
   vehicles: (n: number) => `${n} xe`,
   when: (today: boolean) => (today ? "sáng nay" : "sáng mai"),
-  campusShort: (campus: string) => `Cả cơ sở ${campus}`,
-  moveLead: (parts: readonly string[], by: string) => `Chở ${parts.join(", ")} trước ${by}.`,
   movePart: (n: number, from: string) => `${n} xe từ ${from}`,
-  uncovered: (n: number) => `Các bãi dư không đủ, còn thiếu ${n} xe.`,
   noDonor: "Không bãi nào trong cơ sở dư xe để chở sang.",
   noShortage: (today: boolean) => (today ? "Sáng nay đủ xe ở mọi bãi" : "Sáng mai đủ xe ở mọi bãi"),
   noForecast: "Chưa có dự báo cho ca tới",
@@ -28,70 +25,41 @@ export const SHIFT_TEXT = {
   order: (parts: readonly string[], to: string, by: string, day: string) =>
     `Chở ${parts.join(", ")} tới ${to} trước ${by} ngày ${day}.`,
   openTariffs: "Mở bảng giá",
-  // Biểu đồ thiếu, dư.
-  chartTitle: (donors: number, n: number, to: string) =>
-    donors === 1 ? `Một bãi dư đủ ${n} xe cho ${to}` : `${donors} bãi dư đủ ${n} xe cho ${to}`,
-  chartTitlePartial: (covered: number, n: number) =>
-    `Các bãi dư chỉ bù được ${covered} trên ${n} xe`,
-  chartTitleNone: (campus: string) => `Không bãi nào ở cơ sở ${campus} dư xe`,
-  chartSub: (from: number, to: number, day: string) =>
-    `Dự báo trừ xe đang có, ${from}h–${to}h ${day}`, // copy-ok: khoảng giờ "9h–12h"
-  axisShort: "← thiếu xe",
-  axisSpare: "dư xe →",
-  barShort: (n: number) => `thiếu ${n}`,
-  barSpare: (n: number) => `dư ${n}`,
-  barEven: "đủ",
-  barRange: (lo: number, hi: number) =>
-    lo === hi ? `thiếu ${hi}` : `có thể thiếu ${lo} đến ${hi}`,
-  arrow: (n: number) => `${n} xe`,
-  chartLabel: "Thiếu, dư xe của từng bãi buổi sáng và số xe nên chở",
   // Độ tin của dự báo.
-  // User 21/12 đọc không hiểu "lệch", "Số tuần trước", "khung": nói thẳng đo cái gì, so với cách nào.
-  trustBetter: "Dự báo sát hơn cách đoán cũ",
-  trustWorse: "Dự báo chưa sát hơn cách đoán cũ",
-  trustSub: "Sai trung bình khi đoán số chuyến của mỗi bãi trong 3 giờ",
   trustModel: "Mô hình",
-  trustBaseline: "Lấy số tuần trước",
+  trustBaseline: "Cách cũ: lấy số tuần trước",
+  trustWhat: "Dự báo số chuyến",
   trustError: (pct: string) => `sai ${pct}`,
-  trustHits: (k: number) => `${k}/10 lần`,
-  trustHitsTail: "số chuyến thật nằm trong khoảng dự báo",
-  trustDots: (k: number) => `${k} trên 10 lần số chuyến thật nằm trong khoảng dự báo`,
-  trustMeta: (at: string, until: string) => `Dữ liệu tới ${until}, lập lúc ${at}`,
-  // Bãi cho xe sáng mai đang đỗ xe cần kiểm (dùng ở cả tab Vận hành và Nguy cơ hỏng).
-  clashShort: (n: number, lot: string, left: number, moved: number, to: string) =>
-    `${n} xe cần kiểm đang ở bãi ${lot}: kéo đi kiểm thì bãi chỉ còn dư ${Math.max(0, left)}, không đủ chở ${moved} xe sang ${to} sáng mai.`,
-  clashOk: (n: number, lot: string, codes: string, moved: number, to: string) =>
-    `${n} xe cần kiểm đang ở bãi ${lot} (${codes}): khi chở ${moved} xe sang ${to}, chọn xe khác.`,
   orderSkip: (codes: string) => `Không chở ${codes}, xe cần kiểm.`,
+  // Lệnh chở: mỗi xe dư một ô.
+  moveLine: (n: number, by: string, left: number) =>
+    left > 0 ? `Chở được ${n} xe trước ${by}, còn thiếu ${left}.` : `Chở ${n} xe trước ${by}.`,
+  moveN: (n: number) => `chở ${n}`,
+  keyMove: (to: string) => `chở sang ${to}`,
+  keyHeld: "cần kiểm, giữ lại",
+  keyRest: "dư, để lại",
   openRisk: "Xem xe cần kiểm",
-  openShift: "Mở lệnh chở xe",
   rerun: "Cập nhật dự báo",
   rerunning: "Đang cập nhật dự báo",
   rerunFailed: "Chưa cập nhật được, bạn thử lại sau ít phút.",
   // Việc khác.
   othersTitle: (today: boolean) => (today ? "Việc khác trong ca" : "Việc khác trước ca mai"),
   othersNone: "Không còn việc nào khác.",
+  taskOverdue: "Việc quá hạn",
+  taskUnlock: "Mở khóa hỏng 24 giờ",
+  taskWait: (what: string) => `${what} chờ nhận`,
+  taskDeadline: (limit: string) => `hạn ${limit}`,
+  taskDown: "Xe không cho thuê",
+  taskIdle: "Xe nằm yên quá 2 ngày",
   campusWide: (today: boolean, campus: string, n: number, slot: string) =>
     `${today ? "Hôm nay" : "Mai"} cả cơ sở ${campus} thiếu ${n} xe lúc ${slot}`,
-  overdue: (n: number, age: string) => `${n} việc quá hạn, cũ nhất ${age}`,
-  openQueue: "Mở hàng việc",
-  unlock: (code: string, failed: number, tries: number) =>
-    `${code} mở khóa hỏng ${failed} trong ${tries} lần, 24 giờ qua`,
-  down: (count: number, total: number) => `${count}/${total} xe không cho thuê được`,
-  downLongest: (code: string, why: string) => `, lâu nhất ${code} ${why}`,
-  idle: (n: number, code: string, station: string) =>
-    `${n} xe nằm yên quá 2 ngày, lâu nhất ${code} ở ${station}`,
-  openVehicles: "Xem danh sách xe",
-  openVehicle: "Xem xe",
   // Lưới cả ngày.
   gridTitle: (n: number, today: boolean) =>
     `${today ? "Hôm nay" : "Ngày mai"} ${n} bãi thiếu xe ít nhất một khung`,
-  gridSub: (day: string) => `Xe thiếu so với xe đang có, mỗi khung 3 giờ, ${day}`,
   gridTotal: (campus: string) => `Cả cơ sở ${campus}`,
-  gridRest: "Các bãi khác đủ xe mọi khung.",
-  gridQuiet: (from: number) => `Sau ${from}h không bãi nào thiếu.`,
-  gridRestQuiet: (from: number) =>
-    `Các bãi khác đủ xe mọi khung, sau ${from}h thì không bãi nào thiếu.`,
+  gridRest: "Bãi khác: đủ xe",
+  gridQuiet: (from: number) => `Sau ${from}h: đủ xe`,
+  gridRestQuiet: (from: number) => `Bãi khác và sau ${from}h: đủ xe`,
   gridCell: (gap: number) => `−${-gap}`,
   gridLabel: "Lưới thiếu xe theo bãi và khung giờ",
   // Kỳ đã qua.
@@ -99,17 +67,11 @@ export const SHIFT_TEXT = {
   weekMore: (period: string, n: number, type: string) => `${period} thêm ${n} chuyến ${type}`,
   weekFlat: (period: string, trips: string) => `${period} có ${trips} chuyến, gần bằng kỳ trước`,
   weekPlain: (period: string, trips: string) => `${period} có ${trips} chuyến`,
-  weekSub: (range: string, prev: string) => `Chuyến theo loại xe, ${range}, so với ${prev}`,
-  weekSubNoPrev: (range: string) => `Chuyến theo loại xe, ${range}`,
   colType: "Loại xe",
   colTrips: "Chuyến",
   colChange: "So kỳ trước",
   colPerVehicle: "Chuyến mỗi xe mỗi ngày",
   colUsable: "Xe dùng được",
-  waitLine: (what: string, wait: string, limit: string) =>
-    `${what} chờ ${wait} mới có người nhận, hạn là ${limit}`,
-  openAlerts: "Xem cảnh báo",
-  noUnlockFail: "Không xe nào mở khóa hỏng trong 24 giờ qua.",
   periodPast: {
     "hom-nay": "Hôm nay",
     "7": "7 ngày qua",
@@ -159,16 +121,17 @@ export const BEH_TEXT = {
   people: (n: number) => `${n} người`,
   pays: "trả",
   revenue: "doanh thu",
-  lead: (share: string, km: string) => `Họ là ${share} số người, mỗi chuyến ${km}.`,
   plainHead: (n: number, groups: number) => `${n} người thuê chia thành ${groups} nhóm`,
   dumbTitleTimes: (name: string, times: string) => `${name} trả gấp ${times} phần người của mình`,
-  dumbTitle: "Phần doanh thu so với phần người của mỗi nhóm",
-  dumbSub: "○ phần người, ● phần doanh thu",
-  dumbPeople: (pct: string) => `${pct} người`,
-  dumbRevenue: (pct: string) => `${pct} doanh thu`,
+  colGroup: "Nhóm",
+  colPeople: "Người",
+  colTrips: "Chuyến mỗi tuần",
+  colKm: "Km mỗi chuyến",
+  legendPeople: "Phần người",
+  legendRevenue: "Phần doanh thu",
+  colTodo: "Việc nên làm",
+  otherRow: "Nhóm dưới 5 người",
   dumbLabel: "Phần người và phần doanh thu của mỗi nhóm",
-  modelTitle: "Nhóm do mô hình tự chia",
-  modelLine: (n: number, features: number) => `Chia ${n} người theo ${features} thói quen đi xe.`,
   checksTitle: (ok: number, all: number) =>
     // Ba kiểu người thuê do Trình giả lập cài sẵn: biết trước đáp án nên đo được mô hình chia đúng chưa.
     ok === all
@@ -176,7 +139,4 @@ export const BEH_TEXT = {
       : `Mô hình nhận ra ${ok}/${all} kiểu người thuê cài sẵn trong dữ liệu giả lập`,
   checksNote: "Vạch đen là ngưỡng 80%.",
   dataUntil: (day: string) => `Dữ liệu tới ${day}`,
-  others: (n: number, pct: string) =>
-    `Còn ${n} người thuộc nhóm dưới 5 người, trả ${pct} doanh thu.`,
-  peopleUnit: "người",
 } as const;

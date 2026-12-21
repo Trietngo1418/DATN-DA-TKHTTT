@@ -10923,7 +10923,7 @@
             },
             "type": "array",
             "title": "Damage Kinds",
-            "description": "Báo hỏng 90 ngày qua theo loại, nhiều nhất trước (tối đa 3): việc cần kiểm"
+            "description": "Báo hỏng 90 ngày qua theo loại (trừ khác), nhiều nhất trước: việc cần kiểm"
           },
           "last_repair_at": {
             "anyOf": [

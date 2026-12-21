@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   checkList,
-  commonKinds,
   factorsText,
+  kindColumns,
+  kindCount,
   kindsText,
   type RiskItem,
   toCheck,
@@ -66,8 +67,12 @@ describe("màn xe dễ hỏng", () => {
       item({ vehicle_id: "v2", code: "N-25", damage_kinds: [{ category: "handlebar", count: 3 }] }),
       item({ vehicle_id: "v3", code: "A-04", damage_kinds: [{ category: "tire", count: 1 }] }),
     ];
-    // Loại chỉ có ở một xe, hay chỉ hỏng một lần ở mỗi xe, thì không nêu.
-    expect(commonKinds(cars)).toEqual([["tay lái", 2]]);
+    // Cột: loại lặp lại ở nhiều xe nhất trước (tay lái ở 2 xe), rồi theo tổng số lần.
+    expect(kindColumns(cars, cars)).toEqual(["handlebar", "broken", "tire"]);
+    // Cột tính trên mọi xe đang lọc: loại chỉ có ở xe ngoài danh sách kiểm vẫn có cột, đứng sau.
+    expect(kindColumns(cars, cars.slice(0, 2))).toEqual(["handlebar", "broken", "tire"]);
+    expect(kindCount(cars[1], "handlebar")).toBe(3);
+    expect(kindCount(cars[1], "tire")).toBe(0);
   });
 
   it("xe cần kiểm: 10 xe đầu trừ xe đang bảo trì", () => {

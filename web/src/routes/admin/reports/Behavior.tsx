@@ -1,11 +1,11 @@
-// Tab nhóm người thuê của Báo cáo thống kê (QT-25, story 12.5, FR-51; chỉ Quản trị viên). Làm lại
-// 21/12/2026 theo hướng D1 "tiêu đề là kết luận" (`audit-ui-2026-12-21/report-redo/JUDGE.md`): câu to
-// nói nhóm nào trả phần doanh thu lớn hơn hẳn phần người của mình; biểu đồ quả tạ phần người và phần
-// doanh thu của mọi nhóm; khối "Nhóm do mô hình tự chia" cho thấy mô hình tách đúng các kiểu người thuê
-// đã biết (vạch 80%); mỗi nhóm một dòng: số người, là ai, việc nên làm. Chỉ số tổng hợp, không tên hay
-// mã người thuê; nhóm dưới 5 người gộp một dòng. Đổi tên nhóm và chạy lại ngay trên tab.
+// Tab nhóm người thuê của Báo cáo thống kê (QT-25, story 12.5, FR-51; chỉ Quản trị viên). Bản 21/12/2026
+// tối (audit gọn chữ): câu to nói nhóm nào trả phần doanh thu lớn hơn hẳn phần người của mình; một bảng,
+// mỗi nhóm một dòng: số người, chuyến mỗi tuần, km mỗi chuyến, hai thanh cùng thang (phần người, phần
+// doanh thu) và việc nên làm; nhóm dưới 5 người là dòng nhạt cuối bảng. Dưới cùng một dải: mô hình
+// tách đúng các kiểu người thuê cài sẵn chưa (vạch 80%), chạy lại. Chỉ số tổng hợp, không tên hay mã
+// người thuê. Đổi tên nhóm hiện khi rê chuột hay đưa phím vào dòng, ô sửa mở thành dòng riêng bên dưới.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { Fragment, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
@@ -17,16 +17,8 @@ import { cn } from "@/lib/utils";
 import { adminErrorText } from "../forms";
 import { ADMIN_PATHS } from "../nav";
 import { useRerun } from "../risk/queries";
-import { Card, inputClass, PillSelect } from "../ui";
-import {
-  type Clusters,
-  type Group,
-  HEAD_RATIO,
-  share,
-  todoOf,
-  todoText,
-  whoText,
-} from "./behaviorData";
+import { Card, inputClass, PillSelect, tableClass, tdClass, thClass } from "../ui";
+import { type Clusters, type Group, HEAD_RATIO, share, todoOf, type whoText } from "./behaviorData";
 import { ThresholdBars } from "./decisionCharts";
 import { useReportFilters } from "./queries";
 import { ReportsFrame } from "./Reports";
@@ -152,7 +144,10 @@ export function Behavior() {
   );
   const pays = !!top && top.revenue_share / top.renter_share >= HEAD_RATIO;
   const other = r.groups.find((g) => g.cluster_id === null);
-  const maxShare = Math.max(0.01, ...named.flatMap((g) => [g.renter_share, g.revenue_share]));
+  const maxShare = Math.max(
+    0.01,
+    ...[...named, ...(other ? [other] : [])].flatMap((g) => [g.renter_share, g.revenue_share]),
+  );
   const c = clusters.data;
   return frame(
     <Sheet>
@@ -167,7 +162,6 @@ export function Behavior() {
                     <Num tone="model">{share(top.revenue_share)}</Num> {H.revenue}
                   </>
                 }
-                line={H.lead(share(top.renter_share), `${formatDecimal(top.avg_distance_km)} km`)}
               />
               <div>
                 <Button size="lg" asChild>
@@ -183,31 +177,75 @@ export function Behavior() {
         <Lead title={B.noTrips} />
       )}
       {r.trips ? (
-        // Mỗi nhóm đúng một dòng: ai, cần làm gì, và hai thanh cùng thang (phần người, phần doanh thu)
-        // ngay cạnh, để không phải dò qua lại giữa một biểu đồ riêng và một danh sách riêng.
         <section className="flex flex-col">
-          <SectionHead title={H.dumbTitle} />
-          <ol className="m-0 list-none border-line border-t p-0" aria-label={H.dumbLabel}>
-            {[...named]
-              .sort((a, b) => b.revenue_share - a.revenue_share)
-              .map((g) => (
-                <GroupRow
-                  key={g.cluster_id ?? "other"}
-                  g={g}
-                  centroid={centroidOf(g.cluster_id)}
-                  suggested={suggestedOf(g.cluster_id)}
-                  max={maxShare}
-                  strong={pays && g === top}
-                  // Nhóm đã có nút Mở bảng giá ở câu đầu trang thì dòng nhóm không lặp nút.
-                  hideTariff={pays && g === top}
-                />
-              ))}
-          </ol>
-          {other && other.renters > 0 ? (
-            <p className="m-0 pt-5 text-body-lg text-ink-secondary">
-              {H.others(other.renters, share(other.revenue_share))}
-            </p>
-          ) : null}
+          <SectionHead
+            title={H.plainHead(
+              r.groups.reduce((n, g) => n + g.renters, 0),
+              named.length,
+            )}
+          />
+          <div className="overflow-x-auto">
+            <table className={tableClass} aria-label={H.dumbLabel}>
+              <thead>
+                <tr>
+                  <th className={thClass}>{H.colGroup}</th>
+                  <th className={cn(thClass, "text-right")}>{H.colPeople}</th>
+                  <th className={cn(thClass, "text-right")}>{H.colTrips}</th>
+                  <th className={cn(thClass, "text-right")}>{H.colKm}</th>
+                  <th className={thClass}>
+                    <span className="flex flex-col gap-1">
+                      <span className="flex items-center gap-2">
+                        <span aria-hidden className="size-2.5 rounded-xs bg-ink-tertiary" />
+                        {H.legendPeople}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <span aria-hidden className="size-2.5 rounded-xs bg-ink" />
+                        {H.legendRevenue}
+                      </span>
+                    </span>
+                  </th>
+                  <th className={thClass}>{H.colTodo}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...named]
+                  .sort((a, b) => b.revenue_share - a.revenue_share)
+                  .map((g) => (
+                    <GroupRow
+                      key={g.cluster_id ?? "other"}
+                      g={g}
+                      centroid={centroidOf(g.cluster_id)}
+                      suggested={suggestedOf(g.cluster_id)}
+                      max={maxShare}
+                      strong={pays && g === top}
+                      // Nhóm đã có nút Mở bảng giá ở câu đầu trang thì dòng nhóm không lặp nút.
+                      hideTariff={pays && g === top}
+                    />
+                  ))}
+                {other && other.renters > 0 ? (
+                  <tr className="h-14 text-ink-secondary">
+                    <td className={cn(tdClass, "text-body-lg")}>{H.otherRow}</td>
+                    <td className={cn(tdClass, "text-right text-body-lg num")}>{other.renters}</td>
+                    <td className={cn(tdClass, "text-right text-body-lg num")}>
+                      {formatDecimal(other.trips_per_week)}
+                    </td>
+                    <td className={cn(tdClass, "text-right text-body-lg num")}>
+                      {formatDecimal(other.avg_distance_km)}
+                    </td>
+                    <td className={tdClass}>
+                      <ShareBars
+                        people={other.renter_share}
+                        revenue={other.revenue_share}
+                        max={maxShare}
+                        strong={false}
+                      />
+                    </td>
+                    <td className={cn(tdClass, "text-ink-tertiary")}>—</td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
         </section>
       ) : null}
       {r.trips && c ? <ModelPanel c={c} rerun={rerun} /> : null}
@@ -215,52 +253,48 @@ export function Behavior() {
   );
 }
 
+/** Dải độ tin: mô hình tách đúng các kiểu người thuê cài sẵn chưa; bên phải chạy lại (dữ liệu cũ thì báo). */
 function ModelPanel({ c, rerun }: { c: Clusters; rerun: ReturnType<typeof useRerun> }) {
-  const features = c.groups[0]?.centroid.length ?? 0;
   const checks = c.checks ?? [];
   const ok = checks.filter((x) => x.passed).length;
   const until = c.data_end ? shortDay(vnDate(new Date(Date.parse(c.data_end) - 1))) : null;
   const stale = c.data_end ? Date.now() - Date.parse(c.data_end) > 2 * 86_400_000 : false;
   return (
-    <aside className="grid grid-cols-[minmax(0,1fr)_360px] gap-x-12 gap-y-4 border-line border-t pt-8">
-      <div className="flex flex-col items-start gap-3">
-        <h3 className="m-0 font-semibold text-body-lg text-ink">{H.modelTitle}</h3>
-        <p className="m-0 text-body-md text-ink-secondary">{H.modelLine(c.renters, features)}</p>
-        {until ? (
-          <p className="m-0 flex items-center gap-2 text-body-md text-ink-secondary">
-            <span
-              aria-hidden
-              className={cn(
-                "size-2.5 rounded-full",
-                stale ? "border-2 border-warning" : "bg-status-available",
-              )}
+    <aside className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-12 gap-y-4 border-line border-t pt-8">
+      <div className="flex max-w-[480px] flex-col gap-3">
+        {checks.length ? (
+          <>
+            <p className="m-0 font-semibold text-body-md text-ink">
+              {H.checksTitle(ok, checks.length)}
+            </p>
+            <ThresholdBars
+              threshold={0.8}
+              rows={checks.map((x) => ({
+                label: x.name,
+                value: x.share,
+                text: share(x.share),
+                ok: x.passed,
+              }))}
             />
-            {H.dataUntil(until)}
-          </p>
+          </>
         ) : null}
-        <Button variant="ghost" size="md" disabled={rerun.running} onClick={rerun.start}>
-          {rerun.running ? B.rerunning : B.rerun}
-        </Button>
+      </div>
+      <div className="flex flex-col items-end gap-2">
+        <span className="flex flex-wrap items-center justify-end gap-4">
+          {stale && until ? (
+            <span className="flex items-center gap-2 text-body-md text-ink-secondary">
+              <span aria-hidden className="size-2.5 rounded-full border-2 border-warning" />
+              {H.dataUntil(until)}
+            </span>
+          ) : null}
+          <Button variant="ghost" size="md" disabled={rerun.running} onClick={rerun.start}>
+            {rerun.running ? B.rerunning : B.rerun}
+          </Button>
+        </span>
         {rerun.failed ? (
           <p className="m-0 text-body-md text-danger-strong">{B.rerunFailed}</p>
         ) : null}
       </div>
-      {checks.length ? (
-        <div className="flex flex-col gap-3">
-          <p className="m-0 font-semibold text-body-md text-ink">
-            {H.checksTitle(ok, checks.length)}
-          </p>
-          <ThresholdBars
-            threshold={0.8}
-            rows={checks.map((x) => ({
-              label: x.name,
-              value: x.share,
-              text: share(x.share),
-              ok: x.passed,
-            }))}
-          />
-        </div>
-      ) : null}
     </aside>
   );
 }
@@ -301,84 +335,91 @@ function GroupRow({
     onError: () => qc.invalidateQueries({ queryKey: behaviorKeys.all }),
   });
 
-  const nameRow: ReactNode = editing ? (
-    <form
-      className="flex flex-wrap items-center gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (name.trim()) rename.mutate(name.trim());
-      }}
-    >
-      <label className="sr-only" htmlFor={`ten-${g.cluster_id}`}>
-        {B.renameLabel}
-      </label>
-      <input
-        id={`ten-${g.cluster_id}`}
-        className={cn(inputClass, "max-w-[280px]")}
-        value={name}
-        maxLength={60}
-        onChange={(e) => setName(e.target.value)}
-      />
-      <Button type="submit" size="md" disabled={rename.isPending || !name.trim()}>
-        {B.renameSave}
-      </Button>
-      <Button type="button" variant="text" size="md" onClick={() => setEditing(false)}>
-        {B.renameCancel}
-      </Button>
-      {g.renamed && suggested ? (
-        <Button type="button" variant="text" size="md" onClick={() => rename.mutate(null)}>
-          {B.renameReset}
-        </Button>
-      ) : null}
-      {rename.isError ? (
-        <p role="alert" className="w-full text-body-sm text-danger-strong">
-          {adminErrorText(rename.error)}
-        </p>
-      ) : null}
-    </form>
-  ) : (
-    <div className="flex items-baseline gap-3">
-      <span className="font-semibold text-ink text-title-page">{g.name ?? B.other}</span>
-      {g.cluster_id ? (
-        <Button
-          variant="text"
-          size="md"
-          onClick={() => {
-            setName(g.name ?? "");
-            setEditing(true);
-          }}
-        >
-          {B.rename}
-        </Button>
-      ) : null}
-    </div>
-  );
   return (
-    <li className="grid grid-cols-[96px_minmax(0,1fr)_340px] items-start gap-x-10 border-line border-b py-6 last:border-b-0">
-      <span className="flex flex-col">
-        <span className="font-display font-semibold text-display-xs text-ink leading-none num">
-          {g.renters}
-        </span>
-        <span className="pt-1 text-body-md text-ink-secondary">{H.peopleUnit}</span>
-      </span>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        {nameRow}
-        <p className="m-0 text-body-lg text-ink-secondary">
-          {capFirst(whoText(g, centroid).replace(/^\d+ người, /, ""))}
-        </p>
-        {todo ? (
-          <p className="m-0 text-body-lg text-ink">{todoText(todo)}</p>
-        ) : (
-          <p className="m-0 text-body-lg text-ink-tertiary">{B.doNothing}</p>
-        )}
-        {todo?.kind === "tariff" && !hideTariff ? (
-          <span className="pt-2">
-            <OutlineLink to={ADMIN_PATHS.tariffs}>{B.openTariffs}</OutlineLink>
+    <Fragment>
+      <tr className="group h-14">
+        <td className={tdClass}>
+          <span className="flex flex-wrap items-baseline gap-x-3">
+            <span className="font-semibold text-body-lg text-ink">{g.name ?? B.other}</span>
+            {g.cluster_id && !editing ? (
+              <Button
+                variant="text"
+                size="md"
+                className="sr-only focus-visible:not-sr-only group-hover:not-sr-only"
+                onClick={() => {
+                  setName(g.name ?? "");
+                  setEditing(true);
+                }}
+              >
+                {B.rename}
+              </Button>
+            ) : null}
           </span>
-        ) : null}
-      </div>
-      <ShareBars people={g.renter_share} revenue={g.revenue_share} max={max} strong={strong} />
-    </li>
+        </td>
+        <td className={cn(tdClass, "text-right font-semibold text-body-lg num")}>{g.renters}</td>
+        <td className={cn(tdClass, "text-right text-body-lg num")}>
+          {formatDecimal(g.trips_per_week)}
+        </td>
+        <td className={cn(tdClass, "text-right text-body-lg num")}>
+          {formatDecimal(g.avg_distance_km)}
+        </td>
+        <td className={cn(tdClass, "w-[240px]")}>
+          <ShareBars people={g.renter_share} revenue={g.revenue_share} max={max} strong={strong} />
+        </td>
+        <td className={cn(tdClass, "max-w-[36ch]")}>
+          {todo ? (
+            <span className="flex flex-col items-start gap-2">
+              <span className="text-body-md text-ink">{capFirst(todo.act)}</span>
+              {todo.kind === "tariff" && !hideTariff ? (
+                <OutlineLink to={ADMIN_PATHS.tariffs}>{B.openTariffs}</OutlineLink>
+              ) : null}
+            </span>
+          ) : (
+            <span className="text-ink-tertiary">—</span>
+          )}
+        </td>
+      </tr>
+      {editing ? (
+        <tr>
+          <td colSpan={6} className={tdClass}>
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (name.trim()) rename.mutate(name.trim());
+              }}
+            >
+              <label className="sr-only" htmlFor={`ten-${g.cluster_id}`}>
+                {B.renameLabel}
+              </label>
+              <input
+                id={`ten-${g.cluster_id}`}
+                className={cn(inputClass, "max-w-[280px]")}
+                value={name}
+                maxLength={60}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <Button type="submit" size="md" disabled={rename.isPending || !name.trim()}>
+                {B.renameSave}
+              </Button>
+              <Button type="button" variant="text" size="md" onClick={() => setEditing(false)}>
+                {B.renameCancel}
+              </Button>
+              {g.renamed && suggested ? (
+                <Button type="button" variant="text" size="md" onClick={() => rename.mutate(null)}>
+                  {B.renameReset}
+                </Button>
+              ) : null}
+              {rename.isError ? (
+                <p role="alert" className="w-full text-body-sm text-danger-strong">
+                  {adminErrorText(rename.error)}
+                </p>
+              ) : null}
+            </form>
+          </td>
+        </tr>
+      ) : null}
+    </Fragment>
   );
 }
 
@@ -397,11 +438,11 @@ function ShareBars({
 }) {
   const w = (v: number) => `${Math.max(1, (v / max) * 100)}%`;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_128px] items-center gap-x-3 gap-y-2 pt-1">
+    <div className="grid grid-cols-[minmax(0,1fr)_48px] items-center gap-x-3 gap-y-1.5">
       <span className="block h-3">
         <span className="block h-full rounded-xs bg-ink-tertiary" style={{ width: w(people) }} />
       </span>
-      <span className="text-body-md text-ink-secondary num">{H.dumbPeople(share(people))}</span>
+      <span className="text-body-md text-ink-secondary num">{share(people)}</span>
       <span className="block h-3">
         <span
           className={cn("block h-full rounded-xs", strong ? "bg-chart-1" : "bg-ink")}
@@ -409,7 +450,7 @@ function ShareBars({
         />
       </span>
       <span className={cn("font-semibold text-body-md num", strong ? "text-chart-1" : "text-ink")}>
-        {H.dumbRevenue(share(revenue))}
+        {share(revenue)}
       </span>
     </div>
   );

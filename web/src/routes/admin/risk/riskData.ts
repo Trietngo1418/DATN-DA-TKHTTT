@@ -49,22 +49,21 @@ export function kindsText(item: Pick<RiskItem, "damage_kinds">): string {
     .join(", ");
 }
 
-/** Loại hỏng có ở nhiều xe nhất trong danh sách: [["tay lái", 7], ["gãy vỡ", 6]]. */
-export function commonKinds(items: readonly RiskItem[], top = 2): [string, number][] {
-  const cars = new Map<string, number>();
-  // Chỉ loại hỏng lặp lại (từ 2 lần) ở một xe mới tính là "chỗ hỏng lặp lại".
+type Kind = RiskItem["damage_kinds"][number]["category"];
+
+/** Số lần báo hỏng 90 ngày của một loại trên một xe (0 khi không có). */
+export const kindCount = (i: Pick<RiskItem, "damage_kinds">, k: Kind): number =>
+  i.damage_kinds.find((d) => d.category === k)?.count ?? 0;
+
+/** Loại hỏng làm cột bảng (trừ "khác"): mọi loại có ở xe đang lọc, loại lặp lại (từ 2 lần) ở nhiều
+ *  xe cần kiểm nhất đứng trước, hòa thì loại có tổng số lần lớn hơn trước. */
+export function kindColumns(items: readonly RiskItem[], check: readonly RiskItem[]): Kind[] {
+  const seen = new Set<Kind>();
   for (const i of items)
-    for (const k of i.damage_kinds)
-      if (k.category !== "other" && k.count >= 2)
-        cars.set(k.category, (cars.get(k.category) ?? 0) + 1);
-  return [...cars.entries()]
-    .filter(([, n]) => n >= 2)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, top)
-    .map(([c, n]) => [
-      DAMAGE_CATEGORY_TEXT[c as keyof typeof DAMAGE_CATEGORY_TEXT].toLowerCase(),
-      n,
-    ]);
+    for (const d of i.damage_kinds) if (d.category !== "other" && d.count > 0) seen.add(d.category);
+  const repeat = (k: Kind) => check.filter((i) => kindCount(i, k) >= 2).length;
+  const total = (k: Kind) => check.reduce((s, i) => s + kindCount(i, k), 0);
+  return [...seen].sort((a, b) => repeat(b) - repeat(a) || total(b) - total(a));
 }
 
 /** Danh sách chép cho đội kỹ thuật, gom theo bãi (người kéo xe đi theo bãi), trong bãi giữ thứ hạng. */

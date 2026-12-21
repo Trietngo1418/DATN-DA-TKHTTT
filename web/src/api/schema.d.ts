@@ -3267,7 +3267,7 @@ export interface components {
             station_name: string | null;
             /**
              * Damage Kinds
-             * @description Báo hỏng 90 ngày qua theo loại, nhiều nhất trước (tối đa 3): việc cần kiểm
+             * @description Báo hỏng 90 ngày qua theo loại (trừ khác), nhiều nhất trước: việc cần kiểm
              */
             damage_kinds: components["schemas"]["DamageKindOut"][];
             /**

@@ -109,7 +109,7 @@ class FailureRiskItemOut(BaseModel):
     factors: list[RiskFactorOut] = Field(description="1–3 yếu tố đóng góp lớn nhất")
     station_name: str | None = Field(description="Bãi Xe đang đỗ; null khi ngoài bãi")
     damage_kinds: list["DamageKindOut"] = Field(
-        description="Báo hỏng 90 ngày qua theo loại, nhiều nhất trước (tối đa 3): việc cần kiểm"
+        description="Báo hỏng 90 ngày qua theo loại (trừ khác), nhiều nhất trước: việc cần kiểm"
     )
     last_repair_at: datetime | None = Field(description="Lần ra bảo trì gần nhất")
     repairs_90d: int = Field(description="Số lần vào bảo trì trong 90 ngày qua")
@@ -229,7 +229,7 @@ async def failure_risk(session: SessionDep, _: ForecastViewer) -> FailureRiskLis
         for vid, cat, n in (
             await session.execute(
                 select(DamageReport.vehicle_id, DamageReport.category, func.count())
-                # "Khác" không chỉ ra chỗ cần kiểm: bỏ trước khi lấy ba loại nhiều nhất.
+                # "Khác" không chỉ ra chỗ cần kiểm nên bỏ; loại còn lại là cột bảng trên màn hình.
                 .where(
                     DamageReport.vehicle_id.in_(ids),
                     DamageReport.created_at >= since,
@@ -303,7 +303,7 @@ async def failure_risk(session: SessionDep, _: ForecastViewer) -> FailureRiskLis
             risk=r.risk,
             factors=_factors(r.top_factors, r.features),
             station_name=stations.get(v.station_id) if v.station_id else None,
-            damage_kinds=kinds.get(v.id, [])[:3],
+            damage_kinds=kinds.get(v.id, []),
             last_repair_at=repairs.get(v.id, (None, 0, None))[0],
             repairs_90d=repairs.get(v.id, (None, 0, None))[1],
             maintenance_since=repairs.get(v.id, (None, 0, None))[2],

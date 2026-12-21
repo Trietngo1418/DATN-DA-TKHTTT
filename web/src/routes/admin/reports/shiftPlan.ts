@@ -3,7 +3,6 @@
 // nào dư để chở sang, và lưới thiếu xe cả ngày. Số xe cần của một khung = dự báo làm tròn lên (như
 // `vehiclesNeeded`); thiếu, dư so với xe đang sẵn sàng ở bãi lúc này (dự báo không trừ xe trả về).
 import type { components } from "@/api/schema";
-import { lowFirst, SHIFT_TEXT as S, stationShort } from "@/copy/reportDecide";
 import { vehiclesNeeded, vnDate, vnHourOf } from "./reportData";
 
 type StationForecast = components["schemas"]["StationForecastOut"];
@@ -82,7 +81,16 @@ export function morningSlot(st: StationDay): SlotGap | null {
 }
 
 export type MorningGap = { st: StationDay; slot: SlotGap };
-export type Move = { from: MorningGap; n: number };
+export type Move = {
+  from: MorningGap;
+  /** Số xe chở đi (đã trừ xe cần kiểm đang đỗ ở bãi cho). */
+  n: number;
+  /** Xe cần kiểm đang đỗ ở bãi cho: không chở, kéo đi kiểm. */
+  held: string[];
+};
+
+/** Xe cần kiểm (tab Nguy cơ hỏng), theo bãi đang đỗ. */
+export type HeldCar = { code: string; station_name: string | null };
 
 export type ShiftPlan = {
   campus: string;
@@ -102,8 +110,14 @@ export type ShiftPlan = {
  * từ bãi cùng cơ sở dư nhiều nhất trước, không lấy quá phần dư của khung sáng tệ nhất của bãi cho.
  * Bãi cho chỉ xét buổi sáng: xe đi trong buổi sáng được trả về bãi trong ngày, còn chỗ cả cơ sở thiếu
  * buổi chiều là việc của bảng giá (`campusShortfalls`). Cơ sở thiếu nặng nhất trước.
+ *
+ * `held`: xe cần kiểm. Phần dư của bãi cho trừ đi số xe cần kiểm đang đỗ ở đó, nên lệnh chở luôn làm
+ * được. Bãi cho có xe cần kiểm vẫn có một dòng (chở 0) khi phần dư bị ăn hết, để thấy vì sao thiếu.
  */
-export function shiftPlans(days: readonly StationDay[]): ShiftPlan[] {
+export function shiftPlans(
+  days: readonly StationDay[],
+  held: readonly HeldCar[] = [],
+): ShiftPlan[] {
   const gaps: MorningGap[] = [];
   for (const st of days) {
     const slot = morningSlot(st);
@@ -117,13 +131,19 @@ export function shiftPlans(days: readonly StationDay[]): ShiftPlan[] {
       .filter((g) => g.slot.gap < 0)
       .sort((a, b) => a.slot.gap - b.slot.gap || a.st.name.localeCompare(b.st.name))[0];
     if (!receiver) continue;
-    const donors = same.filter((g) => g.slot.gap > 0).sort((a, b) => b.slot.gap - a.slot.gap);
+    const heldAt = (g: MorningGap) =>
+      held.filter((c) => c.station_name === g.st.name).map((c) => c.code);
+    const spare = (g: MorningGap) => Math.max(0, g.slot.gap - heldAt(g).length);
+    const donors = same
+      .filter((g) => g.slot.gap > 0)
+      .sort((a, b) => spare(b) - spare(a) || b.slot.gap - a.slot.gap);
     let left = -receiver.slot.gap;
     const moves: Move[] = [];
     for (const d of donors) {
       if (left <= 0) break;
-      const n = Math.min(d.slot.gap, left);
-      moves.push({ from: d, n });
+      const n = Math.min(spare(d), left);
+      const codes = heldAt(d);
+      if (n > 0 || codes.length) moves.push({ from: d, n, held: codes });
       left -= n;
     }
     const by =
@@ -199,44 +219,4 @@ export function shortStations(days: readonly StationDay[], first?: string): Stat
         worst(a) - worst(b) ||
         a.name.localeCompare(b.name),
     );
-}
-
-/** Bãi cho xe sáng mai mà đang đỗ xe cần kiểm (tab Nguy cơ hỏng): kéo đi kiểm thì còn dư bao nhiêu. */
-export type DonorClash = {
-  lot: string;
-  receiver: string;
-  /** Số xe lệnh chở lấy từ bãi này. */
-  moved: number;
-  /** Phần dư buổi sáng còn lại sau khi kéo xe cần kiểm đi. */
-  left: number;
-  codes: string[];
-};
-
-export function donorClashes(
-  plans: readonly ShiftPlan[],
-  cars: readonly { code: string; station_name: string | null }[],
-): DonorClash[] {
-  const out: DonorClash[] = [];
-  for (const p of plans)
-    for (const m of p.moves) {
-      const codes = cars.filter((c) => c.station_name === m.from.st.name).map((c) => c.code);
-      if (codes.length)
-        out.push({
-          lot: m.from.st.name,
-          receiver: p.receiver.st.name,
-          moved: m.n,
-          left: m.from.slot.gap - codes.length,
-          codes,
-        });
-    }
-  return out;
-}
-
-/** Câu cảnh báo của một bãi cho: "không đủ chở" khi kéo xe cần kiểm đi làm hụt phần dư. */
-export function clashText(c: DonorClash): string {
-  const lot = lowFirst(stationShort(c.lot));
-  const to = lowFirst(stationShort(c.receiver));
-  return c.left >= c.moved
-    ? S.clashOk(c.codes.length, lot, c.codes.join(", "), c.moved, to)
-    : S.clashShort(c.codes.length, lot, c.left, c.moved, to);
 }

@@ -90,6 +90,29 @@ describe("shiftPlan", () => {
     ]);
   });
 
+  it("xe cần kiểm ở bãi cho không được chở: phần dư trừ đi, lệnh luôn làm được", () => {
+    const held = [
+      ...["N-25", "N-21", "N-27", "N-22"].map((code) => ({
+        code,
+        station_name: "Bãi giảng đường",
+      })),
+      ...["N-31", "N-05"].map((code) => ({ code, station_name: "Bãi tòa N1" })),
+    ];
+    const plan = shiftPlans(days, held)[0];
+    // Giảng đường dư 7, bớt 4 xe cần kiểm còn chở 3; tòa N1 dư 2, bớt 2 còn 0 nhưng vẫn có dòng.
+    expect(plan.moves.map((m) => [m.from.st.name, m.n, m.held.length])).toEqual([
+      ["Bãi giảng đường", 3, 4],
+      ["Bãi tòa N1", 0, 2],
+    ]);
+    expect(plan.uncovered).toBe(6);
+    // Bãi khác có phần dư thì lên trước bãi bị ăn hết phần dư.
+    const other = shiftPlans(days, held.slice(0, 4))[0];
+    expect(other.moves.map((m) => [m.from.st.name, m.n])).toEqual([
+      ["Bãi giảng đường", 3],
+      ["Bãi tòa N1", 2],
+    ]);
+  });
+
   it("không bãi nào dư thì kế hoạch không có chuyến chở và còn thiếu đủ số", () => {
     const plan = shiftPlan(stationDays([station("X", "B", 1, [4, 2])], DAY));
     expect(plan?.moves).toEqual([]);
