@@ -4,6 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, Fragment, useState } from "react";
 import { api, unwrap } from "@/api/client";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { InlineConfirm } from "@/components/InlineConfirm";
@@ -26,7 +27,6 @@ import {
   type TariffDraft,
   type TariffPayload,
   type TariffRow,
-  type TariffState,
   tariffFieldText,
   tariffStates,
   VEHICLE_TYPES,
@@ -46,11 +46,8 @@ function rowName(r: TariffRow): string {
   );
 }
 
-const STATE_CLASS: Record<TariffState, string> = {
-  current: "bg-mint text-ink",
-  upcoming: "bg-card text-ink ring-1 ring-line ring-inset",
-  past: "text-ink-tertiary",
-};
+// Dòng đang áp dụng là bình thường nên ô để trống, như xe Sẵn sàng; dòng đã hết hạn là chữ nhạt,
+// dòng chờ tới ngày mới gắn nhãn (audit 21/12).
 
 export function Tariffs() {
   const canEdit = usePerms().has("tariff.manage");
@@ -88,11 +85,12 @@ export function Tariffs() {
       <AdminToolbar title={T.screen}>
         <CatalogTabs />
       </AdminToolbar>
-      {/* R11.5: bảng giá 8 cột, biểu mẫu 4 cột cao bằng bảng; Nhân viên vận hành xem bảng 12 cột. */}
+      {/* R11.5: bảng giá 8 cột, biểu mẫu 4 cột; Nhân viên vận hành xem bảng 12 cột. Thẻ bảng cao
+          vừa nội dung, dài hơn màn thì cuộn bên trong (audit 21/12). */}
       <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
         <Card
           className={cn(
-            "flex min-h-0 flex-col overflow-y-auto",
+            "flex max-h-full min-h-0 flex-col self-start overflow-y-auto",
             canEdit ? "col-span-8" : "col-span-12",
           )}
         >
@@ -174,14 +172,13 @@ export function Tariffs() {
                             {when(r.effective_from)}
                           </td>
                           <td className={tdClass}>
-                            <span
-                              className={cn(
-                                "inline-flex whitespace-nowrap rounded-pill px-2.5 py-1 font-mono text-label-mono-sm uppercase",
-                                STATE_CLASS[state],
-                              )}
-                            >
-                              {T.state[state]}
-                            </span>
+                            {state === "upcoming" ? (
+                              <Badge tone="info">{T.state[state]}</Badge>
+                            ) : state === "past" ? (
+                              <span className="whitespace-nowrap text-ink-tertiary">
+                                {T.state[state]}
+                              </span>
+                            ) : null}
                           </td>
                           {canEdit ? (
                             // Nút chữ cao 40: ô hành động đệm 2px để hàng giữ cao 44 (R11.2).

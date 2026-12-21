@@ -11,6 +11,7 @@ import { CASE_KIND_TEXT, CASE_TEXT as T } from "@/copy/support";
 import { caseKindOf, caseState, resultAmount } from "@/lib/cases";
 import { formatMoney } from "@/lib/format";
 import { formatWhen } from "@/lib/when";
+import { FormNote } from "@/routes/account/AccountLayout";
 import { AppPage } from "./AppPage";
 import { CaseStatusTag } from "./Cases";
 import { APP_PATHS } from "./paths";
@@ -92,11 +93,7 @@ function Detail({ c, title }: { c: CaseOut; title: string }) {
       back={{ to: APP_PATHS.support, label: T.back }}
     >
       <div className="flex flex-col gap-6">
-        {sent ? (
-          <p role="status" className="m-0 rounded-xl bg-mint px-4 py-3 text-body-md text-ink">
-            {T.sent[c.kind]}
-          </p>
-        ) : null}
+        {sent ? <FormNote>{T.sent[c.kind]}</FormNote> : null}
         <dl className="m-0 flex flex-col">
           <div className="flex items-center justify-between gap-4 border-line border-t py-3">
             <dt className="text-body-md text-ink-secondary">{T.status}</dt>

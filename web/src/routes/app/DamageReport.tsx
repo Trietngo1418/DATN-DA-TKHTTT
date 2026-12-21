@@ -189,7 +189,7 @@ function Form({
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0" aria-describedby={photosHelpId}>
           <legend className="mb-3 flex w-full items-baseline justify-between gap-4 p-0 text-body-md font-semibold text-ink">
             <span>{T.photos}</span>
-            <span className="font-mono text-label-mono font-normal text-ink-tertiary num">
+            <span className="font-normal text-body-sm text-ink-secondary num">
               {T.photoCount(photos.length)}
             </span>
           </legend>

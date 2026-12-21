@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.enums import LockState, VehicleType
 from app.core.sse_events import VehicleTelemetry
-from app.modules.fleet import alerts, driving, events, repo, status
+from app.modules.fleet import alerts, driving, events, parking, repo, status
 from app.modules.fleet.models import Telemetry, Vehicle
 from app.modules.fleet.service import hash_secret
 
@@ -184,6 +184,8 @@ async def ingest_telemetry(
         v.battery_pct = battery
     await session.flush()
     await status.recompute_status(session, v.id)
+    # Xe đang đỗ trong một Bãi: bãi của Xe theo vị trí thật (panel, ghim, báo cáo đọc cột này).
+    await parking.sync_from_fix(session, v, msg.lon, msg.lat)
     for hook in list(_telemetry_hooks):
         await hook(session, v, msg.lon, msg.lat, now)
     # Sự kiện lái của thiết bị và quá tốc độ do server tính (story 10.4).

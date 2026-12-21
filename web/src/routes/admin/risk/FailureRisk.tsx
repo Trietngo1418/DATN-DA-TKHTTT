@@ -6,8 +6,8 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
-import { StatusChip } from "@/components/StatusChip";
 import { NAV_TEXT as N, SHELL_TEXT } from "@/copy/admin";
 import { errorText } from "@/copy/errors";
 import { RISK_TEXT as T } from "@/copy/risk";
@@ -260,7 +260,7 @@ export function FailureRisk() {
                           <Link
                             to={vehiclePath(i.vehicle_id)}
                             onClick={(e) => e.stopPropagation()}
-                            className="font-mono text-label-mono font-semibold text-ink no-underline hover:underline"
+                            className="font-semibold text-ink no-underline num hover:underline"
                           >
                             {i.code}
                           </Link>
@@ -272,9 +272,9 @@ export function FailureRisk() {
                         <td className={cn(tdClass, "whitespace-nowrap text-right")}>
                           {/* Chỉ ghi trạng thái khác thường, đặt cạnh nút; "Sẵn sàng" để trống. */}
                           {i.status === "available" ? null : (
-                            <StatusChip status={i.status} className="mr-3">
+                            <Badge status={i.status} className="mr-3">
                               {VEHICLE_STATUS_TEXT[i.status]}
-                            </StatusChip>
+                            </Badge>
                           )}
                           {action(i, "text")}
                         </td>

@@ -7,18 +7,28 @@ Hai loại job:
 - Job học máy theo giờ cố định (`ml_jobs`): `run_id` theo chu kỳ (`ml.risk.run:2026-12-14`,
   `ml.cluster.run:2026-W51`), chạy lại cùng chu kỳ chỉ ghi đè đúng dòng `model_run` và tệp mô hình
   cũ. Giờ chạy lấy từ `.env` (`ML_DAILY_AT`, `ML_WEEKLY_DAY`). Mã học máy nạp chậm (scikit-learn).
+  Máy demo hay tắt hay ngủ lúc 02:00: job trễ vẫn chạy khi máy thức (không giới hạn trễ), và lúc
+  api khởi động thì chạy bù mô hình nào chưa có lần thành công từ mốc lịch gần nhất
+  (`startup.catch_up`), để chữ "Mô hình tự chạy mỗi ngày" luôn đúng.
+- Dữ liệu demo: Chuyến mẫu nối tới hết hôm qua (`seed.extend_trips`, 00:20 và lúc khởi động),
+  chạy `python -m app.cli seed-trips --extend` ở tiến trình riêng vì lệnh seed đặt đồng hồ giả
+  cho cả tiến trình. CSDL không có Chuyến mẫu thì lệnh không làm gì.
 """
 
+import asyncio
 import logging
+import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.date import DateTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,8 +49,9 @@ Cadence = Literal["daily", "weekly"]
 class JobSpec:
     id: str
     func: Callable[[], Awaitable[object]]
-    trigger: IntervalTrigger | CronTrigger
-    misfire_grace_time: int = 30
+    trigger: IntervalTrigger | CronTrigger | DateTrigger
+    # Giây được phép trễ; None là chạy dù trễ bao lâu (máy ngủ qua giờ chạy).
+    misfire_grace_time: int | None = 30
 
 
 # --- Job nghiệp vụ ---------------------------------------------------------------------------
@@ -163,15 +174,106 @@ def ml_jobs(settings: Settings) -> list[JobSpec]:
             )
         else:
             trigger = CronTrigger(hour=hour, minute=minute, timezone=TZ)
-        out.append(JobSpec(spec.job_id, ml_job(name), trigger, misfire_grace_time=3600))
+        out.append(JobSpec(spec.job_id, ml_job(name), trigger, misfire_grace_time=None))
     return out
+
+
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def last_due(cadence: Cadence, settings: Settings, now: datetime) -> datetime:
+    """Mốc lịch gần nhất không sau `now` (giờ Việt Nam): hằng ngày lúc `ML_DAILY_AT`, hằng tuần
+    thêm đúng thứ `ML_WEEKLY_DAY`."""
+    hour, minute = (int(x) for x in settings.ml_daily_at.split(":"))
+    local = now.astimezone(TZ)
+    due = local.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    step = timedelta(days=1)
+    if cadence == "weekly":
+        due -= timedelta(days=(local.weekday() - WEEKDAYS.index(settings.ml_weekly_day)) % 7)
+        step = timedelta(days=7)
+    return due - step if due > local else due
+
+
+async def stale_models(session: AsyncSession, settings: Settings, now: datetime) -> list[str]:
+    """Mô hình đã từng chạy thành công nhưng lần thành công mới nhất bắt đầu trước mốc lịch gần
+    nhất: cần chạy bù. Mô hình chưa từng thành công (CSDL chưa có lịch sử) thì không chạy bù."""
+    from app.ml.models import MODELS
+    from app.ml.runs import latest_run
+
+    out = []
+    for name, spec in MODELS.items():
+        latest = await latest_run(session, name)
+        if latest is not None and latest.started_at < last_due(spec.cadence, settings, now):
+            out.append(name)
+    return out
+
+
+async def ml_catch_up() -> list[str]:
+    settings = get_settings()
+    async with get_sessionmaker()() as s:
+        names = await stale_models(s, settings, clock.now())
+    for name in names:
+        await ml_job(name)()
+    if names:
+        log.info("ml_catch_up", extra={"models": names})
+    return names
+
+
+# --- Dữ liệu demo ----------------------------------------------------------------------------
+
+BACKEND = Path(__file__).resolve().parents[2]
+
+
+async def seed_extend_trips() -> int:
+    """Chạy `seed-trips --extend` ở tiến trình con. Trả mã thoát."""
+    proc = await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-m",
+        "app.cli",
+        "seed-trips",
+        "--extend",
+        cwd=str(BACKEND),
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+    out, _ = await proc.communicate()
+    text = out.decode("utf-8", "replace").strip()
+    if proc.returncode:
+        log.warning("seed_extend_failed", extra={"code": proc.returncode, "output": text[-500:]})
+    elif text:
+        log.info("seed_extend", extra={"output": text[-500:]})
+    return proc.returncode or 0
+
+
+async def startup_catch_up() -> None:
+    """Lúc api khởi động: nối Chuyến mẫu tới hôm qua, rồi chạy bù mô hình đã lỡ lịch."""
+    await seed_extend_trips()
+    await ml_catch_up()
+
+
+def demo_jobs(settings: Settings) -> list[JobSpec]:
+    return [
+        JobSpec(
+            "seed.extend_trips",
+            seed_extend_trips,
+            CronTrigger(hour=0, minute=20, timezone=TZ),
+            misfire_grace_time=None,
+        ),
+        # Chờ một phút sau khởi động: MQTT, SSE lên trước, lần học máy không tranh lúc khởi động.
+        JobSpec(
+            "startup.catch_up",
+            startup_catch_up,
+            DateTrigger(run_date=clock.now() + timedelta(seconds=60), timezone=TZ),
+            misfire_grace_time=None,
+        ),
+    ]
 
 
 # --- Lịch ------------------------------------------------------------------------------------
 
 
 def jobs(settings: Settings) -> list[JobSpec]:
-    return [*interval_jobs(settings), *ml_jobs(settings)]
+    return [*interval_jobs(settings), *ml_jobs(settings), *demo_jobs(settings)]
 
 
 def build_scheduler(settings: Settings | None = None) -> AsyncIOScheduler:

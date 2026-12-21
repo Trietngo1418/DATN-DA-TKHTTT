@@ -45,7 +45,7 @@ from app.modules.catalog import repo as catalog_repo
 from app.modules.catalog import service as catalog_service
 from app.modules.catalog.models import Tariff
 from app.modules.catalog.pricing import Fare, compute_fare, select_tariff
-from app.modules.fleet import commands, device, positions
+from app.modules.fleet import commands, device, parking, positions
 from app.modules.fleet import status as fleet_status
 from app.modules.fleet.models import Vehicle, VehicleCommand
 from app.modules.support import service as support
@@ -158,7 +158,7 @@ async def request_unlock(
     # FR-48: xe đạp điện cần lượt Ảnh đội mũ đạt, còn hạn, đúng người và xe.
     helmet = await photos.require_helmet(session, user, v.id, v.vehicle_type, helmet_check_id)
     if destination_station_id is not None:
-        await plan.station(session, destination_station_id)
+        await plan.destination(session, v.id, v.vehicle_type, destination_station_id)
     c = await commands.send_command(
         session, v.id, CommandKind.UNLOCK, CommandPurpose.TRIP_START, requested_by=user.id
     )
@@ -441,6 +441,8 @@ async def on_lock_confirmed(session: AsyncSession, r: commands.CommandResult) ->
     fix = await positions.last_fix(session, r.vehicle_id)
     spot = await station_spot(session, fix.lon, fix.lat) if fix else None
     trip.end_station_id = spot.station_id if spot and spot.inside else None
+    if trip.end_station_id is not None:  # Xe trả trong Bãi nào thì thuộc Bãi đó
+        await parking.park_after_trip(session, r.vehicle_id, trip.end_station_id)
     # FR-14: đúng tuyến, trả đúng Bãi điểm đến thì km theo Tuyến gợi ý; còn lại theo thực tế.
     trip.billed_by_route = plan.bills_by_route(trip)
     billed_m = trip.suggested_route_m if trip.billed_by_route else trip.actual_m

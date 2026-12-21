@@ -65,9 +65,10 @@ export function waitingText(createdAt: string, now: Date): string {
   return T.wait.days(Math.floor(hours / 24));
 }
 
-/** Mã ngắn để đọc qua điện thoại: 6 ký tự đầu của uuid, in hoa. */
+/** Mã ngắn để đọc qua điện thoại: 6 ký tự cuối của uuid, in hoa. Không lấy đầu uuid: dữ liệu
+ *  mẫu mang tiền tố chung `5eed5eed` (backend `app/seed/marks.py`), mọi dòng sẽ ra cùng một mã. */
 export function shortId(id: string): string {
-  return id.replace(/-/g, "").slice(0, 6).toUpperCase();
+  return id.replace(/-/g, "").slice(-6).toUpperCase();
 }
 
 /** Tên hiển thị khi API chỉ có email: phần trước @. */

@@ -4,8 +4,10 @@
 // có Điểm lái trung bình 10 chuyến gần nhất, mỗi dòng có Điểm lái của chuyến đó (story 10.4).
 import { Link, useSearchParams } from "react-router";
 import { TRIP_PAGE_SIZE, type TripOut, useMyDrivingScore, useTrips } from "@/api/trips";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { ListSkeleton, LoadError } from "@/components/LoadState";
 import { DRIVING_TEXT, TRIPS_TEXT as T } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatAverage } from "@/lib/driving";
@@ -47,9 +49,9 @@ function TripRow({ t }: { t: TripOut }) {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {running ? (
-            <span className="rounded-pill bg-mint px-2.5 py-1 font-mono text-label-mono-sm uppercase text-ink">
+            <Badge tone="info" className="-mr-2">
               {T.running}
-            </span>
+            </Badge>
           ) : (
             <span className="text-body-lg font-semibold text-ink num">
               {t.fare ? formatMoney(t.fare.total) : null}
@@ -68,7 +70,7 @@ function AverageScore() {
   if (!score || score.average == null) return null;
   const D = DRIVING_TEXT;
   return (
-    <div className="mb-6 flex items-center justify-between gap-4 rounded-xl bg-mist p-panel">
+    <div className="mb-2 flex items-center justify-between gap-4 border-line border-b pb-5">
       <div className="min-w-0">
         <p className="m-0 text-body-md font-semibold text-ink">{D.average}</p>
         <p className="m-0 text-body-sm text-ink-secondary">{D.averageOf(score.trips.length)}</p>
@@ -77,7 +79,7 @@ function AverageScore() {
         <span className="font-display-type text-display-xs leading-none text-ink num">
           {formatAverage(score.average)}
         </span>
-        <span className="font-mono text-label-mono text-ink-tertiary">{D.outOf}</span>
+        <span className="text-body-sm text-ink-secondary">{D.outOf}</span>
       </p>
     </div>
   );
@@ -101,16 +103,9 @@ export default function Trips() {
       back={{ to: APP_PATHS.map, label: T.back }}
     >
       {trips.isPending ? (
-        <p role="status" className="m-0 text-body-lg text-ink-secondary">
-          {T.loading}
-        </p>
+        <ListSkeleton label={T.loading} />
       ) : trips.isError ? (
-        <div role="alert" className="flex flex-col items-start gap-3">
-          <p className="m-0 text-body-lg text-ink">{T.error}</p>
-          <Button variant="ghost" size="md" onClick={() => trips.refetch()}>
-            {T.retry}
-          </Button>
-        </div>
+        <LoadError text={T.error} retry={T.retry} onRetry={() => trips.refetch()} />
       ) : data && data.items.length > 0 ? (
         <>
           <AverageScore />
@@ -130,7 +125,7 @@ export default function Trips() {
               <Button variant="ghost" size="md" disabled={page <= 1} onClick={() => go(page - 1)}>
                 {T.prev}
               </Button>
-              <span className="font-mono text-label-mono text-ink-tertiary num">
+              <span className="text-body-sm text-ink-secondary num">
                 {T.page(Math.min(page, pages), pages)}
               </span>
               <Button

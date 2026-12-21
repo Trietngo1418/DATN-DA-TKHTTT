@@ -7,9 +7,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Link, useParams } from "react-router";
 import { api, unwrap } from "@/api/client";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { InlineConfirm } from "@/components/InlineConfirm";
-import { StatusChip } from "@/components/StatusChip";
 import { SHELL_TEXT, RENTER_TEXT as T, TARIFF_TEXT } from "@/copy/admin";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -78,9 +78,7 @@ export function RenterProfile() {
 function IdentityCard({ r }: { r: RenterDetail }) {
   return (
     <Card className="flex flex-col gap-4">
-      <h2 className="m-0 font-display-type text-display-xs uppercase leading-none text-ink">
-        {displayName(r)}
-      </h2>
+      <h2 className="m-0 font-semibold text-ink text-title-page">{displayName(r)}</h2>
       <dl className="m-0 grid grid-cols-2 gap-x-8">
         <Item label={T.fields.email}>{r.email}</Item>
         <Item label={T.fields.phone}>{r.phone ?? T.noPhone}</Item>
@@ -120,11 +118,7 @@ function AccountCard({ r, canLock }: { r: RenterDetail; canLock: boolean }) {
   return (
     <Card className="flex flex-col gap-3">
       <CardTitle
-        aside={
-          <StatusChip tone={state === "locked" ? "overdue" : "default"}>
-            {T.state[state]}
-          </StatusChip>
-        }
+        aside={<Badge tone={state === "locked" ? "danger" : "neutral"}>{T.state[state]}</Badge>}
       >
         {T.account}
       </CardTitle>

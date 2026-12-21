@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { type NotificationOut, useNotifications, useReadNotification } from "@/api/renter";
 import { Button } from "@/components/Button";
+import { ListSkeleton, LoadError } from "@/components/LoadState";
 import { NOTIFICATIONS_TEXT as T } from "@/copy/notifications";
 import { notificationView } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
@@ -35,9 +36,7 @@ function Row({ n, onOpen }: { n: NotificationOut; onOpen: (n: NotificationOut) =
             {v.title}
           </span>
           <span className="text-pretty text-body-md text-ink-secondary num">{v.body}</span>
-          <span className="font-mono text-label-mono-sm text-ink-tertiary num">
-            {formatWhen(n.created_at)}
-          </span>
+          <span className="text-body-sm text-ink-tertiary num">{formatWhen(n.created_at)}</span>
         </span>
       </Link>
     </li>
@@ -61,16 +60,9 @@ export default function Notifications() {
       back={{ to: APP_PATHS.map, label: T.back }}
     >
       {list.isPending ? (
-        <p role="status" className="m-0 text-body-lg text-ink-secondary">
-          {T.loading}
-        </p>
+        <ListSkeleton label={T.loading} />
       ) : list.isError ? (
-        <div role="alert" className="flex flex-col items-start gap-3">
-          <p className="m-0 text-body-lg text-ink">{T.error}</p>
-          <Button variant="ghost" size="md" onClick={() => list.refetch()}>
-            {T.retry}
-          </Button>
-        </div>
+        <LoadError text={T.error} retry={T.retry} onRetry={() => list.refetch()} />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-start gap-6">
           <p className="m-0 text-pretty text-body-lg text-ink-secondary">{T.empty}</p>

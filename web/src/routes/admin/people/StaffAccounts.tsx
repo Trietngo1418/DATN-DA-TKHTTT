@@ -105,9 +105,7 @@ export function StaffAccounts() {
                             {a.full_name ?? T.noName}
                           </b>
                           {self ? (
-                            <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase">
-                              {T.you}
-                            </span>
+                            <span className="text-body-sm text-ink-secondary">{T.you}</span>
                           ) : null}
                         </span>
                         <span className="block truncate text-body-md text-ink-secondary">

@@ -75,16 +75,14 @@ function StationPin({
         >
           <span
             className={cn(
-              "rounded-full px-1.5 py-0.5 font-mono text-[13px] leading-none num",
+              "rounded-full px-1.5 py-0.5 font-semibold text-[13px] leading-none num",
               short ? "bg-yellow text-ink" : "text-ink",
             )}
           >
             {station.parked}/{station.capacity}
           </span>
-          <span className="font-display-type text-[14px] uppercase leading-none text-ink">
-            {station.name}
-          </span>
-          <span className="font-mono text-[13px] text-ink-tertiary uppercase leading-none num">
+          <span className="font-semibold text-[13px] leading-none text-ink">{station.name}</span>
+          <span className="text-[13px] text-ink-secondary leading-none num">
             {T.available(available)}
           </span>
         </button>
@@ -274,16 +272,13 @@ export default function FleetScene({
       </div>
       {ready ? null : (
         <div className="absolute inset-0 z-10 grid place-items-center bg-[url(/images/giam-sat-3d.webp)] bg-cover bg-center">
-          <p
-            role="status"
-            className="rounded-tag bg-card px-3 py-1.5 font-mono text-label-mono-sm text-ink uppercase"
-          >
+          <p role="status" className="rounded-tag bg-card px-3 py-1.5 text-body-sm text-ink">
             {T.loading}
           </p>
         </div>
       )}
       {showFps && fps !== null ? (
-        <p className="absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-tag bg-ink px-3 py-1 font-mono text-label-mono-sm text-card uppercase num">
+        <p className="absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-tag bg-ink px-3 py-1 text-body-sm text-card num">
           {T.fps(fps)}
         </p>
       ) : null}

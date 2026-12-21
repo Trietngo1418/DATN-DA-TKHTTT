@@ -6,7 +6,6 @@
 các story đang sửa fleet song song.
 """
 
-import uuid
 from datetime import datetime
 from typing import Annotated
 
@@ -20,6 +19,7 @@ from app.core.deps import SessionDep
 from app.core.enums import CampusCode, VehicleStatus, VehicleType
 from app.core.permissions import CurrentUser, Perm, require
 from app.modules.catalog import service as catalog
+from app.modules.fleet import parking
 from app.modules.fleet.models import Vehicle
 
 staff = APIRouter(prefix="/staff", tags=["fleet"])
@@ -78,11 +78,10 @@ async def snapshot(session: AsyncSession) -> FleetSnapshotOut:
         rows = await _vehicles(session)
         campuses = await catalog.campus_codes(session)
         stations = await catalog.stations(session)
-    parked: dict[uuid.UUID, int] = {}
+        # Ghim bãi đếm Xe trong bán kính bãi theo vị trí thật, không theo bãi đăng ký.
+        parked = await parking.parked_counts(session)
     vehicles: list[StaffVehicleOut] = []
     for vid, code, vtype, status, battery, campus_id, station_id, lon, lat, seen in rows:
-        if station_id is not None and status != VehicleStatus.IN_TRIP.value:
-            parked[station_id] = parked.get(station_id, 0) + 1
         vehicles.append(
             StaffVehicleOut(
                 id=str(vid),

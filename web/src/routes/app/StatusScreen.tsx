@@ -54,9 +54,7 @@ export function StatusScreen({
           </span>
         )}
         <div role="status" className="flex flex-col gap-3">
-          <h1 className="m-0 text-balance font-display-type text-display-xs uppercase leading-[1.04] text-ink">
-            {title}
-          </h1>
+          <h1 className="m-0 text-balance font-semibold text-ink text-title-page">{title}</h1>
           {note ? <p className="m-0 text-pretty text-body-lg text-ink-secondary">{note}</p> : null}
         </div>
         {error ? (

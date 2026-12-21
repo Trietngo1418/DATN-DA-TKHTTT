@@ -79,6 +79,7 @@ export default function Topup() {
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
           <legend className="mb-3 p-0 text-body-md font-semibold text-ink">{T.amountLabel}</legend>
           <FilterChips
+            selected="ring"
             label={T.amountLabel}
             options={OPTIONS}
             value={choice}
@@ -111,7 +112,7 @@ export default function Topup() {
         </fieldset>
 
         {debt > 0 ? (
-          <div id={debtId} className="rounded-xl bg-mist p-4">
+          <div id={debtId} className="border-line border-t pt-4">
             <p className="m-0 text-body-lg font-medium text-danger-strong num">
               {T.debtTitle(debt)}
             </p>

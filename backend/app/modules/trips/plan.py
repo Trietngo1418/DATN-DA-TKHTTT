@@ -60,6 +60,27 @@ async def station(session: AsyncSession, station_id: uuid.UUID) -> catalog_repo.
     return st
 
 
+async def destination(
+    session: AsyncSession, vehicle_id: uuid.UUID, vehicle_type: str, station_id: uuid.UUID
+) -> catalog_repo.StationAdminRow:
+    """Bãi điểm đến hợp với Xe (FR-30): scooter điện chỉ chạy trong khuôn viên nên chỉ được chọn
+    Bãi cùng Cơ sở với Xe; xe đạp điện, xe đạp đi được sang Cơ sở khác. Sai luật thì 422
+    `DESTINATION_NOT_ALLOWED`, không vẽ tuyến, không tính Cước ước tính."""
+    st = await station(session, station_id)
+    if vehicle_type != VehicleType.E_SCOOTER.value:
+        return st
+    campus_id = await session.scalar(select(Vehicle.campus_id).where(Vehicle.id == vehicle_id))
+    campus = (await catalog_repo.campus_codes(session)).get(campus_id) if campus_id else None
+    if campus is not None and campus != st.campus_code:
+        raise AppError(
+            "DESTINATION_NOT_ALLOWED",
+            "e-scooters stay within their campus",
+            status_code=422,
+            details={"campus": campus, "station_campus": st.campus_code},
+        )
+    return st
+
+
 async def _route(
     session: AsyncSession, origin: Point | None, st: catalog_repo.StationAdminRow
 ) -> Route | None:
@@ -89,7 +110,7 @@ async def estimate(
 ) -> Plan:
     """Tuyến và Cước ước tính từ Xe tới Bãi điểm đến. Không có tuyến thì `route`, `fare` là None."""
     v = await service._vehicle(session, vehicle_code, None)
-    st = await station(session, station_id)
+    st = await destination(session, v.id, v.vehicle_type, station_id)
     route = await _route(session, await positions.vehicle_position(session, v.id), st)
     fare = await _estimate_fare(session, user, v.vehicle_type, route) if route else None
     return Plan(st.id, st.name, route, fare)
@@ -108,7 +129,7 @@ async def save_plan(
         return
     route, fare = None, None
     if station_id is not None:
-        st = await station(session, station_id)
+        st = await destination(session, vehicle.id, vehicle.vehicle_type, station_id)
         route = await _route(session, await positions.vehicle_position(session, vehicle.id), st)
         if route is not None:
             fare = await _estimate_fare(session, user, vehicle.vehicle_type, route)
@@ -165,7 +186,10 @@ async def change_destination(
     trip = await repo.open_trip_for_renter(session, user.id, for_update=True)
     if trip is None:
         raise AppError("TRIP_NOT_FOUND", "no open trip", status_code=404)
-    st = await station(session, station_id)
+    vehicle_type = await session.scalar(
+        select(Vehicle.vehicle_type).where(Vehicle.id == trip.vehicle_id)
+    )
+    st = await destination(session, trip.vehicle_id, vehicle_type or "", station_id)
     origin: Point | None = None
     if trip.last_lon is not None and trip.last_lat is not None:
         origin = (trip.last_lon, trip.last_lat)

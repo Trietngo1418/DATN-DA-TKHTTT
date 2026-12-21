@@ -159,7 +159,7 @@ export function HourlyChart({
               x={PAD.l - 8}
               y={y(v) + 4}
               textAnchor="end"
-              className="fill-ink-tertiary text-[11px] num"
+              className="fill-ink-tertiary text-[13px] num"
             >
               {fmt(v)}
             </text>
@@ -173,7 +173,7 @@ export function HourlyChart({
               x={x(h)}
               y={HEIGHT - 8}
               textAnchor="middle"
-              className="fill-ink-tertiary text-[11px] num"
+              className="fill-ink-tertiary text-[13px] num"
             >
               {hourLabel(h)}
             </text>
@@ -192,7 +192,7 @@ export function HourlyChart({
               x={x(nowHour) + (nowRight ? -6 : 6)}
               y={PAD.t + 12}
               textAnchor={nowRight ? "end" : "start"}
-              className="fill-ink font-mono text-[11px] uppercase"
+              className="fill-ink text-[13px]"
             >
               {nowLabel}
             </text>
@@ -273,7 +273,7 @@ function ChartTip({ x, text, width: W }: { x: number; text: string; width: numbe
   return (
     <g>
       <rect x={left} y={2} width={w} height={24} rx={6} className="fill-card stroke-line" />
-      <text x={left + 10} y={18} className="fill-ink text-[12px] num">
+      <text x={left + 10} y={18} className="fill-ink text-[13px] num">
         {text}
       </text>
     </g>
@@ -333,7 +333,7 @@ export function StackedDays({
               x={left - 8}
               y={y(v) + 4}
               textAnchor="end"
-              className="fill-ink-tertiary text-[11px] num"
+              className="fill-ink-tertiary text-[13px] num"
             >
               {fmt(v)}
             </text>
@@ -367,7 +367,7 @@ export function StackedDays({
                   x={cx(i)}
                   y={HEIGHT - 8}
                   textAnchor="middle"
-                  className="fill-ink-tertiary text-[11px] num"
+                  className="fill-ink-tertiary text-[13px] num"
                 >
                   {dayLabel(d.day)}
                 </text>

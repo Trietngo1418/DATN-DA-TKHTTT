@@ -7,6 +7,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { LoadError } from "@/components/LoadState";
 import { SHELL_TEXT, TRIP_TEXT as T } from "@/copy/admin";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDate, formatDistance, formatDuration, formatMoney, formatTime } from "@/lib/format";
@@ -138,15 +139,15 @@ export function Trips() {
           ) : null}
         </ListFilters>
 
-        {badRange ? null : list.isPending ? (
-          <p className="mt-4 text-body-md text-ink-secondary">{T.loading}</p>
-        ) : list.isError ? (
-          <p role="alert" className="mt-4 text-body-md text-danger-strong">
-            {T.loadError}
+        {!badRange && list.isPending ? (
+          <p role="status" className="sr-only">
+            {T.loading}
           </p>
-        ) : (
+        ) : null}
+        {badRange ? null : (
           <ListBody
             dim={list.isPlaceholderData}
+            skeleton={list.isPending ? (withFare ? 8 : 7) : undefined}
             head={
               <>
                 <th className={thClass}>{T.col.started}</th>
@@ -160,7 +161,15 @@ export function Trips() {
               </>
             }
             empty={
-              rows.length === 0 ? (
+              list.isError && !list.data ? (
+                <LoadError
+                  compact
+                  className="items-center"
+                  text={T.loadError}
+                  retry={SHELL_TEXT.retry}
+                  onRetry={() => list.refetch()}
+                />
+              ) : !list.isPending && rows.length === 0 ? (
                 <ListEmpty
                   text={hasFilter(f) ? T.empty : T.emptyAll}
                   action={

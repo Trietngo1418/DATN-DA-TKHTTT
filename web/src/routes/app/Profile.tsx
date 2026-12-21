@@ -39,7 +39,7 @@ function ProfileForm({ user }: { user: ProfileOut }) {
 
   return (
     <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
-      <dl className="m-0 grid gap-4 rounded-md bg-mist p-4">
+      <dl className="m-0 grid gap-4 border-line border-b pb-5">
         <div>
           <dt className="text-body-md text-ink-secondary">{T.email}</dt>
           <dd className="m-0 break-all text-body-lg text-ink">{user.email}</dd>

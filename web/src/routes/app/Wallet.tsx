@@ -1,10 +1,13 @@
 // Màn Ví (NT-19, story 4.16 phần ví): số dư lớn, Nợ cước tách riêng, lối nạp tiền, lịch sử giao
 // dịch mới nhất trước theo trang (`?trang=`). Laptop hai cột như mockup app-desktop khung C.
+
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
-import { useTransactions, useWallet, type WalletOut } from "@/api/renter";
+import { renterKeys, useTransactions, useWallet, type WalletOut } from "@/api/renter";
 import { Button } from "@/components/Button";
+import { ListSkeleton, LoadError, SkeletonBar } from "@/components/LoadState";
 import { WALLET_TEXT as T } from "@/copy/wallet";
-import { formatNumber } from "@/lib/format";
+import { formatMoney, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   balanceState,
@@ -37,23 +40,19 @@ function Figure({ amount, className }: { amount: number; className?: string }) {
   );
 }
 
+// Số dư là khối display duy nhất của màn, đặt thẳng trong thẻ (không lồng khối mực, không nhãn
+// trên số; audit 21/12). Nợ cước chỉ là một dòng chữ thân đỏ, nhãn chữ thường ngay sau số.
 function BalanceCard({ w }: { w: WalletOut }) {
   const state = balanceState(w.balance, w.debt);
   return (
-    <section aria-label={T.balance} className="rounded-xl bg-ink p-6 text-card">
-      <h2 className="m-0 mb-3 font-mono text-label-mono font-normal uppercase text-card/70">
-        {T.balance}
-      </h2>
+    <section aria-label={T.balance}>
       <Figure amount={w.balance} />
       {w.debt > 0 ? (
-        <div className="mt-5 border-card/20 border-t pt-4">
-          <h2 className="m-0 mb-2 font-mono text-label-mono font-normal uppercase text-card/70">
-            {T.debt}
-          </h2>
-          <Figure amount={w.debt} className="text-danger" />
-        </div>
+        <p className="m-0 mt-3 font-semibold text-body-lg text-danger-strong num">
+          {formatMoney(w.debt)} <span className="font-medium text-body-sm">{T.debt}</span>
+        </p>
       ) : null}
-      <p className="m-0 mt-4 text-pretty text-body-md text-card/80">{T.state[state]}</p>
+      <p className="m-0 mt-3 text-pretty text-body-md text-ink-secondary">{T.state[state]}</p>
     </section>
   );
 }
@@ -90,7 +89,9 @@ function TxnRow({ t }: { t: WalletTxn }) {
   );
 }
 
-function Transactions() {
+// `quiet`: ví đã báo lỗi tải ở cột trái thì danh sách không hiện khối lỗi thứ hai; nút Tải lại ở
+// đó gọi lại cả hai.
+function Transactions({ quiet }: { quiet: boolean }) {
   const [params, setParams] = useSearchParams();
   const page = pageFromParam(params.get("trang"));
   const txns = useTransactions(page);
@@ -107,16 +108,11 @@ function Transactions() {
         {T.txns}
       </h2>
       {txns.isPending ? (
-        <p role="status" className="m-0 text-body-lg text-ink-secondary">
-          {T.txnsLoading}
-        </p>
+        <ListSkeleton label={T.txnsLoading} />
       ) : txns.isError ? (
-        <div role="alert" className="flex flex-col items-start gap-3">
-          <p className="m-0 text-body-lg text-ink">{T.txnsError}</p>
-          <Button variant="ghost" size="md" onClick={() => txns.refetch()}>
-            {T.retry}
-          </Button>
-        </div>
+        quiet ? null : (
+          <LoadError text={T.txnsError} retry={T.retry} onRetry={() => txns.refetch()} />
+        )
       ) : data && data.items.length > 0 ? (
         <>
           <ul className={cn("m-0 list-none p-0", txns.isPlaceholderData && "opacity-60")}>
@@ -132,7 +128,7 @@ function Transactions() {
               <Button variant="ghost" size="md" disabled={page <= 1} onClick={() => go(page - 1)}>
                 {T.prev}
               </Button>
-              <span className="font-mono text-label-mono text-ink-tertiary num">
+              <span className="text-body-sm text-ink-secondary num">
                 {T.page(Math.min(page, pages), pages)}
               </span>
               <Button
@@ -155,6 +151,7 @@ function Transactions() {
 
 export default function Wallet() {
   const wallet = useWallet();
+  const qc = useQueryClient();
   return (
     <AppPage
       wide
@@ -165,16 +162,18 @@ export default function Wallet() {
       <div className="grid gap-8 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] xl:gap-12">
         <div className="flex flex-col gap-4 xl:sticky xl:top-8 xl:self-start">
           {wallet.isPending ? (
-            <p role="status" className="m-0 text-body-lg text-ink-secondary">
-              {T.loading}
-            </p>
-          ) : wallet.isError ? (
-            <div role="alert" className="flex flex-col items-start gap-3">
-              <p className="m-0 text-body-lg text-ink">{T.error}</p>
-              <Button variant="ghost" size="md" onClick={() => wallet.refetch()}>
-                {T.retry}
-              </Button>
+            <div role="status" className="flex flex-col gap-3">
+              <span className="sr-only">{T.loading}</span>
+              <SkeletonBar className="h-14 w-48 lg:h-[76px]" />
+              <SkeletonBar className="w-4/5" />
             </div>
+          ) : wallet.isError ? (
+            <LoadError
+              text={T.error}
+              retry={T.retry}
+              // Khóa ["me","wallet"] là tiền tố của cả lịch sử giao dịch: tải lại cả hai.
+              onRetry={() => qc.invalidateQueries({ queryKey: renterKeys.wallet })}
+            />
           ) : (
             <BalanceCard w={wallet.data} />
           )}
@@ -182,7 +181,7 @@ export default function Wallet() {
             <Link to={APP_PATHS.topup}>{T.topup}</Link>
           </Button>
         </div>
-        <Transactions />
+        <Transactions quiet={wallet.isError} />
       </div>
     </AppPage>
   );

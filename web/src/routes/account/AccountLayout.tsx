@@ -40,9 +40,7 @@ export function AccountLayout({
         </Button>
       </header>
       <section className="mx-auto mt-8 w-full max-w-[480px] rounded-3xl bg-card p-card md:mt-16 md:p-10">
-        <h1 className="m-0 text-balance font-display-type text-display-xs uppercase leading-[1.04] text-ink">
-          {headline}
-        </h1>
+        <h1 className="m-0 text-balance font-semibold text-ink text-title-page">{headline}</h1>
         {lede ? (
           <div className="mt-3 text-pretty text-body-lg text-ink-secondary">{lede}</div>
         ) : null}
@@ -72,14 +70,12 @@ export function FormAlert({ children, className }: { children: ReactNode; classN
   );
 }
 
-/** Ghi chú trạng thái (đã gửi thư, đã lưu). */
+/** Ghi chú trạng thái (đã gửi thư, đã lưu): chấm xanh và câu, không khối nền lồng trong thẻ. */
 export function FormNote({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div
-      role="status"
-      className={cn("rounded-md bg-mint px-4 py-3 text-body-md text-ink", className)}
-    >
-      {children}
+    <div role="status" className={cn("flex items-start gap-2.5 text-body-md text-ink", className)}>
+      <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-status-available" />
+      <span className="min-w-0 text-pretty">{children}</span>
     </div>
   );
 }

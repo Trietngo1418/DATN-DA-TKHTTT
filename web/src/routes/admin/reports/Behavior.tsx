@@ -7,8 +7,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api, unwrap } from "@/api/client";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
-import { StatusChip } from "@/components/StatusChip";
 import { RENTER_KIND_TEXT } from "@/copy/account";
 import { BEHAVIOR_TEXT as B } from "@/copy/behavior";
 import { cn } from "@/lib/utils";
@@ -212,7 +212,7 @@ function ShareChart({ r }: { r: Report }) {
           <li key={g.cluster_id ?? "other"} className="flex flex-col gap-1">
             <div className="flex items-center gap-2 pb-1">
               <span className="font-semibold text-body-lg text-ink">{g.name ?? B.other}</span>
-              {g.standout ? <StatusChip tone="warning">{B.standout}</StatusChip> : null}
+              {g.standout ? <Badge tone="warning">{B.standout}</Badge> : null}
             </div>
             {SERIES.map((s) => (
               <div key={s.key} className="grid grid-cols-[minmax(0,1fr)_44px] items-center gap-3">
@@ -350,7 +350,7 @@ function GroupRow({
       <p className="text-body-md text-ink-secondary">{whoText(g, centroid)}</p>
       {todo ? (
         <p className="flex items-start gap-2 text-body-md text-ink">
-          <StatusChip className="mt-0.5">{B.todo[todo.kind]}</StatusChip>
+          <Badge className="mt-0.5">{B.todo[todo.kind]}</Badge>
           <span className="min-w-0">
             {todoText(todo)}
             {todo.kind === "tariff" ? (

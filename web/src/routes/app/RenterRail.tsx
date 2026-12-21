@@ -83,7 +83,9 @@ function Rail({ user }: { user: ProfileOut }) {
                   aria-current={on ? "page" : undefined}
                   className={cn(
                     "flex min-h-touch items-center justify-between gap-3 rounded-md px-3.5 py-2.5 text-body-md font-medium no-underline",
-                    on ? "bg-ink text-card" : "text-ink-secondary hover:bg-mist hover:text-ink",
+                    on
+                      ? "bg-mist font-semibold text-ink"
+                      : "text-ink-secondary hover:bg-mist/60 hover:text-ink",
                   )}
                 >
                   <span>{it.label}</span>
@@ -91,7 +93,7 @@ function Rail({ user }: { user: ProfileOut }) {
                     <span
                       className={cn(
                         "num shrink-0 text-body-sm",
-                        it.danger && !on ? "font-semibold text-danger-strong" : null,
+                        it.danger ? "font-semibold text-danger-strong" : null,
                       )}
                     >
                       {it.extra}

@@ -179,7 +179,11 @@ async def public_vehicles(session: AsyncSession) -> list[repo.VehicleRow]:
 
 
 async def available_by_station(session: AsyncSession) -> dict[str, int]:
-    return await repo.count_available_by_station(session)
+    """Xe sẵn sàng đỗ trong bán kính mỗi Bãi (theo vị trí thật, không theo bãi đăng ký)."""
+    from app.modules.fleet import parking
+
+    counts = await parking.parked_counts(session, available_only=True)
+    return {str(sid): n for sid, n in counts.items()}
 
 
 async def public_vehicle(session: AsyncSession, code: str) -> repo.VehicleRow | None:

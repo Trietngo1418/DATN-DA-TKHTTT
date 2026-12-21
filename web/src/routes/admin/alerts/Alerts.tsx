@@ -4,9 +4,10 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
+import { LoadError } from "@/components/LoadState";
 import { SegmentedToggle } from "@/components/SegmentedToggle";
-import { StatusChip } from "@/components/StatusChip";
 import { SHELL_TEXT } from "@/copy/admin";
 import { ALERT_KIND_TEXT, ALERT_STATUS_TEXT, ALERT_TEXT as T } from "@/copy/alerts";
 import { errorText } from "@/copy/errors";
@@ -31,6 +32,7 @@ import {
   type Alert,
   type AlertFilter,
   ageMinutes,
+  alertTone,
   alertWhat,
   nextStep,
   readFilter,
@@ -104,50 +106,56 @@ export function Alerts() {
           {filtered ? clear : null}
         </ListFilters>
 
-        {alerts.isError && !data ? (
-          <p role="alert" className="mt-4 text-body-md text-danger-strong">
-            {T.loadError}
+        {!data && !alerts.isError ? (
+          <p role="status" className="sr-only">
+            {T.loading}
           </p>
-        ) : (
-          <ListBody
-            dim={alerts.isPlaceholderData}
-            head={
-              <>
-                <th className={thClass}>{T.col.vehicle}</th>
-                <th className={thClass}>{T.col.alert}</th>
-                <th className={thClass}>{T.col.opened}</th>
-                <th className={thClass}>{T.col.status}</th>
-                <th className={thClass}>{T.col.assignee}</th>
-                <th className={cn(thClass, "text-right")}>{T.col.action}</th>
-              </>
-            }
-            empty={
-              !data ? (
-                <p className="m-0 text-body-md text-ink-secondary">{T.loading}</p>
-              ) : data.items.length === 0 ? (
-                filter.show === "open" && !filter.kind && !filter.vehicle ? (
-                  <ListEmpty
-                    text={T.emptyOpen}
-                    action={
-                      <Link
-                        to={ADMIN_PATHS.fleetMap}
-                        className="text-body-md text-ink underline decoration-1 underline-offset-4"
-                      >
-                        {T.toMap}
-                      </Link>
-                    }
-                  />
-                ) : (
-                  <ListEmpty text={T.empty} action={filtered ? clear : undefined} />
-                )
-              ) : null
-            }
-          >
-            {data?.items.map((a) => (
-              <AlertRow key={a.id} alert={a} me={me} />
-            ))}
-          </ListBody>
-        )}
+        ) : null}
+        <ListBody
+          dim={alerts.isPlaceholderData}
+          skeleton={!data && !alerts.isError ? 6 : undefined}
+          head={
+            <>
+              <th className={thClass}>{T.col.vehicle}</th>
+              <th className={thClass}>{T.col.alert}</th>
+              <th className={thClass}>{T.col.opened}</th>
+              <th className={thClass}>{T.col.status}</th>
+              <th className={thClass}>{T.col.assignee}</th>
+              <th className={cn(thClass, "text-right")}>{T.col.action}</th>
+            </>
+          }
+          empty={
+            alerts.isError && !data ? (
+              <LoadError
+                compact
+                className="items-center"
+                text={T.loadError}
+                retry={SHELL_TEXT.retry}
+                onRetry={() => alerts.refetch()}
+              />
+            ) : !data ? null : data.items.length === 0 ? (
+              filter.show === "open" && !filter.kind && !filter.vehicle ? (
+                <ListEmpty
+                  text={T.emptyOpen}
+                  action={
+                    <Link
+                      to={ADMIN_PATHS.fleetMap}
+                      className="text-body-md text-ink underline decoration-1 underline-offset-4"
+                    >
+                      {T.toMap}
+                    </Link>
+                  }
+                />
+              ) : (
+                <ListEmpty text={T.empty} action={filtered ? clear : undefined} />
+              )
+            ) : null
+          }
+        >
+          {data?.items.map((a) => (
+            <AlertRow key={a.id} alert={a} me={me} />
+          ))}
+        </ListBody>
         <ListPager
           page={filter.page}
           pages={pages}
@@ -157,6 +165,8 @@ export function Alerts() {
     </>
   );
 }
+
+const BADGE_TONE = { overdue: "danger", warning: "warning", default: "neutral" } as const;
 
 const stamp = (at: string) => `${formatTime(at)} · ${formatDate(at).slice(0, 5)}`;
 
@@ -203,11 +213,7 @@ function AlertRow({ alert: a, me }: { alert: Alert; me: string | null }) {
         ) : null}
       </td>
       <td className={cn(tdClass, "whitespace-nowrap num")}>
-        <StatusChip
-          tone={a.status === "new" ? "overdue" : a.status === "in_progress" ? "warning" : "default"}
-        >
-          {ALERT_STATUS_TEXT[a.status]}
-        </StatusChip>
+        <Badge tone={BADGE_TONE[alertTone(a)]}>{ALERT_STATUS_TEXT[a.status]}</Badge>
         {a.resolved_at ? (
           <span className="ml-2 text-ink-secondary">{stamp(a.resolved_at)}</span>
         ) : null}
@@ -221,7 +227,13 @@ function AlertRow({ alert: a, me }: { alert: Alert; me: string | null }) {
       {/* Nút cao 40: ô hành động đệm 2px để hàng giữ cao 44. */}
       <td className={cn(tdClass, "whitespace-nowrap py-0.5 text-right")}>
         {step === "claim" ? (
-          <Button size="md" disabled={action.isPending} onClick={() => run("claim")}>
+          // Nút trong hàng là nút viền: màu mực đặc chỉ cho một hành động chính mỗi màn (audit 21/12).
+          <Button
+            variant="ghost"
+            size="md"
+            disabled={action.isPending}
+            onClick={() => run("claim")}
+          >
             {T.claim}
           </Button>
         ) : step === "resolve" ? (

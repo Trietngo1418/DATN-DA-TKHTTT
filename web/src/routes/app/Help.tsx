@@ -175,7 +175,7 @@ export default function Help() {
     >
       <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:grid-rows-[auto_auto_1fr] xl:items-start xl:gap-x-12">
         {trip ? (
-          <section className="-mx-4 flex flex-col gap-3 rounded-xl bg-mint p-4 xl:col-start-2 xl:row-start-1 xl:mx-0 xl:p-5">
+          <section className="flex flex-col gap-3 border-line border-b pb-6 xl:col-start-2 xl:row-start-1 xl:border-b-0 xl:pb-0">
             <p className="m-0 text-body-lg font-semibold text-ink">
               {withCode(S.tripOpen(trip.vehicle_code), trip.vehicle_code)}
             </p>
@@ -286,9 +286,7 @@ export default function Help() {
           <h2 id="tro-giup-goi" className="m-0 text-body-lg font-semibold text-ink">
             {S.hotline}
           </h2>
-          <p className="m-0 font-display-type text-display-xs uppercase leading-none text-ink num">
-            {HELP_HOTLINE.label}
-          </p>
+          <p className="m-0 font-semibold text-ink text-title-page num">{HELP_HOTLINE.label}</p>
           <Button asChild variant="ghost" className="w-full">
             <a href={`tel:${HELP_HOTLINE.tel}`} aria-label={S.callLabel(HELP_HOTLINE.label)}>
               {S.call}

@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
 import { Icon } from "./Icon";
 
 export type FloatingPanelProps = Omit<React.ComponentProps<"section">, "title"> & {
-  /** Nhãn mono ở góc trái trên, ví dụ "Hàng việc · 5 đang mở". */
+  /** Tiêu đề chữ thường ở góc trái trên, ví dụ "Hàng việc · 5 đang mở". */
   title?: React.ReactNode;
-  /** Nhãn mono ở góc phải trên, ví dụ "tuổi / hạn". */
+  /** Chữ phụ ở góc phải trên, ví dụ "tuổi / hạn". */
   aside?: React.ReactNode;
   onClose?: () => void;
 };
@@ -29,15 +29,9 @@ export function FloatingPanel({
     <section ref={ref} className={cn("rounded-xl bg-card p-panel text-ink", className)} {...props}>
       {title || aside || onClose ? (
         <header className="mb-2 flex min-h-6 items-center justify-between gap-3">
-          {title ? (
-            <h2 className="font-mono text-label-mono-sm text-ink uppercase">{title}</h2>
-          ) : null}
+          {title ? <h2 className="m-0 font-semibold text-body-md text-ink">{title}</h2> : null}
           <div className="ml-auto flex items-center gap-2">
-            {aside ? (
-              <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase">
-                {aside}
-              </span>
-            ) : null}
+            {aside ? <span className="text-body-sm text-ink-secondary num">{aside}</span> : null}
             {onClose ? (
               <button
                 type="button"

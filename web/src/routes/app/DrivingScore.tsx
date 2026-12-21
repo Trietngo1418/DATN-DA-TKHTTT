@@ -39,13 +39,10 @@ export function DrivingScore({
         {score !== null ? (
           <p className="m-0 flex items-baseline gap-1">
             <span className="sr-only">{T.scoreLabel(score)}</span>
-            <span
-              aria-hidden
-              className="font-display-type text-display-xs leading-none text-ink num"
-            >
+            <span aria-hidden className="font-semibold text-ink text-title-page num">
               {score}
             </span>
-            <span aria-hidden className="font-mono text-label-mono text-ink-tertiary">
+            <span aria-hidden className="text-body-sm text-ink-secondary">
               {T.outOf}
             </span>
           </p>
@@ -65,9 +62,7 @@ export function DrivingScore({
               ))}
             </ol>
           ) : (
-            <p className="m-0 rounded-md bg-mint px-4 py-3 text-pretty text-body-md text-ink">
-              {T.clean}
-            </p>
+            <p className="m-0 text-pretty text-body-md text-ink-secondary">{T.clean}</p>
           )}
           {detailTo && d.events.length > 0 ? (
             <Button asChild variant="ghost" className="self-start">
@@ -89,7 +84,7 @@ function EventRow({ e, n }: { e: DrivingEvent; n: number }) {
     <li className="flex items-center gap-3 border-line border-t py-2.5">
       <span
         aria-hidden
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-ink font-mono text-label-mono-sm text-card"
+        className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-mist font-semibold text-[13px] text-ink"
       >
         {n}
       </span>
@@ -120,7 +115,7 @@ export function useDrivingMarkers(
     const markers = events.map((e, i) => {
       const el = document.createElement("span");
       el.className =
-        "inline-flex size-6 items-center justify-center rounded-full border-2 border-card bg-ink font-mono text-label-mono-sm text-card";
+        "inline-flex size-6 items-center justify-center rounded-full border-2 border-card bg-ink font-semibold text-[13px] text-card";
       el.textContent = String(i + 1);
       el.setAttribute("role", "img");
       el.setAttribute("aria-label", T.marker(i + 1, T.kind[e.kind], eventClock(e.ts)));

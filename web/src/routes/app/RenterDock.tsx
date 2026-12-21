@@ -25,18 +25,25 @@ export function BalanceCard({ className }: { className?: string }) {
         className,
       )}
     >
-      <Link to="/app/vi" className="min-w-0 py-1 text-ink no-underline">
-        <span className="block font-mono text-label-mono-sm uppercase text-ink-tertiary">
-          {inDebt ? T.debt : T.balance}
-        </span>
+      {/* Không nhãn trên số (audit 21/12): số dư đứng một mình; nợ cước có chữ "Nợ cước" sau số. */}
+      <Link
+        to="/app/vi"
+        aria-label={
+          w
+            ? `${inDebt ? T.debt : T.balance} ${formatMoney(inDebt ? w.debt : w.balance)}`
+            : undefined
+        }
+        className="flex min-w-0 items-baseline gap-2 py-1 text-ink no-underline"
+      >
         <span
           className={cn(
-            "num block text-body-lg font-semibold",
+            "num text-body-lg font-semibold",
             inDebt ? "text-danger-strong" : "text-ink",
           )}
         >
           {w ? formatMoney(inDebt ? w.debt : w.balance) : T.balanceLoading}
         </span>
+        {inDebt ? <span className="text-body-sm text-danger-strong">{T.debt}</span> : null}
       </Link>
       <Link
         to={TOPUP_PATH}
@@ -98,8 +105,8 @@ export function HeldPanel({
       className={cn("flex items-center gap-3 rounded-xl bg-card py-3 pr-2 pl-4", className)}
     >
       <div className="min-w-0 flex-1">
-        <p className="m-0 font-mono text-label-mono-sm uppercase text-ink-tertiary">
-          {R.heldLabel} · <span className="whitespace-nowrap">{code}</span>
+        <p className="m-0 text-body-sm text-ink-secondary">
+          {R.heldLabel} · <span className="whitespace-nowrap font-semibold text-ink">{code}</span>
         </p>
         {/* Không đọc lại mỗi giây: nhãn của panel đã có giờ hết hạn. */}
         <p

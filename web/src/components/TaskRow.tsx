@@ -4,7 +4,7 @@
 // cắt bằng "…" (luật bố cục R7).
 import type * as React from "react";
 import { cn } from "@/lib/utils";
-import { STATUS_DOT, StatusChip } from "./StatusChip";
+import { Badge, STATUS_DOT } from "./Badge";
 import type { VehicleStatus } from "./VehicleDot";
 
 export type TaskRowProps = {
@@ -19,6 +19,8 @@ export type TaskRowProps = {
   onSelect?: () => void;
   className?: string;
 };
+
+const TONE = { default: "neutral", overdue: "danger", warning: "warning" } as const;
 
 export function TaskRow({
   status,
@@ -40,7 +42,7 @@ export function TaskRow({
         <b className="line-clamp-2 text-body-md font-semibold text-ink">{title}</b>
         {meta ? <small className="truncate text-body-md text-ink-secondary">{meta}</small> : null}
       </span>
-      <StatusChip tone={chipTone}>{chip}</StatusChip>
+      <Badge tone={TONE[chipTone]}>{chip}</Badge>
     </>
   );
   const base = cn(

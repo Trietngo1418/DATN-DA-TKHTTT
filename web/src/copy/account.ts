@@ -96,7 +96,6 @@ export const ACTIVATE_TEXT = {
 export const LOGIN_TEXT = {
   documentTitle: `Đăng nhập · ${ACCOUNT_BRAND}`,
   headline: "Đăng nhập",
-  lede: "Dùng email trường và mật khẩu của bạn.",
   forgot: "Quên mật khẩu?",
   submit: "Đăng nhập",
   submitting: "Đang đăng nhập",

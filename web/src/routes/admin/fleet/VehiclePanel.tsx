@@ -5,10 +5,10 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "@/api/client";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { FloatingPanel } from "@/components/FloatingPanel";
 import { InlineConfirm } from "@/components/InlineConfirm";
-import { StatusChip } from "@/components/StatusChip";
 import { ALERT_KIND_TEXT } from "@/copy/alerts";
 import { DAMAGE_CATEGORY_TEXT, DAMAGE_SEVERITY_TEXT } from "@/copy/damage";
 import { errorText } from "@/copy/errors";
@@ -115,7 +115,7 @@ function PanelContent({ p }: { p: VehiclePanelData }) {
     <>
       <div className="flex items-end justify-between gap-3">
         <b className="font-display-type text-display-xs uppercase leading-none">{p.code}</b>
-        <StatusChip status={p.status}>{VEHICLE_STATUS_TEXT[p.status]}</StatusChip>
+        <Badge status={p.status}>{VEHICLE_STATUS_TEXT[p.status]}</Badge>
       </div>
       {/* Loại xe ở dòng phụ dưới mã, không làm nhãn mono trên đầu panel (luật chữ R8). */}
       <p className="m-0 mt-2 text-body-md text-ink-secondary">

@@ -42,6 +42,7 @@ from app.core.enums import (
     VehicleType,
     ViolationStatus,
 )
+from app.modules.catalog import repo as catalog_repo
 from app.modules.catalog.models import Campus, Station
 from app.modules.fleet.models import (
     Alert,
@@ -284,7 +285,8 @@ async def usable_at(session: AsyncSession, at: datetime, f: Filters) -> tuple[in
 async def _stations(session: AsyncSession, f: Filters) -> list[StationLoad]:
     parked = case((Vehicle.status != VehicleStatus.IN_TRIP.value, 1), else_=0)
     ready = case((Vehicle.status == VehicleStatus.AVAILABLE.value, 1), else_=0)
-    join_on = Vehicle.station_id == Station.id
+    # Xe đỗ ở bãi theo vị trí thật (trong bán kính bãi), không theo bãi đăng ký `station_id`.
+    join_on = catalog_repo.parked_in_station(Vehicle.last_location)
     if f.vehicle_type is not None:
         join_on = and_(join_on, Vehicle.vehicle_type == f.vehicle_type.value)
     stmt = (

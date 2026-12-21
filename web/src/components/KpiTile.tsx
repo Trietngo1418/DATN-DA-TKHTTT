@@ -1,4 +1,4 @@
-// Ô KPI (DESIGN.md `kpi-tile`): nhãn mono ở trên, số `display-xs` ở giữa (phần mẫu số như "/37"
+// Ô KPI (DESIGN.md `kpi-tile`): nhãn chữ thường 13px ở trên, số `display-xs` ở giữa (phần mẫu số như "/37"
 // nhỏ hơn), chip ngưỡng ở dưới. Gần ngưỡng thì chip vàng có chấm, vượt ngưỡng thì chip đỏ có dấu
 // cảnh báo; trình đọc màn hình đọc thêm "gần ngưỡng", "vượt ngưỡng" (màu không là tín hiệu duy nhất).
 // Có `onSelect` thì cả ô là nút, dẫn tới danh sách cần xử lý.
@@ -6,8 +6,8 @@ import type * as React from "react";
 import { OVERLAY_TEXT } from "@/copy/overlay";
 import { type KpiLevel, type KpiThreshold, kpiLevel } from "@/lib/kpi";
 import { cn } from "@/lib/utils";
+import { Badge, type BadgeTone } from "./Badge";
 import { Icon } from "./Icon";
-import { StatusChip } from "./StatusChip";
 
 export type KpiTileProps = {
   label: string;
@@ -23,10 +23,10 @@ export type KpiTileProps = {
   className?: string;
 };
 
-const TONE: Record<KpiLevel, "default" | "warning" | "overdue"> = {
-  ok: "default",
+const TONE: Record<KpiLevel, BadgeTone> = {
+  ok: "neutral",
   near: "warning",
-  over: "overdue",
+  over: "danger",
 };
 
 export function KpiTile({
@@ -42,7 +42,7 @@ export function KpiTile({
   const level = kpiLevel(value, threshold);
   const body: React.ReactNode = (
     <>
-      <span className="font-mono text-label-mono-sm text-ink-tertiary uppercase">{label}</span>
+      <span className="text-body-sm text-ink-secondary">{label}</span>
       <span
         className={cn(
           "whitespace-nowrap font-display-type text-display-xs num",
@@ -52,7 +52,7 @@ export function KpiTile({
         {display ?? value}
         {suffix ? <span className="text-title-dialog text-ink-tertiary">{suffix}</span> : null}
       </span>
-      <StatusChip
+      <Badge
         tone={TONE[level]}
         className="max-w-full self-start whitespace-normal"
         icon={
@@ -65,7 +65,7 @@ export function KpiTile({
       >
         {note}
         {level !== "ok" ? <span className="sr-only">, {OVERLAY_TEXT.kpiLevel[level]}</span> : null}
-      </StatusChip>
+      </Badge>
     </>
   );
   const base = cn("flex min-w-0 flex-col items-start gap-1 text-left", className);

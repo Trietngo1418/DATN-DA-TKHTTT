@@ -5,7 +5,9 @@
 `stream-token --role admin [--user UUID]` (token thử của luồng SSE, tới story 2.1).
 `export-sim-routes [--out PATH]`,
 `seed-history [--profile ml|report] [--seed N] [--end YYYY-MM-DD] [--demo]`,
-`seed-trips [--seed N] [--days 63] [--end YYYY-MM-DD] [--demo] [--reset]`.
+`seed-trips [--seed N] [--days 63] [--end YYYY-MM-DD] [--demo] [--reset]`,
+`seed-trips --extend [--seed N]` (nối Chuyến mẫu tới hết hôm qua, chỉ thêm),
+`sync-vehicle-stations [--apply]` (bãi của Xe theo vị trí thật; không --apply thì chỉ liệt kê).
 `demo-init [--skip-trips] [--refresh-trips] [--skip-history] [--skip-models]` (khởi tạo stack
 demo, chạy lại an toàn), `demo-check [--api URL] [--vehicle N-01] [--timeout 240]` (kiểm kịch bản
 đổ xe mở Cảnh báo).
@@ -132,6 +134,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     trips.add_argument("--demo", action="store_true", help="như seed-history --demo")
     trips.add_argument("--reset", action="store_true", help="xóa mọi dữ liệu mẫu cũ rồi ghi lại")
+    trips.add_argument(
+        "--extend",
+        action="store_true",
+        help="chỉ thêm Chuyến mẫu từ sau Chuyến mẫu cuối tới hết hôm qua; không xóa, không sửa",
+    )
+    sync = commands.add_parser(
+        "sync-vehicle-stations",
+        help="đặt station_id của Xe theo Bãi chứa vị trí thật (Xe không có Chuyến đang mở)",
+    )
+    sync.add_argument("--apply", action="store_true", help="ghi CSDL; bỏ trống thì chỉ liệt kê")
     init = commands.add_parser(
         "demo-init",
         help="khởi tạo stack demo: migrate, danh mục, tài khoản, Chuyến mẫu, lịch sử, năm mô hình",
@@ -172,7 +184,14 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "seed-history":
         seed_history(args.profile, args.seed, args.end, args.demo)
     elif args.command == "seed-trips":
+        if args.extend:
+            if args.reset or args.end or args.days:
+                print("seed-trips: --extend không đi cùng --reset, --end, --days", file=sys.stderr)
+                return 2
+            return extend_trips(args.seed)
         return seed_trips(args.seed, args.days, args.end, demo=args.demo, reset=args.reset)
+    elif args.command == "sync-vehicle-stations":
+        return sync_vehicle_stations(apply=args.apply)
     elif args.command == "demo-init":
         from app import demo_init
 
@@ -446,6 +465,64 @@ def seed_trips(
             f"--end {end_day.isoformat()}{flag} để báo cáo và mô hình dùng cùng dữ liệu",
             file=sys.stderr,
         )
+    return 0
+
+
+def extend_trips(seed: int | None) -> int:
+    """Nối Chuyến mẫu tới hết hôm qua (`trips.extend_trips`), kịch bản demo như demo-init."""
+    import asyncio
+
+    from app.core.db import dispose_engine, get_sessionmaker
+    from app.seed import trips
+
+    _utf8_console()
+    _load_models()
+
+    async def run() -> dict[str, int]:
+        try:
+            async with get_sessionmaker()() as session, session.begin():
+                return await trips.extend_trips(
+                    session, seed=trips.DEFAULT_SEED if seed is None else seed
+                )
+        finally:
+            await dispose_engine()
+
+    try:
+        out = asyncio.run(run())
+    except trips.CatalogMissing as e:
+        print(f"seed-trips: {e}", file=sys.stderr)
+        return 1
+    if out["trips"] == 0:
+        print(
+            "seed-trips: Chuyến mẫu đã tới hết hôm qua (hoặc CSDL không có Chuyến mẫu), không thêm"
+        )
+    else:
+        extra = ", ".join(f"{k} {v}" for k, v in out.items() if k != "trips")
+        print(f"seed-trips: nối thêm {out['trips']} Chuyến mẫu tới hết hôm qua; {extra}")
+    return 0
+
+
+def sync_vehicle_stations(*, apply: bool) -> int:
+    import asyncio
+
+    from app.core.db import dispose_engine, get_sessionmaker
+    from app.modules.fleet import parking
+
+    _utf8_console()
+    _load_models()
+
+    async def run() -> list[tuple[str, str, str]]:
+        try:
+            async with get_sessionmaker()() as session, session.begin():
+                return await parking.sync_all_stations(session, apply=apply)
+        finally:
+            await dispose_engine()
+
+    changed = asyncio.run(run())
+    for code, old, new in changed:
+        print(f"sync-vehicle-stations: {code} {old or '(không bãi)'} -> {new}")
+    verb = "đã đổi" if apply else "sẽ đổi (chạy lại với --apply để ghi)"
+    print(f"sync-vehicle-stations: {verb} {len(changed)} Xe")
     return 0
 
 

@@ -58,9 +58,7 @@ export function AppPage({
           wide ? "max-w-[1040px]" : "max-w-[560px]",
         )}
       >
-        <h1 className="m-0 text-balance font-display-type text-display-xs uppercase leading-[1.04] text-ink">
-          {headline}
-        </h1>
+        <h1 className="m-0 text-balance font-semibold text-ink text-title-page">{headline}</h1>
         {lede ? (
           <div className="mt-3 text-pretty text-body-lg text-ink-secondary">{lede}</div>
         ) : null}

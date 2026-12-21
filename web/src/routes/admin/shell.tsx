@@ -77,7 +77,7 @@ export function AdminShell() {
   if (session.isPending) {
     return (
       <div className="grid h-dvh place-items-center bg-canvas" role="status">
-        <span className="font-mono text-label-mono text-ink-tertiary uppercase">{T.loading}</span>
+        <span className="text-body-md text-ink-secondary">{T.loading}</span>
       </div>
     );
   }
@@ -175,7 +175,8 @@ export function RequirePerms({ perms, children }: { perms: readonly Perm[]; chil
 }
 
 type ToolbarProps = {
-  /** Tiêu đề màn (chữ display in hoa, tối đa khoảng 6 tiếng). Màn bản đồ không có tiêu đề. */
+  /** Tiêu đề màn: chữ thân 22/600 chữ thường (chữ display chỉ cho số kết luận, danh tính đối tượng).
+   * Màn bản đồ không có tiêu đề. */
   title?: string;
   /** Công cụ bên trái: công tắc 2D/3D, chọn Cơ sở, lọc Loại xe, tab. */
   children?: ReactNode;
@@ -190,9 +191,7 @@ export function AdminToolbar({ title, children, status, className }: ToolbarProp
   const unclaimed = useUnclaimedAlerts(perms.has("alert.handle"));
   return (
     <header className={cn("flex min-h-11 shrink-0 flex-wrap items-center gap-3 pb-3", className)}>
-      {title ? (
-        <h1 className="mr-2 font-display-type text-display-xs uppercase text-ink">{title}</h1>
-      ) : null}
+      {title ? <h1 className="m-0 mr-2 font-semibold text-ink text-title-page">{title}</h1> : null}
       {children}
       <div className="ml-auto flex items-center gap-3">
         {status ? (

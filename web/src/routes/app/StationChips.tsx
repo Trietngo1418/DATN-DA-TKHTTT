@@ -30,7 +30,7 @@ export function StationChips({
               className={cn(
                 "inline-flex min-h-touch cursor-pointer items-center rounded-pill border-[1.5px] px-4 text-body-md has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink",
                 on
-                  ? "border-ink bg-ink text-card"
+                  ? "border-ink bg-mist font-semibold text-ink"
                   : "border-line bg-card text-ink hover:border-ink-tertiary",
               )}
             >

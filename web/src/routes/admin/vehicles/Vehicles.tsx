@@ -5,9 +5,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, unwrap } from "@/api/client";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
-import { StatusChip } from "@/components/StatusChip";
+import { LoadError } from "@/components/LoadState";
 import { SHELL_TEXT, VEHICLES_TEXT as T } from "@/copy/admin";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { cn } from "@/lib/utils";
@@ -81,7 +82,7 @@ export function Vehicles() {
       <title>{SHELL_TEXT.title(T.screen)}</title>
       <AdminToolbar title={T.screen}>
         {canEdit ? (
-          <Button size="md" onClick={() => setAdding(true)}>
+          <Button variant="ghost" size="md" onClick={() => setAdding(true)}>
             <Icon name="plus" size={18} />
             {T.add}
           </Button>
@@ -146,14 +147,14 @@ export function Vehicles() {
         </ListFilters>
 
         {list.isPending ? (
-          <p className="mt-4 text-body-md text-ink-secondary">{T.loading}</p>
-        ) : list.isError ? (
-          <p role="alert" className="mt-4 text-body-md text-danger-strong">
-            {T.loadError}
+          <p role="status" className="sr-only">
+            {T.loading}
           </p>
-        ) : data ? (
+        ) : null}
+        {list.isPending || list.isError || data ? (
           <ListBody
             dim={list.isPlaceholderData}
+            skeleton={list.isPending ? 6 : undefined}
             head={
               <>
                 <th className={thClass}>{T.col.code}</th>
@@ -165,7 +166,15 @@ export function Vehicles() {
               </>
             }
             empty={
-              data.items.length === 0 ? (
+              list.isError && !data ? (
+                <LoadError
+                  compact
+                  className="items-center"
+                  text={T.loadError}
+                  retry={SHELL_TEXT.retry}
+                  onRetry={() => list.refetch()}
+                />
+              ) : data && data.items.length === 0 ? (
                 <ListEmpty
                   text={hasFilter(f) ? T.empty : T.emptyAll}
                   action={
@@ -179,7 +188,7 @@ export function Vehicles() {
               ) : null
             }
           >
-            {data.items.map((v) => (
+            {data?.items.map((v) => (
               <tr key={v.id} className={rowClass} onClick={() => navigate(vehiclePath(v.id))}>
                 <td className={tdClass}>
                   <span className="flex items-center gap-2">
@@ -189,12 +198,15 @@ export function Vehicles() {
                     >
                       {v.code}
                     </Link>
-                    {v.is_simulated ? null : <StatusChip>{T.real}</StatusChip>}
+                    {v.is_simulated ? null : <Badge tone="info">{T.real}</Badge>}
                   </span>
                 </td>
                 <td className={tdClass}>{VEHICLE_TYPE_TEXT[v.vehicle_type]}</td>
+                {/* Sẵn sàng là bình thường: ô để trống để xe bất thường nổi lên (audit 21/12). */}
                 <td className={tdClass}>
-                  <StatusChip status={v.status}>{VEHICLE_STATUS_TEXT[v.status]}</StatusChip>
+                  {v.status === "available" ? null : (
+                    <Badge status={v.status}>{VEHICLE_STATUS_TEXT[v.status]}</Badge>
+                  )}
                 </td>
                 <td
                   className={cn(
@@ -206,7 +218,7 @@ export function Vehicles() {
                       "font-semibold text-danger-strong",
                   )}
                 >
-                  {hasBattery(v.vehicle_type) ? `${v.battery_pct}%` : T.noBattery}
+                  {hasBattery(v.vehicle_type) ? `${v.battery_pct}%` : null}
                 </td>
                 <td
                   className={cn(

@@ -1,4 +1,5 @@
-// Công tắc phân đoạn: nền card bo 40, mục đang chọn tô mực. Luôn có đúng một mục được chọn.
+// Công tắc phân đoạn: nền card bo 40, mục đang chọn nền mist viền mực chữ đậm (màu mực đặc chỉ cho
+// nút chính, audit 21/12). Luôn có đúng một mục được chọn.
 import { ToggleGroupItem, ToggleGroupSingle } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +35,7 @@ export function SegmentedToggle({
           className={cn(
             "min-h-touch cursor-pointer whitespace-nowrap rounded-pill px-3 md:min-h-10 md:px-4 text-button-md font-medium transition-colors",
             "text-ink-secondary hover:text-ink",
-            "data-[state=on]:bg-ink data-[state=on]:text-card",
+            "data-[state=on]:bg-mist data-[state=on]:font-semibold data-[state=on]:text-ink data-[state=on]:ring-1 data-[state=on]:ring-ink data-[state=on]:ring-inset",
             "disabled:cursor-not-allowed disabled:text-ink-tertiary disabled:opacity-60",
           )}
         >

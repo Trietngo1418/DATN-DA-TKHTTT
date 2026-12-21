@@ -9,9 +9,9 @@ export default function Terms() {
     <AccountLayout
       documentTitle={T.documentTitle}
       headline={T.headline}
-      lede={<p className="m-0 font-mono text-label-mono uppercase text-ink-tertiary">{T.note}</p>}
+      lede={<p className="m-0 text-body-sm text-ink-secondary">{T.note}</p>}
     >
-      <ol className="m-0 flex list-decimal flex-col gap-3 pl-5 text-body-md text-ink marker:font-mono marker:text-ink-tertiary">
+      <ol className="m-0 flex list-decimal flex-col gap-3 pl-5 text-body-md text-ink marker:text-ink-tertiary">
         {T.clauses.map((c) => (
           <li key={c} className="pl-1 text-pretty">
             {c}

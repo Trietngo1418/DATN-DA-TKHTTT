@@ -95,9 +95,9 @@ function Detail({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare
         <Track trip={trip} />
         <div className="flex flex-col gap-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <MoneyFigure
-            label={TRIP_DONE_TEXT.fare}
             amount={fare.total}
             breakdown={fareBreakdown(fare)}
+            srLabel={TRIP_DONE_TEXT.fare}
           />
           <p className="-mt-3 m-0 text-pretty text-body-sm text-ink-secondary">
             {trip.billed_by_route ? TRIP_DONE_TEXT.byRoute(km) : TRIP_DONE_TEXT.byActual(km)}
@@ -203,7 +203,7 @@ function ComplaintBlock({ tripId }: { tripId: string }) {
   );
   const C = TRIP_COMPLAINT_TEXT;
   return (
-    <section className="flex flex-col gap-3 rounded-xl bg-mist p-panel">
+    <section className="flex flex-col gap-3 border-line border-t pt-5">
       <h2 className="m-0 text-body-md font-semibold text-ink">{C.title}</h2>
       {pending ? (
         <>

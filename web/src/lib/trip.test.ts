@@ -227,6 +227,41 @@ describe("destinationOptions", () => {
   it("xe không ở Bãi nào thì giữ nguyên danh sách", () => {
     expect(destinationOptions(st, null).map((s) => s.id)).toEqual(["a", "gd", "ktx", "n1"]);
   });
+
+  // Tọa độ gần đúng của bốn bãi Cơ sở N và bãi Cơ sở A (cách khoảng 15 km).
+  const geo = [
+    { id: "a", name: "Bãi cổng chính A", campus: "A", lon: 106.6905, lat: 10.7835 },
+    { id: "gd", name: "Bãi giảng đường", campus: "N", lon: 106.6555, lat: 10.6865 },
+    { id: "ktx", name: "Bãi ký túc xá", campus: "N", lon: 106.6578, lat: 10.6889 },
+    { id: "n1", name: "Bãi tòa N1", campus: "N", lon: 106.6561, lat: 10.6858 },
+  ];
+
+  it("scooter điện chỉ thấy Bãi cùng Cơ sở, xếp theo khoảng cách từ xe", () => {
+    const at: [number, number] = [106.6578, 10.6889];
+    const ids = destinationOptions(geo, "ktx", { vehicleType: "e_scooter", at }).map((s) => s.id);
+    expect(ids).toEqual(["gd", "n1"]);
+    expect(ids).not.toContain("a");
+  });
+
+  it("scooter điện ở Cơ sở chỉ có một Bãi thì trả về đúng Bãi đó", () => {
+    const at: [number, number] = [106.6905, 10.7835];
+    const ids = destinationOptions(geo, "a", { vehicleType: "e_scooter", at }).map((s) => s.id);
+    expect(ids).toEqual(["a"]);
+  });
+
+  it("scooter điện đang đi (không ở Bãi nào): Cơ sở lấy theo Bãi gần xe nhất", () => {
+    const at: [number, number] = [106.6559, 10.686];
+    const ids = destinationOptions(geo, null, { vehicleType: "e_scooter", at }).map((s) => s.id);
+    expect(ids).toEqual(["n1", "gd", "ktx"]);
+  });
+
+  it("xe đạp điện, xe đạp vẫn sang được Cơ sở khác, Bãi xa nhất xếp cuối", () => {
+    const at: [number, number] = [106.6578, 10.6889];
+    for (const vehicleType of ["e_bike", "bike"] as const) {
+      const ids = destinationOptions(geo, "ktx", { vehicleType, at }).map((s) => s.id);
+      expect(ids).toEqual(["gd", "n1", "a"]);
+    }
+  });
 });
 
 describe("routeMinutes", () => {

@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { type CaseOut, useCases } from "@/api/support";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { ListSkeleton, LoadError } from "@/components/LoadState";
 import { DAMAGE_CATEGORY_TEXT } from "@/copy/damage";
 import { CASE_KIND_TEXT, CASE_STATE_TEXT, CASES_TEXT as T } from "@/copy/support";
 import { caseOpen, caseSlug, caseState, resultAmount } from "@/lib/cases";
@@ -88,16 +89,9 @@ export default function Cases() {
       back={{ to: APP_PATHS.map, label: T.back }}
     >
       {cases.isPending ? (
-        <p role="status" className="m-0 text-body-lg text-ink-secondary">
-          {T.loading}
-        </p>
+        <ListSkeleton label={T.loading} />
       ) : cases.isError ? (
-        <div role="alert" className="flex flex-col items-start gap-3">
-          <p className="m-0 text-body-lg text-ink">{T.error}</p>
-          <Button variant="ghost" size="md" onClick={() => cases.refetch()}>
-            {T.retry}
-          </Button>
-        </div>
+        <LoadError text={T.error} retry={T.retry} onRetry={() => cases.refetch()} />
       ) : cases.data.length > 0 ? (
         <ul aria-label={T.list} className="m-0 list-none p-0">
           {cases.data.map((c) => (

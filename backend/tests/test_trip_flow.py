@@ -665,9 +665,12 @@ def test_di_dung_tuyen_tra_dung_bai_diem_den_km_theo_tuyen(
             hist = await c.get(f"/api/v1/me/trips/{trip.id}", headers=hu)
         async with sm() as s:
             tariff = await s.get(Tariff, trip.tariff_id)
-        return est, cur, trip, tariff, hist, there
+            parked = await s.scalar(select(Vehicle.station_id).where(Vehicle.id == v.id))
+        return est, cur, trip, tariff, hist, there, (here.id, parked)
 
-    est, cur, trip, tariff, hist, there = run_db(body)
+    est, cur, trip, tariff, hist, there, (start, parked) = run_db(body)
+    # Trả trong Bãi điểm đến: Xe thuộc Bãi đó, không còn mang bãi lúc mở khóa (audit 21/12, A1).
+    assert start != there.id and parked == there.id
     e = est.json()
     assert est.status_code == 200 and e["station_name"] == there.name
     route = e["route"]
@@ -682,6 +685,53 @@ def test_di_dung_tuyen_tra_dung_bai_diem_den_km_theo_tuyen(
     assert hist.json()["billed_by_route"] is True
     # Chuyến giữ đúng Cước ước tính app đã hiện trước khi mở khóa (FR-50).
     assert trip.estimated_fare == want_est.total
+
+
+@pytest.mark.req("FR-30")
+def test_scooter_chi_chon_bai_cung_co_so_xe_dap_dien_sang_co_so_khac(
+    run_db, now_clock, rec, fake_routes
+) -> None:
+    """Audit 21/12 (R2): scooter điện chỉ chạy trong khuôn viên nên không chọn được Bãi Cơ sở A,
+    cả lúc ước tính, lúc mở khóa kèm điểm đến và lúc đổi điểm đến giữa Chuyến."""
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        hu = bearer(u)
+        await _fund(sm, u, 50_000)
+        scooter, here, near = await _two_stations(sm)
+        bike = await _vehicle(sm, "e_bike")
+        async with sm() as s:
+            far = next(r for r in await catalog_repo.list_stations(s) if r.campus_code == "A")
+        out = {}
+        async with client_for(sm) as c:
+            for name, code, st in (
+                ("scooter_far", scooter.code, far),
+                ("scooter_near", scooter.code, near),
+                ("bike_far", bike.code, far),
+            ):
+                out[name] = await c.post(
+                    ESTIMATE,
+                    json={"vehicle_code": code, "destination_station_id": str(st.id)},
+                    headers=hu,
+                )
+            out["unlock_far"] = await c.post(
+                UNLOCK,
+                json={"vehicle_code": scooter.code, "destination_station_id": str(far.id)},
+                headers=hu,
+            )
+            await c.post(UNLOCK, json={"vehicle_code": scooter.code}, headers=hu)
+            await _ack_last(sm, rec, scooter)
+            out["change_far"] = await c.put(DEST, json={"station_id": str(far.id)}, headers=hu)
+            out["change_near"] = await c.put(DEST, json={"station_id": str(near.id)}, headers=hu)
+        return out
+
+    out = run_db(body)
+    for name in ("scooter_far", "unlock_far", "change_far"):
+        r = out[name]
+        assert (r.status_code, r.json()["error"]["code"]) == (422, "DESTINATION_NOT_ALLOWED"), name
+    for name in ("scooter_near", "bike_far", "change_near"):
+        assert out[name].status_code == 200, (name, out[name].text)
 
 
 @pytest.mark.req("FR-14")
@@ -744,7 +794,20 @@ def test_doi_diem_den_giua_chuyen_va_tim_duong_loi_deu_tinh_km_thuc_te(
             trip = await _finish(sm, c, rec, now_clock, v, hu)
             # Tìm đường lỗi: màn vẫn nhận điểm đến, không có tuyến, vẫn mở khóa được.
             fake_routes.fail = True
-            v2 = await _vehicle(sm)
+            # Scooter cùng Cơ sở N với hai Bãi (scooter chỉ chọn được Bãi cùng Cơ sở, FR-30).
+            async with sm() as s:
+                v2 = (
+                    await s.execute(
+                        select(Vehicle)
+                        .where(
+                            Vehicle.vehicle_type == "e_scooter",
+                            Vehicle.status == "available",
+                            Vehicle.code.startswith("N-"),
+                        )
+                        .order_by(Vehicle.code)
+                        .limit(1)
+                    )
+                ).scalar_one()
             broken = await c.post(
                 ESTIMATE,
                 json={"vehicle_code": v2.code, "destination_station_id": str(there.id)},

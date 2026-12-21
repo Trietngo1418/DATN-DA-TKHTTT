@@ -96,7 +96,7 @@ function Done({ trip, fare }: { trip: TripOut; fare: NonNullable<TripOut["fare"]
             {withCode(T.locked(trip.vehicle_code, trip.end_station_name), trip.vehicle_code)}
           </span>
         </span>
-        <MoneyFigure label={T.fare} amount={fare.total} breakdown={fareBreakdown(fare)} />
+        <MoneyFigure amount={fare.total} breakdown={fareBreakdown(fare)} srLabel={T.fare} />
         <p className="-mt-3 m-0 text-pretty text-body-sm text-ink-secondary">
           {trip.billed_by_route ? T.byRoute(km) : T.byActual(km)}
         </p>
@@ -165,7 +165,7 @@ function Rating({ trip }: { trip: TripOut }) {
 
   if (trip.rating) {
     return (
-      <section className="flex flex-col gap-2 rounded-xl bg-mist p-panel">
+      <section className="flex flex-col gap-2 border-line border-t pt-5">
         <h2 className="m-0 text-body-md font-semibold text-ink">{T.rate}</h2>
         <Stars value={trip.rating} />
         <p role="status" className="m-0 text-body-md text-ink-secondary">
@@ -188,7 +188,7 @@ function Rating({ trip }: { trip: TripOut }) {
         : null;
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl bg-mist p-panel">
+    <form onSubmit={submit} className="flex flex-col gap-3 border-line border-t pt-5">
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-1 p-0 text-body-md font-semibold text-ink">{T.rate}</legend>
         <p className="m-0 text-pretty text-body-sm text-ink-secondary">{T.rateHint}</p>

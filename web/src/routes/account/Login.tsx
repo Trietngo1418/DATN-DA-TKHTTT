@@ -95,7 +95,6 @@ export default function Login() {
     <AccountLayout
       documentTitle={T.documentTitle}
       headline={T.headline}
-      lede={<p className="m-0">{T.lede}</p>}
       footer={
         <>
           <span>{T.noAccount}</span>

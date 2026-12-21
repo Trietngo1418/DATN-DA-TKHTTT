@@ -265,9 +265,7 @@ function ComplaintDetail({ id }: { id: string }) {
       <div className="col-span-8 flex min-w-0 flex-col gap-4">
         <Card className="flex flex-col gap-4">
           <header className="flex flex-col gap-1.5">
-            <h2 className="m-0 font-display-type text-display-xs uppercase leading-none text-ink">
-              {renterLabel(c)}
-            </h2>
+            <h2 className="m-0 font-semibold text-ink text-title-page">{renterLabel(c)}</h2>
             <p className="m-0 text-body-md text-ink-secondary num">
               {T.head(c.renter_email, shortId(c.id))}
             </p>

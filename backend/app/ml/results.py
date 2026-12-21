@@ -24,7 +24,6 @@ from sqlalchemy import (
     UniqueConstraint,
     delete,
     exists,
-    func,
     insert,
     select,
     text,
@@ -35,7 +34,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core import clock
 from app.core.db import Base
-from app.core.enums import VehicleStatus
 from app.ml.runs import ModelRun
 from app.modules.catalog.models import Station
 from app.modules.fleet.models import Vehicle
@@ -227,13 +225,10 @@ def suggest(predicted: float, available: int) -> Suggestion:
 
 
 async def available_by_station(session: AsyncSession) -> dict[uuid.UUID, int]:
-    """Số Xe sẵn sàng đang đỗ ở mỗi Bãi xe (Xe thuê được ngay)."""
-    stmt = (
-        select(Vehicle.station_id, func.count())
-        .where(Vehicle.station_id.is_not(None), Vehicle.status == VehicleStatus.AVAILABLE.value)
-        .group_by(Vehicle.station_id)
-    )
-    return {sid: n for sid, n in await session.execute(stmt)}
+    """Số Xe sẵn sàng đang đỗ ở mỗi Bãi xe (Xe thuê được ngay), theo vị trí thật."""
+    from app.modules.fleet import parking
+
+    return await parking.parked_counts(session, available_only=True)
 
 
 async def _station_ids(session: AsyncSession) -> dict[str, uuid.UUID]:

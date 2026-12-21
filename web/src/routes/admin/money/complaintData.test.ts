@@ -102,7 +102,12 @@ describe("khiếu nại cước", () => {
   });
 
   it("mã ngắn và tên hiển thị", () => {
-    expect(shortId("6bb9fcc9-6ddc-4a15-a34f-f3a8b57bd7dc")).toBe("6BB9FC");
+    expect(shortId("6bb9fcc9-6ddc-4a15-a34f-f3a8b57bd7dc")).toBe("7BD7DC");
+    // Khóa mẫu chung tiền tố 5eed5eed: hai khiếu nại khác nhau phải ra hai mã khác nhau.
+    expect(shortId("5eed5eed-1111-4a15-a34f-0000000a1b2c")).toBe("0A1B2C");
+    expect(shortId("5eed5eed-2222-4a15-a34f-0000000d3e4f")).not.toBe(
+      shortId("5eed5eed-1111-4a15-a34f-0000000a1b2c"),
+    );
     expect(renterName("minh.tran@ueh.edu.vn")).toBe("minh.tran");
   });
 });

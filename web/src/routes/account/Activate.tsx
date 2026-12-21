@@ -12,8 +12,8 @@ import {
   useVerifyOtp,
 } from "@/api/account";
 import { ApiError } from "@/api/client";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
-import { Tag } from "@/components/Tag";
 import { TextField } from "@/components/TextField";
 import { RENTER_KIND_TEXT, ACTIVATE_TEXT as T } from "@/copy/account";
 import { errorText } from "@/copy/errors";
@@ -72,7 +72,7 @@ export default function Activate() {
     const kind = done.user.renter_kind;
     return (
       <AccountLayout documentTitle={T.documentTitle} headline={T.doneHeadline}>
-        {kind ? <Tag dot>{RENTER_KIND_TEXT[kind]}</Tag> : null}
+        {kind ? <Badge>{RENTER_KIND_TEXT[kind]}</Badge> : null}
         <p className="mt-4 text-pretty text-body-lg text-ink-secondary">{T.doneNote}</p>
         <Button asChild className="mt-8 w-full">
           <Link to="/app">{T.toMap}</Link>

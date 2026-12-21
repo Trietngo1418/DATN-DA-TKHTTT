@@ -7,9 +7,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api, unwrap } from "@/api/client";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { InlineConfirm } from "@/components/InlineConfirm";
-import { StatusChip } from "@/components/StatusChip";
 import { SHELL_TEXT, VEHICLES_TEXT as T } from "@/copy/admin";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDate, formatTime } from "@/lib/format";
@@ -151,7 +151,7 @@ function StatusCard({ v, canEdit }: { v: Detail; canEdit: boolean }) {
 
   return (
     <Card className="flex flex-col gap-3">
-      <CardTitle aside={<StatusChip status={v.status}>{VEHICLE_STATUS_TEXT[v.status]}</StatusChip>}>
+      <CardTitle aside={<Badge status={v.status}>{VEHICLE_STATUS_TEXT[v.status]}</Badge>}>
         {T.col.status}
       </CardTitle>
       <dl className="m-0 flex flex-col">

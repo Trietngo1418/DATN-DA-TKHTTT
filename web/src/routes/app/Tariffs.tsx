@@ -4,14 +4,13 @@
 import { useMemo } from "react";
 import { useSession } from "@/api/account";
 import { usePublicTariffs } from "@/api/queries";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
-import { Tag } from "@/components/Tag";
 import { VehicleDot } from "@/components/VehicleDot";
 import { RENTER_KIND_SHORT_TEXT, TARIFFS_TEXT as T } from "@/copy/renter";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatMoney } from "@/lib/format";
 import { kindOrder } from "@/lib/tariffs";
-import { cn } from "@/lib/utils";
 import { VEHICLE_TYPES } from "@/lib/vehicleDot";
 import { pricesFor } from "@/map/publicData";
 import { AppPage } from "./AppPage";
@@ -46,16 +45,16 @@ export default function Tariffs() {
       ) : (
         <div className="flex flex-col gap-8">
           {groups.map(({ kind, prices }) => (
-            <section
-              key={kind}
-              aria-labelledby={`gia-${kind}`}
-              className={cn(kind === own && "-mx-4 rounded-xl bg-mist p-4")}
-            >
+            <section key={kind} aria-labelledby={`gia-${kind}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id={`gia-${kind}`} className="m-0 text-body-md font-semibold text-ink">
                   {RENTER_KIND_SHORT_TEXT[kind]}
                 </h2>
-                {kind === own ? <Tag className="px-3 py-1">{T.yours}</Tag> : null}
+                {kind === own ? (
+                  <Badge tone="info" className="-mr-2">
+                    {T.yours}
+                  </Badge>
+                ) : null}
               </div>
               <ul className="m-0 mt-2 list-none p-0">
                 {VEHICLE_TYPES.map((type) => {

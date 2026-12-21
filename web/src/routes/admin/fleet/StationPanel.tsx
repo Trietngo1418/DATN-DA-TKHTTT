@@ -5,8 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { api, unwrap } from "@/api/client";
 import type { components } from "@/api/schema";
+import { STATUS_DOT } from "@/components/Badge";
+import { Button } from "@/components/Button";
 import { FloatingPanel } from "@/components/FloatingPanel";
-import { STATUS_DOT } from "@/components/StatusChip";
 import { SCENE_TEXT } from "@/copy/scene";
 import { VEHICLE_STATUS_TEXT } from "@/copy/vehicle";
 import { formatDuration } from "@/lib/format";
@@ -118,12 +119,9 @@ export function StationPanel({
           ))}
         </ul>
       )}
-      <Link
-        to={`${ADMIN_PATHS.reports}?tab=van-hanh&bai=${station.id}`}
-        className="mt-4 flex min-h-11 items-center justify-center rounded-nav bg-ink px-4 text-button-md font-medium text-card no-underline hover:bg-ink/90"
-      >
-        {T.toOps}
-      </Link>
+      <Button asChild variant="ghost" size="md" className="mt-4 w-full">
+        <Link to={`${ADMIN_PATHS.reports}?tab=van-hanh&bai=${station.id}`}>{T.toOps}</Link>
+      </Button>
     </FloatingPanel>
   );
 }

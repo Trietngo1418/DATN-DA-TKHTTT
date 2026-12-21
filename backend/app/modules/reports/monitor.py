@@ -2,7 +2,8 @@
 
 Hàng việc gộp Cảnh báo chưa xử lý, Báo hỏng chưa xong (khi bảng có) và Cờ vi phạm chờ xét.
 Hạn lấy từ bảng hạn K3: việc chưa nhận xét hạn nhận, việc đang làm xét hạn xong. Thứ tự: di
-chuyển khi không có Chuyến và ra khỏi vùng lên đầu, rồi việc quá hạn, rồi việc cũ trước.
+chuyển khi không có Chuyến và ra khỏi vùng lên đầu, rồi việc quá hạn, rồi việc cũ trước. Cảnh báo
+đã hết điều kiện vẫn nằm trong hàng việc nhưng không quá hạn, không gấp.
 
 `reports` chỉ đọc (AD-2).
 """
@@ -17,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import clock
 from app.core.enums import AlertKind, AlertStatus, DamageStatus, VehicleStatus, ViolationStatus
 from app.modules.accounts.models import UserAccount
+from app.modules.catalog import repo as catalog_repo
 from app.modules.catalog.models import Campus, Station
 from app.modules.fleet.models import Alert, Vehicle, VehicleStatusHistory
 from app.modules.maintenance.models import DamageReport
@@ -80,8 +82,11 @@ def _item(
     pair: tuple[timedelta | None, timedelta | None],
     now: datetime,
     category: str | None = None,
+    cleared: bool = False,
 ) -> WorkItem:
     deadline = _deadline(opened, claimed, pair)
+    # Cảnh báo mà điều kiện đã hết (xe đã dựng lại, đã về vùng) vẫn chờ người đóng, nhưng không còn
+    # là sự cố: không tính quá hạn, không gấp, không tô đỏ.
     return WorkItem(
         kind=kind,
         id=str(id_),
@@ -94,8 +99,8 @@ def _item(
         status="new" if claimed is None else "in_progress",
         assignee_name=assignee,
         deadline_at=deadline,
-        overdue=deadline is not None and now > deadline,
-        urgent=kind == "alert" and subtype in URGENT,
+        overdue=not cleared and deadline is not None and now > deadline,
+        urgent=not cleared and kind == "alert" and subtype in URGENT,
         category=category,
     )
 
@@ -112,6 +117,7 @@ async def _alerts(session: AsyncSession, now: datetime) -> list[WorkItem]:
             Alert.claimed_at,
             UserAccount.full_name,
             UserAccount.email,
+            Alert.cleared_at,
         )
         .join(Vehicle, Vehicle.id == Alert.vehicle_id)
         .outerjoin(Station, Station.id == Vehicle.station_id)
@@ -131,8 +137,9 @@ async def _alerts(session: AsyncSession, now: datetime) -> list[WorkItem]:
             name or email,
             ALERT_DEADLINES.get(kind, DEFAULT_ALERT),
             now,
+            cleared=cleared is not None,
         )
-        for i, kind, vid, code, st, opened, claimed, name, email in rows.all()
+        for i, kind, vid, code, st, opened, claimed, name, email, cleared in rows.all()
     ]
 
 
@@ -281,7 +288,7 @@ async def _k2(session: AsyncSession, now: datetime, in_peak: bool) -> tuple[K2 |
         await session.execute(
             select(Station.id, Station.name, Campus.code)
             .join(Campus, Campus.id == Station.campus_id)
-            .outerjoin(Vehicle, Vehicle.station_id == Station.id)
+            .outerjoin(Vehicle, catalog_repo.parked_in_station(Vehicle.last_location))
             .group_by(Station.id, Station.name, Campus.code)
             .having(func.coalesce(func.sum(ready), 0) == 0)
         )

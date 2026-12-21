@@ -3,6 +3,7 @@ import {
   ageMinutes,
   alertLine,
   alertQuery,
+  alertTone,
   latestByVehicle,
   nextStep,
   readFilter,
@@ -55,14 +56,24 @@ describe("bước kế tiếp của một dòng", () => {
   });
 });
 
+describe("màu trạng thái của một dòng", () => {
+  it("mới thì đỏ; điều kiện đã hết thì trung tính dù chưa ai nhận", () => {
+    expect(alertTone({ status: "new", cleared_at: null })).toBe("overdue");
+    expect(alertTone({ status: "new", cleared_at: "2026-12-21T09:24:48Z" })).toBe("default");
+    expect(alertTone({ status: "in_progress", cleared_at: null })).toBe("warning");
+    expect(alertTone({ status: "resolved", cleared_at: null })).toBe("default");
+  });
+});
+
 describe("đếm và gom Cảnh báo", () => {
-  it("chuông chỉ đếm Cảnh báo mới chưa ai nhận", () => {
+  it("chuông chỉ đếm Cảnh báo mới chưa ai nhận, điều kiện còn đó", () => {
     expect(
       unclaimedCount([
-        { status: "new" },
-        { status: "in_progress" },
-        { status: "new" },
-        { status: "resolved" },
+        { status: "new", cleared_at: null },
+        { status: "in_progress", cleared_at: null },
+        { status: "new", cleared_at: null },
+        { status: "new", cleared_at: "2026-12-21T09:00:00Z" },
+        { status: "resolved", cleared_at: null },
       ]),
     ).toBe(2);
   });

@@ -8,6 +8,7 @@ import { normalizeVehicleCode } from "./unlock";
 
 export type FareOut = components["schemas"]["FareOut"];
 export type CommandStatus = components["schemas"]["CommandStatus"];
+type VehicleType = components["schemas"]["VehicleType"];
 
 export type UnlockTarget = { qr_token: string } | { vehicle_code: string };
 
@@ -166,16 +167,42 @@ export function tripSeconds(t: { started_at: string; ended_at: string | null }):
   return Math.max(0, (new Date(t.ended_at).getTime() - new Date(t.started_at).getTime()) / 1000);
 }
 
-export type StationOption = { id: string; name: string; campus: string };
+export type StationOption = {
+  id: string;
+  name: string;
+  campus: string;
+  lon?: number;
+  lat?: number;
+};
 
-/** Các Bãi điểm đến cho một Xe (NT-05): bỏ Bãi xe đang đỗ, Bãi cùng Cơ sở lên trước, giữ thứ tự
- *  tên trong mỗi nhóm. Xe không ở Bãi nào thì giữ nguyên thứ tự. */
+/** Các Bãi điểm đến cho một Xe (NT-05): bỏ Bãi xe đang đỗ; scooter điện chỉ chạy trong khuôn viên
+ *  nên chỉ còn Bãi cùng Cơ sở (Cơ sở của Bãi xe đang đỗ, xe không ở Bãi nào thì Cơ sở của Bãi gần
+ *  xe nhất); xe đạp điện, xe đạp đi được sang Cơ sở khác. Biết vị trí xe thì xếp theo khoảng cách,
+ *  không thì Bãi cùng Cơ sở lên trước, giữ thứ tự tên trong mỗi nhóm. Server cũng từ chối Bãi
+ *  ngoài luật (`DESTINATION_NOT_ALLOWED`). */
 export function destinationOptions(
   stations: readonly StationOption[],
   fromStationId: string | null,
+  vehicle: { vehicleType?: VehicleType; at?: readonly [number, number] | null } = {},
 ): StationOption[] {
-  const from = stations.find((s) => s.id === fromStationId);
-  const rest = stations.filter((s) => s.id !== fromStationId);
+  const at = vehicle.at ?? null;
+  const dist = (s: StationOption) =>
+    at && s.lon != null && s.lat != null ? metersBetween(at, [s.lon, s.lat]) : null;
+  const from =
+    stations.find((s) => s.id === fromStationId) ??
+    (at
+      ? [...stations]
+          .filter((s) => dist(s) != null)
+          .sort((a, b) => (dist(a) ?? 0) - (dist(b) ?? 0))[0]
+      : undefined);
+  let rest = stations.filter((s) => s.id !== fromStationId);
+  if (vehicle.vehicleType === "e_scooter" && from) {
+    rest = rest.filter((s) => s.campus === from.campus);
+    // Cơ sở chỉ có một bãi (A, B): đi rồi trả về đúng bãi đang đỗ.
+    if (rest.length === 0) return [from];
+  }
+  if (at && rest.every((s) => dist(s) != null))
+    return [...rest].sort((a, b) => (dist(a) ?? 0) - (dist(b) ?? 0));
   if (!from) return rest;
   return [
     ...rest.filter((s) => s.campus === from.campus),

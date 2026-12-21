@@ -44,10 +44,22 @@ const station = (campus: string, slots: ReturnType<typeof slot>[]): StationForec
   }) as StationForecast;
 
 describe("kỳ báo cáo", () => {
-  it("kỳ kết thúc hôm nay theo giờ Việt Nam, kể cả lúc 23 giờ giờ UTC hôm trước", () => {
+  it("hôm nay theo giờ Việt Nam, kể cả lúc 23 giờ giờ UTC hôm trước", () => {
     const now = new Date("2026-12-13T18:30:00Z"); // 01:30 ngày 14/12 ở Việt Nam
     expect(periodRange("hom-nay", now)).toEqual({ start: "2026-12-14", end: "2026-12-14" });
-    expect(periodRange("7", now)).toEqual({ start: "2026-12-08", end: "2026-12-14" });
+  });
+
+  it("kỳ nhiều ngày kết thúc ở hôm qua, không lấy ngày đang chạy dở", () => {
+    const now = new Date("2026-12-13T18:30:00Z"); // 01:30 ngày 14/12 ở Việt Nam
+    expect(periodRange("7", now)).toEqual({ start: "2026-12-07", end: "2026-12-13" });
+    expect(periodRange("30", now)).toEqual({ start: "2026-11-14", end: "2026-12-13" });
+    // Cùng một ngày, sáng hay tối thì kỳ và kỳ trước không đổi.
+    const evening = new Date("2026-12-14T15:00:00Z"); // 22:00 ngày 14/12 ở Việt Nam
+    expect(periodRange("7", evening)).toEqual(periodRange("7", now));
+    expect(previousRange(periodRange("7", now))).toEqual({
+      start: "2026-11-30",
+      end: "2026-12-06",
+    });
   });
 
   it("kỳ trước cùng số ngày, liền trước", () => {

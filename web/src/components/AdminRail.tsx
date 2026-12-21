@@ -1,5 +1,6 @@
-// Thanh bên quản trị (DESIGN.md `admin-rail`): thẻ trắng bo 28px rộng 232px, nhãn nhóm mono, mục
-// bo 12px, mục đang ở tô mực, huy hiệu số đỏ, ô người dùng nền mist ở đáy. Mục là NavLink nên
+// Thanh bên quản trị (DESIGN.md `admin-rail`): thẻ trắng bo 28px rộng 232px, nhãn nhóm chữ thường
+// 13px, mục bo 12px, mục đang ở nền mist chữ đậm (màu mực chỉ cho nút chính), huy hiệu số đỏ, ô
+// người dùng nền mist ở đáy. Mục là NavLink nên
 // mục đang ở tự đổi theo đường dẫn và có `aria-current="page"`. Mục không có quyền thì không
 // truyền vào (EXPERIENCE.md: không có màn "bị chặn"). Màn thấp thì chỉ danh sách mục cuộn, ô người
 // dùng (đổi mật khẩu, đăng xuất) luôn thấy ở đáy.
@@ -45,9 +46,7 @@ export function AdminRail({ brand, groups, user, userActions, className }: Admin
       >
         {groups.map((g) => (
           <div key={g.label} className="flex flex-col gap-px">
-            <span className="px-3 pt-2 pb-1 font-mono text-label-mono-sm text-ink-tertiary uppercase">
-              {g.label}
-            </span>
+            <span className="px-3 pt-2 pb-0.5 text-body-sm text-ink-tertiary">{g.label}</span>
             {g.items.map((item) => (
               <NavLink
                 key={item.to}
@@ -57,8 +56,8 @@ export function AdminRail({ brand, groups, user, userActions, className }: Admin
                   cn(
                     "flex min-h-9 shrink-0 items-center justify-between gap-2 rounded-md px-3 py-1.5 text-body-md font-medium",
                     isActive
-                      ? "bg-ink text-card"
-                      : "text-ink-secondary hover:bg-mist hover:text-ink",
+                      ? "bg-mist font-semibold text-ink"
+                      : "text-ink-secondary hover:bg-mist/60 hover:text-ink",
                   )
                 }
               >
@@ -81,7 +80,7 @@ export function AdminRail({ brand, groups, user, userActions, className }: Admin
           </span>
           <span className="flex min-w-0 flex-col">
             <b className="truncate text-body-sm font-semibold">{user.name}</b>
-            <span className="font-mono text-label-mono-sm text-ink-tertiary">{user.role}</span>
+            <span className="text-body-sm text-ink-secondary">{user.role}</span>
           </span>
         </div>
         {userActions}

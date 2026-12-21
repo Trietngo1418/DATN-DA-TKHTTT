@@ -9,9 +9,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { api, unwrap } from "@/api/client";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { InlineConfirm } from "@/components/InlineConfirm";
-import { StatusChip } from "@/components/StatusChip";
 import { SHELL_TEXT, TRIP_TEXT as T } from "@/copy/admin";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDate, formatDistance, formatDuration, formatMoney, formatTime } from "@/lib/format";
@@ -116,7 +116,7 @@ function RouteCard({ t }: { t: Detail }) {
         )}
         {t.is_seed && t.track.length > 0 ? (
           <span className="pointer-events-none absolute top-3.5 left-3.5">
-            <StatusChip className="bg-card">{T.seed}</StatusChip>
+            <Badge className="bg-card px-2">{T.seed}</Badge>
           </span>
         ) : null}
       </div>

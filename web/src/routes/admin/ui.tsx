@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 import { NavLink } from "react-router";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
+import { SkeletonBar } from "@/components/LoadState";
 import { ADMIN_LIST_TEXT as LT } from "@/copy/admin";
 import { cn } from "@/lib/utils";
 import { isoFromVn, typedVnDate, vnFromIso } from "./dateInput";
@@ -15,6 +16,7 @@ export function Card({ className, ...props }: React.ComponentProps<"section">) {
   return <section className={cn("rounded-xl bg-card p-card", className)} {...props} />;
 }
 
+/** Tiêu đề thẻ 16/600: thấp hơn tên màn 22/600 một bậc rõ (audit 21/12, phân tầng tiêu đề). */
 export function CardTitle({
   children,
   aside,
@@ -24,7 +26,7 @@ export function CardTitle({
 }) {
   return (
     <header className="mb-4 flex min-h-7 items-center justify-between gap-3">
-      <h2 className="m-0 font-semibold text-ink text-title-dialog">{children}</h2>
+      <h2 className="m-0 font-semibold text-body-lg text-ink">{children}</h2>
       {aside ? <span className="text-body-md text-ink-secondary num">{aside}</span> : null}
     </header>
   );
@@ -73,10 +75,10 @@ export function Field({ label, hint, error, className, children }: FieldProps) {
   );
 }
 
-/** Bảng dữ liệu: đầu bảng mono 11px, hàng cách nhau bằng đường kẻ. */
+/** Bảng dữ liệu: đầu bảng chữ thường 13px màu phụ, hàng cách nhau bằng đường kẻ. */
 export const tableClass = "w-full border-collapse text-left text-body-md";
 export const thClass =
-  "whitespace-nowrap border-line border-b px-3 py-2 font-mono text-label-mono-sm font-normal text-ink-tertiary uppercase";
+  "whitespace-nowrap border-line border-b px-3 py-2 font-normal text-body-sm text-ink-secondary";
 export const tdClass = "border-line border-b px-3 py-2 align-middle";
 
 /** Hàng của màn danh sách (R11.2): cao 44; cột đầu là người (họ tên trên, email dưới) thì 56. Mọi
@@ -87,9 +89,10 @@ export const personRowClass = "h-14 cursor-pointer hover:bg-mist";
 /** Ô tìm và ô nhập trên thanh lọc: cao 40. */
 export const filterInputClass = cn(inputClass, "h-10 min-h-10");
 
-/** Thẻ danh sách: một thẻ 12 cột kéo tới đáy màn. */
+/** Thẻ danh sách: cao vừa nội dung, dài hơn màn thì co lại và bảng cuộn bên trong (audit 21/12: thẻ
+ * không kéo trống tới đáy màn). */
 export function ListCard({ className, ...props }: React.ComponentProps<"section">) {
-  return <Card className={cn("flex min-h-[240px] flex-1 flex-col", className)} {...props} />;
+  return <Card className={cn("flex min-h-0 shrink flex-col", className)} {...props} />;
 }
 
 /** Thanh lọc cao 40; số đếm chữ thường 14 ở cuối thanh. */
@@ -115,6 +118,7 @@ export function ListBody({
   head,
   empty,
   dim,
+  skeleton,
   children,
 }: {
   /** Các ô `th` của đầu bảng. */
@@ -123,6 +127,8 @@ export function ListBody({
   empty?: React.ReactNode;
   /** Đang tải trang khác: làm mờ các hàng cũ. */
   dim?: boolean;
+  /** Đang tải lần đầu: số cột của khung xương, giữ đầu bảng và cao hàng để bố cục không nhảy. */
+  skeleton?: number;
   children?: React.ReactNode;
 }) {
   return (
@@ -131,7 +137,23 @@ export function ListBody({
         <thead className="sticky top-0 z-[1] bg-card">
           <tr>{head}</tr>
         </thead>
-        {empty ? null : <tbody>{children}</tbody>}
+        {empty ? null : skeleton ? (
+          <tbody aria-hidden>
+            {Array.from({ length: 8 }, (_, r) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: hàng giả không có định danh
+              <tr key={r} className="h-11">
+                {Array.from({ length: skeleton }, (_, c) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: ô giả không có định danh
+                  <td key={c} className={tdClass}>
+                    <SkeletonBar className={c === 0 ? "w-12" : "w-20"} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        ) : (
+          <tbody>{children}</tbody>
+        )}
       </table>
       {empty ? (
         <div className="flex min-h-[160px] flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
@@ -236,7 +258,7 @@ export function DateField({
   );
 }
 
-/** Tab dạng viên thuốc là liên kết (mỗi tab một đường dẫn), mục đang ở tô mực. */
+/** Tab dạng viên thuốc là liên kết (mỗi tab một đường dẫn), mục đang ở nền mist viền mực chữ đậm. */
 export function PillTabs({
   label,
   items,
@@ -254,7 +276,9 @@ export function PillTabs({
           className={({ isActive }) =>
             cn(
               "inline-flex min-h-10 items-center rounded-pill px-4 text-button-md font-medium",
-              isActive ? "bg-ink text-card" : "text-ink-secondary hover:text-ink",
+              isActive
+                ? "bg-mist font-semibold text-ink ring-1 ring-ink ring-inset"
+                : "text-ink-secondary hover:text-ink",
             )
           }
         >

@@ -3,7 +3,7 @@
 // "0,5 km · khoảng 2 phút". Dịch vụ tìm đường lỗi thì nói chưa vẽ được, vẫn cho mở khóa. "Mở khóa"
 // gửi lệnh kèm Bãi điểm đến; "Bỏ qua, chọn sau" mở khóa không kèm (chọn lúc đang đi cũng được).
 // Điện thoại: bản đồ trên, thẻ dưới; laptop: bản đồ phủ màn, thẻ nổi bên trái như màn Chuyến.
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { usePublicMap } from "@/api/queries";
@@ -80,20 +80,29 @@ function Chooser({ vehicle }: { vehicle: PublicVehicle }) {
   const [params, setParams] = useSearchParams();
   const stationId = params.get("bai");
   const publicMap = usePublicMap({ refetchMs: 60_000 });
-  const estimate = useRouteEstimate(vehicle.code, stationId);
   const unlock = useUnlockFlow({ enabled: true, onPickOther: () => navigate(APP_PATHS.map) });
 
   const stations = useMemo(
     () => (publicMap.data ? toMapStations(publicMap.data) : []),
     [publicMap.data],
   );
-  const options = useMemo(
-    () => destinationOptions(publicMap.data?.stations ?? [], vehicle.station_id),
-    [publicMap.data, vehicle.station_id],
-  );
-  const chosen = stations.find((s) => s.id === stationId) ?? null;
   const here: LngLat | null =
     vehicle.lon !== null && vehicle.lat !== null ? [vehicle.lon, vehicle.lat] : null;
+  const options = useMemo(
+    () =>
+      destinationOptions(publicMap.data?.stations ?? [], vehicle.station_id, {
+        vehicleType: vehicle.vehicle_type,
+        at: vehicle.lon !== null && vehicle.lat !== null ? [vehicle.lon, vehicle.lat] : null,
+      }),
+    [publicMap.data, vehicle.station_id, vehicle.vehicle_type, vehicle.lon, vehicle.lat],
+  );
+  // Chỉ nhận Bãi có trong danh sách: link ?bai= cũ trỏ tới Bãi ngoài luật thì bỏ.
+  const allowed = stationId !== null && options.some((o) => o.id === stationId);
+  const estimate = useRouteEstimate(vehicle.code, allowed ? stationId : null);
+  const chosen = allowed ? (stations.find((s) => s.id === stationId) ?? null) : null;
+  useEffect(() => {
+    if (publicMap.data && stationId !== null && !allowed) setParams({}, { replace: true });
+  }, [publicMap.data, stationId, allowed, setParams]);
   const e = estimate.data && estimate.data.station_id === stationId ? estimate.data : null;
   const line = (e?.route?.line ?? null) as LngLat[] | null;
 
@@ -173,9 +182,7 @@ function Chooser({ vehicle }: { vehicle: PublicVehicle }) {
             {withCode(T.forCode(vehicle.code), vehicle.code)} ·{" "}
             {VEHICLE_TYPE_TEXT[vehicle.vehicle_type]}
           </p>
-          <h1 className="m-0 font-display-type text-display-xs uppercase leading-[1.04] text-ink">
-            {T.title}
-          </h1>
+          <h1 className="m-0 font-semibold text-ink text-title-page">{T.title}</h1>
         </header>
 
         <StationChips legend={T.ask} options={options} value={stationId} onChange={pick} />
@@ -234,7 +241,7 @@ function Chooser({ vehicle }: { vehicle: PublicVehicle }) {
         ) : null}
 
         <div className="mt-auto flex flex-col gap-2">
-          {chosen && !estimate.isPending ? (
+          {chosen && !estimate.isPending && !estimateError ? (
             <Button
               size="lg"
               className="w-full"

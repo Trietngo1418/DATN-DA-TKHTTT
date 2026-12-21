@@ -82,6 +82,15 @@ export function nextStep(a: Pick<Alert, "status" | "assignee_id">, me: string | 
   return me && a.assignee_id === me ? "resolve" : "other";
 }
 
+/** Tông chip trạng thái: mới thì đỏ, trừ khi điều kiện đã hết (xe đã dựng lại, đã về vùng): khi
+ *  đó cảnh báo vẫn chờ người đóng nhưng không còn là sự cố, dùng màu trung tính. */
+export function alertTone(
+  a: Pick<Alert, "status" | "cleared_at">,
+): "overdue" | "warning" | "default" {
+  if (a.status === "new") return a.cleared_at ? "default" : "overdue";
+  return a.status === "in_progress" ? "warning" : "default";
+}
+
 /** Số phút từ lúc mở tới `now`, không âm. */
 export function ageMinutes(openedAt: string, now: number): number {
   return Math.max(0, Math.floor((now - Date.parse(openedAt)) / 60_000));
@@ -91,9 +100,9 @@ export function isOpen(a: Pick<Alert, "status">): boolean {
   return a.status !== "resolved";
 }
 
-/** Số Cảnh báo mới (chưa ai nhận): số trên chuông và mục Cảnh báo. */
-export function unclaimedCount(items: readonly Pick<Alert, "status">[]): number {
-  return items.filter((a) => a.status === "new").length;
+/** Số Cảnh báo mới (chưa ai nhận) mà điều kiện còn đó: số đỏ trên chuông và mục Cảnh báo. */
+export function unclaimedCount(items: readonly Pick<Alert, "status" | "cleared_at">[]): number {
+  return items.filter((a) => a.status === "new" && !a.cleared_at).length;
 }
 
 /** Cảnh báo đang mở mới nhất của từng Xe (nhãn trong cảnh 3D chỉ ghi một việc mỗi Xe). */

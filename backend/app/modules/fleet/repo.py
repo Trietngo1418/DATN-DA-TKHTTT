@@ -55,15 +55,6 @@ async def get_vehicle_by_qr(session: AsyncSession, qr_token: str) -> VehicleRow 
     return VehicleRow(*row) if row else None
 
 
-async def count_available_by_station(session: AsyncSession) -> dict[str, int]:
-    rows = await session.execute(
-        select(Vehicle.station_id, func.count())
-        .where(Vehicle.status == VehicleStatus.AVAILABLE.value, Vehicle.station_id.is_not(None))
-        .group_by(Vehicle.station_id)
-    )
-    return {str(sid): n for sid, n in rows.all()}
-
-
 async def exists(session: AsyncSession, code: str) -> bool:
     return (
         await session.execute(select(Vehicle.id).where(Vehicle.code == code))

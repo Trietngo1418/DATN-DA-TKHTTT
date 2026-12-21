@@ -4,7 +4,7 @@ description: Hệ thiết kế cho dịch vụ chia sẻ xe hai bánh của UEH,
 title: "DESIGN – Hệ thống chia sẻ xe hai bánh UEH"
 status: final
 created: 2026-11-04
-updated: 2026-12-13
+updated: 2026-12-21
 sources:
   - ../../prds/prd-ueh-escooter-sharing-2026-11-03/prd.md
   - imports/refero-ai-for-business.md
@@ -71,6 +71,11 @@ typography:
     fontWeight: '700'
     lineHeight: '1.0'
     letterSpacing: -0.01em
+  title-page:
+    fontFamily: Be Vietnam Pro
+    fontSize: 22px
+    fontWeight: '600'
+    lineHeight: '1.25'
   title-dialog:
     fontFamily: Be Vietnam Pro
     fontSize: 20px
@@ -93,7 +98,7 @@ typography:
     lineHeight: '1.4'
   help:
     fontFamily: Be Vietnam Pro
-    fontSize: 12px
+    fontSize: 13px
     fontWeight: '400'
     lineHeight: '1.4'
   button-lg:
@@ -106,6 +111,8 @@ typography:
     fontSize: 14px
     fontWeight: '500'
     lineHeight: '1.2'
+  # Hai cỡ mono dưới chỉ còn cho trang mở đầu và cho mã (mã xe, mã phiếu, tọa độ). App thuê và
+  # quản trị không dùng mono làm nhãn (audit 21/12/2026).
   label-mono:
     fontFamily: JetBrains Mono
     fontSize: 12px
@@ -176,21 +183,28 @@ components:
     foreground: '{colors.ink}'
     radius: '{rounded.tag}'
     typography: '{typography.label-mono}'
-  status-chip:
-    background: '{colors.mist}'
-    foreground: '{colors.ink}'
+  badge:
+    dot: 8px
+    typography: '{typography.body-sm}'
+    weight: '500'
     radius: '{rounded.tag}'
-    typography: '{typography.label-mono-sm}'
+    tones: neutral, info, warning, danger, ok
+    warning-background: '{colors.warning} 15%'
+    danger-background: '{colors.danger-surface}'
+    ok-background: '{colors.mint}'
   badge-count:
     background: '{colors.danger-strong}'
     foreground: '{colors.card}'
     radius: '{rounded.full}'
-    typography: '{typography.label-mono-sm}'
+    typography: '{typography.body-sm}'
   card:
     background: '{colors.card}'
     radius: '{rounded.xl}'
     padding: '{spacing.card-padding}'
     shadow: none
+    border: none
+    nesting: none
+    height: fit-content
   floating-panel:
     background: '{colors.card}'
     radius: '{rounded.xl}'
@@ -202,12 +216,12 @@ components:
     padding: '{spacing.panel-padding}'
   kpi-tile:
     value: '{typography.display-xs}'
-    label: '{typography.label-mono-sm}'
-    threshold-chip: '{components.status-chip}'
+    label: '{typography.body-sm}'
+    threshold-chip: '{components.badge}'
   task-row:
     typography: '{typography.body-sm}'
     divider: '{colors.line}'
-    state-chip: '{components.status-chip}'
+    state-chip: '{components.badge}'
   toast:
     background: '{colors.ink}'
     foreground: '{colors.card}'
@@ -227,18 +241,24 @@ components:
   segmented-toggle:
     background: '{colors.card}'
     radius: '{rounded.pill}'
-    active-background: '{colors.ink}'
-    active-foreground: '{colors.card}'
+    active-background: '{colors.mist}'
+    active-foreground: '{colors.ink}'
+    active-border: '1px inset {colors.ink}'
+    active-weight: '600'
   filter-chip:
     background: '{colors.mist}'
     radius: '{rounded.pill}'
-    active-background: '{colors.ink}'
-    active-foreground: '{colors.card}'
+    active-background: '{colors.card}'
+    active-foreground: '{colors.ink}'
+    active-border: '1px inset {colors.ink}'
+    active-weight: '600'
   admin-rail:
     background: '{colors.card}'
     radius: '{rounded.2xl}'
     item-radius: '{rounded.md}'
-    active-background: '{colors.ink}'
+    group-label: '{typography.body-sm}'
+    active-background: '{colors.mist}'
+    active-weight: '600'
   map-frame:
     background: '{colors.map-base}'
     radius: '{rounded.2xl}'
@@ -314,11 +334,11 @@ Chấm pin yếu (#d99a1e) chỉ đạt 2,4:1 trên thẻ trắng và chấm b�
 
 Ba phông, mỗi phông một vai. Cả ba đều có đủ dấu tiếng Việt và được tự lưu trữ (`mockups/fonts/`).
 
-- **Barlow Condensed 700** là chữ display: tiêu đề lớn của trang mở đầu, số tiền lớn, số KPI, nhãn ngắn trên cảnh 3D. Barlow Condensed được chọn sau khi so bốn phông nén có dấu; Anton và Oswald để dấu đè lên dòng trên.
-- **Be Vietnam Pro 400, 500, 600** là chữ thân: câu phụ, nút, bảng, hộp thoại, tiêu đề câu.
-- **JetBrains Mono 400** là chữ nhãn: nhãn mục in hoa nhỏ, bộ đếm chương ("04 / 08 · Qua cầu"), mã xe, mã phiếu, giờ cập nhật.
+- **Barlow Condensed 700** là chữ display: tiêu đề lớn của trang mở đầu, nhãn ngắn trên cảnh 3D. Trong app thuê và web quản trị, display **chỉ** dùng cho con số kết luận (số tiền cước, số dư, số KPI, "10 việc trễ") hoặc danh tính đối tượng (mã xe ở chi tiết xe, panel xe). Mỗi màn tối đa một khối display. Barlow Condensed được chọn sau khi so bốn phông nén có dấu; Anton và Oswald để dấu đè lên dòng trên.
+- **Be Vietnam Pro 400, 500, 600** là chữ thân: tiêu đề màn, câu phụ, nút, bảng, hộp thoại, nhãn. **Tiêu đề màn** của app thuê và quản trị là `{typography.title-page}` (22px, 600), chữ thường viết hoa chữ đầu, không in hoa (chốt 21/12/2026).
+- **JetBrains Mono 400** chỉ dùng cho mã: mã xe, mã phiếu, tọa độ; và cho bộ đếm chương của trang mở đầu. Mọi nhãn khác (đầu cột bảng, nhãn nhóm thanh bên, chip trạng thái, nhãn cạnh số) dùng Be Vietnam Pro 13px chữ thường màu `{colors.ink-secondary}`, không in hoa, không giãn chữ (chốt 21/12/2026).
 
-**Luật in hoa.** Chữ display in hoa chỉ dùng cho tiêu đề ngắn, tối đa khoảng 6 tiếng (quyết định 27/11/2026). Câu dài, tiêu đề hộp thoại và chữ thân luôn viết thường; tiêu đề hộp thoại dùng `{typography.title-dialog}`. Khi tiêu đề in hoa phải xuống dòng, chỗ ngắt nằm giữa hai cụm từ, không tách một cụm như "hết bao nhiêu".
+**Luật in hoa.** Chữ display in hoa chỉ dùng cho tiêu đề ngắn, tối đa khoảng 6 tiếng (quyết định 27/11/2026). Từ 21/12/2026, ngoài trang mở đầu, chỉ khối display (con số kết luận, danh tính đối tượng) được in hoa; tên màn, nhãn và chip đều viết thường. Câu dài, tiêu đề hộp thoại và chữ thân luôn viết thường; tiêu đề hộp thoại dùng `{typography.title-dialog}`. Khi tiêu đề in hoa phải xuống dòng, chỗ ngắt nằm giữa hai cụm từ, không tách một cụm như "hết bao nhiêu".
 
 **Luật chữ "đ".** Trong số tiền, chữ đ luôn viết thường: 2.900đ, không viết 2.900Đ. Vì chữ display mặc định in hoa, số tiền đặt trong lớp display phải để ký hiệu đ ngoài lớp in hoa (ví dụ một thẻ con có `text-transform: none`).
 
@@ -334,15 +354,16 @@ Ba phông, mỗi phông một vai. Cả ba đều có đủ dấu tiếng Việt
 | `display-sm` | 56px | Tiêu đề bảng lớn (bảng "Bãi nào còn xe"), số lớn trên thẻ |
 | `display-xs` | 44px | Số KPI trên web quản trị |
 | `display-2xs` | 32px | Số trong danh sách số của trang báo cáo (thêm 14/12/2026 để có bậc giữa 20px và 44px) |
-| `title-dialog` | 20px, 600 | Tiêu đề hộp thoại, tiêu đề thẻ |
+| `title-page` | 22px, 600 | Tiêu đề màn app thuê và quản trị, chữ thường (thêm 21/12/2026) |
+| `title-dialog` | 20px, 600 | Tiêu đề hộp thoại. Tiêu đề thẻ trong quản trị dùng `body-lg` 16px, 600 để thấp hơn tên màn một bậc rõ |
 | `body-lg` | 16px | Câu phụ trang mở đầu, chữ thân app |
 | `body-md` | 14px | Chữ thân web quản trị, bảng |
 | `body-sm` | 13px | Hàng việc, chú thích bản đồ |
-| `help` | 12px | Câu ghi chú dưới nút, chữ thường |
-| `label-mono` | 12px | Nhãn in hoa, bộ đếm chương |
-| `label-mono-sm` | 11px | Chip trạng thái, đầu bảng, huy hiệu số |
+| `help` | 13px | Câu ghi chú dưới nút, chữ thường (nâng từ 12px ngày 21/12/2026) |
+| `label-mono` | 12px | Chỉ trang mở đầu: nhãn in hoa, bộ đếm chương |
+| `label-mono-sm` | 11px | Chỉ trang mở đầu. App thuê và quản trị không dùng |
 
-Ở khổ điện thoại, cỡ display co theo bề ngang màn hình nhưng tiêu đề vẫn chiếm ít nhất hai dòng chữ lớn. Chữ nhỏ nhất trên mọi màn là 11px, kể cả nhãn trục biểu đồ khi dựng thật. Số luôn dùng chữ số đều bề (`tabular-nums`) ở chỗ số thay đổi theo thời gian.
+Ở khổ điện thoại, cỡ display co theo bề ngang màn hình nhưng tiêu đề vẫn chiếm ít nhất hai dòng chữ lớn. Chữ nhỏ nhất của app thuê và web quản trị là 13px, kể cả nhãn, đầu bảng, huy hiệu số (chốt 21/12/2026); trang mở đầu giữ mức 11px cũ. Số luôn dùng chữ số đều bề (`tabular-nums`) ở chỗ số thay đổi theo thời gian.
 
 ## Layout & Spacing
 
@@ -378,23 +399,26 @@ Góc bo lớn và có chủ ý, theo style gốc: phần tử càng lớn thì b
 
 Phần này ghi hình thức. Hành vi của cùng các linh kiện nằm ở `EXPERIENCE.md`, mục Component Patterns.
 
-- **Nút chính** (`button-primary`): nền mực, chữ trắng ngà, `{typography.button-lg}`, cao tối thiểu 44px. Mỗi màn hoặc mỗi khung chỉ có một nút tô đầy. **Nút phụ** (`button-ghost`) có viền 1,5px màu `{colors.ink-secondary}`. **Nút chữ** (`button-text`) là chữ gạch chân, dùng cho lối phụ như "Bỏ qua, chọn sau". **Nút nguy hiểm** (`button-danger`) nền `{colors.danger-strong}`, chỉ xuất hiện trong bước hỏi lại.
+- **Nút chính** (`button-primary`): nền mực, chữ trắng ngà, `{typography.button-lg}`, cao tối thiểu 44px. Mỗi màn hoặc mỗi khung chỉ có một nút tô đầy. **Màu mực đặc chỉ dành cho nút chính** (chốt 21/12/2026): trạng thái đang chọn (công tắc, chip lọc, tab, mục menu đang ở, bước hiện tại) dùng nền `{colors.mist}` hoặc viền mực 1px kèm chữ 600, không tô đen; nút trong hàng bảng là nút viền. Ngoại lệ được giữ: tối đa một khối mực đảo màu cho kết luận chính của màn, và thông báo nổi. **Nút phụ** (`button-ghost`) có viền 1,5px màu `{colors.ink-secondary}`. **Nút chữ** (`button-text`) là chữ gạch chân, dùng cho lối phụ như "Quên mật khẩu?". **Nút nguy hiểm** (`button-danger`) nền `{colors.danger-strong}`, chỉ xuất hiện trong bước hỏi lại.
 - **Thanh điều hướng viên thuốc** (`nav-pill`): thẻ trắng bo 48px chứa các liên kết 16px/500 màu `{colors.ink-secondary}`; nút "Đăng nhập" ở bên phải là nút đen đặc bo 8px như "Schedule a Demo" của style gốc (người làm đồ án chốt 30/11/2026, thay quy định nút viền cũ). Tên dịch vụ nằm trên viên thuốc trắng 48px. Không lồng nút vào thẻ bo góc khác. Ở các nhịp giữa của trang mở đầu, thanh gọn gồm viên thuốc trắng 48px chứa bảy chấm tiến độ và nút đen đặc "Xem bản đồ xe" (chốt 30/11/2026). Trang mở đầu không có thanh tiến trình ở góc dưới.
-- **Nhãn bạc hà** (`tag-mint`): chữ mono in hoa trên nền bạc hà, bo tròn hẳn. Dùng cho một con số tốt hoặc một nhãn ngắn mỗi khung.
-- **Chip trạng thái** (`status-chip`): chữ mono 11px trên nền `{colors.mist}`, có chấm màu bên trái khi là trạng thái xe. Chip "Quá hạn" dùng nền đỏ nhạt và chữ `{colors.danger-strong}`.
+- **Nhãn bạc hà** (`tag-mint`): chữ mono in hoa trên nền bạc hà, bo tròn hẳn. Từ 21/12/2026 chỉ còn dùng ở trang mở đầu.
+- **Nhãn trạng thái** (`badge`, thay `status-chip` từ 21/12/2026): một linh kiện chung cho app thuê và quản trị, gồm chấm màu và tính từ 13px chữ thường, độ đậm 500. Bốn tông: trung tính và thông tin không có nền; cảnh báo có nền vàng nhạt; nguy hiểm có nền `{colors.danger-surface}` và chữ `{colors.danger-strong}`. Bạc hà chỉ cho "đạt", tối đa một chỗ mỗi màn. Mọi tông cùng đệm ngang để chấm thẳng một cột trong bảng. Chỉ nhãn trạng thái xe lấy màu chấm theo bảng sáu trạng thái; tông thông tin dùng chấm xám đậm `{colors.ink-secondary}`, không mượn màu Đã đặt giữ. **Trạng thái bình thường không gắn nhãn**: xe Sẵn sàng, tài khoản Hoạt động, dòng giá Đang áp dụng, chuyến Đúng tuyến để trống hoặc chữ thường nhạt, để điều bất thường nổi lên.
 - **Huy hiệu số** (`badge-count`): số chưa đọc trên chuông và trong thanh bên, nền `{colors.danger-strong}`.
 - **Thẻ xe** (`vehicle-card`): thẻ trắng gồm mã xe và loại xe ở trên, mô hình xe 3D xoay chậm, rồi ba dòng "Pin … · còn khoảng … km", "Ở đâu", "Giá". Đáy thẻ có hai nút phụ (giữ xe, chọn điểm đến) và một nút chính (quét để mở khóa, hoặc "Đăng nhập để thuê xe" với Khách).
-- **Bảng nổi** (`floating-panel`): thẻ trắng bo 24px đặt trên bản đồ hoặc cảnh 3D, đệm 16px, không bóng.
-- **Ô KPI** (`kpi-tile`): nhãn mono ở trên, số `{typography.display-xs}` ở giữa (phần mẫu số như "/37" nhỏ hơn), chip ngưỡng ở dưới. Chip ngưỡng chuyển vàng khi gần ngưỡng và đỏ khi vượt.
-- **Hàng việc** (`task-row`): chấm trạng thái, mã xe đậm và việc, vị trí cùng "tuổi / hạn" ở dòng phụ, chip trạng thái bên phải. Hàng cách nhau bằng đường kẻ `{colors.line}`.
+- **Thẻ** (`card`): một công thức duy nhất, bo `{rounded.xl}`, đệm `{spacing.card-padding}`, không viền, không bóng, **không lồng thẻ** và cao vừa nội dung (chốt 21/12/2026). Khối phụ bên trong thẻ tách bằng đường kẻ `{colors.line}` hoặc khoảng trống, không bằng một thẻ nền mist hay mực thứ hai. Thẻ danh sách của quản trị cao theo số hàng; dài hơn màn thì bảng cuộn bên trong. Trên điện thoại, nút chính của màn dính đáy.
+- **Bảng nổi** (`floating-panel`): thẻ trắng bo 24px đặt trên bản đồ hoặc cảnh 3D, đệm 16px, không bóng. Tiêu đề là chữ thân 14px đậm, không nhãn mono.
+- **Ô KPI** (`kpi-tile`): nhãn chữ thường 13px ở trên, số `{typography.display-xs}` ở giữa (phần mẫu số như "/37" nhỏ hơn), nhãn ngưỡng (`badge`) ở dưới. Nhãn ngưỡng chuyển vàng khi gần ngưỡng và đỏ khi vượt.
+- **Nhãn trên số**: không đặt nhãn phía trên số lớn ("SỐ DƯ", "CƯỚC TẠM TÍNH", "THỜI GIAN"). Số tự mang nghĩa nhờ đơn vị ("0:20", "120 m", "40.674đ"); số cần ngữ cảnh thì nhãn là chữ thường 13px đặt sau hoặc cạnh số (chốt 21/12/2026).
+- **Đang tải và lỗi**: đang tải dùng khung xương đúng hình danh sách (bảng giữ đầu cột và cao hàng), không dùng chữ "Đang tải..." trơn; lỗi tải là một câu kèm nút viền "Thử lại".
+- **Hàng việc** (`task-row`): chấm trạng thái, mã xe đậm và việc, vị trí cùng "tuổi / hạn" ở dòng phụ, nhãn trạng thái (`badge`) bên phải. Hàng cách nhau bằng đường kẻ `{colors.line}`.
 - **Thông báo nổi** (`toast`): khối mực, chữ trắng ngà, chấm đỏ bên trái, rộng 380px, đặt ở góc trên vùng bản đồ.
 - **Hộp thoại** (`dialog`): thẻ trắng nổi ở đáy màn điện thoại, tiêu đề chữ thường `{typography.title-dialog}`, mỗi lý do một dòng có biểu tượng, nút chính và một lối phụ.
 - **Bước hỏi lại tại chỗ** (`inline-confirm`): khối `{colors.danger-surface}` mở ngay trong panel xe, câu hỏi gọi tên xe và hậu quả, hai nút "Khóa N-08" (nguy hiểm) và "Hủy" (viền).
 - **Bảng trượt** (`bottom-sheet`): thẻ trắng bo hai góc trên, dùng cho bảng của trang mở đầu ở khổ dọc và cho thẻ xe trên điện thoại.
-- **Công tắc 2D/3D và chip lọc** (`segmented-toggle`, `filter-chip`): viên thuốc trắng hoặc xám nhạt, mục đang chọn tô mực.
-- **Thanh bên quản trị** (`admin-rail`): thẻ trắng bo 28px, nhãn nhóm mono, mục đang ở tô mực, ô người dùng ở đáy.
+- **Công tắc 2D/3D, chip lọc, tab** (`segmented-toggle`, `filter-chip`): viên thuốc trắng hoặc xám nhạt; mục đang chọn có viền mực 1px, chữ 600, nền `{colors.mist}` (trên nền trắng) hoặc nền trắng (trên nền mist). Không tô mực (chốt 21/12/2026; chip lọc của trang mở đầu giữ kiểu tô mực cũ).
+- **Thanh bên quản trị** (`admin-rail`): thẻ trắng bo 28px, nhãn nhóm chữ thường 13px màu phụ, mục đang ở nền `{colors.mist}` chữ 600, ô người dùng ở đáy. Thanh bên app thuê trên laptop theo cùng luật.
 - **Số tiền lớn** (`money-figure`): chữ display, số đều bề, chữ đ thường. Dưới số luôn có một dòng cách tính viết bằng tiền, ví dụ "2.000đ mở khóa + 1.000đ (2 phút) + 300đ (0,3 km)".
-- **Ghim bãi xe**: viên thuốc trắng gồm số đỗ trên sức chứa (mono) và tên bãi (display nhỏ); bãi hết xe hoặc thiếu xe có số trên nền vàng. Trên bản đồ người thuê, ghim là chữ P kèm số xe sẵn sàng.
+- **Ghim bãi xe**: viên thuốc trắng gồm số đỗ trên sức chứa và tên bãi; bãi hết xe hoặc thiếu xe có số trên nền vàng. Trong cảnh 3D quản trị cả hai là chữ sans 13px chữ thường (số đậm 600, tên bãi 600). Ghim trên bản đồ 2D dùng chung với trang mở đầu còn mono và chưa đổi. Trên bản đồ người thuê, ghim là chữ P kèm số xe sẵn sàng.
 - **Cảnh báo trong cảnh 3D**: cột sáng đỏ đứng trên xe, vòng quầng dưới chân, nhãn khối mực ghi mã xe và việc.
 - **Biểu tượng:** một bộ 15 biểu tượng nét mảnh kiểu Lucide (chuông, đèn pin, đóng, quay lại, mũi tên phải, mũi tên xuống, sao, dấu kiểm, định vị, cộng, trừ, xoay, cảnh báo, khóa, tìm), vẽ inline. Không dùng emoji hay ký tự thay biểu tượng.
 - **Điện thoại** (`phone-device`): vỏ kim loại bo, kính phản chiếu, đảo camera; màn hình vẽ ở độ phân giải gấp đôi để chữ nét khi máy quay đẩy sát.
@@ -406,7 +430,11 @@ Tham chiếu hình: trang mở đầu ở bản thử lần năm trong `.working
 | Nên | Không nên |
 | --- | --- |
 | Để nền xám ấm làm nền mọi màn, thẻ trắng phẳng nổi lên bằng độ sáng | Đổ bóng cho thẻ, nút, bảng nổi; dùng chuyển màu; viền xám mảnh quanh thẻ |
-| Mỗi màn hoặc mỗi khung chỉ một nút tô đầy | Đặt hai nút đen cạnh nhau tranh mắt |
+| Mỗi màn hoặc mỗi khung chỉ một nút tô đầy | Đặt hai nút đen cạnh nhau tranh mắt; tô mực cho mục đang chọn, tab, chip lọc |
+| Tiêu đề màn app thuê và quản trị bằng chữ thân 22px/600 chữ thường; display chỉ cho số kết luận và mã đối tượng | Đặt tên màn bằng chữ display in hoa to hơn chính dữ liệu |
+| Mono chỉ cho mã xe, mã phiếu, tọa độ; nhãn là chữ thường 13px | Nhãn mono in hoa 11px làm trang phục khắp hệ; nhãn đặt trên số |
+| Trạng thái bình thường để trống, chỉ gắn nhãn điều bất thường | Gắn chip "Sẵn sàng" cho mọi hàng |
+| Một kiểu thẻ, cao vừa nội dung; khối phụ tách bằng đường kẻ | Lồng thẻ trong thẻ; thẻ kéo trống tới đáy màn |
 | Chữ display in hoa cho tiêu đề tối đa khoảng 6 tiếng, cao dòng từ 0,93 trở lên (trang mở đầu 1,04) | In hoa câu dài, tiêu đề hộp thoại, chữ thân; cao dòng 0,9 với chữ có dấu |
 | Viết số tiền là 2.900đ, chữ đ thường, kèm dòng cách tính bằng tiền | Viết 2.900Đ, "12k", "9,2 TR"; trộn tiền với đơn vị như "2.000đ + 2 phút" |
 | Mã trạng thái xe bằng cả màu lẫn dấu hình; loại xe bằng hình chấm | Phân biệt trạng thái chỉ bằng màu |

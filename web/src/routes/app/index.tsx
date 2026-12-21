@@ -202,6 +202,7 @@ export default function VehicleMap() {
 
   const filterChips = (className: string) => (
     <FilterChips
+      selected="ring"
       label={T.filterLabel}
       value={filter}
       onValueChange={(v) => {

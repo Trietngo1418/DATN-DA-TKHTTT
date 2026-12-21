@@ -17,6 +17,7 @@ import { ApiError } from "@/api/client";
 import { usePublicMap } from "@/api/queries";
 import { useStreamEvents, useStreamStatus } from "@/api/stream";
 import { tripKeys, useChangeDestination, useCurrentTrip } from "@/api/trips";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
@@ -128,12 +129,22 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
     () => (publicMap.data ? toMapStations(publicMap.data) : []),
     [publicMap.data],
   );
-  const options = useMemo(
-    () => destinationOptions(publicMap.data?.stations ?? [], null),
-    [publicMap.data],
-  );
   // Hộp chọn điểm đến: null là đóng, chuỗi rỗng là mở mà chưa chọn Bãi nào.
   const [choice, setChoice] = useState<string | null>(null);
+  // Vị trí lúc mở hộp: xe vẫn chạy nhưng các Bãi không tự xếp lại dưới ngón tay.
+  const [sortAt, setSortAt] = useState<[number, number] | null>(null);
+  const options = useMemo(
+    () =>
+      destinationOptions(publicMap.data?.stations ?? [], null, {
+        vehicleType: trip.vehicle_type,
+        at: sortAt,
+      }),
+    [publicMap.data, trip.vehicle_type, sortAt],
+  );
+  const openChooser = () => {
+    setSortAt(trip.lon !== null && trip.lat !== null ? [trip.lon, trip.lat] : null);
+    setChoice(trip.destination_station_id ?? "");
+  };
 
   const position: LngLat | null =
     trip.lon !== null && trip.lat !== null ? [trip.lon, trip.lat] : null;
@@ -209,7 +220,7 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
         />
         <button
           type="button"
-          onClick={() => setChoice(trip.destination_station_id ?? "")}
+          onClick={openChooser}
           className="absolute top-3 left-3 inline-flex min-h-touch max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-pill bg-card px-4 text-body-sm font-semibold text-ink lg:top-6 lg:left-[500px]"
         >
           {trip.destination_name ? (
@@ -245,15 +256,11 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
               {VEHICLE_TYPE_TEXT[trip.vehicle_type]}
             </span>
           </p>
-          {tag ? (
-            <span
-              className={cn(
-                "shrink-0 rounded-pill px-3 py-1 font-mono text-label-mono-sm uppercase",
-                tag === "on" ? "bg-mint text-ink" : "bg-yellow text-ink",
-              )}
-            >
-              {tag === "on" ? T.onRoute : T.offRoute}
-            </span>
+          {/* Đúng tuyến là bình thường nên không gắn nhãn; chỉ lệch tuyến mới hiện (audit 21/12). */}
+          {tag === "off" ? (
+            <Badge tone="warning" className="shrink-0">
+              {T.offRoute}
+            </Badge>
           ) : null}
         </header>
 
@@ -264,28 +271,24 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
             </p>
           ) : null}
           <MoneyFigure
-            label={T.fare}
             amount={trip.fare.total}
             breakdown={fareBreakdown(trip.fare)}
+            srLabel={T.fare}
             size="lg"
             className={cn(stale && "opacity-60")}
           />
-          <dl className="m-0 flex gap-8">
-            <div>
-              <dd className="m-0 font-display-type text-display-xs leading-none text-ink num lg:text-display-sm">
-                {formatTripClock(trip.seconds)}
-              </dd>
-              <dt className="mt-1 font-mono text-label-mono uppercase text-ink-tertiary">
-                {T.time}
-              </dt>
+          {/* Một dòng "0:20 · 120 m": số đã có đơn vị nên nhãn chỉ còn cho trình đọc màn hình. */}
+          <dl className="m-0 flex items-baseline gap-3 font-semibold text-ink text-title-page num">
+            <div className="flex">
+              <dt className="sr-only">{T.time}</dt>
+              <dd className="m-0">{formatTripClock(trip.seconds)}</dd>
             </div>
-            <div>
-              <dd className="m-0 font-display-type text-display-xs leading-none text-ink num lg:text-display-sm">
-                {formatDistance(trip.actual_m)}
-              </dd>
-              <dt className="mt-1 font-mono text-label-mono uppercase text-ink-tertiary">
-                {T.distance}
-              </dt>
+            <span aria-hidden className="text-ink-tertiary">
+              ·
+            </span>
+            <div className="flex">
+              <dt className="sr-only">{T.distance}</dt>
+              <dd className="m-0">{formatDistance(trip.actual_m)}</dd>
             </div>
           </dl>
           {basis ? (
@@ -350,7 +353,7 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
           <Button size="lg" className="w-full lg:hidden" onClick={startEnd}>
             {T.end}
           </Button>
-          <div className="hidden flex-col gap-1 rounded-xl bg-mist p-4 lg:flex">
+          <div className="hidden flex-col gap-1 border-line border-t pt-4 lg:flex">
             <p className="m-0 text-body-lg font-semibold text-ink">{T.endOnPhone}</p>
             <p className="m-0 text-pretty text-body-md text-ink-secondary">
               {T.endOnPhoneNote(`${window.location.host}${APP_PATHS.trip}`, email)}
@@ -397,9 +400,9 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
           )
         }
       >
-        <span className="self-start rounded-pill bg-danger-surface px-3 py-1 font-mono text-label-mono-sm uppercase text-danger-strong">
+        <Badge tone="danger" className="self-start">
           {T.returnTag}
-        </span>
+        </Badge>
         <p className="m-0 text-pretty text-body-md text-ink-secondary">{T.returnBody}</p>
       </Dialog>
       <Dialog

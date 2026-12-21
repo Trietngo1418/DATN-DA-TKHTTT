@@ -4,9 +4,10 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, unwrap } from "@/api/client";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
-import { StatusChip } from "@/components/StatusChip";
+import { LoadError } from "@/components/LoadState";
 import { SHELL_TEXT, RENTER_TEXT as T, TARIFF_TEXT } from "@/copy/admin";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -94,14 +95,14 @@ export function Renters() {
         </ListFilters>
 
         {list.isPending ? (
-          <p className="mt-4 text-body-md text-ink-secondary">{T.loading}</p>
-        ) : list.isError ? (
-          <p role="alert" className="mt-4 text-body-md text-danger-strong">
-            {T.loadError}
+          <p role="status" className="sr-only">
+            {T.loading}
           </p>
-        ) : data ? (
+        ) : null}
+        {list.isPending || list.isError || data ? (
           <ListBody
             dim={list.isPlaceholderData}
+            skeleton={list.isPending ? 5 : undefined}
             head={
               <>
                 <th className={thClass}>{T.col.name}</th>
@@ -112,7 +113,15 @@ export function Renters() {
               </>
             }
             empty={
-              data.items.length === 0 ? (
+              list.isError && !data ? (
+                <LoadError
+                  compact
+                  className="items-center"
+                  text={T.loadError}
+                  retry={SHELL_TEXT.retry}
+                  onRetry={() => list.refetch()}
+                />
+              ) : data && data.items.length === 0 ? (
                 <ListEmpty
                   text={q ? T.notFound(q) : T.empty}
                   action={
@@ -126,7 +135,7 @@ export function Renters() {
               ) : null
             }
           >
-            {data.items.map((r) => {
+            {data?.items.map((r) => {
               const state = renterState(r);
               return (
                 <tr
@@ -147,10 +156,13 @@ export function Renters() {
                   <td className={cn(tdClass, "num", !r.phone && "text-ink-tertiary")}>
                     {r.phone ?? T.noPhone}
                   </td>
+                  {/* Hoạt động là bình thường: ô để trống, chỉ tài khoản khác thường mới gắn nhãn. */}
                   <td className={tdClass}>
-                    <StatusChip tone={state === "locked" ? "overdue" : "default"}>
-                      {T.state[state]}
-                    </StatusChip>
+                    {state === "active" ? null : (
+                      <Badge tone={state === "locked" ? "danger" : "neutral"}>
+                        {T.state[state]}
+                      </Badge>
+                    )}
                   </td>
                   <td className={cn(tdClass, "text-right num")}>{formatDate(r.created_at)}</td>
                 </tr>

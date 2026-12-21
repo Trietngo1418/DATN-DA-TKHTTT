@@ -298,6 +298,22 @@ async def campus_codes(session: AsyncSession) -> dict[uuid.UUID, str]:
     return await repo.campus_codes(session)
 
 
+async def station_at(
+    session: AsyncSession, lon: float, lat: float
+) -> tuple[uuid.UUID, uuid.UUID] | None:
+    """(station_id, campus_id) của Bãi xe chứa điểm; ngoài mọi Bãi thì None."""
+    return await repo.station_at(session, lon, lat)
+
+
+async def station_campus(session: AsyncSession, station_id: uuid.UUID) -> uuid.UUID | None:
+    """Cơ sở của một Bãi xe; Bãi không còn thì None."""
+    st = await session.get(Station, station_id)
+    return st.campus_id if st else None
+
+
+parked_in_station = repo.parked_in_station
+
+
 async def station_names(session: AsyncSession) -> dict[str, str]:
     return {str(s.id): s.name for s in await repo.list_stations(session)}
 

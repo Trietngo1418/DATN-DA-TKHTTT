@@ -127,7 +127,9 @@ export function FleetMap() {
   const openAlerts = useOpenAlerts();
   const alertLabels = useMemo(() => {
     const out = new Map<string, string>();
-    for (const [vid, a] of latestByVehicle(openAlerts.data?.items ?? []))
+    // Cảnh báo đã hết điều kiện vẫn ở danh sách chờ đóng, nhưng không gắn nhãn đỏ lên xe.
+    const live = (openAlerts.data?.items ?? []).filter((a) => !a.cleared_at);
+    for (const [vid, a] of latestByVehicle(live))
       out.set(vid, SCENE_TEXT.alertLabel(a.vehicle_code, alertWhat(a)));
     return out;
   }, [openAlerts.data]);
@@ -232,6 +234,7 @@ export function FleetMap() {
         />
         <div className="rounded-nav bg-card p-1">
           <FilterChips
+            selected="ring"
             label={TB.typeFilter}
             value={type}
             onValueChange={(v) => setType(v as TypeFilter)}
@@ -282,10 +285,7 @@ export function FleetMap() {
           <Suspense
             fallback={
               <div className="grid h-full place-items-center bg-[url(/images/giam-sat-3d.webp)] bg-cover bg-center">
-                <p
-                  role="status"
-                  className="rounded-tag bg-card px-3 py-1.5 font-mono text-label-mono-sm uppercase"
-                >
+                <p role="status" className="rounded-tag bg-card px-3 py-1.5 text-body-sm text-ink">
                   {SCENE_TEXT.loading}
                 </p>
               </div>

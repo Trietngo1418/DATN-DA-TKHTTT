@@ -1,6 +1,7 @@
 // Hộp thoại chưa trả xe được (NT-11): xe ngoài bãi hoặc trong vùng cấm đỗ thì chỉ bãi gần nhất và
 // khoảng cách (số của server), nói rõ cước vẫn chạy; xe chưa gửi vị trí mới thì cho thử lại. Nút
 // chính "Chỉ đường tới bãi" đặt bãi đó làm điểm đến để màn chuyến vẽ tuyến; lối phụ tiếp tục đi.
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { NOT_HERE_TEXT as T } from "@/copy/trip";
@@ -57,9 +58,9 @@ export function NotHereDialog({ stop, onClose, onGuide, onRetry, busy }: NotHere
         </>
       }
     >
-      <span className="self-start rounded-pill bg-danger-surface px-3 py-1 font-mono text-label-mono-sm uppercase text-danger-strong">
+      <Badge tone="danger" className="self-start">
         {tag}
-      </span>
+      </Badge>
       <p className="m-0 text-pretty text-body-md text-ink-secondary">
         {stop.kind === "stale" ? T.stale : body(stop)}
       </p>

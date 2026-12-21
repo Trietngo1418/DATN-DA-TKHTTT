@@ -184,9 +184,7 @@ export function PhotoShot({
           }}
         />
         {secondary}
-        {attempt ? (
-          <p className="m-0 font-mono text-label-mono uppercase text-card/70">{attempt}</p>
-        ) : null}
+        {attempt ? <p className="m-0 text-body-sm text-card/80">{attempt}</p> : null}
       </div>
       <OfflineBanner />
     </main>

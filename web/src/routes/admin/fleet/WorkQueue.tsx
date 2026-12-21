@@ -6,8 +6,9 @@
 import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Icon } from "@/components/Icon";
+import { ListSkeleton, LoadError } from "@/components/LoadState";
 import { TaskRow } from "@/components/TaskRow";
-import { MONITOR_TEXT as T } from "@/copy/admin";
+import { SHELL_TEXT, MONITOR_TEXT as T } from "@/copy/admin";
 import type { CampusKey } from "@/map/campuses";
 import { ADMIN_PATHS } from "../nav";
 import { tripPath } from "../trips/tripData";
@@ -126,13 +127,14 @@ export function WorkQueue({
       {open ? (
         <>
           {queue.isPending ? (
-            <p role="status" className="text-body-md text-ink-secondary">
-              {T.loading}
-            </p>
+            <ListSkeleton label={T.loading} rows={3} />
           ) : queue.isError && !queue.data ? (
-            <p role="alert" className="text-body-md text-danger-strong">
-              {T.loadError}
-            </p>
+            <LoadError
+              compact
+              text={T.loadError}
+              retry={SHELL_TEXT.retry}
+              onRetry={() => queue.refetch()}
+            />
           ) : split.here.length === 0 ? (
             <p className="text-body-md text-ink-secondary">{T.emptyQueue(campusLabel(campus))}</p>
           ) : (

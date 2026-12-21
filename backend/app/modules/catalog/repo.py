@@ -108,6 +108,29 @@ async def nearest_station(session: AsyncSession, lon: float, lat: float) -> Near
     return NearestStation(row[0], row[1], float(row[2])) if row else None
 
 
+async def station_at(
+    session: AsyncSession, lon: float, lat: float
+) -> tuple[uuid.UUID, uuid.UUID] | None:
+    """(station_id, campus_id) của Bãi xe chứa điểm (trong bán kính), Bãi gần nhất nếu chồng nhau;
+    ngoài mọi Bãi thì None."""
+    point = _point_from(lon, lat)
+    row = (
+        await session.execute(
+            select(Station.id, Station.campus_id)
+            .where(func.ST_DWithin(Station.location, point, Station.radius_m))
+            .order_by(Station.location.op("<->")(point))
+            .limit(1)
+        )
+    ).first()
+    return (row[0], row[1]) if row else None
+
+
+def parked_in_station(vehicle_location: Any) -> Any:
+    """Điều kiện SQL: vị trí Xe nằm trong bán kính Bãi (`Station` trong câu select). Đếm Xe đỗ ở bãi
+    theo vị trí thật, không theo bãi đăng ký `vehicle.station_id`."""
+    return func.ST_DWithin(Station.location, vehicle_location, Station.radius_m)
+
+
 async def within_station(
     session: AsyncSession, station_id: uuid.UUID, lon: float, lat: float
 ) -> bool:

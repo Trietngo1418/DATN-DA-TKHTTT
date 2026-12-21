@@ -7,11 +7,11 @@
 import { Fragment, type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
+import { Badge, type BadgeTone } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
 import { Icon } from "@/components/Icon";
 import { SegmentedToggle } from "@/components/SegmentedToggle";
-import { StatusChip } from "@/components/StatusChip";
 import { ToggleGroupItem, ToggleGroupSingle } from "@/components/ui/toggle-group";
 import { SHELL_TEXT } from "@/copy/admin";
 import {
@@ -83,20 +83,20 @@ function when(at: string): string {
   return today ? formatTime(at) : `${formatTime(at)} ${formatDate(at).slice(0, 5)}`;
 }
 
-const STATUS_TONE: Record<DamageStatus, "overdue" | "warning" | "default"> = {
-  new: "overdue",
+const STATUS_TONE: Record<DamageStatus, BadgeTone> = {
+  new: "danger",
   in_progress: "warning",
-  resolved: "default",
+  resolved: "neutral",
 };
 
 /** Chip trạng thái; phiếu quá hạn hiện "Quá hạn" kèm dấu cảnh báo để khác chip "Mới". */
 export function ReportChip({ r, now }: { r: DamageReport; now: number }) {
   return isOverdue(r, now) ? (
-    <StatusChip tone="overdue" icon={<Icon name="alert" size={12} />}>
+    <Badge tone="danger" icon={<Icon name="alert" size={12} />}>
       {T.overdueChip}
-    </StatusChip>
+    </Badge>
   ) : (
-    <StatusChip tone={STATUS_TONE[r.status]}>{DAMAGE_STATUS_TEXT[r.status]}</StatusChip>
+    <Badge tone={STATUS_TONE[r.status]}>{DAMAGE_STATUS_TEXT[r.status]}</Badge>
   );
 }
 
@@ -381,7 +381,7 @@ function ReportDetail({ id }: { id: string }) {
       <div className="col-span-8 flex min-w-0 flex-col gap-4">
         <Card className="flex flex-col gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
-            <h2 className="m-0 whitespace-nowrap font-display-type text-display-xs uppercase leading-none">
+            <h2 className="m-0 whitespace-nowrap font-semibold text-title-page">
               {T.code(reportCode(r.id))}
             </h2>
             <ReportChip r={r} now={Date.now()} />
@@ -533,6 +533,7 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
           <div className="flex flex-col gap-2">
             <FieldLabel>{T.category}</FieldLabel>
             <FilterChips
+              selected="ring"
               label={T.category}
               value={draft.category}
               onValueChange={(v) => change({ category: v as Draft["category"] })}
@@ -542,6 +543,7 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
           <div className="flex flex-col gap-2">
             <FieldLabel>{T.severity}</FieldLabel>
             <FilterChips
+              selected="ring"
               label={T.severity}
               value={draft.severity ?? ""}
               onValueChange={(v) => change({ severity: v as DamageSeverity })}
@@ -660,7 +662,7 @@ function StatusStepper({
               className={cn(
                 "inline-flex min-h-touch cursor-pointer items-center whitespace-nowrap rounded-pill px-2.5 text-body-md font-medium md:min-h-9",
                 "text-ink-secondary hover:bg-mist hover:text-ink",
-                "data-[state=on]:bg-ink data-[state=on]:text-card data-[state=on]:hover:bg-ink",
+                "data-[state=on]:bg-mist data-[state=on]:font-semibold data-[state=on]:text-ink data-[state=on]:ring-1 data-[state=on]:ring-ink data-[state=on]:ring-inset",
                 "disabled:cursor-default disabled:text-ink-tertiary disabled:hover:bg-transparent",
               )}
             >

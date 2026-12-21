@@ -36,9 +36,14 @@ export function periodDays(p: ReportPeriod): number {
   return p === "hom-nay" ? 1 : Number(p);
 }
 
-/** Kỳ kết thúc hôm nay (giờ Việt Nam), tính cả hôm nay. */
+/**
+ * Kỳ theo giờ Việt Nam. "Hôm nay" là hôm nay; kỳ nhiều ngày kết thúc ở hôm qua, vì ngày đang chạy
+ * chưa xong sẽ kéo tụt mọi phép so với kỳ trước và trung bình ngày thường, cuối tuần.
+ */
 export function periodRange(p: ReportPeriod, now: Date): DateRange {
-  const end = vnDate(now);
+  const today = vnDate(now);
+  if (p === "hom-nay") return { start: today, end: today };
+  const end = addDays(today, -1);
   return { start: addDays(end, 1 - periodDays(p)), end };
 }
 

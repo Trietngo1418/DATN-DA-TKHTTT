@@ -17,9 +17,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: () => void
         {item.detail ? <span className="text-help text-card/75">{item.detail}</span> : null}
       </span>
       {item.time ? (
-        <span className="ml-auto shrink-0 font-mono text-label-mono-sm text-card/60">
-          {item.time}
-        </span>
+        <span className="ml-auto shrink-0 text-body-sm text-card/70 num">{item.time}</span>
       ) : null}
     </>
   );
