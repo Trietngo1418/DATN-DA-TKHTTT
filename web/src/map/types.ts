@@ -9,6 +9,23 @@ export type MapVehicle = {
   vehicleType: VehicleType;
   status: VehicleStatus;
   position: LngLat;
+  /** Không đỗ ở bãi (đang chạy, ngoài bãi): luôn vẽ chấm dù bản đồ nhìn xa (`dotsFromZoom`). */
+  loose?: boolean;
+};
+
+/** Thẻ mã xe treo dưới ghim bãi: bấm mở xe. */
+export type StationTag = { vehicleId: string; text: string; tone: "bad" | "warn" | "plain" };
+
+/** Ghim bãi của bản đồ đội xe: số to là số xe dùng được (hay số xe đúng bộ lọc). */
+export type StationBoard = {
+  name: string;
+  count: number;
+  /** "15h cần 9". */
+  line: string | null;
+  short: boolean;
+  /** Bãi thiếu nhiều nhất: viền đỏ. */
+  worst: boolean;
+  tags: readonly StationTag[];
 };
 
 export type MapStation = {
@@ -24,6 +41,8 @@ export type MapStation = {
   radiusM?: number;
   /** Bãi đang thiếu xe theo ngưỡng của vận hành; không truyền thì coi là thiếu khi không còn xe. */
   short?: boolean;
+  /** Có thì ghim quản trị vẽ bảng số của bản đồ đội xe thay cho số đỗ trên sức chứa. */
+  board?: StationBoard;
 };
 
 export type MapViewState = { center: LngLat; zoom: number };

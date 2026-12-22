@@ -1,268 +1,424 @@
-// Hàng việc, khối duy nhất của cột bên trái màn giám sát (story 5.7, K3; audit 21/12 A1). Khối
-// "Tình hình" đã gộp vào đây (F-01): số lớn duy nhất là số việc quá hạn của Cơ sở đang xem (F-04);
-// danh sách Cảnh báo và Báo hỏng theo độ trễ, chỉ dòng đầu có nút "Nhận việc"; K1, K2, cao điểm là
-// tối đa hai dòng có chấm; cuối khối là "Cảnh báo 5 · Phiếu hỏng 3" (F-07), mỗi vế tới đúng trang. Mọi
-// số việc đếm bằng `jobCounts` trên cùng truy vấn với chuông và thanh bên. Tối đa 3 việc và chỉ những
-// việc hiện trọn trong cột (màn thấp thì ít hơn). Bấm dòng mở panel Xe. Thu gọn được.
-import { type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+// Khung trái của bản đồ đội xe (audit 22/12, thay "Hàng việc" và "Tình hình"): xếp theo điều phải làm,
+// không theo thứ tự phiếu. Việc khẩn; bãi thiếu xe và lệnh chở; xe hỏng vẫn cho thuê; xe cần sạc; việc
+// khác chưa ai nhận; việc đang có người làm. Không giấu việc nào: khung dài thì cuộn bên trong. Một nút
+// tô đầy duy nhất là "Chép lệnh chở".
+import { type ReactNode, useMemo, useState } from "react";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/Button";
-import { Icon } from "@/components/Icon";
 import { ListSkeleton, LoadError } from "@/components/LoadState";
-import { TaskRow } from "@/components/TaskRow";
 import { SHELL_TEXT, MONITOR_TEXT as T } from "@/copy/admin";
 import { errorText } from "@/copy/errors";
+import { lowFirst, SHIFT_TEXT as S, stationShort } from "@/copy/reportDecide";
+import { RISK_TEXT } from "@/copy/risk";
+import { MAINTENANCE_BLOCK_TEXT } from "@/copy/vehiclePanel";
 import { cn } from "@/lib/utils";
 import type { CampusKey } from "@/map/campuses";
-import { ADMIN_PATHS } from "../nav";
+import { ConfirmPair } from "../ConfirmPair";
+import { CopyOrder } from "../reports/sheet";
+import { useEnterMaintenance } from "../risk/queries";
 import { usePerms } from "../shell";
-import { linkClass } from "../ui";
-import { CAMPUS_ORDER, type StaffVehicle } from "./fleetData";
-import {
-  LeadFigure,
-  OverlayCard,
-  type Pickers,
-  SituationRow,
-  useSituationLines,
-} from "./MonitorStrip";
-import {
-  campusLabel,
-  isCleared,
-  jobCounts,
-  jobsByLateness,
-  overdueElsewhere,
-  queueLead,
-  type WorkItem,
-  workDetail,
-  workWhat,
-} from "./monitorData";
+import { damageKind, groupJobs, type Lot, type LotPlan } from "./boardData";
+import type { StaffVehicle } from "./fleetData";
+import { isCleared, jobsByLateness, type WorkItem, workDetail, workWhat } from "./monitorData";
 import { useClaimJob, useWorkQueue } from "./monitorQueries";
+import { blockReasons } from "./panelData";
 
-/** Số việc hiện trên bản đồ; còn lại xem ở trang Cảnh báo, Phiếu hỏng. */
-export const QUEUE_SHOWN = 3;
+const upFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const lotName = (name: string | null) => (name ? upFirst(stationShort(name)) : null);
 
-/** Số dòng đầu của danh sách hiện trọn trong cột panel; từ dòng bị cắt dở trở đi thì ẩn hẳn và khung
- * co lại vừa các dòng còn hiện. Đo lại khi cửa sổ đổi cỡ hoặc khi `content` (việc, chữ) đổi. */
-function useWholeRows(
-  ref: RefObject<HTMLUListElement | null>,
-  rows: number,
-  content: string,
-): number {
-  const [fit, setFit] = useState(rows);
-  useLayoutEffect(() => {
-    const ul = ref.current;
-    if (!ul || !content) {
-      setFit(rows);
-      return;
-    }
-    const measure = () => {
-      ul.style.maxHeight = "";
-      const limit = ul.clientHeight + 1;
-      let n = 0;
-      let bottom = 0;
-      let cut = false;
-      for (const li of Array.from(ul.children) as HTMLElement[]) {
-        const end = li.offsetTop - ul.offsetTop + li.offsetHeight;
-        cut ||= end > limit;
-        li.style.visibility = cut ? "hidden" : "";
-        if (!cut) {
-          n += 1;
-          bottom = end;
-        }
-      }
-      if (cut) ul.style.maxHeight = `${bottom}px`;
-      setFit(n);
-    };
-    measure();
-    const column = ul.closest("section")?.parentElement;
-    const ro = new ResizeObserver(measure);
-    if (column) ro.observe(column);
-    return () => {
-      ro.disconnect();
-      ul.style.maxHeight = "";
-    };
-  }, [ref, rows, content]);
-  return Math.min(fit, rows);
+/** Một nhóm việc: đường kẻ ngăn, tiêu đề đậm. */
+function Group({ title, children }: { title?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="border-line border-t pt-3.5 first:border-t-0 first:pt-0">
+      {title ? <h3 className="m-0 font-semibold text-body-md text-ink">{title}</h3> : null}
+      {children}
+    </section>
+  );
+}
+
+/** Bãi: xe dùng được là vạch đặc, xe còn thiếu là vạch viền đỏ, xe dư là vạch xám. */
+function LotRow({ lot, onPick }: { lot: Lot; onPick: () => void }) {
+  const bars = Math.max(lot.usable, lot.need);
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onPick}
+        className="-mx-2 grid min-h-9 w-[calc(100%+16px)] cursor-pointer grid-cols-[96px_minmax(0,1fr)_58px] items-center gap-2.5 rounded-md px-2 text-left text-body-md text-ink hover:bg-mist"
+      >
+        <span className="truncate">{lotName(lot.name)}</span>
+        <span aria-hidden className="flex gap-[3px]">
+          {Array.from({ length: bars }, (_, i) => (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: vạch xe không có mã
+              key={i}
+              className={cn(
+                "h-3.5 min-w-0 max-w-[9px] flex-1 rounded-[3px]",
+                i >= lot.usable
+                  ? "border-[1.5px] border-danger"
+                  : i < lot.need
+                    ? "bg-ink"
+                    : "bg-line",
+              )}
+            />
+          ))}
+        </span>
+        <span
+          className={cn(
+            "whitespace-nowrap text-right font-semibold num",
+            lot.gap < 0 ? "text-danger-strong" : "text-ink",
+          )}
+        >
+          {lot.gap < 0 ? T.lotShort(-lot.gap) : lot.gap > 0 ? T.lotSpare(lot.gap) : T.lotEven}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function Shortage({
+  plan,
+  skip,
+  onPickLot,
+}: {
+  plan: LotPlan;
+  /** Mã xe không chở theo bãi: xe đang hỏng, xe cần kiểm. */
+  skip: ReadonlyMap<string, readonly string[]>;
+  onPickLot: (id: string) => void;
+}) {
+  if (!plan.worst) return null;
+  const to = plan.worst.name;
+  const n = plan.moves.reduce((a, m) => a + m.n, 0);
+  const codes = plan.moves.flatMap((m) => skip.get(m.from.id) ?? []);
+  const [, month, day] = plan.day.split("-").map(Number);
+  const order = [
+    S.order(
+      plan.moves.map((m) => S.movePart(m.n, lowFirst(stationShort(m.from.name)))),
+      to,
+      T.hour(plan.hour),
+      `${day}/${month}`,
+    ),
+    codes.length ? S.orderSkip(codes.join(", ")) : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return (
+    <Group>
+      <h2 className="m-0 text-balance font-display-type text-[34px] text-danger-strong uppercase leading-[1.04] num">
+        {T.lead(stationShort(to), -plan.worst.gap)}
+      </h2>
+      <p className="m-0 mt-2.5 mb-1 font-semibold text-body-md text-ink">{T.barsAt(plan.when)}</p>
+      <ul className="m-0 list-none p-0">
+        {plan.lots.map((l) => (
+          <LotRow key={l.id} lot={l} onPick={() => onPickLot(l.id)} />
+        ))}
+      </ul>
+      {plan.moves.length ? (
+        <>
+          <ul className="m-0 mt-2 mb-3 flex list-none flex-col gap-1 p-0 text-body-md text-ink">
+            {plan.moves.map((m) => (
+              <li key={m.from.id} className="flex justify-between gap-3">
+                <span>
+                  {lotName(m.from.name)} <span aria-hidden>→</span>{" "}
+                  <span className="sr-only">{T.moveTo}</span>
+                  {lotName(to)}
+                </span>
+                <b className="font-semibold num">{S.vehicles(m.n)}</b>
+              </li>
+            ))}
+          </ul>
+          <CopyOrder key={order} label={S.copyOrder(n)} text={order} />
+        </>
+      ) : (
+        <p className="m-0 mt-2 text-body-md text-ink">{S.noDonor}</p>
+      )}
+    </Group>
+  );
+}
+
+/** Một việc: tên bấm mở xe, dòng phụ, nút viền bên phải. */
+function JobRow({
+  title,
+  meta,
+  late,
+  onPick,
+  action,
+  error,
+  stack = false,
+}: {
+  title: ReactNode;
+  meta?: string | null;
+  late?: string | null;
+  onPick: () => void;
+  action?: ReactNode;
+  error?: string | null;
+  /** Dòng phụ luôn xuống dòng (việc có tên dài). */
+  stack?: boolean;
+}) {
+  return (
+    <li className="py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <button
+          type="button"
+          onClick={onPick}
+          className="-mx-2 min-h-10 min-w-0 flex-1 cursor-pointer rounded-md px-2 py-1 text-left text-body-md text-ink hover:bg-mist"
+        >
+          {title}
+          {meta ? (
+            <span className={cn("text-ink-secondary", stack ? "block" : "max-[1439px]:block")}>
+              <span aria-hidden className={stack ? "hidden" : "max-[1439px]:hidden"}>
+                {" · "}
+              </span>
+              {meta}
+            </span>
+          ) : null}
+          {late ? <span className="block text-danger-strong num">{late}</span> : null}
+        </button>
+        {action}
+      </div>
+      {error ? (
+        <p role="alert" className="m-0 mt-1 text-body-md text-danger-strong">
+          {error}
+        </p>
+      ) : null}
+    </li>
+  );
 }
 
 export function WorkQueue({
   campus,
   vehicles,
-  ...pick
+  plan,
+  skip,
+  onPickVehicle,
+  onPickStation,
 }: {
   campus: CampusKey;
-  /** Mọi Xe (mọi Cơ sở): Cơ sở và màu chấm của từng việc, nguyên nhân thiếu xe. */
+  /** Mọi Xe (mọi Cơ sở). */
   vehicles: readonly StaffVehicle[];
-} & Pickers) {
+  plan: LotPlan | null;
+  skip: ReadonlyMap<string, readonly string[]>;
+  onPickVehicle: (id: string) => void;
+  onPickStation: (id: string) => void;
+}) {
   const queue = useWorkQueue();
   const perms = usePerms();
   const claim = useClaimJob();
-  const [claimError, setClaimError] = useState<string | null>(null);
-  const [open, setOpen] = useState(true);
+  const enter = useEnterMaintenance();
+  const [asking, setAsking] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const byId = useMemo(() => new Map(vehicles.map((v) => [v.id, v])), [vehicles]);
   const campusOf = useMemo(() => new Map(vehicles.map((v) => [v.id, v.campus])), [vehicles]);
-  const situation = useSituationLines(campus, vehicles);
   const now = Date.now();
-  const items = queue.data ?? [];
-  const jobs = jobsByLateness(items, campus, now, campusOf);
-  // Số lớn chỉ của Cơ sở đang xem; Cơ sở này không có việc quá hạn thì chỉ còn lối sang nơi khác.
-  const lead = queueLead(jobs, overdueElsewhere(items, campus, CAMPUS_ORDER, campusOf), now);
-  const all = jobCounts(items);
+  const jobs = jobsByLateness(queue.data ?? [], campus, now, campusOf);
+  const g = groupJobs(jobs, (id) => byId.get(id)?.status, now);
 
-  const shown = jobs.slice(0, QUEUE_SHOWN);
-  // Một nút "Nhận việc" cho cả khối: việc trễ nhất chưa ai nhận trong các dòng đang hiện.
-  const listRef = useRef<HTMLUListElement>(null);
-  const fit = useWholeRows(
-    listRef,
-    open ? shown.length : 0,
-    open ? shown.map((i) => `${i.kind}:${i.id}:${i.status}`).join() : "",
-  );
-
-  const pickJob = (i: WorkItem) => pick.onPickVehicle(i.vehicle_id);
-  const runClaim = (i: WorkItem) => {
-    setClaimError(null);
-    claim.mutate(i, {
-      onError: (e) => setClaimError(errorText(e instanceof ApiError ? e.code : null)),
-    });
+  const fail = (key: string, text: string | null) =>
+    setErrors(({ [key]: _, ...rest }) => (text ? { ...rest, [key]: text } : rest));
+  const runClaim = async (key: string, items: readonly WorkItem[]) => {
+    fail(key, null);
+    // Lần lượt: một việc lỗi (vừa có người nhận) không chặn các việc còn lại.
+    for (const i of items) {
+      try {
+        await claim.mutateAsync(i);
+      } catch (e) {
+        fail(key, errorText(e instanceof ApiError ? e.code : null));
+      }
+    }
   };
-  // Cảnh báo đã hết điều kiện chỉ còn chờ đóng (trang Cảnh báo): không giao nút tô đầy.
-  const canClaim = (i: WorkItem) =>
+  const claimable = (i: WorkItem) =>
     i.status === "new" &&
     !isCleared(i, now) &&
     perms.has(i.kind === "alert" ? "alert.handle" : "damage.handle");
-  // Chỉ xét các dòng đang hiện trọn: dòng bị ẩn vì cột thấp không giữ nút chính.
-  const claimable = shown.slice(0, fit).find(canClaim);
+  const claimButton = (key: string, items: readonly WorkItem[]) =>
+    items.every(claimable) ? (
+      <Button
+        variant="ghost"
+        size="md"
+        disabled={claim.isPending}
+        onClick={() => void runClaim(key, items)}
+      >
+        {T.claim}
+      </Button>
+    ) : null;
 
-  // Chân khối chỉ khi đã có số thật; vế bằng 0 thì bỏ (luật số 0), lỗi tải không ghi "0".
-  const links = queue.data
-    ? [
-        perms.has("alert.handle") && all.alerts > 0
-          ? { to: ADMIN_PATHS.alerts, text: T.jobAlerts(all.alerts) }
-          : null,
-        perms.has("damage.handle") && all.damage > 0
-          ? { to: ADMIN_PATHS.damage, text: T.jobDamage(all.damage) }
-          : null,
-      ].filter((l) => l !== null)
-    : [];
+  const maintain = (i: WorkItem) => {
+    fail(i.vehicle_id, null);
+    setAsking(null);
+    enter.mutate(i.vehicle_id, {
+      onError: (e) => {
+        const why = blockReasons(e)
+          ?.map((r) => MAINTENANCE_BLOCK_TEXT[r])
+          .join(" ");
+        fail(
+          i.vehicle_id,
+          RISK_TEXT.blocked(
+            i.vehicle_code,
+            why || errorText(e instanceof ApiError ? e.code : null),
+          ),
+        );
+      },
+    });
+  };
 
+  const single = (i: WorkItem) => {
+    const d = workDetail(i, now);
+    return (
+      <JobRow
+        key={`${i.kind}:${i.id}`}
+        title={<b className="font-semibold">{workWhat(i)}</b>}
+        stack
+        meta={d.text}
+        late={d.late}
+        onPick={() => onPickVehicle(i.vehicle_id)}
+        action={claimButton(i.id, [i])}
+        error={errors[i.id]}
+      />
+    );
+  };
+
+  const calm = !!queue.data && !jobs.length && !plan?.worst;
   return (
-    <OverlayCard
-      title={T.queueTitle}
-      className="flex min-h-0 shrink flex-col"
-      aside={
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-label={open ? T.collapse : T.expand}
-          onClick={() => setOpen(!open)}
-          className="-m-1.5 grid size-8 cursor-pointer place-items-center rounded-full text-ink hover:bg-mist"
-        >
-          <Icon name="down" size={16} className={open ? "rotate-180" : undefined} />
-        </button>
-      }
+    <section
+      aria-label={T.queueTitle}
+      className="pointer-events-auto flex min-h-0 w-full shrink flex-col gap-3.5 overflow-y-auto rounded-xl bg-card p-5 text-ink"
     >
-      {lead.figure || lead.elsewhere.length ? (
-        <div className="mb-1 flex flex-col gap-1">
-          {lead.figure ? <LeadFigure text={lead.figure} tone="alert" /> : null}
-          {lead.elsewhere.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => pick.onPickCampus(c)}
-              className="-mx-1 flex min-h-touch cursor-pointer items-center justify-between gap-2 rounded-md px-1 text-left font-semibold text-body-lg text-ink hover:bg-mist"
-            >
-              {T.leadElsewhere(campusLabel(c))}
-              <Icon name="chev" size={16} />
-            </button>
-          ))}
-        </div>
+      {g.urgent.length ? (
+        <Group>
+          <ul className="m-0 list-none p-0">{g.urgent.map(single)}</ul>
+        </Group>
       ) : null}
-      {open ? (
-        <>
-          {queue.isPending ? (
-            <ListSkeleton label={T.loading} rows={3} />
-          ) : queue.isError && !queue.data ? (
-            <LoadError
-              compact
-              text={T.loadError}
-              retry={SHELL_TEXT.retry}
-              onRetry={() => queue.refetch()}
-            />
-          ) : jobs.length === 0 ? (
-            <p className="m-0 text-body-md text-ink-secondary">
-              {T.emptyQueue(campusLabel(campus))}
-            </p>
-          ) : (
-            <ul ref={listRef} className="-mx-1 m-0 min-h-0 overflow-hidden p-0">
-              {shown.map((i) => {
-                const d = workDetail(i, now);
-                return (
-                  <TaskRow
-                    key={`${i.kind}:${i.id}`}
-                    status={byId.get(i.vehicle_id)?.status}
-                    title={workWhat(i)}
-                    meta={
-                      d.late ? (
-                        <>
-                          <span className="text-danger-strong">{d.late}</span> · {d.text}
-                        </>
-                      ) : (
-                        d.text
-                      )
-                    }
-                    onSelect={() => pickJob(i)}
-                    action={
-                      i === claimable ? (
-                        <>
-                          <Button
-                            size="md"
-                            className="self-start"
-                            disabled={claim.isPending}
-                            onClick={() => runClaim(i)}
-                          >
-                            {T.claim}
-                          </Button>
-                          {claimError ? (
-                            <span role="alert" className="text-body-md text-danger-strong">
-                              {claimError}
-                            </span>
-                          ) : null}
-                        </>
-                      ) : null
-                    }
-                  />
-                );
-              })}
-            </ul>
-          )}
-          {situation.length ? (
-            <ul className="m-0 mt-2 flex list-none flex-col border-line border-t p-0 pt-1.5">
-              {situation.map((l) => (
-                <li key={l.key}>
-                  <SituationRow line={l} pick={pick} />
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {links.length ? (
-            <p
-              className={cn(
-                "m-0 mt-2 shrink-0 border-line border-t pt-2 text-body-md text-ink-secondary num",
-              )}
-            >
-              {links.map((l, k) => (
-                <span key={l.to}>
-                  {k > 0 ? T.jobSep : null}
-                  <Link to={l.to} className={linkClass}>
-                    {l.text}
-                  </Link>
+      {plan?.worst ? <Shortage plan={plan} skip={skip} onPickLot={onPickStation} /> : null}
+      {queue.isPending ? (
+        <ListSkeleton label={T.loading} rows={3} />
+      ) : queue.isError && !queue.data ? (
+        <LoadError
+          compact
+          text={T.loadError}
+          retry={SHELL_TEXT.retry}
+          onRetry={() => queue.refetch()}
+        />
+      ) : null}
+      {calm ? <p className="m-0 text-body-md text-ink">{T.calm}</p> : null}
+      {g.rented.length ? (
+        <Group title={T.rentedTitle}>
+          <ul className="m-0 list-none p-0">
+            {g.rented.map((i) => (
+              <JobRow
+                key={i.id}
+                title={
+                  <>
+                    <b className="mr-2 font-semibold num">{i.vehicle_code}</b>
+                    {damageKind(i.category) ?? ""}
+                  </>
+                }
+                meta={lotName(i.station_name)}
+                onPick={() => onPickVehicle(i.vehicle_id)}
+                action={
+                  !perms.has("fleet.command") ? null : asking === i.vehicle_id ? (
+                    <ConfirmPair
+                      confirm={RISK_TEXT.enter}
+                      pending={enter.isPending}
+                      onConfirm={() => maintain(i)}
+                      onCancel={() => setAsking(null)}
+                    />
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="md"
+                      disabled={enter.isPending}
+                      onClick={() => setAsking(i.vehicle_id)}
+                    >
+                      {enter.isPending && enter.variables === i.vehicle_id
+                        ? RISK_TEXT.entering
+                        : RISK_TEXT.enter}
+                    </Button>
+                  )
+                }
+                error={errors[i.vehicle_id]}
+              />
+            ))}
+          </ul>
+        </Group>
+      ) : null}
+      {g.charge.length ? (
+        <Group
+          title={
+            <>
+              {T.chargeTitle}
+              {g.charge.length === 1 && g.charge[0].station ? (
+                <span className="font-normal text-ink-secondary">
+                  {" · "}
+                  {lotName(g.charge[0].station)}
                 </span>
-              ))}
-            </p>
-          ) : null}
-        </>
+              ) : null}
+            </>
+          }
+        >
+          <ul className="m-0 list-none p-0">
+            {g.charge.map((c) => {
+              const key = `charge:${c.station}`;
+              return (
+                <li key={key} className="py-1.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-1 text-body-md">
+                      {c.items.map((i) => (
+                        <button
+                          key={i.id}
+                          type="button"
+                          onClick={() => onPickVehicle(i.vehicle_id)}
+                          className="-ml-2 min-h-10 cursor-pointer whitespace-nowrap rounded-md px-2 hover:bg-mist num"
+                        >
+                          <b className="font-semibold">{i.vehicle_code}</b>{" "}
+                          {T.percent(byId.get(i.vehicle_id)?.battery_pct ?? 0)}
+                        </button>
+                      ))}
+                      {g.charge.length > 1 && c.station ? (
+                        <span className="w-full text-ink-secondary">{lotName(c.station)}</span>
+                      ) : null}
+                    </span>
+                    {claimButton(key, c.items)}
+                  </div>
+                  {errors[key] ? (
+                    <p role="alert" className="m-0 mt-1 text-body-md text-danger-strong">
+                      {errors[key]}
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </Group>
       ) : null}
-    </OverlayCard>
+      {g.other.length ? (
+        <Group>
+          <ul className="m-0 list-none p-0">{g.other.map(single)}</ul>
+        </Group>
+      ) : null}
+      {g.doing.length ? (
+        <Group>
+          <ul className="m-0 list-none p-0">
+            {g.doing.map((i) => {
+              const late = workDetail(i, now).late;
+              return (
+                <li key={`${i.kind}:${i.id}`}>
+                  <button
+                    type="button"
+                    onClick={() => onPickVehicle(i.vehicle_id)}
+                    className="-mx-2 flex min-h-10 w-[calc(100%+16px)] cursor-pointer items-center justify-between gap-3 rounded-md px-2 text-left text-body-md text-ink-secondary hover:bg-mist"
+                  >
+                    <span className="min-w-0">
+                      {i.kind === "damage" ? T.repairing(i.vehicle_code) : workWhat(i)}
+                      {i.assignee_name ? ` · ${i.assignee_name}` : ""}
+                    </span>
+                    {late ? <span className="shrink-0 num">{late}</span> : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Group>
+      ) : null}
+    </section>
   );
 }

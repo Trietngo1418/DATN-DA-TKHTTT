@@ -3,7 +3,13 @@
 // viền ba Cơ sở. Bấm hoặc chạm chấm thì báo `onSelectVehicle(id)`; bấm nền thì báo `null`.
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./map.css";
-import { type GeoJSONSource, Map as MapLibre, type MapMouseEvent, Marker } from "maplibre-gl";
+import {
+  type GeoJSONSource,
+  Map as MapLibre,
+  type LngLat as MapLngLat,
+  type MapMouseEvent,
+  Marker,
+} from "maplibre-gl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { MAP_TEXT } from "@/copy/map";
@@ -18,9 +24,9 @@ import {
   type LngLat,
 } from "./campuses";
 import { ensureMapRuntime } from "./protocol";
-import { stationPin } from "./stations";
+import { placePins, stationBoardPin, stationPin, vehicleTag } from "./stations";
 import { buildStyle, cssTokenColor, TILE_BOUNDS } from "./style";
-import type { MapStation, MapVehicle, MapViewState } from "./types";
+import type { MapStation, MapVehicle, MapViewState, StationTag } from "./types";
 import { addDotImages, nearestHit, vehicleFeatures } from "./vehicles";
 
 export const DEFAULT_VIEW: MapViewState = { center: CAMPUS_CENTERS.N, zoom: 16.4 };
@@ -35,6 +41,12 @@ type MapViewProps = {
   zoomOutLabel: string;
   selectedVehicleId?: string | null;
   onSelectVehicle?: (id: string | null) => void;
+  /** Bấm ghim bãi có `board` (bản đồ đội xe). */
+  onSelectStation?: (id: string) => void;
+  /** Thẻ mã xe đặt ngay tại xe: xe có việc mà không đỗ ở bãi. */
+  vehicleTags?: readonly { tag: StationTag; position: LngLat }[];
+  /** Xe đang đỗ chỉ vẽ chấm từ độ phóng này (ghim bãi đã có số); chỉ đọc lúc tạo bản đồ. */
+  dotsFromZoom?: number;
   initialView?: MapViewState;
   showCampuses?: boolean;
   className?: string;
@@ -82,6 +94,7 @@ type MapViewProps = {
   initialBounds?: readonly [LngLat, LngLat];
 };
 
+const NO_TAGS: NonNullable<MapViewProps["vehicleTags"]> = [];
 const SRC_VEHICLES = "vehicles";
 const SRC_CAMPUSES = "campuses";
 
@@ -105,6 +118,9 @@ export function MapView({
   zoomOutLabel,
   selectedVehicleId = null,
   onSelectVehicle,
+  onSelectStation,
+  vehicleTags = NO_TAGS,
+  dotsFromZoom,
   initialView,
   showCampuses = true,
   className,
@@ -130,6 +146,8 @@ export function MapView({
   const markers = useRef<Marker[]>([]);
   const onSelect = useRef(onSelectVehicle);
   onSelect.current = onSelectVehicle;
+  const onStation = useRef(onSelectStation);
+  onStation.current = onSelectStation;
   const [ready, setReady] = useState(false);
   const selectedRef = useRef(selectedVehicleId);
   selectedRef.current = selectedVehicleId;
@@ -245,7 +263,12 @@ export function MapView({
         id: "vehicle-hit",
         type: "circle",
         source: SRC_VEHICLES,
-        paint: { "circle-radius": 22, "circle-opacity": 0 },
+        paint: {
+          "circle-radius": dotsFromZoom
+            ? ["step", ["zoom"], ["case", ["get", "loose"], 22, 0], dotsFromZoom, 22]
+            : 22,
+          "circle-opacity": 0,
+        },
       });
       map.addLayer({
         id: "vehicle-selected",
@@ -307,6 +330,7 @@ export function MapView({
     };
   }, []);
 
+  const beforeFollow = useRef<{ center: MapLngLat; zoom: number } | null>(null);
   // Đổi Cơ sở: bay tới khung của Cơ sở mới (lần tạo bản đồ đã đặt khung đầu).
   const fittedCampus = useRef(fitCampus);
   // Lề chỉ đọc lúc bay: đổi lề (đối tượng mới mỗi lần vẽ) không tự bay lại.
@@ -316,6 +340,7 @@ export function MapView({
     const map = mapRef.current;
     if (!map || !fitCampus || initialView || fittedCampus.current === fitCampus) return;
     fittedCampus.current = fitCampus;
+    beforeFollow.current = null;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     map.fitBounds(campusBounds(fitCampus), {
       padding: map.getContainer().clientWidth < 640 ? 12 : (fitPaddingRef.current ?? 48),
@@ -331,8 +356,17 @@ export function MapView({
   const offsetY = followOffset?.[1] ?? 0;
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map || followLon === undefined || followLat === undefined) return;
+    if (!ready || !map) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (followLon === undefined || followLat === undefined) {
+      // Bản đồ đội xe: đóng panel thì về khung trước đó, trừ khi người dùng đã đổi độ phóng.
+      const from = beforeFollow.current;
+      beforeFollow.current = null;
+      if (from && onStation.current && Math.abs(map.getZoom() - from.zoom) < 0.05)
+        map.easeTo({ center: from.center, duration: reduce ? 0 : 600 });
+      return;
+    }
+    beforeFollow.current ??= { center: map.getCenter(), zoom: map.getZoom() };
     map.easeTo({
       center: [followLon, followLat],
       duration: reduce ? 0 : 600,
@@ -365,13 +399,21 @@ export function MapView({
     const map = mapRef.current;
     if (!ready || !map) return;
     map.setFilter("vehicle-selected", ["==", ["get", "id"], selectedVehicleId ?? ""]);
+    if (dotsFromZoom)
+      map.setPaintProperty("vehicle-dots", "icon-opacity", [
+        "step",
+        ["zoom"],
+        ["case", ["any", ["get", "loose"], ["==", ["get", "id"], selectedVehicleId ?? ""]], 1, 0],
+        dotsFromZoom,
+        1,
+      ]);
     map.setLayoutProperty("vehicle-dots", "symbol-sort-key", [
       "case",
       ["==", ["get", "id"], selectedVehicleId ?? ""],
       1,
       0,
     ]);
-  }, [ready, selectedVehicleId]);
+  }, [ready, selectedVehicleId, dotsFromZoom]);
 
   // Ghim Bãi xe (marker HTML, ít phần tử).
   useEffect(() => {
@@ -379,15 +421,56 @@ export function MapView({
     if (!ready || !map) return;
     for (const m of markers.current) m.remove();
     markers.current = stations.map((s) =>
-      new Marker({ element: stationPin(s, mode), anchor: "bottom", offset: [0, -16] })
+      new Marker({
+        element: s.board
+          ? stationBoardPin(
+              s.board,
+              () => onStation.current?.(s.id),
+              (id) => onSelect.current?.(id),
+            )
+          : stationPin(s, mode),
+        anchor: "bottom",
+        offset: [0, -16],
+      })
         .setLngLat(s.position)
         .addTo(map),
     );
+    // Bảng số có thể nằm lệch bên: chấm mực đánh dấu đúng chỗ của bãi.
+    const spots = stations
+      .filter((s) => s.board)
+      .map((s) => {
+        const dot = document.createElement("span");
+        dot.className =
+          "pointer-events-none size-2.5 rounded-full border-2 border-card bg-ink box-content";
+        return new Marker({ element: dot }).setLngLat(s.position).addTo(map);
+      });
+    const boards = stations.some((s) => s.board);
     // Ghim nằm ngay trên vòng xe của bãi, không đè lên chấm: nhấc theo bán kính bãi đổi ra px ở mức phóng hiện tại.
     const lift = () => {
       const mPerPx =
         (40_075_016.686 * Math.cos((map.getCenter().lat * Math.PI) / 180)) /
         (512 * 2 ** map.getZoom());
+      if (boards) {
+        const at = placePins(
+          stations.map((s, i) => {
+            const e = markers.current[i]?.getElement();
+            return {
+              ...map.project(s.position),
+              w: e?.offsetWidth ?? 0,
+              h: e?.offsetHeight ?? 0,
+              // Nhìn gần thì chừa vòng xe của bãi.
+              gap:
+                dotsFromZoom && map.getZoom() < dotsFromZoom
+                  ? 12
+                  : Math.min(120, (s.radiusM ?? 0) / mPerPx) + 14,
+            };
+          }),
+        );
+        markers.current.forEach((m, i) => {
+          if (at[i]) m.setOffset(at[i]);
+        });
+        return;
+      }
       markers.current.forEach((m, i) => {
         const r = stations[i]?.radiusM ?? 0;
         m.setOffset([0, -(Math.min(120, r / mPerPx) + 14)]);
@@ -397,8 +480,27 @@ export function MapView({
     map.on("zoom", lift);
     return () => {
       map.off("zoom", lift);
+      for (const m of spots) m.remove();
     };
-  }, [ready, stations, mode]);
+  }, [ready, stations, mode, dotsFromZoom]);
+
+  // Thẻ mã của xe có việc mà không đỗ ở bãi.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !vehicleTags.length) return;
+    const list = vehicleTags.map(({ tag, position }) =>
+      new Marker({
+        element: vehicleTag(tag, (id) => onSelect.current?.(id)),
+        anchor: "bottom",
+        offset: [0, -16],
+      })
+        .setLngLat(position)
+        .addTo(map),
+    );
+    return () => {
+      for (const m of list) m.remove();
+    };
+  }, [ready, vehicleTags]);
 
   const zoom = (delta: number) => {
     const map = mapRef.current;

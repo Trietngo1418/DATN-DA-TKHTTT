@@ -47,7 +47,7 @@ export async function addDotImages(map: MapLibre, color: TokenColor): Promise<vo
   await Promise.all(jobs);
 }
 
-export type VehicleProps = { id: string; code: string; icon: string };
+export type VehicleProps = { id: string; code: string; icon: string; loose: boolean };
 
 /** Người thuê chỉ thấy xe sẵn sàng; quản trị thấy mọi trạng thái. */
 export function vehicleFeatures(
@@ -65,6 +65,7 @@ export function vehicleFeatures(
         id: v.id,
         code: v.code,
         icon: dotImageId({ vehicleType: v.vehicleType, status: v.status, mode }),
+        loose: v.loose ?? false,
       },
     })),
   };

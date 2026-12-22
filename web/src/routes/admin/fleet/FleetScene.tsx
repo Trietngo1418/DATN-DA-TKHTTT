@@ -7,8 +7,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { components } from "@/api/schema";
 import { Icon } from "@/components/Icon";
 import { SegmentedToggle } from "@/components/SegmentedToggle";
+import { MAP_TEXT } from "@/copy/map";
 import { SCENE_VIEWS, type SceneView, SCENE_TEXT as T } from "@/copy/scene";
 import { cn } from "@/lib/utils";
+import type { MapStation, StationBoard } from "@/map/types";
 import { geoToScene } from "@/three/geo";
 import { CampusScene, type CampusView } from "@/three/scene/CampusScene";
 import { LiveFleet } from "@/three/scene/LiveFleet";
@@ -51,15 +53,14 @@ function reducedMotion(): boolean {
 
 function StationPin({
   station,
-  available,
+  board,
   onSelect,
 }: {
   station: Station;
-  available: number;
+  board: StationBoard;
   onSelect: () => void;
 }) {
   const c = geoToScene(station.lon, station.lat);
-  const short = station.parked === 0;
   return (
     <Html position={[c.x, 0.2, c.z]} zIndexRange={[15, 5]}>
       {/* Chỉ viên tên là nút: cuống và chân không bắt chuột, để bấm được Xe đỗ ngay dưới ghim. */}
@@ -70,20 +71,29 @@ function StationPin({
             e.stopPropagation();
             onSelect();
           }}
-          aria-label={T.stationLabel(station.name, station.parked, station.capacity, available)}
-          className="pointer-events-auto inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border-[1.2px] border-ink bg-card py-0.5 pr-2.5 pl-1 hover:bg-mist"
+          aria-label={MAP_TEXT.stationBoard(board.name, board.count, board.line)}
+          className={cn(
+            "pointer-events-auto inline-flex cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-lg bg-card py-2 pr-3.5 pl-3 text-left ring-line hover:bg-mist",
+            board.worst ? "ring-2 ring-danger" : "ring-1",
+          )}
         >
           <span
             className={cn(
-              "rounded-full px-1.5 py-0.5 font-semibold text-[13px] leading-none num",
-              short ? "bg-yellow text-ink" : "text-ink",
+              "font-display-type text-[34px] leading-none num",
+              board.worst || (board.short && board.count === 0) ? "text-danger-strong" : "text-ink",
             )}
           >
-            {station.parked}/{station.capacity}
+            {board.count}
           </span>
-          <span className="font-semibold text-[13px] leading-none text-ink">{station.name}</span>
-          <span className="text-[13px] text-ink-secondary leading-none num">
-            {T.available(available)}
+          <span className="flex flex-col gap-1 text-[14px] leading-none">
+            <span className="font-semibold text-ink">{board.name}</span>
+            {board.line ? (
+              <span
+                className={cn("num", board.short ? "text-danger-strong" : "text-ink-secondary")}
+              >
+                {board.line}
+              </span>
+            ) : null}
           </span>
         </button>
         <span aria-hidden className="h-9 w-px bg-ink" />
@@ -146,6 +156,7 @@ function CameraBar({
 export default function FleetScene({
   vehicles,
   stations,
+  boards,
   selectedId,
   onSelect,
   onSelectStation,
@@ -158,6 +169,7 @@ export default function FleetScene({
   vehicles: readonly StaffVehicle[];
   /** Bãi xe của Cơ sở N. */
   stations: readonly Station[];
+  boards: readonly MapStation[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onSelectStation: (id: string) => void;
@@ -195,13 +207,7 @@ export default function FleetScene({
       })),
     [vehicles, names],
   );
-  const availableAt = useMemo(() => {
-    const out = new Map<string, number>();
-    for (const v of vehicles)
-      if (v.station_id && v.status === "available")
-        out.set(v.station_id, (out.get(v.station_id) ?? 0) + 1);
-    return out;
-  }, [vehicles]);
+  const boardAt = useMemo(() => new Map(boards.map((b) => [b.id, b.board])), [boards]);
 
   // Bấm thông báo nổi: bay tới Xe theo tọa độ mới nhất (Xe đang đỗ thì tâm bãi).
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ bay khi có lệnh mới
@@ -259,14 +265,17 @@ export default function FleetScene({
             onFps={showFps ? setFps : undefined}
           />
           {ready
-            ? stations.map((s) => (
-                <StationPin
-                  key={s.id}
-                  station={s}
-                  available={availableAt.get(s.id) ?? 0}
-                  onSelect={() => onSelectStation(s.id)}
-                />
-              ))
+            ? stations.map((s) => {
+                const board = boardAt.get(s.id);
+                return board ? (
+                  <StationPin
+                    key={s.id}
+                    station={s}
+                    board={board}
+                    onSelect={() => onSelectStation(s.id)}
+                  />
+                ) : null;
+              })
             : null}
         </CampusScene>
       </div>

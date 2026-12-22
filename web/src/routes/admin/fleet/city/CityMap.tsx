@@ -14,8 +14,9 @@ import { CITY_TEXT as T } from "@/copy/scene";
 import { cn } from "@/lib/utils";
 import { CAMPUS_CENTERS, type CampusKey } from "@/map/campuses";
 import { ensureMapRuntime } from "@/map/protocol";
-import { stationPin } from "@/map/stations";
+import { stationBoardPin } from "@/map/stations";
 import { cssTokenColor, mix } from "@/map/style";
+import type { MapStation } from "@/map/types";
 import { addDotImages, nearestHit, vehicleFeatures } from "@/map/vehicles";
 import { CAMPUS_ORDER, type StaffVehicle, toMapVehicles } from "../fleetData";
 import { loadCampusModels } from "./campusModels";
@@ -68,6 +69,7 @@ function applyGround(map: MapLibre, ground: Ground) {
 export default function CityMap({
   vehicles,
   stations,
+  boards,
   campus,
   selectedId,
   onSelect,
@@ -82,6 +84,8 @@ export default function CityMap({
   /** Xe của cả ba Cơ sở, đã lọc theo Loại xe. */
   vehicles: readonly StaffVehicle[];
   stations: readonly Station[];
+  /** Số xe dùng được, số xe cần của từng bãi: cùng ghim với bản đồ 2D. */
+  boards: readonly MapStation[];
   campus: CampusKey;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -113,7 +117,7 @@ export default function CityMap({
   /** Chừa cột Hàng việc bên trái để Cơ sở nằm giữa phần bản đồ còn trống. */
   const padding = useCallback(() => {
     const w = box.current?.clientWidth ?? 0;
-    return { left: w > 900 ? 328 : 0, right: 0, top: w > 900 ? 40 : 0, bottom: 0 };
+    return { left: w > 1160 ? 388 : w > 900 ? 328 : 0, right: 0, top: w > 900 ? 40 : 0, bottom: 0 };
   }, []);
 
   const flyTo = useCallback(
@@ -432,34 +436,22 @@ export default function CityMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map || far) return;
-    const list = stations.map((s) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "cursor-pointer rounded-full";
-      const pin = stationPin(
-        {
-          id: s.id,
-          name: s.name,
-          position: [s.lon, s.lat],
-          available: s.parked,
-          parked: s.parked,
-          capacity: s.capacity,
-        },
-        "admin",
-      );
-      b.setAttribute("aria-label", pin.getAttribute("aria-label") ?? s.name);
-      pin.removeAttribute("role");
-      pin.removeAttribute("aria-label");
-      b.append(pin);
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        pickStation.current(s.id);
-      });
-      return {
-        r: s.radius_m,
-        m: new Marker({ element: b, anchor: "bottom" }).setLngLat([s.lon, s.lat]).addTo(map),
-      };
-    });
+    const list = boards.flatMap((s) =>
+      s.board
+        ? [
+            {
+              r: s.radiusM ?? 0,
+              // Thẻ mã xe để riêng cho nhãn cảnh báo treo trên từng xe 3D.
+              m: new Marker({
+                element: stationBoardPin({ ...s.board, tags: [] }, () => pickStation.current(s.id)),
+                anchor: "bottom",
+              })
+                .setLngLat(s.position)
+                .addTo(map),
+            },
+          ]
+        : [],
+    );
     const lift = () => {
       const px = metersPerPixel(map.getZoom());
       const flat = Math.cos((map.getPitch() * Math.PI) / 180);
@@ -471,7 +463,7 @@ export default function CityMap({
       map.off("move", lift);
       for (const { m } of list) m.remove();
     };
-  }, [ready, far, stations]);
+  }, [ready, far, boards]);
 
   const pickCampus = useRef(onPickCampus);
   pickCampus.current = onPickCampus;

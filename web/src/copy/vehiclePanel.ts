@@ -12,6 +12,7 @@ export const PANEL_TEXT = {
   moving: "đang di chuyển",
   trip: "Chuyến",
   noTrip: "Không có chuyến nào",
+  stillRentable: "Hỏng, vẫn cho thuê",
   tripOf: (name: string, since: string) => `${name} · từ ${since}`,
   returnAsked: "Đã yêu cầu trả xe vì báo hỏng nặng",
   speedBattery: "Tốc độ · pin",

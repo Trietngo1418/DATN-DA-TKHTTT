@@ -3,6 +3,8 @@ export const MAP_TEXT = {
   stationRenter: (name: string, available: number) => `${name}, ${available} xe sẵn sàng`,
   stationAdmin: (name: string, parked: number, capacity: number) =>
     `${name}, ${parked} trên ${capacity} chỗ đang có xe`,
+  stationBoard: (name: string, count: number, line: string | null) =>
+    `${name}, ${count} xe${line ? `, ${line}` : ""}`,
   noWebgl: "Trình duyệt này chưa hiện được bản đồ. Mở bằng Chrome hoặc Safari bản mới.",
 } as const;
 

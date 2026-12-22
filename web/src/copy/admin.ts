@@ -1053,56 +1053,27 @@ export const SIM_TEXT = {
  *  dòng đỏ, vàng nói phần chênh và việc cần làm. */
 export const MONITOR_TEXT = {
   calm: "Chưa có việc gì cần làm ngay.",
-  calmPeak: (slot: string) => `Chưa có việc gì cần làm ngay, các bãi đủ xe cho cao điểm ${slot}.`,
-  // Việc đầu của khối tình hình: số lớn và câu đi kèm. Không nhắc lại số đã có trên chip Loại xe hay
-  // trong chú giải trạng thái.
-  leadShort: (gap: number) => `Thiếu ${gap} xe`,
-  leadShortLine: (usable: number, need: number, cause: string | null) =>
-    `Cần ${need} xe dùng được, đang có ${usable}.${cause ? ` Phần lớn do ${cause}.` : ""}`,
-  leadEmpty: (span: string) => `Hết xe ${span}`,
-  leadEmptyLate: (station: string, more: number) =>
-    `${station}, chuyển xe tới ngay.${more > 0 ? ` Thêm ${more} bãi khác hết xe.` : ""}`,
-  leadEmptySoon: (station: string, left: string, more: number) =>
-    `${station}, chuyển xe tới trong ${left}.${more > 0 ? ` Thêm ${more} bãi khác hết xe.` : ""}`,
-  leadLate: (span: string) => `Quá hạn ${span}`,
-  leadOverdue: (n: number) => `${n} việc quá hạn`,
-  leadElsewhere: (campus: string) => `Sang ${campus} để xử lý`,
-  // Trước cao điểm. `when`: " ngày mai" hoặc ", còn 2 giờ 10".
-  peakWhenTomorrow: " ngày mai",
-  peakWhenLeft: (left: string) => `, còn ${left}`,
-  peakFigure: (gap: number) => `Thiếu ${gap} xe`,
-  peakLead: (station: string, slot: string, when: string) =>
-    `${station} thiếu xe cho cao điểm ${slot}${when}.`,
-  peakDonor: (donor: string, spare: number) => ` Lấy từ ${donor}, bãi này dư ${spare} xe.`,
-  peakNoDonor: " Các bãi khác cùng cơ sở cũng không dư xe.",
-  peakRow: (station: string, gap: number, slot: string, when: string) =>
-    `${station} thiếu ${gap} xe lúc ${slot}${when}`,
-  // K1 Xe dùng được
-  short: (gap: number, cause: string | null) =>
-    cause ? `Thiếu ${gap} xe dùng được, phần lớn do ${cause}` : `Thiếu ${gap} xe dùng được`,
-  cause: {
-    low_battery: "xe pin yếu cần sạc",
-    maintenance: "xe đang bảo trì",
-    offline: "xe mất kết nối",
-  },
-  // K2 Bãi hết xe
-  emptyLate: (station: string, span: string) => `${station} hết xe ${span} · chuyển xe tới ngay`,
-  emptySoon: (station: string, span: string, left: string) =>
-    `${station} hết xe ${span} · chuyển xe tới trong ${left}`,
-  emptyMore: (n: number) => `thêm ${n} bãi khác hết xe`,
-  elsewhere: (station: string, campus: string) => `${station} (${campus})`,
-  // Hàng việc
-  queueTitle: "Hàng việc",
-  collapse: "Thu gọn hàng việc",
-  expand: "Mở hàng việc",
-  emptyQueue: (campus: string) => `Không có việc nào chờ ở ${campus}.`,
-  loadError: "Chưa tải được hàng việc.",
-  loading: "Đang tải hàng việc",
+  // Bãi thiếu xe (audit 22/12): câu to, nhãn của các vạch, từng bãi.
+  lead: (station: string, gap: number) => `${station} thiếu ${gap} xe`,
+  barsAt: (when: string) => `Xe dùng được so với nhu cầu lúc ${when}`,
+  hour: (h: number) => `${h}h`,
+  hourMorning: (h: number) => `${h}h sáng mai`,
+  hourTomorrow: (h: number) => `${h}h ngày mai`,
+  needAt: (when: string, n: number) => `${when} cần ${n}`,
+  lotShort: (n: number) => `thiếu ${n}`,
+  lotSpare: (n: number) => `dư ${n}`,
+  lotEven: "vừa đủ",
+  moveTo: "sang ",
+  // Việc theo nhóm.
+  queueTitle: "Việc cần làm",
+  rentedTitle: "Xe hỏng vẫn đang cho thuê",
+  chargeTitle: "Cần sạc",
+  repairing: (code: string) => `${code} đang sửa`,
+  percent: (n: number) => `${n}%`,
+  batteryTag: (code: string, pct: number) => `${code} ${pct}%`,
+  loadError: "Chưa tải được việc cần làm.",
+  loading: "Đang tải việc cần làm",
   otherCampus: (campus: string, n: number) => `${campus} · ${n} việc`,
-  // Một nguồn đếm (quyết định 5B): mỗi vế là một lối tới đúng trang.
-  jobAlerts: (n: number) => `Cảnh báo ${n}`,
-  jobDamage: (n: number) => `Phiếu hỏng ${n}`,
-  jobSep: " · ",
   claim: "Nhận việc",
   wait: (span: string) => `chờ ${span}`,
   claimIn: (span: string) => `nhận trong ${span}`,
@@ -1110,7 +1081,17 @@ export const MONITOR_TEXT = {
   late: (span: string) => `quá hạn ${span}`,
   damage: (code: string, severity: string) => `${code} báo hỏng ${severity}`,
   photo: (code: string) => `Ảnh trả xe ${code} chờ xét`,
-  chip: { working: "Đang xử lý" },
+  // Bộ lọc tình trạng xe.
+  stateFilter: "Lọc theo tình trạng xe",
+  states: {
+    all: "Tất cả",
+    broken: "Đang hỏng",
+    low: "Pin yếu",
+    usable: "Dùng được",
+    riding: "Đang thuê",
+    offline: "Mất kết nối",
+  },
+  anyType: "Mọi loại xe",
   // Thời lượng: dưới 1 giờ theo phút, dưới 1 ngày theo giờ, từ 1 ngày chỉ ghi ngày (F-12).
   minutes: (n: number) => `${n} phút`,
   hours: (h: number, m: number) => (m === 0 ? `${h} giờ` : `${h} giờ ${m}`),

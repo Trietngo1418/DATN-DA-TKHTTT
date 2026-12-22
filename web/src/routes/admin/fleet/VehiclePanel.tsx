@@ -10,6 +10,7 @@ import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { FloatingPanel } from "@/components/FloatingPanel";
 import { InlineConfirm } from "@/components/InlineConfirm";
+import { MONITOR_TEXT } from "@/copy/admin";
 import { ALERT_KIND_TEXT, ALERT_TEXT } from "@/copy/alerts";
 import { DAMAGE_CATEGORY_TEXT, DAMAGE_SEVERITY_TEXT } from "@/copy/damage";
 import { errorText } from "@/copy/errors";
@@ -17,10 +18,12 @@ import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { MAINTENANCE_BLOCK_TEXT, PANEL_TEXT as T } from "@/copy/vehiclePanel";
 import { formatDate, formatPercent, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ConfirmPair } from "../ConfirmPair";
 import { dueAt } from "../damage/damageData";
 import { ADMIN_PATHS } from "../nav";
 import { usePerms } from "../shell";
 import { linkClass } from "../ui";
+import { span } from "./monitorData";
 import { useClaimJob } from "./monitorQueries";
 import {
   blockReasons,
@@ -107,6 +110,17 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** Hạn của phiếu: chưa tới thì ghi giờ hạn, đã trễ thì ghi trễ bao lâu. */
+function DueText({ at }: { at: number | string | Date }) {
+  const due = new Date(at);
+  const late = (Date.now() - due.getTime()) / 60_000;
+  return late > 0 ? (
+    <span className="text-danger-strong">{MONITOR_TEXT.late(span(late))}</span>
+  ) : (
+    T.dueBy(when(due.toISOString()))
+  );
+}
+
 function PanelContent({ p }: { p: VehiclePanelData }) {
   const perms = usePerms();
   const canCommand = perms.has("fleet.command");
@@ -119,7 +133,12 @@ function PanelContent({ p }: { p: VehiclePanelData }) {
     <>
       <div className="flex items-end justify-between gap-3">
         <b className="font-display-type text-display-xs uppercase leading-none">{p.code}</b>
-        <Badge status={p.status}>{VEHICLE_STATUS_TEXT[p.status]}</Badge>
+        {/* Có phiếu hỏng mà người thuê vẫn thuê được: không ghi "Sẵn sàng" màu xanh. */}
+        {p.status === "available" && p.damage_reports.length ? (
+          <Badge tone="danger">{T.stillRentable}</Badge>
+        ) : (
+          <Badge status={p.status}>{VEHICLE_STATUS_TEXT[p.status]}</Badge>
+        )}
       </div>
       {/* Loại xe ở dòng phụ dưới mã, không làm nhãn mono trên đầu panel (luật chữ R8). */}
       <p className="m-0 mt-2 text-body-md text-ink-secondary">
@@ -128,20 +147,22 @@ function PanelContent({ p }: { p: VehiclePanelData }) {
       </p>
       <OpenWork p={p} />
       <dl className="mt-3 flex flex-col text-body-md">
-        <Row label={T.trip}>
-          {p.trip ? (
-            <>
-              {T.tripOf(p.trip.renter_name ?? T.someRenter, when(p.trip.started_at))}
-              {p.trip.return_requested_at ? (
-                <span className="block text-body-md font-normal text-danger-strong">
-                  {T.returnAsked}
-                </span>
-              ) : null}
-            </>
-          ) : (
-            <span className={cn(movingNoTrip && "text-danger-strong")}>{T.noTrip}</span>
-          )}
-        </Row>
+        {p.trip || movingNoTrip ? (
+          <Row label={T.trip}>
+            {p.trip ? (
+              <>
+                {T.tripOf(p.trip.renter_name ?? T.someRenter, when(p.trip.started_at))}
+                {p.trip.return_requested_at ? (
+                  <span className="block text-body-md font-normal text-danger-strong">
+                    {T.returnAsked}
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              <span className="text-danger-strong">{T.noTrip}</span>
+            )}
+          </Row>
+        ) : null}
         {hasBattery ? (
           <Row label={T.speedBattery}>{speed ? T.speedBatteryValue(speed, battery) : battery}</Row>
         ) : (
@@ -323,7 +344,9 @@ function Commands({ p }: { p: VehiclePanelData }) {
 function useMaintenanceButton({ p }: { p: VehiclePanelData }) {
   const set = useSetMaintenance(p.id);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
   const action = p.maintenance.action;
+  const broken = action === "enter" && p.damage_reports.length > 0;
   // Lý do chặn lấy từ máy chủ; 409 `MAINTENANCE_BLOCKED` làm panel tải lại nên lý do mới hiện ngay.
   const reasons = p.maintenance.blocked_reasons;
   const blocked = reasons.length > 0 || set.isPending;
@@ -331,6 +354,7 @@ function useMaintenanceButton({ p }: { p: VehiclePanelData }) {
 
   const run = () => {
     if (blocked) return;
+    setAsking(false);
     setError(null);
     set.mutate(action, {
       onError: (e) => {
@@ -343,14 +367,21 @@ function useMaintenanceButton({ p }: { p: VehiclePanelData }) {
   };
 
   return {
-    button: (
+    button: asking ? (
+      <ConfirmPair
+        confirm={T.enter}
+        pending={set.isPending}
+        onConfirm={run}
+        onCancel={() => setAsking(false)}
+      />
+    ) : (
       <Button
-        variant="ghost"
+        variant={broken && !blocked ? undefined : "ghost"}
         size="md"
-        className={cn("px-3", SOFT_DISABLED)}
+        className={cn("px-3", broken && "order-first w-full", SOFT_DISABLED)}
         aria-disabled={blocked || undefined}
         aria-describedby={reasons.length || error ? reasonId : undefined}
-        onClick={run}
+        onClick={() => (blocked ? undefined : action === "enter" ? setAsking(true) : run())}
       >
         {action === "enter" ? T.enter : T.exit}
       </Button>
@@ -458,17 +489,13 @@ function OpenWork({ p }: { p: VehiclePanelData }) {
                     ) : null}
                     <span className="block text-body-md text-ink-secondary num">
                       {/* Hạn K3 như hàng việc và trang Phiếu hỏng: chưa nhận xét hạn nhận. */}
-                      {T.dueBy(
-                        when(
-                          new Date(
-                            dueAt({
-                              severity: d.severity,
-                              created_at: d.created_at,
-                              claimed_at: d.status === "new" ? null : d.created_at,
-                            }),
-                          ).toISOString(),
-                        ),
-                      )}
+                      <DueText
+                        at={dueAt({
+                          severity: d.severity,
+                          created_at: d.created_at,
+                          claimed_at: d.status === "new" ? null : d.created_at,
+                        })}
+                      />
                     </span>
                   </span>
                   {perms.has("damage.handle") ? (

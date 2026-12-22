@@ -1,6 +1,6 @@
-// Truy vấn của hàng việc và dải số (story 5.7). Hàng việc nằm dưới khóa Cảnh báo nên sự kiện SSE
+// Truy vấn của hàng việc (story 5.7). Hàng việc nằm dưới khóa Cảnh báo nên sự kiện SSE
 // `fleet.alert_opened`, `fleet.alert_changed` (alerts/queries) làm mới luôn; vẫn hỏi lại thưa để bắt
-// Báo hỏng, Cờ chờ xét và tuổi, hạn đang chạy. Dải số dùng chung khóa với panel bãi.
+// Báo hỏng, Cờ chờ xét và tuổi, hạn đang chạy.
 // Audit 21/12 (quyết định 5B): `useJobCounts` là nguồn đếm việc duy nhất của chuông, thanh bên, khối
 // việc trên bản đồ và tab cơ sở; mọi chỗ cùng đọc một truy vấn `/staff/work-queue`.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,11 +10,9 @@ import type { CampusKey } from "@/map/campuses";
 import { type JobCounts, jobCounts, type WorkItem } from "./monitorData";
 
 const QUEUE_POLL_MS = 30_000;
-const STRIP_POLL_MS = 30_000;
 
 export const monitorKeys = {
   queue: ["staff", "alerts", "work-queue"] as const,
-  strip: ["staff", "monitor-strip"] as const,
 };
 
 export function useWorkQueue(enabled = true) {
@@ -23,14 +21,6 @@ export function useWorkQueue(enabled = true) {
     queryFn: () => unwrap(api.GET("/api/v1/staff/work-queue")),
     refetchInterval: QUEUE_POLL_MS,
     enabled,
-  });
-}
-
-export function useMonitorStrip() {
-  return useQuery({
-    queryKey: monitorKeys.strip,
-    queryFn: () => unwrap(api.GET("/api/v1/staff/monitor-strip")),
-    refetchInterval: STRIP_POLL_MS,
   });
 }
 

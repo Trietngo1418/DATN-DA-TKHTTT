@@ -1,5 +1,5 @@
-// Panel bãi (story 13.5 phần 13.6, màn 3D-03, FR-46): số đỗ trên sức chứa, số sẵn sàng và thời gian hết
-// xe, dự báo khung kế tiếp, danh sách Xe ở bãi. Lối duy nhất ra ngoài là "Xem bảng bãi ở tab Vận hành".
+// Panel bãi (story 13.5 phần 13.6, màn 3D-03, FR-46): số đỗ trên sức chứa, số dùng được và thời gian hết
+// xe, số xe cần ở khung bản đồ đang nêu, danh sách Xe ở bãi. Lối ra duy nhất là dự báo cả ngày ở tab Vận hành.
 // Bấm một Xe trong danh sách thì mở panel Xe.
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
@@ -13,27 +13,12 @@ import { VEHICLE_STATUS_TEXT } from "@/copy/vehicle";
 import { formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ADMIN_PATHS } from "../nav";
-import { vnHourOf } from "../reports/reportData";
+import { carState, damageKind, type Lot } from "./boardData";
 import type { StaffVehicle } from "./fleetData";
+import type { WorkItem } from "./monitorData";
 
 const T = SCENE_TEXT.station;
 type Station = components["schemas"]["FleetStationOut"];
-type Slot = components["schemas"]["ForecastSlotOut"];
-
-/** Khung dự báo kế tiếp: khung đầu tiên chưa bắt đầu. */
-export function nextSlot(slots: readonly Slot[], now: number): Slot | null {
-  return slots.find((s) => Date.parse(s.slot_start) > now) ?? null;
-}
-
-function useStationForecast(stationId: string) {
-  return useQuery({
-    queryKey: ["staff", "forecasts", stationId],
-    queryFn: () =>
-      unwrap(api.GET("/api/v1/staff/forecasts", { params: { query: { station_id: stationId } } })),
-    staleTime: 10 * 60_000,
-  });
-}
-
 function useStrip() {
   return useQuery({
     queryKey: ["staff", "monitor-strip"],
@@ -45,21 +30,25 @@ function useStrip() {
 export function StationPanel({
   station,
   vehicles,
+  damage,
+  lot,
+  when,
   onPickVehicle,
   onClose,
 }: {
   station: Station;
   /** Xe đang thuộc bãi này. */
   vehicles: readonly StaffVehicle[];
+  /** Phiếu hỏng đang mở theo xe: xe hỏng không tính là dùng được. */
+  damage: ReadonlyMap<string, WorkItem>;
+  /** Số xe cần của bãi ở khung đang nêu bên trái, và khung đó ("15h"). */
+  lot: Lot | null;
+  when: string | null;
   onPickVehicle: (id: string) => void;
   onClose: () => void;
 }) {
-  const forecast = useStationForecast(station.id);
   const strip = useStrip();
-  const available = vehicles.filter((v) => v.status === "available").length;
-  const slot = forecast.data?.stations[0]
-    ? nextSlot(forecast.data.stations[0].slots, Date.now())
-    : null;
+  const available = vehicles.filter((v) => carState(v, damage) === "usable").length;
   const empty =
     available === 0 && strip.data?.k2?.station_id === station.id && strip.data.k2.minutes != null
       ? T.emptyFor(formatDuration(strip.data.k2.minutes))
@@ -67,20 +56,22 @@ export function StationPanel({
   const rows: [string, string, boolean][] = [
     [T.parked, T.parkedValue(station.parked, station.capacity), false],
     [T.available, empty ? `${available} · ${empty}` : String(available), available === 0],
-    [
-      slot ? T.forecast(vnHourOf(slot.slot_start)) : T.forecastNone,
-      slot
-        ? T.forecastValue(Math.round(slot.predicted_rentals), slot.suggestion_label.toLowerCase())
-        : T.noForecast,
-      slot?.suggestion === "add",
-    ],
+    ...(lot && when
+      ? ([
+          [
+            T.need(when),
+            lot.gap < 0 ? T.needShort(lot.need, -lot.gap) : String(lot.need),
+            lot.gap < 0,
+          ],
+        ] as [string, string, boolean][])
+      : []),
   ];
 
   return (
     <FloatingPanel
       aria-label={T.label(station.name)}
       onClose={onClose}
-      className="pointer-events-auto w-[340px]"
+      className="pointer-events-auto max-h-full w-[340px] overflow-y-auto"
     >
       <b className="block font-display-type text-display-xs uppercase leading-none">
         {station.name}
@@ -107,13 +98,24 @@ export function StationPanel({
               >
                 <span
                   aria-hidden
-                  className={cn("size-2.5 shrink-0 rounded-full", STATUS_DOT[v.status])}
+                  className={cn(
+                    "size-2.5 shrink-0 rounded-full",
+                    damage.has(v.id) ? "bg-danger" : STATUS_DOT[v.status],
+                  )}
                 />
                 <span className="font-medium">{v.code}</span>
                 {v.vehicle_type !== "bike" ? (
                   <span className="text-ink-secondary num">· {T.battery(v.battery_pct)}</span>
                 ) : null}
-                <span className="ml-auto text-ink-secondary">{VEHICLE_STATUS_TEXT[v.status]}</span>
+                {damage.has(v.id) ? (
+                  <span className="ml-auto text-danger-strong">
+                    {T.broken(damageKind(damage.get(v.id)?.category))}
+                  </span>
+                ) : (
+                  <span className="ml-auto text-ink-secondary">
+                    {VEHICLE_STATUS_TEXT[v.status]}
+                  </span>
+                )}
               </button>
             </li>
           ))}

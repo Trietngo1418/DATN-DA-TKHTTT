@@ -1,14 +1,11 @@
-// Bản đồ đội xe 2D (story 5.1 phần 5.2, màn QT-01, FR-22): mọi Xe với màu và dấu hình của 6 trạng thái,
-// hình chấm theo Loại xe; ghim bãi hiện số đang đỗ trên sức chứa. Audit 21/12 (A1, C4): bản đồ là thứ
-// to nhất; cột trái rộng 312 chỉ còn khối Hàng việc; chú giải gọn một dòng ở đáy bản đồ; màn hẹp hơn
-// 1440 thì cột trái nhường chỗ khi panel xe hay panel bãi đang mở. Số theo Loại xe chỉ trên chip, số
-// theo trạng thái chỉ trong chú giải.
-// Thanh công cụ: tab Cơ sở kèm số việc (F-06, cùng hàm đếm với chuông), lọc Loại xe,
-// giờ làm mới chỉ khi dữ liệu cũ quá 30 giây (F-09), chuông; công tắc 2D/3D nằm góc trên phải bản
-// đồ. 3D là bản đồ toàn vùng ba Cơ sở (`city/CityMap`); đứng gần Cơ sở N thì có lối vào cảnh dựng chi
-// tiết (`FleetScene`). `?xe=<id>` mở thẳng panel Xe đó. Dữ liệu hỏi lại mỗi 5 giây
-// (NFR-07); luồng SSE vị trí xe nối khi gộp story 3.2. Bấm chấm mở thẻ tóm tắt xe (panel xe của story 5.3, `VehiclePanel`).
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+// Bản đồ đội xe (QT-01, FR-22; làm lại theo audit 22/12/2026). Màn trả lời ba câu: bãi nào thiếu xe và
+// chở từ đâu, xe hỏng nào vẫn cho thuê, xe nào cần sạc. Khung trái xếp theo việc (`WorkQueue`); ghim bãi
+// hiện số xe dùng được và số xe cần ở khung thiếu xe sắp tới; chỉ xe còn việc mới hiện mã, chấm từng xe
+// hiện khi phóng gần. Mọi con số đếm từ `boardData.carState`, nên xe hỏng không bao giờ tính là dùng được.
+// Thanh công cụ: Cơ sở (Cơ sở khác kèm số việc), tình trạng xe (kiêm chú giải màu), Loại xe.
+// 3D là bản đồ toàn vùng ba Cơ sở (`city/CityMap`); gần Cơ sở N có lối vào cảnh chi tiết (`FleetScene`).
+// `?xe=<id>` mở thẳng panel Xe đó. Dữ liệu hỏi lại mỗi 5 giây (NFR-07), kèm luồng SSE.
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
@@ -25,32 +22,48 @@ import {
 } from "@/copy/admin";
 import { COMMON_TEXT } from "@/copy/errors";
 import { CITY_TEXT, SCENE_TEXT } from "@/copy/scene";
-import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
+import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { useOnline } from "@/lib/online";
 import { cn } from "@/lib/utils";
-import { VEHICLE_STATUSES, VEHICLE_TYPES } from "@/lib/vehicleDot";
+import { VEHICLE_TYPES, type VehicleStatus, type VehicleType } from "@/lib/vehicleDot";
 import { hasWebGL } from "@/lib/webgl";
 import type { CampusKey } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
+import type { MapStation, StationTag } from "@/map/types";
 import { alertWhat, latestByVehicle } from "../alerts/alertData";
 import { useAlertToasts, useOpenAlerts } from "../alerts/queries";
 import { ADMIN_PATHS } from "../nav";
 import { FLEET_POLL_MS, useFleet, useFleetStream } from "../queries";
-import { AdminToolbar } from "../shell";
+import { useForecasts } from "../reports/queries";
+import { useFailureRisk } from "../risk/queries";
+import { toCheck } from "../risk/riskData";
+import { AdminToolbar, usePerms } from "../shell";
+import { PillSelect } from "../ui";
+import {
+  CAR_STATES,
+  carState,
+  carTag,
+  damageByVehicle,
+  type LotPlan,
+  lotPlan,
+  type StateFilter,
+  stateCounts,
+  stationBoard,
+  usableByStation,
+} from "./boardData";
 import type { CityCommand } from "./city/CityMap";
 import {
   CAMPUS_ORDER,
   campusVehicles,
   type FleetSnapshot,
   formatClock,
-  statusCounts,
+  type StaffVehicle,
   type TypeFilter,
   toMapStations,
   toMapVehicles,
-  typeCounts,
 } from "./fleetData";
 import { campusLabel } from "./monitorData";
-import { useJobCounts } from "./monitorQueries";
+import { useJobCounts, useWorkQueue } from "./monitorQueries";
 import { StationPanel } from "./StationPanel";
 import { VehiclePanel } from "./VehiclePanel";
 import { WorkQueue } from "./WorkQueue";
@@ -63,8 +76,29 @@ type View = "2d" | "3d";
 
 const NO_STATIONS: FleetSnapshot["stations"] = [];
 
-/** Lề khi đặt Cơ sở vừa khung: chừa cột panel bên trái (16 + 312 + 16) và dải chú giải ở đáy. */
-const FIT_PADDING = { top: 48, right: 64, bottom: 72, left: 344 };
+/** Lề khi đặt Cơ sở vừa khung: chừa khung việc bên trái (16 + 372 + 16) và chỗ cho ghim bãi trên cùng. */
+const FIT_PADDING = { top: 104, right: 72, bottom: 72, left: 404 };
+const FIT_PADDING_NARROW = { ...FIT_PADDING, left: 364 };
+
+/** Xe đang đỗ chỉ hiện chấm từ độ phóng này; xa hơn thì ghim bãi đã nói đủ. */
+const DOTS_FROM_ZOOM = 17;
+
+/** Màu của chip tình trạng: cùng màu với chấm xe trên bản đồ. */
+const STATE_DOT: Record<(typeof CAR_STATES)[number], VehicleStatus> = {
+  broken: "maintenance",
+  low: "low_battery",
+  usable: "available",
+  riding: "in_trip",
+  offline: "offline",
+};
+
+/** Giữ nguyên tham chiếu khi nội dung không đổi: ghim bãi không dựng lại mỗi 5 giây. */
+function useStable<V>(value: V): V {
+  const ref = useRef(value);
+  if (ref.current !== value && JSON.stringify(ref.current) !== JSON.stringify(value))
+    ref.current = value;
+  return ref.current;
+}
 
 /** Dữ liệu cũ hơn mốc này thì mới ghi giờ làm mới trên thanh công cụ (F-09). */
 const STALE_MS = 30_000;
@@ -95,42 +129,6 @@ export function CampusSelect({
   );
 }
 
-/** Chú giải trạng thái gọn một dòng ở đáy bản đồ: chỗ duy nhất đếm xe theo trạng thái. Trạng thái
- *  không có xe nào thì không ghi (luật số 0). */
-/** Ngang hàng cụm nút đáy khi đủ chỗ; màn hẹp thì lên hẳn một hàng để không chạm "Toàn vùng". */
-const CITY_LEGEND = "bottom-[92px] min-[1400px]:bottom-10 min-[1400px]:max-w-[calc(100%-720px)]";
-
-function Legend({
-  counts,
-  lift = "bottom-4",
-}: {
-  counts: Record<(typeof VEHICLE_STATUSES)[number], number>;
-  /** Cách đáy: bản đồ 3D có dòng ghi nguồn ảnh dài, cảnh chi tiết có dãy góc máy, nên nhấc lên trên. */
-  lift?: string;
-}) {
-  const shown = VEHICLE_STATUSES.filter((s) => counts[s] > 0);
-  if (!shown.length) return null;
-  return (
-    <section
-      aria-label={T.legend}
-      className={cn(
-        "pointer-events-auto absolute left-[344px] z-20 max-w-[calc(100%-440px)] rounded-lg bg-card px-4 py-2",
-        lift,
-      )}
-    >
-      <ul className="m-0 flex list-none flex-wrap items-center gap-x-4 gap-y-1 p-0">
-        {shown.map((s) => (
-          <li key={s} className="flex items-center gap-1.5 whitespace-nowrap text-body-sm text-ink">
-            <VehicleDot vehicleType="e_scooter" status={s} size={14} />
-            <span>{VEHICLE_STATUS_TEXT[s]}</span>
-            <span className="font-semibold num">{counts[s]}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 function SceneNote({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid h-full place-items-center bg-map-base p-6">
@@ -148,6 +146,7 @@ export function FleetMap() {
   const [view, setView] = useState<View>("2d");
   const [campus, setCampus] = useState<CampusKey>("N");
   const [type, setType] = useState<TypeFilter>("all");
+  const [state, setState] = useState<StateFilter>("all");
   const [selected, setSelectedVehicle] = useState<string | null>(null);
   const [stationId, setStationId] = useState<string | null>(null);
   const [fly, setFly] = useState<{ vehicleId: string; seq: number } | null>(null);
@@ -195,20 +194,93 @@ export function FleetMap() {
     () => (fleet.data ? campusVehicles(fleet.data, campus) : []),
     [fleet.data, campus],
   );
-  const shown = useMemo(
-    () => (type === "all" ? inCampus : inCampus.filter((v) => v.vehicle_type === type)),
-    [inCampus, type],
+  const queue = useWorkQueue();
+  const jobs = queue.data;
+  const damage = useMemo(() => damageByVehicle(jobs ?? []), [jobs]);
+  const matches = useCallback(
+    (v: StaffVehicle) =>
+      (type === "all" || v.vehicle_type === type) &&
+      (state === "all" || carState(v, damage) === state),
+    [type, state, damage],
   );
-  const dots = useMemo(() => toMapVehicles(shown), [shown]);
-  // Bản đồ 3D phủ cả vùng nên vẽ Xe của mọi Cơ sở, cùng bộ lọc Loại xe.
+  const shown = useMemo(() => inCampus.filter(matches), [inCampus, matches]);
+  // Bản đồ 3D phủ cả vùng nên vẽ Xe của mọi Cơ sở, cùng bộ lọc.
   const everywhere = useMemo(
-    () => (fleet.data?.vehicles ?? []).filter((v) => type === "all" || v.vehicle_type === type),
-    [fleet.data, type],
+    () => (fleet.data?.vehicles ?? []).filter(matches),
+    [fleet.data, matches],
   );
+  const dots = useMemo(() => {
+    const loose = new Set(
+      shown.filter((v) => !v.station_id || carState(v, damage) === "riding").map((v) => v.id),
+    );
+    return toMapVehicles(shown).map((v) => (loose.has(v.id) ? { ...v, loose: true } : v));
+  }, [shown, damage]);
+
+  // Kế hoạch của từng Cơ sở: khung sắp tới có bãi thiếu xe, bãi nào dư để chở sang.
+  const perms = usePerms();
+  const forecasts = useForecasts(perms.has("forecast.view"));
+  const risk = useFailureRisk();
+  const { plans, skip } = useMemo(() => {
+    const vehicles = fleet.data?.vehicles ?? [];
+    const plans = new Map<CampusKey, LotPlan | null>();
+    const skip = new Map<string, string[]>();
+    if (!vehicles.length) return { plans, skip };
+    // Xe không chở đi: đang hỏng, hoặc nằm trong danh sách cần kiểm của tab Nguy cơ hỏng.
+    const risky = new Set(toCheck(risk.data?.items ?? []).map((i) => i.vehicle_id));
+    const held = new Map<string, number>();
+    for (const v of vehicles) {
+      if (!v.station_id || v.status !== "available") continue;
+      const usable = carState(v, damage) === "usable";
+      if (usable && !risky.has(v.id)) continue;
+      skip.set(v.station_id, [...(skip.get(v.station_id) ?? []), v.code]);
+      if (usable) held.set(v.station_id, (held.get(v.station_id) ?? 0) + 1);
+    }
+    const usable = usableByStation(vehicles, damage);
+    for (const c of CAMPUS_ORDER)
+      plans.set(c, lotPlan(forecasts.data?.stations ?? [], c, usable, clockNow, held));
+    return { plans, skip };
+  }, [fleet.data, damage, forecasts.data, risk.data, clockNow]);
+
+  // Ghim bãi của mọi Cơ sở (2D lấy Cơ sở đang xem) và thẻ mã của xe không đỗ ở bãi.
+  const { boards, vehicleTags } = useMemo(() => {
+    const boards: (MapStation & { campus: CampusKey })[] = [];
+    const vehicleTags: { tag: StationTag; position: [number, number] }[] = [];
+    if (!fleet.data) return { boards, vehicleTags };
+    const filtered = type !== "all" || state !== "all";
+    const label = state === "all" ? VEHICLE_TYPE_TEXT[type as VehicleType] : T_MON.states[state];
+    const tags = new Map<string, StationTag[]>();
+    const count = new Map<string, number>();
+    for (const v of everywhere) {
+      const parked = v.station_id && carState(v, damage) !== "riding" ? v.station_id : null;
+      if (parked) count.set(parked, (count.get(parked) ?? 0) + 1);
+      const tag = carTag(v, jobs ?? [], damage, state, clockNow);
+      if (!tag) continue;
+      if (parked) tags.set(parked, [...(tags.get(parked) ?? []), tag]);
+      else if (v.campus === campus && v.lon != null && v.lat != null)
+        vehicleTags.push({ tag, position: [v.lon, v.lat] });
+    }
+    const usable = usableByStation(fleet.data.vehicles, damage);
+    for (const c of CAMPUS_ORDER)
+      for (const s of toMapStations(fleet.data, c))
+        boards.push({
+          ...s,
+          campus: c,
+          board: stationBoard(
+            s,
+            plans.get(c) ?? null,
+            usable.get(s.id) ?? 0,
+            tags.get(s.id) ?? [],
+            filtered ? { count: count.get(s.id) ?? 0, label } : null,
+          ),
+        });
+    return { boards, vehicleTags };
+  }, [fleet.data, everywhere, damage, jobs, plans, type, state, campus, clockNow]);
+  const allStations = useStable(boards);
   const stations = useMemo(
-    () => (fleet.data ? toMapStations(fleet.data, campus) : []),
-    [fleet.data, campus],
+    () => allStations.filter((s) => s.campus === campus),
+    [allStations, campus],
   );
+  const stableTags = useStable(vehicleTags);
   // Danh sách bãi và hàm báo lỗi của cảnh 3D giữ nguyên qua các lần hỏi lại dữ liệu: đổi tham chiếu
   // làm cảnh tải lại mô hình và đặt lại quãng trượt của Xe.
   const nStations = useMemo(
@@ -234,6 +306,7 @@ export function FleetMap() {
     const leaving = detail && v?.campus !== "N";
     if (leaving) setDetail(false);
     if (v && type !== "all" && v.vehicle_type !== type) setType("all");
+    if (v && state !== "all" && carState(v, damage) !== state) setState("all");
     setSelected(id);
     if (city) flyCity({ kind: "vehicle", id });
     else if (view === "3d" && !leaving) setFly((f) => ({ vehicleId: id, seq: (f?.seq ?? 0) + 1 }));
@@ -260,12 +333,30 @@ export function FleetMap() {
     if (v && v.campus !== campus) setCampus(v.campus);
     setSelected(id);
   };
-  const byType = useMemo(() => typeCounts(inCampus), [inCampus]);
-  const byStatus = useMemo(() => statusCounts(shown), [shown]);
+  const byState = useMemo(
+    () =>
+      stateCounts(
+        inCampus.filter((v) => type === "all" || v.vehicle_type === type),
+        damage,
+      ),
+    [inCampus, type, damage],
+  );
   const picked = selected ? (city ? everywhere : shown).find((v) => v.id === selected) : undefined;
   const pickedStationRow = stationId
     ? (fleet.data?.stations.find((s) => s.id === stationId) ?? null)
     : null;
+
+  // Bản đồ 2D trượt để xe, bãi đang mở panel không nằm dưới panel. Xe đỗ thì lấy vị trí bãi.
+  const focusLot =
+    pickedStationRow ??
+    (picked?.station_id && !dots.find((d) => d.id === picked.id)?.loose
+      ? fleet.data?.stations.find((x) => x.id === picked.station_id)
+      : null);
+  const focus: [number, number] | null = focusLot
+    ? [focusLot.lon, focusLot.lat]
+    : picked?.lon != null && picked.lat != null
+      ? [picked.lon, picked.lat]
+      : null;
 
   // Dấu cho chụp ảnh và kiểm thử: bản đồ đã vẽ xong và đã có dữ liệu xe.
   useEffect(() => {
@@ -283,13 +374,14 @@ export function FleetMap() {
       ? TB.refreshed(FLEET_POLL_MS / 1000, formatClock(fleet.dataUpdatedAt))
       : null;
 
-  const typeOptions = [
-    { value: "all", label: TB.allTypes, count: byType.all },
-    ...VEHICLE_TYPES.map((t) => ({
-      value: t,
-      label: VEHICLE_TYPE_TEXT[t],
-      count: byType[t],
-      icon: <VehicleDot vehicleType={t} status="available" size={14} />,
+  // Nhóm không có xe nào thì không có chip (luật số 0); chip đang chọn luôn còn.
+  const stateOptions = [
+    { value: "all", label: T_MON.states.all, count: byState.all },
+    ...CAR_STATES.filter((k) => byState[k] > 0 || k === state).map((k) => ({
+      value: k,
+      label: T_MON.states[k],
+      count: byState[k],
+      icon: <VehicleDot vehicleType="e_scooter" status={STATE_DOT[k]} size={14} />,
     })),
   ];
 
@@ -305,19 +397,31 @@ export function FleetMap() {
           onReselect={city ? (c) => pickCampus(c as CampusKey) : undefined}
           options={CAMPUS_ORDER.map((c) => {
             const n = counts.of(c).total;
-            return { value: c, label: n ? T_MON.otherCampus(campusLabel(c), n) : campusLabel(c) };
+            return {
+              value: c,
+              label: n && c !== campus ? T_MON.otherCampus(campusLabel(c), n) : campusLabel(c),
+            };
           })}
         />
         <div className="rounded-nav bg-card p-1">
           <FilterChips
             selected="ring"
-            label={TB.typeFilter}
-            value={type}
-            onValueChange={(v) => setType(v as TypeFilter)}
-            options={typeOptions}
+            label={T_MON.stateFilter}
+            value={state}
+            onValueChange={(v) => setState((v || "all") as StateFilter)}
+            options={stateOptions}
             className="flex-nowrap gap-1"
           />
         </div>
+        <PillSelect<TypeFilter>
+          label={TB.typeFilter}
+          value={type}
+          onChange={setType}
+          options={[
+            { value: "all", label: T_MON.anyType },
+            ...VEHICLE_TYPES.map((t) => ({ value: t, label: VEHICLE_TYPE_TEXT[t] })),
+          ]}
+        />
       </AdminToolbar>
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl">
         {view === "2d" ? (
@@ -330,9 +434,17 @@ export function FleetMap() {
             vehicles={dots}
             stations={stations}
             selectedVehicleId={selected}
-            onSelectVehicle={setSelected}
+            onSelectVehicle={(id) => {
+              setSelected(id);
+              if (!id) setStationId(null);
+            }}
+            onSelectStation={onSelectStation}
+            follow={focus}
+            followOffset={window.innerWidth < 1440 ? [-186, 0] : [8, 0]}
+            vehicleTags={stableTags}
+            dotsFromZoom={DOTS_FROM_ZOOM}
             fitCampus={campus}
-            fitPadding={FIT_PADDING}
+            fitPadding={window.innerWidth < 1440 ? FIT_PADDING_NARROW : FIT_PADDING}
             controlsClassName="bottom-10 right-4"
             onReady={() => setMapReady(true)}
             noWebglExtra={
@@ -357,6 +469,7 @@ export function FleetMap() {
             <CityMap
               vehicles={everywhere}
               stations={fleet.data?.stations ?? NO_STATIONS}
+              boards={allStations}
               campus={campus}
               selectedId={selected}
               onSelect={selectInCity}
@@ -402,6 +515,7 @@ export function FleetMap() {
             <FleetScene
               vehicles={shown}
               stations={nStations}
+              boards={allStations}
               selectedId={selected}
               onSelect={setSelected}
               onSelectStation={onSelectStation}
@@ -411,23 +525,22 @@ export function FleetMap() {
             />
           </Suspense>
         )}
-        {/* Cột panel bên trái: chỉ khối Hàng việc; nổi trên cả bản đồ 2D và cảnh 3D. Màn hẹp hơn 1440
+        {/* Cột panel bên trái: việc cần làm; nổi trên cả bản đồ 2D và cảnh 3D. Màn hẹp hơn 1440
             thì nhường chỗ cho panel xe, panel bãi để bản đồ không bị kẹp giữa hai cột (audit C4). */}
         <div
           className={cn(
-            "pointer-events-none absolute top-4 bottom-16 left-4 z-20 flex w-[312px] max-w-[calc(100%-32px)] flex-col gap-4",
+            "pointer-events-none absolute top-4 bottom-4 left-4 z-20 flex w-[312px] min-[1440px]:w-[372px] max-w-[calc(100%-32px)] flex-col gap-4",
             (picked || pickedStationRow) && "max-[1439px]:hidden",
           )}
         >
           <WorkQueue
+            key={campus}
             campus={campus}
             vehicles={fleet.data?.vehicles ?? []}
+            plan={plans.get(campus) ?? null}
+            skip={skip}
             onPickVehicle={focusVehicle}
-            onPickStation={(id, c) => {
-              if (c !== campus) setCampus(c);
-              onSelectStation(id);
-            }}
-            onPickCampus={pickCampus}
+            onPickStation={onSelectStation}
           />
           {fleet.error && !fleet.data ? (
             <p
@@ -448,10 +561,6 @@ export function FleetMap() {
             </p>
           ) : null}
         </div>
-        <Legend
-          counts={byStatus}
-          lift={city ? CITY_LEGEND : view === "3d" && campus === "N" ? "bottom-[72px]" : undefined}
-        />
         {/* Công tắc 2D/3D là nút của bản đồ, góc trên phải; thanh công cụ chỉ còn Cơ sở và Loại xe. */}
         <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
           {freshness ? (
@@ -499,9 +608,17 @@ export function FleetMap() {
             <VehiclePanel vehicleId={picked.id} onClose={() => setSelected(null)} />
           </div>
         ) : pickedStationRow ? (
-          <div className="pointer-events-none absolute top-[72px] right-4">
+          <div
+            className={cn(
+              "pointer-events-none absolute top-[72px] right-4 flex flex-col items-end",
+              city ? "bottom-48" : "bottom-36",
+            )}
+          >
             <StationPanel
+              lot={plans.get(campus)?.lots.find((l) => l.id === pickedStationRow.id) ?? null}
+              when={plans.get(campus)?.when ?? null}
               station={pickedStationRow}
+              damage={damage}
               vehicles={inCampus.filter((v) => v.station_id === pickedStationRow.id)}
               onPickVehicle={setSelected}
               onClose={() => setStationId(null)}
