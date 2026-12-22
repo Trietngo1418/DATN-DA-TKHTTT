@@ -1,8 +1,9 @@
-// Hàm thuần của màn Khiếu nại cước (QT-17, QT-18): nhãn loại, thời gian chờ, số tiền hoàn gợi ý và tối đa,
-// kiểm số tiền trước khi gửi, đọc bộ lọc trên URL. Có test, không chạm mạng.
+// Hàm thuần của màn Khiếu nại cước (QT-17, QT-18): nhãn loại, thời gian chờ, số đo đối chiếu, các mức hoàn
+// chọn sẵn, kiểm số tiền trước khi gửi, đọc bộ lọc trên URL. Có test, không chạm mạng.
 import type { components } from "@/api/schema";
 import { COMPLAINT_TEXT as T } from "@/copy/admin";
 import { formatFareBreakdown, formatMoney } from "@/lib/format";
+import { metersBetween } from "@/lib/trip";
 import { parseWhole } from "../forms";
 
 /** Lộ trình [lon, lat]; client sinh từ OpenAPI nới bộ đôi thành mảng số. */
@@ -32,9 +33,10 @@ export function categoryLabel(c: ComplaintCategory): string {
 }
 
 export type ComplaintFilter = {
-  status: ComplaintStatus;
+  /** Trống: mọi khiếu nại, việc đang chờ đứng đầu. */
+  status: ComplaintStatus | "";
   category: ComplaintCategory | "";
-  /** Khiếu nại đang mở ở cột phải. */
+  /** Khiếu nại đang mở ở bên phải. */
   id: string;
 };
 
@@ -42,7 +44,7 @@ export function readFilter(params: URLSearchParams): ComplaintFilter {
   const s = params.get("status");
   const c = params.get("category");
   return {
-    status: STATUSES.includes(s as ComplaintStatus) ? (s as ComplaintStatus) : "pending",
+    status: STATUSES.includes(s as ComplaintStatus) ? (s as ComplaintStatus) : "",
     category: CATEGORIES.includes(c as ComplaintCategory) ? (c as ComplaintCategory) : "",
     id: params.get("id") ?? "",
   };
@@ -50,10 +52,27 @@ export function readFilter(params: URLSearchParams): ComplaintFilter {
 
 export function writeFilter(f: ComplaintFilter): URLSearchParams {
   const p = new URLSearchParams();
-  if (f.status !== "pending") p.set("status", f.status);
+  if (f.status) p.set("status", f.status);
   if (f.category) p.set("category", f.category);
   if (f.id) p.set("id", f.id);
   return p;
+}
+
+/** Việc chờ lâu nhất đứng đầu. */
+export function byWaiting(rows: readonly StaffComplaint[]): StaffComplaint[] {
+  return [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
+
+/** Xử lý gần nhất đứng đầu. */
+export function byDecided(rows: readonly StaffComplaint[]): StaffComplaint[] {
+  return [...rows].sort((a, b) => (b.decided_at ?? "").localeCompare(a.decided_at ?? ""));
+}
+
+/** Xử lý xong thì mở khiếu nại chờ kế tiếp; hết việc thì ở lại (null). */
+export function nextWaiting(rows: readonly StaffComplaint[], id: string): string | null {
+  const i = rows.findIndex((r) => r.id === id);
+  const rest = rows.filter((r) => r.id !== id);
+  return (rest[i] ?? rest[0])?.id ?? null;
 }
 
 /** Thời gian đã chờ, đơn vị lớn nhất: "45 phút", "5 giờ", "2 ngày". */
@@ -63,12 +82,6 @@ export function waitingText(createdAt: string, now: Date): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return T.wait.hours(hours);
   return T.wait.days(Math.floor(hours / 24));
-}
-
-/** Mã ngắn để đọc qua điện thoại: 6 ký tự cuối của uuid, in hoa. Không lấy đầu uuid: dữ liệu
- *  mẫu mang tiền tố chung `5eed5eed` (backend `app/seed/marks.py`), mọi dòng sẽ ra cùng một mã. */
-export function shortId(id: string): string {
-  return id.replace(/-/g, "").slice(-6).toUpperCase();
 }
 
 /** Tên hiển thị khi API chỉ có email: phần trước @. */
@@ -148,14 +161,55 @@ export function amountText(p: AmountProblem, c: StaffComplaint): string {
   return p === "over" ? T.amountOver(formatMoney(maxRefund(c))) : T.amountError[p];
 }
 
-/** Khối gợi ý AI của khiếu nại (story 9.9): AI xếp loại gì, tóm tắt, và loại Quản trị viên đã đổi. */
-export function complaintAiView(
-  c: Pick<StaffComplaint, "ai_category" | "ai_summary" | "category" | "status">,
-): { title: string; lines: string[] } {
-  if (c.ai_category === "unclassified" && !c.ai_summary)
-    return { title: T.aiPending, lines: c.status === "pending" ? [T.aiPendingDo] : [] };
-  const lines = c.ai_summary ? [c.ai_summary] : [];
-  if (c.category !== c.ai_category && c.category !== "unclassified")
-    lines.push(T.aiChanged(categoryLabel(c.category)));
-  return { title: T.aiGuess(categoryLabel(c.ai_category)), lines };
+/** Số đo để đối chiếu lời khiếu nại với chuyến thật; loại không đo được thì không có dòng nào. */
+export type Evidence =
+  | { kind: "distance"; straightM: number; billedM: number }
+  | { kind: "time"; ranMin: number; billedMin: number };
+
+export function evidence(c: StaffComplaint): Evidence | null {
+  if (!c.fare) return null;
+  if (c.category === "gps_route") {
+    const track = c.track ?? [];
+    const a = track[0];
+    const b = track.at(-1);
+    if (!a || !b || track.length < 2) return null;
+    return {
+      kind: "distance",
+      straightM: metersBetween([a[0], a[1]], [b[0], b[1]]),
+      billedM: c.fare.billed_m,
+    };
+  }
+  if ((c.category === "wrong_time" || c.category === "cannot_end") && c.trip_ended_at) {
+    const ms = new Date(c.trip_ended_at).getTime() - new Date(c.trip_started_at).getTime();
+    return { kind: "time", ranMin: Math.ceil(ms / 60_000), billedMin: c.fare.minutes };
+  }
+  return null;
+}
+
+export type ChoiceKind = "minute" | "distance" | "asked" | "full" | "left";
+export type Choice = { kind: ChoiceKind; amount: number };
+
+/** Các mức hoàn chọn sẵn, mức nên chọn đứng đầu; trùng tiền hay vượt phần còn hoàn được thì bỏ. */
+export function refundChoices(c: StaffComplaint): Choice[] {
+  const max = maxRefund(c);
+  const part = disputedPart(c);
+  const partKind: ChoiceKind | null =
+    c.category === "gps_route"
+      ? "distance"
+      : c.category === "wrong_time" || c.category === "cannot_end"
+        ? "minute"
+        : null;
+  const all: Choice[] = [
+    ...(partKind && part ? [{ kind: partKind, amount: part }] : []),
+    { kind: "asked", amount: c.requested_amount },
+    { kind: c.refunded_for_trip > 0 ? "left" : "full", amount: max },
+  ];
+  const seen = new Set<number>();
+  const list = all.filter((x) => {
+    if (x.amount <= 0 || x.amount > max || seen.has(x.amount)) return false;
+    seen.add(x.amount);
+    return true;
+  });
+  const best = suggestedRefund(c);
+  return list.sort((a, b) => Number(b.amount === best) - Number(a.amount === best));
 }

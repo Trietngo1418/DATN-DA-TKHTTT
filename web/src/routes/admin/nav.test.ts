@@ -36,12 +36,12 @@ const RENTER = new Set(["account.self", "rent", "wallet.own", "trips.own"]);
 const labels = (perms: Set<string>) => navFor(perms).flatMap((g) => g.items.map((i) => i.label));
 
 describe("thanh bên theo vai trò (NFR-09)", () => {
-  it("Nhân viên vận hành không thấy mục nào của nhóm chỉ Quản trị viên", () => {
+  it("Nhân viên vận hành không thấy mục nào chỉ dành cho Quản trị viên", () => {
     const groups = navFor(OPERATOR);
     expect(groups.map((g) => g.label)).toEqual(["Giám sát", "Vận hành"]);
     const seen = labels(OPERATOR);
     for (const hidden of [
-      "Tiền và khiếu nại",
+      "Khiếu nại cước",
       "Bãi xe, vùng, giá",
       "Tài khoản, nhật ký",
       "Cấu hình",

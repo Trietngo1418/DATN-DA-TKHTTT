@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   amountProblem,
   amountProblemOf,
-  complaintAiView,
+  byWaiting,
   disputedPart,
+  evidence,
   fareParts,
   maxRefund,
+  nextWaiting,
   readFilter,
+  refundChoices,
   renterName,
   type StaffComplaint,
-  shortId,
   suggestedRefund,
   waitingText,
   writeFilter,
@@ -103,46 +105,63 @@ describe("khiếu nại cước", () => {
     expect(waitingText("2026-11-25T00:00:00Z", now)).toBe("2 ngày");
   });
 
-  it("bộ lọc trên URL: mặc định chờ xử lý, giá trị lạ bị bỏ", () => {
+  it("bộ lọc trên URL: mặc định mọi khiếu nại, giá trị lạ bị bỏ", () => {
     expect(readFilter(new URLSearchParams("status=xyz&category=abc"))).toEqual({
-      status: "pending",
+      status: "",
       category: "",
       id: "",
     });
     const f = readFilter(new URLSearchParams("status=accepted&category=other&id=k1"));
     expect(f).toEqual({ status: "accepted", category: "other", id: "k1" });
     expect(writeFilter(f).toString()).toBe("status=accepted&category=other&id=k1");
-    expect(writeFilter({ status: "pending", category: "", id: "" }).toString()).toBe("");
+    expect(writeFilter({ status: "", category: "", id: "" }).toString()).toBe("");
   });
 
-  it("mã ngắn và tên hiển thị", () => {
-    expect(shortId("6bb9fcc9-6ddc-4a15-a34f-f3a8b57bd7dc")).toBe("7BD7DC");
-    // Khóa mẫu chung tiền tố 5eed5eed: hai khiếu nại khác nhau phải ra hai mã khác nhau.
-    expect(shortId("5eed5eed-1111-4a15-a34f-0000000a1b2c")).toBe("0A1B2C");
-    expect(shortId("5eed5eed-2222-4a15-a34f-0000000d3e4f")).not.toBe(
-      shortId("5eed5eed-1111-4a15-a34f-0000000a1b2c"),
-    );
+  it("chưa khai họ tên thì lấy phần trước @ của email", () => {
     expect(renterName("minh.tran@ueh.edu.vn")).toBe("minh.tran");
   });
-});
 
-describe("gợi ý AI của khiếu nại", () => {
-  it("loại AI xếp, tóm tắt, và loại người xử lý đã đổi", () => {
-    expect(complaintAiView(complaint({ ai_summary: "Đi vòng vì đường bị chặn." }))).toEqual({
-      title: "AI xếp khiếu nại này vào loại GPS nhiễu hoặc lộ trình sai",
-      lines: ["Đi vòng vì đường bị chặn."],
-    });
-    expect(complaintAiView(complaint({ category: "double_charge" })).lines).toEqual([
-      "Bạn đã đổi sang loại trừ tiền hai lần.",
+  it("chờ lâu nhất đứng đầu; xử lý xong mở cái kế tiếp, hết việc thì ở lại", () => {
+    const rows = byWaiting([
+      complaint({ id: "moi", created_at: "2026-11-26T00:00:00Z" }),
+      complaint({ id: "cu", created_at: "2026-11-20T00:00:00Z" }),
+      complaint({ id: "giua", created_at: "2026-11-23T00:00:00Z" }),
     ]);
+    expect(rows.map((r) => r.id)).toEqual(["cu", "giua", "moi"]);
+    expect(nextWaiting(rows, "cu")).toBe("giua");
+    expect(nextWaiting(rows, "moi")).toBe("cu");
+    expect(nextWaiting(rows.slice(0, 1), "cu")).toBeNull();
   });
 
-  it("AI chưa phân loại: người xử lý tự chọn khi khiếu nại còn chờ", () => {
-    const c = complaint({ ai_category: "unclassified", category: "unclassified" });
-    expect(complaintAiView(c)).toEqual({
-      title: "AI chưa phân loại khiếu nại này",
-      lines: ["Chọn loại ở dưới."],
+  it("mức hoàn chọn sẵn: gợi ý đứng đầu, không trùng, không vượt phần còn hoàn được", () => {
+    const over = complaint({ requested_amount: 9_000 });
+    expect(refundChoices(over)).toEqual([
+      { kind: "distance", amount: 6_550 },
+      { kind: "asked", amount: 9_000 },
+      { kind: "full", amount: 20_550 },
+    ]);
+    // Xin ít hơn tiền theo km: gợi ý đúng số xin.
+    expect(refundChoices(complaint())[0]).toEqual({ kind: "asked", amount: 1_600 });
+    expect(refundChoices(complaint({ refunded_for_trip: 20_000 }))).toEqual([
+      { kind: "left", amount: 550 },
+    ]);
+    expect(refundChoices(complaint({ fare: null }))).toEqual([]);
+  });
+
+  it("số đo đối chiếu theo loại khiếu nại", () => {
+    const track = [
+      [106.7, 10.7],
+      [106.702, 10.7005],
+      [106.7, 10.701],
+    ];
+    const e = evidence(complaint({ track }));
+    expect(e?.kind === "distance" && Math.round(e.straightM)).toBe(111);
+    expect(evidence(complaint())).toBeNull();
+    expect(evidence(complaint({ category: "wrong_time" }))).toEqual({
+      kind: "time",
+      ranMin: 52,
+      billedMin: 52,
     });
-    expect(complaintAiView({ ...c, status: "rejected" }).lines).toEqual([]);
+    expect(evidence(complaint({ category: "other", track }))).toBeNull();
   });
 });

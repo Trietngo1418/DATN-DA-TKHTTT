@@ -63,13 +63,13 @@ export const NAV: readonly NavGroup[] = [
       { to: ADMIN_PATHS.failureRisk, label: T.failureRisk, perms: ["forecast.view"] },
       { to: ADMIN_PATHS.trips, label: T.trips, perms: ["trips.view"] },
       { to: ADMIN_PATHS.renters, label: T.renters, perms: ["renters.view"] },
+      { to: ADMIN_PATHS.money, label: T.money, perms: ["complaint.decide", "wallet.manage"] },
       { to: ADMIN_PATHS.reports, label: T.reports, perms: ["reports.ops"] },
     ],
   },
   {
     label: T.groups.admin,
     items: [
-      { to: ADMIN_PATHS.money, label: T.money, perms: ["complaint.decide", "wallet.manage"] },
       { to: ADMIN_PATHS.catalog, label: T.catalog, perms: ["catalog.manage", "tariff.manage"] },
       { to: ADMIN_PATHS.people, label: T.people, perms: ["staff.manage", "audit.view"] },
       { to: ADMIN_PATHS.settings, label: T.settings, perms: ["settings.manage"] },

@@ -13,7 +13,7 @@ import { BadgeCount } from "@/components/BadgeCount";
 import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
-import { ADMIN_BRAND, ROLE_TEXT, SHELL_TEXT as T } from "@/copy/admin";
+import { ADMIN_BRAND, COMPLAINT_TEXT, ROLE_TEXT, SHELL_TEXT as T } from "@/copy/admin";
 import { errorText } from "@/copy/errors";
 import { JOBS_TEXT } from "@/copy/jobs";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ import { useAlertStream } from "./alerts/queries";
 import { useDamageStream } from "./damage/queries";
 import { useTodoCount } from "./jobs/queries";
 import { SnackBar } from "./jobs/SnackBar";
+import { usePendingComplaints } from "./money/queries";
 import {
   ADMIN_PATHS,
   CHANGE_PASSWORD_PATH,
@@ -81,6 +82,7 @@ export function AdminShell() {
   useAlertStream(watchAlerts);
   useDamageStream(have.includes("damage.handle"));
   const todo = useTodoCount(watchAlerts && have.includes("fleet.view"));
+  const complaints = usePendingComplaints(have.includes("complaint.decide"));
 
   if (session.isPending) {
     return (
@@ -138,7 +140,11 @@ export function AdminShell() {
           groups={navFor(perms).map((g) => ({
             ...g,
             items: g.items.map((i) =>
-              i.to === ADMIN_PATHS.jobs ? { ...i, badge: todo, badgeLabel: JOBS_TEXT.count } : i,
+              i.to === ADMIN_PATHS.jobs
+                ? { ...i, badge: todo, badgeLabel: JOBS_TEXT.count }
+                : i.to === ADMIN_PATHS.money
+                  ? { ...i, badge: complaints, badgeLabel: COMPLAINT_TEXT.badge }
+                  : i,
             ),
           }))}
           user={{

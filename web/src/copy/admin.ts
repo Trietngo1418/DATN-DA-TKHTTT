@@ -1,8 +1,6 @@
 // Chữ của web quản trị (vỏ, bản đồ đội xe, danh mục, nhật ký, cấu hình). Chỉ chữ chức năng: nhãn,
 // nút, cột, thông báo. Tên mục thanh bên theo mockups/admin-desktop.html và EXPERIENCE.md.
 
-import { lowerFirst } from "@/lib/format";
-
 export const ADMIN_BRAND = "Quản trị xe UEH";
 
 export const ROLE_TEXT = {
@@ -36,7 +34,7 @@ export const NAV_TEXT = {
   trips: "Chuyến",
   renters: "Người thuê",
   reports: "Báo cáo thống kê",
-  money: "Tiền và khiếu nại",
+  money: "Khiếu nại cước",
   catalog: "Bãi xe, vùng, giá",
   people: "Tài khoản, nhật ký",
   settings: "Cấu hình",
@@ -465,13 +463,15 @@ export const ZONE_TEXT = {
 /** QT-17, QT-18: khiếu nại cước và quyết định hoàn tiền (story 8.4). */
 export const COMPLAINT_TEXT = {
   screen: "Khiếu nại cước",
+  panel: (name: string) => `Khiếu nại của ${name}`,
   status: {
     pending: "Chờ xử lý",
-    accepted: "Đã chấp nhận",
+    accepted: "Đã hoàn tiền",
     rejected: "Đã từ chối",
   },
   statusLabel: "Trạng thái khiếu nại",
-  statusCount: (label: string, n: number) => `${label} · ${n}`,
+  all: "Mọi khiếu nại",
+  badge: (n: number) => `${n} khiếu nại chờ xử lý`,
   categoryFilter: "Lọc theo loại",
   allCategories: "Mọi loại",
   category: {
@@ -483,19 +483,12 @@ export const COMPLAINT_TEXT = {
     other: "Khác",
     unclassified: "Chưa phân loại",
   },
-  col: {
-    renter: "Người thuê",
-    complaint: "Mã",
-    vehicle: "Xe",
-    sent: "Gửi lúc",
-    category: "Loại",
-    requested: "Mong hoàn",
-    wait: "Đã chờ",
-    decided: "Xử lý lúc",
-  },
   count: (n: number) => `${n} khiếu nại`,
-  detail: "Xử lý khiếu nại",
-  back: "Về danh sách khiếu nại",
+  waiting: (n: number) => [`${n} khiếu nại`, "đang chờ"] as const,
+  oldest: (span: string) => `, lâu nhất ${span}`,
+  noneWaiting: "Không còn khiếu nại nào chờ xử lý",
+  done: "Đã xử lý",
+  more: "Xem thêm",
   wait: {
     minutes: (n: number) => `${n} phút`,
     hours: (n: number) => `${n} giờ`,
@@ -503,58 +496,58 @@ export const COMPLAINT_TEXT = {
   },
   loading: "Đang tải khiếu nại",
   loadError: "Chưa tải được khiếu nại, hãy thử lại sau ít phút.",
-  empty: {
-    pending: "Không còn khiếu nại nào chờ xử lý.",
-    accepted: "Chưa có khiếu nại nào được chấp nhận.",
-    rejected: "Chưa có khiếu nại nào bị từ chối.",
-  },
+  empty: "Không có khiếu nại nào khớp bộ lọc.",
+  asks: (money: string) => `Xin hoàn ${money}`,
+  refunded: (money: string) => `Hoàn ${money}`,
   map: "Lộ trình chuyến bị khiếu nại",
   zoomIn: "Phóng to",
   zoomOut: "Thu nhỏ",
-  distance: "Quãng đường đã đi",
-  route: "Lộ trình",
   noTrack: "Không có dữ liệu vị trí",
-  trip: "Chuyến",
-  tripValue: (vehicle: string, at: string) => `Xe ${vehicle} · ${at}`,
-  charged: "Cước đã trừ",
+  // Số liệu để đối chiếu với lời khiếu nại.
+  straight: "Đường thẳng giữa hai đầu chuyến",
+  billedM: "Quãng đường tính tiền",
+  ran: "Thời gian đi thật",
+  billedMin: "Số phút tính tiền",
+  fare: "Cước chuyến",
+  part: { unlock: "Mở khóa", minute: "Theo phút", distance: "Theo km" },
   noFare: "Chưa tính cước",
-  refunded: "Đã hoàn cho chuyến",
-  requested: "Mong hoàn",
-  head: (email: string, id: string) => `${email} · #${id}`,
-  aiGuess: (category: string) => `AI xếp khiếu nại này vào loại ${lowerFirst(category)}`,
-  aiPending: "AI chưa phân loại khiếu nại này",
-  aiPendingDo: "Chọn loại ở dưới.",
-  aiChanged: (category: string) => `Bạn đã đổi sang loại ${lowerFirst(category)}.`,
-  aiNote: "Bạn quyết định có hoàn tiền hay không.",
-  categoryField: "Loại khiếu nại",
-  decision: "Quyết định",
-  accept: "Chấp nhận",
-  reject: "Từ chối",
+  already: "Đã hoàn trước đó",
+  tripLink: (code: string, at: string) => `Chuyến ${code}, ${at}`,
+  // AI xếp loại, Quản trị viên đổi được.
+  aiCategory: "AI xếp loại",
+  ownCategory: "Bạn xếp loại",
+  aiPending: "AI chưa xếp loại",
+  // Chọn số tiền hoàn.
+  choose: "Hoàn bao nhiêu",
+  choice: {
+    minute: "Tiền theo phút",
+    distance: "Tiền theo km",
+    asked: "Người thuê xin",
+    full: "Cả cước",
+    left: "Phần còn lại của cước",
+    other: "Số khác",
+  },
   amount: "Số tiền hoàn vào ví",
-  /** Dòng to nhất của khiếu nại (F-31): số đòi, cước, phần bị khiếu nại; vế chưa biết thì bỏ. */
-  claimLine: (requested: string, fare: string | null, part: string | null) =>
-    [
-      `Mong hoàn ${requested}`,
-      fare ? `cước ${fare}` : null,
-      part ? `phần bị khiếu nại ${part}` : null,
-    ]
-      .filter(Boolean)
-      .join(" · "),
   amountError: {
     empty: "Nhập số tiền hoàn, đơn vị đồng.",
     zero: "Số tiền hoàn phải lớn hơn 0.",
   },
   amountOver: (max: string) => `Chuyến này chỉ còn hoàn được ${max}.`,
+  addNote: "Thêm ghi chú nội bộ",
   note: "Ghi chú nội bộ",
-  submitAccept: (money: string) => `Chấp nhận, hoàn ${money}`,
+  accept: "Hoàn tiền",
+  submitAccept: (money: string) => `Hoàn ${money}`,
+  reject: "Từ chối",
   submitReject: "Từ chối khiếu nại",
   sending: "Đang lưu",
-  afterNote: "Kết quả gửi thông báo cho người thuê. Ghi nhật ký, không sửa xóa được.",
-  result: "Kết quả",
-  resultAccepted: (money: string) => `Đã chấp nhận, hoàn ${money}`,
+  afterNote: "Người thuê nhận thông báo ngay. Không sửa lại được.",
+  did: {
+    accepted: (money: string, name: string) => `Đã hoàn ${money} cho ${name}`,
+    rejected: (name: string) => `Đã từ chối khiếu nại của ${name}`,
+  },
+  resultAccepted: (money: string) => `Đã hoàn ${money}`,
   resultRejected: "Đã từ chối, không hoàn tiền",
-  decidedAt: (at: string) => `Lúc ${at}`,
-  savedCategory: "Đã đổi loại khiếu nại.",
+  decidedAt: "Xử lý lúc",
 } as const;
 
 /** Khung chung của các màn danh sách quản trị (luật bố cục R11.2). */
