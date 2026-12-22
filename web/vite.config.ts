@@ -72,6 +72,10 @@ const pwa = VitePWA({
     navigateFallbackAllowlist: [/^\/app\//],
     runtimeCaching: [],
     cleanupOutdatedCaches: true,
+    // Phải ghi rõ: `injectRegister: false` khiến plugin không tự bật hai cờ này dù là autoUpdate, bản mới
+    // tải xong sẽ nằm chờ tới khi đóng hết tab app, tải lại trang vẫn ra bản cũ (22/12).
+    skipWaiting: true,
+    clientsClaim: true,
   },
 });
 
