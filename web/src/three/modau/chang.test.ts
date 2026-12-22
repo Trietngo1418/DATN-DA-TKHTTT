@@ -55,6 +55,32 @@ describe("chặng xe đạp điện N → B", () => {
     }
   });
 
+  it("vào sân Cơ sở B không chạm bồn cây, bồn đá, cổng, xe đang đỗ", () => {
+    // Hệ của mô hình (cosob.ts): x dọc phố, z vào trong; [x0, x1, z0, z1].
+    const solid = [
+      [-24.5, -6, 0.45, 2.15],
+      [6, 18, 0.45, 2.15],
+      [-5.8, -4.1, 5.2, 6.8],
+      [4.2, 5.5, 5.3, 6.6],
+      [4.3, 5.6, 6.8, 7.5],
+      ...[6.5, 7.5, 8.5, 12.5, 14.5].map((x) => [x - 0.35, x + 0.35, 6.5, 8.3]),
+    ];
+    for (const q of sweep(RIDE_LEN - 60, RIDE_LEN, 1200)) {
+      const p = riderAt(q);
+      // Thân xe: từ đuôi tới mũi 1,7 m; tay lái rộng 0,6 m nằm ở phía trước.
+      for (const k of [-0.85, -0.4, 0, 0.4, 0.85])
+        for (const w of k > 0.2 && k < 0.7 ? [-0.32, 0, 0.32] : [-0.15, 0, 0.15]) {
+          const x = p.s - S_B + Math.cos(p.turn) * k - Math.sin(p.turn) * w;
+          const z = p.d - 3 + Math.sin(p.turn) * k + Math.cos(p.turn) * w;
+          for (const [x0, x1, z0, z1] of solid)
+            expect(
+              x > x0 && x < x1 && z > z0 && z < z1,
+              `x ${x.toFixed(2)} z ${z.toFixed(2)}`,
+            ).toBe(false);
+        }
+    }
+  });
+
   it("chập tối tăng dần rồi về ban ngày sau mây; mây kín đúng lúc đổi cảnh", () => {
     expect(dusk(S("6").b)).toBe(0);
     expect(dusk(S("6b").a)).toBe(1);

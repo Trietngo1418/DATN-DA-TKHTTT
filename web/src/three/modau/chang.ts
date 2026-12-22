@@ -56,35 +56,56 @@ export function toRoad(x: number, z: number): [number, number] {
 export const S_START = 150;
 /** Ô đỗ ở sân trước Cơ sở B (hệ của mô hình: x dọc phố, z vào trong). */
 export const PARK: [number, number] = [11.5, 7.4];
-const R = 7;
-const Q1 = S_B + PARK[0] - R - S_START;
-const Q2 = Q1 + (Math.PI / 2) * R;
-const Q3 = Q2 + (3 + PARK[1] - LANE - R);
+/** Xe đi trong sân, giữa hàng rào bồn cỏ sát đường và dãy ô đỗ (z = 4,2). */
+const YARD_D = 3 + 4.2;
+/** Vào cổng bằng chữ S: hai cung bán kính 6 m, tâm chữ S ở khoảng trống giữa hai bồn cỏ (x từ −6 tới 6). */
+const R_IN = 6;
+const TURN_IN = Math.acos(1 - (YARD_D - LANE) / (2 * R_IN));
+const GATE_X = -2.5;
+/** Quẹo phải vào ô đỗ. */
+const R_SLOT = 3 + PARK[1] - YARD_D;
+const Q1 = S_B + GATE_X - R_IN * Math.sin(TURN_IN) - S_START;
+const Q2 = Q1 + R_IN * TURN_IN;
+const Q3 = Q2 + R_IN * TURN_IN;
+const Q4 = Q3 + (PARK[0] - R_SLOT) - (GATE_X + R_IN * Math.sin(TURN_IN));
+const Q5 = Q4 + (Math.PI / 2) * R_SLOT;
 /** Quãng xe đi trong phim (m). */
-export const RIDE_LEN = Q3;
+export const RIDE_LEN = Q5;
 
 /** Lề đại lộ của khuôn viên nằm lấn vào 2,5 m (d ≈ 0,55): xe chạy sát lề đó, ra khỏi trường thì dạt về làn của phố. */
 const lane = (s: number) => lerp(-0.7, LANE, smooth(ramp(s, 396, 452)));
 
-export type Rider = { s: number; d: number; turn: number; y: number };
+/** `turn`: đã rẽ phải bao nhiêu (rad); `lean`: độ nghiêng vào phía rẽ, −1 trái, 1 phải. */
+export type Rider = { s: number; d: number; turn: number; y: number; lean: number };
 
-/** Xe sau khi đi `q` m: chạy thẳng, rẽ phải một cung bán kính 7 m qua hè vào sân, đỗ. */
+/** Xe sau khi đi `q` m: chạy thẳng, rẽ chữ S vào cổng Cơ sở B, đi dọc sân sau hàng rào, quẹo vào ô đỗ. */
 export function riderAt(q: number): Rider {
-  const x = clamp(q, 0, Q3);
+  const x = clamp(q, 0, Q5);
   let s = S_START + x;
   let d = lane(s);
   let turn = 0;
-  if (x > Q2) {
-    s = S_B + PARK[0];
-    d = LANE + R + (x - Q2);
-    turn = Math.PI / 2;
+  let lean = 0;
+  if (x > Q4) {
+    turn = (x - Q4) / R_SLOT;
+    s = S_B + PARK[0] - R_SLOT + Math.sin(turn) * R_SLOT;
+    d = YARD_D + (1 - Math.cos(turn)) * R_SLOT;
+    lean = Math.sin(turn * 2);
+  } else if (x > Q3) {
+    s = S_B + GATE_X + R_IN * Math.sin(TURN_IN) + (x - Q3);
+    d = YARD_D;
+  } else if (x > Q2) {
+    turn = TURN_IN - (x - Q2) / R_IN;
+    s = S_B + GATE_X + (Math.sin(TURN_IN) - Math.sin(turn)) * R_IN;
+    d = YARD_D - (1 - Math.cos(turn)) * R_IN;
+    lean = -Math.sin((turn / TURN_IN) * Math.PI);
   } else if (x > Q1) {
-    turn = (x - Q1) / R;
-    s = S_START + Q1 + Math.sin(turn) * R;
-    d = LANE + (1 - Math.cos(turn)) * R;
+    turn = (x - Q1) / R_IN;
+    s = S_START + Q1 + Math.sin(turn) * R_IN;
+    d = LANE + (1 - Math.cos(turn)) * R_IN;
+    lean = Math.sin((turn / TURN_IN) * Math.PI);
   }
   const up = smooth(ramp(d, 2.4, 3.4)) * KERB;
-  return { s, d, turn, y: roadY(s) + up };
+  return { s, d, turn, y: roadY(s) + up, lean };
 }
 
 /** Nội suy bậc ba đơn điệu qua các mốc (Fritsch – Carlson): không vọt lố, không giật ở mốc. */
@@ -134,7 +155,8 @@ const quang = track([
   [S("6r").a, 70],
   [lerp(S("6r").a, S("6r").b, 0.42), 330],
   [lerp(S("6r").a, S("6r").b, 0.6), 420],
-  [S("6r").b, 655],
+  [S("6r").b, 690],
+  [lerp(S("6r").b, S("6b").a, 0.52), Q1],
   [lerp(S("6r").b, S("6b").a, 0.94), RIDE_LEN],
 ]);
 /** Quãng xe đã đi (m) ở tiến độ u. */

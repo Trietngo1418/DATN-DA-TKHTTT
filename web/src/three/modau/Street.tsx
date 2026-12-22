@@ -630,8 +630,7 @@ export function FilmSet({ ready, wind }: { ready: number; wind: { value: number 
     const [x, z] = at(p.s, p.d);
     set.rider.position.set(x, p.y, z);
     // Nghiêng nhẹ vào phía rẽ.
-    const turning = p.turn > 0.01 && p.turn < 1.55 ? Math.sin(p.turn * 2) * 0.13 : 0;
-    set.rider.rotation.set(turning, YAW - p.turn, 0, "YXZ");
+    set.rider.rotation.set(p.lean * 0.13, YAW - p.turn, 0, "YXZ");
     BUS_MEET.forEach(([s0, d], i) => {
       const s = s0 + (s0 - p.s) * 0.75;
       const [bx, bz] = at(s, d);
