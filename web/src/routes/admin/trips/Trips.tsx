@@ -17,7 +17,7 @@ import type { Job } from "../jobs/jobData";
 import { useJobs } from "../jobs/queries";
 import { ADMIN_PATHS } from "../nav";
 import { AdminToolbar, usePerms } from "../shell";
-import { Card, DateField, PillSelect } from "../ui";
+import { Card, DateField, leadClass, PillSelect, pickRowClass, SearchPill } from "../ui";
 import { usePendingTrips, useReview, useTripCounts, useTripPages } from "./queries";
 import { TRIP_PANEL_ID, TripPanel } from "./TripPanel";
 import {
@@ -181,7 +181,7 @@ export function Trips() {
             className="flex-nowrap gap-1"
           />
         </div>
-        <Search value={f.q} onChange={(q) => set({ q })} />
+        <SearchPill label={T.search} value={f.q} onChange={(q) => set({ q, renter: "" })} />
         <PillSelect
           label={T.type}
           value={f.type || "all"}
@@ -249,7 +249,7 @@ export function Trips() {
               {waiting.length ? (
                 <Lead n={c?.pending ?? waiting.length} />
               ) : wantPending && !failed && !narrowed(f) && settled ? (
-                <h2 className={LEAD}>{T.noneWaiting}</h2>
+                <h2 className={leadClass}>{T.noneWaiting}</h2>
               ) : null}
               {waiting.map((t) => (
                 <WaitingRow key={t.id} t={t} {...row} />
@@ -308,43 +308,12 @@ export function Trips() {
   );
 }
 
-const LEAD = "m-0 mb-3.5 font-display-type text-display-xs text-ink uppercase leading-[1.04]";
-
 function Lead({ n }: { n: number }) {
   const [count, rest] = T.waiting(n);
   return (
-    <h2 className={cn(LEAD, "text-balance")}>
+    <h2 className={cn(leadClass, "text-balance")}>
       <span className="text-danger-strong">{count}</span> {rest}
     </h2>
-  );
-}
-
-/** Ô tìm: gõ xong 0,3 giây mới lọc. */
-function Search({ value, onChange }: { value: string; onChange: (q: string) => void }) {
-  const [typed, setTyped] = useState(value);
-  const box = useRef<HTMLInputElement>(null);
-  const send = useRef(onChange);
-  useEffect(() => {
-    send.current = onChange;
-  });
-  useEffect(() => {
-    if (document.activeElement !== box.current) setTyped(value);
-  }, [value]);
-  useEffect(() => {
-    if (typed.trim() === value) return;
-    const t = window.setTimeout(() => send.current(typed), 300);
-    return () => window.clearTimeout(t);
-  }, [typed, value]);
-  return (
-    <input
-      ref={box}
-      type="search"
-      value={typed}
-      placeholder={T.search}
-      aria-label={T.search}
-      onChange={(e) => setTyped(e.target.value)}
-      className="h-11 w-[210px] rounded-nav border-0 bg-card px-[18px] text-body-md text-ink placeholder:text-ink-tertiary"
-    />
   );
 }
 
@@ -364,12 +333,7 @@ function rowProps({ t, selected, flash, onOpen }: RowProps, cols: string) {
     type: "button" as const,
     "aria-current": selected === t.id || undefined,
     onClick: () => onOpen(t.id),
-    className: cn(
-      "-mx-3 grid w-[calc(100%+24px)] cursor-pointer items-center gap-2 border-line min-[1300px]:gap-3 border-t px-3 py-1.5 text-left hover:bg-mist",
-      cols,
-      selected === t.id && "rounded-sm bg-mist ring-2 ring-ink ring-inset",
-      flash === t.id && "motion-safe:animate-[job-flash_1.6s_ease-out]",
-    ),
+    className: cn(pickRowClass(selected === t.id, flash === t.id), cols),
   };
 }
 

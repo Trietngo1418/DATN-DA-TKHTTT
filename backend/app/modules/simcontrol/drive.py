@@ -1,21 +1,22 @@
-"""Lái thử (21/12): Quản trị viên lái một scooter ảo ở Cơ sở N trong cảnh 3D, dữ liệu đi như thật.
+"""Lái xe trong app (22/12): Người thuê tự lái scooter ảo của Chuyến mình đang đi ở Cơ sở N trong
+cảnh 3D, dữ liệu đi như thật. Quản trị viên và nhân viên thấy Xe chạy trên bản đồ như mọi Xe
+khác.
 
-Trình duyệt gửi khung lái (vị trí, hướng, tốc độ, gia tốc dọc và ngang, góc nghiêng, sự kiện) khoảng
-4 lần mỗi giây. Backend kiểm khung rồi publish `sim/control/drive`; Trình giả lập áp khung vào Xe ảo
-và gửi bản tin `telemetry` bằng khóa của Xe như thiết bị thật. Phanh gấp, tăng tốc gấp, đổ xe vì thế
-đi qua đúng đường nhận bản tin (`fleet.device`, `fleet.driving`), Điểm lái và Cảnh báo đổ xe (học
-máy chấm góc nghiêng, `ml.live`) là thật. Không ghi CSDL ở đây.
+Trình duyệt gửi khung lái (vị trí, hướng, tốc độ, gia tốc dọc và ngang, góc nghiêng, sự kiện)
+khoảng 4 lần mỗi giây. Backend kiểm khung rồi publish `sim/control/drive`; Trình giả lập áp
+khung vào Xe ảo và gửi bản tin `telemetry` bằng khóa của Xe như thiết bị thật. Phanh gấp, tăng
+tốc gấp, đổ xe vì thế đi qua đúng đường nhận bản tin (`fleet.device`, `fleet.driving`), Điểm lái
+và Cảnh báo đổ xe (học máy chấm góc nghiêng, `ml.live`) là thật. Không ghi CSDL ở đây.
 
-Ngưỡng màn lái dùng để vẽ vạch và quyết khi nào báo sự kiện:
-- phanh gấp, tăng tốc gấp: gia tốc dọc −6,5 / +4,5 m/s², cùng số với kịch bản của Trình giả lập
-  (`simulator/sim/vehicle.py`, `docs/api/device-contract.md`);
-- đổ: góc nghiêng mô hình bất thường coi là quá mức bình thường (phân vị 99 của dữ liệu học, đặc
-  trưng `max_tilt_deg`). Chưa nạp được mô hình thì 20°.
+Ngưỡng màn lái dùng để vẽ vạch và quyết khi nào báo sự kiện: - phanh gấp, tăng tốc gấp: gia tốc
+dọc −6,5 / +4,5 m/s², cùng số với kịch bản của Trình giả lập (`simulator/sim/vehicle.py`,
+`docs/api/device-contract.md`); - đổ: góc nghiêng mô hình bất thường coi là quá mức bình thường
+(phân vị 99 của dữ liệu học, đặc trưng `max_tilt_deg`). Chưa nạp được mô hình thì 20°.
 
-Phiên lái gắn với người lái (tài khoản và mã phiên trình duyệt tạo): người khác lái cùng Xe trong 10
-giây sau khung cuối thì bị từ chối. Khung nhảy vị trí quá 40 km/h bị bỏ; mỗi loại sự kiện tối đa một
-lần mỗi giây. Không lái Xe đang bảo trì, Xe đang trong Chuyến của người thuê khác tài khoản demo.
-"""
+Phiên lái gắn với người lái (tài khoản và mã phiên trình duyệt tạo): người khác lái cùng Xe
+trong 10 giây sau khung cuối thì bị từ chối (mở game ở hai máy cùng lúc). Khung nhảy vị trí quá
+40 km/h bị bỏ; mỗi loại sự kiện tối đa một lần mỗi giây. Xe luôn là Xe của Chuyến đang mở của
+người gọi."""
 
 import logging
 import math
@@ -31,7 +32,6 @@ from app.core import clock
 from app.core.enums import AlertStatus, VehicleStatus, VehicleType
 from app.core.errors import AppError
 from app.integrations import mqtt as mqtt_port
-from app.modules.accounts.models import UserAccount
 from app.modules.catalog import settings as catalog_settings
 from app.modules.catalog.models import Campus
 from app.modules.fleet import driving
@@ -53,7 +53,7 @@ RADIUS_M = 700.0
 # Hai khung cùng Xe gần hơn mốc này thì bỏ khung sau (trình duyệt gửi 4 lần mỗi giây).
 MIN_GAP = timedelta(milliseconds=100)
 # Mã thiết bị và tâm Cơ sở nhớ trong bộ nhớ, hỏi lại CSDL sau mốc này.
-CACHE_TTL = timedelta(seconds=60)
+CACHE_TTL = timedelta(seconds=15)
 EARTH_M = 6_371_008.8
 # Người khác lái cùng Xe trong mốc này sau khung cuối của phiên đang có thì bị từ chối.
 BUSY_TTL = timedelta(seconds=10)
@@ -63,8 +63,12 @@ JUMP_MIN_DT_S = 0.25
 JUMP_SLACK_M = 1.0
 # Mỗi loại sự kiện tối đa một lần trong mốc này.
 EVENT_GAP = timedelta(seconds=1)
-# Chuyến trên Xe lái thử phải của tài khoản demo này (người trình bày thuê rồi quản trị lái).
-DEMO_RENTER = "lananh.nguyen@st.ueh.edu.vn"
+# Khung đầu của phiên phải ở gần chỗ Xe báo lần cuối: không dịch thẳng Xe vào bãi được.
+FIRST_SLACK_M = 40.0
+# Khung còn trên đường khi người lái vừa thôi: bỏ, không mở lại phiên.
+ENDED_TTL = timedelta(seconds=2)
+# Số mã sự kiện gần nhất nhớ trong phiên để bỏ lần gửi lại.
+SEEN_EVENTS = 60
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +81,7 @@ class Frame:
     ay: float
     tilt_deg: float
     events: tuple[str, ...] = ()
+    event_ids: tuple[str, ...] = ()
 
     def payload(self) -> dict[str, Any]:
         return {
@@ -101,6 +106,8 @@ class _Session:
     last_frame_at: datetime | None = None
     last_pos: tuple[float, float] | None = None
     last_event_at: dict[str, datetime] = field(default_factory=dict)
+    seen_events: list[str] = field(default_factory=list)
+    origin: tuple[float, float] | None = None
     frames: int = 0
 
     def seen_at(self) -> datetime:
@@ -110,6 +117,7 @@ class _Session:
 @dataclass(slots=True)
 class _State:
     sessions: dict[str, _Session] = field(default_factory=dict)
+    ended: dict[tuple[str, str], datetime] = field(default_factory=dict)
     center: tuple[float, float] | None = None
     center_at: datetime | None = None
 
@@ -188,20 +196,29 @@ async def _vehicle(session: AsyncSession, code: str) -> _Row:
     return r
 
 
-async def _blocked(session: AsyncSession, v: _Row) -> str | None:
-    """Mã lý do không lái được Xe lúc này, hoặc None."""
+async def my_vehicle(session: AsyncSession, renter: uuid.UUID) -> str:
+    """Mã Xe của Chuyến đang mở của Người thuê; không có Chuyến thì 404."""
+    code = await session.scalar(
+        select(Vehicle.code)
+        .join(Trip, Trip.vehicle_id == Vehicle.id)
+        .where(Trip.renter_id == renter, Trip.ended_at.is_(None))
+    )
+    if code is None:
+        raise _err("TRIP_NOT_FOUND", "no open trip", 404)
+    return code
+
+
+async def _blocked(session: AsyncSession, v: _Row, renter: uuid.UUID) -> str | None:
+    """Mã lý do Người thuê không lái được Xe lúc này, hoặc None. Xe vừa hết Chuyến của họ (khung tới
+    trễ sau khi khóa) thì không nhận nữa."""
     if v.status == VehicleStatus.MAINTENANCE.value:
         return "DRIVE_MAINTENANCE"
-    email = (
-        await session.execute(
-            select(UserAccount.email)
-            .join(Trip, Trip.renter_id == UserAccount.id)
-            .where(Trip.vehicle_id == v.id, Trip.ended_at.is_(None))
+    mine = await session.scalar(
+        select(Trip.id).where(
+            Trip.vehicle_id == v.id, Trip.renter_id == renter, Trip.ended_at.is_(None)
         )
-    ).scalar_one_or_none()
-    if email is not None and email != DEMO_RENTER:
-        return "DRIVE_TRIP_OTHER"
-    return None
+    )
+    return None if mine is not None else "DRIVE_TRIP_OTHER"
 
 
 async def _in_area(session: AsyncSession, lon: float, lat: float) -> bool:
@@ -253,7 +270,7 @@ class DriveInfo:
     blocked: str | None
 
 
-async def info(session: AsyncSession, vehicle_code: str) -> DriveInfo:
+async def info(session: AsyncSession, vehicle_code: str, renter: uuid.UUID) -> DriveInfo:
     """Mọi thứ màn lái cần: Xe, ngưỡng, điểm trừ, Chuyến đang mở với Điểm lái tạm tính, Cảnh báo
     đang mở của Xe. Màn lái hỏi lại vài giây một lần để thấy điểm và Cảnh báo đổi theo cách lái."""
     code = vehicle_code.strip().upper()
@@ -296,7 +313,7 @@ async def info(session: AsyncSession, vehicle_code: str) -> DriveInfo:
         trip=score,
         open_alerts=list(dict.fromkeys(alerts)),
         driving="manual" in service.current_status().active.get(v.code, []),
-        blocked=await _blocked(session, v),
+        blocked=await _blocked(session, v, renter),
     )
 
 
@@ -321,16 +338,15 @@ async def _session_for(session: AsyncSession, code: str, owner: uuid.UUID, sid: 
         if now - s.seen_at() < BUSY_TTL:
             raise _busy(code)
         s = None
-    if s is not None and now - s.seen_at() >= BUSY_TTL:
-        # Lâu không có khung: quên vị trí cũ, khung kế không bị coi là nhảy.
-        s.last_pos = None
     if s is None or now - s.checked_at >= CACHE_TTL:
         v = await _vehicle(session, code)
-        reason = await _blocked(session, v)
+        reason = await _blocked(session, v, owner)
         if reason is not None:
             raise _err(reason, "vehicle cannot be driven now", 409, code=code)
         if s is None:
             s = _Session(v.device_code, now, owner, sid, now)
+            if v.lon is not None and v.lat is not None:
+                s.origin = (v.lon, v.lat)
             _state.sessions[code] = s
         else:
             s.device_code, s.checked_at = v.device_code, now
@@ -338,11 +354,12 @@ async def _session_for(session: AsyncSession, code: str, owner: uuid.UUID, sid: 
 
 
 def _jumped(s: _Session, frame: Frame, now: datetime) -> bool:
-    if s.last_pos is None or s.last_frame_at is None:
+    # Nghỉ càng lâu thì được đi càng xa, nên phiên bỏ dở lâu không bị coi là nhảy.
+    at, slack = (s.last_pos, JUMP_SLACK_M) if s.last_pos else (s.origin, FIRST_SLACK_M)
+    if at is None:
         return False
-    dt = max((now - s.last_frame_at).total_seconds(), JUMP_MIN_DT_S)
-    moved = distance_m(s.last_pos[0], s.last_pos[1], frame.lon, frame.lat)
-    return moved > JUMP_KMH / 3.6 * dt + JUMP_SLACK_M
+    dt = max((now - s.seen_at()).total_seconds(), JUMP_MIN_DT_S)
+    return distance_m(at[0], at[1], frame.lon, frame.lat) > JUMP_KMH / 3.6 * dt + slack
 
 
 async def send_frame(
@@ -351,6 +368,11 @@ async def send_frame(
     """Kiểm rồi publish một khung lái. Trả False khi bỏ khung: tới quá sát khung trước, hay vị trí
     nhảy xa hơn tốc độ cho phép."""
     code = vehicle_code.strip().upper()
+    ended_at = _state.ended.get((code, sid))
+    if ended_at is not None:
+        if clock.now() - ended_at < ENDED_TTL:
+            return False
+        _state.ended.pop((code, sid), None)
     s = await _session_for(session, code, owner, sid)
     if not await _in_area(session, frame.lon, frame.lat):
         raise _err("DRIVE_OUT_OF_AREA", "frame is outside campus N", 422, code=code)
@@ -358,14 +380,21 @@ async def send_frame(
     if _jumped(s, frame, now):
         log.info("sim drive frame jumped", extra={"code": code})
         return False
+    # Màn lái gửi lại sự kiện khi mạng chậm: mã đã nhận rồi thì không tính lần nữa.
+    ids = dict(zip(frame.events, frame.event_ids, strict=False))
     events = tuple(
-        k for k in frame.events if k not in s.last_event_at or now - s.last_event_at[k] >= EVENT_GAP
+        k
+        for k in frame.events
+        if ids.get(k) not in s.seen_events
+        and (k not in s.last_event_at or now - s.last_event_at[k] >= EVENT_GAP)
     )
     if s.last_frame_at is not None and now - s.last_frame_at < MIN_GAP and not events:
         return False
     _need_broker()
     for k in events:
         s.last_event_at[k] = now
+        if k in ids:
+            s.seen_events = [*s.seen_events[1 - SEEN_EVENTS :], ids[k]]
     frame = Frame(
         frame.lon,
         frame.lat,
@@ -394,6 +423,17 @@ async def send_frame(
     return True
 
 
+async def hold(session: AsyncSession, vehicle_code: str, owner: uuid.UUID, sid: str) -> None:
+    """Mở màn lái: giữ Xe đứng tại chỗ chờ người lái. Trình giả lập thôi tự chạy (Xe ảo tự đi tới
+    bãi đích vài giây sau khi mở khóa) kể từ khung này."""
+    code = vehicle_code.strip().upper()
+    v = await _vehicle(session, code)
+    if v.lon is None or v.lat is None or not await _in_area(session, v.lon, v.lat):
+        raise _err("DRIVE_OUT_OF_AREA", "vehicle is outside campus N", 422, code=code)
+    _state.ended.pop((code, sid), None)
+    await send_frame(session, code, Frame(v.lon, v.lat, 0.0, 0.0, 0.0, 0.0, 0.0), owner, sid)
+
+
 async def end(session: AsyncSession, vehicle_code: str, owner: uuid.UUID, sid: str) -> None:
     """Thôi lái: Xe ảo đứng yên tại chỗ. Gửi cả khi backend không nhớ phiên (tiến trình khởi động
     lại giữa chừng); Xe không đang lái thì Trình giả lập bỏ qua. Phiên của người khác còn mới thì
@@ -414,4 +454,6 @@ async def end(session: AsyncSession, vehicle_code: str, owner: uuid.UUID, sid: s
     }
     mqtt_port.publisher().publish(DRIVE_END_TOPIC, mqtt_port.encode(msg), qos=1)
     _state.sessions.pop(code, None)
+    _state.ended = {k: at for k, at in _state.ended.items() if now - at < ENDED_TTL}
+    _state.ended[(code, sid)] = now
     log.info("sim drive end", extra={"code": code})

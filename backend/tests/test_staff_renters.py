@@ -6,14 +6,14 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from authutil import bearer, client_for, make_user
-from sqlalchemy import select, update
+from sqlalchemy import event, select, update
 
 from app.core import clock
 from app.core.audit import AuditLog
 from app.core.enums import UserRole, WalletTxnKind
 from app.modules.accounts.models import UserAccount
 from app.modules.catalog import settings as catalog_settings
-from app.modules.catalog.models import Tariff
+from app.modules.catalog.models import Station, Tariff
 from app.modules.fleet.models import Vehicle
 from app.modules.trips.models import Trip
 from app.modules.wallet import service as wallet
@@ -42,11 +42,16 @@ async def _name(sm, user, full_name: str) -> None:
         )
 
 
-async def _trip(sm, renter, *, minutes_ago: int, fare: int) -> Trip:
+async def _trip(
+    sm, renter, *, minutes_ago: int, fare: int, violation: str = "none", station: str | None = None
+) -> Trip:
     async with sm() as s, s.begin():
         v = (await s.execute(select(Vehicle).order_by(Vehicle.code).limit(1))).scalar_one()
         tariff = (await s.execute(select(Tariff).limit(1))).scalar_one()
-        now = datetime.now(UTC)
+        end = None
+        if station is not None:
+            end = (await s.execute(select(Station.id).where(Station.name == station))).scalar_one()
+        now = clock.now()
         trip = Trip(
             renter_id=renter.id,
             vehicle_id=v.id,
@@ -58,6 +63,8 @@ async def _trip(sm, renter, *, minutes_ago: int, fare: int) -> Trip:
             billed_minutes=10,
             fare=fare,
             rating=4,
+            violation_status=violation,
+            end_station_id=end,
         )
         s.add(trip)
         await s.flush()
@@ -201,3 +208,153 @@ def test_lich_su_chuyen_cua_mot_nguoi_thue_nhan_vien_khong_co_truong_cuoc(run_db
     assert ops_items[0]["rating"] == 4 and ops_items[0]["vehicle_code"]
     assert everyone.json()["total"] == 3
     assert renter.status_code == 403
+
+
+DAY = 24 * 60
+
+
+@pytest.mark.req("FR-31")
+def test_danh_sach_vi_pham_nhieu_lan_truoc_dem_chuyen_30_ngay(run_db, now_clock) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        ops = await make_user(sm, "vh@ueh.edu.vn", UserRole.OPERATOR)
+        names = ("cu", "moi", "khoa", "nhieu", "it", "chua")
+        u = {n: await make_user(sm, f"{n}@st.ueh.edu.vn") for n in names}
+        u["thay"] = await make_user(sm, "thay@ueh.edu.vn")
+
+        async def trip(who: str, days: float, violation: str = "none", station=None) -> None:
+            minutes = round(days * DAY)
+            await _trip(
+                sm, u[who], minutes_ago=minutes, fare=1, violation=violation, station=station
+            )
+
+        async with sm() as s:
+            stations = list(await s.scalars(select(Station.name).order_by(Station.name).limit(2)))
+        # Hai người cùng 2 vi phạm: ai vi phạm gần hơn đứng trước, dù đi ít hơn.
+        for d in (3, 10):
+            await trip("moi", d, "confirmed", stations[0] if d == 3 else stations[1])
+        for d in (5, 6):
+            await trip("cu", d, "confirmed")
+        for d in (1, 2, 4):
+            await trip("cu", d)
+        # Vi phạm cũ hơn 30 ngày và cờ chưa xét, đã bỏ không tính.
+        await trip("nhieu", 31, "confirmed", stations[1])
+        await trip("nhieu", 1, "confirmed", stations[0])
+        await trip("nhieu", 2, "pending")
+        await trip("nhieu", 3, "dismissed")
+        for d in (1, 2):
+            await trip("khoa", d, "confirmed")
+        await trip("it", 40)
+        await trip("thay", 40)
+        await trip("thay", 41)
+        async with sm() as s, s.begin():
+            await s.execute(
+                update(UserAccount)
+                .where(UserAccount.id == u["khoa"].id)
+                .values(account_locked=True)
+            )
+        out = {}
+        async with client_for(sm) as c:
+
+            async def get(key: str, path: str = RENTERS, **params) -> None:
+                out[key] = await c.get(path, params=params, headers=bearer(ops))
+
+            await get("all")
+            await get("repeat", group="repeat")
+            await get("locked", group="locked")
+            await get("other", group="other")
+            await get("staff", renter_kind="staff")
+            await get("repeat_q", group="repeat", q="moi@")
+            await get("page2", page=2, page_size=3)
+            await get("bad", group="khac")
+            await get("counts", f"{RENTERS}/counts")
+            out["renter"] = await c.get(f"{RENTERS}/counts", headers=bearer(u["it"]))
+            await get("detail", f"{RENTERS}/{u['nhieu'].id}")
+        return out, stations
+
+    out, stations = run_db(body)
+
+    def who(key: str) -> list[str]:
+        return [i["email"].split("@")[0] for i in out[key].json()["items"]]
+
+    assert who("all")[:3] == ["moi", "cu", "nhieu"]
+    # Không đi trong 30 ngày thì theo tổng số chuyến, chưa đi đứng cuối.
+    assert who("all")[-3:] == ["thay", "it", "chua"]
+    assert who("repeat") == ["moi", "cu"] and out["repeat"].json()["total"] == 2
+    assert who("locked") == ["khoa"]
+    assert who("other") == ["nhieu", "thay", "it", "chua"]
+    assert who("staff") == ["thay"]
+    assert who("repeat_q") == ["moi"]
+    assert who("page2") == who("all")[3:6] and out["page2"].json()["total"] == 7
+    assert out["bad"].status_code == 422
+    assert out["counts"].json() == {"total": 7, "repeat": 2, "locked": 1}
+    assert out["renter"].status_code == 403
+
+    rows = {i["email"].split("@")[0]: i for i in out["all"].json()["items"]}
+    assert rows["moi"]["last_violation_station"] == stations[0]
+    assert (rows["cu"]["trips_30d"], rows["cu"]["violations_30d"]) == (5, 2)
+    assert rows["cu"]["last_violation_station"] is None
+    n = rows["nhieu"]
+    assert (n["trips_30d"], n["trips_total"], n["violations_30d"]) == (3, 4, 1)
+    assert rows["it"]["trips_30d"] == 0 and rows["it"]["last_trip_at"]
+    assert rows["chua"]["trips_total"] == 0 and rows["chua"]["last_trip_at"] is None
+
+    # Hồ sơ cùng số liệu với dòng danh sách, kèm mọi vi phạm đã xác nhận.
+    d = out["detail"].json()
+    assert {k: d[k] for k in n} == n
+    assert d["confirmed_violations"] == 2
+    assert [v["end_station"] for v in d["violations"]] == stations
+
+
+@pytest.mark.req("FR-31", "FR-53")
+def test_ho_so_chuyen_gan_nhat_nhan_vien_khong_nhan_cuoc(run_db, now_clock) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        admin = await make_user(sm, "qtv@ueh.edu.vn", UserRole.ADMIN)
+        ops = await make_user(sm, "vh@ueh.edu.vn", UserRole.OPERATOR)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        for i in range(6):
+            await _trip(sm, u, minutes_ago=60 * (i + 1), fare=1_000 * (i + 1))
+        async with client_for(sm) as c:
+            as_admin = await c.get(f"{RENTERS}/{u.id}", headers=bearer(admin))
+            as_ops = await c.get(f"{RENTERS}/{u.id}", headers=bearer(ops))
+            txns = await c.get(f"{RENTERS}/{u.id}/transactions", headers=bearer(ops))
+            locked = await c.post(f"{RENTERS}/{u.id}/lock", headers=bearer(admin))
+        return as_admin, as_ops, txns, locked
+
+    as_admin, as_ops, txns, locked = run_db(body)
+    assert [t["fare"] for t in as_admin.json()["recent_trips"]] == [1_000, 2_000, 3_000, 4_000]
+    assert as_admin.json()["trips_total"] == 6
+    assert len(as_ops.json()["recent_trips"]) == 4
+    assert "fare" not in as_ops.text and "balance" not in as_ops.text
+    assert txns.status_code == 403
+    assert locked.json()["account_locked"] is True and locked.json()["trips_total"] == 6
+
+
+@pytest.mark.req("FR-31")
+def test_danh_sach_khong_truy_van_theo_tung_dong(run_db, now_clock) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        ops = await make_user(sm, "vh@ueh.edu.vn", UserRole.OPERATOR)
+        for i in range(5):
+            u = await make_user(sm, f"sv{i}@st.ueh.edu.vn")
+            await _trip(sm, u, minutes_ago=60, fare=1, violation="confirmed")
+        seen: list[str] = []
+        engine = sm.kw["bind"].sync_engine
+
+        def count(_conn, _cur, sql, *_rest) -> None:
+            if "trip" in sql:
+                seen.append(sql)
+
+        event.listen(engine, "before_cursor_execute", count)
+        try:
+            async with client_for(sm) as c:
+                r = await c.get(RENTERS, headers=bearer(ops))
+        finally:
+            event.remove(engine, "before_cursor_execute", count)
+        return r, seen
+
+    r, seen = run_db(body)
+    assert len(r.json()["items"]) == 5
+    # Đếm, lấy trang, lấy bãi của vi phạm gần nhất: ba truy vấn dù bao nhiêu dòng.
+    assert len(seen) == 3

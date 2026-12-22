@@ -24,7 +24,8 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Any
 
-from sqlalchemy import func, select
+from geoalchemy2 import Geography, Geometry
+from sqlalchemy import cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import aliased
 
@@ -174,23 +175,41 @@ async def send_scenario(
     return ScenarioSent(sid, scenario, code, topic, params)
 
 
+# Cuối tuyến cách tâm bãi trong chừng này thì coi như đã vào bãi (m).
+ARRIVED_M = 5.0
+
+
 async def _trip_path(
     session: AsyncSession, vehicle_id: uuid.UUID, to: str
 ) -> list[list[float]] | None:
-    """Toạ độ Tuyến gợi ý của Chuyến đang mở trên Xe, nếu bãi đích của Chuyến là `to`."""
-    raw = await session.scalar(
-        select(func.ST_AsGeoJSON(Trip.suggested_route))
-        .join(Station, Station.id == Trip.destination_station_id)
-        .where(
-            Trip.vehicle_id == vehicle_id,
-            Trip.ended_at.is_(None),
-            Station.name == to,
-            Trip.suggested_route.is_not(None),
+    """Toạ độ Tuyến gợi ý của Chuyến đang mở trên Xe, nếu bãi đích của Chuyến là `to`. Tuyến bám
+    lòng đường nên có thể dừng ngoài vòng bãi (Bãi cổng chính A lệch 33 m): nối thêm tâm bãi, để Xe
+    chạy hẳn vào bãi mà trả được."""
+    row = (
+        await session.execute(
+            select(
+                func.ST_AsGeoJSON(Trip.suggested_route),
+                func.ST_AsGeoJSON(Station.location),
+                func.ST_Distance(
+                    cast(func.ST_EndPoint(cast(Trip.suggested_route, Geometry)), Geography),
+                    Station.location,
+                ),
+            )
+            .join(Station, Station.id == Trip.destination_station_id)
+            .where(
+                Trip.vehicle_id == vehicle_id,
+                Trip.ended_at.is_(None),
+                Station.name == to,
+                Trip.suggested_route.is_not(None),
+            )
         )
-    )
-    if raw is None:
+    ).first()
+    if row is None:
         return None
-    return [[round(x, 7), round(y, 7)] for x, y in json.loads(raw)["coordinates"]]
+    points = json.loads(row[0])["coordinates"]
+    if row[2] > ARRIVED_M:
+        points.append(json.loads(row[1])["coordinates"])
+    return [[round(x, 7), round(y, 7)] for x, y in points]
 
 
 # --- Tuyến lưu sẵn, chạy tới bãi đích, tua nhanh --------------------------------------------------

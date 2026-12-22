@@ -29,11 +29,6 @@ export const ADMIN_PATHS = {
   simulator: "/admin/gia-lap",
 } as const;
 
-/** Màn lái thử một scooter ảo (21/12), mở từ Trình giả lập. */
-export function drivePath(code: string): string {
-  return `${ADMIN_PATHS.simulator}/lai/${encodeURIComponent(code)}`;
-}
-
 /** Màn đăng nhập chung (story 2.4) và màn đổi mật khẩu dùng chung (NT-27, story 2.6). */
 export const LOGIN_PATH = "/app/dang-nhap";
 export const CHANGE_PASSWORD_PATH = "/app/doi-mat-khau";

@@ -312,7 +312,12 @@ async def check_on_ingest(session: AsyncSession, v: Vehicle, lon: float, lat: fl
     else:
         cleared.append(AlertKind.MOVING_WITHOUT_TRIP)
     # Loại xe chưa có Vùng hoạt động thì coi là trong vùng (catalog quyết), không báo.
-    if not await catalog.in_operating_zone(session, VehicleType(v.vehicle_type), lon, lat):
+    kind = VehicleType(v.vehicle_type)
+    if not await catalog.in_operating_zone(session, kind, lon, lat) and not (
+        # Xe đạp, xe đạp điện được đi giữa các Cơ sở (FR-30): theo đúng Tuyến gợi ý mà hệ thống
+        # chỉ thì không phải ra khỏi vùng, dù tuyến lệch hành lang vẽ sẵn của Vùng hoạt động.
+        kind != VehicleType.E_SCOOTER and await status.on_trip_route(session, v.id, lon, lat)
+    ):
         if not held:
             await _open(
                 session,

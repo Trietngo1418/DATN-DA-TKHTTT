@@ -20,6 +20,7 @@ export const tripKeys = {
   unlock: (id: string) => ["me", "unlock", id] as const,
   end: (id: string) => ["me", "trip-end", id] as const,
   current: ["me", "trip", "current"] as const,
+  drive: ["me", "trip", "drive"] as const,
   list: (page: number) => ["me", "trips", page] as const,
   one: (id: string) => ["me", "trips", "one", id] as const,
   track: (id: string) => ["me", "trips", "track", id] as const,
@@ -51,23 +52,53 @@ export function useUnlockCommand(id: string, streamOpen: boolean) {
   });
 }
 
+async function currentTrip(): Promise<CurrentTripOut | null> {
+  try {
+    // openapi-typescript sinh `route` của lời đáp là number[][] (mất kiểu cặp kinh độ, vĩ độ).
+    return (await unwrap(api.GET("/api/v1/me/trips/current"))) as CurrentTripOut;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
+}
+
+/** Xe vừa mở: lấy Chuyến mới trước khi sang màn khác, để màn đó không thấy "không có chuyến" cũ. */
+export const fetchCurrentTrip = (qc: QueryClient) =>
+  qc.fetchQuery({ queryKey: tripKeys.current, queryFn: currentTrip, staleTime: 0 });
+
 /** Chuyến đang mở của tôi; không có thì `null` (API trả 404 `TRIP_NOT_FOUND`). */
 export function useCurrentTrip(enabled = true, refetchMs: number | false = false) {
   return useQuery({
     queryKey: tripKeys.current,
-    queryFn: async (): Promise<CurrentTripOut | null> => {
-      try {
-        // openapi-typescript sinh `route` của lời đáp là number[][] (mất kiểu cặp kinh độ, vĩ độ).
-        return (await unwrap(api.GET("/api/v1/me/trips/current"))) as CurrentTripOut;
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 404) return null;
-        throw err;
-      }
-    },
+    queryFn: currentTrip,
     enabled,
     refetchInterval: refetchMs,
     staleTime: 0,
   });
+}
+
+const driveInfo = () => unwrap(api.GET("/api/v1/me/trips/current/drive"));
+
+/** Lái xe của Chuyến đang mở trong cảnh 3D: ngưỡng, Điểm lái tạm tính. Xe đạp, xe thật thì lỗi 4xx. */
+export function useDriveInfo(enabled: boolean, refetchMs: number | false = false) {
+  return useQuery({
+    queryKey: tripKeys.drive,
+    queryFn: driveInfo,
+    enabled,
+    refetchInterval: refetchMs,
+    staleTime: 0,
+    retry: false,
+  });
+}
+
+/** Xe vừa mở có tự lái được không (scooter giả lập đang ở Cơ sở N). Hỏi không được thì coi như không. */
+export async function canDrive(qc: QueryClient): Promise<boolean> {
+  try {
+    const d = await qc.fetchQuery({ queryKey: tripKeys.drive, queryFn: driveInfo, retry: false });
+    return d.in_area && !d.blocked;
+  } catch {
+    return false;
+  }
 }
 
 /** Bấm "Kết thúc chuyến": server kiểm vị trí Xe (có thể mất tới 15 giây) rồi gửi lệnh khóa. */
@@ -229,13 +260,15 @@ export function useHelmetCheck() {
 /** Gửi Ảnh trả xe của Chuyến đang mở (tối đa 3 lần); `proceed` thì sang bước khóa. */
 export function useReturnPhoto() {
   return useMutation({
-    mutationFn: (file: File) =>
+    /** `virtual`: ảnh chụp trong cảnh 3D của màn lái, server chấm theo cách riêng. */
+    mutationFn: ({ file, virtual = false }: { file: File; virtual?: boolean }) =>
       unwrap(
         api.POST("/api/v1/me/trips/current/return-photos", {
-          body: { file: "" },
+          body: { file: "", virtual },
           bodySerializer: () => {
             const form = new FormData();
             form.append("file", file);
+            if (virtual) form.append("virtual", "true");
             return form;
           },
         }),

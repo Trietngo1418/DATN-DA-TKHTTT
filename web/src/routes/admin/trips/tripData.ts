@@ -23,6 +23,8 @@ export const FLAGS: readonly Flag[] = ["pending", "confirmed", "dismissed"];
 /** Bộ lọc trên URL: `?q=&loai=&vi-pham=&tu=YYYY-MM-DD&den=YYYY-MM-DD`; chuyến đang mở nằm ở đường dẫn. */
 export type TripFilter = {
   q: string;
+  /** Mở từ hồ sơ người thuê: đúng một người, `q` chỉ để hiện email trên ô tìm. */
+  renter: string;
   type: TripType | "";
   flag: Flag | "";
   from: string;
@@ -42,6 +44,7 @@ function day(value: string | null): string {
 export function readFilter(params: URLSearchParams): TripFilter {
   return {
     q: (params.get("q") ?? "").trim(),
+    renter: params.get("nguoi") ?? "",
     type: pick(params.get("loai"), TRIP_TYPES),
     flag: pick(params.get("vi-pham"), FLAGS),
     from: day(params.get("tu")),
@@ -52,6 +55,7 @@ export function readFilter(params: URLSearchParams): TripFilter {
 export function writeFilter(f: TripFilter): URLSearchParams {
   const p = new URLSearchParams();
   if (f.q.trim()) p.set("q", f.q.trim());
+  if (f.q.trim() && f.renter) p.set("nguoi", f.renter);
   if (f.type) p.set("loai", f.type);
   if (f.flag) p.set("vi-pham", f.flag);
   if (f.from) p.set("tu", f.from);
@@ -79,7 +83,7 @@ export function dayStart(value: string, addDays = 0): string | undefined {
 /** Tham số lọc chung của `GET /staff/trips` và `/staff/trips/counts`. */
 export function filterQuery(f: TripFilter) {
   return {
-    q: f.q || undefined,
+    ...(f.renter ? { renter_id: f.renter } : { q: f.q || undefined }),
     vehicle_type: f.type || undefined,
     violation_status: f.flag || undefined,
     from: dayStart(f.from),

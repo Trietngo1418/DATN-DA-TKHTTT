@@ -345,14 +345,18 @@ async def return_photo(
     session: SessionDep,
     user: Renter,
     file: Annotated[UploadFile, File(description="Ảnh JPEG, PNG hoặc WebP")],
+    virtual: Annotated[
+        bool, Form(description="Ảnh chụp trong cảnh 3D của màn lái xe (chỉ Xe ảo)")
+    ] = False,
 ) -> ReturnPhotoOut:
-    r = await photos.return_photo(session, user, file)
+    r = await photos.return_photo(session, user, file, virtual)
     return ReturnPhotoOut(
         attempt=r.attempt,
         max_attempts=photos.RETURN_MAX_ATTEMPTS,
         passed=r.passed,
         can_retry=r.can_retry,
         proceed=r.proceed,
+        reason=r.reason,
     )
 
 

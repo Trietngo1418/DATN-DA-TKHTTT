@@ -79,6 +79,8 @@ JUMP_MAX_KMH = {
 STALE_AFTER = timedelta(seconds=60)
 STALE_WAIT_SECONDS = 15
 EARTH_M = 6_371_008.8
+# Lệch Tuyến gợi ý chừng này vẫn là đi đúng tuyến (m): bề ngang đường cộng sai số GPS.
+ROUTE_NEAR_M = 60.0
 
 
 def haversine_m(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
@@ -111,6 +113,12 @@ async def _code(session: AsyncSession, vehicle_id: uuid.UUID) -> str:
 
 async def vehicle_has_open_trip(session: AsyncSession, vehicle_id: uuid.UUID) -> bool:
     return await repo.open_trip_for_vehicle(session, vehicle_id) is not None
+
+
+async def vehicle_on_route(
+    session: AsyncSession, vehicle_id: uuid.UUID, lon: float, lat: float
+) -> bool:
+    return await repo.near_suggested_route(session, vehicle_id, lon, lat, ROUTE_NEAR_M)
 
 
 async def renter_has_open_trip(session: AsyncSession, renter_id: uuid.UUID) -> bool:
@@ -543,6 +551,7 @@ async def request_return(session: AsyncSession, vehicle_id: uuid.UUID, reason: s
 # --- Đăng ký với fleet -----------------------------------------------------------------------
 
 fleet_status.register_trip_source(vehicle_has_open_trip)
+fleet_status.register_route_source(vehicle_on_route)
 commands.register_callback(CommandPurpose.TRIP_START, on_unlock_confirmed)
 commands.register_callback(CommandPurpose.TRIP_END, on_lock_confirmed)
 device.register_telemetry_hook(on_telemetry)

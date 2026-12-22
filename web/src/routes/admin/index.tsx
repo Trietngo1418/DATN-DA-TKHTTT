@@ -11,7 +11,6 @@ import { Complaints } from "./money/Complaints";
 import { ADMIN_PATHS, type Perm } from "./nav";
 import { AuditLog } from "./people/AuditLog";
 import { StaffAccounts } from "./people/StaffAccounts";
-import { RenterProfile } from "./renters/RenterProfile";
 import { Renters } from "./renters/Renters";
 import { Behavior } from "./reports/Behavior";
 import { Operations } from "./reports/Operations";
@@ -19,7 +18,6 @@ import { Revenue } from "./reports/Revenue";
 import { FailureRisk } from "./risk/FailureRisk";
 import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
-import { DriveScreen } from "./simulator/drive/DriveScreen";
 import { Simulator } from "./simulator/Simulator";
 import { Trips } from "./trips/Trips";
 import { VehicleDetail } from "./vehicles/VehicleDetail";
@@ -48,10 +46,7 @@ export default function AdminArea() {
         </Route>
         <Route path="nguy-co-hong" element={gate(["forecast.view"], <FailureRisk />)} />
         <Route path="chuyen/:id?" element={gate(["trips.view"], <Trips />)} />
-        <Route path="nguoi-thue">
-          <Route index element={gate(["renters.view"], <Renters />)} />
-          <Route path=":id" element={gate(["renters.view"], <RenterProfile />)} />
-        </Route>
+        <Route path="nguoi-thue/:id?" element={gate(["renters.view"], <Renters />)} />
         <Route path="bao-cao">
           <Route index element={gate(["reports.ops"], <Operations />)} />
           <Route path="doanh-thu" element={gate(["reports.revenue"], <Revenue />)} />
@@ -75,7 +70,6 @@ export default function AdminArea() {
         <Route path="cau-hinh" element={gate(["settings.manage"], <Settings />)} />
         <Route path="gia-lap">
           <Route index element={gate(["simulator.control"], <Simulator />)} />
-          <Route path="lai/:code" element={gate(["simulator.control"], <DriveScreen />)} />
         </Route>
         <Route path="*" element={<Navigate to={ADMIN_PATHS.fleetMap} replace />} />
       </Route>

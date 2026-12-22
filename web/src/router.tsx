@@ -108,6 +108,12 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/Trip").then((m) => ({ Component: m.default })),
   },
+  // Lái xe trong cảnh 3D (22/12).
+  {
+    path: "/app/chuyen/lai",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/drive/Ride").then((m) => ({ Component: m.default })),
+  },
   // Chụp Ảnh trả xe (story 9.5).
   {
     path: "/app/chuyen/tra-xe",

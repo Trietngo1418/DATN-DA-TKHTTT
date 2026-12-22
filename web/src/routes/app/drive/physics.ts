@@ -1,4 +1,4 @@
-// Vật lý kiểu arcade của màn lái thử (21/12): một scooter điện trên mặt phẳng cảnh. Hàm thuần, có test.
+// Vật lý kiểu arcade của màn lái xe (21/12, sang app người thuê 22/12): một scooter điện trên mặt phẳng cảnh. Hàm thuần, có test.
 // Cảnh dùng hệ của geo.ts: x đông, z nam (m). `yaw` quanh trục đứng, 0 là đầu xe hướng +X như mô hình,
 // dương là rẽ trái (đầu xe quay về −Z, phía bắc, khi đang hướng đông).
 //
@@ -36,6 +36,8 @@ export type Input = {
   panic: boolean;
   left: boolean;
   right: boolean;
+  /** Cần lái cảm ứng −1…1 (dương là trái); có thì thay cho hai phím trái, phải. */
+  steer?: number;
 };
 
 export const IDLE: Input = {
@@ -227,9 +229,15 @@ export function step(
   s.v = v;
 
   // Tay lái và quỹ đạo.
-  const want = lying || s.fall > 0 ? 0 : (input.left ? 1 : 0) - (input.right ? 1 : 0);
+  const want =
+    lying || s.fall > 0
+      ? 0
+      : clamp(input.steer ?? (input.left ? 1 : 0) - (input.right ? 1 : 0), -1, 1);
   // Bẻ ra xa giữa thì chậm, trả về giữa hay đổi bên thì nhanh.
-  const outward = want !== 0 && (s.steer === 0 || Math.sign(want) === Math.sign(s.steer));
+  const outward =
+    want !== 0 &&
+    (s.steer === 0 || Math.sign(want) === Math.sign(s.steer)) &&
+    Math.abs(want) >= Math.abs(s.steer);
   s.steer = toward(s.steer, want, (outward ? STEER_IN : STEER_OUT) * dt);
   const k = s.steer * maxCurve(Math.abs(v));
   const yaw = s.yaw + v * k * dt;

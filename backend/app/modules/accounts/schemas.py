@@ -112,7 +112,7 @@ class ChangePasswordIn(BaseModel):
 
 
 class RenterRowOut(BaseModel):
-    """Một Người thuê trong danh sách tra cứu (QT-13)."""
+    """Một Người thuê trong danh sách (QT-13), kèm số Chuyến và số vi phạm đã xác nhận."""
 
     id: uuid.UUID
     email: str
@@ -122,6 +122,12 @@ class RenterRowOut(BaseModel):
     status: AccountStatus
     account_locked: bool
     created_at: datetime
+    trips_30d: int = Field(description="Số Chuyến bắt đầu trong 30 ngày qua")
+    trips_total: int = Field(description="Mọi Chuyến, kể cả Chuyến đang chạy")
+    last_trip_at: datetime | None = Field(description="Lúc bắt đầu Chuyến gần nhất")
+    violations_30d: int = Field(description="Số vi phạm đã xác nhận trong 30 ngày qua")
+    last_violation_at: datetime | None = Field(description="Vi phạm gần nhất, không kể 30 ngày")
+    last_violation_station: str | None = Field(description="Bãi trả xe của vi phạm gần nhất")
 
 
 class RenterPage(BaseModel):
@@ -131,9 +137,36 @@ class RenterPage(BaseModel):
     page_size: int
 
 
+class RenterCountsOut(BaseModel):
+    total: int = Field(description="Mọi Người thuê")
+    repeat: int = Field(description="Từ 2 vi phạm trong 30 ngày qua, chưa bị khóa")
+    locked: int = Field(description="Đang bị khóa tài khoản")
+
+
+class RenterTripOut(BaseModel):
+    id: uuid.UUID
+    started_at: datetime
+    ended_at: datetime | None = Field(description="Trống khi Chuyến đang chạy")
+    vehicle_code: str
+    end_station: str | None = Field(description="Bãi trả xe; trống khi trả ngoài bãi")
+    actual_m: int
+
+
+class AdminRenterTripOut(RenterTripOut):
+    fare: int | None = Field(description="Cước (đồng); trống khi Chuyến chưa kết thúc")
+
+
 class RenterDetailOut(RenterRowOut):
-    """Hồ sơ người thuê (QT-14). Lịch sử Chuyến lấy ở `GET /staff/trips?renter_id=`."""
+    """Hồ sơ người thuê (QT-14). Lịch sử Chuyến đầy đủ lấy ở `GET /staff/trips?renter_id=`."""
 
     activated_at: datetime | None
     consented_at: datetime | None
     confirmed_violations: int = Field(description="Số Chuyến có Cờ vi phạm đã xác nhận")
+    violations: list[RenterTripOut] = Field(description="Các Chuyến đó, mới trước")
+    recent_trips: list[RenterTripOut] = Field(description="Vài Chuyến gần nhất, mới trước")
+
+
+class AdminRenterDetailOut(RenterDetailOut):
+    """Bản của Quản trị viên: Chuyến gần nhất có thêm `fare`."""
+
+    recent_trips: list[AdminRenterTripOut] = Field(description="Vài Chuyến gần nhất, mới trước")

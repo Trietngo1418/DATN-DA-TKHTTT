@@ -41,6 +41,7 @@ describe("bộ lọc trên URL", () => {
     const f = readFilter(new URLSearchParams(`${url}&trang=3`));
     expect(f).toEqual({
       q: "N-05",
+      renter: "",
       type: "e_bike",
       flag: "pending",
       from: "2026-12-01",
@@ -49,7 +50,7 @@ describe("bộ lọc trên URL", () => {
     expect(writeFilter(f).toString()).toBe(url);
     expect(narrowed(f)).toBe(true);
     const bad = readFilter(new URLSearchParams("loai=car&vi-pham=none&tu=14/12/2026"));
-    expect(bad).toEqual({ q: "", type: "", flag: "", from: "", to: "" });
+    expect(bad).toEqual({ q: "", renter: "", type: "", flag: "", from: "", to: "" });
     expect(narrowed({ ...bad, flag: "pending" })).toBe(false);
     expect(writeFilter(bad).toString()).toBe("");
   });

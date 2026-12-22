@@ -27,7 +27,7 @@ import {
 } from "three";
 import { loadModel } from "@/three/models";
 import { ktxToScene } from "../../../../tools/models/src/ktx/place";
-import { Daylight } from "./Daylight";
+import { Daylight, type DaylightProps } from "./Daylight";
 import { FarFields, type GroundRect } from "./FarFields";
 import { Fleet } from "./Fleet";
 
@@ -301,6 +301,7 @@ export function CampusScene({
   dof = true,
   fleet = 0,
   camera,
+  shadowFocus,
   children,
   onReady,
   onError,
@@ -316,6 +317,8 @@ export function CampusScene({
   fleet?: number;
   /** Bộ điều khiển máy quay thay cho máy quay đặt theo `view` (giám sát 3D bay giữa các góc). */
   camera?: ReactNode;
+  /** Vùng bóng đổ bám theo một điểm (màn lái xe): bóng nét quanh xe, bớt vật phải vẽ bóng. */
+  shadowFocus?: DaylightProps["shadowFocus"];
   /** Lớp thêm trong cảnh (Xe thời gian thực, ghim bãi). */
   children?: ReactNode;
   onReady?: () => void;
@@ -357,6 +360,7 @@ export function CampusScene({
         elevation={view.sun?.elevation}
         focus={view.shadow?.focus}
         extent={view.shadow?.extent}
+        shadowFocus={shadowFocus}
       />
       <SunTint tint={view.tint} />
       {/* Mặt đất kéo tới chân trời (ruộng, ao) để mép mô hình không bị cắt cụt; sương làm nó tan vào nền. Chừa ô

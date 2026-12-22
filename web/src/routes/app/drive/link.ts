@@ -1,5 +1,5 @@
-// Đường gửi khung lái của màn lái thử: gom trạng thái xe mỗi bước vật lý, 4 lần mỗi giây gửi một khung
-// `POST /staff/sim/drive` (gửi ngay khi có sự kiện). Mỗi lúc chỉ một yêu cầu đang đi, quá 1,5 giây thì
+// Đường gửi khung lái của màn lái xe: gom trạng thái xe mỗi bước vật lý, 4 lần mỗi giây gửi một khung
+// `POST /me/trips/current/drive` (gửi ngay khi có sự kiện). Mỗi lúc chỉ một yêu cầu đang đi, quá 1,5 giây thì
 // bỏ. Sự kiện xếp hàng từng lần: gửi hỏng thì giữ cho khung sau, không mất lần phanh gấp nào. Khung mang
 // đỉnh gia tốc dọc thật và góc nghiêng lớn nhất từ khung trước, để cú đổ rồi dựng ngay vẫn tới máy chủ.
 // Phần dựng khung là hàm thuần.
@@ -23,16 +23,16 @@ const r = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
 
 /** Khung lái từ trạng thái xe; `ax` là đỉnh gia tốc dọc, `tilt` góc nghiêng lớn nhất từ khung trước. */
 export function frameBody(
-  code: string,
   sid: string,
   s: DriveState,
   ax: number,
   tilt: number,
   events: readonly DriveEvent[],
+  /** Mã từng lần xảy ra, cùng thứ tự: gửi lại sau khi mạng chậm thì máy chủ không trừ điểm hai lần. */
+  ids: readonly string[] = [],
 ): FrameBody {
   const { lon, lat } = sceneToGeo(s.x, s.z);
   return {
-    vehicle_code: code,
     session_id: sid,
     lon: r(lon, 7),
     lat: r(lat, 7),
@@ -42,38 +42,43 @@ export function frameBody(
     ay: r(clamp(s.ay, -30, 30), 2),
     tilt_deg: r(clamp(tilt, 0, 90), 1),
     events: [...new Set(events)].slice(0, 3),
+    event_ids: [...ids].slice(0, 3),
   };
 }
 
 export type Post = (body: FrameBody, signal: AbortSignal) => Promise<unknown>;
 
-const newSid = () =>
+export const newSid = () =>
   globalThis.crypto?.randomUUID?.() ?? `lai-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 export class DriveLink {
   private latest: DriveState | null = null;
   private peakAx: number | null = null;
   private peakTilt = 0;
-  private pending: DriveEvent[] = [];
+  private pending: { id: string; kind: DriveEvent }[] = [];
+  private seq = 0;
   private busy = false;
   /** Xe đang nằm và khung mang góc nằm đã tới máy chủ. */
   private lyingSent = false;
-  sid = newSid();
+  readonly sid: string;
+  private readonly now: () => number;
+  private readonly timeoutMs: number;
   lastOk = 0;
   sent = 0;
   /** Lỗi của lần gửi gần nhất (xóa khi gửi được). */
   lastError: unknown = null;
 
   constructor(
-    private readonly code: string,
     private readonly post: Post,
-    private readonly now: () => number = () => performance.now(),
-    private readonly timeoutMs = TIMEOUT_MS,
-  ) {}
+    opts: { sid?: string; now?: () => number; timeoutMs?: number } = {},
+  ) {
+    this.sid = opts.sid ?? newSid();
+    this.now = opts.now ?? (() => performance.now());
+    this.timeoutMs = opts.timeoutMs ?? TIMEOUT_MS;
+  }
 
-  /** Phiên lái mới (bắt đầu lái lại sau khi thôi): mã phiên mới, quên số đếm và lỗi cũ. */
+  /** Bắt đầu lái lại sau khi thôi: quên số đếm và lỗi cũ. Mã phiên giữ nguyên, khớp lượt giữ xe lúc mở màn. */
   restart(): void {
-    this.sid = newSid();
     this.lastOk = 0;
     this.sent = 0;
     this.lastError = null;
@@ -92,11 +97,12 @@ export class DriveLink {
 
   /** Mỗi lần xảy ra là một mục trong hàng, không gộp theo loại. */
   event(kind: DriveEvent): void {
-    this.pending.push(kind);
+    this.seq += 1;
+    this.pending.push({ id: `${Date.now().toString(36)}-${this.seq}`, kind });
   }
 
   get waiting(): readonly DriveEvent[] {
-    return this.pending;
+    return this.pending.map((e) => e.kind);
   }
 
   /** Dựng xe chỉ sau khi khung mang góc nằm đã tới máy chủ (để Cảnh báo đổ có dữ liệu). */
@@ -125,15 +131,17 @@ export class DriveLink {
   async flush(): Promise<void> {
     if (this.busy || !this.latest) return;
     // Mỗi loại một lần trong khung; lần sau cùng loại chờ khung kế.
-    const events = [...new Set(this.pending)].slice(0, 3);
+    const events = this.pending
+      .filter((e, i, all) => all.findIndex((x) => x.kind === e.kind) === i)
+      .slice(0, 3);
     const tilt = this.peakTilt;
     const body = frameBody(
-      this.code,
       this.sid,
       this.latest,
       this.peakAx ?? this.latest.realAx,
       tilt,
-      events,
+      events.map((e) => e.kind),
+      events.map((e) => e.id),
     );
     const lying = this.latest.down !== 0 && body.tilt_deg >= LYING_SENT_DEG;
     this.busy = true;
@@ -141,7 +149,7 @@ export class DriveLink {
     this.peakTilt = Math.abs(bodyTilt(this.latest));
     try {
       await this.post(body, AbortSignal.timeout(this.timeoutMs));
-      for (const e of events) this.pending.splice(this.pending.indexOf(e), 1);
+      this.pending = this.pending.filter((e) => !events.includes(e));
       if (lying && this.latest.down !== 0) this.lyingSent = true;
       this.lastOk = this.now();
       this.lastError = null;

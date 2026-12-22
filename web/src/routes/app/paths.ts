@@ -10,6 +10,8 @@ export const APP_PATHS = {
   trip: "/app/chuyen",
   /** Chụp Ảnh trả xe trước khi khóa (NT-13). */
   tripReturn: "/app/chuyen/tra-xe",
+  /** Tự lái scooter giả lập của Chuyến trong cảnh 3D Cơ sở N (22/12). */
+  tripDrive: "/app/chuyen/lai",
   trips: RENTER_PATHS.trips,
   tripDetail: (id: string) => `${RENTER_PATHS.trips}/${encodeURIComponent(id)}`,
   support: RENTER_PATHS.support,

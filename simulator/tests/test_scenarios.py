@@ -219,6 +219,8 @@ def test_tua_nhanh_di_xa_gap_muoi_lan_nhung_bao_toc_do_thuong(routes) -> None:
     assert fast.ride.pos_m == pytest.approx(slow.ride.pos_m * 10, rel=0.15)
     assert fast.speed_kmh <= 14.0
     assert all(p["speed_kmh"] <= 14.0 for p in sent)
+    # Tua nhanh thì gửi vị trí dày hơn để xe không nhảy cóc trên bản đồ.
+    assert fast.interval() == timedelta(seconds=2) and slow.interval() > fast.interval()
     assert not fast.scenario("pace", {"factor": 50}, T0)
     assert not fast.scenario("pace", {"factor": True}, T0)
     assert fast.scenario("reset", {}, T0 + timedelta(seconds=6)) and fast.pace == 1

@@ -5,7 +5,8 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, literal_column, or_, select, update
+from geoalchemy2 import Geography
+from sqlalchemy import ColumnElement, cast, exists, func, literal_column, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.enums import PhotoKind, PhotoVerdict, ReservationStatus
@@ -64,6 +65,21 @@ async def open_trip_for_vehicle(
     if for_update:
         stmt = stmt.with_for_update()
     return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def near_suggested_route(
+    session: AsyncSession, vehicle_id: uuid.UUID, lon: float, lat: float, metres: float
+) -> bool:
+    """Chuyến đang mở của Xe có Tuyến gợi ý đi qua trong `metres` quanh điểm này."""
+    here = cast(func.ST_SetSRID(func.ST_MakePoint(lon, lat), 4326), Geography)
+    stmt = select(
+        exists().where(
+            Trip.vehicle_id == vehicle_id,
+            Trip.ended_at.is_(None),
+            func.ST_DWithin(Trip.suggested_route, here, metres),
+        )
+    )
+    return bool((await session.execute(stmt)).scalar())
 
 
 async def open_trip_for_renter(

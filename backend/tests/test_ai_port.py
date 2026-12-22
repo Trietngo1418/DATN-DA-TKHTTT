@@ -22,6 +22,7 @@ from app.integrations.ai.anthropic_llm import FALLBACK_BETA, AnthropicLlm, build
 from app.integrations.ai.fake import FakeLlm, ascii_tokens, complaint_labels
 from app.integrations.ai.port import (
     OUTPUT_SCHEMAS,
+    SIM_RETURN_PROMPT,
     TASKS,
     TIMEOUTS,
     ChatContext,
@@ -70,7 +71,7 @@ def test_moi_ham_co_prompt_co_phien_ban() -> None:
         prompt = load_prompt(task)
         assert prompt.version >= 1
         assert len(prompt.system) > 100
-    assert sorted(p.stem for p in PROMPTS_DIR.glob("*.md")) == sorted(TASKS)
+    assert sorted(p.stem for p in PROMPTS_DIR.glob("*.md")) == sorted([*TASKS, SIM_RETURN_PROMPT])
 
 
 def test_prompt_thieu_version_bi_tu_choi() -> None:
@@ -131,6 +132,8 @@ def test_fake_anh_tra_xe_va_doi_mu() -> None:
     llm = FakeLlm()
     assert run(llm.check_return_photo(photo("r01-pass.jpg"))).verdict == "pass"
     assert run(llm.check_return_photo(photo("r16-fail.jpg"))).verdict == "fail"
+    sim = run(llm.check_return_photo(photo("r01-pass.jpg"), simulated=True))
+    assert sim.verdict == "pass" and sim.meta.prompt == SIM_RETURN_PROMPT
     assert run(llm.check_helmet_photo(photo("h01-yes.jpg"))).helmet_allows_unlock
     assert not run(llm.check_helmet_photo(photo("h16-no.jpg"))).helmet_allows_unlock
 

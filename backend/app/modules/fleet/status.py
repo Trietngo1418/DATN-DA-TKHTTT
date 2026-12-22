@@ -49,6 +49,9 @@ FactSource = Callable[[AsyncSession, uuid.UUID], Awaitable[bool]]
 # TODO(story 4.6, 4.8): trips đăng ký `has_active_reservation` và `has_open_trip`.
 _trip_sources: list[FactSource] = []
 _reservation_sources: list[FactSource] = []
+# Xe đang đi đúng Tuyến gợi ý của Chuyến: (phiên, Xe, kinh độ, vĩ độ) → có/không.
+RouteSource = Callable[[AsyncSession, uuid.UUID, float, float], Awaitable[bool]]
+_route_sources: list[RouteSource] = []
 
 # Lúc backend bắt đầu nghe MQTT. Trước mốc này backend không nghe nên không kết luận Xe im lặng;
 # None (CLI, kiểm thử) thì chỉ xét mốc thời gian của Xe.
@@ -58,6 +61,20 @@ _listening_since: datetime | None = None
 def register_trip_source(fn: FactSource) -> None:
     if fn not in _trip_sources:
         _trip_sources.append(fn)
+
+
+def register_route_source(fn: RouteSource) -> None:
+    if fn not in _route_sources:
+        _route_sources.append(fn)
+
+
+async def on_trip_route(
+    session: AsyncSession, vehicle_id: uuid.UUID, lon: float, lat: float
+) -> bool:
+    for fn in _route_sources:
+        if await fn(session, vehicle_id, lon, lat):
+            return True
+    return False
 
 
 def register_reservation_source(fn: FactSource) -> None:

@@ -5088,7 +5088,7 @@
         "tags": [
           "renters"
         ],
-        "summary": "Tìm Người thuê theo tên hoặc email, mới đăng ký trước",
+        "summary": "Người thuê: vi phạm nhiều lần trước, rồi người đi nhiều nhất trong 30 ngày",
         "operationId": "list_renters_api_v1_staff_renters_get",
         "security": [
           {
@@ -5114,6 +5114,40 @@
               "title": "Q"
             },
             "description": "Một phần họ tên hoặc email"
+          },
+          {
+            "name": "renter_kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RenterKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Renter Kind"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/RenterGroup"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "repeat: từ 2 vi phạm trong 30 ngày, chưa khóa; locked: đã khóa",
+              "title": "Group"
+            },
+            "description": "repeat: từ 2 vi phạm trong 30 ngày, chưa khóa; locked: đã khóa"
           },
           {
             "name": "page",
@@ -5173,12 +5207,49 @@
         }
       }
     },
+    "/api/v1/staff/renters/counts": {
+      "get": {
+        "tags": [
+          "renters"
+        ],
+        "summary": "Số Người thuê theo nhóm, không kể bộ lọc",
+        "operationId": "count_renters_api_v1_staff_renters_counts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenterCountsOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/staff/renters/{renter_id}": {
       "get": {
         "tags": [
           "renters"
         ],
-        "summary": "Hồ sơ một Người thuê",
+        "summary": "Hồ sơ một Người thuê, các vi phạm và vài Chuyến gần nhất",
+        "description": "Quản trị viên nhận thêm `fare` ở Chuyến gần nhất; Nhân viên vận hành không có.",
         "operationId": "get_renter_api_v1_staff_renters__renter_id__get",
         "security": [
           {
@@ -5203,7 +5274,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RenterDetailOut"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AdminRenterDetailOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RenterDetailOut"
+                    }
+                  ],
+                  "title": "Response Get Renter Api V1 Staff Renters  Renter Id  Get"
                 }
               }
             }
@@ -5261,7 +5340,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RenterDetailOut"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AdminRenterDetailOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RenterDetailOut"
+                    }
+                  ],
+                  "title": "Response Lock Renter Api V1 Staff Renters  Renter Id  Lock Post"
                 }
               }
             }
@@ -5319,7 +5406,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RenterDetailOut"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AdminRenterDetailOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RenterDetailOut"
+                    }
+                  ],
+                  "title": "Response Unlock Renter Api V1 Staff Renters  Renter Id  Unlock Post"
                 }
               }
             }
@@ -7531,6 +7626,208 @@
         ]
       }
     },
+    "/api/v1/me/trips/current/drive": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Lái xe của Chuyến đang mở: ngưỡng, điểm trừ, Điểm lái, lý do không lái được",
+        "operationId": "drive_info_api_v1_me_trips_current_drive_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveInfoOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Một khung lái: Xe ảo gửi bản tin như cảm biến đọc được",
+        "operationId": "drive_frame_api_v1_me_trips_current_drive_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveFrameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveAckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/trips/current/drive/start": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Mở màn lái: Xe ảo đứng tại chỗ chờ người lái, thôi tự chạy",
+        "operationId": "drive_start_api_v1_me_trips_current_drive_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveSessionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveAckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/trips/current/drive/end": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Thôi lái: Xe ảo đứng yên tại chỗ",
+        "operationId": "drive_end_api_v1_me_trips_current_drive_end_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DriveSessionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriveAckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/staff/vehicles/{vehicle_id}/commands": {
       "post": {
         "tags": [
@@ -7655,6 +7952,210 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/staff/sim/npc/scenarios": {
+      "get": {
+        "tags": [
+          "simcontrol"
+        ],
+        "summary": "Kịch bản khách mô phỏng: khung giờ, số khách dự kiến, nguồn của từng con số",
+        "operationId": "npc_scenarios_api_v1_staff_sim_npc_scenarios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NpcScenarioOut"
+                  },
+                  "type": "array",
+                  "title": "Response Npc Scenarios Api V1 Staff Sim Npc Scenarios Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/sim/npc/runs": {
+      "post": {
+        "tags": [
+          "simcontrol"
+        ],
+        "summary": "Chạy một kịch bản khách mô phỏng; đang có lượt chạy thì 409",
+        "operationId": "start_npc_run_api_v1_staff_sim_npc_runs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NpcRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NpcRunOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/sim/npc/runs/current": {
+      "get": {
+        "tags": [
+          "simcontrol"
+        ],
+        "summary": "Lượt chạy hiện tại hoặc vừa xong: số đếm, từng bãi, đường khách đến, sự kiện mới",
+        "operationId": "current_npc_run_api_v1_staff_sim_npc_runs_current_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NpcRunOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/sim/npc/runs/current/stop": {
+      "post": {
+        "tags": [
+          "simcontrol"
+        ],
+        "summary": "Thôi nhận khách mới; khách đang đi vẫn đi hết Chuyến",
+        "operationId": "stop_npc_run_api_v1_staff_sim_npc_runs_current_stop_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NpcRunOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/sim/npc/trips": {
+      "delete": {
+        "tags": [
+          "simcontrol"
+        ],
+        "summary": "Xóa mọi Chuyến của khách mô phỏng; đang có lượt chạy thì 409",
+        "operationId": "delete_npc_trips_api_v1_staff_sim_npc_trips_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NpcCleanupOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
       }
     },
     "/api/v1/staff/sim/scenarios": {
@@ -7807,175 +8308,6 @@
                   },
                   "type": "array",
                   "title": "Response Sim Vehicle List Api V1 Staff Sim Vehicles Get"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Lỗi",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/staff/sim/drive/{vehicle_code}": {
-      "get": {
-        "tags": [
-          "simcontrol"
-        ],
-        "summary": "Màn lái thử: Xe, ngưỡng sự kiện, điểm trừ, Điểm lái tạm tính, Cảnh báo đang mở",
-        "operationId": "drive_info_api_v1_staff_sim_drive__vehicle_code__get",
-        "security": [
-          {
-            "Bearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "vehicle_code",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Vehicle Code"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DriveInfoOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Dữ liệu sai kiểu",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Lỗi",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/staff/sim/drive": {
-      "post": {
-        "tags": [
-          "simcontrol"
-        ],
-        "summary": "Một khung lái thử: Xe ảo gửi bản tin như cảm biến đọc được",
-        "operationId": "drive_frame_api_v1_staff_sim_drive_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DriveFrameIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DriveAckOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Dữ liệu sai kiểu",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Lỗi",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ]
-      }
-    },
-    "/api/v1/staff/sim/drive/end": {
-      "post": {
-        "tags": [
-          "simcontrol"
-        ],
-        "summary": "Thôi lái thử: Xe ảo đứng yên tại chỗ",
-        "operationId": "drive_end_api_v1_staff_sim_drive_end_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DriveEndIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DriveAckOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Dữ liệu sai kiểu",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -8515,6 +8847,248 @@
         ],
         "title": "AccountStatus",
         "description": "Trạng thái tài khoản (D1): chờ kích hoạt, hoạt động, vô hiệu."
+      },
+      "AdminRenterDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "renter_kind": {
+            "$ref": "#/components/schemas/RenterKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          },
+          "account_locked": {
+            "type": "boolean",
+            "title": "Account Locked"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "trips_30d": {
+            "type": "integer",
+            "title": "Trips 30D",
+            "description": "Số Chuyến bắt đầu trong 30 ngày qua"
+          },
+          "trips_total": {
+            "type": "integer",
+            "title": "Trips Total",
+            "description": "Mọi Chuyến, kể cả Chuyến đang chạy"
+          },
+          "last_trip_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Trip At",
+            "description": "Lúc bắt đầu Chuyến gần nhất"
+          },
+          "violations_30d": {
+            "type": "integer",
+            "title": "Violations 30D",
+            "description": "Số vi phạm đã xác nhận trong 30 ngày qua"
+          },
+          "last_violation_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Violation At",
+            "description": "Vi phạm gần nhất, không kể 30 ngày"
+          },
+          "last_violation_station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Violation Station",
+            "description": "Bãi trả xe của vi phạm gần nhất"
+          },
+          "activated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "consented_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consented At"
+          },
+          "confirmed_violations": {
+            "type": "integer",
+            "title": "Confirmed Violations",
+            "description": "Số Chuyến có Cờ vi phạm đã xác nhận"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/RenterTripOut"
+            },
+            "type": "array",
+            "title": "Violations",
+            "description": "Các Chuyến đó, mới trước"
+          },
+          "recent_trips": {
+            "items": {
+              "$ref": "#/components/schemas/AdminRenterTripOut"
+            },
+            "type": "array",
+            "title": "Recent Trips",
+            "description": "Vài Chuyến gần nhất, mới trước"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "phone",
+          "renter_kind",
+          "status",
+          "account_locked",
+          "created_at",
+          "trips_30d",
+          "trips_total",
+          "last_trip_at",
+          "violations_30d",
+          "last_violation_at",
+          "last_violation_station",
+          "activated_at",
+          "consented_at",
+          "confirmed_violations",
+          "violations",
+          "recent_trips"
+        ],
+        "title": "AdminRenterDetailOut",
+        "description": "Bản của Quản trị viên: Chuyến gần nhất có thêm `fare`."
+      },
+      "AdminRenterTripOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At",
+            "description": "Trống khi Chuyến đang chạy"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "end_station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Station",
+            "description": "Bãi trả xe; trống khi trả ngoài bãi"
+          },
+          "actual_m": {
+            "type": "integer",
+            "title": "Actual M"
+          },
+          "fare": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fare",
+            "description": "Cước (đồng); trống khi Chuyến chưa kết thúc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "ended_at",
+          "vehicle_code",
+          "end_station",
+          "actual_m",
+          "fare"
+        ],
+        "title": "AdminRenterTripOut"
       },
       "AdminTripDetail": {
         "properties": {
@@ -9734,6 +10308,12 @@
             "contentMediaType": "application/octet-stream",
             "title": "File",
             "description": "Ảnh JPEG, PNG hoặc WebP"
+          },
+          "virtual": {
+            "type": "boolean",
+            "title": "Virtual",
+            "description": "Ảnh chụp trong cảnh 3D của màn lái xe (chỉ Xe ảo)",
+            "default": false
           }
         },
         "type": "object",
@@ -11316,43 +11896,8 @@
         ],
         "title": "DriveAckOut"
       },
-      "DriveEndIn": {
-        "properties": {
-          "vehicle_code": {
-            "type": "string",
-            "maxLength": 16,
-            "minLength": 1,
-            "title": "Vehicle Code",
-            "examples": [
-              "N-05"
-            ]
-          },
-          "session_id": {
-            "type": "string",
-            "maxLength": 64,
-            "minLength": 8,
-            "title": "Session Id",
-            "description": "Mã phiên lái do trình duyệt tạo khi bắt đầu lái; cùng Xe chỉ một phiên một lúc"
-          }
-        },
-        "type": "object",
-        "required": [
-          "vehicle_code",
-          "session_id"
-        ],
-        "title": "DriveEndIn"
-      },
       "DriveFrameIn": {
         "properties": {
-          "vehicle_code": {
-            "type": "string",
-            "maxLength": 16,
-            "minLength": 1,
-            "title": "Vehicle Code",
-            "examples": [
-              "N-05"
-            ]
-          },
           "session_id": {
             "type": "string",
             "maxLength": 64,
@@ -11419,11 +11964,20 @@
             "maxItems": 3,
             "title": "Events",
             "description": "Sự kiện cảm biến phát hiện trong khung này (mỗi loại tối đa một lần)"
+          },
+          "event_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Event Ids",
+            "description": "Mã từng sự kiện, cùng thứ tự: khung gửi lại không tính hai lần"
           }
         },
         "type": "object",
         "required": [
-          "vehicle_code",
           "session_id",
           "lon",
           "lat",
@@ -11575,6 +12129,22 @@
           "blocked"
         ],
         "title": "DriveInfoOut"
+      },
+      "DriveSessionIn": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 8,
+            "title": "Session Id",
+            "description": "Mã phiên lái do trình duyệt tạo khi bắt đầu lái; cùng Xe chỉ một phiên một lúc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id"
+        ],
+        "title": "DriveSessionIn"
       },
       "DriveTripOut": {
         "properties": {
@@ -13171,6 +13741,634 @@
         ],
         "title": "NotificationReadOut"
       },
+      "NpcCleanupOut": {
+        "properties": {
+          "removed": {
+            "type": "integer",
+            "title": "Removed",
+            "description": "Số Chuyến mô phỏng đã xóa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "removed"
+        ],
+        "title": "NpcCleanupOut"
+      },
+      "NpcCountersOut": {
+        "properties": {
+          "arrived": {
+            "type": "integer",
+            "title": "Arrived",
+            "description": "Luôn bằng lost + failed + active + done"
+          },
+          "served": {
+            "type": "integer",
+            "title": "Served"
+          },
+          "walked": {
+            "type": "integer",
+            "title": "Walked"
+          },
+          "lost": {
+            "type": "integer",
+            "title": "Lost"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "description": "Lỗi kỹ thuật, không phải khách bỏ đi"
+          },
+          "active": {
+            "type": "integer",
+            "title": "Active"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          }
+        },
+        "type": "object",
+        "required": [
+          "arrived",
+          "served",
+          "walked",
+          "lost",
+          "failed",
+          "active",
+          "done"
+        ],
+        "title": "NpcCountersOut"
+      },
+      "NpcCurvePointOut": {
+        "properties": {
+          "t": {
+            "type": "number",
+            "title": "T",
+            "description": "Phút của kịch bản, từ đầu khung giờ"
+          },
+          "expected": {
+            "type": "number",
+            "title": "Expected"
+          },
+          "low": {
+            "type": "integer",
+            "title": "Low"
+          },
+          "high": {
+            "type": "integer",
+            "title": "High"
+          },
+          "actual": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual",
+            "description": "null khi chưa tới"
+          }
+        },
+        "type": "object",
+        "required": [
+          "t",
+          "expected",
+          "low",
+          "high",
+          "actual"
+        ],
+        "title": "NpcCurvePointOut"
+      },
+      "NpcEventKind": {
+        "type": "string",
+        "enum": [
+          "arrive",
+          "unlock",
+          "return",
+          "walk",
+          "lost",
+          "failed"
+        ],
+        "title": "NpcEventKind"
+      },
+      "NpcEventOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "at": {
+            "type": "string",
+            "title": "At",
+            "description": "Giờ của kịch bản",
+            "examples": [
+              "06:48"
+            ]
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NpcEventKind"
+          },
+          "renter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renter",
+            "examples": [
+              "Khách mô phỏng 012"
+            ]
+          },
+          "station_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Station Id"
+          },
+          "station_name": {
+            "type": "string",
+            "title": "Station Name"
+          },
+          "to_station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Station Id"
+          },
+          "to_station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Station Name"
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Code"
+          },
+          "trip_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trip Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "renter",
+          "station_id",
+          "station_name",
+          "to_station_id",
+          "to_station_name",
+          "vehicle_id",
+          "vehicle_code",
+          "trip_id"
+        ],
+        "title": "NpcEventOut"
+      },
+      "NpcExpectedOut": {
+        "properties": {
+          "total": {
+            "type": "number",
+            "title": "Total",
+            "description": "Cả khung giờ"
+          },
+          "now": {
+            "type": "number",
+            "title": "Now",
+            "description": "Tới phút `minute`"
+          },
+          "low": {
+            "type": "integer",
+            "title": "Low",
+            "description": "Cận dưới dải Poisson 95% tại `minute`"
+          },
+          "high": {
+            "type": "integer",
+            "title": "High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "now",
+          "low",
+          "high"
+        ],
+        "title": "NpcExpectedOut"
+      },
+      "NpcLostRangeOut": {
+        "properties": {
+          "low": {
+            "type": "integer",
+            "title": "Low"
+          },
+          "high": {
+            "type": "integer",
+            "title": "High"
+          }
+        },
+        "type": "object",
+        "required": [
+          "low",
+          "high"
+        ],
+        "title": "NpcLostRangeOut"
+      },
+      "NpcRunIn": {
+        "properties": {
+          "scenario": {
+            "$ref": "#/components/schemas/NpcScenario"
+          },
+          "pace": {
+            "type": "integer",
+            "enum": [
+              1,
+              10
+            ],
+            "title": "Pace",
+            "description": "1 là đúng giờ thật, 10 là tua nhanh",
+            "default": 10
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed",
+            "description": "Cùng số thì cùng những khách đó"
+          },
+          "hold_back": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Hold Back",
+            "description": "Số Xe mỗi loại ở mỗi Bãi chừa cho Người thuê thật",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "scenario"
+        ],
+        "title": "NpcRunIn"
+      },
+      "NpcRunOut": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "interrupted": {
+            "type": "boolean",
+            "title": "Interrupted",
+            "description": "Lượt trước bị ngắt vì api khởi động lại, đang đưa xe về bãi",
+            "default": false
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NpcScenario"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "pace": {
+            "type": "integer",
+            "title": "Pace",
+            "default": 10
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "hold_back": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Back"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "clock": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clock",
+            "description": "Giờ của kịch bản lúc này"
+          },
+          "skipping": {
+            "type": "boolean",
+            "title": "Skipping",
+            "description": "Đang vắng khách, đồng hồ được tua nhanh hơn",
+            "default": false
+          },
+          "minute": {
+            "type": "number",
+            "title": "Minute",
+            "default": 0.0
+          },
+          "total_minutes": {
+            "type": "number",
+            "title": "Total Minutes",
+            "default": 0.0
+          },
+          "counters": {
+            "$ref": "#/components/schemas/NpcCountersOut"
+          },
+          "expected": {
+            "$ref": "#/components/schemas/NpcExpectedOut"
+          },
+          "expected_lost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NpcLostRangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Khoảng 95% của 30 lượt chạy khô từ đội xe lúc bắt đầu"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/NpcStationOut"
+            },
+            "type": "array",
+            "title": "Stations",
+            "default": []
+          },
+          "curve": {
+            "items": {
+              "$ref": "#/components/schemas/NpcCurvePointOut"
+            },
+            "type": "array",
+            "title": "Curve",
+            "default": []
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/NpcEventOut"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "Mới nhất trước, tối đa 30",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "counters",
+          "expected"
+        ],
+        "title": "NpcRunOut"
+      },
+      "NpcScenario": {
+        "type": "string",
+        "enum": [
+          "ngay_thuong",
+          "cao_diem_sang",
+          "tan_lop",
+          "mua",
+          "su_kien_b",
+          "buoi_toi"
+        ],
+        "title": "NpcScenario"
+      },
+      "NpcScenarioOut": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/NpcScenario"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "start": {
+            "type": "string",
+            "title": "Start",
+            "examples": [
+              "06:30"
+            ]
+          },
+          "end": {
+            "type": "string",
+            "title": "End",
+            "examples": [
+              "07:30"
+            ]
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes",
+            "description": "Số phút thật khi chạy nhanh ×10"
+          },
+          "people": {
+            "type": "number",
+            "title": "People",
+            "description": "Số khách đến dự kiến"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/NpcSourceOut"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "start",
+          "end",
+          "minutes",
+          "people",
+          "sources"
+        ],
+        "title": "NpcScenarioOut"
+      },
+      "NpcSourceOut": {
+        "properties": {
+          "what": {
+            "type": "string",
+            "title": "What"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "assumed": {
+            "type": "boolean",
+            "title": "Assumed",
+            "description": "Giả định của nhóm, không có số đo để dẫn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "what",
+          "source",
+          "url",
+          "assumed"
+        ],
+        "title": "NpcSourceOut"
+      },
+      "NpcStationOut": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Station Id"
+          },
+          "station_name": {
+            "type": "string",
+            "title": "Station Name"
+          },
+          "arrived": {
+            "type": "integer",
+            "title": "Arrived"
+          },
+          "served": {
+            "type": "integer",
+            "title": "Served",
+            "description": "Lấy được Xe ngay tại bãi này"
+          },
+          "walked_away": {
+            "type": "integer",
+            "title": "Walked Away"
+          },
+          "lost": {
+            "type": "integer",
+            "title": "Lost"
+          },
+          "available": {
+            "type": "integer",
+            "title": "Available",
+            "description": "Xe sẵn sàng đang đỗ lúc này"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "station_name",
+          "arrived",
+          "served",
+          "walked_away",
+          "lost",
+          "available"
+        ],
+        "title": "NpcStationOut"
+      },
       "OkOut": {
         "properties": {
           "ok": {
@@ -14044,6 +15242,32 @@
         ],
         "title": "RegisterIn"
       },
+      "RenterCountsOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Mọi Người thuê"
+          },
+          "repeat": {
+            "type": "integer",
+            "title": "Repeat",
+            "description": "Từ 2 vi phạm trong 30 ngày qua, chưa bị khóa"
+          },
+          "locked": {
+            "type": "integer",
+            "title": "Locked",
+            "description": "Đang bị khóa tài khoản"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "repeat",
+          "locked"
+        ],
+        "title": "RenterCountsOut"
+      },
       "RenterDetailOut": {
         "properties": {
           "id": {
@@ -14092,6 +15316,59 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "trips_30d": {
+            "type": "integer",
+            "title": "Trips 30D",
+            "description": "Số Chuyến bắt đầu trong 30 ngày qua"
+          },
+          "trips_total": {
+            "type": "integer",
+            "title": "Trips Total",
+            "description": "Mọi Chuyến, kể cả Chuyến đang chạy"
+          },
+          "last_trip_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Trip At",
+            "description": "Lúc bắt đầu Chuyến gần nhất"
+          },
+          "violations_30d": {
+            "type": "integer",
+            "title": "Violations 30D",
+            "description": "Số vi phạm đã xác nhận trong 30 ngày qua"
+          },
+          "last_violation_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Violation At",
+            "description": "Vi phạm gần nhất, không kể 30 ngày"
+          },
+          "last_violation_station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Violation Station",
+            "description": "Bãi trả xe của vi phạm gần nhất"
+          },
           "activated_at": {
             "anyOf": [
               {
@@ -14120,6 +15397,22 @@
             "type": "integer",
             "title": "Confirmed Violations",
             "description": "Số Chuyến có Cờ vi phạm đã xác nhận"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/RenterTripOut"
+            },
+            "type": "array",
+            "title": "Violations",
+            "description": "Các Chuyến đó, mới trước"
+          },
+          "recent_trips": {
+            "items": {
+              "$ref": "#/components/schemas/RenterTripOut"
+            },
+            "type": "array",
+            "title": "Recent Trips",
+            "description": "Vài Chuyến gần nhất, mới trước"
           }
         },
         "type": "object",
@@ -14132,12 +15425,20 @@
           "status",
           "account_locked",
           "created_at",
+          "trips_30d",
+          "trips_total",
+          "last_trip_at",
+          "violations_30d",
+          "last_violation_at",
+          "last_violation_station",
           "activated_at",
           "consented_at",
-          "confirmed_violations"
+          "confirmed_violations",
+          "violations",
+          "recent_trips"
         ],
         "title": "RenterDetailOut",
-        "description": "Hồ sơ người thuê (QT-14). Lịch sử Chuyến lấy ở `GET /staff/trips?renter_id=`."
+        "description": "Hồ sơ người thuê (QT-14). Lịch sử Chuyến đầy đủ lấy ở `GET /staff/trips?renter_id=`."
       },
       "RenterDrivingScoreOut": {
         "properties": {
@@ -14174,6 +15475,16 @@
           "trips"
         ],
         "title": "RenterDrivingScoreOut"
+      },
+      "RenterGroup": {
+        "type": "string",
+        "enum": [
+          "repeat",
+          "locked",
+          "other"
+        ],
+        "title": "RenterGroup",
+        "description": "Ba nhóm rời nhau của danh sách; cộng lại là mọi Người thuê."
       },
       "RenterKind": {
         "type": "string",
@@ -14261,6 +15572,59 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "trips_30d": {
+            "type": "integer",
+            "title": "Trips 30D",
+            "description": "Số Chuyến bắt đầu trong 30 ngày qua"
+          },
+          "trips_total": {
+            "type": "integer",
+            "title": "Trips Total",
+            "description": "Mọi Chuyến, kể cả Chuyến đang chạy"
+          },
+          "last_trip_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Trip At",
+            "description": "Lúc bắt đầu Chuyến gần nhất"
+          },
+          "violations_30d": {
+            "type": "integer",
+            "title": "Violations 30D",
+            "description": "Số vi phạm đã xác nhận trong 30 ngày qua"
+          },
+          "last_violation_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Violation At",
+            "description": "Vi phạm gần nhất, không kể 30 ngày"
+          },
+          "last_violation_station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Violation Station",
+            "description": "Bãi trả xe của vi phạm gần nhất"
           }
         },
         "type": "object",
@@ -14272,10 +15636,73 @@
           "renter_kind",
           "status",
           "account_locked",
-          "created_at"
+          "created_at",
+          "trips_30d",
+          "trips_total",
+          "last_trip_at",
+          "violations_30d",
+          "last_violation_at",
+          "last_violation_station"
         ],
         "title": "RenterRowOut",
-        "description": "Một Người thuê trong danh sách tra cứu (QT-13)."
+        "description": "Một Người thuê trong danh sách (QT-13), kèm số Chuyến và số vi phạm đã xác nhận."
+      },
+      "RenterTripOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At",
+            "description": "Trống khi Chuyến đang chạy"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "end_station": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Station",
+            "description": "Bãi trả xe; trống khi trả ngoài bãi"
+          },
+          "actual_m": {
+            "type": "integer",
+            "title": "Actual M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "started_at",
+          "ended_at",
+          "vehicle_code",
+          "end_station",
+          "actual_m"
+        ],
+        "title": "RenterTripOut"
       },
       "ReportEditIn": {
         "properties": {
@@ -14448,6 +15875,18 @@
             "type": "boolean",
             "title": "Proceed",
             "description": "Được sang bước khóa xe (đạt hoặc đã hết lượt chụp)"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Một câu AI nêu thứ nhìn thấy trong ảnh"
           }
         },
         "type": "object",
@@ -14893,6 +16332,16 @@
           "status"
         ],
         "title": "RunStartedOut"
+      },
+      "RunStatus": {
+        "type": "string",
+        "enum": [
+          "idle",
+          "running",
+          "draining",
+          "done"
+        ],
+        "title": "RunStatus"
       },
       "Scenario": {
         "type": "string",

@@ -23,6 +23,7 @@ import {
   campusBounds,
   type LngLat,
 } from "./campuses";
+import { Glide } from "./glide";
 import { ensureMapRuntime } from "./protocol";
 import { placePins, stationBoardPin, stationPin, vehicleTag } from "./stations";
 import { buildStyle, cssTokenColor, TILE_BOUNDS } from "./style";
@@ -50,6 +51,8 @@ type MapViewProps = {
   initialView?: MapViewState;
   showCampuses?: boolean;
   className?: string;
+  /** Chấm xe trượt tới vị trí mới trong bấy nhiêu mili giây (mặc định nhảy ngay); chỉ đọc lúc tạo. */
+  glideMs?: number;
   /** Gọi khi nền, ảnh chấm và lớp đã sẵn sàng (dùng cho kiểm thử và chụp ảnh). */
   onReady?: (map: MapLibre) => void;
   // Các tùy chọn dưới đây chỉ đọc lúc tạo bản đồ; muốn đổi thì dựng lại MapView (đổi `key`).
@@ -138,6 +141,7 @@ export function MapView({
   follow,
   followOffset,
   initialBounds,
+  glideMs,
 }: MapViewProps) {
   // Không có WebGL 2 thì MapLibre ném lỗi lúc tạo bản đồ và làm sập cả trang: hiện câu báo thay bản đồ.
   const [webgl] = useState(hasWebGL);
@@ -375,11 +379,26 @@ export function MapView({
   }, [ready, followLon, followLat, offsetX, offsetY]);
 
   // Chấm xe.
+  const [glideOnce] = useState(() => (glideMs ? new Glide(glideMs) : null));
+  const glide = useRef(glideOnce);
+  const glideFrame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(glideFrame.current), []);
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
     const data = vehicleFeatures(vehicles, mode);
-    (map.getSource(SRC_VEHICLES) as GeoJSONSource | undefined)?.setData(data);
+    const source = map.getSource(SRC_VEHICLES) as GeoJSONSource | undefined;
+    cancelAnimationFrame(glideFrame.current);
+    if (glide.current) {
+      const g = glide.current;
+      g.to(vehicles, performance.now());
+      const draw = () => {
+        const f = g.frame(vehicles, performance.now());
+        source?.setData(vehicleFeatures(f.vehicles, mode));
+        if (f.moving) glideFrame.current = requestAnimationFrame(draw);
+      };
+      draw();
+    } else source?.setData(data);
     // Xe đang chọn không còn hiển thị (bị lọc ở chế độ người thuê hay biến mất) thì bỏ chọn.
     if (
       selectedRef.current &&

@@ -28,6 +28,7 @@ from app.integrations import media
 from app.integrations.ai import get_llm
 from app.integrations.ai.port import Photo
 from app.integrations.ai.port import PhotoVerdict as AiVerdict
+from app.modules.fleet.models import Vehicle
 from app.modules.trips import repo, service
 from app.modules.trips.models import HelmetCheck, Trip, TripPhoto
 from app.modules.wallet.models import Complaint
@@ -45,7 +46,9 @@ def _photo_of(file: UploadFile, data: bytes) -> Photo:
     return Photo(filename=file.filename or "anh.jpg", media_type=media.CONTENT_TYPE, data=data)
 
 
-async def _store_and_check(file: UploadFile, kind: PhotoKind) -> tuple[str, AiVerdict]:
+async def _store_and_check(
+    file: UploadFile, kind: PhotoKind, simulated: bool = False
+) -> tuple[str, AiVerdict]:
     key = await media.save_upload(file)
     data = await media.read_media(key)
     assert data is not None
@@ -54,7 +57,7 @@ async def _store_and_check(file: UploadFile, kind: PhotoKind) -> tuple[str, AiVe
     if kind == PhotoKind.HELMET:
         verdict = await llm.check_helmet_photo(photo)
     else:
-        verdict = await llm.check_return_photo(photo)
+        verdict = await llm.check_return_photo(photo, simulated=simulated)
     return key, verdict
 
 
@@ -164,15 +167,23 @@ class ReturnResult:
     can_retry: bool
     proceed: bool  # được sang bước khóa xe
     flagged: bool
+    reason: str | None = None
 
 
-async def return_photo(session: AsyncSession, user: CurrentUser, file: UploadFile) -> ReturnResult:
+async def return_photo(
+    session: AsyncSession, user: CurrentUser, file: UploadFile, virtual: bool = False
+) -> ReturnResult:
+    """`virtual`: ảnh chụp trong cảnh 3D của màn lái xe; chỉ nhận cho Xe ảo."""
     from app.modules.trips import rides  # tránh vòng import: rides dùng module này
 
     async with session.begin():
         trip = await repo.open_trip_for_renter(session, user.id)
         if trip is None:
             raise rides.no_open_trip()
+        if virtual and not await session.scalar(
+            select(Vehicle.is_simulated).where(Vehicle.id == trip.vehicle_id)
+        ):
+            raise AppError("PHOTO_NOT_VIRTUAL", "not a simulated vehicle", status_code=422)
         # Vị trí cũ quá 60 giây (hoặc chưa có) thì không biết Xe đang ở đâu: app mời thử lại.
         fix = await rides._fresh_fix(session, trip.vehicle_id)
         if fix is None:
@@ -202,7 +213,7 @@ async def return_photo(session: AsyncSession, user: CurrentUser, file: UploadFil
         if attempt > RETURN_MAX_ATTEMPTS:
             raise AppError("RETURN_PHOTO_LIMIT", "return photo attempts used up", status_code=409)
         trip_id, vehicle_id = trip.id, trip.vehicle_id
-    key, verdict = await _store_and_check(file, PhotoKind.RETURN)
+    key, verdict = await _store_and_check(file, PhotoKind.RETURN, simulated=virtual)
     async with session.begin():
         trip = await session.get(Trip, trip_id, with_for_update=True)
         assert trip is not None
@@ -228,6 +239,7 @@ async def return_photo(session: AsyncSession, user: CurrentUser, file: UploadFil
         can_retry=not passed and attempt < RETURN_MAX_ATTEMPTS,
         proceed=passed or attempt >= RETURN_MAX_ATTEMPTS,
         flagged=flagged,
+        reason=verdict.reason,
     )
 
 

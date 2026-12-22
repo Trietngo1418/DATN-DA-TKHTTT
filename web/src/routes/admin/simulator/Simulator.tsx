@@ -7,17 +7,23 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
-import { NAV_TEXT, SHELL_TEXT, SIM_TEXT as T } from "@/copy/admin";
+import { SegmentedToggle } from "@/components/SegmentedToggle";
+import { NAV_TEXT, SHELL_TEXT, SIM_TEXT as T, TOOLBAR_TEXT } from "@/copy/admin";
 import { ALERT_TEXT } from "@/copy/alerts";
 import { DRIVE_TEXT } from "@/copy/drive";
+import { NPC_TEXT } from "@/copy/npc";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { PANEL_TEXT } from "@/copy/vehiclePanel";
 import { formatDecimal, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import type { CampusKey } from "@/map/campuses";
+import { CAMPUS_ORDER } from "../fleet/fleetData";
+import { campusLabel } from "../fleet/monitorData";
 import { adminErrorText } from "../forms";
-import { ADMIN_PATHS, drivePath } from "../nav";
+import { ADMIN_PATHS } from "../nav";
 import { AdminToolbar } from "../shell";
 import { Card, CardTitle, Field, inputClass, linkClass } from "../ui";
+import { NpcView } from "./NpcView";
 import {
   type Action,
   activeTags,
@@ -40,7 +46,39 @@ import {
 const POLL_MS = 3_000;
 const SIM_KEY = ["staff", "sim"] as const;
 
+/** Đang có người lái hay bấm từ trang khác tới (`?xe=`) thì mở thẳng "Từng xe". */
 export function Simulator() {
+  const [params, setParams] = useSearchParams();
+  const [campus, setCampus] = useState<CampusKey>("N");
+  const car = params.has("xe");
+  return (
+    <>
+      <title>{SHELL_TEXT.title(NAV_TEXT.simulator)}</title>
+      <AdminToolbar title={NAV_TEXT.simulator}>
+        <SegmentedToggle
+          label={NPC_TEXT.view}
+          value={car ? "car" : "crowd"}
+          onValueChange={(v) => setParams(v === "car" ? { xe: "" } : {}, { replace: true })}
+          options={[
+            { value: "crowd", label: NPC_TEXT.views.crowd },
+            { value: "car", label: NPC_TEXT.views.car },
+          ]}
+        />
+        {car ? null : (
+          <SegmentedToggle
+            label={TOOLBAR_TEXT.campus}
+            value={campus}
+            onValueChange={(c) => c && setCampus(c as CampusKey)}
+            options={CAMPUS_ORDER.map((c) => ({ value: c, label: campusLabel(c) }))}
+          />
+        )}
+      </AdminToolbar>
+      {car ? <CarView /> : <NpcView campus={campus} />}
+    </>
+  );
+}
+
+function CarView() {
   const qc = useQueryClient();
   const status = useQuery({
     queryKey: [...SIM_KEY, "status"],
@@ -86,53 +124,42 @@ export function Simulator() {
 
   const st = status.data;
   return (
-    <>
-      <title>{SHELL_TEXT.title(NAV_TEXT.simulator)}</title>
-      <AdminToolbar
-        title={NAV_TEXT.simulator}
-        status={st ? (st.online ? T.online : T.offline) : undefined}
-      >
-        <Link to={ADMIN_PATHS.fleetMap} className={cn(linkClass, "text-body-md")}>
-          {T.openMap}
-        </Link>
-      </AdminToolbar>
-      <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
-        <Card className="col-span-4 flex min-h-0 flex-col">
-          <CardTitle aside={rows.length > 0 ? String(rows.length) : undefined}>{T.list}</CardTitle>
-          <Field label={T.search}>
-            {(p) => (
-              <input
-                {...p}
-                type="search"
-                autoComplete="off"
-                className={inputClass}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            )}
-          </Field>
-          <div className="-mx-2 mt-3 min-h-0 flex-1 overflow-y-auto px-2">
-            <VehicleList
-              rows={rows}
-              query={query}
-              loading={vehicles.isPending}
-              error={vehicles.error}
-              selected={selected?.code}
-              onSelect={select}
+    <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
+      <Card className="col-span-4 flex min-h-0 flex-col">
+        <CardTitle aside={rows.length > 0 ? String(rows.length) : undefined}>{T.list}</CardTitle>
+        <Field label={T.search}>
+          {(p) => (
+            <input
+              {...p}
+              type="search"
+              autoComplete="off"
+              className={inputClass}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
             />
-          </div>
-        </Card>
-        <ControlCard
-          key={selected?.code ?? ""}
-          v={selected}
-          routes={routes.data ?? []}
-          routesError={routes.error}
-          st={st}
-          loading={vehicles.isPending}
-          onSent={() => qc.invalidateQueries({ queryKey: SIM_KEY })}
-        />
-      </div>
-    </>
+          )}
+        </Field>
+        <div className="-mx-2 mt-3 min-h-0 flex-1 overflow-y-auto px-2">
+          <VehicleList
+            rows={rows}
+            query={query}
+            loading={vehicles.isPending}
+            error={vehicles.error}
+            selected={selected?.code}
+            onSelect={select}
+          />
+        </div>
+      </Card>
+      <ControlCard
+        key={selected?.code ?? ""}
+        v={selected}
+        routes={routes.data ?? []}
+        routesError={routes.error}
+        st={st}
+        loading={vehicles.isPending}
+        onSent={() => qc.invalidateQueries({ queryKey: SIM_KEY })}
+      />
+    </div>
   );
 }
 
@@ -317,22 +344,6 @@ function ControlCard({
           <p className="m-0 text-body-md text-danger-strong">{T.mqttDown}</p>
         ) : null}
       </div>
-
-      {/* Lái thử (21/12): nút tô đầy duy nhất của màn, chỉ cho scooter đang ở Cơ sở N. Máy giả lập
-          tắt thì khóa như các nút kịch bản (lái lúc này xe trên bản đồ không chạy theo). */}
-      {v.vehicle_type === "e_scooter" && v.campus === "N" ? (
-        <div>
-          {st?.online && st.mqtt_connected ? (
-            <Button variant="primary" size="md" asChild>
-              <Link to={drivePath(v.code)}>{DRIVE_TEXT.open(v.code)}</Link>
-            </Button>
-          ) : (
-            <Button variant="primary" size="md" disabled>
-              {DRIVE_TEXT.open(v.code)}
-            </Button>
-          )}
-        </div>
-      ) : null}
 
       <ButtonGroup label={T.incidents}>
         {/* Nút không áp được cho xe này (xe đạp không có pin, xe đang có người đi) thì ẩn hẳn. */}

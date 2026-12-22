@@ -3,7 +3,7 @@
 Doanh thu của một kỳ = tổng `fare` của Chuyến kết thúc trong kỳ − tổng tiền hoàn ghi nhận trong
 kỳ (Giao dịch ví `refund`, `manual_refund`). Nợ cước chưa trả vẫn tính là doanh thu. Ngày tính
 theo giờ Việt Nam. Tiền hoàn gắn Loại xe qua Chuyến; tiền hoàn không gắn Chuyến chỉ vào tổng
-khi không lọc Loại xe.
+khi không lọc Loại xe. Chuyến và Ví của khách mô phỏng (`npc_marks`) không tính.
 
 Kỳ trước đủ dữ liệu khi có Chuyến kết thúc ở ít nhất 80% số ngày; thiếu thì màn không so.
 Lý do hoàn tiền nhiều nhất: loại khiếu nại được chấp nhận có hoàn tiền, xét trong kỳ.
@@ -23,6 +23,7 @@ from app.core.enums import ComplaintStatus, VehicleStatus, VehicleType, WalletTx
 from app.core.errors import AppError
 from app.modules.accounts.models import UserAccount
 from app.modules.fleet.models import Vehicle
+from app.modules.simcontrol.npc_marks import is_npc_id
 from app.modules.trips.models import Trip
 from app.modules.wallet.models import Complaint, WalletTxn
 
@@ -132,7 +133,12 @@ async def _buckets(
     stmt = (
         select(day, Vehicle.vehicle_type, func.count(), func.coalesce(func.sum(Trip.fare), 0))
         .join(Vehicle, Vehicle.id == Trip.vehicle_id)
-        .where(Trip.ended_at >= lo, Trip.ended_at < hi, Trip.fare.is_not(None))
+        .where(
+            Trip.ended_at >= lo,
+            Trip.ended_at < hi,
+            Trip.fare.is_not(None),
+            ~is_npc_id(Trip.renter_id),
+        )
         .group_by(day, Vehicle.vehicle_type)
     )
     if vehicle_type is not None:
@@ -151,6 +157,7 @@ async def _buckets(
             WalletTxn.kind.in_(REFUND_KINDS),
             WalletTxn.created_at >= lo,
             WalletTxn.created_at < hi,
+            ~is_npc_id(WalletTxn.user_id),
         )
         .group_by(rday, Vehicle.vehicle_type)
     )
@@ -300,7 +307,12 @@ async def trip_rows(
         )
         .join(Vehicle, Vehicle.id == Trip.vehicle_id)
         .join(UserAccount, UserAccount.id == Trip.renter_id)
-        .where(Trip.ended_at >= lo, Trip.ended_at < hi, Trip.fare.is_not(None))
+        .where(
+            Trip.ended_at >= lo,
+            Trip.ended_at < hi,
+            Trip.fare.is_not(None),
+            ~is_npc_id(Trip.renter_id),
+        )
         .order_by(Trip.ended_at)
     )
     if vehicle_type is not None:

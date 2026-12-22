@@ -993,6 +993,41 @@ def test_xe_dap_dien_can_anh_doi_mu_dat_con_han_dung_nguoi_dung_xe(
 
 
 @pytest.mark.req("FR-47")
+def test_anh_chup_trong_man_lai_chi_nhan_cho_xe_ao_va_tra_ly_do(
+    run_db, now_clock, rec, photo_env
+) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        hu = bearer(u := await make_user(sm, "sv@st.ueh.edu.vn"))
+        await _fund(sm, u, 50_000)
+        v = await _vehicle(sm)
+        virtual = {"virtual": "true"}
+        r: dict = {}
+        async with client_for(sm) as c:
+            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await _ack_last(sm, rec, v)
+            now_clock.advance(timedelta(seconds=20))
+            await _ping(sm, v, *await _station_of(sm, v))
+            # Xe thật thì phải chụp bằng máy ảnh, không nhận ảnh dựng trong cảnh 3D.
+            async with sm.begin() as s:
+                (await s.get(Vehicle, v.id)).is_simulated = False
+            r["real"] = await c.post(RETURN, data=virtual, files=_file("xe.jpg"), headers=hu)
+            async with sm.begin() as s:
+                (await s.get(Vehicle, v.id)).is_simulated = True
+            r["bad"] = await c.post(RETURN, data=virtual, files=_file("xe-nghieng.jpg"), headers=hu)
+            r["ok"] = await c.post(RETURN, data=virtual, files=_file("xe.jpg"), headers=hu)
+        return r
+
+    r = run_db(body)
+    assert r["real"].status_code == 422
+    assert r["real"].json()["error"]["code"] == "PHOTO_NOT_VIRTUAL"
+    bad, ok = r["bad"].json(), r["ok"].json()
+    assert not bad["passed"] and bad["can_retry"] and bad["reason"]
+    # Lần bị từ chối vì xe thật không tính vào ba lượt.
+    assert ok["passed"] and ok["proceed"] and ok["attempt"] == 2
+
+
+@pytest.mark.req("FR-47")
 @pytest.mark.req("NFR-24")
 def test_anh_tra_xe_ba_lan_khong_dat_van_khoa_duoc_gan_co_cho_xet(
     run_db, now_clock, rec, photo_env

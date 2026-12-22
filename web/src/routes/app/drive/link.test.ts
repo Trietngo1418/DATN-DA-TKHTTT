@@ -15,7 +15,6 @@ function fakeLink() {
   let release: () => void = () => {};
   let t = 1000;
   const link = new DriveLink(
-    "N-05",
     (b, signal) => {
       sent.push(b);
       signals.push(signal);
@@ -24,7 +23,7 @@ function fakeLink() {
           outcome === "ok" ? ok() : bad(outcome === "fail" ? new Error("x") : outcome);
       });
     },
-    () => t,
+    { now: () => t },
   );
   const send = async () => {
     const p = link.flush();
@@ -49,7 +48,7 @@ describe("khung lái", () => {
   it("đổi tọa độ cảnh về kinh vĩ độ, hướng la bàn, km/h, góc nghiêng không dấu", () => {
     const p = geoToScene(N05.lon, N05.lat);
     const s = { ...initialState(p.x, p.z, Math.PI / 2), v: 3.5, ay: 1.2, lean: -12.34 };
-    const f = frameBody("N-05", "phien-1", s, -7.25, 12.34, ["hard_brake", "hard_brake"]);
+    const f = frameBody("phien-1", s, -7.25, 12.34, ["hard_brake", "hard_brake"]);
     expect(f.lon).toBeCloseTo(N05.lon, 7);
     expect(f.lat).toBeCloseTo(N05.lat, 7);
     expect(f.heading).toBe(0);
@@ -61,8 +60,8 @@ describe("khung lái", () => {
   });
 
   it("góc nghiêng, gia tốc kẹp trong khoảng hợp đồng", () => {
-    expect(frameBody("N-05", "p", at(), 0, 120, []).tilt_deg).toBe(90);
-    expect(frameBody("N-05", "p", at({ v: -1 }), -99, 0, []).ax).toBe(-30);
+    expect(frameBody("p", at(), 0, 120, []).tilt_deg).toBe(90);
+    expect(frameBody("p", at({ v: -1 }), -99, 0, []).ax).toBe(-30);
   });
 });
 
@@ -154,7 +153,7 @@ describe("đường gửi", () => {
     const sid = f.link.sid;
     f.link.event("fall");
     f.link.restart();
-    expect(f.link.sid).not.toBe(sid);
+    expect(f.link.sid).toBe(sid);
     expect(f.link.waiting).toEqual([]);
   });
 });

@@ -43,6 +43,7 @@ from app.modules.maintenance.router import me as maintenance_me
 from app.modules.maintenance.router import staff as maintenance_staff
 from app.modules.reports.router import monitor_api as reports_monitor
 from app.modules.reports.router import staff as reports_staff
+from app.modules.simcontrol.router import renter as simcontrol_renter
 from app.modules.simcontrol.router import staff as simcontrol_staff
 from app.modules.support.chat import me as support_chat
 from app.modules.support.router import me as support_me
@@ -187,6 +188,7 @@ def create_app() -> FastAPI:
     app.include_router(driving_staff, prefix="/api/v1")
     # Luồng SSE theo phiên đăng nhập (AD-19, AD-16).
     app.include_router(build_stream_router(principal=_stream_principal), prefix="/api/v1")
+    app.include_router(simcontrol_renter, prefix="/api/v1")
     # API nhân viên của Lệnh xe và Trình giả lập (story 3.5).
     for router in (fleet_commands_staff, simcontrol_staff):
         app.include_router(router, prefix="/api/v1")

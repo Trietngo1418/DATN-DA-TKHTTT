@@ -62,25 +62,28 @@ export default function ReturnPhoto() {
 
   const shot = (file: File) => {
     setMessage(null);
-    photo.mutate(file, {
-      onSuccess: (r) => {
-        setMax(r.max_attempts);
-        if (r.proceed) {
-          lock();
-          return;
-        }
-        setAttempt(r.attempt + 1);
-        setMessage(T.retry);
+    photo.mutate(
+      { file },
+      {
+        onSuccess: (r) => {
+          setMax(r.max_attempts);
+          if (r.proceed) {
+            lock();
+            return;
+          }
+          setAttempt(r.attempt + 1);
+          setMessage(T.retry);
+        },
+        onError: (err) => {
+          if (err instanceof ApiError && err.code === "RETURN_PHOTO_LIMIT") {
+            lock();
+            return;
+          }
+          if (err instanceof ApiError && stopFor(err)) return;
+          setMessage(errorText(err instanceof ApiError ? err.code : null));
+        },
       },
-      onError: (err) => {
-        if (err instanceof ApiError && err.code === "RETURN_PHOTO_LIMIT") {
-          lock();
-          return;
-        }
-        if (err instanceof ApiError && stopFor(err)) return;
-        setMessage(errorText(err instanceof ApiError ? err.code : null));
-      },
-    });
+    );
   };
 
   const station = trip?.station?.inside ? trip.station.station_name : null;

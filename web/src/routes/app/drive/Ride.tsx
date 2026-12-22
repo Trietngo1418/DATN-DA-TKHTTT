@@ -1,0 +1,1108 @@
+// Màn lái xe của Chuyến đang mở (22/12): người thuê tự lái scooter giả lập ở Cơ sở N trong cảnh 3D, từ lúc mở
+// khóa tới lúc trả xe. Điện thoại dùng cần cảm ứng, máy tính dùng bàn phím. Đây là một Chuyến thật:
+// - mỗi khung lái đi `POST /me/trips/current/drive` → MQTT → Trình giả lập → bản tin của Xe như thiết bị thật,
+//   nên bản đồ của quản trị, cước, Điểm lái, Cảnh báo đổ xe đều chạy theo;
+// - vào bãi, dừng xe thì "Đỗ xe, chụp ảnh": xuống xe đi bộ quanh xe để canh góc. Android có ARCore bước thật
+//   ngoài đời (WebXR), iPhone xoay máy để nhìn và đếm bước, máy tính kéo chuột và phím W A S D;
+// - ảnh chụp trong cảnh gửi AI chấm (`virtual`), tối đa 3 lần như Ảnh trả xe thường, rồi khóa xe, chốt cước.
+// Rời màn, đóng hay ẩn thẻ thì gửi thôi lái: Xe đứng yên tại chỗ. HUD động nằm trong `LiveHud`, lấy mẫu 20 lần
+// mỗi giây; màn và cảnh 3D không vẽ lại theo nhịp đó.
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  lazy,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Link, useNavigate } from "react-router";
+import { Quaternion } from "three";
+import { ApiError, api, unwrap } from "@/api/client";
+import { usePublicMap } from "@/api/queries";
+import type { components } from "@/api/schema";
+import { useStreamEvents, useStreamStatus } from "@/api/stream";
+import { tripKeys, useCurrentTrip, useDriveInfo, useEndTrip, useReturnPhoto } from "@/api/trips";
+import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
+import { ALERT_TITLE_TEXT } from "@/copy/alerts";
+import { DRIVE_TEXT as D } from "@/copy/drive";
+import { COMMON_TEXT, errorText } from "@/copy/errors";
+import { DRIVING_TEXT, PHOTO_TEXT, RETURN_PHOTO_TEXT, TRIP_TEXT } from "@/copy/trip";
+import { formatMoney, formatWalkDistance } from "@/lib/format";
+import { type CurrentTrip, tripPollMs } from "@/lib/trip";
+import { cn } from "@/lib/utils";
+import { geoToScene } from "@/three/geo";
+import { APP_PATHS, lockingPath, tripDonePath } from "../paths";
+import { StatusScreen } from "../StatusScreen";
+import { type Controls, type Live, newControls } from "./controls";
+import { Arrow, EventFlash, HUD_CARD, KeyRows, Speed } from "./hud";
+import { DriveLink, type FrameBody, newSid, SEND_MS } from "./link";
+import { HoldPad, SteerPad, WalkPad } from "./pads";
+import { along } from "./path";
+import {
+  type DriveEvent,
+  type DriveState,
+  IDLE,
+  initialState,
+  type Limits,
+  yawToward,
+} from "./physics";
+import { fitIn, settle, slotNear, slotsAt } from "./slot";
+import { bearing, type Lot, lotAt, lotsOf, targetLot, turnTo } from "./target";
+import { deviceQuaternion, StepDetector } from "./walk";
+import { askMotion, canWalkForReal, openWalkSession } from "./xr";
+
+const DriveScene = lazy(() => import("./DriveScene"));
+
+type Info = components["schemas"]["DriveInfoOut"];
+type Input = Controls["input"];
+
+const INFO_MS = 2_000;
+const FLASH_MS = 2_400;
+const HUD_MS = 50;
+/** Đang chụp ảnh thì xe đứng yên: gửi thưa hơn, đủ để Trình giả lập giữ xe ở chế độ lái. */
+const PHOTO_SEND_MS = 1_000;
+/** Xem kết quả đạt bao lâu rồi mới sang màn khóa xe. */
+const PASS_MS = 1_800;
+/** Đi được chừng này (m) mới mời đỗ xe: vừa mở khóa đã đứng sẵn trong bãi. */
+const LEFT_START_M = 15;
+const DRIVE_URL = "/api/v1/me/trips/current/drive";
+
+const KEYS: Record<string, "throttle" | "brake" | "left" | "right" | "panic" | "boost"> = {
+  KeyW: "throttle",
+  ArrowUp: "throttle",
+  KeyS: "brake",
+  ArrowDown: "brake",
+  KeyA: "left",
+  ArrowLeft: "left",
+  KeyD: "right",
+  ArrowRight: "right",
+  Space: "panic",
+  ShiftLeft: "boost",
+  ShiftRight: "boost",
+};
+
+/** Thôi lái bằng fetch keepalive: vẫn đi khi thẻ đang đóng (cookie phiên cùng nguồn). */
+function endBeacon(sid: string) {
+  void fetch(`${DRIVE_URL}/end`, {
+    method: "POST",
+    keepalive: true,
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session_id: sid }),
+  }).catch(() => {});
+}
+
+/** Mã phiên lái của Chuyến trong thẻ này: tải lại trang vẫn là người đang lái, không bị báo máy khác. */
+function sidOf(tripId: string): string {
+  const key = `lai-xe:${tripId}`;
+  try {
+    const sid = sessionStorage.getItem(key) ?? newSid();
+    sessionStorage.setItem(key, sid);
+    return sid;
+  } catch {
+    return newSid();
+  }
+}
+
+const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : null);
+
+export default function Ride() {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const streamOpen = useStreamStatus() === "open";
+  const current = useCurrentTrip(true, tripPollMs(streamOpen));
+  const trip = current.data;
+  const fetching = current.isFetching;
+  const [stage, setStage] = useState<Phase>("ready");
+  const info = useDriveInfo(!!trip, stage === "drive" ? INFO_MS : false);
+  const map = usePublicMap();
+  const stations = map.data?.stations;
+
+  useStreamEvents((type, data) => {
+    const d = (data ?? {}) as { id?: string };
+    if (type === "trips.trip_ended" && d.id) navigate(tripDonePath(d.id), { replace: true });
+    else if (type === "trips.trip_updated" || type === "stream.connected")
+      qc.invalidateQueries({ queryKey: tripKeys.current });
+  });
+
+  const endCommand = trip?.end_command_id;
+  useEffect(() => {
+    // `null` cũ trong bộ nhớ đệm (trước khi mở xe) chưa phải là không có Chuyến: chờ hỏi lại xong.
+    if (trip === null && !fetching) navigate(APP_PATHS.trip, { replace: true });
+    else if (endCommand) navigate(lockingPath(endCommand), { replace: true });
+  }, [trip, fetching, endCommand, navigate]);
+
+  const d = info.data;
+  const stop =
+    info.error && !d
+      ? codeOf(info.error) === "DRIVE_SCOOTER_ONLY"
+        ? D.onlyN
+        : errorText(codeOf(info.error))
+      : d && (!d.in_area || d.blocked || d.lon == null || d.lat == null)
+        ? d.blocked
+          ? errorText(d.blocked)
+          : D.onlyN
+        : null;
+  // Đang lái thì lượt hỏi lại hỏng hay đổi trạng thái không cắt ngang màn lái.
+  if (stage === "ready" && stop) {
+    return (
+      <StatusScreen
+        documentTitle={TRIP_TEXT.documentTitle}
+        tone="failed"
+        title={stop}
+        actions={
+          <Button asChild className="w-full">
+            <Link to={APP_PATHS.trip}>{RETURN_PHOTO_TEXT.back}</Link>
+          </Button>
+        }
+      />
+    );
+  }
+  if (!trip || !d || !stations) {
+    const broken = current.isError || (map.isError && !stations);
+    return (
+      <StatusScreen
+        documentTitle={TRIP_TEXT.documentTitle}
+        tone={broken ? "failed" : "waiting"}
+        title={broken ? TRIP_TEXT.error : D.loading}
+        actions={
+          broken ? (
+            <>
+              <Button
+                className="w-full"
+                onClick={() => {
+                  void current.refetch();
+                  void map.refetch();
+                }}
+              >
+                {COMMON_TEXT.retry}
+              </Button>
+              <Button asChild variant="ghost" className="w-full">
+                <Link to={APP_PATHS.trip}>{RETURN_PHOTO_TEXT.back}</Link>
+              </Button>
+            </>
+          ) : null
+        }
+      />
+    );
+  }
+  return (
+    <Game key={trip.id} trip={trip} info={d} stations={stations} phase={stage} onPhase={setStage} />
+  );
+}
+
+/** Chờ bấm bắt đầu, đang lái, đang đi bộ chụp ảnh. */
+type Phase = "ready" | "drive" | "photo";
+type Flash = { id: number; kind: DriveEvent };
+type Shot = {
+  state: "checking" | "pass" | "fail" | "error";
+  text: string | null;
+};
+
+const coarse = () => window.matchMedia("(pointer: coarse)").matches;
+
+function Game({
+  trip,
+  info,
+  stations,
+  phase,
+  onPhase,
+}: {
+  trip: CurrentTrip;
+  info: Info;
+  stations: components["schemas"]["StationOut"][];
+  phase: Phase;
+  onPhase: (p: Phase) => void;
+}) {
+  const navigate = useNavigate();
+  const root = useRef<HTMLDivElement>(null);
+  const [touch] = useState(coarse);
+  const [realWalk, setRealWalk] = useState(false);
+  useEffect(() => {
+    if (touch) void canWalkForReal().then(setRealWalk);
+  }, [touch]);
+
+  const lots = useMemo(() => lotsOf(stations), [stations]);
+  // Chỗ xuất phát và ngưỡng chốt một lần khi mở màn (dữ liệu hỏi lại không kéo xe về). Đầu xe hướng
+  // về bãi cần tới; cảnh dựng xong thì quay theo đường chỉ dẫn.
+  const [start] = useState(() => {
+    const p = geoToScene(info.lon ?? 0, info.lat ?? 0);
+    const to = targetLot(lots, trip.destination_station_id, p.x, p.z) ?? { x: 0, z: 0 };
+    return initialState(p.x, p.z, yawToward(p.x, p.z, to.x, to.z));
+  });
+  const [limits] = useState<Limits>(() => ({
+    // Dưới giới hạn tốc độ 1 km/h: màn lái chỉ tạo ba sự kiện phanh gấp, tăng tốc gấp, đổ.
+    maxKmh: Math.max(5, info.speed_limit_kmh - 1),
+    hardBrake: info.hard_brake_ms2,
+    hardAccel: info.hard_accel_ms2,
+    fallTilt: info.fall_tilt_deg,
+  }));
+  const controls = useRef<Controls>(newControls());
+  const live = useRef<Live>({ state: start, fps: 0, path: null });
+  const [ready, setReady] = useState(false);
+  const [sceneError, setSceneError] = useState(false);
+  const [flashes, setFlashes] = useState<Flash[]>([]);
+  const [target, setTarget] = useState<Lot | null>(() =>
+    targetLot(lots, trip.destination_station_id, start.x, start.z),
+  );
+  const link = useMemo(
+    () =>
+      new DriveLink(
+        (body: FrameBody, signal) =>
+          unwrap(api.POST("/api/v1/me/trips/current/drive", { body, signal })),
+        { sid: sidOf(trip.id) },
+      ),
+    [trip.id],
+  );
+  const ended = useRef(true);
+  // Bản dev: cho kịch bản kiểm thử (Playwright) đọc tư thế xe, không có ở bản build.
+  if (import.meta.env.DEV) {
+    (window as unknown as { __lai?: unknown }).__lai = { live, controls, geoToScene, start };
+  }
+  const sceneReady = useCallback(() => setReady(true), []);
+  const sceneFailed = useCallback(() => setSceneError(true), []);
+  const onStep = useCallback((s: DriveState) => link.sample(s), [link]);
+
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const later = useCallback((ms: number, run: () => void) => {
+    const t = setTimeout(() => {
+      timers.current.delete(t);
+      run();
+    }, ms);
+    timers.current.add(t);
+  }, []);
+  useEffect(() => {
+    const all = timers.current;
+    return () => {
+      for (const t of all) clearTimeout(t);
+      all.clear();
+    };
+  }, []);
+
+  const onEvent = useCallback(
+    (kind: DriveEvent) => {
+      link.event(kind);
+      void link.flush();
+      navigator.vibrate?.(kind === "fall" ? [120, 60, 120] : 60);
+      const id = performance.now();
+      setFlashes((f) => [...f.filter((x) => x.kind !== kind), { id, kind }]);
+      later(FLASH_MS, () => setFlashes((f) => f.filter((x) => x.id !== id)));
+    },
+    [link, later],
+  );
+
+  const end = useCallback(() => {
+    controls.current.running = false;
+    if (!ended.current) {
+      ended.current = true;
+      endBeacon(link.sid);
+    }
+  }, [link]);
+
+  const exit = useCallback(() => {
+    end();
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    navigate(APP_PATHS.trip, { replace: true });
+  }, [end, navigate]);
+
+  // Mở màn: giữ Xe đứng tại chỗ ngay, Trình giả lập không tự chạy trong lúc cảnh đang tải. Đã giữ xe thì rời
+  // màn hay đóng thẻ phải nhả, để lần mở sau không bị coi là máy khác đang lái.
+  useEffect(() => {
+    ended.current = false;
+    void unwrap(
+      api.POST("/api/v1/me/trips/current/drive/start", { body: { session_id: link.sid } }),
+    ).catch(() => {});
+    window.addEventListener("pagehide", end);
+    return () => {
+      window.removeEventListener("pagehide", end);
+      end();
+    };
+  }, [link, end]);
+
+  const started = phase !== "ready";
+  // Đang lái hay chụp ảnh: gửi khung đều. Rời màn, đóng thẻ: thôi lái. Ẩn thẻ: thôi lái, hiện lại nút bắt đầu.
+  useEffect(() => {
+    if (!started) return;
+    ended.current = false;
+    controls.current.running = true;
+    link.sample(live.current.state);
+    let wait = 0;
+    const timer = setInterval(() => {
+      const now = performance.now();
+      if (ended.current || (controls.current.stage === "photo" && now < wait)) return;
+      wait = now + PHOTO_SEND_MS;
+      void link.flush();
+    }, SEND_MS);
+    let lock: WakeLockSentinel | null = null;
+    void navigator.wakeLock
+      ?.request("screen")
+      .then((l) => {
+        lock = l;
+      })
+      .catch(() => {});
+    const hidden = () => {
+      if (document.visibilityState === "hidden" && controls.current.stage === "drive") {
+        end();
+        onPhase("ready");
+      }
+    };
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      clearInterval(timer);
+      void lock?.release().catch(() => {});
+      document.removeEventListener("visibilitychange", hidden);
+      end();
+    };
+  }, [started, link, end, onPhase]);
+
+  const begin = () => {
+    link.restart();
+    controls.current.input = { ...IDLE };
+    controls.current.stage = "drive";
+    onPhase("drive");
+    if (touch) {
+      // Điện thoại: choán cả màn, xoay ngang nếu máy cho (iPhone không cho thì chơi dọc hay tự xoay).
+      void root.current
+        ?.requestFullscreen?.()
+        .then(() =>
+          (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.(
+            "landscape",
+          ),
+        )
+        .catch(() => {});
+    }
+  };
+
+  // ---- Đỗ xe, xuống xe chụp ảnh ----
+  const [walkHint, setWalkHint] = useState<string>(D.walkStick);
+  const park = async () => {
+    const c = controls.current;
+    const at = live.current.state;
+    const lot = lotAt(lots, at.x, at.z);
+    const slot = lot ? slotNear(slotsAt(lot.x, lot.z), at) : null;
+    const s = slot && fitIn(slot, at) === "ok" ? { ...at, ...settle(slot, at) } : at;
+    live.current.state = { ...s, v: 0, ax: 0, realAx: 0, ay: 0, steer: 0, lean: 0 };
+    link.sample(live.current.state);
+    c.input = { ...IDLE };
+    c.stage = "photo";
+    c.steps = 0;
+    c.device = null;
+    onPhase("photo");
+    if (!touch) return;
+    // Hai yêu cầu quyền phải nằm trong chính lượt bấm này.
+    if (realWalk && root.current) {
+      const session = await openWalkSession(root.current);
+      if (session) {
+        c.session = session;
+        setWalkHint(D.walkReal);
+        return;
+      }
+    }
+    setWalkHint((await askMotion()) ? D.walkSteps : D.walkStick);
+  };
+  const onWalkEnd = useCallback(() => setWalkHint(D.walkStick), []);
+
+  // Cảm biến xoay và đếm bước (không ở WebXR: máy tự lo).
+  useEffect(() => {
+    if (phase !== "photo" || walkHint !== D.walkSteps) return;
+    const q = new Quaternion();
+    const feet = new StepDetector();
+    const turn = (e: DeviceOrientationEvent) => {
+      if (e.alpha === null || e.beta === null || e.gamma === null) return;
+      const deg = screen.orientation?.angle ?? 0;
+      controls.current.device = deviceQuaternion(q, e.alpha, e.beta, e.gamma, deg);
+    };
+    const shake = (e: DeviceMotionEvent) => {
+      const a = e.accelerationIncludingGravity;
+      if (!a || a.x === null || a.y === null || a.z === null) return;
+      if (feet.push(Math.hypot(a.x, a.y, a.z), performance.now()))
+        controls.current.steps = Math.min(3, controls.current.steps + 1);
+    };
+    window.addEventListener("deviceorientation", turn);
+    window.addEventListener("devicemotion", shake);
+    return () => {
+      window.removeEventListener("deviceorientation", turn);
+      window.removeEventListener("devicemotion", shake);
+      controls.current.device = null;
+    };
+  }, [phase, walkHint]);
+
+  const photo = useReturnPhoto();
+  const endTrip = useEndTrip();
+  const [shot, setShot] = useState<Shot | null>(null);
+  const [picture, setPicture] = useState<string | null>(null);
+  useEffect(() => (picture ? () => URL.revokeObjectURL(picture) : undefined), [picture]);
+  const [attempt, setAttempt] = useState(1);
+  const [max, setMax] = useState(3);
+  /** Ảnh đã đạt hoặc hết lượt chụp: chỉ còn việc khóa xe. */
+  const [graded, setGraded] = useState(false);
+
+  const lock = () => {
+    end();
+    endTrip.mutate(undefined, {
+      onSuccess: (cmd) => {
+        if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+        navigate(lockingPath(cmd.command_id), { replace: true });
+      },
+      onError: (e) => setShot({ state: "error", text: errorText(codeOf(e)) }),
+    });
+  };
+
+  /** Từ lúc bấm chụp tới lúc có kết quả: bấm đúp không tốn hai lượt. */
+  const shooting = useRef(false);
+  const shoot = () => {
+    if (shot || shooting.current) return;
+    shooting.current = true;
+    // Cần đi bộ biến mất khi có ảnh, không kịp báo thả tay: đứng lại luôn.
+    controls.current.walk = { forward: 0, side: 0 };
+    controls.current.shoot = (file) => {
+      if (!file) {
+        shooting.current = false;
+        return;
+      }
+      setPicture(URL.createObjectURL(file));
+      setShot({ state: "checking", text: null });
+      photo.mutate(
+        { file, virtual: true },
+        {
+          onSuccess: (r) => {
+            setMax(r.max_attempts);
+            setAttempt(r.attempt + 1);
+            setShot({ state: r.passed ? "pass" : "fail", text: r.reason ?? null });
+            if (!r.proceed) return;
+            setGraded(true);
+            later(PASS_MS, lock);
+          },
+          onError: (e) => {
+            if (codeOf(e) !== "RETURN_PHOTO_LIMIT") {
+              setShot({ state: "error", text: errorText(codeOf(e)) });
+              return;
+            }
+            setGraded(true);
+            lock();
+          },
+        },
+      );
+    };
+  };
+
+  const again = () => {
+    shooting.current = false;
+    setShot(null);
+  };
+  const driveAgain = () => {
+    shooting.current = false;
+    setShot(null);
+    // Khóa xe hỏng thì đã gửi thôi lái: lái tiếp là gửi khung lại.
+    ended.current = false;
+    controls.current.running = true;
+    controls.current.stage = "drive";
+    controls.current.walk = { forward: 0, side: 0 };
+    // Rời WebXR: phiên đóng thì máy quay về lại cảnh.
+    setLeaveXr((n) => n + 1);
+    onPhase("drive");
+  };
+  const [leaveXr, setLeaveXr] = useState(0);
+
+  // ---- Bàn phím ----
+  const act = useRef({ exit, shoot, photo: false });
+  act.current = { exit, shoot, photo: phase === "photo" };
+  useEffect(() => {
+    const held = new Set<string>();
+    const walk = () => {
+      const on = (...k: string[]) => (k.some((x) => held.has(x)) ? 1 : 0);
+      controls.current.walk = {
+        forward: on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown"),
+        side: on("KeyD", "ArrowRight") - on("KeyA", "ArrowLeft"),
+      };
+    };
+    const set = (e: KeyboardEvent, on: boolean) => {
+      if (e.code === "Escape" && on) {
+        act.current.exit();
+        return;
+      }
+      if (e.code === "KeyR" && on) {
+        // Chỉ dựng khi khung mang góc nằm đã tới máy chủ, để Cảnh báo đổ có dữ liệu.
+        if (link.canStand()) controls.current.stand = true;
+        return;
+      }
+      const k = KEYS[e.code];
+      if (!k) return;
+      if (on) held.add(e.code);
+      else held.delete(e.code);
+      if (act.current.photo) {
+        if (!(e.target instanceof HTMLButtonElement)) {
+          e.preventDefault();
+          if (e.code === "Space" && on && !e.repeat) act.current.shoot();
+        }
+        walk();
+        return;
+      }
+      if (e.target instanceof HTMLButtonElement && e.code === "Space") return;
+      e.preventDefault();
+      controls.current.input = { ...controls.current.input, [k]: on };
+    };
+    const down = (e: KeyboardEvent) => set(e, true);
+    const up = (e: KeyboardEvent) => set(e, false);
+    // Rời cửa sổ thì nhả mọi phím, để xe không chạy mãi.
+    const blur = () => {
+      held.clear();
+      controls.current.input = { ...IDLE };
+      controls.current.walk = { forward: 0, side: 0 };
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+  }, [link]);
+
+  const press = (over: Partial<Input>) => {
+    controls.current.input = { ...controls.current.input, ...over };
+  };
+  const goal = useMemo(() => (target ? { x: target.x, z: target.z, r: target.r } : null), [target]);
+
+  return (
+    <div
+      ref={root}
+      className="fixed inset-0 z-40 select-none overflow-hidden bg-canvas [-webkit-touch-callout:none]"
+    >
+      <title>{D.documentTitle(trip.vehicle_code)}</title>
+      <div className="absolute inset-0">
+        <Suspense fallback={null}>
+          <DriveScene
+            start={start}
+            limits={limits}
+            controls={controls}
+            live={live}
+            goal={goal}
+            effects={!touch}
+            leaveXr={leaveXr}
+            onEvent={onEvent}
+            onStep={onStep}
+            onWalkEnd={onWalkEnd}
+            onReady={sceneReady}
+            onError={sceneFailed}
+          />
+        </Suspense>
+      </div>
+
+      {phase === "photo" ? <LookLayer controls={controls} /> : null}
+
+      <div className="pointer-events-none absolute inset-0 pt-[max(0.75rem,env(safe-area-inset-top))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]">
+        <div className="relative h-full w-full">
+          {phase === "photo" ? (
+            <PhotoHud
+              touch={touch}
+              hint={walkHint}
+              attempt={attempt > 1 ? RETURN_PHOTO_TEXT.attempt(Math.min(attempt, max), max) : null}
+              hidden={!!shot}
+              onShoot={shoot}
+              onBack={driveAgain}
+              onWalk={(forward, side) => {
+                controls.current.walk = { forward, side };
+              }}
+            />
+          ) : (
+            <LiveHud
+              live={live}
+              link={link}
+              lots={lots}
+              target={target}
+              onTarget={setTarget}
+              destination={trip.destination_station_id}
+              running={phase === "drive"}
+              rode={trip.actual_m > LEFT_START_M}
+              start={start}
+              touch={touch}
+              onExit={exit}
+              onPark={park}
+              onStand={() => {
+                controls.current.stand = true;
+              }}
+              onPress={press}
+              aside={
+                <div className={cn(HUD_CARD, "flex flex-col items-end gap-0.5 px-4 py-2")}>
+                  <span className="font-display-type text-[26px] leading-none num">
+                    {formatMoney(trip.fare.total)}
+                  </span>
+                  {info.trip ? (
+                    <span className="font-semibold text-body-md num">
+                      {DRIVING_TEXT.title} {info.trip.driving_score}
+                    </span>
+                  ) : null}
+                </div>
+              }
+            >
+              {flashes.map((f) => (
+                <EventFlash
+                  key={f.id}
+                  name={f.kind === "fall" ? ALERT_TITLE_TEXT.fall : DRIVING_TEXT.kind[f.kind]}
+                  points={info.weights[f.kind] ?? 0}
+                />
+              ))}
+            </LiveHud>
+          )}
+        </div>
+      </div>
+
+      {shot ? (
+        <Verdict
+          shot={shot}
+          picture={picture}
+          onAgain={again}
+          onDrive={driveAgain}
+          onLock={graded ? lock : null}
+          locking={endTrip.isPending}
+        />
+      ) : null}
+
+      {/* Trước khi chạy: một nút tô đầy. */}
+      {phase === "ready" ? (
+        <div className="absolute inset-0 grid place-items-center bg-canvas/40 p-4">
+          <div className={cn(HUD_CARD, "flex w-full max-w-[380px] flex-col gap-4 p-6")}>
+            <span className="font-display-type text-display-xs">{trip.vehicle_code}</span>
+            {target ? <p className="m-0 text-body-lg">{TRIP_TEXT.to(target.name)}</p> : null}
+            {sceneError ? (
+              <p role="alert" className="m-0 text-body-md text-danger-strong">
+                {errorText(null)}
+              </p>
+            ) : null}
+            <Button size="lg" disabled={!ready} onClick={begin}>
+              {ready || sceneError ? D.start : D.loading}
+            </Button>
+            <Button variant="ghost" size="md" onClick={exit}>
+              {RETURN_PHOTO_TEXT.back}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Kéo ngón tay hay chuột trên cảnh để nhìn quanh. */
+function LookLayer({ controls }: { controls: RefObject<Controls> }) {
+  const at = useRef<{ id: number; x: number; y: number } | null>(null);
+  const move = (e: PointerEvent) => {
+    const a = at.current;
+    if (!a || a.id !== e.pointerId) return;
+    controls.current.drag.yaw += (e.clientX - a.x) * 0.0045;
+    controls.current.drag.pitch += (e.clientY - a.y) * 0.0045;
+    a.x = e.clientX;
+    a.y = e.clientY;
+  };
+  const up = () => {
+    at.current = null;
+  };
+  return (
+    <div
+      className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        at.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      }}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+    />
+  );
+}
+
+const CIRCLE =
+  "pointer-events-auto inline-flex size-touch shrink-0 cursor-pointer items-center justify-center rounded-full bg-card/90 text-ink backdrop-blur-md";
+
+type HudState = {
+  kmh: number;
+  down: boolean;
+  canStand: boolean;
+  left: number;
+  turn: number;
+  here: string | null;
+  canPark: boolean;
+  /** Trong bãi mà xe chưa đỗ thuận đầu trong ô: việc còn phải làm. */
+  fix: "turn" | "move" | null;
+  /** Dòng trạng thái gửi (lỗi theo mã, mất mạng); null là ổn. */
+  status: string | null;
+};
+
+const HUD_IDLE: HudState = {
+  kmh: 0,
+  down: false,
+  canStand: false,
+  left: 0,
+  turn: 0,
+  here: null,
+  canPark: false,
+  fix: null,
+  status: null,
+};
+
+function linkStatus(link: DriveLink): string | null {
+  if (link.lastError && (link.rejected || link.sent === 0)) return errorText(link.errorCode);
+  if (link.sent > 0 && !link.online()) return COMMON_TEXT.offline;
+  return null;
+}
+
+/** Phần HUD đổi 20 lần mỗi giây: tự giữ state, không kéo màn và cảnh 3D vẽ lại. */
+function LiveHud({
+  live,
+  link,
+  lots,
+  target,
+  onTarget,
+  destination,
+  running,
+  rode,
+  start,
+  touch,
+  onExit,
+  onPark,
+  onStand,
+  onPress,
+  aside,
+  children,
+}: {
+  live: RefObject<Live>;
+  link: DriveLink;
+  lots: readonly Lot[];
+  target: Lot | null;
+  onTarget: (l: Lot | null) => void;
+  destination: string | null;
+  running: boolean;
+  rode: boolean;
+  start: DriveState;
+  touch: boolean;
+  onExit: () => void;
+  onPark: () => void;
+  onStand: () => void;
+  onPress: (over: Partial<Input>) => void;
+  aside: ReactNode;
+  children: ReactNode;
+}) {
+  const [hud, setHud] = useState<HudState>(HUD_IDLE);
+  const left = useRef(rode);
+  if (rode) left.current = true;
+  useEffect(() => {
+    const read = () => {
+      const s = live.current.state;
+      if (Math.hypot(s.x - start.x, s.z - start.z) > LEFT_START_M) left.current = true;
+      const here = lotAt(lots, s.x, s.z);
+      const to = targetLot(lots, destination, s.x, s.z, target?.id ?? null);
+      if (to?.id !== target?.id) onTarget(to);
+      // Có đường tìm được thì mũi tên và số mét theo đường, không theo đường chim bay.
+      const way = live.current.path && to ? along(live.current.path, s.x, s.z, 7) : null;
+      const b = way
+        ? { left: way.left, turn: turnTo(s, way.next) }
+        : to
+          ? bearing(to, s)
+          : { left: 0, turn: 0 };
+      // Trong bãi thì mũi tên chỉ vào ô; đã nằm trong ô thì chỉ chiều đầu xe phải quay.
+      const slots = here && left.current ? slotsAt(here.x, here.z) : [];
+      const slot = slotNear(slots, s) ?? slots[0];
+      const fit = slot ? fitIn(slot, s) : "ok";
+      if (slot && fit !== "ok")
+        b.turn = turnTo(s, fit === "turn" ? { x: s.x + slot.dx, z: s.z + slot.dz } : slot);
+      const next: HudState = {
+        kmh: Math.round(Math.abs(s.v) * 3.6),
+        down: s.down !== 0,
+        canStand: link.canStand(),
+        left: Math.round(b.left),
+        turn: Math.round(b.turn * 50) / 50,
+        here: left.current ? (here?.name ?? null) : null,
+        fix: fit === "ok" ? null : fit,
+        canPark:
+          left.current &&
+          here !== null &&
+          fit === "ok" &&
+          Math.abs(s.v) < 0.15 &&
+          s.down === 0 &&
+          s.fall === 0,
+        status: running ? linkStatus(link) : null,
+      };
+      setHud((h) =>
+        (Object.keys(next) as (keyof HudState)[]).every((k) => h[k] === next[k]) ? h : next,
+      );
+    };
+    read();
+    const timer = setInterval(read, HUD_MS);
+    return () => clearInterval(timer);
+  }, [live, link, lots, target, onTarget, destination, running, start]);
+
+  return (
+    <>
+      <div className="absolute top-0 left-0 flex max-w-[62%] flex-col items-start gap-2">
+        <div className="flex max-w-full items-center gap-2">
+          <button type="button" aria-label={D.exit} onClick={onExit} className={CIRCLE}>
+            <Icon name="back" size={18} />
+          </button>
+          {hud.here || target ? (
+            <div
+              className={cn(
+                HUD_CARD,
+                "flex min-h-touch min-w-0 items-center gap-2.5 rounded-pill px-4 py-1.5 font-semibold text-body-md leading-tight",
+              )}
+            >
+              {hud.here && hud.fix ? (
+                <>
+                  <Arrow turn={hud.turn} />
+                  <span>{hud.fix === "turn" ? D.parkTurn : D.parkMove}</span>
+                </>
+              ) : hud.here ? (
+                <>
+                  <span className="size-3 shrink-0 rounded-full bg-status-available" />
+                  <span>{TRIP_TEXT.stationInside(hud.here)}</span>
+                </>
+              ) : (
+                <>
+                  <Arrow turn={hud.turn} />
+                  <span className="min-w-0">
+                    {target?.name}{" "}
+                    <span className="whitespace-nowrap num">{formatWalkDistance(hud.left)}</span>
+                  </span>
+                </>
+              )}
+            </div>
+          ) : null}
+        </div>
+        {hud.status ? (
+          <p
+            role="alert"
+            className={cn(HUD_CARD, "m-0 px-4 py-2 font-semibold text-body-md text-danger-strong")}
+          >
+            {hud.status}
+          </p>
+        ) : null}
+      </div>
+      <div className="absolute top-0 right-0">{aside}</div>
+
+      <div className="-translate-x-1/2 absolute top-[72px] left-1/2 flex w-max flex-col items-center gap-2">
+        {children}
+        {running && hud.down ? (
+          <Button
+            className="pointer-events-auto"
+            size="md"
+            disabled={!hud.canStand}
+            onClick={onStand}
+          >
+            {D.keys.stand}
+          </Button>
+        ) : null}
+      </div>
+
+      {running ? (
+        <>
+          {/* Điện thoại: tốc độ nằm cạnh cần lái, chừa giữa màn cho chiếc xe. */}
+          <div
+            className={
+              touch
+                ? "absolute portrait:bottom-[96px] portrait:left-0 landscape:bottom-2 landscape:left-[196px]"
+                : "-translate-x-1/2 absolute bottom-0 left-1/2"
+            }
+          >
+            <Speed kmh={hud.kmh} small={touch} />
+          </div>
+          {hud.canPark ? (
+            <Button
+              className={cn(
+                "pointer-events-auto -translate-x-1/2 absolute left-1/2 whitespace-nowrap",
+                touch ? "portrait:bottom-[230px] landscape:bottom-[96px]" : "bottom-[112px]",
+              )}
+              size="lg"
+              onClick={onPark}
+            >
+              {D.park}
+            </Button>
+          ) : null}
+          {touch ? (
+            <>
+              <div className="absolute bottom-2 left-0">
+                <SteerPad label={D.steerPad} onSteer={(steer) => onPress({ steer })} />
+              </div>
+              <div className="absolute right-0 bottom-0 flex items-end gap-3 portrait:flex-col">
+                <HoldPad
+                  label={D.keys.brake}
+                  onHold={(brake, panic) => onPress({ brake, panic: brake && panic })}
+                >
+                  {PADS.brake}
+                </HoldPad>
+                <HoldPad
+                  big
+                  label={D.keys.throttle}
+                  onHold={(throttle, boost) => onPress({ throttle, boost: throttle && boost })}
+                >
+                  {D.keys.throttle}
+                </HoldPad>
+              </div>
+            </>
+          ) : (
+            <KeyRows
+              className="absolute right-0 bottom-0"
+              rows={[
+                [["W", "↑"], D.keys.throttle],
+                [["S", "↓"], D.keys.brake],
+                [["A", "D"], D.keys.steer],
+                [["Shift"], DRIVING_TEXT.kind.hard_accel],
+                [["Space"], DRIVING_TEXT.kind.hard_brake],
+              ]}
+            />
+          )}
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** Chữ trên nút phanh ngắn hơn nhãn phím ("Phanh, lùi"). */
+const PADS = { brake: D.keys.brake.split(",")[0] };
+
+/** Chặng chụp ảnh: khung ngắm bốn góc, một nút chụp tròn. */
+function PhotoHud({
+  touch,
+  hint,
+  attempt,
+  hidden,
+  onShoot,
+  onBack,
+  onWalk,
+}: {
+  touch: boolean;
+  hint: string;
+  attempt: string | null;
+  hidden: boolean;
+  onShoot: () => void;
+  onBack: () => void;
+  onWalk: (forward: number, side: number) => void;
+}) {
+  if (hidden) return null;
+  const corner = "absolute size-9 border-card";
+  return (
+    <>
+      <div
+        aria-hidden
+        className="absolute inset-x-[8%] top-[18%] bottom-[30%] landscape:inset-x-[24%] landscape:top-[16%] landscape:bottom-[26%]"
+      >
+        <span className={cn(corner, "top-0 left-0 rounded-tl-lg border-t-4 border-l-4")} />
+        <span className={cn(corner, "top-0 right-0 rounded-tr-lg border-t-4 border-r-4")} />
+        <span className={cn(corner, "bottom-0 left-0 rounded-bl-lg border-b-4 border-l-4")} />
+        <span className={cn(corner, "right-0 bottom-0 rounded-br-lg border-r-4 border-b-4")} />
+      </div>
+      <div className="absolute top-0 left-0 flex max-w-[88%] items-center gap-2">
+        <button type="button" aria-label={D.back} onClick={onBack} className={CIRCLE}>
+          <Icon name="back" size={18} />
+        </button>
+        <p
+          className={cn(
+            HUD_CARD,
+            "m-0 rounded-pill px-4 py-2 font-semibold text-body-md leading-tight",
+          )}
+        >
+          {touch ? hint : RETURN_PHOTO_TEXT.hint}
+        </p>
+      </div>
+      {touch ? (
+        <div className="absolute bottom-0 left-0">
+          <WalkPad label={D.walkPad} onWalk={onWalk} />
+        </div>
+      ) : (
+        <KeyRows
+          className="absolute right-0 bottom-0"
+          rows={[
+            [["W", "A", "S", "D"], D.keys.walk],
+            [[D.keys.drag], D.keys.look],
+            [["Space"], PHOTO_TEXT.shoot],
+          ]}
+        />
+      )}
+      <div
+        className={cn(
+          "absolute flex flex-col items-center gap-2",
+          // Cầm ngang: nút chụp nằm cạnh phải như máy ảnh, không đè lên chiếc xe ở giữa màn.
+          touch
+            ? "portrait:-translate-x-1/2 landscape:-translate-y-1/2 portrait:bottom-2 portrait:left-1/2 landscape:top-1/2 landscape:right-2"
+            : "-translate-x-1/2 bottom-2 left-1/2",
+        )}
+      >
+        {attempt ? (
+          <span className={cn(HUD_CARD, "rounded-pill px-3 py-1 font-semibold text-body-md num")}>
+            {attempt}
+          </span>
+        ) : null}
+        <button
+          type="button"
+          aria-label={PHOTO_TEXT.shoot}
+          onClick={onShoot}
+          className="pointer-events-auto grid size-[84px] cursor-pointer place-items-center rounded-full border-4 border-card bg-transparent focus-visible:outline-3 focus-visible:outline-card active:scale-95"
+        >
+          <span className="size-[64px] rounded-full bg-card" />
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Ảnh vừa chụp và kết quả AI chấm. */
+function Verdict({
+  shot,
+  picture,
+  onAgain,
+  onDrive,
+  onLock,
+  locking,
+}: {
+  shot: Shot;
+  picture: string | null;
+  onAgain: () => void;
+  onDrive: () => void;
+  /** Hết lượt chụp mà khóa hỏng: thử khóa lại. */
+  onLock: (() => void) | null;
+  locking: boolean;
+}) {
+  const title =
+    shot.state === "checking"
+      ? PHOTO_TEXT.checking
+      : shot.state === "pass"
+        ? D.pass
+        : shot.state === "fail"
+          ? D.fail
+          : null;
+  return (
+    <div className="absolute inset-0 bg-ink">
+      {picture ? (
+        <img src={picture} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : null}
+      <div className="absolute inset-x-0 bottom-0 flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div
+          role="status"
+          className={cn(
+            HUD_CARD,
+            "flex w-full max-w-[440px] flex-col gap-3 p-5",
+            shot.state === "pass" && "bg-mint",
+          )}
+        >
+          {title ? <p className="m-0 font-semibold text-[24px] leading-tight">{title}</p> : null}
+          {shot.text ? <p className="m-0 text-pretty text-body-lg">{shot.text}</p> : null}
+          {(shot.state === "fail" && !onLock) || shot.state === "error" ? (
+            <div className="flex gap-3">
+              <Button className="flex-1" disabled={locking} onClick={onLock ?? onAgain}>
+                {onLock ? COMMON_TEXT.retry : PHOTO_TEXT.reshoot}
+              </Button>
+              <Button variant="ghost" className="flex-1" disabled={locking} onClick={onDrive}>
+                {D.back}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

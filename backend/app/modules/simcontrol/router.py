@@ -12,6 +12,7 @@ from app.core.deps import SessionDep
 from app.core.enums import AlertKind, CampusCode, VehicleStatus, VehicleType
 from app.core.permissions import CurrentUser, Perm, require
 from app.modules.simcontrol import drive, service
+from app.modules.simcontrol.npc_router import router as npc_router
 from app.modules.simcontrol.service import Scenario
 
 staff = APIRouter(
@@ -19,6 +20,9 @@ staff = APIRouter(
     tags=["simcontrol"],
     dependencies=[Depends(require(Perm.SIMULATOR_CONTROL))],
 )
+staff.include_router(npc_router)  # khách mô phỏng: /staff/sim/npc
+# Người thuê tự lái Xe ảo của Chuyến đang mở (22/12); Xe lấy từ Chuyến nên không gửi mã Xe lên.
+renter = APIRouter(prefix="/me/trips/current/drive", tags=["trips"])
 
 
 class ScenarioIn(BaseModel):
@@ -203,7 +207,7 @@ async def sim_vehicle_list(session: SessionDep) -> list[SimVehicleOut]:
 
 DriveEvent = Literal["hard_brake", "hard_accel", "fall"]
 DriveBlocked = Literal["DRIVE_MAINTENANCE", "DRIVE_TRIP_OTHER"]
-Driver = Annotated[CurrentUser, Depends(require(Perm.SIMULATOR_CONTROL))]
+Driver = Annotated[CurrentUser, Depends(require(Perm.RENT))]
 SESSION_ID = Field(
     min_length=8,
     max_length=64,
@@ -212,7 +216,6 @@ SESSION_ID = Field(
 
 
 class DriveFrameIn(BaseModel):
-    vehicle_code: str = Field(min_length=1, max_length=16, examples=["N-05"])
     session_id: str = SESSION_ID
     lon: float = Field(ge=-180, le=180)
     lat: float = Field(ge=-90, le=90)
@@ -228,6 +231,11 @@ class DriveFrameIn(BaseModel):
         max_length=3,
         description="Sự kiện cảm biến phát hiện trong khung này (mỗi loại tối đa một lần)",
     )
+    event_ids: list[Annotated[str, Field(max_length=40)]] = Field(
+        default_factory=list,
+        max_length=3,
+        description="Mã từng sự kiện, cùng thứ tự: khung gửi lại không tính hai lần",
+    )
 
 
 class DriveAckOut(BaseModel):
@@ -236,8 +244,7 @@ class DriveAckOut(BaseModel):
     )
 
 
-class DriveEndIn(BaseModel):
-    vehicle_code: str = Field(min_length=1, max_length=16, examples=["N-05"])
+class DriveSessionIn(BaseModel):
     session_id: str = SESSION_ID
 
 
@@ -269,13 +276,13 @@ class DriveInfoOut(BaseModel):
     )
 
 
-@staff.get(
-    "/drive/{vehicle_code}",
+@renter.get(
+    "",
     response_model=DriveInfoOut,
-    summary="Màn lái thử: Xe, ngưỡng sự kiện, điểm trừ, Điểm lái tạm tính, Cảnh báo đang mở",
+    summary="Lái xe của Chuyến đang mở: ngưỡng, điểm trừ, Điểm lái, lý do không lái được",
 )
-async def drive_info(vehicle_code: str, session: SessionDep) -> DriveInfoOut:
-    i = await drive.info(session, vehicle_code)
+async def drive_info(session: SessionDep, user: Driver) -> DriveInfoOut:
+    i = await drive.info(session, await drive.my_vehicle(session, user.id), user.id)
     return DriveInfoOut(
         code=i.code,
         status=VehicleStatus(i.status),
@@ -305,16 +312,27 @@ async def drive_info(vehicle_code: str, session: SessionDep) -> DriveInfoOut:
     )
 
 
-@staff.post(
-    "/drive",
+@renter.post(
+    "/start",
     response_model=DriveAckOut,
     status_code=202,
-    summary="Một khung lái thử: Xe ảo gửi bản tin như cảm biến đọc được",
+    summary="Mở màn lái: Xe ảo đứng tại chỗ chờ người lái, thôi tự chạy",
+)
+async def drive_start(body: DriveSessionIn, session: SessionDep, user: Driver) -> DriveAckOut:
+    await drive.hold(session, await drive.my_vehicle(session, user.id), user.id, body.session_id)
+    return DriveAckOut(accepted=True)
+
+
+@renter.post(
+    "",
+    response_model=DriveAckOut,
+    status_code=202,
+    summary="Một khung lái: Xe ảo gửi bản tin như cảm biến đọc được",
 )
 async def drive_frame(body: DriveFrameIn, session: SessionDep, user: Driver) -> DriveAckOut:
     ok = await drive.send_frame(
         session,
-        body.vehicle_code,
+        await drive.my_vehicle(session, user.id),
         drive.Frame(
             lon=body.lon,
             lat=body.lat,
@@ -324,6 +342,7 @@ async def drive_frame(body: DriveFrameIn, session: SessionDep, user: Driver) -> 
             ay=body.ay,
             tilt_deg=body.tilt_deg,
             events=tuple(dict.fromkeys(body.events)),
+            event_ids=tuple(body.event_ids),
         ),
         user.id,
         body.session_id,
@@ -331,12 +350,12 @@ async def drive_frame(body: DriveFrameIn, session: SessionDep, user: Driver) -> 
     return DriveAckOut(accepted=ok)
 
 
-@staff.post(
-    "/drive/end",
+@renter.post(
+    "/end",
     response_model=DriveAckOut,
     status_code=202,
-    summary="Thôi lái thử: Xe ảo đứng yên tại chỗ",
+    summary="Thôi lái: Xe ảo đứng yên tại chỗ",
 )
-async def drive_end(body: DriveEndIn, session: SessionDep, user: Driver) -> DriveAckOut:
-    await drive.end(session, body.vehicle_code, user.id, body.session_id)
+async def drive_end(body: DriveSessionIn, session: SessionDep, user: Driver) -> DriveAckOut:
+    await drive.end(session, await drive.my_vehicle(session, user.id), user.id, body.session_id)
     return DriveAckOut(accepted=True)

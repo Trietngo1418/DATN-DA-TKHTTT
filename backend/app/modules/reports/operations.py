@@ -1,7 +1,8 @@
 """Báo cáo vận hành (FR-36 phần vận hành; EXPERIENCE.md K1, K8, K9): không có doanh thu.
 
 Định nghĩa:
-- Chuyến của kỳ: Chuyến bắt đầu trong kỳ (giờ Việt Nam). Lọc Cơ sở theo Bãi nhà của Xe.
+- Chuyến của kỳ: Chuyến bắt đầu trong kỳ (giờ Việt Nam). Lọc Cơ sở theo Bãi nhà của Xe. Không
+  tính Chuyến của khách mô phỏng (`npc_marks`), trừ mốc Xe nằm không vì Xe có chạy thật.
 - Chuyến theo giờ: trung bình mỗi ngày của kỳ, theo giờ bắt đầu; kèm chuỗi cùng các thứ của
   tuần trước (kỳ lùi 7 ngày).
 - Giờ cao điểm: các giờ có số Chuyến từ 80% giờ cao nhất trở lên [giả định].
@@ -60,6 +61,7 @@ from app.modules.reports.monitor import (
     VIOLATION_DEADLINE,
 )
 from app.modules.reports.revenue import TZ, UNUSABLE, Period
+from app.modules.simcontrol.npc_marks import is_npc_id
 from app.modules.trips.models import Trip
 
 PEAK_SHARE = 0.8
@@ -189,7 +191,7 @@ async def _hourly(session: AsyncSession, p: Period, f: Filters) -> list[float]:
     stmt = f.apply(
         select(hour, func.count())
         .join(Vehicle, Vehicle.id == Trip.vehicle_id)
-        .where(Trip.started_at >= lo, Trip.started_at < hi)
+        .where(Trip.started_at >= lo, Trip.started_at < hi, ~is_npc_id(Trip.renter_id))
         .group_by(hour)
     )
     out = [0.0] * 24
@@ -216,7 +218,11 @@ async def _trip_minutes(session: AsyncSession, p: Period, f: Filters) -> dict[st
     stmt = f.apply(
         select(Vehicle.vehicle_type, func.sum(started), func.coalesce(func.sum(overlap), 0))
         .join(Vehicle, Vehicle.id == Trip.vehicle_id)
-        .where(Trip.started_at < hi, or_(Trip.ended_at.is_(None), Trip.ended_at > lo))
+        .where(
+            Trip.started_at < hi,
+            or_(Trip.ended_at.is_(None), Trip.ended_at > lo),
+            ~is_npc_id(Trip.renter_id),
+        )
         .group_by(Vehicle.vehicle_type)
     )
     return {
@@ -369,6 +375,7 @@ async def _handling(session: AsyncSession, p: Period, f: Filters) -> list[Handli
             Trip.violation_status != ViolationStatus.NONE.value,
             Trip.ended_at >= lo,
             Trip.ended_at < hi,
+            ~is_npc_id(Trip.renter_id),
         )
     )
     n, closed, med = (await session.execute(f.apply(stmt))).one()
@@ -406,7 +413,7 @@ async def _days_with_trips(session: AsyncSession, p: Period, f: Filters) -> tupl
     stmt = f.apply(
         select(func.count(func.distinct(day)), func.count())
         .join(Vehicle, Vehicle.id == Trip.vehicle_id)
-        .where(Trip.started_at >= lo, Trip.started_at < hi)
+        .where(Trip.started_at >= lo, Trip.started_at < hi, ~is_npc_id(Trip.renter_id))
     )
     days, n = (await session.execute(stmt)).one()
     return int(days or 0), int(n or 0)
@@ -424,7 +431,12 @@ async def _peak_minutes(
     stmt = f.apply(
         select(Vehicle.vehicle_type, func.coalesce(func.sum(sec), 0))
         .join(Vehicle, Vehicle.id == Trip.vehicle_id)
-        .where(Trip.started_at >= lo, Trip.started_at < hi, hour.in_(peaks))
+        .where(
+            Trip.started_at >= lo,
+            Trip.started_at < hi,
+            hour.in_(peaks),
+            ~is_npc_id(Trip.renter_id),
+        )
         .group_by(Vehicle.vehicle_type)
     )
     return {vt: round(float(x) / 60) for vt, x in (await session.execute(stmt)).all()}
@@ -439,7 +451,11 @@ async def _busiest(session: AsyncSession, p: Period, f: Filters, fleet: int) -> 
         .select_from(slots)
         .join(
             Trip,
-            and_(Trip.started_at <= slots.c.at, func.coalesce(Trip.ended_at, hi) > slots.c.at),
+            and_(
+                Trip.started_at <= slots.c.at,
+                func.coalesce(Trip.ended_at, hi) > slots.c.at,
+                ~is_npc_id(Trip.renter_id),
+            ),
         )
         .join(Vehicle, Vehicle.id == Trip.vehicle_id)
         .group_by(slots.c.at)

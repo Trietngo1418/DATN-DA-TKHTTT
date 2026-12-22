@@ -434,6 +434,7 @@ export function FleetMap() {
             followOffset={window.innerWidth < 1440 ? [-186, 0] : [8, 0]}
             vehicleTags={stableTags}
             dotsFromZoom={DOTS_FROM_ZOOM}
+            glideMs={1000}
             fitCampus={campus}
             fitPadding={window.innerWidth < 1440 ? FIT_PADDING_NARROW : FIT_PADDING}
             controlsClassName="bottom-10 right-4"

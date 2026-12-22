@@ -42,6 +42,7 @@ DEFAULT_LOW_BATTERY = 15
 # Tua nhanh (màn giả lập): Xe đi nhanh gấp `pace` lần theo đồng hồ thật nhưng vẫn báo tốc độ thường,
 # để chuyến liên cơ sở 35 phút xong trong vài phút mà không sinh cảnh báo quá tốc độ.
 PACE_MAX = 10
+FAST_INTERVAL_S = 2.0
 # Lái thử: chu kỳ gửi khi đang lái, mốc coi như người lái đã rời màn, góc nghiêng coi như xe nằm.
 MANUAL_INTERVAL_S = 1.0
 MANUAL_TIMEOUT_S = 10.0
@@ -161,6 +162,9 @@ class VirtualVehicle:
     def interval(self) -> timedelta:
         if self.manual:
             return timedelta(seconds=MANUAL_INTERVAL_S)
+        if self.running and self.pace > 1:
+            # Tua nhanh thì 10 giây đã đi cả trăm mét: gửi dày hơn để xe không nhảy cóc trên bản đồ.
+            return min(self.moving_interval, timedelta(seconds=FAST_INTERVAL_S))
         return self.moving_interval if self.running else self.parked_interval
 
     # --- vòng thời gian ---

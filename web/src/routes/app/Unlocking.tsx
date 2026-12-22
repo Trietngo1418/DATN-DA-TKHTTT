@@ -11,11 +11,18 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { usePublicVehicle } from "@/api/renter";
 import { useStreamEvents, useStreamStatus } from "@/api/stream";
-import { tripKeys, useStartUnlock, useUnlockCommand } from "@/api/trips";
+import {
+  canDrive,
+  fetchCurrentTrip,
+  tripKeys,
+  useStartUnlock,
+  useUnlockCommand,
+} from "@/api/trips";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { errorText } from "@/copy/errors";
 import { UNLOCKING_TEXT as T } from "@/copy/trip";
+import { hasWebGL } from "@/lib/webgl";
 import { APP_PATHS, helmetPath, unlockingPath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
@@ -49,12 +56,18 @@ export default function Unlocking() {
   // Xe đã mở: Chuyến bắt đầu, sang màn Chuyến (thay màn chờ trong lịch sử trình duyệt).
   useEffect(() => {
     if (c?.status === "succeeded" && c.trip_id) {
-      qc.invalidateQueries({ queryKey: tripKeys.current });
-      const id = window.setTimeout(
-        () => navigate(APP_PATHS.trip, { replace: true }),
-        OPENED_HOLD_MS,
-      );
-      return () => window.clearTimeout(id);
+      const fresh = fetchCurrentTrip(qc).catch(() => null);
+      // Scooter giả lập ở Cơ sở N, máy vẽ được 3D: vào thẳng màn lái; còn lại sang màn Chuyến.
+      const next = hasWebGL() ? canDrive(qc) : Promise.resolve(false);
+      let left = false;
+      const id = window.setTimeout(async () => {
+        const [drive] = await Promise.all([next, fresh]);
+        if (!left) navigate(drive ? APP_PATHS.tripDrive : APP_PATHS.trip, { replace: true });
+      }, OPENED_HOLD_MS);
+      return () => {
+        left = true;
+        window.clearTimeout(id);
+      };
     }
   }, [c?.status, c?.trip_id, navigate, qc]);
 

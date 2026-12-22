@@ -24,12 +24,19 @@ import { useSession } from "@/api/account";
 import { ApiError } from "@/api/client";
 import { usePublicMap } from "@/api/queries";
 import { useStreamEvents, useStreamStatus } from "@/api/stream";
-import { tripKeys, useChangeDestination, useCurrentTrip, useGuideRoute } from "@/api/trips";
+import {
+  tripKeys,
+  useChangeDestination,
+  useCurrentTrip,
+  useDriveInfo,
+  useGuideRoute,
+} from "@/api/trips";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
 import { MoneyFigure } from "@/components/MoneyFigure";
+import { DRIVE_TEXT } from "@/copy/drive";
 import { errorText } from "@/copy/errors";
 import { CARD_TEXT } from "@/copy/map";
 import { TRIP_TEXT as T } from "@/copy/trip";
@@ -50,6 +57,7 @@ import {
   tripPollMs,
 } from "@/lib/trip";
 import { cn } from "@/lib/utils";
+import { hasWebGL } from "@/lib/webgl";
 import type { LngLat } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
 import { toMapStations } from "@/map/publicData";
@@ -191,6 +199,8 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   const location = useLocation();
   const qc = useQueryClient();
   const change = useChangeDestination(qc);
+  const drive = useDriveInfo(trip.vehicle_type === "e_scooter").data;
+  const drivable = !!drive?.in_area && !drive.blocked && hasWebGL();
   const [stop, setStop] = useState<Stop | null>(null);
   const [guideTo, setGuideTo] = useState<GuideTo | null>(
     () => (location.state as { guide?: GuideTo } | null)?.guide ?? null,
@@ -524,7 +534,9 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
           )}
         </dl>
 
-        <div className="hidden flex-col gap-1 border-line border-t pt-4 lg:flex">
+        <div
+          className={cn("hidden flex-col gap-1 border-line border-t pt-4", !drivable && "lg:flex")}
+        >
           <p className="m-0 text-body-lg font-semibold text-ink">{T.endOnPhone}</p>
           <p className="m-0 text-pretty text-body-md text-ink-secondary">
             {T.endOnPhoneNote(email)}
@@ -535,7 +547,7 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
         <div
           className={cn(
             "sticky bottom-0 -mx-gutter-mobile mt-auto flex flex-col gap-3 bg-card px-gutter-mobile pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] lg:static lg:mx-0 lg:p-0",
-            !actionError && "lg:hidden",
+            !actionError && !drivable && "lg:hidden",
           )}
         >
           {actionError ? (
@@ -543,9 +555,22 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
               {actionError}
             </p>
           ) : null}
-          <Button size="lg" className="w-full lg:hidden" onClick={startEnd}>
-            {T.end}
-          </Button>
+          {/* Scooter giả lập ở Cơ sở N: lái và trả xe ngay trong cảnh 3D (22/12). */}
+          {drivable ? (
+            <Button asChild size="lg" className="w-full">
+              <Link to={APP_PATHS.tripDrive}>{DRIVE_TEXT.open}</Link>
+            </Button>
+          ) : null}
+          {/* Lái được vẫn giữ lối trả xe thường: cảnh 3D hỏng thì người thuê không bị kẹt trong Chuyến. */}
+          {drivable ? (
+            <Button variant="ghost" size="md" className="w-full" onClick={startEnd}>
+              {T.end}
+            </Button>
+          ) : (
+            <Button size="lg" className="w-full lg:hidden" onClick={startEnd}>
+              {T.end}
+            </Button>
+          )}
         </div>
       </div>
 

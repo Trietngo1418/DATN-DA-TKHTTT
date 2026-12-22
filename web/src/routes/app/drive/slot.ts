@@ -1,0 +1,131 @@
+// Ô đỗ của màn lái (22/12): xe đỗ thuận đầu như xe thật, tức nằm dọc giữa hai vạch, đầu xe quay về vạch đáy.
+// Hình ô lấy từ `bays()`, cùng nguồn với vạch sơn trong mô hình. Hàm thuần, có test.
+import { type Bay, baySlots, bays, DOCK_CLEAR } from "@/three/scene/Fleet";
+
+type Pose = { x: number; z: number; yaw: number };
+export type Slot = {
+  /** Tâm ô. */
+  x: number;
+  z: number;
+  /** Hướng vào ô: từ miệng ô tới vạch đáy. */
+  dx: number;
+  dz: number;
+  /** Góc xe khi đỗ đúng, cùng quy ước `yaw` của physics.ts. */
+  yaw: number;
+  /** Nửa bề ngang, nửa chiều sâu phần kẻ vạch (m). */
+  halfW: number;
+  halfD: number;
+};
+/** `turn`: đầu xe chưa quay vào trong. `move`: xe chưa nằm gọn trong ô. */
+export type Fit = "ok" | "turn" | "move";
+
+/** Phần chiều sâu bãi có kẻ vạch (như `stations()` trong tools/models/src/campus/model.ts). */
+const LINED = 0.72;
+/** Bãi ký túc xá kẻ vạch dài 2,3 m (tools/models/src/ktx/ktx.ts). */
+const KTX_HALF = 1.15;
+/** Nửa thân xe tính vào ô (m), lệch hướng cho phép (rad). */
+const BODY = 0.45;
+const MAX_TURN = (20 * Math.PI) / 180;
+
+const list = bays();
+const cache = new Map<string, Slot[]>();
+
+function bayAt(x: number, z: number): Bay | undefined {
+  return list.find((b) => Math.hypot(b.center.x - x, b.center.z - z) < 8);
+}
+
+/** Các ô của bãi có tâm quanh (x, z), bỏ ô sát Dock; xếp từ giữa bãi ra hai đầu. */
+export function slotsAt(x: number, z: number): Slot[] {
+  const bay = bayAt(x, z);
+  if (!bay) return [];
+  let slots = cache.get(bay.name);
+  if (!slots) {
+    const halfD = bay.name === "Bãi ký túc xá" ? KTX_HALF : (bay.width * LINED) / 2;
+    slots = baySlots(bay)
+      .filter((p) => !bay.docks.some((d) => d.distanceTo(p) < DOCK_CLEAR))
+      .sort((a, b) => a.distanceTo(bay.center) - b.distanceTo(bay.center))
+      .map((p) => ({
+        // `baySlots` lùi 0,15 m về vạch đáy; ở đây cần đúng tâm phần kẻ vạch.
+        x: p.x - bay.across.x * 0.15,
+        z: p.z - bay.across.z * 0.15,
+        dx: bay.across.x,
+        dz: bay.across.z,
+        yaw: Math.atan2(-bay.across.z, bay.across.x),
+        halfW: bay.length / bay.capacity / 2,
+        halfD,
+      }));
+    cache.set(bay.name, slots);
+  }
+  return slots;
+}
+
+/** Vị trí so với ô: `deep` dọc theo hướng vào ô, `side` ngang ô (m). */
+function within(s: Slot, p: { x: number; z: number }) {
+  const x = p.x - s.x;
+  const z = p.z - s.z;
+  return { deep: x * s.dx + z * s.dz, side: z * s.dx - x * s.dz };
+}
+
+/** Ô gần xe nhất khi xe đã ở trong hay sát hàng ô; còn xa thì null. */
+export function slotNear(slots: readonly Slot[], p: { x: number; z: number }): Slot | null {
+  let best: Slot | null = null;
+  let gap = Number.POSITIVE_INFINITY;
+  for (const s of slots) {
+    const { deep, side } = within(s, p);
+    if (Math.abs(deep) > s.halfD + 1.5 || Math.abs(side) > s.halfW + 1.5) continue;
+    if (Math.abs(side) < gap) {
+      gap = Math.abs(side);
+      best = s;
+    }
+  }
+  return best;
+}
+
+export function fitIn(s: Slot, p: Pose): Fit {
+  const { deep, side } = within(s, p);
+  if (Math.abs(deep) > s.halfD - BODY || Math.abs(side) > s.halfW - 0.08) return "move";
+  const d = p.yaw - s.yaw;
+  return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) <= MAX_TURN ? "ok" : "turn";
+}
+
+/** Gạt chân chống: xe đã đúng ô thì dựng thẳng theo ô, vào giữa hai vạch hơn. */
+export function settle(s: Slot, p: Pose): Pose {
+  const { side } = within(s, p);
+  const cut = side - Math.max(-0.12, Math.min(0.12, side));
+  return { x: p.x + s.dz * cut, z: p.z - s.dx * cut, yaw: s.yaw };
+}
+
+/** Điểm trước miệng ô, để xe tới đó rồi chạy thẳng vào. */
+export function mouthOf(s: Slot, back = 2): { x: number; z: number } {
+  const d = s.halfD + back;
+  return { x: s.x - s.dx * d, z: s.z - s.dz * d };
+}
+
+/** Bốn góc ô, bắt đầu ở miệng ô. */
+export function cornersOf(s: Slot): { x: number; z: number }[] {
+  const at = (deep: number, side: number) => ({
+    x: s.x + s.dx * deep - s.dz * side,
+    z: s.z + s.dz * deep + s.dx * side,
+  });
+  const w = s.halfW - 0.06;
+  return [at(-s.halfD, -w), at(-s.halfD, w), at(s.halfD, w), at(s.halfD, -w)];
+}
+
+/** Mũi tên nằm trên mặt ô, chỉ chiều đầu xe: bảy đỉnh, tam giác đầu mũi rồi tới thân. */
+export function arrowOf(s: Slot): { x: number; z: number }[] {
+  const at = (deep: number, side: number) => ({
+    x: s.x + s.dx * deep - s.dz * side,
+    z: s.z + s.dz * deep + s.dx * side,
+  });
+  const w = Math.min(0.3, s.halfW * 0.6);
+  const l = s.halfD * 0.62;
+  return [
+    at(l, 0),
+    at(l - w * 1.6, -w),
+    at(l - w * 1.6, w),
+    at(l - w * 1.6, -w * 0.35),
+    at(l - w * 1.6, w * 0.35),
+    at(-l, w * 0.35),
+    at(-l, -w * 0.35),
+  ];
+}

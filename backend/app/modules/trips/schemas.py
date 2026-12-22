@@ -68,6 +68,7 @@ class ReturnPhotoOut(BaseModel):
     passed: bool = Field(description="Ảnh đạt; AI lỗi cũng tính là đạt")
     can_retry: bool
     proceed: bool = Field(description="Được sang bước khóa xe (đạt hoặc đã hết lượt chụp)")
+    reason: str | None = Field(None, description="Một câu AI nêu thứ nhìn thấy trong ảnh")
 
 
 class ViolationReviewIn(BaseModel):

@@ -11,7 +11,7 @@ from app.core import events
 from app.integrations.mqtt.bridge import MqttBridge
 from app.modules.fleet import events as fleet_events
 from app.modules.fleet.models import Vehicle
-from app.modules.simcontrol import service
+from app.modules.simcontrol import npc, service
 from app.modules.trips import rides
 
 log = logging.getLogger(__name__)
@@ -25,7 +25,10 @@ def install(bridge: MqttBridge, sm: async_sessionmaker[AsyncSession]) -> None:
 
     async def on_connected() -> None:
         await service.publish_fleet(sm)
+        # Khách mô phỏng đi dở từ trước khi api khởi động lại: đưa Xe về bãi đích.
+        await npc.recover(sm)
 
+    npc.configure(sm)
     bridge.on_connected(on_connected)
 
     async def on_status(_topic: str, payload: bytes) -> None:
@@ -66,6 +69,8 @@ def uninstall_hooks() -> None:
         off()
     _unsubscribe = []
     rides.set_jump_scale(None)
+    npc.shutdown()
+    npc.configure(None)
 
 
 def uninstall() -> None:

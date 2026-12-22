@@ -8,6 +8,7 @@ import pytest
 import test_trip_flow as flow
 from authutil import bearer, client_for, make_user
 from fleetutil import KEY, api_client
+from geoalchemy2 import WKTElement
 from sqlalchemy import select, update
 from test_trip_flow import (
     CURRENT,
@@ -112,6 +113,37 @@ def test_xe_ao_cua_chuyen_tu_chay_toi_bai_dich_va_bai_moi_khi_doi(
         path = m["params"]["path"]
         assert len(path) >= 2 and all(len(p) == 2 for p in path)
     assert both[0]["params"]["path"][-1] != both[1]["params"]["path"][-1]
+
+
+def test_tuyen_dung_ngoai_bai_thi_xe_van_chay_han_vao_bai(
+    run_db, now_clock, rec, fake_routes
+) -> None:
+    """Tuyến gợi ý bám lòng đường, dừng cách tâm bãi hơn bán kính bãi: Xe vẫn phải vào bãi."""
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        await _fund(sm, u, 50_000)
+        v, _, there = await _two_stations(sm)
+        async with client_for(sm) as c:
+            await c.post(
+                UNLOCK,
+                json={"vehicle_code": v.code, "destination_station_id": str(there.id)},
+                headers=bearer(u),
+            )
+            await _ack_last(sm, rec, v)
+        got = []
+        for off in (0.0003, 0.00001):  # khoảng 33 m và 1 m
+            line = f"LINESTRING(106.64 10.70, {there.lon + off} {there.lat})"
+            async with sm() as s, s.begin():
+                await s.execute(update(Trip).values(suggested_route=WKTElement(line, srid=4326)))
+            async with sm() as s:
+                got.append(await simcontrol._trip_path(s, v.id, there.name))
+        return got, there
+
+    (far, near), there = run_db(body)
+    assert len(far) == 3 and far[-1] == pytest.approx([there.lon, there.lat], abs=1e-6)
+    assert len(near) == 2
 
 
 def test_chuyen_khong_chon_diem_den_thi_khong_gui_tuyen(run_db, now_clock, rec) -> None:

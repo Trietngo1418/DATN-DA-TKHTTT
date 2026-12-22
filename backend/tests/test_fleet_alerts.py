@@ -10,6 +10,7 @@ from datetime import timedelta
 import pytest
 from authutil import bearer, make_user
 from fleetutil import KEY, api_client, collect_events, telemetry, vehicle
+from geoalchemy2 import WKTElement
 from sqlalchemy import func, select, update
 
 from app.core import clock
@@ -25,9 +26,11 @@ from app.core.enums import (
     UserRole,
 )
 from app.jobs.registry import interval_jobs
+from app.modules.catalog.models import Tariff
 from app.modules.fleet import alerts, device
 from app.modules.fleet.models import Alert, MaintenancePeriod, Vehicle, VehicleCommand
 from app.modules.fleet.mqtt import telemetry_handler
+from app.modules.trips.models import Trip
 from app.seed.catalog import seed_all
 
 # Trên đường nối Cơ sở B và N: ngoài khuôn viên, trong hành lang tuyến của xe đạp, xe đạp điện.
@@ -265,6 +268,45 @@ def test_scooter_ra_ngoai_khuon_vien_co_canh_bao_xe_dap_sang_co_so_khac_thi_khon
         await _send(sm, "N-05", lon=CAMPUS_N[0], lat=CAMPUS_N[1])
         [a] = await _alerts(sm)
         assert a.cleared_at == clock.now() and a.status == "resolved"
+
+    run_db(body)
+
+
+def test_xe_dap_theo_dung_tuyen_goi_y_thi_khong_ra_khoi_vung(run_db, fake_clock) -> None:
+    """Tuyến gợi ý của Chuyến lệch hành lang vẽ sẵn: đi theo thì không báo, bỏ tuyến thì báo."""
+    route = [(106.6700, 10.7700), (106.6720, 10.7700)]
+    on, off = (106.6710, 10.7702), (106.6710, 10.7730)
+
+    async def body(sm):
+        await _setup(sm)
+        renter = await make_user(sm, "route@st.ueh.edu.vn")
+        line = "LINESTRING(" + ", ".join(f"{x} {y}" for x, y in route) + ")"
+        async with sm() as s, s.begin():
+            for code in ("N-08", "N-05"):
+                v = (await s.execute(select(Vehicle).where(Vehicle.code == code))).scalar_one()
+                owner = renter if code == "N-08" else await make_user(sm, "route2@st.ueh.edu.vn")
+                tariff = (
+                    await s.execute(
+                        select(Tariff.id).where(Tariff.vehicle_type == v.vehicle_type).limit(1)
+                    )
+                ).scalar_one()
+                s.add(
+                    Trip(
+                        renter_id=owner.id,
+                        vehicle_id=v.id,
+                        tariff_id=tariff,
+                        started_at=clock.now(),
+                        suggested_route=WKTElement(line, srid=4326),
+                    )
+                )
+        await _send(sm, "N-08", lon=on[0], lat=on[1])
+        assert await _alerts(sm) == []
+        # Chưa có Chuyến, hay là scooter điện (chỉ chạy trong khuôn viên) thì vẫn báo.
+        await _send(sm, "N-07", lon=on[0], lat=on[1])
+        await _send(sm, "N-05", lon=on[0], lat=on[1])
+        assert {await _code(sm, a.vehicle_id) for a in await _alerts(sm)} == {"N-07", "N-05"}
+        await _send(sm, "N-08", lon=off[0], lat=off[1])
+        assert [a.kind for a in await _alerts(sm, "N-08")] == ["out_of_zone"]
 
     run_db(body)
 

@@ -1,12 +1,14 @@
-// Chữ của màn lái thử (`/admin/gia-lap/lai/<mã xe>`) và nút mở màn ở Trình giả lập. User duyệt 21/12
-// theo phương án ★ ở _bmad-output/implementation-artifacts/minigame/COPY-OPTIONS.md. Chữ đã có (tên sự kiện, "Điểm lái",
-// "Xe đổ", "Mất kết nối", "Đang tải") lấy từ copy/admin.ts, copy/trip.ts, copy/alerts.ts.
+// Chữ của màn lái xe trong app người thuê (`/app/chuyen/lai`). "Bắt đầu lái", "Thoát", tên phím duyệt 21/12
+// (minigame/COPY-OPTIONS.md). Chữ mới 22/12 chạy theo phương án ★ ở minigame/COPY-OPTIONS-22.md, chờ user duyệt.
+// Chữ đã có (tên sự kiện, tên bãi, "Đang kiểm tra ảnh", "Lần 2/3") lấy từ copy/trip.ts, copy/alerts.ts.
 
 export const DRIVE_TEXT = {
-  /** Nút mở màn lái ở Trình giả lập, kèm mã xe. */
-  open: (code: string) => `Lái thử ${code}`,
-  /** Nút tô đầy duy nhất của màn lái, trước khi chạy. */
+  documentTitle: (code: string) => `Lái ${code}`,
+  /** Nút mở màn lái ở màn Chuyến. */
+  open: "Lái xe",
+  /** Nút tô đầy duy nhất trước khi chạy. */
   start: "Bắt đầu lái",
+  loading: "Đang tải",
   /** Lối ra (phím Esc). */
   exit: "Thoát",
   /** Bảng phím: tên việc của từng phím. */
@@ -15,19 +17,31 @@ export const DRIVE_TEXT = {
     brake: "Phanh, lùi",
     steer: "Lái",
     stand: "Dựng xe",
+    look: "Nhìn quanh",
+    walk: "Đi bộ",
+    drag: "Kéo chuột",
   },
-  /** Nhãn hai đồng hồ. */
-  accel: "Gia tốc",
-  lean: "Nghiêng",
-  /** Xe chưa có chuyến: chỗ điểm lái. */
-  noTrip: "Chưa có chuyến",
+  /** Đã vào bãi, xe đứng yên: sang chặng chụp ảnh. */
+  park: "Đỗ xe, chụp ảnh",
+  /** Trong bãi mà chưa đỗ đúng: xe nằm ngoài ô, hay đầu xe chưa quay vào trong. */
+  parkMove: "Vào ô có mũi tên",
+  parkTurn: "Quay đầu xe theo mũi tên",
+  /** Từ chặng chụp ảnh về lại tay lái. */
+  back: "Lái lại",
+  /** Cách đi quanh xe, theo từng loại máy. */
+  walkReal: "Cầm máy đi quanh xe",
+  walkSteps: "Xoay máy để nhìn, bước tới để đi",
+  walkStick: "Kéo để nhìn, đẩy cần để đi",
+  /** Kết quả chấm. */
+  pass: "Xe đỗ đúng rồi",
+  fail: "Chưa đạt",
   /** Xe không ở Cơ sở N hay không phải scooter. */
-  onlyN: "Chỉ lái thử scooter ở Cơ sở N.",
-  /** Đang lái hơn 3 giây mà Trình giả lập chưa nhận khung nào. */
-  simSilent: "Máy giả lập chưa nhận lệnh lái.",
-  /** Thẻ ở danh sách xe giả lập khi xe đang được lái. */
-  manualTag: "Đang lái thử",
+  onlyN: "Chỉ lái được scooter ở Cơ sở N.",
+  /** Nhãn cho trình đọc màn hình. */
+  steerPad: "Cần lái",
+  walkPad: "Cần đi bộ",
+  /** Thẻ ở danh sách xe giả lập khi người thuê đang lái. */
+  manualTag: "Đang có người lái",
   /** Đơn vị, không cần duyệt. */
   unitSpeed: "km/h",
-  unitG: "g",
 } as const;

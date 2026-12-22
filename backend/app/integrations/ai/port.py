@@ -52,6 +52,7 @@ TASKS: tuple[Task, ...] = (
     "check_helmet_photo",
     "triage_complaint",
 )
+SIM_RETURN_PROMPT = "check_return_photo_sim"
 TIMEOUTS: dict[Task, float] = {
     "chat": 5.0,
     "classify_damage_photo": 10.0,
@@ -259,6 +260,8 @@ class AiMeta(BaseModel):
     provider: str
     model: str
     prompt_version: int
+    # Tên prompt khi khác tên hàm (ảnh chụp trong màn lái xe dùng `check_return_photo_sim`).
+    prompt: str | None = None
     latency_ms: int
     error: AiErrorCode | None = None
 
@@ -328,7 +331,7 @@ class LlmPort(Protocol):
         self, photo: Photo, description: str | None = None
     ) -> DamageVerdict: ...
 
-    async def check_return_photo(self, photo: Photo) -> PhotoVerdict: ...
+    async def check_return_photo(self, photo: Photo, simulated: bool = False) -> PhotoVerdict: ...
 
     async def check_helmet_photo(self, photo: Photo) -> PhotoVerdict: ...
 
@@ -376,8 +379,10 @@ class GuardedLlm:
     async def _call(self, task: Task, prompt: Prompt, request: Request) -> dict[str, Any]:
         raise NotImplementedError
 
-    async def _guard(self, task: Task, request: Request) -> tuple[Any, AiMeta]:
-        prompt = load_prompt(task)
+    async def _guard(
+        self, task: Task, request: Request, prompt_name: str | None = None
+    ) -> tuple[Any, AiMeta]:
+        prompt = load_prompt(prompt_name or task)
         started = time.perf_counter()
         out: _Out | None = None
         error: AiErrorCode | None = None
@@ -399,6 +404,7 @@ class GuardedLlm:
             provider=self.provider,
             model=self.model_for(task),
             prompt_version=prompt.version,
+            prompt=prompt_name,
             latency_ms=round((time.perf_counter() - started) * 1000),
             error=error,
         )
@@ -423,8 +429,11 @@ class GuardedLlm:
             category=out.category, severity=out.severity, reason=out.reason, meta=meta
         )
 
-    async def check_return_photo(self, photo: Photo) -> PhotoVerdict:
-        out, meta = await self._guard("check_return_photo", PhotoRequest(photo))
+    async def check_return_photo(self, photo: Photo, simulated: bool = False) -> PhotoVerdict:
+        """`simulated`: ảnh chụp trong cảnh 3D của màn lái xe, chấm theo prompt riêng."""
+        out, meta = await self._guard(
+            "check_return_photo", PhotoRequest(photo), SIM_RETURN_PROMPT if simulated else None
+        )
         if out is None:
             return PhotoVerdict(verdict="error", reason=None, meta=meta)
         verdict = "pass" if out.parked_ok else "fail"

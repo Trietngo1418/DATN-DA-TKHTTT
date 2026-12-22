@@ -3,7 +3,7 @@
 // Bộ khung màn danh sách theo luật bố cục R11.2 (research/dashboard-layout-2026-12-14.md): thanh lọc
 // cao 40 có số đếm ở cuối, hàng cao đều, phân trang góc dưới phải trong thẻ, trang rỗng giữ đầu cột.
 import type * as React from "react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { NavLink } from "react-router";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -356,5 +356,60 @@ export function FilterSelect({
         className="h-10 min-h-10"
       />
     </span>
+  );
+}
+
+/** Dòng chữ to đầu danh sách của trang gộp (Chuyến, Người thuê). */
+export const leadClass =
+  "m-0 mb-3.5 font-display-type text-display-xs text-ink uppercase leading-[1.04]";
+
+/** Dòng bấm để mở bên phải: dòng đang mở viền mực, dòng vừa đổi nháy xanh một lần. */
+export function pickRowClass(selected: boolean, flash: boolean): string {
+  return cn(
+    "-mx-3 grid w-[calc(100%+24px)] cursor-pointer items-center gap-2 border-line min-[1300px]:gap-3 border-t px-3 py-1.5 text-left hover:bg-mist",
+    selected && "rounded-sm bg-mist ring-2 ring-ink ring-inset",
+    flash && "motion-safe:animate-[job-flash_1.6s_ease-out]",
+  );
+}
+
+/** Ô tìm: gõ xong 0,3 giây mới lọc. */
+export function SearchPill({
+  label,
+  value,
+  onChange,
+  className,
+}: {
+  label: string;
+  value: string;
+  onChange: (q: string) => void;
+  className?: string;
+}) {
+  const [typed, setTyped] = useState(value);
+  const box = useRef<HTMLInputElement>(null);
+  const send = useRef(onChange);
+  useEffect(() => {
+    send.current = onChange;
+  });
+  useEffect(() => {
+    if (document.activeElement !== box.current) setTyped(value);
+  }, [value]);
+  useEffect(() => {
+    if (typed.trim() === value) return;
+    const t = window.setTimeout(() => send.current(typed), 300);
+    return () => window.clearTimeout(t);
+  }, [typed, value]);
+  return (
+    <input
+      ref={box}
+      type="search"
+      value={typed}
+      placeholder={label}
+      aria-label={label}
+      onChange={(e) => setTyped(e.target.value)}
+      className={cn(
+        "h-11 w-[210px] rounded-nav border-0 bg-card px-[18px] text-body-md text-ink placeholder:text-ink-tertiary",
+        className,
+      )}
+    />
   );
 }
