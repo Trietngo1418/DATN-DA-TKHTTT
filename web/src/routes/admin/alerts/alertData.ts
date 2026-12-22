@@ -12,6 +12,7 @@ export type AlertEvent = components["schemas"]["AlertEvent"];
 export const ALERT_KINDS: readonly AlertKind[] = [
   "moving_without_trip",
   "out_of_zone",
+  "long_trip",
   "offline",
   "low_battery",
   "fall",
@@ -140,6 +141,24 @@ export function offlineInTrip(a: Pick<Alert, "kind" | "detail">): boolean {
   return a.kind === "offline" && a.detail?.in_trip === true;
 }
 
+/** Cước đang chạy mà có chuyện: chuyến mở quá lâu, hoặc mất kết nối giữa chuyến. */
+export function tripTrouble(a: Pick<Alert, "kind" | "detail">): boolean {
+  return a.kind === "long_trip" || offlineInTrip(a);
+}
+
+/** Tên việc ghi trên tab Cảnh báo: "A-02 chưa trả sau 15 giờ", "N-08 chạy khi không có chuyến". */
+export function alertHeadline(
+  a: Pick<Alert, "kind" | "detail" | "vehicle_code">,
+  now: number,
+): string {
+  if (offlineInTrip(a)) return T.offlineInTrip(a.vehicle_code);
+  const started = a.detail?.started_at;
+  if (a.kind === "long_trip" && typeof started === "string" && !Number.isNaN(Date.parse(started))) {
+    return T.longTrip(a.vehicle_code, roughSpan(ageMinutes(started, now)));
+  }
+  return alertLine(a);
+}
+
 /** Chia Cảnh báo đang mở thành các nhóm việc. `placeOf` trả tên bãi của Xe. */
 export function alertBoard(
   items: readonly Alert[],
@@ -163,7 +182,7 @@ export function alertBoard(
   // Cước đang chạy trước, rồi mức của luật, việc chưa ai nhận trước việc mình đang làm, cũ trước.
   urgent.sort(
     (a, b) =>
-      Number(offlineInTrip(b)) - Number(offlineInTrip(a)) ||
+      Number(tripTrouble(b)) - Number(tripTrouble(a)) ||
       SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] ||
       Number(a.status !== "new") - Number(b.status !== "new") ||
       Date.parse(a.opened_at) - Date.parse(b.opened_at),

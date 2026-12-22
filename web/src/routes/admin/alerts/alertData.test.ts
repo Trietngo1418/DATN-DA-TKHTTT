@@ -3,6 +3,7 @@ import {
   type Alert,
   ageMinutes,
   alertBoard,
+  alertHeadline,
   alertLine,
   alertQuery,
   latestByVehicle,
@@ -146,6 +147,26 @@ describe('tab "Cần xử lý"', () => {
     );
     expect(b.lead?.id).toBe("b");
     expect(ids(b.rest)).toEqual(["a", "c"]);
+  });
+
+  it("chuyến quá lâu đứng trước việc khác, tiêu đề ghi đã bao lâu", () => {
+    const long = mk("A-02", {
+      kind: "long_trip",
+      severity: "high",
+      detail: { started_at: "2026-12-21T16:14:16Z", actual_m: 40 },
+    });
+    const b = alertBoard(
+      [mk("a", { kind: "moving_without_trip", severity: "high" }), long],
+      "me",
+      () => null,
+    );
+    expect(b.lead?.id).toBe("A-02");
+    const now = Date.parse("2026-12-22T08:00:00Z");
+    expect(alertHeadline(long, now)).toBe("A-02 chưa trả sau 15 giờ");
+    expect(alertHeadline({ ...long, detail: {} }, now)).toBe("A-02 quá lâu chưa trả");
+    expect(alertHeadline(mk("N-1", { detail: { in_trip: true } }), now)).toBe(
+      "N-1 mất kết nối giữa chuyến",
+    );
   });
 
   it("xe pin yếu gom theo bãi, pin thấp trước, không bao giờ là việc gấp nhất", () => {

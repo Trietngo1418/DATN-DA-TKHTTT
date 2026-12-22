@@ -116,6 +116,18 @@ def is_moving(v: Vehicle, in_trip: bool) -> bool:
     return in_trip or v.lock_state == LockState.UNLOCKED or (v.speed_kmh or 0.0) > MOVING_KMH
 
 
+def reports_often(v: Vehicle, in_trip: bool) -> bool:
+    """Xe đang gửi bản tin theo chu kỳ ngắn (FR-39: mở khóa hay chuyển động 10 giây, đỗ 5 phút).
+
+    Chọn mốc mất kết nối theo chu kỳ Xe thật sự gửi: Xe đang có Chuyến mà đã khóa và đứng yên vẫn
+    chỉ gửi 5 phút một lần, dùng mốc "đang chạy" 1 phút thì báo nhầm mất kết nối cứ mỗi 5 phút.
+    Có Chuyến mà chưa rõ khóa hay mở thì coi như đang chạy.
+    """
+    if v.lock_state == LockState.LOCKED:
+        return (v.speed_kmh or 0.0) > MOVING_KMH
+    return is_moving(v, in_trip)
+
+
 def is_offline(
     v: Vehicle, *, moving: bool, limits: OfflineLimits, now: datetime, since: datetime | None
 ) -> bool:
@@ -165,7 +177,7 @@ async def gather_facts(
         in_trip=in_trip,
         offline=is_offline(
             v,
-            moving=is_moving(v, in_trip),
+            moving=reports_often(v, in_trip),
             limits=limits,
             now=now,
             since=_listening_since,

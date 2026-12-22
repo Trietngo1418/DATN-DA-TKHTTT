@@ -7,8 +7,8 @@
   - `check_on_ingest`, gọi trong giao dịch nhận bản tin: di chuyển khi không có Chuyến, ra khỏi
     Vùng hoạt động của Loại xe;
   - `scan`, job `alerts.scan` mỗi phút: pin yếu, mất kết nối. Sau đó `run_scan` chạy các bước
-    mô-đun khác đăng ký (học máy chấm Isolation Forest), mỗi bước một giao dịch, lỗi bước nào chỉ
-    ghi log bước đó.
+    mô-đun khác đăng ký (`trips` tìm Chuyến quá lâu chưa trả, học máy chấm Isolation Forest), mỗi
+    bước một giao dịch, lỗi bước nào chỉ ghi log bước đó.
 - Điều kiện hết thì ghi `cleared_at`, Cảnh báo không tự đóng. Luật ngưỡng chỉ mở Cảnh báo mới cho
   khóa đã xử lý khi điều kiện đã hết ít nhất một lần: nhân viên đóng việc rồi thì cùng một sự cố
   không hiện lại mỗi phút.
@@ -308,7 +308,7 @@ async def scan(session: AsyncSession, *, check_offline: bool = True) -> ScanResu
                 in_trip = await _in_trip(session, v.id)
                 offline = status.is_offline(
                     v,
-                    moving=status.is_moving(v, in_trip),
+                    moving=status.reports_often(v, in_trip),
                     limits=limits,
                     now=now,
                     since=since,

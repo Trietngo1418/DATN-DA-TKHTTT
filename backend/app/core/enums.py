@@ -114,6 +114,7 @@ class AlertKind(StrEnum):
     OFFLINE = "offline"
     MOVING_WITHOUT_TRIP = "moving_without_trip"
     OUT_OF_ZONE = "out_of_zone"
+    LONG_TRIP = "long_trip"
     FALL = "fall"
     ODD_ROUTE = "odd_route"
     ODD_BATTERY_DRAIN = "odd_battery_drain"

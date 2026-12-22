@@ -8211,6 +8211,7 @@
           "offline",
           "moving_without_trip",
           "out_of_zone",
+          "long_trip",
           "fall",
           "odd_route",
           "odd_battery_drain"

@@ -11,7 +11,7 @@ import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
 import { Icon } from "@/components/Icon";
 import { ListSkeleton, LoadError, SkeletonBar } from "@/components/LoadState";
-import { SHELL_TEXT } from "@/copy/admin";
+import { SHELL_TEXT, TRIP_TEXT } from "@/copy/admin";
 import { ALERT_KIND_TEXT, ALERT_STATUS_TEXT, ALERT_TEXT as T } from "@/copy/alerts";
 import { errorText } from "@/copy/errors";
 import { lowFirst } from "@/copy/reportDecide";
@@ -44,6 +44,7 @@ import {
   type AlertFilter,
   ageMinutes,
   alertBoard,
+  alertHeadline,
   alertLine,
   alertWhat,
   batteryOf,
@@ -260,14 +261,28 @@ function Lead({ alert: a, me }: { alert: Alert; me: string | null }) {
   return (
     <section>
       <h2 className="m-0 text-balance font-display-type text-danger-strong text-display-sm uppercase leading-[1.04] num">
-        {offlineInTrip(a) ? T.offlineInTrip(a.vehicle_code) : alertLine(a)}
+        {alertHeadline(a, Date.now())}
       </h2>
       <dl className="m-0 mt-6 flex flex-wrap gap-x-8 gap-y-4 xl:gap-x-14">
         {!p && !panel.isError ? (
-          <Fact label={offlineInTrip(a) ? T.fact.ran : T.col.opened} value={waiting} />
+          <Fact
+            label={
+              a.kind === "long_trip"
+                ? TRIP_TEXT.fields.started
+                : offlineInTrip(a)
+                  ? T.fact.ran
+                  : T.col.opened
+            }
+            value={waiting}
+          />
         ) : ran !== null ? (
           <>
-            <Fact label={T.fact.ran} value={roughSpan(ran)} hot={forgotten} />
+            {a.kind === "long_trip" && p?.trip ? (
+              // Tiêu đề đã ghi chuyến chạy bao lâu.
+              <Fact label={TRIP_TEXT.fields.started} value={stamp(p.trip.started_at)} />
+            ) : (
+              <Fact label={T.fact.ran} value={roughSpan(ran)} hot={forgotten} />
+            )}
             {tripId && !trip.isError ? (
               <Fact
                 label={T.fact.distance}
@@ -405,7 +420,8 @@ function JobRow({
       <div className="grid min-h-10 grid-cols-[minmax(0,3fr)_minmax(0,2fr)_140px_116px_18px] items-center gap-4 text-body-lg xl:gap-6">
         <span className="min-w-0">
           <Link to={mapPath(a.vehicle_id)} className={rowLink}>
-            {offlineInTrip(a) ? T.offlineInTrip(a.vehicle_code) : alertLine(a)}
+            {/* Việc chờ đóng thì chuyến đã xong: tên loại, không ghi thời gian đang chạy. */}
+            {a.cleared_at ? alertLine(a) : alertHeadline(a, Date.now())}
           </Link>
         </span>
         <span className="min-w-0 truncate text-ink-secondary">{place}</span>

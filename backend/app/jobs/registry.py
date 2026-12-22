@@ -38,6 +38,7 @@ from app.core.db import get_sessionmaker
 from app.modules.fleet import alerts, commands, status
 from app.modules.fleet import mqtt as fleet_mqtt
 from app.modules.simcontrol import service as simcontrol
+from app.modules.trips import long_trips
 from app.modules.trips import service as trips
 
 log = logging.getLogger(__name__)
@@ -87,6 +88,7 @@ async def ml_anomaly_step(session: AsyncSession) -> object:
     return await live.anomaly_scan(session)
 
 
+alerts.register_scan_step(long_trips.scan)
 alerts.register_scan_step(ml_anomaly_step)
 
 

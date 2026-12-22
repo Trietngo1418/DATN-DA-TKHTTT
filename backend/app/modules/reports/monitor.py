@@ -33,7 +33,7 @@ ALERT_DEADLINES: dict[str, tuple[timedelta | None, timedelta | None]] = {
     AlertKind.MOVING_WITHOUT_TRIP.value: (timedelta(minutes=5), None),
     AlertKind.OUT_OF_ZONE.value: (timedelta(minutes=10), None),
 }
-DEFAULT_ALERT = (2 * H, None)  # Xe đổ, mất kết nối, pin dưới 20%, bất thường học máy
+DEFAULT_ALERT = (2 * H, None)  # Xe đổ, mất kết nối, quá lâu chưa trả, pin yếu, học máy
 DAMAGE_DEADLINES = {"major": (4 * H, 48 * H), "minor": (24 * H, 7 * 24 * H)}
 VIOLATION_DEADLINE = 24 * H
 URGENT = {AlertKind.MOVING_WITHOUT_TRIP.value, AlertKind.OUT_OF_ZONE.value}

@@ -2121,7 +2121,7 @@ export interface components {
          * AlertKind
          * @enum {string}
          */
-        AlertKind: "low_battery" | "offline" | "moving_without_trip" | "out_of_zone" | "fall" | "odd_route" | "odd_battery_drain";
+        AlertKind: "low_battery" | "offline" | "moving_without_trip" | "out_of_zone" | "long_trip" | "fall" | "odd_route" | "odd_battery_drain";
         /** AlertOut */
         AlertOut: {
             /**

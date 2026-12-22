@@ -131,6 +131,9 @@ class Settings(BaseSettings):
     scheduler_enabled: bool = False
     # Ngưỡng pin yếu của Xe điện (%, AD-7); không thuộc danh sách cấu hình FR-55.
     low_battery_pct: int = 20
+    # Chuyến mở quá mốc này thì báo "quá lâu chưa trả" (phút). Chuyến dài nhất trong lịch sử là 138
+    # phút, nên chuyến bình thường không chạm mốc. Không thuộc danh sách cấu hình FR-55.
+    long_trip_minutes: int = 180
     # Chu kỳ quét Xe quá mốc mất kết nối (giây).
     status_scan_seconds: int = 10
     # Job `alerts.scan`: pin yếu, mất kết nối, bước học máy (AD-10, spine: 1 phút).

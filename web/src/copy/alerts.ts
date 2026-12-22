@@ -11,6 +11,7 @@ export const ALERT_KIND_TEXT: Record<AlertKind, string> = {
   offline: "mất kết nối",
   moving_without_trip: "chạy khi không có chuyến",
   out_of_zone: "ra khỏi vùng hoạt động", // copy-ok: thuật ngữ của màn nhân viên
+  long_trip: "quá lâu chưa trả",
   fall: "xe đổ",
   odd_route: "lộ trình lạ",
   odd_battery_drain: "hao pin bất thường",
@@ -22,6 +23,7 @@ export const ALERT_TITLE_TEXT: Record<AlertKind, string> = {
   offline: "Xe mất kết nối",
   moving_without_trip: "Xe chạy khi không có chuyến",
   out_of_zone: "Xe ra khỏi vùng hoạt động", // copy-ok: thuật ngữ của màn nhân viên
+  long_trip: "Xe quá lâu chưa trả",
   fall: "Xe đổ",
   odd_route: "Xe có lộ trình lạ",
   odd_battery_drain: "Xe hao pin bất thường",
@@ -59,6 +61,8 @@ export const ALERT_TEXT = {
   battery: (pct: number) => `pin ${pct}%`,
   /** Tiêu đề việc gấp nhất khi xe mất kết nối mà chuyến chưa kết thúc. */
   offlineInTrip: (code: string) => `${code} mất kết nối giữa chuyến`,
+  /** Tiêu đề khi chuyến mở quá lâu, `ran` là "15 giờ". */
+  longTrip: (code: string, ran: string) => `${code} chưa trả sau ${ran}`,
   forgotten: "Có thể người thuê quên trả xe.",
   fact: {
     ran: "Chuyến đã chạy",
