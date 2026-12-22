@@ -17,23 +17,24 @@ export interface Stop {
 }
 
 export const STOPS: readonly Stop[] = [
-  { id: "0", ch: 0, a: 0, b: 0.03 },
-  { id: "1", ch: 1, a: 0.105, b: 0.155 },
-  { id: "2", ch: 2, a: 0.19, b: 0.24 },
+  { id: "0", ch: 0, a: 0, b: 0.0235 },
+  { id: "1", ch: 1, a: 0.082, b: 0.121 },
+  { id: "2", ch: 2, a: 0.148, b: 0.187 },
   // Chương 3 là đoạn chạy: máy ở ghi đông N-05 đi qua cầu.
-  { id: "3", ch: 3, a: 0.3, b: 0.42 },
+  { id: "3", ch: 3, a: 0.234, b: 0.328 },
   // Chương 4 đứng lâu nhất (thẻ chốt chuyến).
-  { id: "4", ch: 4, a: 0.475, b: 0.575 },
-  { id: "5", ch: 5, a: 0.625, b: 0.675 },
-  { id: "5c", ch: 5, a: 0.75, b: 0.77 },
-  { id: "6", ch: 6, a: 0.81, b: 0.84 },
-  { id: "6r", ch: 6, a: 0.86, b: 0.9 },
-  { id: "6b", ch: 6, a: 0.925, b: 0.945 },
-  { id: "7", ch: 7, a: 0.98, b: 1 },
+  { id: "4", ch: 4, a: 0.371, b: 0.449 },
+  { id: "5", ch: 5, a: 0.488, b: 0.527 },
+  { id: "5c", ch: 5, a: 0.585, b: 0.602 },
+  { id: "6", ch: 6, a: 0.645, b: 0.675 },
+  // Chặng xe đạp điện từ Cơ sở N tới Cơ sở B: máy bám xe qua đại lộ, cầu, phố.
+  { id: "6r", ch: 6, a: 0.695, b: 0.872 },
+  { id: "6b", ch: 6, a: 0.908, b: 0.936 },
+  { id: "7", ch: 7, a: 0.978, b: 1 },
 ];
 
-/** Chiều dài rãnh cuộn (vh): chừng hai màn cho mỗi chương. */
-export const TRACK_VH = 1600;
+/** Chiều dài rãnh cuộn (vh): chừng hai màn cho mỗi chương, chặng N → B bốn màn. */
+export const TRACK_VH = 2050;
 
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const ramp = (u: number, a: number, b: number) => clamp((u - a) / (b - a));

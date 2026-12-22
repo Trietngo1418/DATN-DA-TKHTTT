@@ -12,11 +12,12 @@ import { DisplayText } from "@/components/DisplayText";
 import { Tag } from "@/components/Tag";
 import { NAV_TEXT } from "@/copy/landing";
 import { chapterText, closeCard, estimateCard, MODAU_TEXT, type ModauNumbers } from "@/copy/modau";
+import { dusk, at as onRoad, RIDE_LEN, riderAt, riderQ, S_B } from "@/three/modau/chang";
 import { live } from "@/three/modau/live";
-import { along, BIKE_PATH, BRAKE_T, EBIKE_PATH, RIDE6_T, riderT } from "@/three/modau/sabanGeo";
 import {
   blockOpacity,
   CARD_AT,
+  clamp,
   LOCK_AT,
   nearestStop,
   PHOTO_FROM,
@@ -26,6 +27,7 @@ import {
   rowAt,
   STOPS,
   type StopId,
+  smooth,
   stopIndex,
   stopOpacity,
   UNLOCKED_AT,
@@ -58,44 +60,36 @@ type Anchor = {
   wideOnly?: boolean;
 };
 
-/** Điểm trên sa bàn ở độ cao `y` (m) trên mặt đất. */
-function onTable([x, z]: [number, number], y: number): V3 {
-  return [x, y, z];
+/** Điểm cao `up` m trên xe đạp điện của chặng N → B khi xe đã đi `q` m. */
+function overRider(q: number, up: number): V3 {
+  const p = riderAt(q);
+  const [x, z] = onRoad(p.s, p.d);
+  return [x, p.y + up, z];
 }
 
-/** Thẻ neo chương 6 theo bản thử `6c`, `6c-bay`, `6c-b` (độ cao như bản thử, đo từ mặt sa bàn). */
-function tableAnchors(n: ModauNumbers): Anchor[] {
+/** Thẻ neo chương 6: thẻ ước tính ở lề Cơ sở N, giờ chạy bám theo xe, thẻ chốt khi xe đã đỗ ở Cơ sở B. */
+function rideAnchors(n: ModauNumbers): Anchor[] {
   const est = estimateCard(n);
   const close = closeCard(n);
-  const start = along(EBIKE_PATH, 0).p;
-  const mid = along(EBIKE_PATH, 0.52).p;
-  const end = along(EBIKE_PATH, 1).p;
-  const brake = along(EBIKE_PATH, BRAKE_T).p;
-  const bikeMid = along(BIKE_PATH, 0.5).p;
+  const [bx, bz] = onRoad(S_B + 4, 9);
   return [
-    { id: "6", at: onTable(start, 40), kind: "card", text: est.title, lines: est.lines },
-    { id: "6", at: [-256, 40, 75], kind: "place", text: MODAU_TEXT.campus("N") },
-    { id: "6", at: onTable([3014, -6079], 120), kind: "place", text: MODAU_TEXT.campus("B") },
-    { id: "6", at: onTable(mid, 30), kind: "time", text: MODAU_TEXT.ebikeTime },
+    { id: "6", at: overRider(0, 1.15), kind: "card", text: est.title, lines: est.lines },
     {
       id: "6r",
-      at: onTable(along(EBIKE_PATH, RIDE6_T[0]).p, 2.5),
-      track: (u) => onTable(along(EBIKE_PATH, riderT(u)).p, 2.5),
+      at: overRider(0, 1.5),
+      track: (u) => overRider(riderQ(u), 1.5),
       kind: "time",
       text: MODAU_TEXT.ebikeTime,
     },
     {
       id: "6b",
-      at: onTable(end, 30),
+      at: overRider(RIDE_LEN, 1.15),
       kind: "card",
       text: close.title,
       lines: close.lines,
       lead: [70, 40],
     },
-    { id: "6b", at: onTable([3014, -6079], 82), kind: "place", text: MODAU_TEXT.campus("B") },
-    { id: "6b", at: onTable([5946, -8521], 60), kind: "place", text: MODAU_TEXT.campus("A") },
-    { id: "6b", at: onTable(bikeMid, 8), kind: "time", text: MODAU_TEXT.bikeTime },
-    { id: "6b", at: onTable(brake, 12), kind: "time", text: MODAU_TEXT.brake, wideOnly: true },
+    { id: "6b", at: [bx, 6.5, bz], kind: "place", text: MODAU_TEXT.campus("B") },
   ];
 }
 
@@ -137,7 +131,7 @@ function anchors(n: ModauNumbers): Anchor[] {
       });
     }
   });
-  return [...out, ...tableAnchors(n)];
+  return [...out, ...rideAnchors(n)];
 }
 
 /** Nút DOM của thẻ neo, chiếu lên màn trong khung vẽ (`AnchorProjector`). */
@@ -503,6 +497,7 @@ export function Chapters({
   useEffect(() => {
     let raf = 0;
     let stepped = 0;
+    let dark = 0;
     const born = performance.now();
     const tick = (now: number) => {
       const u = live.u;
@@ -518,6 +513,12 @@ export function Chapters({
       if (root.current && root.current.dataset.seen !== String(live.row)) {
         root.current.dataset.seen = String(live.row);
         root.current.style.setProperty("--seen", String(live.row));
+      }
+      // Trời chập tối (chương 6): chữ ngả trắng, quầng nền ngả sẫm cùng nhịp với cảnh.
+      const night = smooth(clamp((dusk(u) - 0.42) / 0.16));
+      if (root.current && Math.abs(night - dark) > 0.004) {
+        dark = night;
+        root.current.style.setProperty("--night", night.toFixed(3));
       }
       BLOCKS.forEach((b, i) => {
         const el = blocks.current[i];
@@ -619,6 +620,13 @@ export function Chapters({
                     }
               }
             />
+            {b.id === "6" ? (
+              <div
+                aria-hidden
+                className="scrim l dark"
+                style={{ backgroundImage: portrait ? bgV : bgH }}
+              />
+            ) : null}
             <div
               className="col"
               style={

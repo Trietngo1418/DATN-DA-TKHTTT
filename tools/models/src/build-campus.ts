@@ -11,6 +11,7 @@ const MAKERS: Record<string, () => Promise<ModelSpec>> = {
   "campus-n": async () => (await import("./campus/model.ts")).campusModel(),
   ktx: async () => (await import("./ktx/ktx.ts")).ktxModel(),
   lienket: async () => (await import("./ktx/lienket.ts")).lienketModel(),
+  "coso-b": async () => (await import("./ktx/cosob.ts")).cosobModel(),
 };
 
 const publicDir = fileURLToPath(new URL("../../../web/public/models/", import.meta.url));

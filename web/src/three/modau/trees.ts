@@ -14,6 +14,7 @@ import {
 } from "three";
 import { loadModel } from "@/three/models";
 import { modelUrl } from "./assets";
+import { toRoad } from "./chang";
 import { addWind } from "./Life";
 import { nearRoute } from "./route";
 
@@ -21,6 +22,12 @@ const LEAVES = /tree_leaves/;
 const PART = /tree_(leaves|core|trunk)/;
 /** Cây cách tuyến dưới chừng này (m) thì thay. */
 const REACH = 95;
+
+/** Cây dọc đại lộ trước trường, chỗ xe đạp điện chạy qua (chương 6). */
+function nearAvenue(x: number, z: number): boolean {
+  const [s, d] = toRoad(x, z);
+  return s > 20 && s < 410 && d > -34 && d < 46;
+}
 
 const UP = new Vector3(0, 1, 0);
 
@@ -88,7 +95,7 @@ export async function swapTrees(root: Object3D, wind: { value: number } | null):
         box.copy(leaves.geometry.boundingBox as Box3).applyMatrix4(m);
         box.getSize(size);
         box.getCenter(mid);
-        if (nearRoute(mid.x, mid.z) > REACH) continue;
+        if (nearRoute(mid.x, mid.z) > REACH && !nearAvenue(mid.x, mid.z)) continue;
         // Hai cây cũ đứng gần như chung gốc thì giữ một: thân dính chùm nhìn từ mặt đường rất giả.
         if (spots.some(([x, z]) => Math.hypot(x - mid.x, z - mid.z) < 3)) {
           for (const p of parts) if (p.count === leaves.count) p.setMatrixAt(i, gone);

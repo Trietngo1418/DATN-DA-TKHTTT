@@ -1,17 +1,25 @@
-// Đoạn phố nhiều chi tiết của chương 6 (`pho.ts` dựng hình): gắn vật liệu, vẽ bảng hiệu, trồng cây cận cảnh, đỗ xe trên vỉa
-// hè. Chỉ hiện quanh lúc máy bám xe đạp điện.
-import { useFrame } from "@react-three/fiber";
+// Phim trường của chặng N → B (chương 6): gắn vật liệu cho nền đường, cầu, sông (`phimTruong.ts`), dãy nhà phố (`pho.ts`),
+// đặt mô hình Cơ sở B, trồng cây, đỗ xe, chạy xe đạp điện và xe buýt, bật đèn khi trời chập tối (`dusk`). Mọi thứ đổi theo
+// `live.u` trong useFrame, không render lại React.
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import {
+  AdditiveBlending,
+  type BufferGeometry,
   CanvasTexture,
+  Color,
+  type DirectionalLight,
   DoubleSide,
+  type Fog,
   Group,
+  type HemisphereLight,
   InstancedMesh,
-  type Material,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   type Object3D,
+  PlaneGeometry,
   Quaternion,
   RepeatWrapping,
   SRGBColorSpace,
@@ -19,19 +27,26 @@ import {
 } from "three";
 import { loadModel } from "@/three/models";
 import { chapterOf, modelUrl } from "./assets";
-import { seeded } from "./Life";
+import {
+  at,
+  campusHidden,
+  dusk,
+  KERB,
+  PARK,
+  ROAD_R,
+  riderAt,
+  riderQ,
+  roadY,
+  S_B,
+  setVisible,
+  YAW,
+} from "./chang";
+import { cutRiver } from "./Earth";
+import { rippleNormalMap, seeded } from "./Life";
 import { live } from "./live";
 import { dressAll } from "./look";
-import {
-  type PhoMat,
-  ROAD_Y,
-  SIGNS,
-  STREET_BOX,
-  STREET_LEN,
-  STREET_YAW,
-  streetGeometry,
-  streetPoint,
-} from "./pho";
+import { groundGeometry, type NenMat, WATER_LEVEL } from "./phimTruong";
+import { type PhoMat, SIGNS, streetGeometry, WALK_Y } from "./pho";
 import { plantTrees } from "./trees";
 
 function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): CanvasTexture {
@@ -64,7 +79,7 @@ const SHOPS: readonly [string, string, string][] = [
   ["TRÁI CÂY", "#3f7d3a", "#fff3c4"],
 ];
 
-function materials(): Record<PhoMat, MeshStandardMaterial> {
+function materials(): { nha: Record<PhoMat, MeshStandardMaterial>; pave: CanvasTexture } {
   const rnd = seeded(12);
   const wall = canvas(256, 256, (g) => {
     g.fillStyle = "#f4f4f4";
@@ -161,8 +176,8 @@ function materials(): Record<PhoMat, MeshStandardMaterial> {
     m.name = name;
     return m;
   };
-  // Tên "c-…" và "…glass" khớp bảng DRESS của look.tsx: nhựa đường, đá, kính nhận cùng lớp vân, phản chiếu với khuôn viên.
-  return {
+  // Tên "…glass" khớp bảng của look.tsx: kính phản chiếu cùng kiểu với khuôn viên.
+  const nha = {
     tuong: mk("pho-tuong", { map: wall }),
     kinh: mk("pho-glass", { color: "#54636b", vertexColors: false }),
     lancan: mk("pho-lancan", {
@@ -173,127 +188,575 @@ function materials(): Record<PhoMat, MeshStandardMaterial> {
       metalness: 0.3,
     }),
     cuon: mk("pho-cuon", { map: roll, roughness: 0.55, metalness: 0.35 }),
-    bang: mk("pho-bang", { map: sign, roughness: 0.45 }),
+    bang: mk("pho-bang", {
+      map: sign,
+      roughness: 0.45,
+      emissive: "#fdfdfc",
+      emissiveMap: sign,
+      emissiveIntensity: 0,
+    }),
     la: mk("pho-la", { map: leaf, alphaTest: 0.4, side: DoubleSide }),
     day: mk("pho-day", { color: "#191a1b", vertexColors: false }),
-    duong: mk("c-road", { vertexColors: false }),
-    bovia: mk("c-curb", { color: "#b9b5ab", vertexColors: false }),
-    viahe: mk("c-pave", { map: pave, vertexColors: false }),
-    vach: mk("pho-vach", { roughness: 0.75 }),
+    sang: mk("pho-sang", { roughness: 0.25, emissive: "#fdfdfc" }),
   };
+  return { nha, pave };
 }
 
-/** Quãng nào của phố có đường ngang (mặt đường nhỏ của mô hình phố chạm mép nhà): chừa trống. */
-function crossings(city: Object3D): (s: number, side: 1 | -1) => boolean {
-  const hit = [
-    new Uint8Array(Math.ceil(STREET_LEN) + 1),
-    new Uint8Array(Math.ceil(STREET_LEN) + 1),
-  ];
-  const { at, dir } = STREET_BOX;
-  const v = new Vector3();
-  city.updateMatrixWorld(true);
-  city.traverse((o) => {
-    const m = o as Mesh;
-    if (!m.isMesh || (m.material as Material).name !== "sb-road-minor") return;
-    const p = m.geometry.getAttribute("position");
-    const ix = m.geometry.index;
-    if (!ix) return;
-    for (let i = 0; i < ix.count; i += 3) {
-      const q: [number, number][] = [];
-      for (let k = 0; k < 3; k++) {
-        v.fromBufferAttribute(p, ix.getX(i + k)).applyMatrix4(m.matrixWorld);
-        const dx = v.x - at[0];
-        const dz = v.z - at[1];
-        q.push([dx * dir[0] + dz * dir[1], -dx * dir[1] + dz * dir[0]]);
+/** Ô cửa của nhà cao tầng: 16 × 16 ô, mỗi ô một tầng 3,4 m × bước 3,2 m. Trả về ảnh màu ban ngày và ảnh đèn trong phòng. */
+function towerTextures(kind: number): [CanvasTexture, CanvasTexture] {
+  const N = 16;
+  const C = 32;
+  const day = canvas(N * C, N * C, (g) => {
+    const rnd = seeded(40 + kind);
+    g.fillStyle = "#f2f2f0";
+    g.fillRect(0, 0, N * C, N * C);
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < N; j++) {
+        const [x, y] = [i * C, j * C];
+        const v = 46 + rnd() * 46;
+        g.fillStyle = `rgb(${v * 0.82},${v},${v * 1.16})`;
+        if (kind === 0) {
+          g.fillRect(x + 6, y + 8, 20, 17);
+          g.fillStyle = "#d4d4d0";
+          g.fillRect(x + 15, y + 8, 2, 17);
+          g.fillStyle = "rgba(20,24,28,0.35)";
+          g.fillRect(x + 5, y + 6, 22, 3);
+        } else if (kind === 1) {
+          g.fillRect(x + 1, y + 4, C - 2, C - 6);
+          g.fillStyle = "#8e979c";
+          g.fillRect(x, y, 2, C);
+          g.fillRect(x, y + C - 3, C, 3);
+        } else {
+          g.fillRect(x + 3, y + 7, 26, 20);
+          g.fillStyle = "#dcdcd8";
+          g.fillRect(x, y + 25, C, 5);
+          g.fillStyle = "rgba(30,34,38,0.5)";
+          g.fillRect(x + 3, y + 7, 26, 5);
+        }
       }
-      const s0 = Math.min(q[0][0], q[1][0], q[2][0]);
-      const s1 = Math.max(q[0][0], q[1][0], q[2][0]);
-      const d0 = Math.min(q[0][1], q[1][1], q[2][1]);
-      const d1 = Math.max(q[0][1], q[1][1], q[2][1]);
-      // Chỉ đường cắt ngang (tam giác dài theo d, hẹp theo s); đường song song thì bỏ qua.
-      if (s1 < 0 || s0 > STREET_LEN || s1 - s0 > 16) continue;
-      for (const [k, a, b] of [
-        [0, 13, 24],
-        [1, -24, -13],
-      ] as const)
-        if (d1 > a && d0 < b)
-          for (let s = Math.max(0, Math.floor(s0)); s <= Math.min(STREET_LEN, s1); s++)
-            hit[k][s] = 1;
-    }
   });
-  return (s, side) => {
-    const h = hit[side > 0 ? 0 : 1];
-    for (let k = -3; k <= 3; k++) if (h[Math.round(s) + k]) return true;
-    return false;
+  const night = canvas(N * C, N * C, (g) => {
+    const rnd = seeded(90 + kind);
+    g.fillStyle = "#050505";
+    g.fillRect(0, 0, N * C, N * C);
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < N; j++) {
+        if (rnd() > (kind === 1 ? 0.42 : 0.36)) continue;
+        const k = 0.35 + rnd() * 0.65;
+        const warm = rnd() < 0.72;
+        g.fillStyle = warm
+          ? `rgb(${255 * k},${206 * k},${140 * k})`
+          : `rgb(${214 * k},${230 * k},${255 * k})`;
+        const [x, y] = [i * C, j * C];
+        if (kind === 0) g.fillRect(x + 6, y + 9, 20, 16);
+        else if (kind === 1) g.fillRect(x + 2, y + 5, C - 3, C - 8);
+        else g.fillRect(x + 3, y + 12, 26, 13);
+      }
+  });
+  return [day, night];
+}
+
+function nenMaterials(pave: CanvasTexture): Record<NenMat, MeshStandardMaterial> {
+  const mk = (name: string, p: ConstructorParameters<typeof MeshStandardMaterial>[0]) => {
+    const m = new MeshStandardMaterial({ roughness: 0.9, ...p });
+    m.name = name;
+    return m;
+  };
+  const thap = (k: number) => {
+    const [day, night] = towerTextures(k);
+    return mk(`pho-thap${k}`, {
+      map: day,
+      emissive: "#fdfdfc",
+      emissiveMap: night,
+      emissiveIntensity: 0,
+      vertexColors: true,
+      roughness: k === 1 ? 0.35 : 0.8,
+    });
+  };
+  // Tên "c-…" khớp bảng DRESS của look.tsx: nhựa đường, đá, cỏ cùng lớp vân với khuôn viên.
+  return {
+    duong: mk("c-road", {}),
+    vach: mk("pho-vach", { roughness: 0.75, color: "#efeeea" }),
+    bovia: mk("c-curb", { color: "#b9b5ab" }),
+    viahe: mk("c-pave", { map: pave }),
+    co: mk("c-lawn", { color: "#7d8f4e" }),
+    betong: mk("c-stone", { color: "#b4b1a9" }),
+    thep: mk("pho-thep", { vertexColors: true, roughness: 0.4, metalness: 0.55 }),
+    ke: mk("c-granite", { color: "#8d8a82" }),
+    bong: mk("pho-bong", { color: "#f4efe2", emissive: "#ffe2b4", emissiveIntensity: 0 }),
+    thap0: thap(0),
+    thap1: thap(1),
+    thap2: thap(2),
+    mai: mk("pho-mai", { vertexColors: true, color: "#b9b6ae" }),
   };
 }
 
-export function Street({ ready, wind }: { ready: number; wind: { value: number } | null }) {
-  const [root, setRoot] = useState<Group | null>(null);
-  const due = ready >= chapterOf("saban-tuyen.glb");
-  const group = useRef<Group | null>(null);
+/** Vệt sáng tròn của đèn dán xuống mặt đường, mặt hè: cộng sáng, không ghi chiều sâu. */
+function pools(
+  spots: readonly [s: number, d: number, y: number, rs: number, rd: number][],
+  tex: CanvasTexture,
+  color: string,
+) {
+  const m = new MeshBasicMaterial({
+    map: tex,
+    color,
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+  });
+  const geo = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const im = new InstancedMesh(geo, m, spots.length);
+  const q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), YAW);
+  spots.forEach(([s, d, y, rs, rd], i) => {
+    const [x, z] = at(s, d);
+    im.setMatrixAt(i, new Matrix4().compose(new Vector3(x, y, z), q, new Vector3(rs, 1, rd)));
+  });
+  im.renderOrder = 3;
+  im.computeBoundingSphere();
+  return im;
+}
+
+/** Quầng đèn xe: tấm nhỏ cộng sáng. */
+function lampSprite(tex: CanvasTexture, color: string, size: number): Mesh {
+  const m = new Mesh(
+    new PlaneGeometry(size, size),
+    new MeshBasicMaterial({
+      map: tex,
+      color,
+      transparent: true,
+      opacity: 0,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  m.renderOrder = 4;
+  return m;
+}
+
+type Dimmer = (k: number) => void;
+type Built = {
+  root: Group;
+  rider: Group;
+  bus: Group[];
+  dim: Dimmer[];
+  lens: Mesh[];
+  ripple: ReturnType<typeof rippleNormalMap>;
+};
+
+/** Cây trước Cơ sở B (hệ của mô hình: x dọc phố, z vào trong, cao), theo ảnh mặt tiền. */
+const COSOB_TREES: readonly [number, number, number][] = [
+  [-20.5, 1.3, 9.5],
+  [-14.5, 1.3, 11],
+  [27.6, 12, 8],
+  [27.6, 21, 9],
+  [27.6, 31, 9],
+];
+
+/** Vật liệu của Cơ sở B lên đèn: phòng, đèn sảnh, chữ nổi. */
+const NIGHT_B: readonly [RegExp, string, number][] = [
+  [/^cb-glass-lit$/, "#ffdca6", 0.85],
+  [/^cb-lamp/, "#ffe6bd", 2.6],
+  [/^cb-letters/, "#2f7fd6", 1.1],
+  [/^cb-ueh/, "#ff8a4a", 1.2],
+];
+
+async function buildSet(wind: { value: number } | null): Promise<Built> {
+  const [moped, bus, coso] = await Promise.all(
+    ["ebike-mid.glb", "xebuyt.glb", "coso-b.glb"].map((f) => loadModel(modelUrl(f))),
+  );
+  const root = new Group();
+  const dim: Dimmer[] = [];
+  const { nha, pave } = materials();
+  const nen = nenMaterials(pave);
+  const ground = groundGeometry();
+  const street = streetGeometry();
+  const add = (name: string, geo: BufferGeometry, mat: MeshStandardMaterial, cast: boolean) => {
+    const m = new Mesh(geo, mat);
+    m.name = `pho_${name}`;
+    m.castShadow = cast;
+    m.receiveShadow = true;
+    root.add(m);
+    return m;
+  };
+  for (const [k, geo] of Object.entries(ground.geos))
+    add(k, geo, nen[k as NenMat], /^(betong|thep|bovia)$/.test(k));
+  for (const [k, geo] of Object.entries(street.geos))
+    add(k, geo, nha[k as PhoMat], !/^(kinh|sang)$/.test(k));
+  dressAll(root);
+  // `dressAll` chép vài vật liệu: lấy bản đang gắn trên lưới để bật đèn.
+  const live0 = (name: string) =>
+    (root.getObjectByName(`pho_${name}`) as Mesh).material as MeshStandardMaterial;
+  // Kính sáng đèn: màu theo từng ô nằm ở màu đỉnh, nhân vào phần tự sáng.
+  const sang = live0("sang");
+  sang.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      "#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;",
+    );
+  };
+  sang.customProgramCacheKey = () => "pho-sang";
+  dim.push((k) => {
+    sang.emissiveIntensity = 0.12 + 1.55 * k;
+    live0("bang").emissiveIntensity = 0.95 * k;
+    live0("bong").emissiveIntensity = 7 * k;
+    for (const n of ["thap0", "thap1", "thap2"]) live0(n).emissiveIntensity = 1.15 * k;
+  });
+
+  // Sông.
+  const ripple = rippleNormalMap();
+  ripple.repeat.set(60, 6);
+  const water = new Mesh(
+    new PlaneGeometry(1800, 90).rotateX(-Math.PI / 2),
+    new MeshStandardMaterial({
+      color: "#2f4a4a",
+      roughness: 0.12,
+      metalness: 0.35,
+      normalMap: ripple,
+    }),
+  );
+  (water.material as MeshStandardMaterial).normalScale.set(0.35, 0.35);
+  {
+    const [x, z] = at(488, 0);
+    water.position.set(x, WATER_LEVEL, z);
+    water.rotation.y = YAW + Math.PI / 2;
+    water.receiveShadow = true;
+    root.add(water);
+  }
+
+  // Cơ sở B.
+  const b = coso.scene.clone();
+  const lit = new Map<string, MeshStandardMaterial>();
+  b.traverse((o) => {
+    const m = o as Mesh;
+    if (!m.isMesh) return;
+    m.castShadow = true;
+    m.receiveShadow = true;
+  });
+  dressAll(b);
+  b.traverse((o) => {
+    const m = o as Mesh;
+    if (!m.isMesh) return;
+    const src = m.material as MeshStandardMaterial;
+    const n = NIGHT_B.find(([re]) => re.test(src.name));
+    if (!n) return;
+    let y = lit.get(src.uuid);
+    if (!y) {
+      const made = src.clone();
+      made.onBeforeCompile = src.onBeforeCompile;
+      made.customProgramCacheKey = src.customProgramCacheKey;
+      made.emissive = new Color(n[1]);
+      made.emissiveIntensity = 0;
+      dim.push((k) => {
+        made.emissiveIntensity = n[2] * k;
+      });
+      lit.set(src.uuid, made);
+      y = made;
+    }
+    m.material = y;
+  });
+  {
+    const [x, z] = at(S_B, ROAD_R[1]);
+    b.position.set(x, roadY(S_B) + KERB, z);
+    b.rotation.y = YAW;
+    root.add(b);
+  }
+
+  // Xe máy điện đỗ trên hè và ở bãi của Cơ sở B.
+  const up = new Vector3(0, 1, 0);
+  const rnd = seeded(44);
+  const one = new Vector3(1, 1, 1);
+  const pose = (s: number, d: number, y: number, yaw: number) => {
+    const [x, z] = at(s, d);
+    return new Matrix4().compose(
+      new Vector3(x, y, z),
+      new Quaternion().setFromAxisAngle(up, yaw),
+      one,
+    );
+  };
+  const poses = street.bikes.map(([s, d, t]) =>
+    pose(s, d, WALK_Y, YAW + t * (Math.PI / 2) + (rnd() - 0.5) * 0.22),
+  );
+  for (const k of [6.5, 7.5, 8.5, 12.5, 14.5])
+    poses.push(pose(S_B + k, ROAD_R[1] + PARK[1], WALK_Y, YAW - Math.PI / 2));
+  moped.scene.updateMatrixWorld(true);
+  const m4 = new Matrix4();
+  moped.scene.traverse((o) => {
+    const s = o as Mesh;
+    if (!s.isMesh) return;
+    const im = new InstancedMesh(s.geometry, s.material, poses.length);
+    poses.forEach((p, i) => {
+      im.setMatrixAt(i, m4.multiplyMatrices(p, s.matrixWorld));
+    });
+    im.castShadow = true;
+    im.receiveShadow = true;
+    root.add(im);
+  });
+
+  // Cây: dải phân cách, ven sông, hè phố, trước Cơ sở B.
+  const spots = [
+    ...ground.trees.map(([s, d, h]) => ({
+      s,
+      d,
+      h,
+      y: d > -13 && d < -9 ? roadY(s) + 0.2 : -0.1,
+      w: 0.62,
+    })),
+    ...street.trees.map(([s, d]) => ({
+      s,
+      d,
+      h: 11 + rnd() * 3,
+      y: WALK_Y,
+      w: 0.42 + rnd() * 0.08,
+    })),
+    ...COSOB_TREES.map(([x, z, h]) => ({ s: S_B + x, d: ROAD_R[1] + z, h, y: WALK_Y, w: 0.46 })),
+  ];
+  await plantTrees(
+    root,
+    spots.map(({ s, d, h, y, w }) => {
+      const [x, z] = at(s, d);
+      return { x, y, z, h, w: h * w };
+    }),
+    wind,
+  );
+
+  // Vệt sáng dưới đèn đường, trước cửa hàng.
+  const glowTex = canvas(128, 128, (g) => {
+    const k = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    k.addColorStop(0, "rgba(253,253,252,1)");
+    k.addColorStop(0.35, "rgba(253,253,252,0.5)");
+    k.addColorStop(0.7, "rgba(253,253,252,0.13)");
+    k.addColorStop(1, "rgba(253,253,252,0)");
+    g.fillStyle = k;
+    g.fillRect(0, 0, 128, 128);
+  });
+  const road = pools(
+    ground.lamps.map(([s, d]) => [s, d, roadY(s) + 0.03, 23, 15]),
+    glowTex,
+    "#ffc98a",
+  );
+  const shops = pools(
+    street.glow.map(([s, F, w]) => [s, F > 0 ? F - 1.6 : F + 1.6, WALK_Y + 0.02, w * 1.5, 5.6]),
+    glowTex,
+    "#ffd49a",
+  );
+  root.add(road, shops);
+  dim.push((k) => {
+    (road.material as MeshBasicMaterial).opacity = 0.34 * k;
+    (shops.material as MeshBasicMaterial).opacity = 0.42 * k;
+  });
+
+  // Xe đạp điện của chuyến: đèn trước, đèn sau, vệt sáng trên mặt đường.
+  const rider = new Group();
+  const eb = moped.scene.clone();
+  eb.traverse((o) => {
+    o.castShadow = true;
+  });
+  const front = lampSprite(glowTex, "#fff0d0", 0.5);
+  front.position.set(0.62, 0.86, 0);
+  front.rotation.y = Math.PI / 2;
+  const tail = lampSprite(glowTex, "#ff3b20", 0.34);
+  tail.position.set(-0.8, 0.62, 0);
+  tail.rotation.y = -Math.PI / 2;
+  const beam = lampSprite(glowTex, "#ffedc4", 1);
+  beam.rotation.x = -Math.PI / 2;
+  beam.scale.set(9, 2, 1);
+  beam.position.set(4.3, 0.035, 0);
+  rider.add(eb, front, tail, beam);
+  dim.push((k) => {
+    (front.material as MeshBasicMaterial).opacity = 0.25 + 0.75 * k;
+    (tail.material as MeshBasicMaterial).opacity = 0.2 + 0.8 * k;
+    (beam.material as MeshBasicMaterial).opacity = 0.2 * k;
+  });
+
+  // Hai xe buýt chạy ngược chiều ở lòng đường bên kia.
+  const buses = [0, 1].map(() => {
+    const g = new Group();
+    const c = bus.scene.clone();
+    c.traverse((o) => {
+      o.castShadow = true;
+    });
+    g.add(c);
+    root.add(g);
+    return g;
+  });
+  root.add(rider);
+  root.visible = false;
+  return { root, rider, bus: buses, dim, lens: [front, tail], ripple };
+}
+
+/** Chỗ hai xe buýt ngược chiều gặp máy (s) và làn (d). */
+const BUS_MEET: readonly [number, number][] = [
+  [330, -17],
+  [735, -23],
+];
+
+export function FilmSet({ ready, wind }: { ready: number; wind: { value: number } | null }) {
+  const [set, setSet] = useState<Built | null>(null);
+  const due = ready >= chapterOf("coso-b.glb");
+  const last = useRef(-1);
   useEffect(() => {
     if (!due) return;
     let alive = true;
-    Promise.all([loadModel(modelUrl("saban-tuyen.glb")), loadModel(modelUrl("ebike-mid.glb"))])
-      .then(async ([city, moped]) => {
-        const { geos, trees, bikes } = streetGeometry(crossings(city.scene));
-        const mats = materials();
-        const g = new Group();
-        for (const [k, geo] of Object.entries(geos)) {
-          const m = new Mesh(geo, mats[k as PhoMat]);
-          m.name = `pho_${k}`;
-          m.castShadow = !/^(duong|vach|viahe|bovia|kinh)$/.test(k);
-          m.receiveShadow = k !== "day";
-          g.add(m);
-        }
-        dressAll(g);
-        // Xe máy điện dựng trên vỉa hè trước cửa.
-        const up = new Vector3(0, 1, 0);
-        const rnd = seeded(44);
-        const poses = bikes.map(([s, d, t]) => {
-          const [x, z] = streetPoint(s, d);
-          const q = new Quaternion().setFromAxisAngle(
-            up,
-            STREET_YAW + t * (Math.PI / 2) + (rnd() - 0.5) * 0.22,
-          );
-          return new Matrix4().compose(new Vector3(x, ROAD_Y + 0.18, z), q, new Vector3(1, 1, 1));
-        });
-        moped.scene.updateMatrixWorld(true);
-        const m4 = new Matrix4();
-        moped.scene.traverse((o) => {
-          const s = o as Mesh;
-          if (!s.isMesh) return;
-          const im = new InstancedMesh(s.geometry, s.material, poses.length);
-          poses.forEach((p, i) => {
-            im.setMatrixAt(i, m4.multiplyMatrices(p, s.matrixWorld));
-          });
-          im.castShadow = true;
-          im.receiveShadow = true;
-          g.add(im);
-        });
-        await plantTrees(
-          g,
-          trees.map(([s, d]) => {
-            const [x, z] = streetPoint(s, d);
-            // Cây phố thân cao, tán gọn: mặt tiền và bảng hiệu lộ ra dưới tán.
-            const h = 12 + rnd() * 3;
-            return { x, y: ROAD_Y + 0.16, z, h, w: h * (0.42 + rnd() * 0.08) };
-          }),
-          wind,
-        );
-        if (!alive) return;
-        g.visible = false;
-        group.current = g;
-        setRoot(g);
+    buildSet(wind)
+      .then((b) => {
+        if (alive) setSet(b);
       })
-      .catch((e: unknown) => console.error("Không dựng được đoạn phố", e));
+      .catch((e: unknown) => console.error("Không dựng được chặng tới Cơ sở B", e));
     return () => {
       alive = false;
     };
   }, [due, wind]);
-  useFrame(() => {
-    if (group.current) group.current.visible = live.u > 0.8 && live.u < 0.965;
+  useFrame((_, dt) => {
+    if (!set) return;
+    const u = live.u;
+    const on = setVisible(u);
+    if (set.root.visible !== on) {
+      set.root.visible = on;
+      cutRiver(on);
+    }
+    if (!on) return;
+    const k = dusk(u);
+    if (Math.abs(k - last.current) > 1e-3) {
+      last.current = k;
+      for (const f of set.dim) f(k);
+    }
+    const q = riderQ(u);
+    const p = riderAt(q);
+    const [x, z] = at(p.s, p.d);
+    set.rider.position.set(x, p.y, z);
+    // Nghiêng nhẹ vào phía rẽ.
+    const turning = p.turn > 0.01 && p.turn < 1.55 ? Math.sin(p.turn * 2) * 0.13 : 0;
+    set.rider.rotation.set(turning, YAW - p.turn, 0, "YXZ");
+    BUS_MEET.forEach(([s0, d], i) => {
+      const s = s0 + (s0 - p.s) * 0.75;
+      const [bx, bz] = at(s, d);
+      set.bus[i].position.set(bx, roadY(s), bz);
+      set.bus[i].rotation.y = YAW + Math.PI;
+      set.bus[i].visible = Math.abs(s - p.s) < 420 && s > 170;
+    });
+    if (wind) {
+      set.ripple.offset.x += dt * 0.012;
+      set.ripple.offset.y += dt * 0.02;
+    }
   });
-  return root ? <primitive object={root} /> : null;
+  return set ? <primitive object={set.root} /> : null;
+}
+
+/* ---------- trời chập tối ---------- */
+
+const NIGHT = {
+  zenith: new Color("#3a5e9a"),
+  horizon: new Color("#c3a39d"),
+  horizonSun: new Color("#ffa65c"),
+  sun: new Color("#ff9d5e"),
+  sky: new Color("#93a4c6"),
+  ground: new Color("#8a6f60"),
+  fog: new Color("#a8968f"),
+};
+type Uni = Record<string, { value: Color }>;
+
+/**
+ * Kéo nắng, vòm trời, sương từ chiều sang chập tối theo `dusk(u)`, mỗi khung một phép trộn nhỏ (không render lại React,
+ * không đổi hướng nắng nên bóng đứng yên). Về 0 thì trả đúng giá trị ban đầu.
+ */
+export function Dusk() {
+  const scene = useThree((s) => s.scene);
+  const base = useRef<{
+    sun: DirectionalLight;
+    hemi: HemisphereLight;
+    sky: Uni[];
+    keep: {
+      sun: Color;
+      si: number;
+      hemi: Color;
+      ground: Color;
+      hi: number;
+      fog: Color;
+      sky: Color[][];
+      env: number;
+    };
+  } | null>(null);
+  useFrame(() => {
+    const k = dusk(live.u);
+    if (k <= 0.0005) {
+      const b = base.current;
+      if (!b) return;
+      b.sun.color.copy(b.keep.sun);
+      b.sun.intensity = b.keep.si;
+      b.hemi.color.copy(b.keep.hemi);
+      b.hemi.groundColor.copy(b.keep.ground);
+      b.hemi.intensity = b.keep.hi;
+      (scene.fog as Fog).color.copy(b.keep.fog);
+      scene.environmentIntensity = b.keep.env;
+      b.sky.forEach((q, i) => {
+        ["uZenith", "uHorizon", "uHorizonSun"].forEach((n, j) => {
+          q[n].value.copy(b.keep.sky[i][j]);
+        });
+      });
+      base.current = null;
+      return;
+    }
+    if (!base.current) {
+      let sun: DirectionalLight | null = null;
+      let hemi: HemisphereLight | null = null;
+      const sky: Uni[] = [];
+      scene.traverse((o: Object3D) => {
+        if ((o as DirectionalLight).isDirectionalLight) sun = o as DirectionalLight;
+        if ((o as HemisphereLight).isHemisphereLight) hemi = o as HemisphereLight;
+        const q = ((o as Mesh).material as { uniforms?: Uni } | undefined)?.uniforms;
+        if (q?.uZenith) sky.push(q);
+      });
+      if (!sun || !hemi || !scene.fog) return;
+      const s = sun as DirectionalLight;
+      const h = hemi as HemisphereLight;
+      base.current = {
+        sun: s,
+        hemi: h,
+        sky,
+        keep: {
+          sun: s.color.clone(),
+          si: s.intensity,
+          hemi: h.color.clone(),
+          ground: h.groundColor.clone(),
+          hi: h.intensity,
+          fog: (scene.fog as Fog).color.clone(),
+          sky: sky.map((q) => [
+            q.uZenith.value.clone(),
+            q.uHorizon.value.clone(),
+            q.uHorizonSun.value.clone(),
+          ]),
+          env: scene.environmentIntensity,
+        },
+      };
+    }
+    const b = base.current;
+    b.sun.color.copy(b.keep.sun).lerp(NIGHT.sun, k);
+    b.sun.intensity = b.keep.si * (1 - 0.78 * k);
+    b.hemi.color.copy(b.keep.hemi).lerp(NIGHT.sky, k);
+    b.hemi.groundColor.copy(b.keep.ground).lerp(NIGHT.ground, k);
+    b.hemi.intensity = b.keep.hi * (1 + 0.45 * k);
+    (scene.fog as Fog).color.copy(b.keep.fog).lerp(NIGHT.fog, k);
+    scene.environmentIntensity = b.keep.env * (1 - 0.4 * k);
+    const goal = [NIGHT.zenith, NIGHT.horizon, NIGHT.horizonSun];
+    b.sky.forEach((q, i) => {
+      ["uZenith", "uHorizon", "uHorizonSun"].forEach((n, j) => {
+        q[n].value.copy(b.keep.sky[i][j]).lerp(goal[j], k);
+      });
+    });
+  });
+  return null;
+}
+
+/** Ẩn khuôn viên khi máy đã khuất sau dãy phố: không còn gì để thấy, đỡ một triệu tam giác mỗi khung. */
+export function CampusGate({ children }: { children: React.ReactNode }) {
+  const g = useRef<Group>(null);
+  useFrame(() => {
+    if (g.current) g.current.visible = !campusHidden(live.u);
+  });
+  return <group ref={g}>{children}</group>;
 }

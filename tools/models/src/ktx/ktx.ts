@@ -278,6 +278,8 @@ export const M = {
   concrete: mat("k-concrete", "#a9a69f", 0.96, 0, { map: TEX.mottle }),
   paver: mat("k-paver", "#c2bdb3", 0.92, 0, { map: TEX.tiles }),
   lane: mat("k-lane", "#b9b6ae", 0.95, 0, { map: TEX.speckle }),
+  // Cùng màu, cùng vân với đường ra cầu (`l-asphalt` của lienket.glb): hai đường nhập vào nhau không lộ mối nối.
+  road: mat("k-asphalt", "#55575a", 0.92, 0, { map: TEX.speckle }),
   grass: mat("k-grass", "#ffffff", 1, 0, { map: TEX.grassMottle }),
   soil: mat("k-soil", "#7b6450", 1),
   bamboo: mat("k-bamboo", "#b59c66", 0.8),
@@ -1039,14 +1041,15 @@ function mainCourtFace(bag: Bag): void {
   const n1 = 3.0;
   const yb = top - 0.75;
   const R = 0.36;
-  const canopyLen = f.len - 0.6;
+  const C0 = 1.1;
+  const canopyLen = f.len - 2 * C0;
   {
     // Trần mái đua: tấm hợp kim 1,5 × 1,35 m ron hở; mũi mái bo tròn ốp nhôm xám bạc từng đoạn 1,5 m (ảnh mt-07, mt-08).
     const nS = Math.round(canopyLen / 1.5);
     const w = canopyLen / nS;
     const nose = n1 - R;
     for (let i = 0; i < nS; i++) {
-      const [a, b] = [0.3 + w * i + 0.006, 0.3 + w * (i + 1) - 0.006];
+      const [a, b] = [C0 + w * i + 0.006, C0 + w * (i + 1) - 0.006];
       const zs = [n0, n0 + (nose - n0) / 3, n0 + ((nose - n0) * 2) / 3, nose];
       for (let j = 0; j < 3; j++)
         K.wall.box(f.fr, a, b, yb, yb + 0.03, zs[j] + 0.006, zs[j + 1] - 0.006, {
@@ -1070,17 +1073,40 @@ function mainCourtFace(bag: Bag): void {
       }
     }
     // Khung xương sẫm sau ron, mặt trên, gờ chắn nước.
-    K.dark.box(f.fr, 0.3, 0.3 + canopyLen, yb + 0.034, top - 0.02, n0, nose + R * 0.55, { b: 0 });
-    K.wall.box(f.fr, 0.3, 0.3 + canopyLen, top - 0.02, top + 0.02, n0, nose + 0.06, {
+    K.dark.box(f.fr, C0, C0 + canopyLen, yb + 0.034, top - 0.02, n0, nose + R * 0.55, { b: 0 });
+    K.wall.box(f.fr, C0, C0 + canopyLen, top - 0.02, top + 0.02, n0, nose + 0.06, {
       b: 0.008,
       skip: "d",
     });
-    K.alu.box(f.fr, 0.3, 0.3 + canopyLen, yb - 0.02, yb + 0.02, nose - 0.02, nose + 0.02, {
+    K.alu.box(f.fr, C0, C0 + canopyLen, yb - 0.02, yb + 0.02, nose - 0.02, nose + 0.02, {
       b: 0.006,
       c: GREY(0.5),
     });
+    // Tấm bịt hai đầu mái (thẳng rồi bo theo mũi): mái dừng cách mặt cánh nhà 1,1 m, không cắm vào tường tháp.
+    for (const [s0, s1] of [
+      [C0 - 0.03, C0 + 0.02],
+      [C0 + canopyLen - 0.02, C0 + canopyLen + 0.03],
+    ])
+      K.alu.box(f.fr, s0, s1, yb - 0.02, top + 0.02, n0, nose, { b: 0.004, c: GREY(0.66) });
+    for (const [s, dir] of [
+      [C0 - 0.012, -1],
+      [C0 + canopyLen + 0.012, 1],
+    ] as const) {
+      const rr = (top - yb) / 2;
+      const rim = (t: number): V3 => f.fr.pt(s, yb + rr + Math.sin(t) * rr, nose + Math.cos(t) * R);
+      const c = f.fr.pt(s, yb + rr, nose);
+      for (let j = 0; j < 9; j++) {
+        const [a, b] = [-Math.PI / 2 + (Math.PI * j) / 9, -Math.PI / 2 + (Math.PI * (j + 1)) / 9];
+        const n = f.fr.dir(dir, 0, 0);
+        const v = [c, rim(a), rim(b)].map((p) => K.alu.v(p, n, [0, 0], GREY(0.66)));
+        K.alu.i.push(...(dir < 0 ? [v[0], v[1], v[2]] : [v[0], v[2], v[1]]));
+      }
+    }
+    // Bịt góc giữa tường trệt lùi vào và mặt cánh nhà: chỗ hụt từng nhìn xuyên ra sau nhà.
+    for (const s of [-0.12, f.len - 0.12])
+      K.wall.box(f.fr, s, s + 0.24, FLOOR0 - 0.4, top, gw - 1.4, 0.02, { b: 0.01 });
   }
-  for (let s = 1.5; s < f.len - 1; s += 2.6)
+  for (let s = 1.9; s < f.len - 1.4; s += 2.6)
     put(
       bag,
       f,
@@ -1785,7 +1811,7 @@ type PaverPath = {
   lift: number;
   under?: true;
 };
-const EXIT: PaverPath = { a: [51.2, 41], b: [47.2, 73.6], w: 4.6, lift: 0.045 };
+const EXIT: PaverPath = { a: [51.2, 41], b: [47.2, 73.6], w: 4.6, lift: 0.036 };
 const PATHS: PaverPath[] = [
   // Dọc chân thềm.
   // Đầu tây chui vào chân khối tây nam, khuất dưới nhà (có chủ ý, như bản thử).
@@ -2111,10 +2137,11 @@ function courtyard(bag: Bag, parts: Part[]): void {
     }
   }
 
-  // Lối lát đá (`PATHS`) và đường bao bê tông xám (`RING`): mỗi lối là một dải liền theo tim, mối nối vát ở góc
+  // Lối lát đá (`PATHS`) và đường bao trải nhựa (`RING`), hai dải bó vỉa phẳng ở mép: mỗi lối là một dải liền theo tim, mối nối vát ở góc
   // gãy, cao độ lấy ở từng đỉnh mép (đoạn 1 m theo lưới mặt đất) để ôm sát gò.
   for (const p of PATHS) add(bag, M.paver, paverStrip([p.a, p.b], p.w, p.lift));
-  add(bag, M.lane, paverStrip(RING, RING_W, 0.03));
+  add(bag, M.lane, paverStrip(RING, RING_W + 0.5, 0.04));
+  add(bag, M.road, paverStrip(RING, RING_W, 0.045));
 
   // Bãi ký túc xá: trước sảnh trái, dọc mặt trong cánh đông bắc (chỗ ảnh thật có xe máy đỗ). Ô đỗ vuông góc
   // với mặt nhà, vạch sơn trắng. Tâm, số ô, chiều dài hàng theo dữ liệu nạp (`ktxBay`): hàng bắt đầu ngay ngoài

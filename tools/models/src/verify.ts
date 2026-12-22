@@ -72,6 +72,7 @@ const BUDGET: Record<string, number> = {
   "bike-mid.glb": 10_000,
   "ktx.glb": 130_000,
   "lienket.glb": 125_000,
+  "coso-b.glb": 160_000,
 };
 const KB_BUDGET: Record<string, number> = {
   "phone.glb": 250,
@@ -80,6 +81,7 @@ const KB_BUDGET: Record<string, number> = {
   "bike-mid.glb": 150,
   "ktx.glb": 1700,
   "lienket.glb": 1400,
+  "coso-b.glb": 1500,
 };
 const report = JSON.parse(readFileSync(fileURLToPath(new URL("report.json", OUT)), "utf8")) as {
   file: string;

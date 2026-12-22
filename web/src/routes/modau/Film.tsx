@@ -18,6 +18,7 @@ import {
 } from "react";
 import { studentPrices } from "@/map/publicData";
 import { CHAPTER_IDS, chapterIndex, useChapterLoading } from "@/three/modau/assets";
+import { CLOUD_MID, cloud } from "@/three/modau/chang";
 import { useReducedMotion } from "@/three/modau/Life";
 import { live } from "@/three/modau/live";
 import { type FrameStats, ModauScene } from "@/three/modau/ModauScene";
@@ -30,6 +31,7 @@ import {
   STOPS,
   scrollFor,
   scrollProgress,
+  smooth,
   stopIndex,
   sunMix,
   TRACK_VH,
@@ -121,6 +123,93 @@ export default function ModauFilm({ params }: { params: URLSearchParams }) {
   );
 }
 
+/** Ảnh mây từ nhiễu nhiều tầng: chỗ đặc chỗ thủng, bụng mây sẫm hơn đỉnh. Ảnh nhỏ kéo giãn nên mép luôn mềm. */
+function cloudImage(): string {
+  const [W, H] = [360, 225];
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const g = c.getContext("2d");
+  if (!g) return "";
+  const hash = (x: number, y: number) => {
+    const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const noise = (x: number, y: number) => {
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    const [a, b] = [smooth(x - i), smooth(y - j)];
+    const top = hash(i, j) * (1 - a) + hash(i + 1, j) * a;
+    const low = hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a;
+    return top * (1 - b) + low * b;
+  };
+  const fbm = (x: number, y: number) => {
+    let [v, k, f] = [0, 0.5, 1];
+    for (let o = 0; o < 5; o++) {
+      v += noise(x * f + o * 17, y * f + o * 9) * k;
+      k *= 0.5;
+      f *= 2.05;
+    }
+    return v;
+  };
+  const img = g.createImageData(W, H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const [u, v] = [(x / W) * 4.2, (y / H) * 2.9];
+      const bend = fbm(u + 3, v + 7);
+      const n = fbm(u + bend * 1.4, v + bend * 1.1);
+      const lit = clamp((n - fbm(u + bend * 1.4 - 0.12, v + bend * 1.1 - 0.2)) * 3.2 + 0.62);
+      const i = (y * W + x) * 4;
+      img.data[i] = 178 + 74 * lit;
+      img.data[i + 1] = 180 + 71 * lit;
+      img.data[i + 2] = 190 + 58 * lit;
+      img.data[i + 3] = 255 * smooth(clamp((n - 0.36) / 0.24));
+    }
+  g.putImageData(img, 0, 0);
+  return `url(${c.toDataURL()})`;
+}
+
+/**
+ * Lớp mây máy bay xuyên qua giữa Cơ sở B và bản đồ chương 7: phủ dần, hai lớp trôi ra mép với tốc độ khác nhau. Mây ám màu
+ * chập tối lúc vào, sáng dần lúc ra.
+ */
+function Clouds() {
+  const box = useRef<HTMLDivElement>(null);
+  const bg = useMemo(() => cloudImage(), []);
+  useEffect(() => {
+    let raf = 0;
+    let last = -1;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const el = box.current;
+      if (!el || live.u === last) return;
+      last = live.u;
+      const k = live.flight ? 0 : cloud(live.u);
+      el.style.visibility = k > 0.002 ? "visible" : "hidden";
+      if (k <= 0.002) return;
+      const [base, near, far] = [...el.children] as HTMLElement[];
+      const d = 1 - smooth(clamp((live.u - CLOUD_MID) / 0.012 + 0.5));
+      const mixed = [236 - 60 * d, 235 - 74 * d, 230 - 48 * d].map(Math.round).join(",");
+      base.style.backgroundColor = `rgba(${mixed},${k ** 2})`;
+      const t = (live.u - 0.93) * 30;
+      near.style.opacity = String(Math.min(1, k * 1.6));
+      far.style.opacity = String(Math.min(1, k * 1.3));
+      // Mây ăn màu trời chập tối lúc vào.
+      el.style.filter = d > 0.01 ? `brightness(${1 - 0.2 * d}) sepia(${0.22 * d})` : "none";
+      near.style.transform = `scale(${1.2 + t * 0.9})`;
+      far.style.transform = `scale(${1.1 + t * 0.4}) rotate(180deg)`;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <div ref={box} className="clouds" aria-hidden>
+      <span />
+      <span style={{ backgroundImage: bg }} />
+      <span style={{ backgroundImage: bg }} />
+    </div>
+  );
+}
+
 function Film({ params }: { params: URLSearchParams }) {
   const start = useMemo(() => initialProgress(params), [params]);
   const [portrait, setPortrait] = useState(() => window.innerHeight > window.innerWidth);
@@ -145,8 +234,17 @@ function Film({ params }: { params: URLSearchParams }) {
   // Lớp bản đồ dựng một lần từ chương 6 rồi giữ lại (qua lại 5 ↔ 6 không dựng lại MapLibre và context WebGL mới).
   const [mapOn, setMapOn] = useState(false);
   useEffect(() => {
-    if (shown >= 6) setMapOn(true);
-  }, [shown]);
+    if (shown < 6 || mapOn) return;
+    // Dựng MapLibre mất chừng 0,15 giây: chờ lúc người xem ngừng cuộn; muộn nhất là khi xe đã đỗ ở Cơ sở B.
+    let last = -1;
+    let still = 0;
+    const id = setInterval(() => {
+      still = Math.abs(live.u - last) < 1e-5 ? still + 1 : 0;
+      last = live.u;
+      if (still >= 2 || live.u > STOPS[stopIndex("6b")].a) setMapOn(true);
+    }, 150);
+    return () => clearInterval(id);
+  }, [shown, mapOn]);
   const stats = useRef<FrameStats>({ fps: 0, frames: 0 }).current;
   const hud = params.get("do") === "1";
   // Móc cho script chụp, đo: bản dev, hoặc bản build khi có `?do=1`.
@@ -359,6 +457,7 @@ function Film({ params }: { params: URLSearchParams }) {
           <div className="poster" data-off={painted ? "1" : undefined} aria-hidden />
         ) : null}
       </div>
+      <Clouds />
       <Chapters
         numbers={numbers}
         phone={phone}

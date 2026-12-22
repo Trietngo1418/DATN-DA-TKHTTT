@@ -170,7 +170,7 @@ export const GRASS_NAMES =
 /** Theo tên vật liệu trong GLB; mục đầu khớp thì dùng. */
 const DRESS: readonly [RegExp, Dress][] = [
   [
-    /^(c-road|c-avenue|l-asphalt)$/,
+    /^(c-road|c-avenue|l-asphalt|k-asphalt)$/,
     { kind: "asphalt", tile: 2.2, tone: 1.1, bump: 0.8, color: "#6a6a69", flat: true, rough: 0.9 },
   ],
   [

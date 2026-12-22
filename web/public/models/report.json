@@ -61,9 +61,9 @@
   },
   {
     "file": "ktx.glb",
-    "triangles": 127270,
-    "drawn": 150684,
-    "kb": 1576.7
+    "triangles": 127890,
+    "drawn": 151304,
+    "kb": 1581.8
   },
   {
     "file": "lienket.glb",
@@ -130,5 +130,11 @@
     "triangles": 59201,
     "drawn": 774693,
     "kb": 1247.2
+  },
+  {
+    "file": "coso-b.glb",
+    "triangles": 106724,
+    "drawn": 185528,
+    "kb": 1440.1
   }
 ]

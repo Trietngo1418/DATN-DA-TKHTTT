@@ -2,51 +2,28 @@
 // tiền rộng 4–5 m, tầng trệt cửa kính hay cửa cuốn có bảng hiệu, tầng trên ban công, cửa sổ, máy lạnh, chậu cây. Hàm thuần
 // trả về hình theo từng vật liệu; `Street.tsx` gắn vật liệu, cây, xe đỗ.
 import { BufferGeometry, Color, Float32BufferAttribute } from "three";
-import { along, EBIKE_PATH } from "./sabanGeo";
+import {
+  at,
+  CROSS,
+  DIR,
+  KERB,
+  ROAD_L,
+  ROAD_R,
+  roadY,
+  S_B,
+  S_END,
+  S_STREET,
+  SIDE,
+  WALK,
+} from "./chang";
 
-/** Đoạn phố thẳng (tỉ lệ tuyến) dựng nhiều chi tiết. */
-export const STREET_T: [number, number] = [0.4465, 0.5605];
-const A = along(EBIKE_PATH, STREET_T[0]).p;
-const B = along(EBIKE_PATH, STREET_T[1]).p;
-export const STREET_LEN = Math.hypot(B[0] - A[0], B[1] - A[1]);
-const DIR = [(B[0] - A[0]) / STREET_LEN, (B[1] - A[1]) / STREET_LEN] as const;
-/** Bên phải chiều chạy. */
-const SIDE = [-DIR[1], DIR[0]] as const;
-/** Tim đường lệch trái tuyến 4,5 m: xe chạy ở làn phải như luật. */
-const AXIS = -4.5;
-/** Cao độ mặt đường trong mô hình phố (m). */
-export const ROAD_Y = 0.9;
-export const ROAD_HALF = 9;
-export const WALK = 4.2;
-/** Mép nhà tính từ tim đường. */
-const FRONT = ROAD_HALF + WALK;
-/** Hộp xoay của đoạn phố: phố khối cũ trong hộp này bị cắt bỏ. */
-export const STREET_BOX = {
-  at: [A[0] + SIDE[0] * AXIS, A[1] + SIDE[1] * AXIS] as const,
-  dir: DIR,
-  len: STREET_LEN,
-  half: FRONT + 15,
-};
+/** Mép nhà bên phải, bên trái (d). */
+const FRONT_R = ROAD_R[1] + WALK;
+const FRONT_L = ROAD_L[0] - WALK;
+/** Mặt hè dưới chân nhà. */
+export const WALK_Y = roadY(S_STREET) + KERB;
 
-/** Quãng s (m) dọc phố và d (m) ngang từ tim đường (dương là bên phải) → tọa độ cảnh. */
-export function streetPoint(s: number, d: number): [number, number] {
-  return [A[0] + DIR[0] * s + SIDE[0] * (d + AXIS), A[1] + DIR[1] * s + SIDE[1] * (d + AXIS)];
-}
-/** Góc quay quanh trục đứng để mũi vật (+x) hướng theo chiều chạy. */
-export const STREET_YAW = Math.atan2(-DIR[1], DIR[0]);
-
-export type PhoMat =
-  | "tuong"
-  | "kinh"
-  | "lancan"
-  | "cuon"
-  | "bang"
-  | "la"
-  | "day"
-  | "duong"
-  | "bovia"
-  | "viahe"
-  | "vach";
+export type PhoMat = "tuong" | "kinh" | "lancan" | "cuon" | "bang" | "la" | "day" | "sang";
 type Buf = { pos: number[]; nor: number[]; uv: number[]; col: number[]; idx: number[] };
 type P3 = readonly [number, number, number];
 type Rgb = readonly [number, number, number];
@@ -79,14 +56,18 @@ const RAILS = ["#2f3335", "#e8e6e0", "#5a4634", "#39514b"].map(lin);
 const DOORS = ["#8f979b", "#6f8794", "#b3a488", "#7c8a7a", "#a9b0b3"].map(lin);
 const LEAVES = ["#6f8f4a", "#86a457", "#587a44"].map(lin);
 const POTS = ["#a8634a", "#d9d5cb", "#6d6a64"].map(lin);
+/** Sắc đèn trong nhà. */
+const LAMPS = ["#ffd9a0", "#ffe7c4", "#fff3e2", "#ffc987", "#e9f1ff"].map(lin);
 /** Số ô bảng hiệu trong ảnh (2 cột). */
 export const SIGNS = 12;
 
-export function streetGeometry(blocked: (s: number, side: 1 | -1) => boolean): {
+export function streetGeometry(): {
   geos: Record<PhoMat, BufferGeometry>;
   /** Chỗ trồng cây (s, d), chỗ đỗ xe (s, d, quay). */
   trees: [number, number][];
   bikes: [number, number, number][];
+  /** Cửa hàng sáng đèn (s, d mép nhà, rộng): chỗ hắt sáng ra hè. */
+  glow: [number, number, number][];
 } {
   let seed = 91;
   const r = () => {
@@ -94,19 +75,7 @@ export function streetGeometry(blocked: (s: number, side: 1 | -1) => boolean): {
     return seed / 2147483647;
   };
   const pick = <T>(a: readonly T[]): T => a[Math.floor(r() * a.length)];
-  const names: PhoMat[] = [
-    "tuong",
-    "kinh",
-    "lancan",
-    "cuon",
-    "bang",
-    "la",
-    "day",
-    "duong",
-    "bovia",
-    "viahe",
-    "vach",
-  ];
+  const names: PhoMat[] = ["tuong", "kinh", "lancan", "cuon", "bang", "la", "day", "sang"];
   const buf = Object.fromEntries(
     names.map((n) => [n, { pos: [], nor: [], uv: [], col: [], idx: [] } as Buf]),
   ) as unknown as Record<PhoMat, Buf>;
@@ -190,7 +159,17 @@ export function streetGeometry(blocked: (s: number, side: 1 | -1) => boolean): {
     quad("tuong", [u1, y0, 0], [u1, y1, 0], [u1, y1, o], [u1, y0, o], c);
     quad("tuong", [u0, y0, 0], [u1, y0, 0], [u1, y0, o], [u0, y0, o], c);
     quad("tuong", [u0, y1, o], [u1, y1, o], [u1, y1, 0], [u0, y1, 0], mul(c, 0.85));
-    front("kinh", u0, u1, y0, y1, o, WHITE);
+    // Chừng nửa số ô cửa lên đèn lúc chập tối: mặt kính riêng, sắc vàng hay trắng.
+    const lit = r() < (y0 < 1 ? 0.8 : 0.46);
+    front(
+      lit ? "sang" : "kinh",
+      u0,
+      u1,
+      y0,
+      y1,
+      o,
+      lit ? mul(pick(LAMPS), 0.55 + r() * 0.6) : WHITE,
+    );
     const f = 0.055;
     front("tuong", u0, u1, y0, y0 + f, o + 0.05, frame);
     front("tuong", u0, u1, y1 - f, y1, o + 0.05, frame);
@@ -464,99 +443,73 @@ export function streetGeometry(blocked: (s: number, side: 1 | -1) => boolean): {
 
   const trees: [number, number][] = [];
   const bikes: [number, number, number][] = [];
-  const Y = ROAD_Y + 0.02;
-  const YW = Y + 0.16;
+  const glow: [number, number, number][] = [];
+  const gapsOf = (side: 1 | -1): [number, number][] => [
+    ...CROSS,
+    ...(side > 0 ? ([[S_B - 27, S_B + 31]] as [number, number][]) : []),
+  ];
   for (const side of [1, -1] as const) {
+    const F = side > 0 ? FRONT_R : FRONT_L;
+    const curb = side > 0 ? ROAD_R[1] : ROAD_L[0];
     // o chỉ vào tim đường; u = y × o.
     const o: Rgb = [-SIDE[0] * side, 0, -SIDE[1] * side];
     const u: Rgb = [o[2], 0, -o[0]];
     const fwd = u[0] * DIR[0] + u[2] * DIR[1] > 0;
-    const frameAt = (s: number, d: number, y: number) => {
-      const p = streetPoint(s, d * side);
-      O = [p[0], y, p[1]];
+    const frameAt = (s: number, d: number) => {
+      const p = at(s, d);
+      O = [p[0], WALK_Y, p[1]];
       U = u;
       N = o;
     };
-    // Nhà liền nhau, chừa hẻm và đường ngang.
-    let s = 1;
-    const open: [number, number][] = [];
-    while (s < STREET_LEN - 6) {
-      const w = 3.9 + r() * 1.5;
-      if (blocked(s + w / 2, side)) {
-        const e = s + 1;
-        const last = open[open.length - 1];
-        if (last && Math.abs(last[1] - s) < 0.01) last[1] = e;
-        else open.push([s, e]);
-        s = e;
-        continue;
+    const gaps = gapsOf(side).sort((p, q) => p[0] - q[0]);
+    let s = S_STREET;
+    while (s < S_END - 6) {
+      let w = 3.9 + r() * 1.5;
+      const g = gaps.find(([a, b]) => s + w > a - 1.5 && s < b);
+      if (g) {
+        // Căn cuối trước đường ngang lấy hết phần còn lại (đủ rộng), không thì chừa khoảng trống nhỏ.
+        const rest = g[0] - s;
+        if (rest < 3.4) {
+          s = g[1];
+          continue;
+        }
+        w = Math.min(6.4, rest);
       }
-      frameAt(fwd ? s : s + w, FRONT, YW);
-      const [before, after] = [
-        blocked(s - 0.6, side),
-        blocked(s + w + 2.6, side) || s + w > STREET_LEN - 6,
-      ];
-      house(w, fwd ? before : after, fwd ? after : before);
-      const k = r();
-      if (k < 0.34) {
+      frameAt(fwd ? s : s + w, F);
+      const first = s === S_STREET || gaps.some(([, b]) => Math.abs(b - s) < 0.01);
+      const last =
+        gaps.some(([a]) => a - (s + w) < 3.4 && a - (s + w) > -0.01) || s + w > S_END - 12;
+      const n0 = buf.sang.pos.length;
+      house(w, fwd ? first : last, fwd ? last : first);
+      // Tầng trệt sáng đèn (mặt kính thấp hơn 3 m): hắt sáng ra hè.
+      if (buf.sang.pos.length > n0 && buf.sang.pos[n0 + 1] < WALK_Y + 1)
+        glow.push([s + w / 2, F, w]);
+      if (r() < 0.34) {
         const n = 1 + Math.floor(r() * 3);
         for (let i = 0; i < n; i++)
-          bikes.push([s + 0.7 + i * 0.85, side * (FRONT - 1.75), side > 0 ? -1 : 1]);
+          bikes.push([s + 0.7 + i * 0.85, F - side * 1.75, side > 0 ? -1 : 1]);
       }
       s += w;
     }
-    const gap = (x: number) => open.some(([a, b]) => x > a - 1.5 && x < b + 1.5);
-    // Vỉa hè, bó vỉa từng mét, hạ ở đường ngang.
-    const runs: [number, number][] = [];
-    let from = 0;
-    for (const [a, b] of [...open, [STREET_LEN, STREET_LEN] as [number, number]]) {
-      if (a > from) runs.push([from, a]);
-      from = b;
-    }
-    for (const [a, b] of runs) {
-      const L = b - a;
-      frameAt(fwd ? a : b, FRONT, Y);
-      quad(
-        "viahe",
-        [0, 0.16, WALK - 0.2],
-        [L, 0.16, WALK - 0.2],
-        [L, 0.16, -1],
-        [0, 0.16, -1],
-        WHITE,
-        [0, 0, L / 2, 0, L / 2, 2.5, 0, 2.5],
-      );
-      for (const m of ["bovia"] as const) {
-        quad(
-          m,
-          [0, 0.165, WALK],
-          [L, 0.165, WALK],
-          [L, 0.165, WALK - 0.2],
-          [0, 0.165, WALK - 0.2],
-          WHITE,
-        );
-        quad(m, [0, -0.05, WALK], [L, -0.05, WALK], [L, 0.165, WALK], [0, 0.165, WALK], WHITE);
-        quad(m, [0, -0.05, -1], [0, -0.05, WALK], [0, 0.165, WALK], [0, 0.165, -1], WHITE);
-        quad(m, [L, -0.05, WALK], [L, -0.05, -1], [L, 0.165, -1], [L, 0.165, WALK], WHITE);
-      }
-    }
-    for (let x = 5 + (side > 0 ? 0 : 4); x < STREET_LEN - 4; x += 15 + r() * 4)
-      if (!gap(x)) trees.push([x, side * (ROAD_HALF + 1.1)]);
-    // Trụ điện, đèn đường, dây võng.
+    const gap = (x: number) => gaps.some(([a, b]) => x > a - 2 && x < b + 2);
+    for (let x = S_STREET + 5 + (side > 0 ? 0 : 6); x < S_END - 14; x += 17 + r() * 5)
+      if (!gap(x)) trees.push([x, curb + side * 1.15]);
+    // Trụ điện, dây võng (chỉ bên trái, bên phải thoáng cho mặt tiền Cơ sở B).
+    if (side > 0) continue;
     const poles: number[] = [];
-    for (let x = 14; x < STREET_LEN; x += 34) poles.push(gap(x) ? x + 5 : x);
+    for (let x = S_STREET + 12; x < S_END - 20; x += 34) poles.push(gap(x) ? x + 16 : x);
     for (const x of poles) {
-      frameAt(x, ROAD_HALF + 0.6, YW);
+      frameAt(x, curb + side * 0.6);
       for (let i = 0; i < 8; i++) {
         const [a, b] = [(i / 8) * 6.2832, ((i + 1) / 8) * 6.2832];
         const p = (t: number, y: number, R: number): P3 => [Math.cos(t) * R, y, Math.sin(t) * R];
         quad("tuong", p(b, 0, 0.17), p(a, 0, 0.17), p(a, 8.6, 0.11), p(b, 8.6, 0.11), CONC);
       }
       box(-0.05, 0.05, 7.7, 7.8, -0.9, 0.9, DARK);
-      box(-0.04, 0.04, 8.2, 8.28, 0, 2.6, CONC);
-      box(-0.13, 0.13, 8.16, 8.3, 2.3, 3.0, lin("#d9d9d4"));
     }
     for (let i = 1; i < poles.length; i++) {
       const [a, b] = [poles[i - 1], poles[i]];
-      frameAt(fwd ? a : b, ROAD_HALF + 0.6, YW);
+      frameAt(fwd ? a : b, curb + side * 0.6);
       const L = b - a;
       for (let c = 0; c < 7; c++) {
         const oo = c < 4 ? -0.75 + c * 0.5 : 0.1 + (c - 4) * 0.05;
@@ -578,25 +531,6 @@ export function streetGeometry(blocked: (s: number, side: 1 | -1) => boolean): {
       }
     }
   }
-  // Mặt đường, vạch: tim đường đôi vàng, vạch làn đứt trắng, vạch mép.
-  {
-    const p = streetPoint(0, 0);
-    O = [p[0], Y, p[1]];
-    // u theo chiều chạy, o sang phải: mặt ngửa lên cần u × (−o) hướng lên.
-    U = [DIR[0], 0, DIR[1]];
-    N = [SIDE[0], 0, SIDE[1]];
-    const flat = (m: PhoMat, a: number, b: number, d: number, w: number, y: number, c: Rgb) =>
-      quad(m, [a, y, d + w / 2], [b, y, d + w / 2], [b, y, d - w / 2], [a, y, d - w / 2], c);
-    for (let x = 0; x < STREET_LEN; x += 40)
-      flat("duong", x, Math.min(STREET_LEN, x + 40), 0, ROAD_HALF * 2 + 14, 0, WHITE);
-    const YEL = lin("#e2b23c");
-    flat("vach", 0, STREET_LEN, 0.14, 0.12, 0.012, YEL);
-    flat("vach", 0, STREET_LEN, -0.14, 0.12, 0.012, YEL);
-    for (const d of [-4.4, 4.4])
-      for (let x = 2; x < STREET_LEN - 4; x += 9) flat("vach", x, x + 3, d, 0.13, 0.012, WHITE);
-    for (const d of [-(ROAD_HALF - 0.35), ROAD_HALF - 0.35])
-      flat("vach", 0, STREET_LEN, d, 0.13, 0.012, WHITE);
-  }
   const geos = {} as Record<PhoMat, BufferGeometry>;
   for (const n of names) {
     const b = buf[n];
@@ -608,5 +542,5 @@ export function streetGeometry(blocked: (s: number, side: 1 | -1) => boolean): {
     g.setIndex(b.idx);
     geos[n] = g;
   }
-  return { geos, trees, bikes };
+  return { geos, trees, bikes, glow };
 }

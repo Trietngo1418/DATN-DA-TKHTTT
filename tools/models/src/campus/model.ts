@@ -1895,6 +1895,12 @@ function wallUv(g: BufferGeometry, tileW: number, tileH: number): BufferGeometry
  * Mansion (15 tầng), Block B3 & B4, Block C2 (25 tầng), trường và nhà thấp quanh đó. Cao theo
  * `building:levels` (3,2 m mỗi tầng), không có thì 2 tầng; tường có lưới cửa sổ. Cho chân trời có nhà.
  */
+/**
+ * Mảng chân nhà nằm dưới mặt gạch sân (0,14 m). Trước đây trùng đúng cao độ gạch nên nền sân N2 chớp nháy khi máy di chuyển
+ * (góp ý 22/12).
+ */
+const FOOT_Y = 0.1;
+
 function outerBuildings(): { parts: Part[]; footprints: BufferGeometry[] } {
   const osm = JSON.parse(
     readFileSync(fileURLToPath(new URL("../../data/osm-n.json", import.meta.url)), "utf8"),
@@ -1921,7 +1927,7 @@ function outerBuildings(): { parts: Part[]; footprints: BufferGeometry[] } {
     const { roof, wall } = prism(pts, 0, h, 0.15);
     walls.push(wall);
     roofs.push(roof);
-    footprints.push(polyAt(pts, 0.14));
+    footprints.push(polyAt(pts, FOOT_Y));
   }
   const parts: Part[] = walls.length
     ? [
@@ -1961,7 +1967,7 @@ function blocks(): { block: Part[]; flatParts: Part[] } {
     // Khối của mặt bằng chạm bờ dốc hay lòng rạch (mép ảnh flycam, đo lệch so với vệ tinh): chỗ đó thuộc
     // lienket.glb, đã có nhà mái tôn xanh đo trên ảnh vệ tinh.
     if (onCanal(pts)) continue;
-    footprints.push(polyAt(pts, 0.14));
+    footprints.push(polyAt(pts, FOOT_Y));
     outlines.push(ribbon([...pts, pts[0]], 0.35, 0.15));
     const { roof, wall } = prism(pts, 0, b.h, b.h > 6 ? 0.08 : 0.06);
     const list = roofs.get(b.roof) ?? [];

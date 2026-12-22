@@ -10,9 +10,8 @@ import { CatmullRomCurve3, Vector3 } from "three";
 import { PRESETS } from "@/routes/dev/thu/presets";
 import { LECH_3_7 } from "../../../../tools/models/src/campus/plan";
 import { ktxToScene } from "../../../../tools/models/src/ktx/place";
-import { ROAD_Y } from "./pho";
+import { at, CLOUD_MID, rideCam } from "./chang";
 import { aim, n05RideS, rideFrame } from "./ride";
-import { along, EBIKE_PATH, offStreet, RIDE6_T, toStreet } from "./sabanGeo";
 import {
   clamp,
   lerp,
@@ -30,7 +29,7 @@ export type V3 = [number, number, number];
 export type Frame = { pos: V3; target: V3; fov: number };
 
 const shift = (p: readonly number[]): V3 => [p[0] + LECH_3_7[0], p[1], p[2] + LECH_3_7[1]];
-const unshift = (p: readonly number[]): V3 => [p[0] - LECH_3_7[0], p[1], p[2] - LECH_3_7[1]];
+export const unshift = (p: readonly number[]): V3 => [p[0] - LECH_3_7[0], p[1], p[2] - LECH_3_7[1]];
 /** Khung viết ở khung hiện tại (sa bàn, bản đồ) → khung cũ, để `frameAt` dời lại một lần cho mọi đoạn. */
 const asOld = (f: Frame): Frame => ({ pos: unshift(f.pos), target: unshift(f.target), fov: f.fov });
 
@@ -43,9 +42,6 @@ const PRESET_OF: Partial<Record<StopId, string>> = {
   "4": "4",
   "5": "5",
   "5c": "5-cau",
-  "6": "6c",
-  "6r": "6c-bay",
-  "6b": "6c-b",
 };
 
 function presetFrame(id: string, portrait: boolean): Frame {
@@ -54,44 +50,12 @@ function presetFrame(id: string, portrait: boolean): Frame {
   return { pos: [...cam.pos], target: [...cam.target], fov: cam.fov };
 }
 
-/* ---------- sa bàn (chương 6) và bản đồ (chương 7), khung hiện tại ---------- */
+/* ---------- chặng N → B (chương 6) và bản đồ (chương 7), khung hiện tại ---------- */
 
-// Khung chương 6 lấy từ bản thử (`6c`, `6c-bay`, `6c-b`); ở bản thử phố đứng trên bệ cao 55 m, trang thật phố ngang mặt
-// đất khuôn viên nên mọi độ cao trừ 55. Phố theo tọa độ thật (khung hiện tại), không dời LECH_3_7.
-const down = (p: V3): V3 => [p[0], p[1] - 55, p[2]];
-const SABAN: Record<"6" | "6b", { wide: Frame; tall: Frame }> = {
-  "6": {
-    wide: { pos: down([500, 4500, 3600]), target: down([1000, 0, -2300]), fov: 36 },
-    tall: { pos: down([-1700, 9800, 4400]), target: down([1700, 0, -3400]), fov: 50 },
-  },
-  "6b": {
-    wide: { pos: down([2564, 535, -5379]), target: down([3414, 55, -6679]), fov: 32 },
-    tall: { pos: down([1314, 3900, -3479]), target: down([4314, 0, -6979]), fov: 50 },
-  },
-};
-/** Tâm cụm nhà B (tháp B) để máy vòng một phần tư vòng khi tới B. */
-const B_TOWER: [number, number] = [3014, -6079];
-
-/** Máy bám sau xe đạp điện trên sa bàn (bản thử `6c-bay`): hướng xe lấy trung bình 40 m hai phía cho máy không giật
- * ở chỗ rẽ. */
-export function chaseRider(t: number, portrait: boolean): Frame {
-  const { p } = along(EBIKE_PATH, t);
-  const w = 40 / EBIKE_PATH.total;
-  const a = along(EBIKE_PATH, t - w).p;
-  const b = along(EBIKE_PATH, t + w).p;
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-  const d: [number, number] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
-  const n: [number, number] = [-d[1], d[0]];
-  // Tầm mắt người chạy sau, tỉ lệ thật; khổ ngang xe nằm giữa phải, chừa góc trên trái cho chữ.
-  const [back, up, side] = portrait ? [7.6, 2.5, -1.3] : [6.4, 2.2, -1.8];
-  return aim(
-    [p[0] - d[0] * back + n[0] * side, ROAD_Y + up, p[1] - d[1] * back + n[1] * side],
-    [p[0], ROAD_Y + 0.75, p[1]],
-    portrait ? 0 : 0.24,
-    portrait ? -0.2 : -0.42,
-    portrait ? 62 : 50,
-    portrait,
-  );
+/** Máy bám xe đạp điện trên chặng tới Cơ sở B (`chang.ts`). */
+export function chaseRider(u: number, portrait: boolean): Frame {
+  const c = rideCam(u, portrait);
+  return aim(c.pos, c.target, c.ox, c.oy, c.fov, portrait);
 }
 
 /**
@@ -110,8 +74,8 @@ function mapFrame(portrait: boolean): Frame {
 /** Mở trang: máy ngang tầm tay lái, chếch trước bên phải N-05 đang tháo rời; hàng xe của bãi lùi ra sau lưng nó. */
 function introFrame(portrait: boolean): Frame {
   return portrait
-    ? aim(ktxToScene(52.3, 1.2, 36.2), ktxToScene(56, 0.75, 34.5), 0, -0.3, 56, true)
-    : aim(ktxToScene(53.1, 1.0, 36.7), ktxToScene(56, 0.7, 34.5), 0.34, -0.05, 36, false);
+    ? aim(ktxToScene(49.2, 1.1, 37.6), ktxToScene(53.9, 0.8, 37), 0, -0.24, 44, true)
+    : aim(ktxToScene(49.5, 0.95, 38), ktxToScene(53.9, 0.74, 37), 0.4, -0.08, 32, false);
 }
 
 /** Chương 1: máy đứng ngoài sân nhìn vào, năm xe của hàng cách đều nhau từ mép trái tới điện thoại. Khung cũ nhìn dọc
@@ -129,17 +93,10 @@ function stopFrameOld(i: number, k: number, portrait: boolean): Frame {
   if (id === "3") return asOld(rideFrame(n05RideS(lerp(STOPS[i].a, STOPS[i].b, k)), portrait));
   if (id === "0") return asOld(introFrame(portrait));
   if (id === "1") return asOld(bayFrame(portrait));
-  if (id === "6" || id === "6b") return asOld(portrait ? SABAN[id].tall : SABAN[id].wide);
-  if (id === "6r") return asOld(chaseRider(lerp(RIDE6_T[0], RIDE6_T[1], k), portrait));
+  if (id === "6" || id === "6r" || id === "6b")
+    return asOld(chaseRider(lerp(STOPS[i].a, STOPS[i].b, k), portrait));
   if (id === "7") return asOld(mapFrame(portrait));
   return presetFrame(PRESET_OF[id] ?? "0", portrait);
-}
-
-/** Độ cao đi theo hàm mũ giữa hai đầu, cộng một vòm cao `peak` (m) ở giữa: nâng, lướt, hạ đều ở mọi tầm. */
-function arcAlt(a: number, b: number, k: number, peak: number): number {
-  const base = lerp(Math.log(Math.max(1, a)), Math.log(Math.max(1, b)), k);
-  const bump = Math.max(0, Math.log(peak) - Math.max(Math.log(a), Math.log(b)));
-  return Math.exp(base + bump * Math.sin(Math.PI * k));
 }
 
 /* ---------- đoạn chuyển ---------- */
@@ -164,29 +121,6 @@ function mix(a: Frame, b: Frame, w: number): Frame {
       lerp(a.target[2], b.target[2], w),
     ],
     fov: lerp(a.fov, b.fov, w),
-  };
-}
-
-/**
- * Bay giữa tầm mặt đường (`low`, đang bám xe) và tầm cao (`high`): độ cao đi theo hàm mũ (`rise` 0 → 1), còn độ lệch ngang
- * theo bình phương phần độ cao đã lên. Dưới tầm nóc nhà máy chỉ lùi dọc lòng phố sau lưng xe nên không xuyên qua nhà.
- */
-function glide(low: Frame, high: Frame, t: number, rise: number, look: number): Frame {
-  const y = Math.exp(lerp(Math.log(low.pos[1]), Math.log(high.pos[1]), rise));
-  const w = clamp((y - low.pos[1]) / (high.pos[1] - low.pos[1] || 1));
-  const e = 30 / EBIKE_PATH.total;
-  const p = along(EBIKE_PATH, t - e).p;
-  const q = along(EBIKE_PATH, t + e).p;
-  const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
-  const back = (y - low.pos[1]) * 1.7 * (1 - w) ** 2;
-  // Nép về tim đường khi lên khỏi tầm xe: giữa hai hàng cây, không quẹt tán.
-  const left = Math.min(4.5, (y - low.pos[1]) * 0.7) * (1 - w) ** 2;
-  const [dx, dz] = [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
-  const m = mix(low, high, w * w);
-  return {
-    pos: [m.pos[0] - dx * back + dz * left, y, m.pos[2] - dz * back - dx * left],
-    target: mix(low, high, w * lerp(w, look, w)).target,
-    fov: lerp(low.fov, high.fov, look),
   };
 }
 
@@ -251,89 +185,74 @@ const MOVES: Record<string, Move> = {
       [-35, 0, 62],
     ],
   },
-  // Đỉnh cú cẩu → sa bàn: lùi tiếp lên cao, vòng quanh Cơ sở N từ tây bắc qua tây ra nam, nhìn dọc trục N → B.
-  // Độ cao và bán kính vòng tăng theo hàm mũ (máy chỉ lùi xa, không sà lại gần khuôn viên; soát 14.15).
+  // Đỉnh cú cẩu → đại lộ: máy sà xuống dọc mép trước khuôn viên, mắt còn nhìn trường, rồi quay theo con đường và đáp xuống
+  // sau lưng chiếc xe đạp điện đang chờ ở lề.
   "5c": {
     fn: (k, _portrait, a, b) => {
-      const cx = a.target[0];
-      const cz = a.target[2];
-      const ta = Math.atan2(a.pos[2] - cz, a.pos[0] - cx);
-      let d = Math.atan2(b.pos[2] - cz, b.pos[0] - cx) - ta;
-      while (d > Math.PI) d -= 2 * Math.PI;
-      while (d < -Math.PI) d += 2 * Math.PI;
-      const ra = Math.hypot(a.pos[0] - cx, a.pos[2] - cz);
-      const rb = Math.hypot(b.pos[0] - cx, b.pos[2] - cz);
-      // Lên cao trước (đạt độ cao sa bàn ở 60% cú máy) và còn nhìn xuống khuôn viên, rồi mới quay nhìn về B: máy
-      // không bao giờ thấp mà nhìn ngang ra phố thưa ngoài mặt nổi.
-      const rise = smooth(clamp(k / 0.6));
-      const out = smooth(k);
+      const p = (s: number, d: number, y: number): V3 => {
+        const [x, z] = at(s, d);
+        return unshift([x, y, z]);
+      };
+      const key = "5c";
+      let c = cache.get(key + b.fov);
+      if (!c) {
+        c = {
+          pos: curve([
+            a.pos,
+            p(46, -196, 100),
+            p(58, -96, 56),
+            p(84, -26, 24),
+            p(116, -4.4, 10.5),
+            b.pos,
+          ]),
+          target: curve([a.target, a.target, b.target]),
+        };
+        cache.set(key + b.fov, c);
+      }
       const e = smoother(k);
-      const look = smoother(clamp((k - 0.2) / 0.8));
-      const th = ta + d * e;
-      const r = Math.exp(lerp(Math.log(ra), Math.log(rb), out));
-      const y = Math.exp(lerp(Math.log(a.pos[1]), Math.log(b.pos[1]), rise));
+      const q = c.pos.getPointAt(e);
+      const look = smoother(clamp((k - 0.28) / 0.64));
       return {
-        pos: [cx + r * Math.cos(th), y, cz + r * Math.sin(th)],
-        target: [
-          lerp(a.target[0], b.target[0], look),
-          lerp(a.target[1], b.target[1], look),
-          lerp(a.target[2], b.target[2], look),
-        ],
-        fov: lerp(a.fov, b.fov, look),
+        pos: [q.x, q.y, q.z],
+        target: mix(a, b, look).target,
+        fov: lerp(a.fov, b.fov, smooth(k)),
       };
     },
   },
-  // 6 → 6r: từ khung ước tính hạ xuống bám sau xe đạp điện đang chạy (xe đi theo `riderT`, cùng nhịp k).
-  "6": {
-    fn: (k, portrait, a) => {
-      const t = lerp(0, RIDE6_T[0], toStreet(k));
-      const c = asOld(chaseRider(t, portrait));
-      return glide(c, a, t, 1 - smooth(k), 1 - smoother(k));
-    },
-  },
-  // 6r → 6b: rời xe, bay tới B và vòng quanh cụm nhà B một phần tư vòng, dừng đúng khung tới B.
-  "6r": {
-    fn: (k, portrait, _a, b) => {
-      const t = lerp(RIDE6_T[1], 1, offStreet(k));
-      const c = asOld(chaseRider(t, portrait));
-      const bx = B_TOWER[0] - LECH_3_7[0];
-      const bz = B_TOWER[1] - LECH_3_7[1];
-      const th = (Math.PI / 2) * (1 - smooth(k));
-      const rot = (p: V3): V3 => {
-        const dx = p[0] - bx;
-        const dz = p[2] - bz;
-        return [
-          bx + dx * Math.cos(th) - dz * Math.sin(th),
-          p[1],
-          bz + dx * Math.sin(th) + dz * Math.cos(th),
-        ];
-      };
-      const o: Frame = { pos: rot(b.pos), target: b.target, fov: b.fov };
-      const rise = smooth(clamp(k / 0.75));
-      return glide(c, o, t, rise, smoother(clamp(k / 0.85)));
-    },
-  },
-  // 6b → 7: từ B nâng lên cao, lướt về Cơ sở N, hạ xuống và chúc dần tới thẳng đứng trên khuôn viên.
+  // Máy chạy liền theo xe từ lề đường Cơ sở N tới sân Cơ sở B.
+  "6": { fn: (k, portrait) => asOld(chaseRider(between("6", k), portrait)) },
+  "6r": { fn: (k, portrait) => asOld(chaseRider(between("6r", k), portrait)) },
+  // 6b → 7: máy ngước lên, bay thẳng lên qua mây; ra khỏi mây thì đã ở trên Cơ sở N, hạ xuống khung bản đồ.
   "6b": {
     fn: (k, _portrait, a, b) => {
-      const across = smoother(k);
-      const look = smoother(clamp((k - 0.05) / 0.85));
+      const mid =
+        (CLOUD_MID - STOPS[stopIndex("6b")].b) /
+        (STOPS[stopIndex("7")].a - STOPS[stopIndex("6b")].b);
+      if (k < mid) {
+        const e = smooth(k / mid) * (k / mid);
+        const up = 150 * e;
+        return {
+          pos: [a.pos[0], a.pos[1] + up, a.pos[2]],
+          target: [a.target[0], a.target[1] + up * 1.25 + 7 * e, a.target[2]],
+          fov: a.fov,
+        };
+      }
+      const e = 1 - smooth(1 - (k - mid) / (1 - mid));
+      const h = lerp(b.pos[1] * 1.7, b.pos[1], 1 - (1 - e) ** 2);
       return {
-        pos: [
-          lerp(a.pos[0], b.pos[0], across),
-          arcAlt(a.pos[1], b.pos[1], k, 5200),
-          lerp(a.pos[2], b.pos[2], across),
-        ],
-        target: [
-          lerp(a.target[0], b.target[0], look),
-          lerp(a.target[1], b.target[1], look),
-          lerp(a.target[2], b.target[2], look),
-        ],
-        fov: lerp(a.fov, b.fov, look),
+        pos: [b.pos[0], h, b.pos[2]],
+        target: [b.target[0], 0, b.pos[2] - h * 1e-3],
+        fov: b.fov,
       };
     },
   },
 };
+
+/** Tiến độ ở phần k của đoạn chuyển sau đoạn dừng `id`. */
+function between(id: StopId, k: number): number {
+  const i = stopIndex(id);
+  return lerp(STOPS[i].b, STOPS[i + 1].a, k);
+}
 
 function curve(points: V3[]): CatmullRomCurve3 {
   return new CatmullRomCurve3(
@@ -416,24 +335,22 @@ export function frameDistance(f: Frame): number {
  */
 const NEAR_KNOTS: readonly [number, number][] = [
   [0, 0.25],
-  [0.445, 0.25],
-  [0.475, 0.9],
-  [0.575, 1.7],
-  [0.6, 2.2],
-  [0.682, 2.2],
-  [0.7, 12],
-  [0.72, 45],
-  [0.77, 45],
-  [0.8, 24],
-  [1, 24],
+  [0.347, 0.25],
+  [0.371, 0.9],
+  [0.449, 1.7],
+  [0.468, 2.2],
+  [0.532, 2.2],
+  [0.546, 12],
+  [0.562, 45],
+  [0.601, 45],
 ];
 const NEAR_MIN = 0.25;
 /** Cao hơn mọi nóc nhà trong cảnh (m): trên mức này, vật gần nhất cách máy ít nhất phần độ cao còn lại. */
 const ROOF_MAX = 140;
 
 function nearKnot(u: number, alt: number): number {
-  // Từ chương 6 máy sà từ trời xuống lòng phố rồi lên lại: mặt cắt gần theo độ cao, xuống phố còn 0,4 m.
-  if (u >= 0.8) return clamp(alt * 0.15, 0.4, 24);
+  // Từ chương 6 máy sà từ trời xuống lòng đường rồi lên lại: mặt cắt gần theo độ cao, xuống phố còn 0,4 m.
+  if (u >= STOPS[stopIndex("5c")].b) return clamp(alt * 0.3, 0.4, 45);
   const i = NEAR_KNOTS.findIndex(([x]) => x >= u);
   if (i <= 0) return NEAR_KNOTS[i === 0 ? 0 : NEAR_KNOTS.length - 1][1];
   const [x0, a] = NEAR_KNOTS[i - 1];

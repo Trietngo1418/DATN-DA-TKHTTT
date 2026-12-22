@@ -10,9 +10,11 @@ import {
   LinearMipmapLinearFilter,
   MeshStandardMaterial,
   SRGBColorSpace,
+  Vector2,
   Vector4,
 } from "three";
 import type { GroundRect } from "@/three/scene/FarFields";
+import { at, DIR, RIVER } from "./chang";
 import dat from "./dat.json";
 
 type Layer = "vung" | "tuyen" | "n";
@@ -31,7 +33,14 @@ export const EARTH_Y = -0.3;
 const U: Record<string, { value: unknown }> = {
   uHole: { value: new Vector4(0, 0, 0, 0) },
   uBare: { value: BARE },
+  // Lòng sông của chặng N → B (`chang.ts`): gốc và hướng của trục đường, hai mép bờ theo s; tắt khi mép bằng 0.
+  uRivA: { value: new Vector4(...at(0, 0), ...DIR) },
+  uRivS: { value: new Vector2(0, 0) },
 };
+/** Khoét mặt đất ở lòng sông khi phim trường đang hiện. */
+export function cutRiver(on: boolean): void {
+  (U.uRivS.value as Vector2).set(on ? RIVER[0] : 0, on ? RIVER[1] : 0);
+}
 for (const { name } of LAYERS) {
   const [x0, z0, x1, z1] = dat[name].box;
   U[`t_${name}`] = { value: null };
@@ -73,15 +82,16 @@ export function Earth({ ready, hole }: { ready: number; hole?: GroundRect }) {
         "#include <project_vertex>",
         "#include <project_vertex>\nvE = (modelMatrix * vec4(transformed, 1.0)).xyz;",
       )}`;
-      sh.fragmentShader = `varying vec3 vE;\nuniform vec4 uHole;\n${EARTH_GLSL}${sh.fragmentShader}`
-        .replace(
-          "void main() {",
-          "void main() {\n  if (all(greaterThan(vE.xz, uHole.xy)) && all(lessThan(vE.xz, uHole.zw))) discard;",
-        )
-        .replace(
-          "#include <color_fragment>",
-          "#include <color_fragment>\ndiffuseColor.rgb = earthAt(vE.xz);",
-        );
+      sh.fragmentShader =
+        `varying vec3 vE;\nuniform vec4 uHole;\nuniform vec4 uRivA;\nuniform vec2 uRivS;\n${EARTH_GLSL}${sh.fragmentShader}`
+          .replace(
+            "void main() {",
+            "void main() {\n  if (all(greaterThan(vE.xz, uHole.xy)) && all(lessThan(vE.xz, uHole.zw))) discard;\n  { vec2 q = vE.xz - uRivA.xy; float s = dot(q, uRivA.zw); if (s > uRivS.x && s < uRivS.y && abs(q.y * uRivA.z - q.x * uRivA.w) < 900.0) discard; }",
+          )
+          .replace(
+            "#include <color_fragment>",
+            "#include <color_fragment>\ndiffuseColor.rgb = earthAt(vE.xz);",
+          );
     };
     return m;
   }, []);

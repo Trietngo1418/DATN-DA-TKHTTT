@@ -29,6 +29,20 @@
     transition: none;
   }
 }
+.modau .clouds {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+}
+.modau .clouds span {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  will-change: transform, opacity;
+}
 .modau .track {
   position: relative;
   pointer-events: none;

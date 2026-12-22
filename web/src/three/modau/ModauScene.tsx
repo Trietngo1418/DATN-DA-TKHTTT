@@ -3,6 +3,7 @@
 // đọc tiến độ cuộn đã làm mượt (`live.u`); sương, vùng bóng, mặt cắt gần xa, độ sâu trường ảnh đổi theo khung.
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
+  Bloom,
   BrightnessContrast,
   DepthOfField,
   EffectComposer,
@@ -12,7 +13,7 @@ import {
   ToneMapping,
   Vignette,
 } from "@react-three/postprocessing";
-import type { DepthOfFieldEffect } from "postprocessing";
+import type { BloomEffect, DepthOfFieldEffect } from "postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -31,6 +32,7 @@ import {
   WebGLRenderTarget,
 } from "three";
 import { Daylight } from "@/three/scene/Daylight";
+import { dusk } from "./chang";
 import { RoadGrass } from "./grass";
 import { SunTint, sunAt } from "./light";
 import { live } from "./live";
@@ -44,7 +46,7 @@ import {
   lensAt,
   rideRate,
 } from "./rig";
-import { clamp, craneMix, stepProgress } from "./story";
+import { clamp, craneMix, lerp, stepProgress } from "./story";
 import { World } from "./World";
 
 type ShadowFocus = { x: number; y: number; z: number; half: number };
@@ -126,11 +128,13 @@ function CameraRig({
   portrait,
   shadow,
   dof,
+  bloom,
   onTick,
 }: {
   portrait: boolean;
   shadow: ShadowFocus;
   dof: React.RefObject<DepthOfFieldEffect | null>;
+  bloom: React.RefObject<BloomEffect | null>;
   onTick: (u: number) => void;
 }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
@@ -168,6 +172,10 @@ function CameraRig({
       const c = craneMix(live.u);
       fog.near = Math.max(420 * (1 - c) + d * 0.9 * c, d * 1.2);
       fog.far = Math.max(2600, d * 4);
+      // Trong phố lúc chập tối, sương sà gần hơn: nhà xa nhòa dần thành lớp, cuối phố không lộ mép dựng.
+      const n = dusk(live.u);
+      fog.near = lerp(fog.near, 90, n);
+      fog.far = lerp(fog.far, 1500, n);
     }
     shadow.x = fr.target[0];
     shadow.y = 0;
@@ -183,6 +191,8 @@ function CameraRig({
       e.cocMaterial.worldFocusRange = lens.range;
       e.bokehScale = lens.scale;
     }
+    // Quầng sáng quanh đèn chỉ có lúc trời chập tối.
+    if (bloom.current) bloom.current.intensity = 0.85 * dusk(live.u);
     onTick(live.u);
   });
   return null;
@@ -269,7 +279,8 @@ function Warmup({ ready }: { ready: number }) {
         queue.current.push(() => warmDraw(gl, scene, rig.target, m));
       });
     };
-    const ids = [setTimeout(run, 120), setTimeout(run, 900)];
+    // Phim trường của chương 6 dựng xong muộn nhất, nên quét thêm hai lượt.
+    const ids = [120, 900, 2600, 6000].map((ms) => setTimeout(run, ms));
     return () => ids.forEach(clearTimeout);
   }, [ready, gl, scene, camera, rig]);
   useFrame(() => {
@@ -344,6 +355,7 @@ export function ModauScene({
   const onSlow = useCallback(() => setSlow(true), []);
   const shadowRef = useRef<ShadowFocus>({ x: 0, y: 0, z: 0, half: 90 });
   const dof = useRef<DepthOfFieldEffect>(null);
+  const bloom = useRef<BloomEffect>(null);
   const first = useMemo(() => frameAt(live.u, portrait), [portrait]);
   return (
     <Canvas
@@ -369,7 +381,13 @@ export function ModauScene({
       <Look ready={ready} sun={sun} />
       <RoadGrass ready={ready} density={slow ? 0 : small ? 0.4 : 1} />
       <World ready={ready} motion={motion} chapter={chapter} portrait={portrait} />
-      <CameraRig portrait={portrait} shadow={shadowRef.current} dof={dof} onTick={onTick} />
+      <CameraRig
+        portrait={portrait}
+        shadow={shadowRef.current}
+        dof={dof}
+        bloom={bloom}
+        onTick={onTick}
+      />
       <FpsMeter stats={stats} onSlow={onSlow} />
       <Warmup ready={ready} />
       {children}
@@ -391,6 +409,18 @@ export function ModauScene({
           <></>
         ) : (
           <DepthOfField ref={dof} worldFocusDistance={10} worldFocusRange={14} bokehScale={0} />
+        )}
+        {off.includes("bloom") ? (
+          <></>
+        ) : (
+          <Bloom
+            ref={bloom}
+            intensity={0}
+            luminanceThreshold={1.1}
+            luminanceSmoothing={0.4}
+            mipmapBlur
+            radius={0.62}
+          />
         )}
         <Vignette offset={0.3} darkness={0.3} />
         <SMAA />

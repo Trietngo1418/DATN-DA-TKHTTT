@@ -19,6 +19,18 @@
 .md-copy .chips {
   z-index: 3;
 }
+/* Chương 6 đi vào chập tối: `--night` chạy 0 → 1, chữ từ mực sang trắng, quầng sáng đổi thành quầng tối. */
+.md-copy .blk[data-stop="6"] .disp,
+.md-copy .blk[data-stop="6"] p.sub {
+  color: color-mix(in oklab, var(--color-ink), var(--color-card) calc(var(--night, 0) * 100%));
+}
+.md-copy .blk[data-stop="6"] .scrim {
+  opacity: calc(1 - var(--night, 0));
+}
+.md-copy .blk[data-stop="6"] .scrim.dark {
+  filter: brightness(0.06);
+  opacity: calc(var(--night, 0) * 0.62);
+}
 /* Chương 1, soi pin từng xe: thẻ trên ghi đông có số pin và vạch mức, nấc đen là ngưỡng cho thuê. `--seen` là số xe
    đã soi, `--row` là thứ tự xe trong hàng; `--on` thành 1 khi lượt soi tới xe đó. */
 .md-copy {

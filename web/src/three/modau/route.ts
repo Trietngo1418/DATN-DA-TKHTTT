@@ -136,6 +136,32 @@ export function nearestS(x: number, z: number): number {
 export const groundY = (x: number, z: number): number =>
   linkRoadY(x - LECH_3_7[0], z - LECH_3_7[1]);
 
+/** Mặt đường bánh xe lăn trên, cao hơn `groundY` chừng này (m) theo quãng: đo bằng tia thẳng xuống trên các GLB (22/12). */
+const TREAD: readonly [s: number, y: number][] = [
+  [2.6, 0.061],
+  [3.4, 0.042],
+  [42, 0.042],
+  [44, 0.05],
+  [171.6, 0.051],
+  [172.4, 0.14],
+  [194.4, 0.14],
+  [195.2, 0.08],
+  [340.6, 0.08],
+  [341.4, 0.14],
+  [348, 0.14],
+  [349, 0.152],
+];
+/** Cao độ mặt đường dưới bánh xe ở quãng `s` của tuyến (m). */
+export function treadY(s: number): number {
+  const [x, z] = pointAt(s);
+  let i = TREAD.findIndex(([a]) => a >= s);
+  if (i < 0) i = TREAD.length;
+  const a = TREAD[Math.max(0, i - 1)];
+  const b = TREAD[Math.min(TREAD.length - 1, i)];
+  const k = b[0] > a[0] ? clamp((s - a[0]) / (b[0] - a[0])) : 0;
+  return groundY(x, z) + a[1] + (b[1] - a[1]) * k;
+}
+
 /** Khoảng cách từ (x, z) tới tuyến (m), chính xác chừng 1 m. */
 export function nearRoute(x: number, z: number): number {
   let d = Number.POSITIVE_INFINITY;

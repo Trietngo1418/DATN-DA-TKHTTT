@@ -53,9 +53,11 @@ const RIDE_S = [0, S_BRIDGE_IN - 34, S_BRIDGE_OUT - 6, S_CROSS + 6, ROUTE_LEN - 
 export const n05RideS = (u: number): number => hermite(RIDE_U, RIDE_S, u);
 
 /** Độ rời của các chi tiết xe: 1 lúc mở trang, 0 khi ráp xong (xe chạm đất). */
-export const explodeAt = (u: number): number => 1 - smooth(ramp(u, 0.004, ASSEMBLED));
+export const explodeAt = (u: number): number => 1 - smooth(ramp(u, 0.003, ASSEMBLED));
 /** Xe ráp xong, bánh chạm đất. */
-export const ASSEMBLED = 0.045;
+export const ASSEMBLED = 0.0265;
+/** 1 khi N-05 còn đứng trước hàng (lúc tháo rời), 0 khi đã lùi vào ô đỗ của nó. */
+export const settleAt = (u: number): number => 1 - smooth(ramp(u, 0.0203, 0.0437));
 
 /** 0 đang khóa (đèn đỏ), 1 đã mở (đèn xanh). */
 export const unlockAt = (u: number): number =>

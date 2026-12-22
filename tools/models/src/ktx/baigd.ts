@@ -13,6 +13,8 @@ import { add, bagParts, box, M, rect } from "./ktx.ts";
 export const GD_ROW_X0 = 315.4;
 export const GD_ROW_Y = 192.2;
 export const GD_SLOT_PX = 0.78 / PX;
+/** Mặt vạch sơn ô đỗ: sân lát dưới mái che cao 0,14–0,152 m trong campus-n. */
+const LINE_Y = 0.158;
 
 /** Ma trận đặt vật theo điểm mặt bằng (x, y), trục s của vật dọc trục x mặt bằng, trục n dọc trục y. */
 function at(x: number, y: number, h = 0): Matrix4 {
@@ -36,9 +38,9 @@ export function baigdModel(): ModelSpec {
   const t0 = at(GD_ROW_X0, GD_ROW_Y);
   for (let k = 0; k <= 10; k++) {
     const s = k * 0.78;
-    add(bag, M.ledLens, box(s - 0.03, 0.03, -1.15, s + 0.03, 0.045, 1.15), t0);
+    add(bag, M.ledLens, box(s - 0.03, LINE_Y - 0.012, -1.15, s + 0.03, LINE_Y, 1.15), t0);
   }
-  add(bag, M.ledLens, box(0, 0.03, -1.15, L, 0.045, -1.09), t0);
+  add(bag, M.ledLens, box(0, LINE_Y - 0.012, -1.15, L, LINE_Y, -1.09), t0);
   // Dock sạc ở đầu hàng (phía x nhỏ), sát mép sau.
   const td = at(GD_ROW_X0 - 1.1, GD_ROW_Y + 1.6);
   add(bag, M.galv, box(-0.25, 0, -0.25, 0.25, 1.25, 0.25), td);

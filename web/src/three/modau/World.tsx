@@ -24,7 +24,8 @@ import { Earth } from "./Earth";
 import { HeroN05 } from "./Hero";
 import { addWind, FallingLeaves, type LeafZone, rippleNormalMap, useTraffic, Wind } from "./Life";
 import { dressAll } from "./look";
-import { CityAndTable } from "./Saban";
+import { CraneLines } from "./Saban";
+import { CampusGate, Dusk, FilmSet } from "./Street";
 import { swapTrees } from "./trees";
 import { HeroSlotGlow, LodVehicles, parkedPoses, RowGlow } from "./Vehicles";
 
@@ -284,6 +285,10 @@ export function World({
         console.error("Không thay được bụi hoa", e),
       );
       swapTrees(root, windOrNull).catch((e: unknown) => console.error("Không thay được cây", e));
+      // Bệ và khối vườn tượng chỉ dựng thô cho góc nhìn từ trên cao của app: ở đây máy lướt sát mặt cỏ thì ẩn đi.
+      root.traverse((o) => {
+        if (/^(statues|sculpture)$/.test(o.name)) o.visible = false;
+      });
     },
     [windOrNull],
   );
@@ -295,31 +300,35 @@ export function World({
     <>
       {/* Mặt đất kéo tới chân trời, chừa ô của đoạn nối để thấy lòng rạch. */}
       <Earth ready={ready} hole={hole} />
-      <CityAndTable ready={ready} wind={windOrNull} />
-      {ready >= 0 ? (
-        <>
-          <Piece file="campus-n.glb" ready={ready} wind={windOrNull} onRoot={onCampus} />
-          <Piece file="ktx.glb" ready={ready} wind={windOrNull} />
-          <LodVehicles poses={parked} detail={detail} />
-          <HeroN05 />
-        </>
-      ) : null}
-      <Piece file="baigd.glb" ready={ready} wind={null} />
-      <RowGlow />
-      {ready >= chapterOf("baigd.glb") ? <HeroSlotGlow /> : null}
-      <Piece file="lienket.glb" ready={ready} wind={windOrNull} onRoot={onLink} />
-      <Piece file="xebuyt.glb" ready={ready} wind={null} at={BUS_AT} yaw={BUS_YAW} />
-      {water ? (
-        <Water
-          geometry={water}
-          ripple={ripple}
-          motion={motion}
-          reflect={!portrait && chapter >= 2 && chapter <= 4}
-          high={chapter >= 5}
-        />
-      ) : null}
-      {/* Xe đạp ngược chiều đi theo tiến độ cuộn, nên vẫn hiện khi giảm chuyển động. */}
-      {linked ? <LodVehicles poses={traffic.poses} detail={detail} step={traffic.step} /> : null}
+      {ready >= chapterOf("mu.glb") ? <CraneLines /> : null}
+      <FilmSet ready={ready} wind={windOrNull} />
+      <Dusk />
+      <CampusGate>
+        {ready >= 0 ? (
+          <>
+            <Piece file="campus-n.glb" ready={ready} wind={windOrNull} onRoot={onCampus} />
+            <Piece file="ktx.glb" ready={ready} wind={windOrNull} />
+            <LodVehicles poses={parked} detail={detail} />
+            <HeroN05 />
+          </>
+        ) : null}
+        <Piece file="baigd.glb" ready={ready} wind={null} />
+        <RowGlow />
+        {ready >= chapterOf("baigd.glb") ? <HeroSlotGlow /> : null}
+        <Piece file="lienket.glb" ready={ready} wind={windOrNull} onRoot={onLink} />
+        <Piece file="xebuyt.glb" ready={ready} wind={null} at={BUS_AT} yaw={BUS_YAW} />
+        {water ? (
+          <Water
+            geometry={water}
+            ripple={ripple}
+            motion={motion}
+            reflect={!portrait && chapter >= 2 && chapter <= 4}
+            high={chapter >= 5}
+          />
+        ) : null}
+        {/* Xe đạp ngược chiều đi theo tiến độ cuộn, nên vẫn hiện khi giảm chuyển động. */}
+        {linked ? <LodVehicles poses={traffic.poses} detail={detail} step={traffic.step} /> : null}
+      </CampusGate>
       {motion ? (
         <>
           <Wind time={wind} />

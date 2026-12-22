@@ -18,8 +18,7 @@
     { "id": "ra-duong-lon", "models": ["mu.glb"] },
     {
       "id": "sang-co-so-b-a",
-      "preloadFrom": 1,
-      "models": ["saban-tuyen.glb", "saban-dao.glb"]
+      "models": ["coso-b.glb"]
     },
     { "id": "ban-do-xe", "models": [] }
   ]

@@ -47,19 +47,19 @@ describe("thước cuộn", () => {
 
   it("đoạn dừng và đoạn chuyển", () => {
     expect(segmentAt(0)).toEqual({ kind: "stop", i: 0, k: 0 });
-    expect(segmentAt(0.065)).toMatchObject({ kind: "move", i: 0 });
+    expect(segmentAt(0.05)).toMatchObject({ kind: "move", i: 0 });
     expect(segmentAt((STOPS[0].b + STOPS[1].a) / 2).k).toBeCloseTo(0.5);
-    expect(segmentAt(0.36)).toMatchObject({ kind: "stop", i: 3 });
+    expect(segmentAt(0.28)).toMatchObject({ kind: "stop", i: 3 });
     expect(segmentAt(1)).toMatchObject({ kind: "stop", i: STOPS.length - 1, k: 1 });
   });
 
   it("chương theo tiến độ và mốc vào thẳng chương", () => {
     expect(chapterAt(0)).toBe(0);
-    expect(chapterAt(0.5)).toBe(4);
-    expect(chapterAt(0.76)).toBe(5);
+    expect(chapterAt(0.4)).toBe(4);
+    expect(chapterAt(0.595)).toBe(5);
     expect(chapterAt(0.99)).toBe(7);
     expect(chapterEntry(0)).toBe(0);
-    expect(chapterEntry(3)).toBe(0.3);
+    expect(chapterEntry(3)).toBe(STOPS[3].a);
     expect(chapterEntry(7)).toBe(1);
     for (let ch = 0; ch < 8; ch++) expect(chapterAt(chapterEntry(ch))).toBe(ch);
     expect(chapterHash(5)).toBe("ra-duong-lon");
@@ -68,18 +68,18 @@ describe("thước cuộn", () => {
 
   it("chữ hiện trong đoạn dừng, tắt ở giữa đoạn chuyển", () => {
     expect(stopOpacity("0", 0)).toBe(1);
-    expect(stopOpacity("0", 0.065)).toBe(0);
-    expect(stopOpacity("4", 0.52)).toBe(1);
-    expect(stopOpacity("4", 0.6)).toBe(0);
+    expect(stopOpacity("0", 0.05)).toBe(0);
+    expect(stopOpacity("4", 0.41)).toBe(1);
+    expect(stopOpacity("4", 0.468)).toBe(0);
     expect(stopOpacity("7", 1)).toBe(1);
   });
 
   it("nắng xoay trong cú lướt 4 → 5, cú cẩu lên sau đoạn mặt đất chương 5", () => {
-    expect(sunMix(0.5)).toBe(0);
-    expect(sunMix(0.625)).toBe(1);
-    expect(sunMix(0.6)).toBeGreaterThan(0);
-    expect(craneMix(0.65)).toBe(0);
-    expect(craneMix(0.76)).toBe(1);
+    expect(sunMix(0.4)).toBe(0);
+    expect(sunMix(0.488)).toBe(1);
+    expect(sunMix(0.468)).toBeGreaterThan(0);
+    expect(craneMix(0.507)).toBe(0);
+    expect(craneMix(0.595)).toBe(1);
   });
 
   it("vị trí cuộn và tiến độ đổi qua lại", () => {

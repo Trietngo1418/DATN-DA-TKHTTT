@@ -267,11 +267,13 @@ const GD_YAW = (() => {
   return Math.atan2(-(bz - az), bx - ax);
 })();
 export const GD_BAY_NAME = "Bãi giảng đường";
+/** Mặt gạch dưới mái che (m), đo trên campus-n: xe đứng trên mặt này. */
+const GD_TOP = 0.152;
 
 /** Tâm ô thứ i của Bãi giảng đường và hướng đầu xe. */
 export function gdSlot(i: number): { at: [number, number, number]; yaw: number } {
   const [x, z] = planToScene([GD_ROW_X0 + GD_SLOT * (i + 0.5), GD_ROW_Y]);
-  return { at: [x, 0.04, z], yaw: GD_YAW };
+  return { at: [x, GD_TOP, z], yaw: GD_YAW };
 }
 
 /** Chương 1: ô đỗ của xe vừa soi xong sáng lên, bạc hà là đi được, đỏ là pin yếu. */
