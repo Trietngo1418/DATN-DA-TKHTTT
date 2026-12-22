@@ -12,9 +12,10 @@ const lotName = (name: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-/** Bãi: xe dùng được là vạch đặc, xe còn thiếu là vạch viền đỏ, xe dư là vạch xám. */
+/** Bãi: vạch đặc là xe phải giữ, viền đỏ là xe còn thiếu, vàng là xe cần kiểm, xám là xe chở đi được. */
 function LotRow({ lot, onPick }: { lot: Lot; onPick: () => void }) {
   const bars = Math.max(lot.usable, lot.need);
+  const keep = lot.usable - lot.held - lot.spare;
   return (
     <li>
       <button
@@ -32,9 +33,11 @@ function LotRow({ lot, onPick }: { lot: Lot; onPick: () => void }) {
                 "h-3.5 min-w-0 max-w-[9px] flex-1 rounded-[3px]",
                 i >= lot.usable
                   ? "border-[1.5px] border-danger"
-                  : i < lot.need
+                  : i < keep
                     ? "bg-ink"
-                    : "bg-line",
+                    : i < keep + lot.held
+                      ? "bg-warning"
+                      : "bg-line",
               )}
             />
           ))}
@@ -45,7 +48,7 @@ function LotRow({ lot, onPick }: { lot: Lot; onPick: () => void }) {
             lot.gap < 0 ? "text-danger-strong" : "text-ink",
           )}
         >
-          {lot.gap < 0 ? T.lotShort(-lot.gap) : lot.gap > 0 ? T.lotSpare(lot.gap) : T.lotEven}
+          {lot.gap < 0 ? T.lotShort(-lot.gap) : lot.spare > 0 ? T.lotSpare(lot.spare) : T.lotEven}
         </span>
       </button>
     </li>
@@ -66,8 +69,8 @@ export function LotPanel({
   onPickLot: (id: string) => void;
 }) {
   const { worst } = plan;
-  const held = plan.lots.filter((l) => l.gap > 0).flatMap((l) => checks.get(l.id) ?? []);
-  // Vì sao bãi dư nhiều mà chở được ít: khung kế tiếp cần xe, và xe cần kiểm phải giữ lại.
+  const held = plan.lots.filter((l) => l.held > 0).flatMap((l) => checks.get(l.id) ?? []);
+  // Vì sao chở không đủ: khung kế tiếp cần xe; vạch vàng là xe cần kiểm, phải giữ lại.
   const why = (
     <>
       {plan.keeps.map((l) => (
@@ -77,22 +80,30 @@ export function LotPanel({
         </p>
       ))}
       {held.length ? (
-        <p className="m-0 mt-2 text-body-md text-ink-secondary">
-          <span className="font-semibold text-ink num">{held.join(", ")}</span> {S.keyHeld}
+        <p className="m-0 mt-2 flex items-baseline gap-2 text-body-md text-ink-secondary">
+          <span aria-hidden className="h-3 w-[9px] shrink-0 rounded-[3px] bg-warning" />
+          <span>
+            <span className="font-semibold text-ink num">{held.join(", ")}</span> {S.keyHeld}
+          </span>
         </p>
       ) : null}
     </>
   );
   const n = plan.moves.reduce((a, m) => a + m.n, 0);
-  const codes = plan.moves.flatMap((m) => skip.get(m.from.id) ?? []);
+  const codes = [...new Set(plan.moves.flatMap((m) => skip.get(m.from.id) ?? []))];
+  const receivers = [...new Set(plan.moves.map((m) => m.to))];
   const [, month, day] = plan.day.split("-").map(Number);
   const order = worst
     ? [
-        S.order(
-          plan.moves.map((m) => S.movePart(m.n, lowFirst(stationShort(m.from.name)))),
-          worst.name,
-          T.hour(plan.hour),
-          `${day}/${month}`,
+        ...receivers.map((to) =>
+          S.order(
+            plan.moves
+              .filter((m) => m.to === to)
+              .map((m) => S.movePart(m.n, lowFirst(stationShort(m.from.name)))),
+            to.name,
+            T.hour(plan.hour),
+            `${day}/${month}`,
+          ),
         ),
         codes.length ? S.orderSkip(codes.join(", ")) : null,
       ]
@@ -122,11 +133,11 @@ export function LotPanel({
         <>
           <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-body-md text-ink">
             {plan.moves.map((m) => (
-              <li key={m.from.id} className="flex justify-between gap-3">
+              <li key={`${m.from.id}-${m.to.id}`} className="flex justify-between gap-3">
                 <span>
                   {lotName(m.from.name)} <span aria-hidden>→</span>{" "}
                   <span className="sr-only">{T.moveTo}</span>
-                  {lotName(worst.name)}
+                  {lotName(m.to.name)}
                 </span>
                 <b className="font-semibold num">{S.vehicles(m.n)}</b>
               </li>

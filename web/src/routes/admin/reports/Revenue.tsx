@@ -1,9 +1,6 @@
-// Tab Doanh thu (QT-24, QT-26), chỉ Quản trị viên. Làm lại 21/12/2026 theo hướng D1 "tiêu đề là kết
-// luận" (`audit-ui-2026-12-21/report-redo/JUDGE.md`): một câu to nói kỳ thu bao nhiêu và đổi bao nhiêu
-// so với kỳ trước, câu dưới nói vì khoản nào; khiếu nại chờ là một dòng việc có nút viền; hai hình
-// chứng minh: thanh lệch theo loại xe (phần hụt đỏ, phần tăng xám đậm) và doanh thu 30 ngày có nền cuối
-// tuần với hai vạch trung bình; bảng tiền mỗi chuyến theo loại xe mở sang bảng giá; nút xuất Excel.
-// Trang không có nút tô đầy: không có việc chính nào thuộc về trang tiền.
+// Tab Doanh thu (QT-24, QT-26, FR-37), chỉ Quản trị viên. Bản 22/12/2026 đọc theo thứ tự: kỳ thu bao nhiêu
+// và đổi bao nhiêu; đổi vì đâu (người đi × chuyến mỗi người × tiền mỗi chuyến); ngày nào thu tốt; loại xe
+// nào đáng tiền và tiền đến từ khoản nào của bảng giá. Trang không có nút tô đầy.
 import { type ReactNode, useMemo, useState } from "react";
 import { Button } from "@/components/Button";
 import { VehicleDot } from "@/components/VehicleDot";
@@ -14,14 +11,15 @@ import { formatDecimal, formatMoney, formatNumber, formatPercentFromRatio } from
 import { cn } from "@/lib/utils";
 import { ADMIN_PATHS } from "../nav";
 import { Card, tableClass, tdClass, thClass } from "../ui";
-import { DailyBars, DeltaBars } from "./decisionCharts";
+import { DailyBars } from "./decisionCharts";
 import { downloadRevenueXlsx, useReportFilters, useRevenue } from "./queries";
 import { ReportsFrame } from "./Reports";
 import {
   change,
+  mainDriver,
   periodRange,
-  previousRange,
-  revenueDriver,
+  type RevenueDriver,
+  revenueTree,
   shortDay,
   weekendShare,
 } from "./reportData";
@@ -52,16 +50,9 @@ function moneyTick(v: number): string {
   return V.million(formatDecimal(v / 1_000_000));
 }
 
-/** Đổi tiền ra "−175 nghìn", "+31 nghìn", "−1,38 triệu"; dưới một nghìn theo đồng. */
-function deltaMoney(d: number): string {
-  const sign = d > 0 ? "+" : "";
-  if (Math.abs(d) < 1000) return `${sign}${formatMoney(d)}`;
-  if (Math.abs(d) < 1_000_000) return `${sign}${V.thousand(formatNumber(d / 1000))}`;
-  const m = Math.round(Math.abs(d) / 10_000) / 100;
-  return `${d < 0 ? "−" : sign}${V.million(m.toLocaleString("vi-VN", { maximumFractionDigits: 2 }))}`;
-}
-
 const prevRevenue = (t: TypeRow) => t.prev_fares - t.prev_refunds;
+/** Đổi so với kỳ trước: "+8%", "−23%"; dưới nửa phần trăm là "0%". */
+const signed = (r: number) => `${r >= 0.005 ? "+" : r <= -0.005 ? "−" : ""}${pct(r)}`;
 
 function TypeName({ t }: { t: TypeRow["vehicle_type"] }) {
   return (
@@ -73,17 +64,74 @@ function TypeName({ t }: { t: TypeRow["vehicle_type"] }) {
 }
 
 function why(r: RevenueData): string | null {
-  const d = revenueDriver(r);
-  if (d?.kind === "trips")
-    return d.amount > 0
-      ? R.whyMoreTrips(lower(d.vehicleType))
-      : R.whyFewerTrips(lower(d.vehicleType));
-  if (d?.kind === "fare")
-    return d.amount > 0
-      ? R.whyHigherFare(lower(d.vehicleType))
-      : R.whyLowerFare(lower(d.vehicleType));
-  if (d?.kind === "refunds") return d.amount > 0 ? R.whyFewerRefunds : R.whyMoreRefunds;
-  return null;
+  const { now, prev } = revenueTree(r);
+  const d = now && prev ? mainDriver(now, prev) : null;
+  return d ? V.why[d][r.total > r.previous_total ? 1 : 0] : null;
+}
+
+/** Doanh thu tách ba thừa số, mỗi thừa số kèm kỳ trước; thừa số kéo mạnh nhất được tô. */
+function Tree({ r, compare }: { r: RevenueData; compare: boolean }) {
+  const { now, prev } = revenueTree(r);
+  if (!now) return null;
+  // Gần bằng kỳ trước thì không có thừa số nào đáng tô, số tổng cũng không tô đỏ.
+  const total = compare ? change(r.total, r.previous_total) : null;
+  const flat = total !== null && Math.abs(total) < FLAT;
+  const main = compare && prev && !flat ? mainDriver(now, prev) : null;
+  const show: Record<RevenueDriver, (v: number) => string> = {
+    renters: formatNumber,
+    tripsEach: formatDecimal,
+    perTrip: (v) => formatMoney(Math.round(v)),
+  };
+  const cell = (key: RevenueDriver | "total", value: string, a: number, b: number | null) => {
+    const d = b ? a / b - 1 : null;
+    const hot = key === main && d !== null;
+    return (
+      <div
+        className={cn("flex min-w-0 flex-col gap-1 rounded-md px-2 py-3 xl:px-4", hot && "bg-mist")}
+      >
+        <span className="whitespace-nowrap font-display font-semibold text-ink text-title-page leading-none num xl:text-display-xs">
+          {value}
+        </span>
+        <span className="text-body-lg text-ink">{V.part[key]}</span>
+        {d !== null && b !== null ? (
+          <span className="whitespace-nowrap text-body-md text-ink-secondary num">
+            <span
+              className={cn(
+                "font-semibold",
+                key === "total" && flat
+                  ? null
+                  : d <= -0.005
+                    ? "text-danger-strong"
+                    : d >= 0.005
+                      ? "text-status-available"
+                      : null,
+              )}
+            >
+              {signed(d)}
+            </span>{" "}
+            {key === "total" ? null : V.partPrev(show[key](b))}
+          </span>
+        ) : null}
+      </div>
+    );
+  };
+  const sign = (t: string) => (
+    <span aria-hidden className="self-start pt-3 text-ink-tertiary text-title-page">
+      {t}
+    </span>
+  );
+  const old = compare ? prev : null;
+  return (
+    <div className="-mx-2 grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1.2fr] xl:-mx-4 xl:gap-x-2">
+      {cell("renters", show.renters(now.renters), now.renters, old?.renters ?? null)}
+      {sign("×")}
+      {cell("tripsEach", show.tripsEach(now.tripsEach), now.tripsEach, old?.tripsEach ?? null)}
+      {sign("×")}
+      {cell("perTrip", show.perTrip(now.perTrip), now.perTrip, old?.perTrip ?? null)}
+      {sign("=")}
+      {cell("total", formatMoney(r.total), r.total, compare ? r.previous_total : null)}
+    </div>
+  );
 }
 
 function RevenueLead({ r, period, compare }: { r: RevenueData; period: string; compare: boolean }) {
@@ -116,37 +164,6 @@ function RevenueLead({ r, period, compare }: { r: RevenueData; period: string; c
               : why(r)
       }
     />
-  );
-}
-
-function Delta({ r, prevText }: { r: RevenueData; prevText: string }) {
-  const rows = r.by_type.map((t) => ({ t, d: t.revenue - prevRevenue(t) }));
-  const total = rows.reduce((s, x) => s + x.d, 0);
-  const worst = [...rows].sort((a, b) => a.d - b.d)[0];
-  const best = [...rows].sort((a, b) => b.d - a.d)[0];
-  if (rows.every((x) => x.d === 0)) return null;
-  const title =
-    total < 0 && worst && worst.d < 0
-      ? V.deltaDown(lower(worst.t.vehicle_type))
-      : best && best.d > 0
-        ? V.deltaUp(lower(best.t.vehicle_type))
-        : V.deltaDown(lower(worst.t.vehicle_type));
-  return (
-    <div className="min-w-0">
-      <SectionHead title={title} sub={V.deltaSub(prevText)} />
-      <DeltaBars
-        label={V.deltaLabel}
-        rows={[
-          ...rows.map(({ t, d }) => ({
-            key: t.vehicle_type,
-            label: <TypeName t={t.vehicle_type} />,
-            value: d,
-            text: deltaMoney(d),
-          })),
-          { key: "total", label: V.deltaTotal, value: total, text: deltaMoney(total), total: true },
-        ]}
-      />
-    </div>
   );
 }
 
@@ -184,13 +201,22 @@ function Daily({
   );
 }
 
+/** Ba khoản của bảng giá, đậm tới nhạt một màu. */
+const PARTS = [
+  { key: "unlock", field: "unlock_fares", tone: "bg-vehicle-teal", ink: "text-card" },
+  { key: "minute", field: "minute_fares", tone: "bg-vehicle-teal/40", ink: "text-ink" },
+  { key: "distance", field: "distance_fares", tone: "bg-line", ink: "text-ink" },
+] as const;
+
 function PriceTable({
   r,
   rangeText,
   conclude,
+  compare,
 }: {
   r: RevenueData;
   rangeText: string;
+  compare: boolean;
   /** "Hôm nay" ít chuyến: không rút ra "gấp mấy lần". */
   conclude: boolean;
 }) {
@@ -216,45 +242,84 @@ function PriceTable({
         sub={V.priceSub(rangeText)}
         aside={<OutlineLink to={ADMIN_PATHS.tariffs}>{S.openTariffs}</OutlineLink>}
       />
-      <table className={tableClass}>
+      <table className={cn(tableClass, "[&_:is(td,th)]:max-xl:px-2")}>
         <thead>
           <tr>
             <th className={thClass}>{S.colType}</th>
-            <th className={cn(thClass, "w-[34%] text-right")}>{V.colPerVehicle}</th>
-            <th className={cn(thClass, "text-right")}>{V.colPerTrip}</th>
-            <th className={cn(thClass, "text-right")}>{S.colTrips}</th>
+            <th className={cn(thClass, "whitespace-normal xl:w-[24%]")}>{V.colPerVehicle}</th>
             <th className={cn(thClass, "text-right")}>{R.revenue}</th>
+            {compare ? <th className={cn(thClass, "text-right")}>{S.colChange}</th> : null}
+            <th className={cn(thClass, "text-right")}>{V.colPerTrip}</th>
+            <th className={cn(thClass, "w-[30%] whitespace-normal xl:w-[32%] xl:pl-10")}>
+              <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                {V.colFrom}
+                {PARTS.map((p) => (
+                  <span key={p.key} className="flex items-center gap-1.5 font-normal">
+                    <span aria-hidden className={cn("size-3 rounded-xs", p.tone)} />
+                    {V.from[p.key]}
+                  </span>
+                ))}
+              </span>
+            </th>
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ t, perTrip }) => (
-            <tr key={t.vehicle_type} className="h-14">
-              <td className={cn(tdClass, "text-body-lg")}>
-                <TypeName t={t.vehicle_type} />
-              </td>
-              <td className={tdClass}>
-                <span className="flex items-center justify-end gap-3">
-                  <span
-                    aria-hidden
-                    className="h-3.5 rounded-xs bg-vehicle-teal"
-                    style={{ width: `${(t.per_vehicle_day / top.t.per_vehicle_day) * 60}%` }}
-                  />
-                  <span className="min-w-[80px] text-right font-semibold text-body-lg num">
-                    {formatMoney(Math.round(t.per_vehicle_day))}
+          {rows.map(({ t, perTrip }) => {
+            const old = prevRevenue(t);
+            return (
+              <tr key={t.vehicle_type} className="h-14">
+                <td className={cn(tdClass, "text-body-lg")}>
+                  <TypeName t={t.vehicle_type} />
+                </td>
+                <td className={tdClass}>
+                  <span className="flex items-center gap-3">
+                    <span
+                      aria-hidden
+                      className="hidden h-3.5 rounded-xs bg-vehicle-teal xl:block"
+                      style={{ width: `${(t.per_vehicle_day / top.t.per_vehicle_day) * 55}%` }}
+                    />
+                    <span className="whitespace-nowrap font-semibold text-body-lg num">
+                      {formatMoney(Math.round(t.per_vehicle_day))}
+                    </span>
                   </span>
-                </span>
-              </td>
-              <td className={cn(tdClass, "text-right text-body-lg num")}>
-                {formatMoney(Math.round(perTrip / 10) * 10)}
-              </td>
-              <td className={cn(tdClass, "text-right text-body-lg num")}>
-                {formatNumber(t.trips)}
-              </td>
-              <td className={cn(tdClass, "text-right text-body-lg num")}>
-                {formatMoney(t.revenue)}
-              </td>
-            </tr>
-          ))}
+                </td>
+                <td className={cn(tdClass, "text-right text-body-lg num")}>
+                  {formatMoney(t.revenue)}
+                </td>
+                {compare ? (
+                  <td className={cn(tdClass, "text-right text-body-lg num")}>
+                    {old > 0 ? signed(t.revenue / old - 1) : "—"}
+                  </td>
+                ) : null}
+                <td className={cn(tdClass, "text-right text-body-lg num")}>
+                  {formatMoney(Math.round(perTrip / 10) * 10)}
+                </td>
+                <td className={cn(tdClass, "xl:pl-10")}>
+                  <span className="flex h-7 gap-0.5">
+                    {PARTS.map((p) => {
+                      const v = t.fares > 0 ? t[p.field] / t.fares : 0;
+                      return v > 0 ? (
+                        <span
+                          key={p.key}
+                          title={`${V.from[p.key]} ${pct(v)}`}
+                          className={cn(
+                            "flex items-center justify-center overflow-hidden rounded-xs text-body-md num",
+                            p.tone,
+                            p.ink,
+                          )}
+                          style={{ width: `${v * 100}%` }}
+                        >
+                          {v >= 0.12 ? (
+                            <span className={cn(v < 0.3 && "hidden xl:inline")}>{pct(v)}</span>
+                          ) : null}
+                        </span>
+                      ) : null;
+                    })}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </section>
@@ -266,14 +331,12 @@ export function Revenue() {
   const now = useMemo(() => new Date(), []);
   const range = useMemo(() => periodRange(filters.period, now), [filters.period, now]);
   const range30 = useMemo(() => periodRange("30", now), [now]);
-  const prevRange = useMemo(() => previousRange(range), [range]);
   const rev = useRevenue(range, filters.type);
   const rev30 = useRevenue(range30, filters.type);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
 
   const rangeText = T.range(shortDay(range.start), shortDay(range.end));
-  const prevText = T.range(shortDay(prevRange.start), shortDay(prevRange.end));
   const frame = (body: ReactNode) => (
     <ReportsFrame
       filters={filters}
@@ -317,33 +380,24 @@ export function Revenue() {
   const days30 = rev30.data?.days ?? [];
   // "Hôm nay" chưa hết ngày: không so với cả ngày hôm qua.
   const today = filters.period === "hom-nay";
-  const showDelta = !today && r.prev_comparable && r.by_type.length > 1;
+  const compare = !today && r.prev_comparable;
 
   return frame(
     <Sheet>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-8">
         <RevenueLead r={r} period={period} compare={!today} />
+        <Tree r={r} compare={compare} />
       </div>
-      {showDelta || days30.length ? (
-        <div
-          className={cn(
-            "grid gap-12",
-            showDelta && days30.length ? "xl:grid-cols-2" : "grid-cols-1",
-          )}
-        >
-          {showDelta ? <Delta r={r} prevText={prevText} /> : null}
-          {days30.length ? (
-            <Daily
-              days={days30}
-              from={today || filters.period === "30" ? "9999-12-31" : range.start}
-              sub={today || filters.period === "30" ? "plain" : "highlight"}
-              rangeText={T.range(shortDay(range30.start), shortDay(range30.end))}
-            />
-          ) : null}
-        </div>
+      {days30.length ? (
+        <Daily
+          days={days30}
+          from={today || filters.period === "30" ? "9999-12-31" : range.start}
+          sub={today || filters.period === "30" ? "plain" : "highlight"}
+          rangeText={T.range(shortDay(range30.start), shortDay(range30.end))}
+        />
       ) : null}
       <Rule />
-      <PriceTable r={r} rangeText={rangeText} conclude={!today} />
+      <PriceTable r={r} rangeText={rangeText} conclude={!today} compare={compare} />
       <div className="-mt-8 flex flex-wrap items-center justify-between gap-4">
         <p className="m-0 text-body-lg text-ink-secondary">
           {r.refunds > 0 ? V.refunds(formatMoney(r.refunds), r.refunded_complaints) : V.noRefund}

@@ -47,6 +47,20 @@ export type JobText = {
   late: string | null;
 };
 
+/** Xe hết phiếu hỏng mà vẫn ngừng cho thuê, không ai đang kiểm: phải có người cho thuê lại. */
+export const isWaiting = (j: Pick<Job, "kind" | "reports" | "checking" | "todo">): boolean =>
+  j.kind === "repair" && !j.todo && !j.reports.length && !j.checking;
+
+/** Việc cần người bấm: chưa ai làm, hoặc xe chờ cho thuê lại. Thanh bên, chuông và trang cùng đếm. */
+export const needsHand = (j: Pick<Job, "kind" | "reports" | "checking" | "todo">): boolean =>
+  j.todo || isWaiting(j);
+
+/** Việc người đang đăng nhập đã nhận mà chưa xong. */
+export const isMine = (
+  j: Pick<Job, "kind" | "reports" | "checking" | "todo" | "assignee_id">,
+  me: string | null,
+): boolean => !!me && j.assignee_id === me && !needsHand(j);
+
 const SEPARATE = new Set<string>(["moving_without_trip", "out_of_zone"]);
 
 export function jobText(j: Job, me: string | null, now: number): JobText {
@@ -157,13 +171,18 @@ export function waitsForTrip(
 export const mapPath = (vehicleId: string) => `${ADMIN_PATHS.fleetMap}?xe=${vehicleId}`;
 export const reportPath = (id: string) => `${ADMIN_PATHS.jobs}?phieu=${id}`;
 
-/** Bấm cả dòng: xe hỏng mở phiếu, quên trả xe mở chuyến, còn lại mở xe trên bản đồ. */
+export const carPath = (vehicleId: string) => `${ADMIN_PATHS.vehicles}?xe=${vehicleId}`;
+
+/** Bấm cả dòng: xe hỏng mở phiếu, quên trả xe mở chuyến, việc của chính chiếc xe (kiểm, sạc, chờ cho
+ *  thuê) mở xe ở Danh sách xe; chỉ việc cần biết xe đang ở đâu mới mở bản đồ. */
 export function jobPath(
   j: Pick<Job, "kind" | "reports" | "alert_kind" | "trip" | "vehicle_id">,
 ): string {
   if (j.kind === "repair" && j.reports[0]) return reportPath(j.reports[0].id);
   if (j.alert_kind === "long_trip" && j.trip) return tripPath(j.trip.id);
-  return mapPath(j.vehicle_id);
+  return j.kind === "repair" || j.alert_kind === "low_battery"
+    ? carPath(j.vehicle_id)
+    : mapPath(j.vehicle_id);
 }
 
 // --- Tab "Đã xong" -------------------------------------------------------------------------------

@@ -56,6 +56,7 @@ const slot = (start: string, predicted: number) => ({
   predicted_rentals: predicted,
   predicted_low: 0,
   predicted_high: 99,
+  vehicles_needed: Math.ceil(predicted),
   suggestion: "keep" as const,
   suggestion_label: "",
 });
@@ -118,18 +119,31 @@ describe("bãi thiếu xe", () => {
       ["n1", 12, -3],
       ["qt", 6, 2],
     ]);
-    expect(p?.moves.map((m) => [m.from.id, m.n])).toEqual([["qt", 2]]);
+    expect(p?.moves.map((m) => [m.from.id, m.to.id, m.n])).toEqual([["qt", "kt", 2]]);
+    expect(p?.lots.map((l) => l.spare)).toEqual([0, 0, 2]);
+  });
+
+  it("dư nhiều thì chở cho mọi bãi thiếu, thiếu nhiều trước", () => {
+    const p = lotPlan(FC, "N", new Map([...usable, ["qt", 20]]), NOW);
+    expect(p?.moves.map((m) => [m.from.id, m.to.id, m.n])).toEqual([
+      ["qt", "kt", 8],
+      ["qt", "n1", 3],
+    ]);
   });
 
   it("xe cần kiểm trừ khỏi phần dư; phần dư toàn xe cần kiểm thì không chở", () => {
     expect(lotPlan(FC, "N", usable, NOW, new Map([["qt", 1]]))?.moves[0].n).toBe(1);
     expect(lotPlan(FC, "N", usable, NOW, new Map([["qt", 2]]))?.moves).toEqual([]);
+    expect(lotPlan(FC, "N", usable, NOW, new Map([["qt", 5]]))?.lots[2]).toMatchObject({
+      held: 2,
+      spare: 0,
+    });
   });
 
   it("bãi cho phải đủ xe ở khung kế tiếp trong ngày", () => {
     const fc = FC.map((s) =>
       s.station_id === "qt"
-        ? { ...s, slots: s.slots.map((x, i) => (i === 1 ? { ...x, predicted_rentals: 6.5 } : x)) }
+        ? { ...s, slots: s.slots.map((x, i) => (i === 1 ? { ...x, vehicles_needed: 7 } : x)) }
         : s,
     );
     const p = lotPlan(fc, "N", usable, NOW);

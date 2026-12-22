@@ -12,7 +12,8 @@ import { InlineConfirm } from "@/components/InlineConfirm";
 import { ListSkeleton, LoadError } from "@/components/LoadState";
 import { StateTag } from "@/components/StateTag";
 import { SHELL_TEXT, VEHICLES_TEXT as T } from "@/copy/admin";
-import { JOBS_TEXT } from "@/copy/jobs";
+import { DAMAGE_SEVERITY_TEXT } from "@/copy/damage";
+import { JOBS_TEXT, PART_TEXT } from "@/copy/jobs";
 import { capFirst, stationShort } from "@/copy/reportDecide";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { MAINTENANCE_BLOCK_TEXT, PANEL_TEXT } from "@/copy/vehiclePanel";
@@ -25,10 +26,13 @@ import { SOFT_DISABLED, useVehicleCommands } from "../fleet/vehicleCommands";
 import { adminErrorText } from "../forms";
 import { JobButton } from "../jobs/JobButton";
 import { JobSay } from "../jobs/JobSay";
-import { type Job, jobText, mapPath } from "../jobs/jobData";
+import { faultText, type Job, jobText, mapPath, reportPath } from "../jobs/jobData";
 import { stepError, useStartStep } from "../jobs/queries";
+import { useFrom } from "../jobs/useFrom";
 import { adminKeys, usePermissions } from "../queries";
 import { type StaffTrip, tripMinutes } from "../renters/renterData";
+import { useFailureRisk } from "../risk/queries";
+import { damageSpots } from "../risk/riskData";
 import { MENU_BOX, MENU_ITEM, usePerms } from "../shell";
 import { tripPath } from "../trips/tripData";
 import { Card } from "../ui";
@@ -248,9 +252,64 @@ function JobBlock({
       >
         <JobSay t={t} size="lg" />
       </Say>
+      {job.checking ? <Faults vehicleId={job.vehicle_id} /> : null}
       <JobButton job={job} primary={primary} className="mt-3.5" onDone={onDone} />
+      <Tickets job={job} />
     </>
   );
+}
+
+/** Phiếu kiểm: chỗ xe này hay bị báo hỏng, để biết kiểm chỗ nào trước. */
+function Faults({ vehicleId }: { vehicleId: string }) {
+  const item = useFailureRisk().data?.items.find((i) => i.vehicle_id === vehicleId);
+  const spots = item ? damageSpots(item) : [];
+  if (!spots.length) return null;
+  return (
+    <p className="m-0 mt-2 text-body-md text-ink num">
+      {JOBS_TEXT.faults(
+        spots.map((s) => JOBS_TEXT.faultCount(PART_TEXT[s.category], s.count)).join(", "),
+      )}
+    </p>
+  );
+}
+
+/** Các phiếu hỏng đang mở của xe: bấm là mở phiếu, xong thì quay lại đúng xe này. */
+function Tickets({ job }: { job: Job }) {
+  const from = useFrom();
+  const canOpen = usePerms().has("damage.handle");
+  if (!job.reports.length || !canOpen) return null;
+  return (
+    <ul className="m-0 mt-3 list-none p-0">
+      {job.reports.map((r) => (
+        <li key={r.id} className="border-line border-t last:border-b">
+          <Link
+            to={reportPath(r.id)}
+            // Xe mở sẵn không nằm trên URL: ghi rõ để quay về vẫn đúng xe.
+            state={{ from: withCar(from.from, job.vehicle_id) }}
+            aria-label={`${PANEL_TEXT.openDamage}, ${faultText([r.category])}`}
+            className="-mx-2 flex items-center justify-between gap-2 rounded-sm px-2 py-2.5 text-body-md text-ink no-underline num hover:bg-mist"
+          >
+            <span>
+              <span className="font-medium">{PANEL_TEXT.openDamage}</span>
+              <span className="text-ink-secondary">
+                {" · "}
+                {faultText([r.category]).toLowerCase()}
+                {r.severity ? `, ${DAMAGE_SEVERITY_TEXT[r.severity].toLowerCase()}` : null}
+              </span>
+            </span>
+            <Icon name="chev" size={18} className="shrink-0 text-ink-tertiary" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function withCar(path: string, vehicleId: string): string {
+  const [base, query] = path.split("?");
+  const p = new URLSearchParams(query);
+  p.set("xe", vehicleId);
+  return `${base}?${p}`;
 }
 
 /** Pin yếu mà không có việc nào đang mở (cảnh báo đã bị đóng): vẫn có nút mang đi sạc. */

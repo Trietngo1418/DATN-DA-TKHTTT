@@ -3,9 +3,11 @@ import {
   canStep,
   doneText,
   faultText,
+  isMine,
   type Job,
   jobPath,
   jobText,
+  needsHand,
   readFilter,
   stepLabel,
   writeFilter,
@@ -51,6 +53,23 @@ const job = (over: Partial<Job> = {}): Job => ({
 
 const alert = (over: Partial<Job>): Job =>
   job({ kind: "alert", key: "alert:a1", alert_id: "a1", reports: [], ...over });
+
+describe("việc của ai", () => {
+  it("đang làm thì là của người nhận, không phải của người khác", () => {
+    const taken = job({ todo: false, assignee_id: "me" });
+    expect([isMine(taken, "me"), isMine(taken, "khac"), isMine(taken, null)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(needsHand(taken)).toBe(false);
+  });
+  it("xe hết phiếu mà chưa cho thuê lại là việc cần người bấm; đang kiểm thì không", () => {
+    const idle = job({ todo: false, reports: [], assignee_id: "me" });
+    expect([needsHand(idle), isMine(idle, "me")]).toEqual([true, false]);
+    expect(needsHand({ ...idle, checking: true })).toBe(false);
+  });
+});
 
 describe("câu của một việc", () => {
   it("xe hỏng: hỏng gì, còn cho thuê thì tô đỏ, ai báo bao lâu", () => {
@@ -160,6 +179,8 @@ describe("đường dẫn", () => {
   it("dòng xe hỏng mở phiếu, còn lại mở xe trên bản đồ", () => {
     expect(jobPath(job())).toBe("/admin/viec-can-lam?phieu=r1");
     expect(jobPath(alert({ alert_kind: "offline" }))).toBe("/admin?xe=v4");
+    expect(jobPath(job({ reports: [], checking: true }))).toBe("/admin/xe?xe=v4");
+    expect(jobPath(alert({ alert_kind: "low_battery" }))).toBe("/admin/xe?xe=v4");
   });
 
   it("bộ lọc Đã xong đi một vòng ghi rồi đọc, giá trị lạ bị bỏ", () => {

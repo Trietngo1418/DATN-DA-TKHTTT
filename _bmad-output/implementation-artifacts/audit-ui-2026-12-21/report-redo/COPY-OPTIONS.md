@@ -280,3 +280,159 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 - c. Công suất bãi
 - d. Xe đỗ trên số chỗ
 - e. Số chỗ đã dùng
+
+## Khiếu nại cước và các màn thiết lập (22/12)
+
+### R38. Câu đầu trang Khiếu nại cước
+- ★ a. 2 khiếu nại đang chờ, lâu nhất 12 ngày
+- b. 2 người đang chờ trả lời, lâu nhất 12 ngày
+- c. Còn 2 khiếu nại chưa xét, lâu nhất 12 ngày
+- d. 2 khiếu nại chưa trả lời, cũ nhất 12 ngày
+- e. Có 2 khiếu nại cần xét, lâu nhất đã 12 ngày
+
+### R39. Chọn mức hoàn (các ô: người thuê xin, tiền theo km)
+- ★ a. Hoàn bao nhiêu / Người thuê xin / Tiền theo km
+- b. Chọn số tiền hoàn / Người thuê đề nghị / Phần tiền km
+- c. Mức hoàn / Số người thuê xin / Tiền km của chuyến
+- d. Hoàn lại mấy đồng / Theo yêu cầu / Theo số km
+- e. Số tiền trả lại / Người thuê muốn / Tiền quãng đường
+
+### R40. Hai dòng đối chiếu quãng đường
+- ★ a. Đường thẳng giữa hai đầu chuyến / Quãng đường tính tiền
+- b. Từ chỗ mở khóa tới chỗ trả xe / Quãng đường đã tính tiền
+- c. Khoảng cách hai bãi / Số km tính tiền
+- d. Đi thẳng thì bao xa / Hệ thống tính bao xa
+- e. Khoảng cách theo đường thẳng / Khoảng cách đã tính cước
+
+### R41. Dòng dưới nút hoàn tiền
+- ★ a. Người thuê nhận thông báo ngay và khoản này không sửa lại được.
+- b. Bấm xong là người thuê được báo, không sửa lại được nữa.
+- c. Tiền vào ví người thuê ngay, không rút lại được.
+- d. Hoàn xong thì không sửa được số tiền nữa.
+- e. Người thuê được báo ngay khi bạn bấm, và không hoàn tác được.
+
+### R42. Cột so giá trên Bảng giá
+- ★ a. Chuyến 10 phút, 2 km
+- b. Đi 10 phút, 2 km hết
+- c. Tiền một chuyến 10 phút, 2 km
+- d. Ví dụ đi 10 phút, 2 km
+- e. Chuyến mẫu 10 phút, 2 km
+
+### R43. Nút đặt giá mới
+- ★ a. Hẹn giá mới
+- b. Lưu giá mới
+- c. Áp dụng giá mới
+- d. Đặt lịch đổi giá
+- e. Đổi giá từ ngày này
+
+### R44. Vùng hoạt động
+- ★ a. Chỉ chạy trong khuôn viên / Chạy được giữa các cơ sở
+- b. Trong khuôn viên trường / Đi được từ cơ sở này sang cơ sở kia
+- c. Không ra khỏi cơ sở / Ra đường giữa các cơ sở được
+- d. Chỉ trong sân trường / Đi được giữa ba cơ sở
+- e. Chạy trong trường / Chạy cả đường nối các cơ sở
+
+### R45. Ba khối trên Cấu hình
+- ★ a. Thời gian / Điểm trừ mỗi lần vi phạm / Tốc độ giới hạn
+- b. Các mốc thời gian / Trừ điểm người lái / Tốc độ tối đa
+- c. Hạn giờ / Điểm trừ khi vi phạm / Giới hạn tốc độ
+- d. Thời gian chờ / Mỗi lỗi trừ mấy điểm / Xe chạy tối đa
+- e. Giờ giấc / Điểm lái xe / Tốc độ
+
+### R46. Câu đầu tab Vận hành
+- ★ a. Cổng chính B và Cổng chính A hết chỗ trả xe 56% thời gian
+- b. Cổng chính B và Cổng chính A kín chỗ 56% thời gian
+- c. Hơn nửa thời gian không trả xe được ở Cổng chính B và Cổng chính A
+- d. Cổng chính B và Cổng chính A đầy xe 56% thời gian
+- e. Thiếu chỗ đỗ ở Cổng chính B và Cổng chính A 56% thời gian
+
+### R47. Nút dưới câu đầu
+- ★ a. Sửa sức chứa bãi
+- b. Tăng số chỗ đỗ
+- c. Mở trang bãi xe
+- d. Đổi số chỗ của bãi
+- e. Thêm chỗ đỗ
+
+### R48. Tên lưới bãi theo giờ
+- ★ a. Chỗ đỗ đã dùng theo giờ
+- b. Bãi đầy tới đâu theo giờ
+- c. Mỗi giờ bãi có bao nhiêu xe
+- d. Mức đầy của bãi theo giờ
+- e. Giờ nào bãi hết chỗ
+
+### R49. Đội xe có đủ không
+- ★ a. Lúc đông nhất chạy 13/50 xe, chưa cần mua thêm
+- b. Đông nhất cũng chỉ 13 trong 50 xe chạy cùng lúc
+- c. Đội xe còn dư, lúc đông nhất chạy 13 xe
+- d. 50 xe đang đủ dùng, lúc đông nhất chạy 13
+- e. Chưa cần thêm xe, đông nhất mới chạy 13/50
+
+### R50. Mốc để so trong bảng loại xe
+- ★ a. mức tốt 4 tới 8 / mức tốt 90%
+- b. nên đạt 4 tới 8 / nên đạt 90%
+- c. tốt khi từ 4 tới 8 / tốt khi từ 90%
+- d. chuẩn 4 tới 8 / chuẩn 90%
+- e. cần 4 tới 8 / cần 90%
+
+### R51. Giờ đông và giờ vắng
+- ★ a. Đông nhất lúc 16h, nên sạc và kiểm xe từ 13h tới 15h
+- b. Sạc và kiểm xe từ 13h tới 15h, đông nhất là 16h
+- c. 16h đông nhất, 13h tới 15h vắng nên sạc và kiểm xe
+- d. Giờ đông là 16h, giờ nên sạc xe là 13h tới 15h
+- e. Đông nhất 16h, tranh thủ 13h tới 15h để sạc và kiểm xe
+
+### R52. Thiếu xe sáng mai
+- ★ a. Sáng mai thiếu xe ở ký túc xá (4), quảng trường (2)
+- b. Sáng mai ký túc xá thiếu 4 xe, quảng trường thiếu 2
+- c. Cần thêm xe sáng mai: ký túc xá 4, quảng trường 2
+- d. Sáng mai cần chở thêm 4 xe tới ký túc xá, 2 tới quảng trường
+- e. Hai bãi thiếu xe sáng mai: ký túc xá, quảng trường
+
+### R53. Doanh thu tách ba phần
+- ★ a. người đi / chuyến mỗi người / mỗi chuyến
+- b. người thuê / chuyến một người / tiền một chuyến
+- c. số người thuê / số chuyến mỗi người / tiền mỗi chuyến
+- d. người đi xe / lượt mỗi người / tiền mỗi lượt
+- e. bao nhiêu người / mỗi người mấy chuyến / mỗi chuyến bao nhiêu
+
+### R54. Tiền đến từ khoản nào
+- ★ a. Tiền đến từ mở khóa / số phút / số km
+- b. Thu từ mở khóa / số phút / số km
+- c. Khách trả cho mở khóa / số phút / số km
+- d. Phần mở khóa / phần theo phút / phần theo km
+- e. Tiền mở khóa / tiền phút / tiền km
+
+### R55. Việc của mình
+- ★ a. Bạn đang làm / Người khác đang làm
+- b. Việc của bạn / Việc của người khác
+- c. Bạn đã nhận / Người khác đã nhận
+- d. Bạn đang giữ / Người khác đang giữ
+- e. Phần của bạn / Phần của người khác
+
+### R56. Phiếu kiểm nói kiểm chỗ nào
+- ★ a. 90 ngày qua hỏng tay lái 4 lần, gãy vỡ 3 lần
+- b. Hay hỏng: tay lái 4 lần, gãy vỡ 3 lần
+- c. Kiểm kỹ tay lái (4 lần), gãy vỡ (3 lần)
+- d. Từng hỏng tay lái 4 lần, gãy vỡ 3 lần
+- e. Xem trước tay lái và chỗ gãy vỡ
+
+### R57. Nút trên trang phiếu
+- ★ a. Quay lại / Mở xe N-04
+- b. Trở lại / Xem xe N-04
+- c. Về trang trước / Tới xe N-04
+- d. Quay về / Sang xe N-04
+- e. Đóng phiếu này lại / Chi tiết xe N-04
+
+### R58. Nhãn xe hết phiếu mà chưa cho thuê
+- ★ a. chờ
+- b. chờ thuê
+- c. chưa mở
+- d. nghỉ
+- e. để đó
+
+### R59. Đỗ sai
+- ★ a. Đỗ sai nhiều lần / 2 lần đỗ sai
+- b. Hay đỗ sai / đỗ sai 2 lần
+- c. Đỗ xe không đúng chỗ / 2 lần
+- d. Bị nhắc vì đỗ sai / 2 lần
+- e. Lỗi đỗ xe / 2 lỗi

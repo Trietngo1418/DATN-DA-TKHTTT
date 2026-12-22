@@ -1,7 +1,6 @@
 // Biểu đồ của Báo cáo thống kê bản 21/12/2026 (hướng D1 "tiêu đề là kết luận"): mỗi hình tự nói kết
 // luận, không chú giải rời, không câu giải thích hình. Đỏ chỉ cho thiếu hoặc hụt; xanh chart-1 cho phần
 // của dự báo, mô hình; xám cho phần còn lại. Chữ dùng màu chữ, không dùng màu chuỗi (skill dataviz).
-import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { ticks, useWidth } from "./charts";
 
@@ -154,104 +153,78 @@ export function HourBars({
 }
 
 /* ------------------------------------------------------------------ */
-/* Thanh lệch chiều theo loại xe: âm đỏ, dương xám đậm                  */
+/* Lưới bãi theo giờ: đậm dần theo phần chỗ đỗ đã dùng, vàng là hết chỗ   */
 /* ------------------------------------------------------------------ */
 
-export type DeltaRow = {
-  key: string;
-  label: ReactNode;
-  value: number;
-  text: string;
-  total?: boolean;
-};
+/** Trung bình giờ đó đỗ từ ngần này sức chứa là coi như hết chỗ. */
+export const LOT_FULL = 0.95;
+const LOT_STEPS = [
+  "bg-mist",
+  "bg-vehicle-teal/15",
+  "bg-vehicle-teal/35",
+  "bg-vehicle-teal/55",
+  "bg-vehicle-teal/75",
+] as const;
 
-export function DeltaBars({
-  rows,
-  label,
-  scale,
-  compact = false,
-}: {
-  rows: readonly DeltaRow[];
-  label: string;
-  /** Giá trị ứng với nửa bề rộng; mặc định là trị tuyệt đối lớn nhất của `rows`. */
-  scale?: number;
-  /** Một thanh trong ô bảng: không cột tên, thanh thấp hơn. */
-  compact?: boolean;
-}) {
-  const max = scale ?? Math.max(1, ...rows.map((r) => Math.abs(r.value)));
+export function lotShade(ratio: number): string {
+  if (ratio >= LOT_FULL) return "bg-warning";
+  return LOT_STEPS[Math.max(0, Math.min(LOT_STEPS.length - 1, Math.floor(ratio * 5)))];
+}
+
+/** Thang màu của lưới: vắng tới đầy, rồi ô "hết chỗ". */
+export function LotScale({ low, high, full }: { low: string; high: string; full: string }) {
   return (
-    <div role="img" aria-label={label} className="flex flex-col">
-      {rows.map((r) => {
-        // Chừa chỗ cho nhãn số: thanh dài nhất chiếm 55% nửa trục.
-        const bw = `${Math.min(55, (Math.abs(r.value) / max) * 55)}%`;
-        const neg = r.value < 0;
-        const bar = cn(
-          compact ? "h-4" : "h-7",
-          "rounded-xs",
-          neg ? "bg-danger" : "bg-ink-tertiary",
-        );
-        const num = cn(
-          "whitespace-nowrap text-body-md num",
-          neg
-            ? "font-semibold text-danger-strong"
-            : r.value
-              ? "text-ink-secondary"
-              : "text-ink-tertiary",
-        );
-        return (
-          <div
-            key={r.key}
-            className={cn(
-              "grid items-center",
-              compact
-                ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
-                : "grid-cols-[136px_minmax(0,1fr)_minmax(0,1fr)] py-2",
-              r.total && "mt-1 border-line border-t pt-3",
-            )}
-          >
-            {compact ? null : (
-              <span className={cn("text-body-lg text-ink", r.total && "font-semibold")}>
-                {r.label}
-              </span>
-            )}
-            <span className={cn("relative border-ink border-r-[1.5px]", compact ? "h-6" : "h-9")}>
-              {neg ? (
-                <>
-                  <span
-                    className={cn(bar, "absolute top-1/2 right-0 -translate-y-1/2")}
-                    style={{ width: bw }}
-                  />
-                  <span
-                    className={cn(num, "absolute top-1/2 -translate-y-1/2 pr-2")}
-                    style={{ right: bw }}
-                  >
-                    {r.text}
-                  </span>
-                </>
-              ) : null}
-            </span>
-            <span className={cn("relative", compact ? "h-6" : "h-9")}>
-              {neg ? null : (
-                <>
-                  {r.value ? (
-                    <span
-                      className={cn(bar, "absolute top-1/2 left-0 -translate-y-1/2")}
-                      style={{ width: bw }}
-                    />
-                  ) : null}
-                  <span
-                    className={cn(num, "absolute top-1/2 -translate-y-1/2 pl-2")}
-                    style={{ left: r.value ? bw : 0 }}
-                  >
-                    {r.text}
-                  </span>
-                </>
-              )}
-            </span>
-          </div>
-        );
-      })}
-    </div>
+    <span className="flex items-center gap-2 text-body-md text-ink-secondary">
+      {low}
+      <span aria-hidden className="flex gap-0.5">
+        {LOT_STEPS.map((c) => (
+          <span key={c} className={cn("h-3 w-5 rounded-xs", c)} />
+        ))}
+      </span>
+      {high}
+      <span aria-hidden className="ml-3 h-3 w-5 rounded-xs bg-warning" />
+      {full}
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Thanh có mốc tốt: nền tô đoạn "mức tốt", thanh là số thật             */
+/* ------------------------------------------------------------------ */
+
+export function TargetBar({
+  value,
+  max,
+  good,
+  text,
+}: {
+  value: number;
+  max: number;
+  /** Đoạn mức tốt trên trục, cùng đơn vị với `value`. */
+  good: readonly [number, number];
+  text: string;
+}) {
+  const at = (v: number) => `${Math.max(0, Math.min(1, v / max)) * 100}%`;
+  const short = value < good[0];
+  return (
+    <span className="flex items-center gap-3">
+      <span className="relative hidden h-6 min-w-14 flex-1 md:block">
+        <span
+          aria-hidden
+          className="absolute inset-y-0 rounded-xs bg-mint"
+          style={{ left: at(good[0]), right: `calc(100% - ${at(good[1])})` }}
+        />
+        <span aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-line" />
+        <span
+          className={cn(
+            "absolute top-1/2 left-0 h-3 -translate-y-1/2 rounded-xs",
+            short ? "bg-ink-tertiary" : "bg-vehicle-teal",
+          )}
+          style={{ width: at(value) }}
+        />
+      </span>
+      <span className="w-12 text-right font-semibold text-body-lg num">{text}</span>
+    </span>
   );
 }
 

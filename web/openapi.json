@@ -12860,6 +12860,12 @@
             "title": "Predicted High",
             "description": "Cận trên khoảng dự báo 80%: phân vị (1 + L)/2 của Poisson(predicted_rentals), cùng mức L với cận dưới. Khoảng tính từ lượt dự báo chưa làm tròn và luôn chứa lượt dự báo làm tròn"
           },
+          "vehicles_needed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Vehicles Needed",
+            "description": "Số Xe cần có sẵn đầu khung: lượt thuê dự báo trừ Xe được trả về trong khung, đủ cho 80% số ngày cùng loại trong lịch sử"
+          },
           "suggestion": {
             "type": "string",
             "enum": [
@@ -12885,6 +12891,7 @@
           "predicted_rentals",
           "predicted_low",
           "predicted_high",
+          "vehicles_needed",
           "suggestion",
           "suggestion_label"
         ],
@@ -13404,6 +13411,42 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "LotHoursOut": {
+        "properties": {
+          "by_hour": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "By Hour",
+            "description": "Số Xe đỗ trung bình mỗi giờ, từ 6 đến 21 giờ (16 giá trị)"
+          },
+          "empty_share": {
+            "type": "number",
+            "title": "Empty Share",
+            "description": "Phần thời gian bãi không còn Xe nào (6–22 giờ)"
+          },
+          "full_share": {
+            "type": "number",
+            "title": "Full Share",
+            "description": "Phần thời gian số Xe đỗ từ sức chứa trở lên (6–22 giờ)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by_hour",
+          "empty_share",
+          "full_share"
+        ],
+        "title": "LotHoursOut"
       },
       "MaintenanceAction": {
         "type": "string",
@@ -15992,6 +16035,15 @@
             "type": "integer",
             "title": "Pending Complaints"
           },
+          "renters": {
+            "type": "integer",
+            "title": "Renters",
+            "description": "Số Người thuê có Chuyến kết thúc trong kỳ"
+          },
+          "prev_renters": {
+            "type": "integer",
+            "title": "Prev Renters"
+          },
           "prev_days_with_trips": {
             "type": "integer",
             "title": "Prev Days With Trips",
@@ -16060,6 +16112,8 @@
           "previous_total",
           "refund_rate",
           "pending_complaints",
+          "renters",
+          "prev_renters",
           "prev_days_with_trips",
           "prev_comparable",
           "oldest_pending_at",
@@ -16114,6 +16168,21 @@
           "prev_refunds": {
             "type": "integer",
             "title": "Prev Refunds"
+          },
+          "unlock_fares": {
+            "type": "integer",
+            "title": "Unlock Fares",
+            "description": "Phần Cước từ phí mở khóa"
+          },
+          "minute_fares": {
+            "type": "integer",
+            "title": "Minute Fares",
+            "description": "Phần Cước từ số phút"
+          },
+          "distance_fares": {
+            "type": "integer",
+            "title": "Distance Fares",
+            "description": "Phần Cước từ số km"
           }
         },
         "type": "object",
@@ -16127,7 +16196,10 @@
           "per_vehicle_day",
           "prev_trips",
           "prev_fares",
-          "prev_refunds"
+          "prev_refunds",
+          "unlock_fares",
+          "minute_fares",
+          "distance_fares"
         ],
         "title": "RevenueTypeOut"
       },
@@ -17987,6 +18059,17 @@
             "type": "number",
             "title": "Load",
             "description": "Công suất Bãi: parked ÷ capacity"
+          },
+          "hours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LotHoursOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Trong kỳ; null khi kỳ chưa có bản tin nào"
           }
         },
         "type": "object",
@@ -17997,7 +18080,8 @@
           "parked",
           "available",
           "capacity",
-          "load"
+          "load",
+          "hours"
         ],
         "title": "StationLoadOut"
       },
@@ -19006,6 +19090,11 @@
             "type": "number",
             "title": "Utilization",
             "description": "K9: trip_minutes ÷ available_minutes"
+          },
+          "prev_trips": {
+            "type": "integer",
+            "title": "Prev Trips",
+            "description": "Chuyến của kỳ trước cùng độ dài"
           }
         },
         "type": "object",
@@ -19017,7 +19106,8 @@
           "trips_per_vehicle_day",
           "trip_minutes",
           "available_minutes",
-          "utilization"
+          "utilization",
+          "prev_trips"
         ],
         "title": "TypeOpsOut"
       },

@@ -48,6 +48,9 @@ class RevenueTypeOut(BaseModel):
     prev_trips: int = Field(description="Kỳ trước cùng độ dài")
     prev_fares: int
     prev_refunds: int
+    unlock_fares: int = Field(description="Phần Cước từ phí mở khóa")
+    minute_fares: int = Field(description="Phần Cước từ số phút")
+    distance_fares: int = Field(description="Phần Cước từ số km")
 
 
 class RevenueOut(BaseModel):
@@ -60,6 +63,8 @@ class RevenueOut(BaseModel):
     previous_total: int
     refund_rate: float = Field(description="Tiền hoàn ÷ tổng Cước")
     pending_complaints: int
+    renters: int = Field(description="Số Người thuê có Chuyến kết thúc trong kỳ")
+    prev_renters: int
     prev_days_with_trips: int = Field(description="Số ngày kỳ trước có Chuyến kết thúc")
     prev_comparable: bool = Field(description="Kỳ trước có Chuyến ở ≥ 80% số ngày")
     oldest_pending_at: datetime | None = Field(description="Khiếu nại chờ xét cũ nhất")
@@ -101,6 +106,8 @@ async def revenue(
         previous_total=r.previous_total,
         refund_rate=r.refund_rate,
         pending_complaints=r.pending_complaints,
+        renters=r.renters,
+        prev_renters=r.prev_renters,
         prev_days_with_trips=r.prev_days_with_trips,
         prev_comparable=r.prev_comparable,
         oldest_pending_at=r.oldest_pending_at,
@@ -130,6 +137,9 @@ async def revenue(
                 prev_trips=t.prev_trips,
                 prev_fares=t.prev_fares,
                 prev_refunds=t.prev_refunds,
+                unlock_fares=t.unlock_fares,
+                minute_fares=t.minute_fares,
+                distance_fares=t.distance_fares,
             )
             for t in r.by_type
         ],
@@ -171,6 +181,15 @@ class TypeOpsOut(BaseModel):
     trip_minutes: int
     available_minutes: int = Field(description="Phút Xe không bảo trì, không mất kết nối")
     utilization: float = Field(description="K9: trip_minutes ÷ available_minutes")
+    prev_trips: int = Field(description="Chuyến của kỳ trước cùng độ dài")
+
+
+class LotHoursOut(BaseModel):
+    by_hour: list[float | None] = Field(
+        description="Số Xe đỗ trung bình mỗi giờ, từ 6 đến 21 giờ (16 giá trị)"
+    )
+    empty_share: float = Field(description="Phần thời gian bãi không còn Xe nào (6–22 giờ)")
+    full_share: float = Field(description="Phần thời gian số Xe đỗ từ sức chứa trở lên (6–22 giờ)")
 
 
 class StationLoadOut(BaseModel):
@@ -181,6 +200,7 @@ class StationLoadOut(BaseModel):
     available: int = Field(description="Xe sẵn sàng đang đỗ")
     capacity: int
     load: float = Field(description="Công suất Bãi: parked ÷ capacity")
+    hours: LotHoursOut | None = Field(description="Trong kỳ; null khi kỳ chưa có bản tin nào")
 
 
 class HandlingOut(BaseModel):
@@ -285,6 +305,7 @@ async def operations(
                 trip_minutes=t.trip_minutes,
                 available_minutes=t.available_minutes,
                 utilization=t.utilization,
+                prev_trips=t.prev_trips,
             )
             for t in r.by_type
         ],
@@ -297,6 +318,7 @@ async def operations(
                 available=st.available,
                 capacity=st.capacity,
                 load=st.load,
+                hours=LotHoursOut(**asdict(st.hours)) if st.hours else None,
             )
             for st in r.stations
         ],

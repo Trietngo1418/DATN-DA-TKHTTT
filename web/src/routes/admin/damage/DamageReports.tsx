@@ -2,7 +2,7 @@
 // `?phieu=`. Làm lại 22/12: nút chính là bước kế tiếp của xe ("Đưa đi sửa", "Đã sửa xong"), cùng nút với
 // danh sách; nhận phiếu, trạng thái, bảo trì do hệ thống ghi. "Lưu thay đổi" chốt loại lỗi, mức, ghi chú.
 import { type ReactNode, useId, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { ApiError } from "@/api/client";
 import { Badge, type BadgeTone } from "@/components/Badge";
 import { Button } from "@/components/Button";
@@ -22,7 +22,9 @@ import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AiSuggestion } from "../AiSuggestion";
 import { JobButton } from "../jobs/JobButton";
+import { carPath } from "../jobs/jobData";
 import { useJobs } from "../jobs/queries";
+import { useBack } from "../jobs/useFrom";
 import { ADMIN_PATHS } from "../nav";
 import { useFleet, usePermissions } from "../queries";
 import { AdminToolbar } from "../shell";
@@ -69,18 +71,25 @@ export function ReportChip({ r, now }: { r: DamageReport; now: number }) {
   );
 }
 
-/** Trang chi tiết một phiếu; lối về giữ tab đang xem. */
+/** Trang chi tiết một phiếu; lối về là nơi đã mở phiếu, bên cạnh là lối sang chính chiếc xe. */
 export function ReportPage({ id }: { id: string }) {
   const report = useReport(id);
   useDamageStream();
-  const title = report.data ? reportTitle(report.data) : T.detail;
+  const back = useBack();
+  const r = report.data;
+  const title = r ? reportTitle(r) : T.detail;
   return (
     <>
       <title>{SHELL_TEXT.title(title)}</title>
       <AdminToolbar title={title}>
         <Button variant="ghost" size="md" asChild>
-          <Link to={ADMIN_PATHS.jobs}>{T.back}</Link>
+          <Link to={back}>{back.startsWith(ADMIN_PATHS.jobs) ? T.back : T.goBack}</Link>
         </Button>
+        {r && !back.includes(r.vehicle_id) ? (
+          <Button variant="ghost" size="md" asChild>
+            <Link to={carPath(r.vehicle_id)}>{T.openCar(r.vehicle_code)}</Link>
+          </Button>
+        ) : null}
       </AdminToolbar>
       <ReportDetail key={id} id={id} />
     </>
@@ -182,7 +191,10 @@ function ReportFacts({ r, className }: { r: DamageDetail; className?: string }) 
       <Fact label={T.reporter}>
         {T.reporterValue(r.reporter_name ?? T.someone, when(r.created_at))}
       </Fact>
-      <Fact label={T.reportedCategory}>{DAMAGE_CATEGORY_TEXT[r.reported_category]}</Fact>
+      {/* Chỉ ghi khi nhân viên đã sửa lại loại lỗi; trùng thì khung bên phải đã nói. */}
+      {r.reported_category !== r.category ? (
+        <Fact label={T.reportedCategory}>{DAMAGE_CATEGORY_TEXT[r.reported_category]}</Fact>
+      ) : null}
       {vehicle ? <Fact label={T.vehicleStatus}>{VEHICLE_STATUS_TEXT[vehicle.status]}</Fact> : null}
       {r.status !== "resolved" ? (
         <Fact label={T.due}>
@@ -259,6 +271,10 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
   const step = stepFor(r, me);
   const patch = usePatchReport(r.id);
   const job = useJobs().data?.find((j) => j.kind === "repair" && j.vehicle_id === r.vehicle_id);
+  const back = useBack();
+  const navigate = useNavigate();
+  // Sửa xong là hết việc ở phiếu này: về nơi đã mở nó, thanh "Hoàn tác" vẫn đứng ở đáy màn.
+  const finished = job?.action === "finish_repair" ? () => void navigate(back) : undefined;
   const [draft, setDraft] = useState<Draft>(() => draftOf(r));
   const editable = step === "claim" || step === "edit";
   // Phiếu chưa ai nhận: lưu là nhận phiếu luôn, nhưng chưa sửa gì thì không có gì để lưu.
@@ -327,7 +343,7 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
             />
           </div>
           <div className="flex flex-col gap-2 border-line border-t pt-4">
-            {job ? <JobButton job={job} primary size="lg" edit={edit} /> : null}
+            {job ? <JobButton job={job} primary size="lg" edit={edit} onDone={finished} /> : null}
             <Button
               variant="ghost"
               size="lg"
@@ -366,7 +382,9 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
             <Fact label={T.status}>{DAMAGE_STATUS_TEXT[r.status]}</Fact>
             {r.internal_note ? <Fact label={T.note}>{r.internal_note}</Fact> : null}
           </dl>
-          {step === "other" && job ? <JobButton job={job} primary size="lg" /> : null}
+          {step === "other" && job ? (
+            <JobButton job={job} primary size="lg" onDone={finished} />
+          ) : null}
         </div>
       )}
     </div>

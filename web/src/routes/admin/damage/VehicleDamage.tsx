@@ -8,6 +8,7 @@ import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { adminErrorText } from "../forms";
 import { reportPath } from "../jobs/jobData";
+import { useFrom } from "../jobs/useFrom";
 import { pageCount } from "../renters/renterData";
 import { Card, CardTitle, ListPager, rowClass, tableClass, tdClass, thClass } from "../ui";
 import { KindText, ReportChip } from "./DamageReports";
@@ -17,6 +18,7 @@ import { useDamageStream, useVehicleReports } from "./queries";
 export function VehicleDamage({ vehicleId }: { vehicleId: string }) {
   const [page, setPage] = useState(1);
   const navigate = useNavigate();
+  const from = useFrom();
   useDamageStream();
   const reports = useVehicleReports(vehicleId, page);
   const data = reports.data;
@@ -48,10 +50,11 @@ export function VehicleDamage({ vehicleId }: { vehicleId: string }) {
               {reports.data.items.map((r) => {
                 const to = reportPath(r.id);
                 return (
-                  <tr key={r.id} className={rowClass} onClick={() => navigate(to)}>
+                  <tr key={r.id} className={rowClass} onClick={() => navigate(to, { state: from })}>
                     <td className={cn(tdClass, "whitespace-nowrap num")}>
                       <Link
                         to={to}
+                        state={from}
                         className="font-semibold text-ink no-underline hover:underline focus-visible:underline"
                         onClick={(e) => e.stopPropagation()}
                       >

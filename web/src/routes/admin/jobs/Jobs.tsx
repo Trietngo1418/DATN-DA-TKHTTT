@@ -34,16 +34,20 @@ import {
   type DoneJob,
   doneKindText,
   doneText,
+  isMine,
+  isWaiting,
   type Job,
   type JobFilter,
   jobPath,
   jobText,
   mapPath,
+  needsHand,
   readFilter,
   reportPath,
   writeFilter,
 } from "./jobData";
 import { useDoneJobs, useJobs } from "./queries";
+import { useFrom } from "./useFrom";
 
 /** Tuổi việc chạy theo phút dù dữ liệu không đổi. */
 function useNow(): number {
@@ -96,7 +100,7 @@ export function Jobs() {
 function Open({ jobs }: { jobs: ReturnType<typeof useJobs> }) {
   const now = useNow();
   const me = usePermissions().data?.user_id ?? null;
-  // Dòng vừa bấm sáng lên một nhịp ở chỗ mới, để mắt theo được nó chạy xuống "Đang làm".
+  // Dòng vừa bấm sáng lên một nhịp ở chỗ mới, để mắt theo được nó chạy xuống "Bạn đang làm".
   const [flash, setFlash] = useState<string | null>(null);
   if (!jobs.data)
     return (
@@ -108,8 +112,9 @@ function Open({ jobs }: { jobs: ReturnType<typeof useJobs> }) {
         )}
       </ListCard>
     );
-  const todo = jobs.data.filter((j) => j.todo);
-  const doing = jobs.data.filter((j) => !j.todo);
+  const todo = [...jobs.data.filter((j) => j.todo), ...jobs.data.filter(isWaiting)];
+  const mine = jobs.data.filter((j) => isMine(j, me));
+  const others = jobs.data.filter((j) => !needsHand(j) && !isMine(j, me));
   const row = (j: Job, primary: boolean) => (
     <JobRow
       key={`${j.key}:${j.todo}`}
@@ -124,22 +129,33 @@ function Open({ jobs }: { jobs: ReturnType<typeof useJobs> }) {
   return (
     <ListCard className="overflow-y-auto">
       <h2 className="m-0 mb-5 font-display-type text-display-sm text-ink uppercase leading-[1.04] num">
-        {T.lead(todo.length)}
+        {todo.length || !mine.length ? T.lead(todo.length) : T.mineLead(mine.length)}
       </h2>
       {todo.length ? (
         <ul className="m-0 list-none p-0">{todo.map((j, i) => row(j, i === 0))}</ul>
       ) : null}
-      {doing.length ? (
+      {mine.length ? (
+        // Khối nền riêng: mở trang là thấy ngay việc mình đang cầm.
+        <section
+          aria-label={T.mine}
+          className={cn("-mx-3 rounded-lg bg-mist px-3 pb-1", todo.length ? "mt-8 pt-5" : "pt-1")}
+        >
+          {todo.length ? (
+            <h3 className="m-0 mb-3 font-semibold text-ink text-title-dialog num">
+              {T.mine} <span className="text-ink-secondary">{mine.length}</span>
+            </h3>
+          ) : null}
+          <ul className="m-0 list-none p-0 [&>li:first-child]:border-t-0 [&_li]:hover:before:bg-line/60">
+            {mine.map((j) => row(j, false))}
+          </ul>
+        </section>
+      ) : null}
+      {others.length ? (
         <>
-          <h3
-            className={cn(
-              "m-0 mb-3 font-semibold text-ink text-title-dialog",
-              todo.length ? "mt-9" : "mt-2",
-            )}
-          >
-            {T.doing}
+          <h3 className="m-0 mt-8 mb-3 font-semibold text-ink text-title-dialog num">
+            {T.others} <span className="text-ink-secondary">{others.length}</span>
           </h3>
-          <ul className="m-0 list-none p-0">{doing.map((j) => row(j, false))}</ul>
+          <ul className="m-0 list-none p-0">{others.map((j) => row(j, false))}</ul>
         </>
       ) : null}
     </ListCard>
@@ -162,6 +178,7 @@ function JobRow({
   onDone: () => void;
 }) {
   const t = jobText(job, me, now);
+  const from = useFrom();
   return (
     <li
       className={cn(
@@ -175,6 +192,7 @@ function JobRow({
       <div className="min-w-0">
         <Link
           to={jobPath(job)}
+          state={from}
           aria-label={T.rowName(job.vehicle_code, [t.what, t.hot].filter(Boolean).join(" "))}
           className={cn(ROW_LINK, "font-semibold text-body-lg num")}
         >
@@ -283,11 +301,13 @@ function Done({ filter }: { filter: JobFilter }) {
 }
 
 function DoneRow({ d }: { d: DoneJob }) {
+  const from = useFrom();
   return (
     <tr className="relative h-11 hover:bg-mist">
       <td className={cn(tdClass, "whitespace-nowrap")}>
         <Link
           to={d.kind === "damage" ? reportPath(d.id) : mapPath(d.vehicle_id)}
+          state={from}
           className={cn(ROW_LINK, "font-semibold num")}
         >
           {d.vehicle_code}

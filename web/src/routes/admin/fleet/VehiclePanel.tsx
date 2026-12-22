@@ -21,6 +21,7 @@ import { dueAt } from "../damage/damageData";
 import { JobButton } from "../jobs/JobButton";
 import { reportPath } from "../jobs/jobData";
 import { stepError, useJobs } from "../jobs/queries";
+import { useFrom } from "../jobs/useFrom";
 import { usePerms } from "../shell";
 import { linkClass } from "../ui";
 import { span } from "./monitorData";
@@ -276,6 +277,7 @@ function useMaintenanceButton({ p }: { p: VehiclePanelData }) {
 function OpenWork({ p }: { p: VehiclePanelData }) {
   const perms = usePerms();
   const jobs = useJobs().data ?? [];
+  const from = useFrom();
   if (!p.alerts.length && !p.damage_reports.length) return null;
   return (
     // Không lồng thẻ trong panel: chỉ một đường kẻ ngăn việc đang mở với phần thông tin xe.
@@ -333,7 +335,11 @@ function OpenWork({ p }: { p: VehiclePanelData }) {
                     </span>
                   </span>
                   {perms.has("damage.handle") ? (
-                    <Link to={reportPath(d.id)} className={cn(linkClass, "shrink-0 text-body-md")}>
+                    <Link
+                      to={reportPath(d.id)}
+                      state={from}
+                      className={cn(linkClass, "shrink-0 text-body-md")}
+                    >
                       {T.openDamage}
                     </Link>
                   ) : null}

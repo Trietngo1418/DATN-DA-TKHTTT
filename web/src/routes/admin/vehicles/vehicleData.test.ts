@@ -6,6 +6,7 @@ import {
   checkDraft,
   commandOutcome,
   issuesOf,
+  MINE,
   matches,
   NO_STATION,
   needsConfirm,
@@ -155,6 +156,8 @@ describe("bộ lọc danh sách xe trên URL", () => {
     expect(matches(car(), "ok", f)).toBe(true);
     expect(matches(car({ code: "N-15" }), "ok", f)).toBe(false);
     expect(matches(car(), "ok", { ...f, mood: "low" })).toBe(false);
+    expect(matches(car(), "fixing", { ...f, mood: MINE })).toBe(false);
+    expect(matches(car(), "fixing", { ...f, mood: MINE }, true)).toBe(true);
     expect(matches(car({ station_id: null }), "ok", { ...f, station: NO_STATION })).toBe(true);
   });
 });

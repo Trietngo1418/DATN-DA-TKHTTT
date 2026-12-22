@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.enums import ComplaintStatus, VehicleStatus, VehicleType, WalletTxnKind
 from app.core.errors import AppError
 from app.modules.accounts.models import UserAccount
+from app.modules.catalog.models import Tariff
 from app.modules.fleet.models import Vehicle
 from app.modules.simcontrol.npc_marks import is_npc_id
 from app.modules.trips.models import Trip
@@ -71,6 +72,8 @@ class Bucket:
     trips: int = 0
     fares: int = 0
     refunds: int = 0
+    unlock: int = 0
+    minutes: int = 0
 
     @property
     def revenue(self) -> int:
@@ -89,6 +92,10 @@ class TypeLine:
     prev_trips: int = 0
     prev_fares: int = 0
     prev_refunds: int = 0
+    # Cước chia theo ba khoản của Bảng giá; cộng lại bằng `fares`.
+    unlock_fares: int = 0
+    minute_fares: int = 0
+    distance_fares: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +116,8 @@ class Revenue:
     previous_total: int
     refund_rate: float  # tiền hoàn ÷ tổng Cước; 0 khi không có Cước
     pending_complaints: int
+    renters: int = 0  # người có Chuyến kết thúc trong kỳ
+    prev_renters: int = 0
     prev_days_with_trips: int = 0
     prev_comparable: bool = False
     oldest_pending_at: datetime | None = None
@@ -131,8 +140,16 @@ async def _buckets(
 
     day = _local_day(Trip.ended_at)
     stmt = (
-        select(day, Vehicle.vehicle_type, func.count(), func.coalesce(func.sum(Trip.fare), 0))
+        select(
+            day,
+            Vehicle.vehicle_type,
+            func.count(),
+            func.coalesce(func.sum(Trip.fare), 0),
+            func.coalesce(func.sum(Tariff.unlock_fee), 0),
+            func.coalesce(func.sum(Tariff.per_minute * Trip.billed_minutes), 0),
+        )
         .join(Vehicle, Vehicle.id == Trip.vehicle_id)
+        .join(Tariff, Tariff.id == Trip.tariff_id)
         .where(
             Trip.ended_at >= lo,
             Trip.ended_at < hi,
@@ -143,10 +160,12 @@ async def _buckets(
     )
     if vehicle_type is not None:
         stmt = stmt.where(Vehicle.vehicle_type == vehicle_type.value)
-    for d, vt, n, fares in (await session.execute(stmt)).all():
+    for d, vt, n, fares, unlock, minutes in (await session.execute(stmt)).all():
         b = out[(d, vt)]
         b.trips += int(n)
         b.fares += int(fares)
+        b.unlock += int(unlock)
+        b.minutes += int(minutes)
 
     rday = _local_day(WalletTxn.created_at)
     rstmt = (
@@ -166,6 +185,28 @@ async def _buckets(
     for d, vt, amount in (await session.execute(rstmt)).all():
         out[(d, vt)].refunds += int(amount)
     return out
+
+
+def _split(b: Bucket) -> tuple[int, int, int]:
+    """(mở khóa, phút, km). Cước bằng tổng ba khoản; cước thấp hơn thì cắt ở `fares`."""
+    unlock = min(b.unlock, b.fares)
+    minutes = min(b.minutes, b.fares - unlock)
+    return unlock, minutes, b.fares - unlock - minutes
+
+
+async def _renters(session: AsyncSession, p: Period, vehicle_type: VehicleType | None) -> int:
+    lo, hi = p.bounds()
+    stmt = select(func.count(Trip.renter_id.distinct())).where(
+        Trip.ended_at >= lo,
+        Trip.ended_at < hi,
+        Trip.fare.is_not(None),
+        ~is_npc_id(Trip.renter_id),
+    )
+    if vehicle_type is not None:
+        stmt = stmt.join(Vehicle, Vehicle.id == Trip.vehicle_id).where(
+            Vehicle.vehicle_type == vehicle_type.value
+        )
+    return int(await session.scalar(stmt) or 0)
 
 
 async def usable_vehicles(session: AsyncSession) -> dict[str, int]:
@@ -205,6 +246,8 @@ async def revenue(
                     dst.trips += b.trips
                     dst.fares += b.fares
                     dst.refunds += b.refunds
+                    dst.unlock += b.unlock
+                    dst.minutes += b.minutes
         n = usable.get(t, 0)
         per = round(agg.revenue / n / p.days) if n else 0
         lines.append(
@@ -219,6 +262,7 @@ async def revenue(
                 old.trips,
                 old.fares,
                 old.refunds,
+                *_split(agg),
             )
         )
     prev_days = len({d for (d, _), b in prev.items() if b.trips > 0})
@@ -255,6 +299,8 @@ async def revenue(
         previous_total=sum(b.revenue for b in prev.values()),
         refund_rate=round(refunds / fares, 4) if fares else 0.0,
         pending_complaints=int(pending or 0),
+        renters=await _renters(session, p, vehicle_type),
+        prev_renters=await _renters(session, prev_p, vehicle_type),
         prev_days_with_trips=prev_days,
         prev_comparable=prev_days >= COVERAGE_SHARE * p.days,
         oldest_pending_at=oldest,

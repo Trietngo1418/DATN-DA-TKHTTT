@@ -9,11 +9,13 @@ import { FilterChips } from "@/components/FilterChips";
 import { ListSkeleton, LoadError } from "@/components/LoadState";
 import { StateTag } from "@/components/StateTag";
 import { SHELL_TEXT, VEHICLES_TEXT as T } from "@/copy/admin";
+import { JOBS_TEXT } from "@/copy/jobs";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { cn } from "@/lib/utils";
 import type { StaffVehicle } from "../fleet/fleetData";
+import { isMine } from "../jobs/jobData";
 import { useJobs } from "../jobs/queries";
-import { useFleet, useFleetStream } from "../queries";
+import { useFleet, useFleetStream, usePermissions } from "../queries";
 import { AdminToolbar, usePerms } from "../shell";
 import { Card, ListCard } from "../ui";
 import { CarPanel, stationLabel } from "./CarPanel";
@@ -23,6 +25,7 @@ import {
   carTag,
   hasBattery,
   jobsByVehicle,
+  MINE,
   MOODS,
   type Mood,
   matches,
@@ -67,6 +70,8 @@ export function Vehicles() {
   const jobs = useJobs();
   const now = useNow();
 
+  const me = usePermissions().data?.user_id ?? null;
+
   const byCar = useMemo(() => jobsByVehicle(jobs.data ?? []), [jobs.data]);
   const vehicles = fleet.data?.vehicles;
   const rows = useMemo(
@@ -78,7 +83,13 @@ export function Vehicles() {
     [rows],
   );
   const moodOf = (v: StaffVehicle) => carMood(v, byCar.get(v.id));
-  const hits = (x: VehicleFilter) => ordered.filter((v) => matches(v, moodOf(v), x));
+  // Xe mình đang cầm viền vàng trong bảng, có nút lọc riêng.
+  const mine = useMemo(
+    () => new Set((jobs.data ?? []).filter((j) => isMine(j, me)).map((j) => j.vehicle_id)),
+    [jobs.data, me],
+  );
+  const hit = (v: StaffVehicle, x: VehicleFilter) => matches(v, moodOf(v), x, mine.has(v.id));
+  const hits = (x: VehicleFilter) => ordered.filter((v) => hit(v, x));
 
   // Chưa chọn xe: mở sẵn xe có việc gấp nhất. Ghi lại lựa chọn để làm xong việc không nhảy sang xe khác.
   const [first, setFirst] = useState("");
@@ -124,9 +135,26 @@ export function Vehicles() {
             selected="ring"
             label={T.moodFilter}
             value={f.mood || "all"}
-            onValueChange={(v) => set({ mood: !v || v === "all" ? "" : (v as Mood) })}
+            onValueChange={(v) =>
+              set({ mood: !v || v === "all" ? "" : (v as VehicleFilter["mood"]) })
+            }
             options={[
               { value: "all", label: T.all, count: vehicles?.length },
+              ...(mine.size || f.mood === MINE
+                ? [
+                    {
+                      value: MINE,
+                      label: JOBS_TEXT.mine,
+                      count: jobs.data ? mine.size : undefined,
+                      icon: (
+                        <span
+                          aria-hidden
+                          className="size-3 shrink-0 rounded-[4px] ring-2 ring-warning ring-inset"
+                        />
+                      ),
+                    },
+                  ]
+                : []),
               ...shown.map((m) => ({
                 value: m,
                 label: T.mood[m],
@@ -139,7 +167,7 @@ export function Vehicles() {
                 ),
               })),
             ]}
-            className="flex-nowrap gap-1"
+            className="gap-1 max-xl:[&_button]:px-2.5 xl:flex-nowrap"
           />
         </div>
         <CodeSearch value={f.q} onChange={(q) => set({ q })} />
@@ -215,7 +243,8 @@ export function Vehicles() {
                           tag={carTag(v, byCar.get(v.id) ?? [], now)}
                           mood={moodOf(v)}
                           selected={v.id === picked?.id}
-                          dim={!matches(v, moodOf(v), f)}
+                          mine={mine.has(v.id)}
+                          dim={!hit(v, f)}
                           flash={flash === v.id}
                           onPick={() => set({ car: v.id })}
                         />
@@ -289,6 +318,7 @@ function CarChip({
   tag,
   mood,
   selected,
+  mine,
   dim,
   flash,
   onPick,
@@ -298,6 +328,7 @@ function CarChip({
   tag: ReturnType<typeof carTag>;
   mood: Mood;
   selected: boolean;
+  mine: boolean;
   dim: boolean;
   flash: boolean;
   onPick: () => void;
@@ -308,16 +339,24 @@ function CarChip({
     <button
       type="button"
       aria-pressed={selected}
-      aria-label={T.carLabel(car.code, station, state, ...(tag ? [tag.text] : []))}
+      aria-label={T.carLabel(
+        car.code,
+        station,
+        state,
+        ...(tag ? [tag.text] : []),
+        ...(mine ? [JOBS_TEXT.mine] : []),
+      )}
       onClick={onPick}
       className={cn(
         "flex h-8 min-w-0 cursor-pointer items-center justify-between gap-1 whitespace-nowrap rounded-sm px-2 text-body-sm text-ink-secondary num transition-opacity hover:bg-line",
         tag && "pr-[5px]",
         selected
           ? "bg-card ring-2 ring-ink ring-inset"
-          : mood === "fixing"
-            ? "bg-card ring-1 ring-line ring-inset"
-            : "bg-mist",
+          : mine
+            ? "bg-card ring-2 ring-warning ring-inset"
+            : mood === "fixing"
+              ? "bg-card ring-1 ring-line ring-inset"
+              : "bg-mist",
         dim && !selected && "opacity-[.22]",
         flash && "motion-safe:animate-[job-flash_1.6s_ease-out]",
       )}

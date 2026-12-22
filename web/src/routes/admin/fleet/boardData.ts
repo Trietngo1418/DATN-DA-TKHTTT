@@ -1,7 +1,7 @@
 // Dữ liệu bản đồ đội xe sau audit 22/12: màn trả lời "bãi nào thiếu xe, chở từ đâu, xe nào phải khóa".
 // Xe dùng được = sẵn sàng và không có phiếu hỏng đang mở; mọi con số trên màn (chip, ghim bãi, khung
-// trái, panel bãi) đếm từ `carState` nên không lệch nhau. Số xe cần của một khung = lượt thuê dự báo
-// làm tròn lên (như tab Vận hành). Hàm thuần, có test.
+// trái, panel bãi) đếm từ `carState` nên không lệch nhau. Số xe cần của một khung do máy chủ
+// tính (`vehicles_needed`, trừ xe được trả về trong khung), như tab Vận hành. Hàm thuần, có test.
 import type { components } from "@/api/schema";
 import { MONITOR_TEXT as T } from "@/copy/admin";
 import { DAMAGE_CATEGORY_TEXT } from "@/copy/damage";
@@ -9,7 +9,7 @@ import { lowFirst, stationShort } from "@/copy/reportDecide";
 import { VEHICLE_STATUS_TEXT } from "@/copy/vehicle";
 import type { CampusKey } from "@/map/campuses";
 import type { StationBoard, StationTag } from "@/map/types";
-import { vehiclesNeeded, vnDate, vnHourOf } from "../reports/reportData";
+import { vnDate, vnHourOf } from "../reports/reportData";
 import type { StaffVehicle } from "./fleetData";
 import { isCleared, isJob, type WorkItem, workWhat } from "./monitorData";
 
@@ -66,8 +66,12 @@ export type Lot = {
   gap: number;
   /** Khung kế tiếp trong ngày cần nhiều xe hơn khung này; null khi không. */
   later: { when: string; need: number } | null;
+  /** Xe cần kiểm nằm trong phần dư: giữ lại, không chở. */
+  held: number;
+  /** Xe chở đi được: đã trừ xe phải giữ cho khung kế tiếp và xe cần kiểm. */
+  spare: number;
 };
-export type LotMove = { from: Lot; n: number };
+export type LotMove = { from: Lot; to: Lot; n: number };
 export type LotPlan = {
   /** "15h", "6h sáng mai". */
   when: string;
@@ -78,7 +82,7 @@ export type LotPlan = {
   lots: Lot[];
   /** Bãi thiếu nhiều nhất; null khi mọi bãi đủ xe. */
   worst: Lot | null;
-  /** Chở về bãi thiếu nhiều nhất, từ bãi cùng Cơ sở còn dư. */
+  /** Chở về các bãi thiếu (thiếu nhiều trước), từ bãi cùng Cơ sở còn dư. */
   moves: LotMove[];
   /** Bãi dư lúc này nhưng phải giữ xe cho khung kế tiếp, nên chở được ít hơn phần dư. */
   keeps: Lot[];
@@ -92,8 +96,7 @@ export function hourWhen(hour: number, tomorrow: boolean): string {
 /**
  * Khung sắp tới đầu tiên có bãi thiếu xe, trong hôm nay và mai; không khung nào thiếu thì lấy khung kế
  * tiếp (mọi bãi đủ). Null khi chưa có dự báo. `held`: số xe cần kiểm ở bãi, coi như đã kéo
- * đi kiểm nên trừ khỏi phần dư. Bãi cho cũng phải đủ xe ở khung kế tiếp, giống lệnh chở của tab
- * Vận hành (`shiftPlans`).
+ * đi kiểm nên trừ khỏi phần dư. Bãi cho cũng phải đủ xe ở khung kế tiếp.
  */
 export function lotPlan(
   forecasts: readonly StationForecast[],
@@ -118,11 +121,22 @@ export function lotPlan(
       .map((s) => {
         const slot = s.slots.find((x) => x.slot_start === start);
         const have = usable.get(s.station_id) ?? 0;
-        const need = slot ? vehiclesNeeded(slot.predicted_rentals) : 0;
+        const need = slot ? slot.vehicles_needed : 0;
         const then = next ? s.slots.find((x) => x.slot_start === next) : undefined;
-        const more = then ? vehiclesNeeded(then.predicted_rentals) : 0;
+        const more = then ? then.vehicles_needed : 0;
         const later = next && more > need ? { when: whenOf(next), need: more } : null;
-        return { id: s.station_id, name: s.name, usable: have, need, gap: have - need, later };
+        const extra = Math.max(0, have - Math.max(need, more));
+        const kept = Math.min(extra, held.get(s.station_id) ?? 0);
+        return {
+          id: s.station_id,
+          name: s.name,
+          usable: have,
+          need,
+          gap: have - need,
+          later,
+          held: kept,
+          spare: extra - kept,
+        };
       })
       .sort((a, b) => a.gap - b.gap || a.name.localeCompare(b.name));
   };
@@ -130,13 +144,18 @@ export function lotPlan(
   const lots = at(start);
   const worst = lots[0].gap < 0 ? lots[0] : null;
   const moves: LotMove[] = [];
-  let left = worst ? -worst.gap : 0;
-  const spare = (l: Lot) => l.usable - Math.max(l.need, l.later?.need ?? 0) - (held.get(l.id) ?? 0);
-  for (const from of [...lots].sort((a, b) => spare(b) - spare(a) || b.gap - a.gap)) {
-    const n = Math.min(left, spare(from));
-    if (n <= 0) continue;
-    moves.push({ from, n });
-    left -= n;
+  const rest = new Map(lots.map((l) => [l.id, l.spare]));
+  let left = 0;
+  for (const to of lots.filter((l) => l.gap < 0)) {
+    let miss = -to.gap;
+    for (const from of [...lots].sort((a, b) => (rest.get(b.id) ?? 0) - (rest.get(a.id) ?? 0))) {
+      const n = Math.min(miss, rest.get(from.id) ?? 0);
+      if (n <= 0) continue;
+      moves.push({ from, to, n });
+      rest.set(from.id, (rest.get(from.id) ?? 0) - n);
+      miss -= n;
+    }
+    left += miss;
   }
   const day = vnDate(start);
   const keeps = left > 0 ? lots.filter((l) => l.gap > 0 && l.later) : [];

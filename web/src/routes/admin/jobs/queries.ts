@@ -12,7 +12,7 @@ import { createToastStore } from "@/lib/toastStore";
 import { blockReasons } from "../fleet/panelData";
 import { adminKeys } from "../queries";
 import { mlKeys } from "../risk/queries";
-import type { Job, JobFilter } from "./jobData";
+import { type Job, type JobFilter, needsHand } from "./jobData";
 
 export const jobKeys = {
   all: ["staff", "alerts", "jobs"] as const,
@@ -35,9 +35,9 @@ export function useJobs(enabled = true) {
   });
 }
 
-/** Số việc chưa ai làm: chuông và thanh bên. Chưa có dữ liệu thì 0 (huy hiệu không hiện). */
+/** Số việc cần người bấm: chuông và thanh bên. Chưa có dữ liệu thì 0 (huy hiệu không hiện). */
 export function useTodoCount(enabled: boolean): number {
-  return useJobs(enabled).data?.filter((j) => j.todo).length ?? 0;
+  return useJobs(enabled).data?.filter(needsHand).length ?? 0;
 }
 
 export function useDoneJobs(f: JobFilter) {

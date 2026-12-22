@@ -36,26 +36,47 @@ export const SHIFT_TEXT = {
   taskWait: (what: string) => `${what} chờ nhận`,
   taskDeadline: (limit: string) => `hạn ${limit}`,
   taskIdle: "Xe nằm yên quá 2 ngày",
-  // Báo cáo vận hành 22/12: đội xe có đủ không.
-  busyBefore: "Lúc đông nhất có",
-  busyOf: (n: number, all: number) => `${n}/${all} xe`,
-  busyAfter: "cùng chạy",
+  // Báo cáo vận hành 22/12: mỗi khối trả lời một câu hỏi của người quản lý.
+  // 1. Người thuê có xe để đi, có chỗ để trả không.
+  lotsJoin: (names: readonly string[]) =>
+    names.length < 2
+      ? (names[0] ?? "")
+      : `${names.slice(0, -1).join(", ")} và ${names[names.length - 1]}`,
+  lotsFull: "hết chỗ trả xe",
+  lotsEmpty: "hết xe",
+  ofTime: "thời gian",
+  lotsGood: "Bãi nào cũng có xe để đi và có chỗ để trả",
+  noneEmpty: (period: string) => `Không bãi nào hết xe trong ${period}.`,
+  editLots: "Sửa sức chứa bãi",
+  lotsHead: "Chỗ đỗ đã dùng theo giờ",
+  lotsLabel: "Số xe đỗ so với sức chứa của từng bãi, theo giờ",
+  lotTip: (lot: string, hour: string, n: string, cap: number) =>
+    `${lot} lúc ${hour}: ${n} xe trên ${cap} chỗ`,
+  colNow: "Lúc này",
+  colEmpty: "Hết xe",
+  colFull: "Hết chỗ",
+  low: "vắng",
+  high: "đầy",
+  // 2. Đội xe thừa hay thiếu, có sẵn sàng không.
+  fleetSpare: (n: number, all: number) => `Lúc đông nhất chạy ${n}/${all} xe, chưa cần mua thêm`,
+  fleetTight: (n: number, all: number) => `Lúc đông nhất chạy ${n}/${all} xe, nên mua thêm`,
   busyLabel: (n: number, all: number) => `${n} trong ${all} xe cùng chạy lúc đông nhất`,
-  fleetEnough: (short: boolean) =>
-    short ? "Đội xe đủ dùng nhưng đứng chưa đúng bãi." : "Đội xe đủ dùng.",
-  shortLine: (lot: string, n: number, today: boolean) =>
-    `${today ? "Sáng nay" : "Sáng mai"} bãi ${lot} thiếu ${n} xe.`,
+  colUse: "Tỉ lệ sử dụng",
+  colReady: "Sẵn sàng cho thuê",
+  goodRange: "mức tốt 4 tới 8",
+  goodReady: "mức tốt 90%",
+  // 3. Giờ nào đông, giờ nào vắng để sạc và kiểm xe.
+  peakQuiet: (hour: string, from: string, to: string) =>
+    `Đông nhất lúc ${hour}, nên sạc và kiểm xe từ ${from} tới ${to}`,
   peakToday: (hour: string, n: string) => `Đông nhất lúc ${hour}, có ${n} chuyến`,
   tripsLine: (n: string, days: number, prev: string | null) =>
     `${n} chuyến ${days === 1 ? "hôm nay" : `trong ${days} ngày`}${prev ? `, kỳ trước ${prev}` : ""}`,
-  colUse: "Tỉ lệ sử dụng",
-  colPeakUse: "Tỉ lệ sử dụng giờ cao điểm",
-  colLoad: "Đang đỗ trên sức chứa",
-  colLack: (day: string) => `Xe thiếu, ${day}`,
-  lotsLoad: (pct: string) => `Các bãi đang đầy ${pct}`,
-  // Lưới cả ngày.
-  gridTitle: (n: number, today: boolean) =>
-    `${today ? "Hôm nay" : "Ngày mai"} ${n} bãi thiếu xe ít nhất một khung`,
+  // 4. Sáng tới thiếu xe ở đâu.
+  morningShort: (parts: readonly string[], today: boolean) =>
+    `${today ? "Sáng nay" : "Sáng mai"} thiếu xe ở ${parts.join(", ")}`,
+  morningPart: (lot: string, n: number) => `${lot} (${n})`,
+  morningEnough: (today: boolean) => `${today ? "Sáng nay" : "Sáng mai"} bãi nào cũng đủ xe`,
+  colHave: "Đang có",
   gridCell: (gap: number) => `−${-gap}`,
   // Kỳ đã qua.
   colType: "Loại xe",
@@ -77,11 +98,27 @@ export const REV_TEXT = {
   more: (pct: string) => `, nhiều hơn ${pct}`,
   flat: ", gần bằng kỳ trước",
   empty: (period: string) => `${period} chưa có doanh thu`,
-  deltaDown: (type: string) => `Phần hụt nằm ở ${type}`,
-  deltaUp: (type: string) => `Phần tăng đến từ ${type}`,
-  deltaSub: (prev: string) => `Doanh thu đổi so với ${prev}, theo loại xe`,
-  deltaTotal: "Cả kỳ",
-  deltaLabel: "Doanh thu đổi so với kỳ trước theo loại xe",
+  // Doanh thu = người đi × chuyến mỗi người × tiền mỗi chuyến.
+  why: {
+    renters: ["Chủ yếu vì ít người đi hơn.", "Chủ yếu nhờ nhiều người đi hơn."],
+    tripsEach: [
+      "Chủ yếu vì mỗi người đi ít chuyến hơn.",
+      "Chủ yếu nhờ mỗi người đi nhiều chuyến hơn.",
+    ],
+    perTrip: [
+      "Chủ yếu vì mỗi chuyến thu được ít hơn.",
+      "Chủ yếu nhờ mỗi chuyến thu được nhiều hơn.",
+    ],
+  },
+  part: {
+    renters: "người đi",
+    tripsEach: "chuyến mỗi người",
+    perTrip: "mỗi chuyến",
+    total: "doanh thu",
+  },
+  partPrev: (n: string) => `kỳ trước ${n}`,
+  colFrom: "Tiền đến từ",
+  from: { unlock: "mở khóa", minute: "số phút", distance: "số km" },
   thousand: (n: string) => `${n} nghìn`,
   million: (n: string) => `${n} triệu`,
   millionDong: (n: string) => `${n} triệu đồng`,

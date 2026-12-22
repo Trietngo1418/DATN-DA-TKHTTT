@@ -53,6 +53,7 @@ from app.modules.fleet.models import (
     VehicleStatusHistory,
 )
 from app.modules.maintenance.models import DamageReport
+from app.modules.reports.lots import LotHours, lot_hours
 from app.modules.reports.monitor import (
     ALERT_DEADLINES,
     DAMAGE_DEADLINES,
@@ -104,6 +105,7 @@ class TypeOps:
     trip_minutes: int
     available_minutes: int
     utilization: float  # K9
+    prev_trips: int = 0  # kỳ trước cùng độ dài
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,6 +117,7 @@ class StationLoad:
     available: int
     capacity: int
     load: float
+    hours: LotHours | None = None  # xe đỗ theo giờ trong kỳ
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,7 +291,9 @@ async def usable_at(session: AsyncSession, at: datetime, f: Filters) -> tuple[in
     return int(row[1] or 0), int(row[0])
 
 
-async def _stations(session: AsyncSession, f: Filters) -> list[StationLoad]:
+async def _stations(
+    session: AsyncSession, p: Period, f: Filters, now: datetime
+) -> list[StationLoad]:
     parked = case((Vehicle.status != VehicleStatus.IN_TRIP.value, 1), else_=0)
     ready = case((Vehicle.status == VehicleStatus.AVAILABLE.value, 1), else_=0)
     # Xe đỗ ở bãi theo vị trí thật (trong bán kính bãi), không theo bãi đăng ký `station_id`.
@@ -311,9 +316,21 @@ async def _stations(session: AsyncSession, f: Filters) -> list[StationLoad]:
     )
     if f.campus is not None:
         stmt = stmt.where(Campus.code == f.campus.value)
+    rows = (await session.execute(stmt)).all()
+    # Sức chứa là của mọi Loại xe, nên phần theo giờ luôn đếm mọi Xe, kể cả khi lọc Loại xe.
+    hours = await lot_hours(session, p, {str(r[0]): r[3] for r in rows}, now)
     return [
-        StationLoad(str(i), name, code, int(p), int(a), cap, round(int(p) / cap, 3) if cap else 0.0)
-        for i, name, code, cap, p, a in (await session.execute(stmt)).all()
+        StationLoad(
+            str(i),
+            name,
+            code,
+            int(n),
+            int(a),
+            cap,
+            round(int(n) / cap, 3) if cap else 0.0,
+            hours.get(str(i)),
+        )
+        for i, name, code, cap, n, a in rows
     ]
 
 
@@ -587,6 +604,7 @@ async def operations(
         usable_peak, vehicles_peak = await usable_at(session, at, f)
 
     trips = await _trip_minutes(session, p, f)
+    before = await _trip_minutes(session, p.previous(), f)
     down = await _down_minutes(session, p, f)
     fleet = await _fleet(session, f)
     period_min = p.days * 24 * 60
@@ -606,6 +624,7 @@ async def operations(
                 trip_minutes=trip_min,
                 available_minutes=avail,
                 utilization=round(trip_min / avail, 4) if avail else 0.0,
+                prev_trips=before.get(t, (0, 0))[0],
             )
         )
     prev_days, prev_trips = await _days_with_trips(session, p.previous(), f)
@@ -626,7 +645,7 @@ async def operations(
         usable_at_peak=usable_peak,
         vehicles_at_peak=vehicles_peak,
         by_type=lines,
-        stations=await _stations(session, f),
+        stations=await _stations(session, p, f, now),
         handling=await _handling(session, p, f),
         prev_days_with_trips=prev_days,
         prev_comparable=prev_days >= COVERAGE_SHARE * p.days,

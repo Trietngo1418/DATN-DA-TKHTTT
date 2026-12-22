@@ -37,6 +37,7 @@ from app.ml.factors import (
     RISK_FEATURE_LABELS,
     RISK_FEATURE_UNITS,
 )
+from app.ml.need import need_table, vehicles_needed
 from app.ml.results import (
     FORECAST_INTERVAL,
     SUGGESTION_LABELS,
@@ -376,6 +377,11 @@ class ForecastSlotOut(BaseModel):
         "cùng mức L với cận dưới. Khoảng tính từ lượt dự báo chưa làm tròn và luôn chứa lượt dự "
         "báo làm tròn",
     )
+    vehicles_needed: int = Field(
+        ge=0,
+        description="Số Xe cần có sẵn đầu khung: lượt thuê dự báo trừ Xe được trả về trong khung, "
+        "đủ cho 80% số ngày cùng loại trong lịch sử",
+    )
     suggestion: Suggestion = Field(
         description="add: lượt dự báo lớn hơn số Xe sẵn sàng; remove: số Xe từ gấp đôi lượt dự "
         "báo trở lên; keep: còn lại"
@@ -475,6 +481,7 @@ async def forecasts(
             if station_id is not None:
                 q = q.where(DemandForecast.station_id == station_id)
             rows = list((await session.execute(q.order_by(DemandForecast.slot_start))).scalars())
+        needs = await need_table(session) if rows else {}
     by_station: dict[uuid.UUID, list[ForecastSlotOut]] = {}
     level = interval_level(run.params) if run is not None else FORECAST_INTERVAL
     for r in rows:
@@ -487,6 +494,9 @@ async def forecasts(
                 predicted_rentals=round(r.predicted_rentals, 2),
                 predicted_low=int(low),
                 predicted_high=int(high),
+                vehicles_needed=vehicles_needed(
+                    needs, r.station_id, r.slot_start, r.predicted_rentals
+                ),
                 suggestion=tip,
                 suggestion_label=SUGGESTION_LABELS[tip],
             )

@@ -104,6 +104,7 @@ export function VehicleDialog({
     e.preventDefault();
     setFormError(null);
     const found = checkDraft(draft);
+    if (located) delete found.station;
     setIssues(found);
     if (hasIssues(found)) return;
     if (editing && Object.keys(patchOf(editing, draft)).length === 0) {
@@ -115,6 +116,7 @@ export function VehicleDialog({
 
   if (created) return <CreatedView v={created} onClose={onClose} onOpen={onOpen} />;
 
+  const located = !!editing?.telemetry;
   const byCampus = (stations.data ?? []).reduce<Record<string, { id: string; name: string }[]>>(
     (acc, s) => {
       acc[s.campus] = [...(acc[s.campus] ?? []), { id: s.id, name: s.name }];
@@ -163,33 +165,36 @@ export function VehicleDialog({
             />
           )}
         </Field>
-        <Field
-          label={editing ? T.form.stationEdit : T.form.station}
-          error={issues.station ? T.formError.station : null}
-        >
-          {(p) => (
-            <select
-              {...p}
-              className={inputClass}
-              value={draft.station_id}
-              onChange={(e) => {
-                setDraft({ ...draft, station_id: e.target.value });
-                setIssues({ ...issues, station: undefined });
-              }}
-            >
-              <option value="">{T.form.pickStation}</option>
-              {Object.entries(byCampus).map(([campus, list]) => (
-                <optgroup key={campus} label={TOOLBAR_TEXT.campusName(campus)}>
-                  {list.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          )}
-        </Field>
+        {/* Xe đã gửi vị trí thì bãi đi theo vị trí đó, sửa tay sẽ bị bản tin kế tiếp ghi đè. */}
+        {located ? null : (
+          <Field
+            label={editing ? T.form.stationEdit : T.form.station}
+            error={issues.station ? T.formError.station : null}
+          >
+            {(p) => (
+              <select
+                {...p}
+                className={inputClass}
+                value={draft.station_id}
+                onChange={(e) => {
+                  setDraft({ ...draft, station_id: e.target.value });
+                  setIssues({ ...issues, station: undefined });
+                }}
+              >
+                <option value="">{T.form.pickStation}</option>
+                {Object.entries(byCampus).map(([campus, list]) => (
+                  <optgroup key={campus} label={TOOLBAR_TEXT.campusName(campus)}>
+                    {list.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
         {editing ? null : (
           <label className="flex cursor-pointer items-start gap-3">
             <input

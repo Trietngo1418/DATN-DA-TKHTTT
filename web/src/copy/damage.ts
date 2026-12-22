@@ -56,6 +56,8 @@ export const DAMAGE_TEXT = {
   /** Chi tiết phiếu. */
   detail: "Chi tiết phiếu",
   back: "Về việc cần làm",
+  goBack: "Quay lại",
+  openCar: (code: string) => `Mở xe ${code}`,
   handle: "Xử lý phiếu",
   detailError: "Chưa tải được phiếu này.",
   photo: (i: number, n: number, code: string) => `Ảnh ${i}/${n} của xe ${code}`,

@@ -6,7 +6,7 @@ import { capFirst, stationShort } from "@/copy/reportDecide";
 import type { TagTone } from "@/lib/stateTag";
 import type { CampusKey } from "@/map/campuses";
 import { CAMPUS_ORDER, type StaffVehicle } from "../fleet/fleetData";
-import type { Job } from "../jobs/jobData";
+import { isWaiting, type Job } from "../jobs/jobData";
 
 export type VehicleDetail = components["schemas"]["VehicleDetailOut"];
 export type VehicleCreated = components["schemas"]["VehicleCreatedOut"];
@@ -78,7 +78,14 @@ export function carTag(
   if (visit?.todo) return { text: T.tag.check, tone: "urgent" };
   const mood = carMood(v, jobs);
   if (mood === "fixing")
-    return { text: jobs.some((j) => j.checking) ? T.tag.check : T.tag.fixing, tone: "fix" };
+    return {
+      text: jobs.some((j) => j.checking)
+        ? T.tag.check
+        : jobs.some(isWaiting)
+          ? T.tag.waiting
+          : T.tag.fixing,
+      tone: "fix",
+    };
   if (mood === "broken") return { text: T.tag.broken, tone: brokenTone(jobs) };
   if (visit) return { text: T.tag.check, tone: "fix" };
   // Đang chạy mà hỏng hoặc mất kết nối: nhãn nói chuyện đó, nhóm lọc vẫn là "Đang chạy".
@@ -105,10 +112,13 @@ const OLD_STATUS: Record<string, Mood> = {
   maintenance: "fixing",
 };
 
+export const MINE = "cua-ban";
+
 export type VehicleFilter = {
   q: string;
   type: VehicleType | "";
-  mood: Mood | "";
+  /** `MINE`: xe người đang đăng nhập nhận việc, cắt ngang mọi tình trạng. */
+  mood: Mood | typeof MINE | "";
   station: string;
   /** Xe đang mở ở khung bên phải. */
   car: string;
@@ -126,7 +136,7 @@ export function readFilter(params: URLSearchParams): VehicleFilter {
   return {
     q: (params.get("q") ?? "").trim(),
     type: pick(params.get("loai"), VEHICLE_TYPES),
-    mood: OLD_STATUS[mood] ?? pick(mood, MOODS),
+    mood: OLD_STATUS[mood] ?? pick(mood, [...MOODS, MINE]),
     station: params.get("bai") ?? "",
     car: params.get("xe") ?? "",
   };
@@ -149,9 +159,10 @@ export function matches(
   v: Pick<Car, "code" | "vehicle_type" | "station_id">,
   mood: Mood,
   f: VehicleFilter,
+  mine = false,
 ): boolean {
   return (
-    (!f.mood || mood === f.mood) &&
+    (!f.mood || (f.mood === MINE ? mine : mood === f.mood)) &&
     (!f.type || v.vehicle_type === f.type) &&
     (!f.station || (v.station_id ?? NO_STATION) === f.station) &&
     plain(v.code).includes(plain(f.q))

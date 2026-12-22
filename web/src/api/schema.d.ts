@@ -3905,6 +3905,11 @@ export interface components {
              */
             predicted_high: number;
             /**
+             * Vehicles Needed
+             * @description Số Xe cần có sẵn đầu khung: lượt thuê dự báo trừ Xe được trả về trong khung, đủ cho 80% số ngày cùng loại trong lịch sử
+             */
+            vehicles_needed: number;
+            /**
              * Suggestion
              * @description add: lượt dự báo lớn hơn số Xe sẵn sàng; remove: số Xe từ gấp đôi lượt dự báo trở lên; keep: còn lại
              * @enum {string}
@@ -4143,6 +4148,24 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** LotHoursOut */
+        LotHoursOut: {
+            /**
+             * By Hour
+             * @description Số Xe đỗ trung bình mỗi giờ, từ 6 đến 21 giờ (16 giá trị)
+             */
+            by_hour: (number | null)[];
+            /**
+             * Empty Share
+             * @description Phần thời gian bãi không còn Xe nào (6–22 giờ)
+             */
+            empty_share: number;
+            /**
+             * Full Share
+             * @description Phần thời gian số Xe đỗ từ sức chứa trở lên (6–22 giờ)
+             */
+            full_share: number;
         };
         /**
          * MaintenanceAction
@@ -5316,6 +5339,13 @@ export interface components {
             /** Pending Complaints */
             pending_complaints: number;
             /**
+             * Renters
+             * @description Số Người thuê có Chuyến kết thúc trong kỳ
+             */
+            renters: number;
+            /** Prev Renters */
+            prev_renters: number;
+            /**
              * Prev Days With Trips
              * @description Số ngày kỳ trước có Chuyến kết thúc
              */
@@ -5373,6 +5403,21 @@ export interface components {
             prev_fares: number;
             /** Prev Refunds */
             prev_refunds: number;
+            /**
+             * Unlock Fares
+             * @description Phần Cước từ phí mở khóa
+             */
+            unlock_fares: number;
+            /**
+             * Minute Fares
+             * @description Phần Cước từ số phút
+             */
+            minute_fares: number;
+            /**
+             * Distance Fares
+             * @description Phần Cước từ số km
+             */
+            distance_fares: number;
         };
         /** RiskEvaluationOut */
         RiskEvaluationOut: {
@@ -6161,6 +6206,8 @@ export interface components {
              * @description Công suất Bãi: parked ÷ capacity
              */
             load: number;
+            /** @description Trong kỳ; null khi kỳ chưa có bản tin nào */
+            hours: components["schemas"]["LotHoursOut"] | null;
         };
         /** StationOut */
         StationOut: {
@@ -6602,6 +6649,11 @@ export interface components {
              * @description K9: trip_minutes ÷ available_minutes
              */
             utilization: number;
+            /**
+             * Prev Trips
+             * @description Chuyến của kỳ trước cùng độ dài
+             */
+            prev_trips: number;
         };
         /**
          * UnclaimedReportOut
