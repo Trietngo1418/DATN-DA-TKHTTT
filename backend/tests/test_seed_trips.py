@@ -44,6 +44,7 @@ from app.seed.trips import SeedConflict, run_key, seed_trips
 
 KEY = "k" * 64
 END = date(2026, 12, 10)  # thứ năm
+PARKED = (106.5, 10.5)  # xa mọi Cơ sở
 NOW = datetime(2026, 12, 10, 10, 30, tzinfo=TZ)  # 10 giờ 30 hôm sau ngày cuối của lịch sử
 TRIPS = "/api/v1/staff/trips"
 TABLES = (
@@ -408,6 +409,23 @@ def test_chi_tiet_chuyen_nhan_vien_khong_co_cuoc_quan_tri_khop_vi(run_db) -> Non
                 )
             ).scalar_one()
             code = await s.scalar(select(Vehicle.code).where(Vehicle.id == rated.vehicle_id))
+        # Trình giả lập gửi nhịp "xe đang đỗ" ở nơi khác đúng lúc Chuyến mẫu diễn ra.
+        async with sm() as s, s.begin():
+            at = rated.started_at + (rated.ended_at - rated.started_at) / 2
+            s.add(
+                Telemetry(
+                    vehicle_id=rated.vehicle_id,
+                    device_ts=at,
+                    received_at=at,
+                    location=WKTElement(f"POINT({PARKED[0]} {PARKED[1]})", srid=4326),
+                    speed_kmh=0,
+                    lock_state="locked",
+                    accel_x=0,
+                    accel_y=0.1,
+                    accel_z=9.81,
+                    tilt_deg=6,
+                )
+            )
         async with client_for(sm) as c:
             got = {
                 "admin": await c.get(f"{TRIPS}/{rated.id}", headers=bearer(admin)),
@@ -422,6 +440,8 @@ def test_chi_tiet_chuyen_nhan_vien_khong_co_cuoc_quan_tri_khop_vi(run_db) -> Non
     assert a["rating"] == rated.rating and a["comment"] == rated.comment and a["is_seed"]
     assert a["fare"] == rated.fare == a["charged"] == a["fare_breakdown"]["total"]
     assert a["refunded"] == 0 and len(a["track"]) >= 2 and a["end_station"]
+    # Lộ trình Chuyến mẫu không trộn nhịp đỗ của trình giả lập.
+    assert list(PARKED) not in a["track"]
     o = got["ops"].json()
     for k in ("fare", "fare_breakdown", "charged", "refunded"):
         assert k not in o

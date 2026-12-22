@@ -81,7 +81,9 @@ async def trip_detail(session: AsyncSession, trip_id: uuid.UUID) -> TripDetail:
         fare = compute_fare(tariff, seconds, trip.billed_m)
     # Chuyến đang chạy: lộ trình tới bây giờ.
     until = trip.ended_at or clock.now()
-    track = await positions.track(session, trip.vehicle_id, trip.started_at, until)
+    track = await positions.track(
+        session, trip.vehicle_id, trip.started_at, until, seeded=trip.is_seed
+    )
     charged, refunded = await _money(session, trip.id)
     return TripDetail(
         trip=trip,

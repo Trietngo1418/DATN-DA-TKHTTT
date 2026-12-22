@@ -722,7 +722,9 @@ async def my_track(
         if trip is None or trip.renter_id != user.id:
             raise AppError("TRIP_NOT_FOUND", "trip not found", status_code=404)
         end = trip.ended_at or clock.now()
-        pts = await positions.track(session, trip.vehicle_id, trip.started_at, end)
+        pts = await positions.track(
+            session, trip.vehicle_id, trip.started_at, end, seeded=trip.is_seed
+        )
     if len(pts) > TRACK_MAX:
         step = math.ceil(len(pts) / TRACK_MAX)
         pts = pts[::step] if (len(pts) - 1) % step == 0 else [*pts[::step], pts[-1]]

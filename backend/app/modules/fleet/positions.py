@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.fleet.models import Telemetry, Vehicle
+from app.seed.marks import is_seed_id
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,9 +48,18 @@ async def vehicle_position(
 
 
 async def track(
-    session: AsyncSession, vehicle_id: uuid.UUID, start: datetime, end: datetime
+    session: AsyncSession,
+    vehicle_id: uuid.UUID,
+    start: datetime,
+    end: datetime,
+    *,
+    seeded: bool = False,
 ) -> list[tuple[float, float]]:
-    """Lộ trình của Xe trong một khoảng (lon, lat), theo thứ tự thời gian nhận."""
+    """Lộ trình của Xe trong một khoảng (lon, lat), theo thứ tự thời gian nhận.
+
+    `seeded`: Chuyến mẫu. Trình giả lập vẫn gửi nhịp "xe đang đỗ" của chính Xe đó trong lúc Chuyến
+    mẫu diễn ra; trộn hai nguồn thì đường vẽ nhảy qua lại, nên Chuyến mẫu chỉ lấy bản tin mẫu.
+    """
     geom = func.ST_GeomFromWKB(func.ST_AsBinary(Telemetry.location))
     rows = await session.execute(
         select(func.ST_X(geom), func.ST_Y(geom))
@@ -57,6 +67,7 @@ async def track(
             Telemetry.vehicle_id == vehicle_id,
             Telemetry.received_at >= start,
             Telemetry.received_at <= end,
+            *([is_seed_id(Telemetry.id)] if seeded else []),
         )
         .order_by(Telemetry.received_at)
     )

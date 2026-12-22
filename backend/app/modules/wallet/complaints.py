@@ -181,7 +181,9 @@ async def _staff_view(session: AsyncSession, c: Complaint, *, with_track: bool) 
         fare = compute_fare(tariff, seconds, trip.billed_m)
     track: list[tuple[float, float]] = []
     if with_track and trip.ended_at is not None:
-        track = await positions.track(session, trip.vehicle_id, trip.started_at, trip.ended_at)
+        track = await positions.track(
+            session, trip.vehicle_id, trip.started_at, trip.ended_at, seeded=trip.is_seed
+        )
     return StaffComplaint(
         complaint=c,
         renter_email=email or "",
