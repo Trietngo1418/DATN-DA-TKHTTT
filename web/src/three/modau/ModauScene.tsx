@@ -3,8 +3,10 @@
 // đọc tiến độ cuộn đã làm mượt (`live.u`); sương, vùng bóng, mặt cắt gần xa, độ sâu trường ảnh đổi theo khung.
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
+  BrightnessContrast,
   DepthOfField,
   EffectComposer,
+  HueSaturation,
   N8AO,
   SMAA,
   ToneMapping,
@@ -15,8 +17,10 @@ import { ToneMappingMode } from "postprocessing";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Fog, type PerspectiveCamera, Raycaster, Vector3 } from "three";
 import { Daylight } from "@/three/scene/Daylight";
+import { RoadGrass } from "./grass";
 import { SunTint, sunAt } from "./light";
 import { live } from "./live";
+import { Look } from "./look";
 import {
   clipPlanes,
   type Frame,
@@ -276,6 +280,8 @@ export function ModauScene({
         fogFar={2600}
       />
       <SunTint mix={sun} />
+      <Look ready={ready} sun={sun} />
+      <RoadGrass ready={ready} density={slow ? 0 : small ? 0.4 : 1} />
       <World ready={ready} motion={motion} chapter={chapter} portrait={portrait} />
       <CameraRig portrait={portrait} shadow={shadowRef.current} dof={dof} onTick={onTick} />
       <FpsMeter stats={stats} onSlow={onSlow} />
@@ -290,7 +296,7 @@ export function ModauScene({
             aoRadius={1.6}
             distanceFalloff={1}
             intensity={2.4}
-            color="#1c2a44"
+            color="#23262e"
             quality={small ? "medium" : "high"}
             halfRes
           />
@@ -302,7 +308,9 @@ export function ModauScene({
         )}
         <Vignette offset={0.3} darkness={0.3} />
         <SMAA />
-        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        <ToneMapping mode={ToneMappingMode.AGX} />
+        <HueSaturation saturation={0.28} />
+        <BrightnessContrast brightness={0.02} contrast={0.26} />
       </EffectComposer>
     </Canvas>
   );

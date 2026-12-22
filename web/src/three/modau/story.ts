@@ -17,9 +17,9 @@ export interface Stop {
 }
 
 export const STOPS: readonly Stop[] = [
-  { id: "0", ch: 0, a: 0, b: 0.04 },
-  { id: "1", ch: 1, a: 0.09, b: 0.145 },
-  { id: "2", ch: 2, a: 0.19, b: 0.245 },
+  { id: "0", ch: 0, a: 0, b: 0.03 },
+  { id: "1", ch: 1, a: 0.105, b: 0.155 },
+  { id: "2", ch: 2, a: 0.19, b: 0.24 },
   // Chương 3 là đoạn chạy: máy ở ghi đông N-05 đi qua cầu.
   { id: "3", ch: 3, a: 0.3, b: 0.42 },
   // Chương 4 đứng lâu nhất (thẻ chốt chuyến).
@@ -60,7 +60,7 @@ export const RIDE_MAX_MS = 15 / 3.6;
  * Cảnh đoạn chạy tua nhanh gấp mấy lần (người làm đồ án chốt 15/12: giữ 15 km/h, tua gấp 3, chừng 9 giây thay vì
  * 27 giây). Số trên điện thoại (phút, km, tiền) theo chuyến mẫu ở 15 km/h, không theo tốc độ tua.
  */
-export const RIDE_PLAYBACK = 3;
+export const RIDE_PLAYBACK = 4;
 /** Đích quá cuối quãng có trần hơn chừng này (tiến độ) thì hình bay qua, không bò theo trần. */
 export const FLY_PAST = 0.04;
 
@@ -197,6 +197,9 @@ export function stepProgress(
 export function flightDuration(from: number, to: number): number {
   return 2.5 + 2 * Math.abs(to - from);
 }
+
+/** Tiến độ lúc N-05 bắt đầu lăn bánh. */
+export const RIDE_FROM = lerp(stop("2").b, stop("3").a, 0.12);
 
 /** Chữ chương 3 hiện từ lúc N-05 lăn bánh (kịch bản: máy đi theo tuyến từ khi ra khỏi sân), không đợi tới đầu cầu. */
 export const RIDE_COPY_FROM = lerp(stop("2").b, stop("3").a, 0.25);

@@ -13,16 +13,7 @@ import { Tag } from "@/components/Tag";
 import { NAV_TEXT } from "@/copy/landing";
 import { chapterText, closeCard, estimateCard, MODAU_TEXT, type ModauNumbers } from "@/copy/modau";
 import { live } from "@/three/modau/live";
-import {
-  along,
-  BIKE_PATH,
-  BRAKE_T,
-  EBIKE_PATH,
-  LAI_H,
-  lift01,
-  RIDE6_T,
-  riderT,
-} from "@/three/modau/sabanGeo";
+import { along, BIKE_PATH, BRAKE_T, EBIKE_PATH, RIDE6_T, riderT } from "@/three/modau/sabanGeo";
 import {
   blockOpacity,
   CARD_AT,
@@ -67,9 +58,9 @@ type Anchor = {
   wideOnly?: boolean;
 };
 
-/** Điểm trên sa bàn ở độ cao `y` (m) trên mặt đất của sa bàn (mặt bàn ở −LAI_H, mặt bệ ở 0). */
+/** Điểm trên sa bàn ở độ cao `y` (m) trên mặt đất. */
 function onTable([x, z]: [number, number], y: number): V3 {
-  return [x, y - LAI_H + LAI_H * lift01(x, z), z];
+  return [x, y, z];
 }
 
 /** Thẻ neo chương 6 theo bản thử `6c`, `6c-bay`, `6c-b` (độ cao như bản thử, đo từ mặt sa bàn). */
@@ -88,8 +79,8 @@ function tableAnchors(n: ModauNumbers): Anchor[] {
     { id: "6", at: onTable(mid, 30), kind: "time", text: MODAU_TEXT.ebikeTime },
     {
       id: "6r",
-      at: onTable(along(EBIKE_PATH, RIDE6_T[0]).p, 16),
-      track: (u) => onTable(along(EBIKE_PATH, riderT(u)).p, 16),
+      at: onTable(along(EBIKE_PATH, RIDE6_T[0]).p, 2.5),
+      track: (u) => onTable(along(EBIKE_PATH, riderT(u)).p, 2.5),
       kind: "time",
       text: MODAU_TEXT.ebikeTime,
     },
@@ -306,16 +297,20 @@ function Anchors({ n }: { n: ModauNumbers }) {
 
 /* ---------- khối chữ ---------- */
 
-/** Màn mờ màu nền từ mép (ảnh canvas nhỏ kéo giãn), như bản thử: ngang nhẹ hơn trang `/` vì cảnh thật. */
+/** Màn mờ màu nền từ mép (ảnh canvas nhỏ kéo giãn), như bản thử: ngang là một quầng sáng quanh
+ * khối chữ góc trên trái (chữ đọc rõ trên cây, trên ảnh vệ tinh), phần còn lại của cảnh giữ nguyên màu. */
 function scrimImage(vertical: boolean): string {
   const c = document.createElement("canvas");
   c.width = vertical ? 4 : 128;
-  c.height = vertical ? 128 : 4;
+  c.height = 128;
   const g = c.getContext("2d");
   if (!g) return "";
-  const grad = vertical
-    ? g.createLinearGradient(0, 0, 0, 128)
-    : g.createLinearGradient(0, 0, 128, 0);
+  let grad: CanvasGradient;
+  if (vertical) grad = g.createLinearGradient(0, 0, 0, 128);
+  else {
+    g.setTransform(1, 0, 0, 1.15, 0, 0);
+    grad = g.createRadialGradient(22, 30, 0, 22, 30, 88);
+  }
   const stops: [number, number][] = vertical
     ? [
         [0, 0.94],
@@ -324,8 +319,9 @@ function scrimImage(vertical: boolean): string {
       ]
     : [
         [0, 0.86],
-        [0.48, 0.7],
-        [0.74, 0.22],
+        [0.34, 0.74],
+        [0.62, 0.34],
+        [0.84, 0.08],
         [1, 0],
       ];
   for (const [t, a] of stops) grad.addColorStop(t, `rgba(236,235,230,${a})`);

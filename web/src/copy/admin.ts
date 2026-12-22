@@ -54,7 +54,7 @@ export const PENDING_TEXT = {
 export const TOOLBAR_TEXT = {
   view: "Chế độ xem",
   view2d: "Bản đồ 2D",
-  view3d: "Cảnh 3D",
+  view3d: "Bản đồ 3D",
   campus: "Chọn cơ sở",
   campusName: (code: string) => `Cơ sở ${code}`,
   typeFilter: "Lọc theo loại xe",

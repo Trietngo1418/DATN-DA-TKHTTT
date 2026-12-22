@@ -9,6 +9,8 @@ type SegmentedToggleProps = {
   options: readonly SegmentOption[];
   value: string;
   onValueChange: (value: string) => void;
+  /** Bấm lại đúng mục đang chọn (bản đồ 3D: bay về Cơ sở đang xem). */
+  onReselect?: (value: string) => void;
   label: string;
   className?: string;
 };
@@ -17,6 +19,7 @@ export function SegmentedToggle({
   options,
   value,
   onValueChange,
+  onReselect,
   label,
   className,
 }: SegmentedToggleProps) {
@@ -32,6 +35,7 @@ export function SegmentedToggle({
           key={o.value}
           value={o.value}
           disabled={o.disabled}
+          onClick={onReselect && o.value === value ? () => onReselect(o.value) : undefined}
           className={cn(
             "min-h-touch cursor-pointer whitespace-nowrap rounded-pill px-3 md:min-h-10 md:px-4 text-button-md font-medium transition-colors",
             "text-ink-secondary hover:text-ink",

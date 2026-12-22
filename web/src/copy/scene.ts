@@ -52,3 +52,20 @@ export const SCENE_TEXT = {
     toOps: "Xem bảng bãi ở tab Vận hành",
   },
 } as const;
+
+/** Bản đồ 3D ba Cơ sở của web quản trị (ảnh vệ tinh, nhà khối, Xe thời gian thực). */
+export const CITY_TEXT = {
+  region: "Bản đồ 3D ba cơ sở",
+  loading: "Đang mở bản đồ 3D",
+  overview: "Toàn vùng",
+  backTo: (campus: string) => `Về ${campus}`,
+  satellite: "Vệ tinh",
+  map: "Bản đồ",
+  ground: "Nền bản đồ",
+  enterScene: "Vào cảnh Cơ sở N",
+  leaveScene: "Về bản đồ 3D",
+  north: "Quay về hướng bắc",
+  noSatellite: "Chưa tải được ảnh vệ tinh",
+  campusPin: (campus: string, n: number) => `${campus}, ${n} xe`,
+  vehicles: (n: number) => `${n} xe`,
+} as const;

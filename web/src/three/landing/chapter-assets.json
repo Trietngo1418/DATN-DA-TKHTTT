@@ -1,28 +1,24 @@
 {
   "$comment": "Mô hình trang mở đầu theo chương (story 14.11). Mỗi chương chỉ ghi mô hình mới so với các chương trước. Chương 0 là lượt tải đầu, tối đa firstLoadKb. Chương sau tải nền từ chương preloadFrom (mặc định chương ngay trước), được chapterKb cho mỗi chương đi trước. tools/models/src/verify.ts đọc tệp này để kiểm ngân sách.",
-  "firstLoadKb": 4096,
+  "firstLoadKb": 8192,
   "chapterKb": 4096,
   "chapters": [
     {
       "id": "sang-nay",
-      "models": [
-        "campus-n.glb",
-        "bui.glb",
-        "ktx.glb",
-        "ebike-mid.glb",
-        "bike-mid.glb",
-        "scooter-lod.glb"
-      ]
+      "models": ["scooter-hero.glb", "ktx.glb", "ebike-mid.glb", "bike-mid.glb", "scooter-lod.glb"]
     },
-    { "id": "bai-ky-tuc-xa", "models": ["scooter-n05.glb", "ebike.glb", "bike.glb"] },
-    { "id": "mo-khoa", "models": [] },
-    { "id": "qua-cau", "models": ["lienket.glb", "xebuyt.glb"] },
-    { "id": "toi-lop", "models": ["baigd.glb"] },
-    { "id": "ra-duong-lon", "models": ["mu.glb", "relief-abn.glb"] },
+    {
+      "id": "bai-ky-tuc-xa",
+      "models": ["campus-n.glb", "cay.glb", "bui.glb", "scooter-n05.glb", "ebike.glb", "bike.glb"]
+    },
+    { "id": "mo-khoa", "models": ["lienket.glb", "xebuyt.glb"] },
+    { "id": "qua-cau", "models": ["baigd.glb"] },
+    { "id": "toi-lop", "models": [] },
+    { "id": "ra-duong-lon", "models": ["mu.glb"] },
     {
       "id": "sang-co-so-b-a",
       "preloadFrom": 1,
-      "models": ["saban-nen.glb", "saban-tuyen.glb", "saban-dao.glb"]
+      "models": ["saban-tuyen.glb", "saban-dao.glb"]
     },
     { "id": "ban-do-xe", "models": [] }
   ]

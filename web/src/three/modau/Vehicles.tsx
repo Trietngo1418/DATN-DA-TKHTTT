@@ -5,27 +5,23 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type BufferGeometry,
-  Color,
   type Group,
   InstancedMesh,
   type Material,
   Matrix4,
   type Mesh,
   type MeshBasicMaterial,
-  type MeshStandardMaterial,
   Quaternion,
   Vector3,
 } from "three";
 import { loadModel } from "@/three/models";
 import { baySlots, bays, DOCK_CLEAR } from "@/three/scene/Fleet";
 import catalog from "../../../../tools/models/data/catalog-n.json";
-import { LECH_3_7, PX, planToScene } from "../../../../tools/models/src/campus/plan";
-import { linkRoadY } from "../../../../tools/models/src/ktx/canal";
+import { PX, planToScene } from "../../../../tools/models/src/campus/plan";
 import { KTX_BAY_NAME, KTX_YAW, ktxToScene } from "../../../../tools/models/src/ktx/place";
 import { modelUrl } from "./assets";
 import { live } from "./live";
-import { n05RideS, rideAt } from "./rig";
-import { blockOpacity, LOCK_AT, segmentAt, stopIndex, UNLOCKED_AT } from "./story";
+import { blockOpacity } from "./story";
 
 /** Loại xe theo thứ tự: scooter điện, xe đạp điện, xe đạp. */
 export const TYPES = ["e_scooter", "e_bike", "bike"] as const;
@@ -247,13 +243,13 @@ export const KTX_ROW: readonly {
   low?: boolean;
 }[] = [
   { slot: 8, code: "N-05", type: "e_scooter", pct: 82 },
-  { slot: 7, code: "N-03", type: "e_scooter", pct: 14, low: true },
-  { slot: 6, code: "N-04", type: "e_scooter", pct: 57 },
-  { slot: 4, code: "N-07", type: "e_bike", pct: 76 },
-  { slot: 3, code: "N-08", type: "bike" },
+  { slot: 5, code: "N-03", type: "e_scooter", pct: 14, low: true },
+  { slot: 4, code: "N-04", type: "e_scooter", pct: 57 },
+  { slot: 2, code: "N-07", type: "e_bike", pct: 76 },
+  { slot: 1, code: "N-08", type: "bike" },
 ];
 const LOW_ROW = KTX_ROW.findIndex((r) => r.low);
-const KTX_SPARE = [2, 1, 0, 11, 12, 13, 14, 15];
+const KTX_SPARE = [0, 15, 14, 13, 12, 11];
 
 /** Mã xe của người thuê trong kịch bản: đi từ Bãi ký túc xá (ô 8) tới Bãi giảng đường (ô 6 của hàng mái che). */
 export const HERO_CODE = "N-05";
@@ -349,89 +345,6 @@ export function parkedPoses(): Pose[] {
     });
   }
   return out.filter((p) => p.type >= 0);
-}
-
-/* ---------- N-05 ---------- */
-
-/** Ô 8 Bãi ký túc xá, đầu xe ra sân. */
-const HERO_KTX = parkedMatrix(ktxSlot(8), KTX_YAW + Math.PI, 0, false);
-const HERO_GD = (() => {
-  const g = gdSlot(GD_HERO_SLOT);
-  return parkedMatrix(g.at, g.yaw, 0, false);
-})();
-const I3 = stopIndex("3");
-
-/** Tư thế N-05 ở tiến độ u: đỗ ở Bãi ký túc xá, chạy theo `RIDE`, rồi đỗ ở ô 5 Bãi giảng đường (đổi chỗ giữa cú
- * bay 3 → 4, lúc máy đã lên cao, xa cả hai chỗ). */
-export function heroMatrix(u: number, out: Matrix4): Matrix4 {
-  const seg = segmentAt(u);
-  if (seg.i > I3 || (seg.i === I3 && seg.kind === "move" && seg.k >= 0.5)) return out.copy(HERO_GD);
-  const s = n05RideS(u);
-  if (s < 0.01) return out.copy(HERO_KTX);
-  const r = rideAt(s);
-  const y = linkRoadY(r.x, r.z) + 0.05;
-  return out.compose(
-    heroPos.set(r.x + LECH_3_7[0], y, r.z + LECH_3_7[1]),
-    heroQ.setFromAxisAngle(UP, Math.atan2(-r.dz, r.dx)),
-    ONE,
-  );
-}
-const heroPos = new Vector3();
-const heroQ = new Quaternion();
-const ONE = new Vector3(1, 1, 1);
-
-const STRIP_OFF = new Color(0.78, 0.06, 0.07);
-const STRIP_ON = new Color("#4fd68f");
-
-/** N-05 với nhãn mã của nó: bản rút gọn tới khi bản chi tiết (chương 1) tải xong, theo `live.u` mỗi khung. */
-export function HeroN05({ detail }: { detail: boolean }) {
-  const [root, setRoot] = useState<Group | null>(null);
-  // Kịch bản chương 2: mở khóa xong thì dải đèn đổi từ đỏ sang bạc hà; khóa xe ở Bãi giảng đường thì về đỏ.
-  const stripRef = useRef<MeshStandardMaterial | null>(null);
-  useEffect(() => () => stripRef.current?.dispose(), []);
-  useEffect(() => {
-    let alive = true;
-    loadModel(modelUrl(detail ? DETAIL[0] : FAR[0]))
-      .then((g) => {
-        if (!alive) return;
-        const s = g.scene.clone();
-        s.matrixAutoUpdate = false;
-        let strip: MeshStandardMaterial | null = null;
-        s.traverse((o) => {
-          const m = o as Mesh;
-          if (!m.isMesh) return;
-          m.castShadow = true;
-          m.receiveShadow = true;
-          // Dải đèn bên sàn: vật liệu riêng của N-05 (bản tải dùng chung với đàn xe).
-          const mat = m.material as MeshStandardMaterial;
-          if (!Array.isArray(m.material) && mat.name === "light-strip") {
-            strip ??= mat.clone();
-            m.material = strip;
-          }
-        });
-        stripRef.current = strip;
-        setRoot(s);
-      })
-      .catch((e: unknown) => console.error("Không tải được N-05", e));
-    return () => {
-      alive = false;
-    };
-  }, [detail]);
-  useFrame(() => {
-    if (!root) return;
-    heroMatrix(live.u, root.matrix);
-    root.matrixWorldNeedsUpdate = true;
-    const m = stripRef.current;
-    if (m) {
-      const on = live.u >= UNLOCKED_AT && live.u < LOCK_AT;
-      const c = on ? STRIP_ON : STRIP_OFF;
-      if (!m.color.equals(c)) {
-        m.color.copy(c);
-        m.emissive.copy(c);
-      }
-    }
-  });
-  return root ? <primitive object={root} /> : null;
 }
 
 /** Ô bạc hà dưới N-05 ở Bãi giảng đường (khung chương 4 đã duyệt): tấm tự phát sáng, viền đậm hơn lòng ô; hiện theo

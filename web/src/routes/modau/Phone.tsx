@@ -11,8 +11,9 @@ import { Map as MapLibre, Marker } from "maplibre-gl";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import type { Group } from "three";
 import { VehicleDot } from "@/components/VehicleDot";
+import { GUEST_MAP_TEXT } from "@/copy/map";
 import { MODAU_TEXT } from "@/copy/modau";
-import { RETURN_PHOTO_TEXT as RP } from "@/copy/trip";
+import { RETURN_PHOTO_TEXT as RP, TRIP_TEXT } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDistance, formatFareBreakdown, formatMoney } from "@/lib/format";
 import { ensureMapRuntime } from "@/map/protocol";
@@ -21,7 +22,7 @@ import { buildStyle, cssTokenColor } from "@/map/style";
 import { sceneToGeo } from "@/three/geo";
 import { modelUrl } from "@/three/modau/assets";
 import { live } from "@/three/modau/live";
-import { n05RideS, RIDE_TOTAL } from "@/three/modau/rig";
+import { n05RideS, RIDE_TOTAL } from "@/three/modau/ride";
 import { clamp } from "@/three/modau/story";
 import { GD_BAY_NAME as GD_BAY, KTX_ROW } from "@/three/modau/Vehicles";
 import { loadModel } from "@/three/models";
@@ -170,6 +171,7 @@ function FrameTripSheet({ p }: { p: Price }) {
         {breakdown(p, first.seconds, first.meters)}
       </p>
       <p className="t-sub">Gần nhất: Bãi giảng đường</p>
+      <span className="btn">{TRIP_TEXT.end}</span>
     </div>
   );
 }
@@ -536,7 +538,54 @@ function Sheet({ mode, data }: { mode: PhoneMode; data: PhoneData }) {
   );
 }
 
-/** Khổ ngang: điện thoại nổi bên phải, cao 64% khung. */
+/** Cột sóng, wifi, pin của thanh trạng thái. */
+function StatusIcons() {
+  return (
+    <span className="icons">
+      <svg viewBox="0 0 19 12" width="19" height="12" aria-hidden>
+        <rect x="0" y="8" width="3.2" height="4" rx="0.9" />
+        <rect x="5.1" y="5.6" width="3.2" height="6.4" rx="0.9" />
+        <rect x="10.2" y="3" width="3.2" height="9" rx="0.9" />
+        <rect x="15.3" y="0" width="3.2" height="12" rx="0.9" />
+      </svg>
+      <svg viewBox="0 0 17 12" width="17" height="12" aria-hidden>
+        <path d="M8.5 2.3c2.4 0 4.6.95 6.2 2.5l1.1-1.15A10.5 10.5 0 0 0 8.5.7 10.5 10.5 0 0 0 1.2 3.65L2.3 4.8a8.9 8.9 0 0 1 6.2-2.5Z" />
+        <path d="M8.5 6c1.4 0 2.7.53 3.65 1.45l1.1-1.15A6.9 6.9 0 0 0 8.5 4.4c-1.85 0-3.5.72-4.75 1.9l1.1 1.15A5.3 5.3 0 0 1 8.5 6Z" />
+        <path d="M10.75 8.85A3.3 3.3 0 0 0 8.5 8c-.87 0-1.66.33-2.25.85L8.5 11.2l2.25-2.35Z" />
+      </svg>
+      <svg viewBox="0 0 27 13" width="27" height="13" aria-hidden>
+        <rect x="0.5" y="0.5" width="23" height="12" rx="3.8" className="cell" />
+        <rect x="2" y="2" width="16.5" height="9" rx="2.5" />
+        <path d="M25 4.3v4.4c.9-.37 1.5-1.24 1.5-2.2 0-.96-.6-1.83-1.5-2.2Z" className="tip" />
+      </svg>
+    </span>
+  );
+}
+
+/** Khung kim loại: các lớp viền lùi dần về sau tạo bề dày khi máy nghiêng, ba nút cạnh, vành đen quanh màn. */
+const DEPTH = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+function Shell() {
+  return (
+    <>
+      {DEPTH.map((i) => (
+        <i
+          key={i}
+          className="edge"
+          data-back={i === DEPTH.length ? "1" : undefined}
+          style={{ transform: `translateZ(${-i * 1.5}px)` }}
+        />
+      ))}
+      <i className="key action" />
+      <i className="key up" />
+      <i className="key down" />
+      <i className="key power" />
+      <i className="metal" />
+      <i className="bezel" />
+    </>
+  );
+}
+
+/** Khổ ngang: điện thoại nổi bên phải, cao 74% khung, hơi nghiêng vào giữa trang. */
 function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock: string }) {
   // Màn đã mở thì giữ lại (chỉ ẩn bằng CSS): đổi chương qua lại không dựng lại bản đồ, khung vẽ mũ (mỗi lần là một
   // ngữ cảnh WebGL mới, khựng 200–400 ms giữa cú chuyển máy).
@@ -549,7 +598,7 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
-  const s = (0.64 * size.h) / FRAME_H;
+  const s = (0.74 * size.h) / FRAME_H;
   const dark = DARK.has(mode);
   const p = data.price;
   const ktxPins = useMemo(
@@ -570,21 +619,35 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
       data-ready="1"
       style={{
         visibility: "visible",
-        transform: `translate(${0.82 * size.w}px, ${0.55 * size.h}px) translate(-50%, -50%) scale(${s})`,
+        transform: `translate(${0.82 * size.w}px, ${0.54 * size.h}px) translate(-50%, -50%) scale(${s})`,
         width: FRAME_W,
         transformOrigin: "50% 50%",
       }}
     >
       <div className="hud-phone">
+        <Shell />
         <div className="hud-screen">
           {has("list") || has("card") ? (
             <section data-s="card">
               <PhoneMap center={centre} zoom={16.3} bearing={-37} pins={ktxPins} padBottom={430} />
+              <div className="md-chips">
+                <span data-on="1">{GUEST_MAP_TEXT.all}</span>
+                <span>{VEHICLE_TYPE_TEXT.e_scooter}</span>
+                <span>{VEHICLE_TYPE_TEXT.e_bike}</span>
+              </div>
               <div className="sheet md-bay">
                 <BayList min={data.lowBatteryPct} />
               </div>
               <div className="sheet md-vehicle">
-                <p className="t-sub">{N05.code} · Scooter điện</p>
+                <div className="md-who">
+                  <span className="thumb">
+                    <img src="/images/xe/e_scooter.webp" alt="" />
+                  </span>
+                  <div>
+                    <p className="code">{N05.code}</p>
+                    <p className="t-sub">Scooter điện</p>
+                  </div>
+                </div>
                 <p className="t-big">Pin {N05.pct}%</p>
                 <div className="hud-bar">
                   <i style={{ width: `${N05.pct}%` }} />
@@ -703,12 +766,13 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
           ) : null}
           <div className="status">
             <span>{clock}</span>
-            <span className="hud-batt">
-              <i />
-            </span>
+            <StatusIcons />
           </div>
-          <i className="island" />
+          <i className="island">
+            <i />
+          </i>
           <i className="home" />
+          <i className="glare" />
         </div>
       </div>
     </div>

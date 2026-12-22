@@ -50,7 +50,26 @@ DEFLECTION = [
 DEFAULT_DEFLECTION = (0.3, 0.4)  # (mm, rad)
 
 
+# Bản mịn cho cận cảnh trang mở đầu (`--hero`): chia lưới theo góc nhỏ để ống, tay nắm, vành, lò xo tròn thật.
+HERO = "--hero" in sys.argv
+NAME = "scooter-hero" if HERO else "scooter-n05"
+HERO_DEFLECTION = [
+    ("vdsvmsd", 0.6, 0.5),
+    ("Brake.step", 0.25, 0.3),
+    ("Off road tire", 0.5, 0.45),
+    ("Compression Spring", 0.15, 0.22),
+    ("Bearing", 0.3, 0.25),
+    ("Screw", 0.2, 0.3),
+    ("IEC320", 0.3, 0.35),
+]
+
+
 def deflection(path: str) -> tuple[float, float]:
+    if HERO:
+        for key, d, a in HERO_DEFLECTION:
+            if key in path:
+                return d, a
+        return 0.12, 0.16
     for key, d, a in DEFLECTION:
         if key in path:
             return d, a
@@ -135,9 +154,9 @@ def main():
                 max=[round(float(v), 5) for v in p.max(axis=0)],
             )
         )
-    with open(os.path.join(OUT, "scooter-n05.mesh.bin"), "wb") as f:
+    with open(os.path.join(OUT, f"{NAME}.mesh.bin"), "wb") as f:
         f.write(blob)
-    with open(os.path.join(OUT, "scooter-n05.mesh.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(OUT, f"{NAME}.mesh.json"), "w", encoding="utf-8") as f:
         json.dump(
             dict(
                 source="mophongchuyendong.step",

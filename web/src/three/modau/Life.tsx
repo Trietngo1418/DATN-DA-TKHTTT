@@ -25,7 +25,7 @@ import {
 import { LECH_3_7 } from "../../../../tools/models/src/campus/plan";
 import { linkRoadY, ROAD_N, ROAD_S } from "../../../../tools/models/src/ktx/canal";
 import { live } from "./live";
-import { n05RideS, RIDE_TOTAL, S_BRIDGE_IN } from "./rig";
+import { n05RideS, RIDE_TOTAL, S_BRIDGE_IN } from "./ride";
 import type { Pose } from "./Vehicles";
 
 /** Người xem có bật giảm chuyển động không (theo dõi cả khi đổi lúc đang mở trang). */

@@ -48,7 +48,7 @@ describe("thước cuộn", () => {
   it("đoạn dừng và đoạn chuyển", () => {
     expect(segmentAt(0)).toEqual({ kind: "stop", i: 0, k: 0 });
     expect(segmentAt(0.065)).toMatchObject({ kind: "move", i: 0 });
-    expect(segmentAt(0.065).k).toBeCloseTo(0.5);
+    expect(segmentAt((STOPS[0].b + STOPS[1].a) / 2).k).toBeCloseTo(0.5);
     expect(segmentAt(0.36)).toMatchObject({ kind: "stop", i: 3 });
     expect(segmentAt(1)).toMatchObject({ kind: "stop", i: STOPS.length - 1, k: 1 });
   });

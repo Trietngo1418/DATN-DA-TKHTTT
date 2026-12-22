@@ -6,7 +6,6 @@ import {
   EBIKE_PATH,
   EXIT_DRAWN,
   exitDrawn,
-  plinthHeight,
   riderT,
   routeDrawn,
   U_SWAP,
@@ -16,21 +15,20 @@ import { STOPS, stopIndex } from "./story";
 const S = (id: Parameters<typeof stopIndex>[0]) => STOPS[stopIndex(id)];
 
 describe("nhịp sa bàn", () => {
-  it("đổi mặt nổi sang sa bàn trong cú máy 5c → 6", () => {
+  it("tuyến và xe hiện trong cú máy 5c → 6", () => {
     expect(U_SWAP).toBeGreaterThan(S("5c").b);
     expect(U_SWAP).toBeLessThan(S("6").a);
   });
 
-  it("đoạn tuyến ra đường lớn chỉ vẽ ở 5c, tắt khi sa bàn thay chỗ", () => {
+  it("đoạn tuyến ra đường lớn chỉ vẽ ở 5c, tắt khi tuyến lớn thay chỗ", () => {
     expect(exitDrawn(S("5").b)).toBe(0);
     expect(exitDrawn(S("5c").a)).toBeCloseTo(EXIT_DRAWN, 6);
     expect(exitDrawn(U_SWAP)).toBe(0);
   });
 
-  it("tuyến vẽ xong khi tới đoạn dừng 6, bệ đã nâng đủ", () => {
+  it("tuyến vẽ xong khi tới đoạn dừng 6", () => {
     expect(routeDrawn(S("6").a)).toBe(1);
     expect(routeDrawn(S("5c").b)).toBe(0);
-    expect(plinthHeight(S("6").a)).toBeGreaterThan(0);
   });
 
   it("xe đạp điện đứng ở N tới hết đoạn 6, tới B ở đoạn 6b", () => {

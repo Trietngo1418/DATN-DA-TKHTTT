@@ -12,11 +12,12 @@ describe("mô hình theo chương", () => {
   });
 
   it("chương sau gồm mô hình của các chương trước", () => {
-    expect(modelsThrough(0)).toContain("campus-n.glb");
+    expect(modelsThrough(0)).toContain("scooter-hero.glb");
+    expect(modelsThrough(1)).toContain("campus-n.glb");
     expect(modelsThrough(3)).toEqual(
       expect.arrayContaining(["ktx.glb", "scooter-n05.glb", "lienket.glb"]),
     );
-    expect(chapterOf("lienket.glb")).toBe(chapterIndex("qua-cau"));
+    expect(chapterOf("lienket.glb")).toBe(chapterIndex("mo-khoa"));
   });
 
   it("mã lạ về chương 0", () => {

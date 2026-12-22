@@ -13,6 +13,8 @@
 /* Bề rộng đúng bằng chữ: thẻ neo né theo khung này. */
 .md-copy .blk p.sub {
   width: fit-content;
+  color: var(--color-ink);
+  font-weight: 500;
 }
 .md-copy .chips {
   z-index: 3;

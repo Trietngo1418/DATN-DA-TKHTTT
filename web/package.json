@@ -15,6 +15,7 @@
     "shoot": "node scripts/shoot.mjs"
   },
   "dependencies": {
+    "@mapbox/vector-tile": "3.0.0",
     "@protomaps/basemaps": "5.7.2",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
@@ -24,6 +25,7 @@
     "clsx": "2.1.1",
     "maplibre-gl": "6.20.0",
     "openapi-fetch": "0.17.0",
+    "pbf": "5.2.1",
     "pmtiles": "4.5.0",
     "postprocessing": "6.39.6",
     "qr-scanner": "1.4.2",

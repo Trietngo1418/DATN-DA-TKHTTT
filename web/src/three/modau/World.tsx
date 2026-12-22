@@ -3,7 +3,7 @@
 // trong GLB (EXT_mesh_gpu_instancing); xe đỗ, xe chạy, lá rơi là InstancedMesh dựng lúc chạy.
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Box3,
   BufferGeometry,
@@ -17,12 +17,15 @@ import {
   Vector2,
 } from "three";
 import { loadModel } from "@/three/models";
-import { FarFields, type GroundRect } from "@/three/scene/FarFields";
-import { LECH_3_7 } from "../../../../tools/models/src/campus/plan";
+import type { GroundRect } from "@/three/scene/FarFields";
 import { chapterOf, modelUrl } from "./assets";
+import { Earth } from "./Earth";
+import { HeroN05 } from "./Hero";
 import { addWind, FallingLeaves, type LeafZone, rippleNormalMap, useTraffic, Wind } from "./Life";
-import { CityAndTable, clipFields } from "./Saban";
-import { HeroN05, HeroSlotGlow, LodVehicles, parkedPoses } from "./Vehicles";
+import { dressAll } from "./look";
+import { CityAndTable } from "./Saban";
+import { swapTrees } from "./trees";
+import { HeroSlotGlow, LodVehicles, parkedPoses } from "./Vehicles";
 
 /** Mặt đất, mặt lát, mặt nước chỉ nhận bóng; mọi thứ khác vừa đổ vừa nhận. */
 function castShadows(root: Object3D, ground: RegExp) {
@@ -78,9 +81,9 @@ async function swapBushes(root: Object3D, wind: { value: number } | null): Promi
   for (const o of old) o.visible = false;
 }
 
-/** Xe buýt nội bộ đỗ sát lề trước sảnh N1, đầu xe về ngã tư (bản thử cổng b, dời LECH_3_7). */
-const BUS_AT: [number, number, number] = [-62 + LECH_3_7[0], 0.05, 92.5 + LECH_3_7[1]];
-const BUS_YAW = Math.atan2(0.55, 0.83);
+/** Xe buýt nội bộ đỗ sát lề phải, quá lối vào Bãi giảng đường (không chắn đường N-05). */
+const BUS_AT: [number, number, number] = [74.2, 0.05, -22.4];
+const BUS_YAW = Math.atan2(0.61, 0.79);
 
 /** Một GLB tĩnh của thế giới: tải khi chương của nó đã tải (`ready`), gắn gió cho tán lá nếu `wind`. */
 function Piece({
@@ -108,6 +111,7 @@ function Piece({
         if (!alive) return;
         const s = g.scene.clone();
         castShadows(s, GROUND[file] ?? /^$/);
+        dressAll(s);
         if (wind) addWind(s, wind);
         if (at) s.position.set(...at);
         s.rotation.y = yaw;
@@ -206,7 +210,7 @@ function Water({
         />
       ) : (
         <meshStandardMaterial
-          color={high ? "#4f8f8e" : "#3d4a3a"}
+          color={high ? "#3c5648" : "#3d4a3a"}
           roughness={high ? 0.12 : 0.3}
           metalness={0.2}
           normalMap={ripple}
@@ -259,26 +263,19 @@ export function World({
         setHole([box.min.x + 1, box.min.z + 1, box.max.x - 1, box.max.z - 1]);
       }
       setWater(takeWater(root));
+      swapTrees(root, windOrNull).catch((e: unknown) => console.error("Không thay được cây", e));
     },
-    [],
+    [windOrNull],
   );
   const onCampus = useMemo(
     () => (root: Group) => {
       swapBushes(root, windOrNull).catch((e: unknown) =>
         console.error("Không thay được bụi hoa", e),
       );
+      swapTrees(root, windOrNull).catch((e: unknown) => console.error("Không thay được cây", e));
     },
     [windOrNull],
   );
-  // Ruộng xa lui dần trong cú cẩu (phố mọc từ mép khuôn viên) và ẩn hẳn khi sa bàn thay chỗ.
-  const fields = useRef<Mesh | null>(null);
-  const fieldsRef = useCallback((m: Mesh | null) => {
-    fields.current = m;
-    if (m) clipFields(m);
-  }, []);
-  const onFields = useCallback((on: boolean) => {
-    if (fields.current) fields.current.visible = on;
-  }, []);
   const parked = useMemo(() => parkedPoses(), []);
   const traffic = useTraffic();
   const detail = ready >= chapterOf("scooter-n05.glb");
@@ -286,14 +283,14 @@ export function World({
   return (
     <>
       {/* Mặt đất kéo tới chân trời, chừa ô của đoạn nối để thấy lòng rạch. */}
-      <FarFields hole={hole} meshRef={fieldsRef} />
-      <CityAndTable ready={ready} onFields={onFields} portrait={portrait} hole={hole} />
+      <Earth ready={ready} hole={hole} />
+      <CityAndTable ready={ready} wind={windOrNull} />
       {ready >= 0 ? (
         <>
           <Piece file="campus-n.glb" ready={ready} wind={windOrNull} onRoot={onCampus} />
           <Piece file="ktx.glb" ready={ready} wind={windOrNull} />
           <LodVehicles poses={parked} detail={detail} />
-          <HeroN05 detail={detail} />
+          <HeroN05 />
         </>
       ) : null}
       <Piece file="baigd.glb" ready={ready} wind={null} />

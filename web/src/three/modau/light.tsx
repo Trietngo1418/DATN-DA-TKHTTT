@@ -18,17 +18,17 @@ export const LIGHT: Record<
   Light,
   { azimuth: number; elevation: number; color: string; intensity: number; sky?: SkyTone }
 > = {
-  // 7:52 giữa tháng 12 ở TP.HCM: phương vị 121°, cao 23° (sân trong KTX quay tây bắc nên ngược sáng). Trời lam
-  // nhạt trong, chân trời trắng ấm (bản thử cổng b, soát lượt hai).
+  // Buổi sáng: nắng trong, cao vừa, chiếu từ phía sau bên trái đường chạy nên mặt nhà, thân xe và mặt đường đều sáng
+  // (nắng 7:52 thật ở hướng đông nam làm cả sân ký túc xá và mặt trước xe chìm trong bóng).
   sang: {
-    azimuth: 121,
-    elevation: 23,
-    color: "#ffd9b0",
-    intensity: 5.6,
-    sky: { zenith: "#7fb2e8", horizon: "#e9eff3", horizonSun: "#f6eedf" },
+    azimuth: 236,
+    elevation: 38,
+    color: "#fff0d8",
+    intensity: 5.8,
+    sky: { zenith: "#5b9be0", horizon: "#e4edf3", horizonSun: "#f4efe2" },
   },
   // 16:30 cuối năm: nắng chiều của các chương 5–6.
-  chieu: { azimuth: 240, elevation: 18, color: "#ffcf9a", intensity: 6.2 },
+  chieu: { azimuth: 240, elevation: 18, color: "#ffdcb4", intensity: 5.6 },
 };
 
 /** Trộn nắng sáng và nắng chiều theo `mix` (0 sáng, 1 chiều): phương vị, độ cao, màu, cường độ. */
@@ -43,6 +43,8 @@ export function sunAt(mix: number) {
     intensity: a.intensity + (b.intensity - a.intensity) * m,
   };
 }
+
+const COOL = new ThreeColor("#9fb9d8");
 
 /**
  * Đổi màu, cường độ nắng và tông vòm trời của Daylight lúc chạy. Nhận tên bộ nắng, hoặc độ trộn 0–1 giữa nắng sáng
@@ -77,7 +79,11 @@ export function SunTint({ light, mix }: { light?: Light; mix?: number }) {
       }
       // Ánh dội từ dưới: xám ấm trung tính (sân lát, tường trắng), thay màu đất nâu vàng của Daylight.
       const h = o as HemisphereLight;
-      if (h.isHemisphereLight) h.groundColor.set("#b3afa5");
+      if (h.isHemisphereLight) {
+        h.color.set("#f1ece2").lerp(COOL, m * 0.6);
+        h.groundColor.set("#c2bcae");
+        h.intensity = 1.05;
+      }
     });
   }, [scene, m]);
   return null;
