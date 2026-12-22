@@ -59,6 +59,7 @@ export const SHIFT_TEXT = {
   high: "đầy",
   // 2. Đội xe thừa hay thiếu, có sẵn sàng không.
   fleetSpare: (n: number, all: number) => `Lúc đông nhất chạy ${n}/${all} xe, chưa cần mua thêm`,
+  fleetPeak: (n: number, all: number) => `Lúc đông nhất chạy ${n}/${all} xe`,
   fleetTight: (n: number, all: number) => `Lúc đông nhất chạy ${n}/${all} xe, nên mua thêm`,
   busyLabel: (n: number, all: number) => `${n} trong ${all} xe cùng chạy lúc đông nhất`,
   colUse: "Tỉ lệ sử dụng",
@@ -135,7 +136,8 @@ export const REV_TEXT = {
   colPerTrip: "Tiền mỗi chuyến",
   colPerVehicle: "Thu mỗi xe mỗi ngày",
   noRefund: "Không có tiền hoàn trong kỳ.",
-  refunds: (money: string, n: number) => `Đã hoàn ${money} cho ${n} khiếu nại trong kỳ.`,
+  refunds: (money: string, n: number) =>
+    `Đã hoàn ${money}${n ? ` cho ${n} khiếu nại` : ""} trong kỳ.`,
 } as const;
 
 export const BEH_TEXT = {

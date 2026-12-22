@@ -64,6 +64,8 @@ const AMPLE = 0.7;
 /** Mốc tốt để so: chuyến mỗi xe mỗi ngày (ITDP), tỉ lệ xe sẵn sàng cho thuê (Bay Wheels). */
 const GOOD_TRIPS = [4, 8] as const;
 const GOOD_READY = [0.9, 1] as const;
+/** Dưới nửa phần trăm thời gian thì coi như không có. */
+const SHOWN = 0.005;
 /** Giờ đầu của lưới bãi (máy chủ trả 16 giờ từ 6h). */
 const FIRST_HOUR = 6;
 
@@ -108,17 +110,22 @@ function TrustStrip({ fc }: { fc: Forecasts }) {
   );
 }
 
+const trouble = (st: Operations["stations"][number]) =>
+  (st.hours?.empty_share ?? 0) + (st.hours?.full_share ?? 0);
+
 /** Bãi có xe để đi, có chỗ để trả không: câu kết luận to nhất trang và lưới bãi theo giờ. */
 function Lots({ o, period }: { o: Operations; period: string }) {
   const perms = usePerms();
   const rows = o.stations.filter((st) => st.hours);
   if (!rows.length) return <Lead title={O.hourlyEmpty} />;
   const bad = lotTrouble(rows);
+  // Cùng ngưỡng với ô trong bảng: bảng ghi có phần trăm hết xe thì câu trên không nói ngược.
+  const everEmpty = rows.some((st) => (st.hours?.empty_share ?? 0) >= SHOWN);
   const names = bad ? S.lotsJoin(bad.lots.map(lot)) : "";
   const hours = rows[0].hours?.by_hour.map((_, i) => FIRST_HOUR + i) ?? [];
   const share = (v: number, tone: string) => (
-    <td className={cn(tdClass, "px-2 text-right text-body-lg num", v >= 0.005 && tone)}>
-      {v < 0.005 ? O.dash : pct(v)}
+    <td className={cn(tdClass, "px-2 text-right text-body-lg num", v >= SHOWN && tone)}>
+      {v < SHOWN ? O.dash : pct(v)}
     </td>
   );
   return (
@@ -135,7 +142,7 @@ function Lots({ o, period }: { o: Operations; period: string }) {
               S.lotsGood
             )
           }
-          line={bad?.kind === "full" ? S.noneEmpty(period.toLowerCase()) : null}
+          line={bad?.kind === "full" && !everEmpty ? S.noneEmpty(period.toLowerCase()) : null}
         />
         {bad ? (
           <Button size="lg" asChild>
@@ -168,12 +175,7 @@ function Lots({ o, period }: { o: Operations; period: string }) {
           </thead>
           <tbody>
             {[...rows]
-              .sort(
-                (a, b) =>
-                  (b.hours?.empty_share ?? 0) - (a.hours?.empty_share ?? 0) ||
-                  (b.hours?.full_share ?? 0) - (a.hours?.full_share ?? 0) ||
-                  a.name.localeCompare(b.name),
-              )
+              .sort((a, b) => trouble(b) - trouble(a) || a.name.localeCompare(b.name))
               .map((st) => (
                 <tr key={st.station_id} className="h-12">
                   <td className={cn(tdClass, "truncate text-body-lg")}>{lot(st.name)}</td>
@@ -274,7 +276,14 @@ function Fleet({ o, compare, days }: { o: Operations; compare: boolean; days: nu
   return (
     <section>
       <SectionHead
-        title={max / fleet < AMPLE ? S.fleetSpare(max, fleet) : S.fleetTight(max, fleet)}
+        title={
+          // Một ngày chưa đủ để nói nên mua thêm xe hay không.
+          days === 1
+            ? S.fleetPeak(max, fleet)
+            : max / fleet < AMPLE
+              ? S.fleetSpare(max, fleet)
+              : S.fleetTight(max, fleet)
+        }
       />
       <div className="flex gap-[3px] pb-7 xl:gap-1" role="img" aria-label={S.busyLabel(max, fleet)}>
         {Array.from({ length: fleet }, (_, k) => (
