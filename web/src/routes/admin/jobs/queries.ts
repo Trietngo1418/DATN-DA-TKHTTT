@@ -11,6 +11,7 @@ import { MAINTENANCE_BLOCK_TEXT } from "@/copy/vehiclePanel";
 import { createToastStore } from "@/lib/toastStore";
 import { blockReasons } from "../fleet/panelData";
 import { adminKeys } from "../queries";
+import { mlKeys } from "../risk/queries";
 import type { Job, JobFilter } from "./jobData";
 
 export const jobKeys = {
@@ -65,9 +66,13 @@ export function useRefreshJobs() {
   return useCallback(
     () =>
       Promise.all(
-        [["staff", "alerts"], ["staff", "damage"], ["staff", "vehicle-panel"], adminKeys.fleet].map(
-          (queryKey) => qc.invalidateQueries({ queryKey }),
-        ),
+        [
+          ["staff", "alerts"],
+          ["staff", "damage"],
+          ["staff", "vehicle-panel"],
+          mlKeys.risk,
+          adminKeys.fleet,
+        ].map((queryKey) => qc.invalidateQueries({ queryKey })),
       ),
     [qc],
   );

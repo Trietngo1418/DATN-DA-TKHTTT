@@ -221,7 +221,7 @@ export function FleetMap() {
     const skip = new Map<string, string[]>();
     if (!vehicles.length) return { plans, skip };
     // Xe không chở đi: đang hỏng, hoặc nằm trong danh sách cần kiểm của tab Nguy cơ hỏng.
-    const risky = new Set(toCheck(risk.data?.items ?? []).map((i) => i.vehicle_id));
+    const risky = new Set(toCheck(risk.data).map((i) => i.vehicle_id));
     const held = new Map<string, number>();
     for (const v of vehicles) {
       if (!v.station_id || v.status !== "available") continue;

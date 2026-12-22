@@ -1,10 +1,8 @@
 // Truy vấn của học máy bên quản trị: danh sách xe dễ hỏng, chạy lại một mô hình rồi hỏi trạng thái
-// lần chạy tới khi xong (`GET /staff/ml/runs/{run_id}`), chuyển xe vào bảo trì từ danh sách.
+// lần chạy tới khi xong (`GET /staff/ml/runs/{run_id}`).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api, unwrap } from "@/api/client";
-import { jobKeys } from "../jobs/queries";
-import { adminKeys } from "../queries";
 
 const RUN_POLL_MS = 2_000;
 
@@ -60,22 +58,4 @@ export function useRerun(path: RerunPath, refresh: readonly unknown[], pendingId
     failed: start.isError || status === "failed",
     error: start.error,
   };
-}
-
-export function useEnterMaintenance() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (vehicleId: string) =>
-      unwrap(
-        api.POST("/api/v1/staff/vehicles/{vehicle_id}/maintenance", {
-          params: { path: { vehicle_id: vehicleId } },
-          body: { action: "enter" },
-        }),
-      ),
-    onSettled: () => {
-      qc.invalidateQueries({ queryKey: mlKeys.risk });
-      qc.invalidateQueries({ queryKey: adminKeys.fleet });
-      qc.invalidateQueries({ queryKey: jobKeys.all });
-    },
-  });
 }

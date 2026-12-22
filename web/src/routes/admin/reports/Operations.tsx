@@ -610,7 +610,7 @@ export function Operations() {
   const days = stationDays(fcStations, day);
   const hasForecast = days.some((d) => d.slots.length > 0);
   // Xe cần kiểm (tab Nguy cơ hỏng) không chở: phần dư của bãi cho trừ đi các xe này.
-  const risky = toCheck(risk.data?.items ?? []).filter((i) => i.status !== "in_trip");
+  const risky = toCheck(risk.data).filter((i) => i.status !== "in_trip");
   const plans = hasForecast ? shiftPlans(days, risky) : [];
   const plan = plans[0] ?? null;
   const tariffsAbove = !!plan && (plan.uncovered > 0 || moved(plan) === 0);
