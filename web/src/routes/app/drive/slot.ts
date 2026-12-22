@@ -42,7 +42,11 @@ export function slotsAt(x: number, z: number): Slot[] {
   if (!bay) return [];
   let slots = cache.get(bay.name);
   if (!slots) {
-    const halfD = bay.name === "Bãi ký túc xá" ? KTX_HALF : (bay.width * LINED) / 2;
+    const ktx = bay.name === "Bãi ký túc xá";
+    const halfD = ktx ? KTX_HALF : (bay.width * LINED) / 2;
+    // Bãi ký túc xá: lối xe chạy ở phía sân, sau lưng ô là tường nhà. Đi từ sân vào, đầu xe quay vào nhà.
+    const dx = ktx ? -bay.across.x : bay.across.x;
+    const dz = ktx ? -bay.across.z : bay.across.z;
     slots = baySlots(bay)
       .filter((p) => !bay.docks.some((d) => d.distanceTo(p) < DOCK_CLEAR))
       .sort((a, b) => a.distanceTo(bay.center) - b.distanceTo(bay.center))
@@ -50,9 +54,9 @@ export function slotsAt(x: number, z: number): Slot[] {
         // `baySlots` lùi 0,15 m về vạch đáy; ở đây cần đúng tâm phần kẻ vạch.
         x: p.x - bay.across.x * 0.15,
         z: p.z - bay.across.z * 0.15,
-        dx: bay.across.x,
-        dz: bay.across.z,
-        yaw: Math.atan2(-bay.across.z, bay.across.x),
+        dx,
+        dz,
+        yaw: Math.atan2(-dz, dx),
         halfW: bay.length / bay.capacity / 2,
         halfD,
       }));
@@ -88,13 +92,6 @@ export function fitIn(s: Slot, p: Pose): Fit {
   if (Math.abs(deep) > s.halfD - BODY || Math.abs(side) > s.halfW - 0.08) return "move";
   const d = p.yaw - s.yaw;
   return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) <= MAX_TURN ? "ok" : "turn";
-}
-
-/** Gạt chân chống: xe đã đúng ô thì dựng thẳng theo ô, vào giữa hai vạch hơn. */
-export function settle(s: Slot, p: Pose): Pose {
-  const { side } = within(s, p);
-  const cut = side - Math.max(-0.12, Math.min(0.12, side));
-  return { x: p.x + s.dz * cut, z: p.z - s.dx * cut, yaw: s.yaw };
 }
 
 /** Điểm trước miệng ô, để xe tới đó rồi chạy thẳng vào. */

@@ -276,6 +276,7 @@ function arrow(slot: Slot, heightAt: (x: number, z: number) => number | null): B
 function Rig({
   ready,
   start,
+  keep,
   limits,
   controls,
   live,
@@ -291,6 +292,8 @@ function Rig({
 }: {
   ready: boolean;
   start: DriveState;
+  /** Mở lại màn lái: giữ đúng tư thế xe lúc rời màn, không quay ra đường. */
+  keep: boolean;
   limits: Limits;
   controls: RefObject<Controls>;
   live: RefObject<Live>;
@@ -552,13 +555,13 @@ function Rig({
   useEffect(() => {
     if (!built) return;
     const found = seek();
-    if (!controls.current.running) putOut(found);
+    if (!controls.current.running && !keep) putOut(found);
     // Chưa chạy thì quay đầu xe theo hướng đường ra khỏi bãi.
-    if (found && !controls.current.running && live.current.state === start) {
+    if (found && !keep && !controls.current.running && live.current.state === start) {
       const to = along(found, start.x, start.z, 4).next;
       live.current.state = { ...start, yaw: yawToward(start.x, start.z, to.x, to.z) };
     }
-  }, [built, seek, putOut, controls, live, start]);
+  }, [built, seek, putOut, controls, live, start, keep]);
   const lost = useRef(0);
   const marks = useRef<Group>(null);
 
@@ -961,6 +964,8 @@ function ShotAfterEffects({ controls }: { controls: RefObject<Controls> }) {
 
 type SceneProps = {
   start: DriveState;
+  /** Mở lại màn lái: giữ đúng tư thế xe lúc rời màn, không quay ra đường. */
+  keep: boolean;
   limits: Limits;
   controls: RefObject<Controls>;
   live: RefObject<Live>;
@@ -980,6 +985,7 @@ type SceneProps = {
 /** Mọi prop ổn định (ref, hàm useCallback): HUD, cước, Điểm lái đổi không vẽ lại cảnh. */
 export default memo(function DriveScene({
   start,
+  keep,
   limits,
   controls,
   live,
@@ -1015,6 +1021,7 @@ export default memo(function DriveScene({
             onFailed={onError}
             onModel={modelReady}
             start={start}
+            keep={keep}
             limits={limits}
             controls={controls}
             live={live}

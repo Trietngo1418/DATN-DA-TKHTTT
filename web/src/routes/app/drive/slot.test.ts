@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bays, fleetSlots } from "@/three/scene/Fleet";
-import { cornersOf, fitIn, mouthOf, openSlots, settle, slotNear, slotsAt } from "./slot";
+import { cornersOf, fitIn, mouthOf, openSlots, slotNear, slotsAt } from "./slot";
 
 const all = bays().map((b) => ({ b, slots: slotsAt(b.center.x, b.center.z) }));
 
@@ -17,7 +17,8 @@ describe("ô đỗ", () => {
     for (const f of fleetSlots(40)) {
       const e = f.matrix.elements;
       const s = all.flatMap((a) => a.slots).find((q) => Math.hypot(q.x - e[12], q.z - e[14]) < 0.3);
-      if (!s) continue;
+      // Bãi ký túc xá: người lái vào từ phía sân, ngược chiều đàn xe.
+      if (!s || all.some((a) => /ký túc xá/.test(a.b.name) && a.slots.includes(s))) continue;
       expect(e[0] * s.dx + e[2] * s.dz).toBeGreaterThan(0.99);
       expect(Math.cos(s.yaw)).toBeCloseTo(s.dx, 5);
       expect(-Math.sin(s.yaw)).toBeCloseTo(s.dz, 5);
@@ -42,11 +43,8 @@ describe("ô đỗ", () => {
       );
     }
   });
-  it("dựng xe: thẳng theo ô, không ra khỏi ô; ở xa thì không có ô nào", () => {
+  it("ở xa thì không có ô nào", () => {
     const s = all[0].slots[0];
-    const p = settle(s, { x: s.x - s.dz * 0.25, z: s.z + s.dx * 0.25, yaw: s.yaw + 0.2 });
-    expect(Math.hypot(p.x - s.x, p.z - s.z)).toBeCloseTo(0.12, 5);
-    expect(p.yaw).toBe(s.yaw);
     expect(slotNear(all[0].slots, s)).toBe(s);
     expect(slotNear(all[0].slots, { x: s.x + 40, z: s.z })).toBeNull();
   });

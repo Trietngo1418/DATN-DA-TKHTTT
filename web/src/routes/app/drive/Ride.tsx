@@ -20,7 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Quaternion } from "three";
 import { ApiError, api, unwrap } from "@/api/client";
 import { usePublicMap } from "@/api/queries";
@@ -52,8 +52,8 @@ import {
   type Limits,
   yawToward,
 } from "./physics";
-import { fitIn, settle, slotNear, slotsAt } from "./slot";
-import { bearing, hasLeft, type Lot, lotAt, lotsOf, targetLot, turnTo } from "./target";
+import { fitIn, slotNear, slotsAt } from "./slot";
+import { bearing, hasLeft, type Lot, lotAt, lotsOf, RODE_M, targetLot, turnTo } from "./target";
 import { deviceQuaternion, StepDetector } from "./walk";
 import { askMotion, canWalkForReal, openWalkSession } from "./xr";
 
@@ -71,8 +71,6 @@ const PHOTO_SEND_MS = 1_000;
 const PASS_MS = 1_800;
 /** Đi được chừng này (m) mới mời đỗ xe: vừa mở khóa đã đứng sẵn trong bãi. */
 const LEFT_START_M = 15;
-/** Mở lại màn lái giữa chuyến: đã đi quá quãng này (đường kính bãi lớn nhất) thì bãi đang đứng không còn là bãi xuất phát. */
-const RODE_M = 60;
 const DRIVE_URL = "/api/v1/me/trips/current/drive";
 
 const KEYS: Record<string, "throttle" | "brake" | "left" | "right" | "panic" | "boost"> = {
@@ -109,6 +107,26 @@ function sidOf(tripId: string): string {
     return sid;
   } catch {
     return newSid();
+  }
+}
+
+/** Tư thế còn dùng lại được khi cách vị trí máy chủ giữ chưa tới chừng này (m). */
+const KEEP_M = 6;
+const poseKey = (tripId: string) => `lai-xe:${tripId}:tu-the`;
+type Pose = { x: number; z: number; yaw: number };
+function savePose(tripId: string, s: Pose) {
+  try {
+    localStorage.setItem(poseKey(tripId), JSON.stringify({ x: s.x, z: s.z, yaw: s.yaw }));
+  } catch {
+    // Trình duyệt chặn lưu: lần mở sau xe quay theo đường chỉ dẫn.
+  }
+}
+function loadPose(tripId: string): Pose | null {
+  try {
+    const k = JSON.parse(localStorage.getItem(poseKey(tripId)) ?? "null") as Pose | null;
+    return k && [k.x, k.z, k.yaw].every(Number.isFinite) ? k : null;
+  } catch {
+    return null;
   }
 }
 
@@ -233,8 +251,20 @@ function Game({
   const lots = useMemo(() => lotsOf(stations), [stations]);
   // Chỗ xuất phát và ngưỡng chốt một lần khi mở màn (dữ liệu hỏi lại không kéo xe về). Đầu xe hướng
   // về bãi cần tới; cảnh dựng xong thì quay theo đường chỉ dẫn.
+  const asked = (useLocation().state as { park?: boolean } | null)?.park === true;
+  const [parked] = useState(() => {
+    const p = geoToScene(info.lon ?? 0, info.lat ?? 0);
+    return (asked || trip.actual_m > RODE_M) && lotAt(lots, p.x, p.z) !== null;
+  });
+  /** Tư thế xe lúc rời màn lái: máy chủ chỉ giữ vị trí, không giữ chiều xe. */
+  const [kept] = useState(() => {
+    const p = geoToScene(info.lon ?? 0, info.lat ?? 0);
+    const k = loadPose(trip.id);
+    return k && Math.hypot(k.x - p.x, k.z - p.z) < KEEP_M ? k : null;
+  });
   const [start] = useState(() => {
     const p = geoToScene(info.lon ?? 0, info.lat ?? 0);
+    if (kept) return initialState(kept.x, kept.z, kept.yaw);
     const to = targetLot(lots, trip.destination_station_id, p.x, p.z) ?? { x: 0, z: 0 };
     return initialState(p.x, p.z, yawToward(p.x, p.z, to.x, to.z));
   });
@@ -303,9 +333,10 @@ function Game({
     controls.current.running = false;
     if (!ended.current) {
       ended.current = true;
+      savePose(trip.id, live.current.state);
       endBeacon(link.sid);
     }
-  }, [link]);
+  }, [link, trip.id]);
 
   const exit = useCallback(() => {
     end();
@@ -386,10 +417,8 @@ function Game({
   const park = async () => {
     const c = controls.current;
     const at = live.current.state;
-    const lot = lotAt(lots, at.x, at.z);
-    const slot = lot ? slotNear(slotsAt(lot.x, lot.z), at) : null;
-    const s = slot && fitIn(slot, at) === "ok" ? { ...at, ...settle(slot, at) } : at;
-    live.current.state = { ...s, v: 0, ax: 0, realAx: 0, ay: 0, steer: 0, lean: 0 };
+    // Xe nằm sao để nguyên vậy, lệch hay ngang cũng không nắn: đúng hay sai là do ảnh và AI chấm.
+    live.current.state = { ...at, v: 0, ax: 0, realAx: 0, ay: 0, steer: 0, lean: 0 };
     link.sample(live.current.state);
     c.input = { ...IDLE };
     c.stage = "photo";
@@ -483,7 +512,9 @@ function Game({
           },
           onError: (e) => {
             if (codeOf(e) !== "RETURN_PHOTO_LIMIT") {
-              setShot({ state: "error", text: errorText(codeOf(e)) });
+              // Đỗ ngoài bãi: ảnh bị từ chối ngay, không mất lượt chụp.
+              const outside = codeOf(e) === "OUTSIDE_STATION";
+              setShot({ state: outside ? "fail" : "error", text: errorText(codeOf(e)) });
               return;
             }
             setGraded(true);
@@ -583,6 +614,7 @@ function Game({
         <Suspense fallback={null}>
           <DriveScene
             start={start}
+            keep={!!kept}
             limits={limits}
             controls={controls}
             live={live}
@@ -623,7 +655,7 @@ function Game({
               onTarget={setTarget}
               destination={trip.destination_station_id}
               running={phase === "drive"}
-              rode={trip.actual_m > RODE_M}
+              rode={parked || trip.actual_m > RODE_M}
               start={start}
               touch={touch}
               onExit={exit}
@@ -679,11 +711,33 @@ function Game({
                 {errorText(null)}
               </p>
             ) : null}
-            <Button size="lg" disabled={!ready} onClick={begin}>
-              {ready || sceneError ? D.start : D.loading}
+            {parked ? (
+              <Button
+                size="lg"
+                disabled={!ready}
+                onClick={() => {
+                  begin();
+                  void park();
+                }}
+              >
+                {ready || sceneError ? D.park : D.loading}
+              </Button>
+            ) : null}
+            <Button
+              size={parked ? "md" : "lg"}
+              variant={parked ? "ghost" : undefined}
+              disabled={!ready}
+              onClick={begin}
+            >
+              {ready || sceneError || parked ? D.start : D.loading}
             </Button>
-            <Button variant="ghost" size="md" onClick={exit}>
-              {RETURN_PHOTO_TEXT.back}
+            {/* Cảnh 3D hỏng thì trả xe bằng máy ảnh thật, không bị kẹt trong Chuyến. */}
+            <Button
+              variant="ghost"
+              size="md"
+              onClick={sceneError ? () => navigate(APP_PATHS.tripReturn, { replace: true }) : exit}
+            >
+              {sceneError ? TRIP_TEXT.end : RETURN_PHOTO_TEXT.back}
             </Button>
           </div>
         </div>
@@ -731,6 +785,8 @@ type HudState = {
   turn: number;
   here: string | null;
   canPark: boolean;
+  /** Đang trong vòng một bãi. */
+  inLot: boolean;
   /** Trong bãi mà xe chưa đỗ thuận đầu trong ô: việc còn phải làm. */
   fix: "turn" | "move" | null;
   /** Dòng trạng thái gửi (lỗi theo mã, mất mạng); null là ổn. */
@@ -745,6 +801,7 @@ const HUD_IDLE: HudState = {
   turn: 0,
   here: null,
   canPark: false,
+  inLot: false,
   fix: null,
   status: null,
 };
@@ -824,13 +881,9 @@ function LiveHud({
         turn: Math.round(b.turn * 50) / 50,
         here: left.current && here && (there || fit === "ok") ? here.name : null,
         fix: fit === "ok" ? null : fit,
-        canPark:
-          left.current &&
-          here !== null &&
-          fit === "ok" &&
-          Math.abs(s.v) < 0.15 &&
-          s.down === 0 &&
-          s.fall === 0,
+        inLot: here !== null,
+        // Như ngoài đời: dừng ở đâu cũng xuống chụp được; ngoài bãi hay đỗ lệch thì máy chủ và AI từ chối.
+        canPark: left.current && Math.abs(s.v) < 0.15 && s.down === 0 && s.fall === 0,
         status: running ? linkStatus(link) : null,
       };
       setHud((h) =>
@@ -919,9 +972,11 @@ function LiveHud({
             <Button
               className={cn(
                 "pointer-events-auto -translate-x-1/2 absolute left-1/2 whitespace-nowrap",
+                !hud.inLot && "bg-card",
                 touch ? "portrait:bottom-[230px] landscape:bottom-[96px]" : "bottom-[112px]",
               )}
-              size="lg"
+              size={hud.inLot ? "lg" : "md"}
+              variant={hud.inLot ? undefined : "ghost"}
               onClick={onPark}
             >
               {D.park}

@@ -31,6 +31,10 @@ export function lotAt(lots: readonly Lot[], x: number, z: number): Lot | null {
   return best;
 }
 
+/** Mở lại màn lái giữa chuyến: đã đi quá quãng này (đường kính bãi lớn nhất) thì bãi đang đứng không còn là bãi xuất phát.
+ * Màn Chuyến cũng dùng số này để mời đỗ xe. */
+export const RODE_M = 60;
+
 /** Bãi cần tới. `keep` là bãi đang chỉ: đã chỉ thì giữ tới cuối chuyến. Chọn lại theo bãi gần nhất giữa đường thì
  * vừa rời bãi xuất phát, bãi gần nhất lại chính là nó, vạch chỉ quay ngược về chỗ cũ (22/12). */
 export function targetLot(

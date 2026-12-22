@@ -64,6 +64,7 @@ import { toMapStations } from "@/map/publicData";
 import { cssTokenColor } from "@/map/style";
 import type { MapVehicle } from "@/map/types";
 import { OfflineBanner } from "./AccountBar";
+import { RODE_M } from "./drive/target";
 import { RENTER_PATHS } from "./menu";
 import { NotHereDialog, type Stop } from "./NotHereDialog";
 import { APP_PATHS, damagePath, lockingPath, tripDonePath } from "./paths";
@@ -201,6 +202,8 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   const change = useChangeDestination(qc);
   const drive = useDriveInfo(trip.vehicle_type === "e_scooter").data;
   const drivable = !!drive?.in_area && !drive.blocked && hasWebGL();
+  /** Đã chạy và đang đứng trong bãi: việc kế tiếp là đỗ xe, chụp ảnh. */
+  const toPark = !!trip.station?.inside && trip.actual_m > RODE_M;
   const [stop, setStop] = useState<Stop | null>(null);
   const [guideTo, setGuideTo] = useState<GuideTo | null>(
     () => (location.state as { guide?: GuideTo } | null)?.guide ?? null,
@@ -289,13 +292,18 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
     if (arrived && arrived === guideTo?.id) setGuideTo(null);
   }, [arrived, guideTo?.id]);
 
+  // Lái được thì ảnh trả xe chụp trong cảnh 3D, cùng một luồng với lái (22/12).
+  const toReturn = () =>
+    drivable
+      ? navigate(APP_PATHS.tripDrive, { state: { park: true } })
+      : navigate(APP_PATHS.tripReturn);
   const startEnd = () => {
     const gate = notHereBefore(trip.station);
     if (gate) {
       setStop({ ...gate, stationId: trip.station?.station_id ?? null });
       return;
     }
-    navigate(APP_PATHS.tripReturn);
+    toReturn();
   };
 
   /** Chỉ đường tới một bãi: không đổi điểm đến (km giữ nguyên), chỉ vẽ thêm đường trên bản đồ. */
@@ -555,19 +563,19 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
               {actionError}
             </p>
           ) : null}
-          {/* Scooter giả lập ở Cơ sở N: lái và trả xe ngay trong cảnh 3D (22/12). */}
+          {/* Scooter giả lập ở Cơ sở N: lái, đỗ và chụp ảnh trả xe ngay trong cảnh 3D (22/12). */}
           {drivable ? (
             <Button asChild size="lg" className="w-full">
-              <Link to={APP_PATHS.tripDrive}>{DRIVE_TEXT.open}</Link>
+              <Link to={APP_PATHS.tripDrive}>{toPark ? DRIVE_TEXT.park : DRIVE_TEXT.open}</Link>
             </Button>
           ) : null}
-          {/* Lái được vẫn giữ lối trả xe thường: cảnh 3D hỏng thì người thuê không bị kẹt trong Chuyến. */}
-          {drivable ? (
-            <Button variant="ghost" size="md" className="w-full" onClick={startEnd}>
-              {T.end}
-            </Button>
-          ) : (
-            <Button size="lg" className="w-full lg:hidden" onClick={startEnd}>
+          {drivable && toPark ? null : (
+            <Button
+              variant={drivable ? "ghost" : undefined}
+              size={drivable ? "md" : "lg"}
+              className={cn("w-full", !drivable && "lg:hidden")}
+              onClick={startEnd}
+            >
               {T.end}
             </Button>
           )}
@@ -580,7 +588,7 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
         onGuide={guideTowards}
         onRetry={() => {
           setStop(null);
-          navigate(APP_PATHS.tripReturn);
+          toReturn();
         }}
       />
       <Dialog
