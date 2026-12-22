@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import {
   BufferAttribute,
   BufferGeometry,
+  CircleGeometry,
   CylinderGeometry,
   ExtrudeGeometry,
   Matrix4,
@@ -23,12 +24,45 @@ import {
   Vector3,
 } from "three";
 import { geoToScene } from "../../../../web/src/three/geo.ts";
+import {
+  downpipe,
+  fan,
+  GREY,
+  glassDoor,
+  glaze,
+  type Kit,
+  kitParts,
+  newKit,
+  pane,
+  panels,
+  plinth,
+  type Rect,
+  reveal,
+  ring,
+  STONE,
+  steelDoor,
+  wallLight,
+} from "../campus/detail.ts";
+import {
+  bakeAo,
+  cutLines,
+  Frame,
+  fbm,
+  Mb,
+  Occluder,
+  type Rgb,
+  refine,
+  type V3,
+} from "../campus/kit.ts";
+import { lin } from "../campus/n1.ts";
+import { bush, bushBlooms } from "../campus/plants.ts";
 import { dockParts, palmGeometry, rng } from "../campus/props.ts";
+import { grass as grassTex, leafSpray } from "../campus/tex.ts";
 import { at, type ModelSpec, type Part, type PbrMaterial, type SceneNode } from "../gltf.ts";
 import { merge, rod, roundedBox, tube } from "../lib/shapes.ts";
 import { blossomCard, leafCard, solarPanels, surfaceTexture } from "../lib/textures.ts";
 import { BANK, canalDistScene, canalSideScene } from "./canal.ts";
-import { bougainvilleaPot, bougainvilleaShrub, fernClump, youngTree } from "./flora.ts";
+import { bougainvilleaPot, fernClump, youngTree } from "./flora.ts";
 import {
   BAY_LEAD,
   KTX_BAY_NAME,
@@ -170,13 +204,8 @@ const P = (u: number, v: number): [number, number] => [u, -v];
 
 // ---------- texture và vật liệu ----------
 export const TEX = {
-  mottle: surfaceTexture("k-tex-mottle", "#ffffff", { amp: 0.06, cells: 6, seed: 31, fine: 48 }),
-  grassMottle: surfaceTexture("k-tex-grass", "#ffffff", {
-    amp: 0.34,
-    cells: 9,
-    seed: 12,
-    fine: 90,
-  }),
+  mottle: surfaceTexture("k-tex-mottle", "#ffffff", { amp: 0.03, cells: 6, seed: 31, fine: 48 }),
+  grassMottle: grassTex(),
   tiles: surfaceTexture("k-tex-tiles", "#ffffff", { amp: 0.08, cells: 8, seed: 4, joints: 4 }),
   speckle: surfaceTexture("k-tex-speckle", "#ffffff", { amp: 0.2, cells: 24, seed: 8, fine: 96 }),
 };
@@ -264,7 +293,7 @@ export const M = {
   galv: mat("k-galv", "#a7acb0", 0.42, 0.75),
   ledHead: mat("k-led-head", "#3a3d41", 0.5, 0.4),
   ledLens: mat("k-led-lens", "#e8edf0", 0.2, 0),
-  stone: mat("k-stone", "#c9c4ba", 0.75, 0, { map: TEX.speckle }),
+  stone: STONE,
   stoneDark: mat("k-stone-dark", "#5b5c5e", 0.5, 0, { map: TEX.speckle }),
   signP: mat("k-sign-p", "#ffffff", 0.4, 0, {
     map: blockText("k-tex-p", "P", "#ffffff", 128),
@@ -300,6 +329,10 @@ export const M = {
     doubleSided: true,
   }),
   bushLeaf: mat("k-bush-leaf", "#5f8f45", 0.95),
+  shrubLeaf: mat("k-shrub-leaf", "#a9c98a", 0.74, 0, {
+    map: leafSpray("tex-spray-fine", { seed: 6, twigs: 15, perTwig: 11, len: 0.075, w: 0.034 }),
+    alphaTest: 0.42,
+  }),
   // Dương xỉ quanh bệ bảng tên: lá lược dựng bằng hình (sống lá, lá chét hẹp), không dùng thẻ lá.
   fern: mat("k-fern", "#4f8a33", 0.85, 0, { doubleSided: true }),
   blossom: mat("k-blossom", "#d8418f", 0.85, 0, {
@@ -308,7 +341,7 @@ export const M = {
     doubleSided: true,
   }),
   pot: mat("k-pot", "#8a5a44", 0.85),
-  cycad: mat("k-cycad", "#3f6b2e", 0.75, 0, { doubleSided: true }),
+  cycad: mat("k-cycad", "#4d7a34", 0.62, 0, { doubleSided: true }),
   palm: mat("k-palm", "#a9b85e", 0.8, 0, { doubleSided: true }),
   palmTrunk: mat("k-palm-trunk", "#8d7f6b", 0.95),
   netGreen: mat("k-net", "#2f8a5a", 0.9, 0, { opacity: 0.55, doubleSided: true }),
@@ -318,6 +351,8 @@ export const M = {
   lattice: mat("k-lattice", "#7c8a86", 0.6, 0.6),
   roofTin: mat("k-roof-tin", "#2d5fa8", 0.5, 0.4),
 };
+
+const BLOOM_MAT = mat("k-bloom", "#ffffff", 0.8, 0, { map: M.blossom.map, alphaTest: 0.5 });
 
 // ---------- túi hình học theo vật liệu ----------
 export type Bag = Map<PbrMaterial, BufferGeometry[]>;
@@ -378,7 +413,9 @@ export function rect(
 ): BufferGeometry {
   return quad(V(s, y, n), V(s + w, y, n), V(s + w, y + h, n), V(s, y + h, n), uw, vh);
 }
-/** Hộp đặc theo góc (s0, y0, n0) – (s1, y1, n1). */
+/** Khung trùng trục nhà, cho hộp đặt theo tọa độ tuyệt đối. */
+const WORLD = new Frame([0, 0, 0], [0, 1]);
+/** Hộp đặc theo góc (s0, y0, n0) – (s1, y1, n1), mép vát nhỏ bắt sáng. */
 export function box(
   s0: number,
   y0: number,
@@ -387,14 +424,23 @@ export function box(
   y1: number,
   n1: number,
 ): BufferGeometry {
-  const [a, b] = [Math.min(s0, s1), Math.max(s0, s1)];
-  const [c, d] = [Math.min(y0, y1), Math.max(y0, y1)];
-  const [e, f] = [Math.min(n0, n1), Math.max(n0, n1)];
-  return roundedBox(b - a, d - c, f - e, 0.001, 0, 1).translate(
-    (a + b) / 2,
-    (c + d) / 2,
-    (e + f) / 2,
+  const m = new Mb();
+  m.box(
+    WORLD,
+    Math.min(s0, s1),
+    Math.max(s0, s1),
+    Math.min(y0, y1),
+    Math.max(y0, y1),
+    Math.min(n0, n1),
+    Math.max(n0, n1),
+    {
+      // Từ tầng 4 trở lên mép vát nhỏ hơn một điểm ảnh.
+      b: Math.min(y0, y1) > 9 ? 0 : 0.012,
+    },
   );
+  const g = m.geo();
+  g.deleteAttribute("color");
+  return g;
 }
 /** Lòng hốc (đáy, trần, hai vách, mặt sau) của ô mở rộng w, cao h, sâu d; mặt trước ở n = 0. */
 function liner(
@@ -425,37 +471,122 @@ function holedWall(
   t = 0.25,
   tile = 4,
 ): BufferGeometry {
-  const sh = new Shape();
-  sh.moveTo(s0, y0);
-  sh.lineTo(s0 + w, y0);
-  sh.lineTo(s0 + w, y0 + h);
-  sh.lineTo(s0, y0 + h);
-  sh.closePath();
-  for (const r of holes) {
-    const p = new Path();
-    p.moveTo(r.s, r.y);
-    p.lineTo(r.s, r.y + r.h);
-    p.lineTo(r.s + r.w, r.y + r.h);
-    p.lineTo(r.s + r.w, r.y);
-    p.closePath();
-    sh.holes.push(p);
+  // Từng dải ngang giữa hai mép ô kề nhau, mỗi dải cắt theo các ô nó đi qua; má ô dày t. Không dựng mặt sau: mọi ô
+  // đều có lòng hốc riêng.
+  const m = new Mb();
+  const f = WORLD;
+  const [x1, y1] = [s0 + w, y0 + h];
+  const ys = cutLines(
+    holes.flatMap((r) => [r.y, r.y + r.h]),
+    y0,
+    y1,
+  );
+  for (let j = 0; j + 1 < ys.length; j++) {
+    const [ya, yb] = [ys[j], ys[j + 1]];
+    const ym = (ya + yb) / 2;
+    const row = holes.filter((r) => ym > r.y && ym < r.y + r.h).sort((p, q) => p.s - q.s);
+    let x = s0;
+    for (const r of [...row, { s: x1, w: 0 }]) {
+      const e = Math.min(x1, r.s);
+      if (e - x > 1e-3) m.face(f, x, e, ya, yb, 0, { uv: tile });
+      x = Math.max(x, r.s + r.w);
+    }
   }
-  const g = new ExtrudeGeometry(sh, { depth: t, bevelEnabled: false, curveSegments: 1 });
-  g.translate(0, 0, -t);
-  const uv = g.getAttribute("uv");
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tile, uv.getY(i) / tile);
+  for (const r of holes)
+    reveal(
+      m,
+      f,
+      [Math.max(s0, r.s), Math.min(x1, r.s + r.w), Math.max(y0, r.y), Math.min(y1, r.y + r.h)],
+      t,
+    );
+  // Mép ngoài của tường (lộ ở đáy khối và hai đầu).
+  const p = f.pt.bind(f);
+  m.quad(p(s0, y0, -t), p(x1, y0, -t), p(x1, y0, 0), p(s0, y0, 0), { n: [0, -1, 0] });
+  m.quad(p(s0, y0, -t), p(s0, y0, 0), p(s0, y1, 0), p(s0, y1, -t));
+  m.quad(p(x1, y0, 0), p(x1, y0, -t), p(x1, y1, -t), p(x1, y1, 0));
+  const g = m.geo();
+  g.deleteAttribute("color");
   return g;
 }
 
 /** Khung một mặt đứng: điểm đầu (bên trái khi đứng ngoài nhìn vào) tới điểm cuối, trong hệ trục nhà. */
-type Face = { m: Matrix4; len: number };
+type Face = { m: Matrix4; len: number; fr: Frame };
+
+/** Chi tiết dựng bằng `campus/detail.ts` (khung cửa, kính, ốp, ống): dựng lại từ đầu mỗi lần gọi `ktxModel`. */
+let K: Kit = newKit();
+/** Đá marble đen ốp trệt hai cánh; kính trong suốt của ba ô kính sảnh. */
+let MB = new Mb();
+let SG = new Mb();
+const WHITE_LIN = lin("#f3f2ed");
+/** Màu đỉnh cho tấm ốp để nhân với sơn trắng ra đúng sắc `hex`. */
+const over = (hex: string): Rgb => lin(hex).map((q, i) => Math.min(1, q / WHITE_LIN[i])) as Rgb;
+const C_LIGHT = over("#b8c2cd");
+const C_MID = over("#7a899c");
+const C_BLUE = over("#8e9db0");
+const NIGHT: Rgb = [0.2, 0.27, 0.33];
+/** Mảng ốp phẳng: hai tấm chồng, ron ngang giữa, nhô 3,5 cm. */
+function clad(f: Face, s: number, y: number, w: number, h: number, c: Rgb): void {
+  panels(K, f.fr, [s, s + w, y, y + h], {
+    w: 9,
+    h: 1.3,
+    t: 0.035,
+    z: 0,
+    gap: 0.016,
+    c,
+    vary: 0.05,
+    seed: 7,
+    b: y > 9 ? 0 : 0.008,
+    backing: y <= 9,
+  });
+}
+/** Cửa sổ khung nhôm sẫm chia cánh đứng và ô thoáng trên. */
+function sash(
+  f: Face,
+  s: number,
+  y: number,
+  w: number,
+  h: number,
+  n: number,
+  col = 0.62,
+  vent = true,
+): void {
+  if (y > 13) {
+    // Tầng 5 trở lên: khung là một tấm phẳng sẫm, từng ô kính nằm nhô 2 cm trước nó.
+    K.dark.face(f.fr, s, s + w, y, y + h, n + 0.03);
+    const nc = Math.max(1, Math.round(w / col));
+    for (let i = 0; i < nc; i++)
+      pane(
+        K,
+        f.fr,
+        [s + (w * i) / nc + 0.045, s + (w * (i + 1)) / nc - 0.045, y + 0.055, y + h - 0.055],
+        n + 0.05,
+        NIGHT,
+      );
+    return;
+  }
+  glaze(K, f.fr, [s, s + w, y, y + h], n + 0.03, {
+    col,
+    ys: vent && h > 1.5 ? [y, y + h - 0.55, y + h] : [y, y + h],
+    b: 0,
+    t: 0.05,
+    c: NIGHT,
+  });
+}
+/** Tay vịn hộp trên lan can song. */
+function handrail(f: Face, a: number, b: number, y: number, n: number): void {
+  K.dark.box(f.fr, a, b, y - 0.02, y + 0.025, n - 0.03, n + 0.03, { b: 0, skip: "lr" });
+}
 function face(a: [number, number], b: [number, number]): Face {
   const dx = b[0] - a[0];
   const dz = b[1] - a[1];
   const len = Math.hypot(dx, dz);
   const d = V(dx / len, 0, dz / len);
   const n = V(-d.z, 0, d.x);
-  return { m: new Matrix4().makeBasis(d, V(0, 1, 0), n).setPosition(a[0], 0, a[1]), len };
+  return {
+    m: new Matrix4().makeBasis(d, V(0, 1, 0), n).setPosition(a[0], 0, a[1]),
+    len,
+    fr: new Frame([a[0], 0, a[1]], [n.x, n.z]),
+  };
 }
 /** Thêm hình (trong hệ mặt đứng) vào túi, đổi sang hệ trục nhà. */
 function put(bag: Bag, f: Face, m: PbrMaterial, gs: BufferGeometry | BufferGeometry[]): void {
@@ -467,16 +598,21 @@ const rnd = rng(1404);
 
 /** Bụi hoa giấy treo ở lan can: hai, ba chùm thẻ hoa hồng sen trên khối lá. */
 const POTS = [11, 23, 37].map((sd) => bougainvilleaPot(sd));
-const SHRUBS = [5, 17, 29].map((sd) => bougainvilleaShrub(sd));
+let SHRUBS: { m: Matrix4; c: [number, number, number] }[] = [];
+const BLOOMS = ["#d8418f", "#d8418f", "#ee8a3a", "#f3ede2", "#e0526a", "#d8418f", "#f0b13c"].map(
+  (c) => lin(c),
+);
 /** Bụi hoa giấy trồng đất tại (u, y, v), xoay ngẫu nhiên. */
-function shrub(bag: Bag, u: number, y: number, v: number, k = 1, ry = 0): void {
-  const b = SHRUBS[Math.floor(rnd() * SHRUBS.length)];
-  const t = new Matrix4()
-    .makeTranslation(u, y, -v)
-    .multiply(new Matrix4().makeRotationY(ry))
-    .multiply(new Matrix4().makeScale(k, k, k));
-  add(bag, M.leavesYoung, b.leaves.clone().applyMatrix4(t));
-  add(bag, M.blossom, b.blooms.clone().applyMatrix4(t));
+function shrub(u: number, y: number, v: number, k = 1, ry = 0): void {
+  const i = SHRUBS.length;
+  SHRUBS.push({
+    m: new Matrix4()
+      .makeTranslation(u, y - 0.05, -v)
+      .multiply(new Matrix4().makeRotationY(ry))
+      .multiply(new Matrix4().makeScale(k, k * (0.8 + 0.1 * (i % 3)), k)),
+    // Hồng sen là chính, xen cam, trắng, đỏ như bồn trước thềm (ảnh mt-07).
+    c: BLOOMS[(i * 5 + (i >> 2)) % BLOOMS.length],
+  });
 }
 function bougainvillea(bag: Bag, f: Face, s: number, y: number, n: number, k = 1): void {
   const b = POTS[Math.floor(rnd() * POTS.length)];
@@ -491,7 +627,7 @@ function bougainvillea(bag: Bag, f: Face, s: number, y: number, n: number, k = 1
 /** Ô cửa sổ có song chắn (cánh, khối tây nam): hốc sâu 0,45 m, kính phía sau, song ở mép, có khi có cục nóng. */
 function grilleWindow3d(bag: Bag, f: Face, h: Hole, ac: boolean): void {
   put(bag, f, M.liner, liner(h.s, h.y, h.w, h.h, 0.45, false));
-  put(bag, f, M.windowGrille, rect(h.s, h.y, h.w, h.h, -0.45));
+  sash(f, h.s, h.y, h.w, h.h, -0.45);
   if (ac) {
     put(bag, f, M.acBody, box(h.s + 0.12, h.y + 0.05, -0.42, h.s + 0.92, h.y + 0.62, -0.12));
     put(bag, f, M.ac, rect(h.s + 0.12, h.y + 0.05, 0.8, 0.57, -0.119));
@@ -524,8 +660,7 @@ function windowGrid(
         holes.push(win);
         grilleWindow3d(bag, f, win, k % 2 === 1 && r() < 0.8);
         const ps = s + w + 0.12;
-        if (ps + 1.1 < s1 - 0.3)
-          put(bag, f, r() < o.light ? M.greyLight : M.greyMid, rect(ps, y + 0.3, 1.1, 2.7, 0.012));
+        if (ps + 1.1 < s1 - 0.3) clad(f, ps, y + 0.3, 1.1, 2.7, r() < o.light ? C_LIGHT : C_MID);
         s += w + 1.35;
       }
       continue;
@@ -538,8 +673,7 @@ function windowGrid(
       // Mảng ốp cạnh cửa: bên phải ở hàng chẵn, bên trái ở hàng lẻ (xếp lệch như ảnh).
       const ps = row % 2 ? s - 1.3 : s + 1.25;
       if (ps > s0 + 0.3 && ps + 1.2 < s1 - 0.3) {
-        const m = r() < o.light ? M.greyLight : M.greyMid;
-        put(bag, f, m, rect(ps, y + 0.35, 1.2, 2.6, 0.012));
+        clad(f, ps, y + 0.35, 1.2, 2.6, r() < o.light ? C_LIGHT : C_MID);
       }
     }
   }
@@ -590,7 +724,7 @@ function terraces(bag: Bag, f: Face, t: Terrace, holes: Hole[]): void {
     const bw = t.back[1] - t.back[0];
     put(bag, f, M.white, rect(t.back[0], y0, bw, h, -D, bw / 4, h / 4));
     for (let s = t.back[0] + 1.2; s + 2.4 < t.back[1] - 0.6; s += 4.2)
-      put(bag, f, M.glassDoor, rect(s, y0, 2.4, 2.45, -D + 0.02));
+      glassDoor(K, f.fr, [s, s + 2.4, y0, y0 + 2.45], -D + 0.05, { transom: 0.4, c: NIGHT });
     if (t.sides[0])
       put(
         bag,
@@ -621,19 +755,26 @@ function terraces(bag: Bag, f: Face, t: Terrace, holes: Hole[]): void {
         bag,
         f,
         M.downlight,
-        new CylinderGeometry(0.09, 0.09, 0.02, 12).translate(s, y0 + h - 0.011, -1.25),
+        new CircleGeometry(0.09, 10).rotateX(Math.PI / 2).translate(s, y0 + h - 0.011, -1.25),
       );
     // Lan can kính: tấm kính, tay vịn và trụ inox.
     const ow = t.open[1] - t.open[0];
-    put(bag, f, M.glassRail, rect(t.open[0], y0 + 0.08, ow, 1.0, -0.15));
+    const nr = Math.max(1, Math.round(ow / 1.4));
+    for (let i = 0; i < nr; i++)
+      put(
+        bag,
+        f,
+        M.glassRail,
+        rect(t.open[0] + (ow * i) / nr + 0.03, y0 + 0.08, ow / nr - 0.06, 0.98, -0.15),
+      );
     put(
       bag,
       f,
       M.inox,
-      rod(V(t.open[0], y0 + 1.1, -0.15), V(t.open[1], y0 + 1.1, -0.15), 0.025, 8, false),
+      rod(V(t.open[0], y0 + 1.1, -0.15), V(t.open[1], y0 + 1.1, -0.15), 0.025, 5, false),
     );
     for (let s = t.open[0] + 0.05; s <= t.open[1] - 0.04; s += 1.4)
-      put(bag, f, M.inox, rod(V(s, y0, -0.15), V(s, y0 + 1.1, -0.15), 0.022, 8, false));
+      put(bag, f, M.inox, rod(V(s, y0, -0.15), V(s, y0 + 1.1, -0.15), 0.022, 5, false));
     // Bồn trắng trồng hoa giấy, thưa (khoảng mỗi 5 m một bồn).
     for (let s = t.open[0] + 1.4; s < t.open[1] - 1; s += 4.6 + rnd() * 1.4) {
       put(bag, f, M.white, box(s - 0.35, y0, -0.95, s + 0.35, y0 + 0.5, -0.4));
@@ -642,63 +783,122 @@ function terraces(bag: Bag, f: Face, t: Terrace, holes: Hole[]): void {
   }
 }
 
-/** Tầng trệt của khối cánh: trụ đá và kính (granite) hoặc ốp marble đen có cửa sảnh (marble). */
+type Opening = {
+  a: number;
+  b: number;
+  /** Cao ô kính (m), ô có cửa đi hai cánh ở giữa hay không, bước chia đứng. */
+  h: number;
+  door?: boolean;
+  col?: number;
+  /** Khung sơn trắng chia chữ thập (cửa sổ cao ở mũi cánh, ảnh mt-06). */
+  cross?: boolean;
+};
+const Z_STONE = -0.35;
+const GREEN: Rgb = [0.17, 0.27, 0.24];
+
+/**
+ * Tầng trệt hai cánh: mặt đá marble đen lùi 0,35 m dưới khối trắng, ốp tấm 1,2 × 1,65 m có ron, ô kính lõm khung
+ * thật, trần hắt có đèn âm. Đá xuống tới mặt sân (bản trước hở 0,8 m chân nhà).
+ */
 function wingGround(
   bag: Bag,
   f: Face,
   s0: number,
   s1: number,
-  style: "granite" | "marble",
-  holes: Hole[],
+  open: Opening[],
+  ends: [boolean, boolean],
 ): void {
   const y0 = FLOOR0;
-  const top = lv(2);
-  const gh = 4.6;
-  void holes;
-  if (style === "granite") {
-    // Kính cao khung đen lùi 0,6 m, trụ đá granite xám đậm đứng trước.
-    put(bag, f, M.glassGreen, rect(s0, y0, s1 - s0, gh, -0.6, (s1 - s0) / 3.4, 1));
-    put(
-      bag,
-      f,
-      M.liner,
-      quad(
-        V(s0, y0 + gh, -0.6),
-        V(s1, y0 + gh, -0.6),
-        V(s1, y0 + gh + 0.4, 0),
-        V(s0, y0 + gh + 0.4, 0),
-      ),
-    );
-    const count = Math.max(1, Math.round((s1 - s0) / 3.6));
-    for (let i = 0; i <= count; i++) {
-      const s = s0 + (i * (s1 - s0)) / count;
-      put(
-        bag,
-        f,
-        M.granite,
-        box(Math.max(s0, s - 0.3), y0, -0.6, Math.min(s1, s + 0.3), y0 + gh + 0.4, 0.06),
-      );
+  const top = y0 + 5.0;
+  const a0 = ends[0] ? s0 - Z_STONE : s0;
+  const a1 = ends[1] ? s1 + Z_STONE : s1;
+  const fr = f.fr.shift(0, 0, Z_STONE);
+  const cuts = open.map((o): Rect => [o.a, o.b, y0, y0 + o.h]);
+  panels(K, fr, [a0, a1, y0 - 0.45, top], {
+    w: 1.25,
+    h: 1.36,
+    t: 0.03,
+    z: 0,
+    gap: 0.01,
+    cuts,
+    vary: 0.16,
+    into: MB,
+    seed: 5,
+  });
+  // Thanh góc khép mạch ở góc ngoài.
+  for (const [on, x] of [
+    [ends[0], a0],
+    [ends[1], a1],
+  ] as const)
+    if (on) MB.box(fr, x - 0.036, x + 0.036, y0 - 0.45, top, -0.04, 0.036, { b: 0.01, skip: "td" });
+  // Chân đá granite nhô, mép vát.
+  plinth(K, fr, a0, a1, { y: -0.05, h: 0.42, t: 0.07, c: GREY(0.2), w: 1.25 });
+  for (const o of open) {
+    const r: Rect = [o.a, o.b, y0, y0 + o.h];
+    const d = 0.32;
+    reveal(MB, fr.shift(0, 0, 0.031), r, d + 0.031, [0.75, 0.75, 0.76]);
+    // Ngạch đá dưới ô kính.
+    K.stone.box(fr, o.a - 0.04, o.b + 0.04, y0 - 0.06, y0 + 0.015, -d, 0.09, {
+      b: 0.014,
+      skip: "k",
+      c: GREY(0.34),
+    });
+    const z = -d + 0.06;
+    if (o.cross) {
+      const m = (o.a + o.b) / 2;
+      glaze(K, fr, r, z, {
+        xs: [o.a, m, o.b],
+        ys: [y0, y0 + o.h * 0.36, y0 + o.h * 0.7, y0 + o.h],
+        into: K.alu,
+        frame: GREY(0.9),
+        c: GREEN,
+        w: 0.06,
+        edge: 0.07,
+        b: 0,
+      });
+      continue;
     }
-  } else {
-    put(bag, f, M.marble, rect(s0, y0, s1 - s0, gh + 0.4, -0.3, (s1 - s0) / 3, 1.6));
+    if (!o.door) {
+      glaze(K, fr, r, z, {
+        col: o.col ?? 1.7,
+        ys: [y0, y0 + o.h - 0.75, y0 + o.h],
+        c: GREEN,
+        edge: 0.07,
+        b: 0,
+      });
+      continue;
+    }
+    const m = (o.a + o.b) / 2;
+    const w = Math.min(1.05, (o.b - o.a) / 2);
+    const side = { col: 1.5, ys: [y0, y0 + 2.55, y0 + o.h], c: GREEN, edge: 0.06, b: 0 };
+    if (m - w - o.a > 0.4) {
+      glaze(K, fr, [o.a, m - w, y0, y0 + o.h], z, side);
+      glaze(K, fr, [m + w, o.b, y0, y0 + o.h], z, side);
+    }
+    glassDoor(K, fr, [m - w, m + w, y0, y0 + o.h], z, { transom: o.h - 2.55, c: GREEN });
+  }
+  // Trần hắt dưới khối trắng: tấm sáng, đèn âm giữa các ô.
+  put(bag, f, M.ceil, quad(V(s0, top, Z_STONE), V(s1, top, Z_STONE), V(s1, top, 0), V(s0, top, 0)));
+  for (let s = s0 + 1.2; s < s1 - 0.6; s += 2.4)
     put(
       bag,
       f,
-      M.liner,
-      quad(
-        V(s0, y0 + gh + 0.4, -0.3),
-        V(s1, y0 + gh + 0.4, -0.3),
-        V(s1, y0 + gh + 0.4, 0),
-        V(s0, y0 + gh + 0.4, 0),
-      ),
+      M.downlight,
+      new CircleGeometry(0.07, 10).rotateX(Math.PI / 2).translate(s, top - 0.011, Z_STONE / 2),
     );
-    // Cửa kính sảnh ở giữa và tủ chữa cháy đỏ bên phải.
-    const mid = (s0 + s1) / 2;
-    put(bag, f, M.glassDoor, rect(mid - 2.2, y0, 4.4, 3.2, -0.28));
-    put(bag, f, M.fire, box(s1 - 2.0, y0 + 0.9, -0.28, s1 - 1.3, y0 + 2.3, -0.1));
-  }
-  // Băng trắng từ đỉnh kính tới sàn tầng 2.
-  void top;
+  // Gờ nhỏ nước mép dưới khối trắng.
+  K.wall.box(f.fr, s0, s1, top - 0.05, top + 0.22, -0.06, 0.05, { b: 0.015, skip: "lrk" });
+}
+
+/** Tủ chữa cháy sơn đỏ gắn tường: thân vát, cánh có ô kính, tay nắm. */
+function fireBox(bag: Bag, f: Face, s: number, y: number, n: number): void {
+  put(bag, f, M.fire, box(s, y, n, s + 0.62, y + 1.25, n + 0.2));
+  put(bag, f, M.fire, box(s + 0.03, y + 0.03, n + 0.2, s + 0.59, y + 1.22, n + 0.225));
+  pane(K, f.fr, [s + 0.12, s + 0.5, y + 0.62, y + 1.08], n + 0.229, [0.5, 0.5, 0.5]);
+  K.alu.box(f.fr, s + 0.5, s + 0.53, y + 0.42, y + 0.56, n + 0.225, n + 0.25, {
+    b: 0.005,
+    skip: "k",
+  });
 }
 
 /** Dựng một mặt cánh (cánh đông bắc hoặc khối tây nam): trệt, tầng 2 có cửa song, hai tầng hiên, tầng 5–8. */
@@ -708,7 +908,9 @@ function wingFace(
   s0: number,
   s1: number,
   o: {
-    ground: "granite" | "marble";
+    ground: Opening[];
+    /** Hai đầu mặt là góc ngoài của khối hay không (đá lùi 0,35 m phải dừng trước góc). */
+    ends: [boolean, boolean];
     terrace: Terrace;
     light: number;
     ac: number;
@@ -717,7 +919,7 @@ function wingFace(
   },
 ): void {
   const holes: Hole[] = [];
-  wingGround(bag, f, s0, s1, o.ground, holes);
+  wingGround(bag, f, s0, s1, o.ground, o.ends);
   holes.push(...windowGrid(bag, f, s0, s1, [2], { ...o, seed: o.seed + 1, big: false }));
   terraces(bag, f, o.terrace, holes);
   holes.push(...windowGrid(bag, f, s0, s1, [5, 6, 7, 8], o));
@@ -747,54 +949,146 @@ function mainCourtFace(bag: Bag): void {
   ];
   const ground = holedWall(-0.2, FLOOR0 - 0.4, f.len + 0.4, top - FLOOR0 + 0.4, shop, 0.3);
   put(bag, f, M.white, ground.translate(0, 0, gw));
+  const wf = f.fr.shift(0, 0, gw);
   for (const h of shop) {
-    put(
-      bag,
-      f,
-      M.interior,
-      liner(h.s, h.y, h.w, h.h, 3.5, false).map((g) => g.translate(0, 0, gw - 0.3)),
+    const r: Rect = [h.s, h.s + h.w, h.y, h.y + h.h];
+    if (h.w < 2) {
+      // Cửa trắng hai cánh vào khối phòng, khuôn vát.
+      reveal(K.wall, wf, r, 0.2);
+      steelDoor(K, wf, r, -0.16, GREY(0.84), 2);
+      continue;
+    }
+    // Phòng sinh hoạt sau kính: tường sáng, sàn, trần có dải đèn, bàn ghế, quầy, kệ (ảnh mt-07, mt-08).
+    const D = 4.2;
+    const g0 = -0.3;
+    const P = (x: number, y: number, z: number): V3 => wf.pt(x, y, z);
+    const [x0, x1, yb, yt] = r;
+    const back = g0 - D;
+    K.wall.quad(P(x0, yb, back), P(x1, yb, back), P(x1, yt, back), P(x0, yt, back), {
+      c: [0.42, 0.4, 0.37],
+    });
+    K.wall.quad(P(x0, yb, g0), P(x0, yb, back), P(x0, yt, back), P(x0, yt, g0), {
+      c: [0.34, 0.33, 0.31],
+    });
+    K.wall.quad(P(x1, yb, back), P(x1, yb, g0), P(x1, yt, g0), P(x1, yt, back), {
+      c: [0.34, 0.33, 0.31],
+    });
+    K.wall.quad(P(x0, yt, back), P(x1, yt, back), P(x1, yt, g0), P(x0, yt, g0), {
+      n: [0, -1, 0],
+      c: [0.5, 0.5, 0.49],
+    });
+    K.stone.quad(
+      P(x0, yb + 0.01, g0),
+      P(x1, yb + 0.01, g0),
+      P(x1, yb + 0.01, back),
+      P(x0, yb + 0.01, back),
+      { n: [0, 1, 0], c: [0.36, 0.34, 0.31] },
     );
-    put(bag, f, M.interiorWarm, rect(h.s, h.y, h.w, h.h, gw - 3.8));
-    put(bag, f, h.w > 2 ? M.shopGlass : M.glassDoor, rect(h.s, h.y, h.w, h.h, gw - 0.1));
-    // Khung đen quanh kính.
-    put(
-      bag,
-      f,
-      M.wallLamp,
-      box(h.s - 0.06, h.y + h.h, gw - 0.12, h.s + h.w + 0.06, h.y + h.h + 0.08, gw + 0.02),
-    );
+    for (const z of [-1.4, -3.0])
+      put(
+        bag,
+        f,
+        M.downlight,
+        box(x0 + 0.6, yt - 0.05, gw + g0 + z, x1 - 0.6, yt - 0.02, gw + g0 + z + 0.1),
+      );
+    room(wf, x0, x1, yb, g0, back);
+    reveal(K.wall, wf, r, 0.24);
+    const side = {
+      col: 1.6,
+      ys: [yb, yb + 2.5, yt],
+      c: [1, 1, 1] as Rgb,
+      pane: SG,
+      edge: 0.05,
+      w: 0.035,
+      b: 0,
+    };
+    const m = (x0 + x1) / 2;
+    const w = 1.0;
+    glaze(K, wf, [x0, m - w, yb, yt], -0.14, side);
+    glaze(K, wf, [m + w, x1, yb, yt], -0.14, side);
+    glassDoor(K, wf, [m - w, m + w, yb, yt], -0.14, {
+      transom: yt - yb - 2.5,
+      c: [1, 1, 1],
+      pane: SG,
+    });
+    // Khung thép đen phẳng ôm quanh ô kính, nhô khỏi tường 4 cm.
+    for (const [a, b, c, d] of [
+      [x0 - 0.07, x0, yb, yt + 0.07],
+      [x1, x1 + 0.07, yb, yt + 0.07],
+      [x0, x1, yt, yt + 0.07],
+    ])
+      K.dark.box(wf, a, b, c, d, -0.06, 0.04, { b: 0.008, skip: "k" });
   }
-  // Đèn hắt tường, biển thoát hiểm, hộp đen.
-  for (const s of [2.4, 11.6, 15.8, 26.5, 29.2, 39.6])
-    put(bag, f, M.wallLamp, box(s - 0.07, 3.2, gw, s + 0.07, 3.55, gw + 0.12));
+  plinth(K, wf, 0, f.len, {
+    y: FLOOR0,
+    h: 0.14,
+    t: 0.025,
+    c: GREY(0.3),
+    w: 1.2,
+    cuts: shop.map((h): Rect => [h.s - 0.07, h.s + h.w + 0.07, h.y - 0.1, h.y + h.h]),
+  });
+  // Chỉ trần giữa tường và mái đua.
+  K.wall.box(wf, 0.3, f.len - 0.3, top - 0.75 - 0.1, top - 0.75 + 0.02, -0.02, 0.1, {
+    b: 0.02,
+    skip: "klr",
+  });
+  // Đèn hắt tường, cửa sổ nhỏ mở hắt khung đen, biển thoát hiểm, tủ chữa cháy, ống thoát nước hai góc.
+  for (const s of [2.4, 11.6, 15.8, 26.5, 29.2, 39.6]) wallLight(K, wf, s, 3.3);
+  {
+    const r: Rect = [27.35, 28.15, 2.55, 3.3];
+    K.dark.box(wf, r[0], r[1], r[2], r[3], 0, 0.02, { b: 0.004, skip: "k" });
+    glaze(K, wf, r, 0.03, { col: 9, c: NIGHT, sash: () => true });
+  }
   put(bag, f, M.downlight, box(15.4, 3.5, gw, 15.9, 3.7, gw + 0.03));
-  put(bag, f, M.wallLamp, box(27.6, 2.6, gw, 28.1, 3.1, gw + 0.08));
+  fireBox(bag, f, 38.3, FLOOR0 + 0.55, gw);
+  for (const s of [0.35, 11.0, 30.0]) downpipe(K.wall, wf, s, FLOOR0, top - 0.75, GREY(0.86), 0.05);
 
   // --- mái đua bo cong: tấm dày 0,7 m chạy suốt mặt, mép trước bo tròn, bọc tôn trắng ---
-  const prof = new Shape();
   const n0 = gw;
   const n1 = 3.0;
   const yb = top - 0.75;
   const R = 0.36;
-  prof.moveTo(n0, yb);
-  prof.lineTo(n1 - R, yb);
-  prof.absarc(n1 - R, yb + R, R, -Math.PI / 2, 0, false);
-  prof.lineTo(n1, top - R);
-  prof.absarc(n1 - R, top - R, R, 0, Math.PI / 2, false);
-  prof.lineTo(n0, top);
-  prof.closePath();
   const canopyLen = f.len - 0.6;
-  const canopy = new ExtrudeGeometry(prof, {
-    depth: canopyLen,
-    bevelEnabled: false,
-    curveSegments: 10,
-  });
-  // Đổi trục: x của hình cắt → n, y → y, trục đùn → −s (đặt đầu đùn ở cuối đoạn).
-  canopy.applyMatrix4(
-    new Matrix4().makeBasis(V(0, 0, 1), V(0, 1, 0), V(-1, 0, 0)).setPosition(0.3 + canopyLen, 0, 0),
-  );
-  put(bag, f, M.white, canopy);
-  put(bag, f, M.canopyEdge, box(0.3, yb + 0.28, n1 - 0.02, 0.3 + canopyLen, yb + 0.36, n1 + 0.015));
+  {
+    // Trần mái đua: tấm hợp kim 1,5 × 1,35 m ron hở; mũi mái bo tròn ốp nhôm xám bạc từng đoạn 1,5 m (ảnh mt-07, mt-08).
+    const nS = Math.round(canopyLen / 1.5);
+    const w = canopyLen / nS;
+    const nose = n1 - R;
+    for (let i = 0; i < nS; i++) {
+      const [a, b] = [0.3 + w * i + 0.006, 0.3 + w * (i + 1) - 0.006];
+      const zs = [n0, n0 + (nose - n0) / 3, n0 + ((nose - n0) * 2) / 3, nose];
+      for (let j = 0; j < 3; j++)
+        K.wall.box(f.fr, a, b, yb, yb + 0.03, zs[j] + 0.006, zs[j + 1] - 0.006, {
+          b: 0,
+          skip: "t",
+        });
+      const N = 9;
+      for (let j = 0; j < N; j++) {
+        const pt = (t: number, s: number): number => {
+          const th = -Math.PI / 2 + (Math.PI * t) / N;
+          const rr = (top - yb) / 2;
+          return K.alu.v(
+            f.fr.pt(s, yb + rr + Math.sin(th) * rr, nose + Math.cos(th) * R),
+            f.fr.dir(0, Math.sin(th), Math.cos(th)),
+            [s, t],
+            GREY(0.62),
+          );
+        };
+        const q = [pt(j, a), pt(j, b), pt(j + 1, b), pt(j + 1, a)];
+        K.alu.i.push(q[0], q[1], q[2], q[0], q[2], q[3]);
+      }
+    }
+    // Khung xương sẫm sau ron, mặt trên, gờ chắn nước.
+    K.dark.box(f.fr, 0.3, 0.3 + canopyLen, yb + 0.034, top - 0.02, n0, nose + R * 0.55, { b: 0 });
+    K.wall.box(f.fr, 0.3, 0.3 + canopyLen, top - 0.02, top + 0.02, n0, nose + 0.06, {
+      b: 0.008,
+      skip: "d",
+    });
+    K.alu.box(f.fr, 0.3, 0.3 + canopyLen, yb - 0.02, yb + 0.02, nose - 0.02, nose + 0.02, {
+      b: 0.006,
+      c: GREY(0.5),
+    });
+  }
   for (let s = 1.5; s < f.len - 1; s += 2.6)
     put(
       bag,
@@ -823,7 +1117,7 @@ function mainCourtFace(bag: Bag): void {
         M.liner,
         liner(g.s, g.y, g.w, g.h, 0.5, false).map((q) => q.translate(0, 0, back - 0.25)),
       );
-      put(bag, f, M.windowGrille, rect(g.s, g.y, g.w, g.h, back - 0.75));
+      sash(f, g.s, g.y, g.w, g.h, back - 0.75, 0.75);
       if (i % 3 !== 1) {
         put(
           bag,
@@ -846,6 +1140,7 @@ function mainCourtFace(bag: Bag): void {
           M.railGrey,
           rect(REC[0], y, REC[1] - REC[0], 1.1, -0.08, (REC[1] - REC[0]) * 1.0, 1),
         );
+      if (fl <= 8) handrail(f, REC[0], REC[1], y + 1.1, -0.08);
     }
     // Vách hồi phía cánh đông bắc (nối mặt trong cánh với tường lùi).
     put(
@@ -903,15 +1198,16 @@ function mainCourtFace(bag: Bag): void {
           const a = Math.max(s, CEN[0] + 0.7);
           const b = Math.min(s + w, CEN[1] - 0.7);
           if (kind !== "gap" && b - a > 0.5) {
-            if (kind === "panel") put(bag, f, M.greyBlue, rect(a, y - 0.05, b - a, h + 0.1, 0.012));
+            if (kind === "panel") clad(f, a, y - 0.05, b - a, h + 0.1, C_BLUE);
             else {
               const hole = { s: a, y, w: b - a, h };
               holes.push(hole);
               if (kind === "loggia") {
                 put(bag, f, M.liner, liner(a, y, b - a, h, 1.6, false));
                 put(bag, f, M.interior, rect(a, y, b - a, h, -1.6));
-                put(bag, f, M.glassDoor, rect(a + 0.15, y, Math.min(1.6, b - a - 0.3), 2.3, -1.58));
+                sash(f, a + 0.1, y, b - a - 0.2, 2.35, -1.58, 0.8);
                 put(bag, f, M.rail, rect(a, y, b - a, 1.05, -0.1, (b - a) * 1.0, 1));
+                handrail(f, a, b, y + 1.05, -0.1);
                 if (r() < 0.55)
                   bougainvillea(
                     bag,
@@ -924,13 +1220,8 @@ function mainCourtFace(bag: Bag): void {
               } else {
                 put(bag, f, M.liner, liner(a, y, b - a, h, 0.7, true));
                 put(bag, f, M.railGrey, rect(a, y, b - a, 0.9, -0.1, (b - a) * 1.0, 1));
-                if (r() < 0.35)
-                  put(
-                    bag,
-                    f,
-                    M.glassDoor,
-                    rect(a + 0.2, y, Math.min(1.1, b - a - 0.4), 2.2, -0.68),
-                  );
+                handrail(f, a, b, y + 0.92, -0.1);
+                if (r() < 0.35) sash(f, a + 0.2, y, Math.min(1.1, b - a - 0.4), 2.2, -0.68, 0.55);
               }
             }
           }
@@ -942,7 +1233,7 @@ function mainCourtFace(bag: Bag): void {
     for (const s of [12.4, 18.8, 25.2]) holes.push({ s, y: top + 0.45, w: 4.2, h: 1.1 });
     for (const s of [12.4, 18.8, 25.2]) {
       put(bag, f, M.liner, liner(s, top + 0.45, 4.2, 1.1, 0.25, false));
-      put(bag, f, M.glass, rect(s, top + 0.45, 4.2, 1.1, -0.25, 1, 0.45));
+      sash(f, s, top + 0.45, 4.2, 1.1, -0.25, 1.05);
     }
     put(bag, f, M.white, holedWall(CEN[0], top, CEN[1] - CEN[0], ROOF - top, holes, 0.3));
   }
@@ -958,19 +1249,14 @@ function mainCourtFace(bag: Bag): void {
         [BAL[0] + 0.5, BAL[0] + 4.3],
         [BAL[0] + 5.5, BAL[1] - 0.4],
       ])
-        put(bag, f, M.glass, rect(a, y + 0.1, b - a, 2.75, back, (b - a) / 1.5, 1));
+        sash(f, a, y + 0.1, b - a, 2.75, back, 1.15);
       if (fl >= 3) {
         put(bag, f, M.white, box(BAL[0], y - 0.32, back, BAL[1], y, 0));
         put(bag, f, M.slabEdge, box(BAL[0], y - 0.38, -0.04, BAL[1], y - 0.32, 0.0));
+        handrail(f, BAL[0], BAL[1], y + 1.09, -0.08);
         put(bag, f, M.railGrey, rect(BAL[0], y, 4.6, 1.1, -0.08, 4.6, 1));
         put(bag, f, M.white, box(BAL[0] + 4.6, y, -0.16, BAL[0] + 5.5, y + 1.1, -0.02));
         put(bag, f, M.railGrey, rect(BAL[0] + 5.5, y, w - 5.5, 1.1, -0.08, w - 5.5, 1));
-        put(
-          bag,
-          f,
-          M.inox,
-          rod(V(BAL[0], y + 1.1, -0.08), V(BAL[1], y + 1.1, -0.08), 0.022, 6, false),
-        );
         put(
           bag,
           f,
@@ -1007,6 +1293,107 @@ function mainCourtFace(bag: Bag): void {
   }
 }
 
+/** Đồ đạc phòng sinh hoạt: ba bàn tròn hoặc bàn dài với ghế, quầy sát tường, kệ, ghế băng. */
+function room(f: Frame, x0: number, x1: number, y: number, front: number, back: number): void {
+  const wood: Rgb = [0.4, 0.27, 0.17];
+  const seat: Rgb = [0.09, 0.27, 0.3];
+  const n = Math.max(1, Math.floor((x1 - x0) / 2.6));
+  for (let i = 0; i < n; i++) {
+    const xc = x0 + ((x1 - x0) * (i + 0.5)) / n;
+    const zc = front - 1.5 - (i % 2) * 0.5;
+    K.wall.box(f, xc - 0.6, xc + 0.6, y + 0.71, y + 0.745, zc - 0.35, zc + 0.35, { b: 0, c: wood });
+    for (const [dx, dz] of [
+      [-0.52, -0.28],
+      [0.52, -0.28],
+      [0.52, 0.28],
+      [-0.52, 0.28],
+    ])
+      K.dark.box(
+        f,
+        xc + dx - 0.016,
+        xc + dx + 0.016,
+        y,
+        y + 0.71,
+        zc + dz - 0.016,
+        zc + dz + 0.016,
+        { b: 0, skip: "td" },
+      );
+    for (const dx of [-0.32, 0.32])
+      for (const s of [-1, 1]) {
+        const z = zc + s * 0.62;
+        const c = (i + (dx > 0 ? 1 : 0)) % 3 ? GREY(0.62) : seat;
+        K.wall.box(f, xc + dx - 0.2, xc + dx + 0.2, y + 0.43, y + 0.46, z - 0.2, z + 0.2, {
+          b: 0,
+          c,
+        });
+        K.wall.box(
+          f,
+          xc + dx - 0.19,
+          xc + dx + 0.19,
+          y + 0.56,
+          y + 0.86,
+          z + s * 0.19 - 0.015,
+          z + s * 0.19 + 0.015,
+          { b: 0, c },
+        );
+        for (const [a, b] of [
+          [-0.17, -0.17],
+          [0.17, -0.17],
+          [0.17, 0.17],
+          [-0.17, 0.17],
+        ])
+          K.dark.box(
+            f,
+            xc + dx + a - 0.011,
+            xc + dx + a + 0.011,
+            y,
+            y + (b * s > 0 ? 0.6 : 0.43),
+            z + b - 0.011,
+            z + b + 0.011,
+            { b: 0, skip: "td" },
+          );
+      }
+  }
+  // Kệ sát tường sau: khung, bốn tầng, vài hộp sách màu.
+  const kx = x0 + 0.5;
+  const kw = Math.min(2.6, (x1 - x0) * 0.4);
+  K.wall.box(f, kx, kx + kw, y, y + 2.1, back + 0.02, back + 0.36, {
+    b: 0,
+    skip: "kd",
+    c: [0.5, 0.38, 0.27],
+  });
+  for (let j = 0; j < 4; j++) {
+    const yy = y + 0.08 + j * 0.5;
+    K.dark.face(f, kx + 0.04, kx + kw - 0.04, yy, yy + 0.44, back + 0.364);
+    for (let x = kx + 0.08, i = 0; x < kx + kw - 0.12; i++) {
+      const w = 0.03 + 0.03 * fbm(x * 9, j * 3.1, 5, 2);
+      const h = 0.22 + 0.16 * fbm(x * 7, j * 2.3, 6, 2);
+      const c = (
+        [
+          [0.5, 0.12, 0.1],
+          [0.1, 0.25, 0.35],
+          [0.62, 0.55, 0.4],
+          [0.2, 0.32, 0.18],
+          [0.55, 0.55, 0.55],
+        ] as Rgb[]
+      )[(i * 7 + j * 3) % 5];
+      if ((i * 5 + j) % 9 < 7)
+        K.wall.box(f, x, x + w, yy, yy + h, back + 0.366, back + 0.38, { b: 0, skip: "kdlr", c });
+      x += w + 0.006;
+    }
+  }
+  // Quầy hoặc ghế băng sát tường bên phải.
+  K.wall.box(f, x1 - 1.9, x1 - 0.3, y, y + 0.95, back + 0.05, back + 0.7, {
+    b: 0,
+    skip: "kd",
+    c: [0.6, 0.58, 0.54],
+  });
+  K.wall.box(f, x1 - 1.95, x1 - 0.25, y + 0.95, y + 0.99, back + 0.03, back + 0.76, {
+    b: 0,
+    c: wood,
+  });
+}
+
 /** Mặt đơn giản (sau nhà, hai đầu hồi, mặt ngoài cánh): tường trắng, cửa sổ lặp theo tầng, gờ sàn. */
 function simpleFace(bag: Bag, a: [number, number], b: [number, number], seed: number): void {
   const f = face(a, b);
@@ -1017,11 +1404,37 @@ function simpleFace(bag: Bag, a: [number, number], b: [number, number], seed: nu
       const h = { s, y: lv(fl) + 0.7, w: 1.5, h: 1.9 };
       holes.push(h);
       put(bag, f, M.liner, liner(h.s, h.y, h.w, h.h, 0.3, false));
-      put(bag, f, M.windowGrille, rect(h.s, h.y, h.w, h.h, -0.3));
-      if (r() < 0.4) put(bag, f, M.greyLight, rect(s + 1.7, lv(fl) + 0.4, 1.2, 2.5, 0.012));
+      sash(f, h.s, h.y, h.w, h.h, -0.3, 0.75, false);
+      if (r() < 0.4) clad(f, s + 1.7, lv(fl) + 0.4, 1.2, 2.5, C_LIGHT);
     }
   // Trệt: dải kính và trụ.
-  put(bag, f, M.glass, rect(0.6, FLOOR0, f.len - 1.2, 4.2, -0.5, (f.len - 1.2) / 3, 1));
+  {
+    const nb = Math.max(1, Math.round((f.len - 1.2) / 5));
+    const w = (f.len - 1.2) / nb;
+    for (let i = 0; i < nb; i++) {
+      const a = 0.6 + w * i;
+      glaze(K, f.fr, [a + 0.25, a + w - 0.25, FLOOR0 + 0.55, FLOOR0 + 4.2], -0.44, {
+        col: 1.5,
+        ys: [FLOOR0 + 0.55, FLOOR0 + 3.2, FLOOR0 + 4.2],
+        c: NIGHT,
+        b: 0,
+      });
+      K.wall.box(f.fr, a - 0.25, a + 0.25, 0, FLOOR0 + 4.2, -0.5, -0.12, { b: 0.02, skip: "kdt" });
+      K.wall.box(f.fr, a + 0.25, a + w - 0.25, 0, FLOOR0 + 0.55, -0.5, -0.24, {
+        b: 0.02,
+        skip: "kdlr",
+      });
+    }
+    plinth(K, f.fr.shift(0, 0, -0.24), 0.3, f.len - 0.3, {
+      y: -0.05,
+      h: 0.4,
+      t: 0.18,
+      c: GREY(0.32),
+      w: 1.3,
+    });
+    for (let i = 1; i < nb; i += 3)
+      downpipe(K.wall, f.fr, 0.6 + w * i, 0, ROOF - 0.4, GREY(0.88), 0.06);
+  }
   put(
     bag,
     f,
@@ -1035,7 +1448,7 @@ function simpleFace(bag: Bag, a: [number, number], b: [number, number], seed: nu
   );
   put(bag, f, M.white, holedWall(0, FLOOR0 + 4.2, f.len, ROOF - FLOOR0 - 4.2, holes, 0.3));
   for (const s of [0, f.len - 0.6])
-    put(bag, f, M.white, box(s, FLOOR0, -0.3, s + 0.6, FLOOR0 + 4.2, 0));
+    put(bag, f, M.white, box(s, -0.05, -0.3, s + 0.6, FLOOR0 + 4.2, 0));
   for (let fl = 3; fl <= 8; fl++)
     put(bag, f, M.slabEdge, box(0, lv(fl) - 0.06, -0.01, f.len, lv(fl), 0.04));
 }
@@ -1565,7 +1978,6 @@ function courtyard(bag: Bag, parts: Part[]): void {
   const uv: number[] = [];
   const idx: number[] = [];
   const wet: boolean[] = [];
-  const r = rng(5);
   const hash = (i: number, j: number) =>
     ((Math.imul(i * 73856093, 1) ^ Math.imul(j, 19349663)) >>> 0) / 2 ** 32;
   for (let j = 0; j <= nv; j++)
@@ -1576,14 +1988,25 @@ function courtyard(bag: Bag, parts: Part[]): void {
       pos.push(u, y, -v);
       const [sx, , sz] = ktxToScene(u, 0, v);
       wet.push(canalSideScene(sx, sz) <= 0 || canalDistScene(sx, sz) < BANK);
-      uv.push(u / 6, v / 6);
+      uv.push(u / 2.6, v / 2.6);
       const patch =
         0.5 + 0.5 * Math.sin(u * 0.31 + Math.cos(v * 0.27) * 2) * Math.cos(v * 0.23 - u * 0.11);
       const dry = Math.max(0, patch - 0.62) * 2.2 + hash(i, j) * 0.12;
       // Xanh vàng của cỏ lá nhỏ, ngả vàng ở mảng úa.
-      const g = [0.32 + dry * 0.22, 0.46 + dry * 0.06, 0.12 + dry * 0.02];
-      col.push(...g);
+      const b = fbm(u * 0.35, v * 0.35, 12, 3);
+      const k = 0.7 + 0.24 * b;
+      col.push(k * (0.8 + 0.2 * dry), k * (0.92 - 0.02 * dry), k * (0.76 - 0.14 * dry));
     }
+  const flat = (i0: number, j0: number) => {
+    if (i0 + 5 > nu || j0 + 5 > nv) return false;
+    const y = pos[(j0 * (nu + 1) + i0) * 3 + 1];
+    for (let j = j0; j <= j0 + 5; j++)
+      for (let i = i0; i <= i0 + 5; i++) {
+        const k = j * (nu + 1) + i;
+        if (wet[k] || Math.abs(pos[k * 3 + 1] - y) > 1e-4) return false;
+      }
+    return true;
+  };
   for (let j = 0; j < nv; j++)
     for (let i = 0; i < nu; i++) {
       const a = j * (nu + 1) + i;
@@ -1593,9 +2016,17 @@ function courtyard(bag: Bag, parts: Part[]): void {
       // Pháp tuyến hướng lên (+y): u tăng theo x, v tăng theo −z.
       // Bỏ ô chạm bờ dốc hay nằm bên kia rạch: lòng rạch và bờ thuộc lienket.glb.
       if (wet[a] || wet[b] || wet[c] || wet[d]) continue;
+      // Khối 5 × 5 ô phẳng: một ô lớn thay hai mươi lăm ô nhỏ (gò và bờ rạch vẫn lưới 1 m).
+      const [i0, j0] = [i - (i % 5), j - (j % 5)];
+      if (flat(i0, j0)) {
+        if (i === i0 && j === j0) {
+          const [q, w] = [a + 5, a + 5 * (nu + 1)];
+          idx.push(a, q, w, q, w + 5, w);
+        }
+        continue;
+      }
       idx.push(a, b, c, b, d, c);
     }
-  void r;
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
   g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
@@ -1608,37 +2039,80 @@ function courtyard(bag: Bag, parts: Part[]): void {
   const t0 = U_SW;
   const t1 = U_NE;
   add(bag, M.paver, box(t0, 0, -V_BODY, t1, FLOOR0, -(V_BODY + 5.5)).scale(1, 1, 1));
-  add(
-    bag,
-    M.concrete,
-    box(t0 - 0.05, -0.05, -(V_BODY + 5.45), t1 + 0.05, FLOOR0 + 0.05, -(V_BODY + 5.6)),
-  );
+  // Tường chắn thềm bê tông đúc từng đoạn, ron hở, mũ đá nhô vát mép; lỗ thoát nước chân tường.
+  const tf = new Frame([t0, 0, -(V_BODY + 5.45)], [0, -1]);
+  const tl = t1 - t0;
+  const segs = Math.round(tl / 1.9);
+  for (let i = 0; i < segs; i++) {
+    const [a, b] = [-tl + (tl * i) / segs, -tl + (tl * (i + 1)) / segs];
+    K.stone.box(tf, a + 0.006, b - 0.006, -0.1, FLOOR0 - 0.02, 0, 0.13, {
+      b: 0.012,
+      skip: "kd",
+      c: GREY(0.66 + 0.05 * (i % 3)),
+    });
+    K.stone.box(tf, a + 0.004, b - 0.004, FLOOR0 - 0.02, FLOOR0 + 0.06, -0.14, 0.15, {
+      b: 0.014,
+      c: GREY(0.86),
+    });
+    fan(K.dark, tf, (a + b) / 2, 0.2, 0.132, 0.035, undefined, 10);
+    ring(K.stone, tf, (a + b) / 2, 0.2, 0.133, 0.042, 0.008, GREY(0.5), 10);
+  }
   for (let u = t0 + 1.5; u < t1 - 2; u += 4.4) {
     if (Math.abs(u - 36) < 2.4) continue; // chỗ bậc lên
-    add(bag, M.white, box(u, FLOOR0, -(V_BODY + 4.3), u + 3.2, FLOOR0 + 0.55, -(V_BODY + 5.4)));
-    for (const k of [0.7, 1.6, 2.5])
-      shrub(bag, u + k, FLOOR0 + 0.5, V_BODY + 4.85, 0.7, rnd() * 6.28);
+    // Bồn trắng: chân lùi, thành vát, đất thấp hơn miệng.
+    K.dark.box(
+      WORLD,
+      u + 0.06,
+      u + 3.14,
+      FLOOR0,
+      FLOOR0 + 0.06,
+      -(V_BODY + 5.26),
+      -(V_BODY + 4.36),
+      { b: 0, skip: "td" },
+    );
+    for (const [a, b, c, d] of [
+      [u, u + 3.2, V_BODY + 4.3, V_BODY + 4.4],
+      [u, u + 3.2, V_BODY + 5.22, V_BODY + 5.32],
+      [u, u + 0.1, V_BODY + 4.4, V_BODY + 5.22],
+      [u + 3.1, u + 3.2, V_BODY + 4.4, V_BODY + 5.22],
+    ])
+      K.wall.box(WORLD, a, b, FLOOR0 + 0.06, FLOOR0 + 0.56, -d, -c, { b: 0.014 });
+    add(
+      bag,
+      M.soil,
+      box(u + 0.1, FLOOR0 + 0.4, -(V_BODY + 4.4), u + 3.1, FLOOR0 + 0.47, -(V_BODY + 5.22)),
+    );
+    for (const k of [0.42, 1.0, 1.6, 2.2, 2.78])
+      shrub(u + k, FLOOR0 + 0.46, V_BODY + 4.82, 0.62 + 0.12 * rnd(), rnd() * 6.28);
   }
-  // Bậc lên thềm có lan can inox.
-  for (let k = 0; k < 4; k++)
-    add(
-      bag,
-      M.paver,
-      box(
-        34.2,
-        0,
-        -(V_BODY + 5.5 + k * 0.32),
-        37.8,
-        FLOOR0 - k * 0.2,
-        -(V_BODY + 5.5 + (k + 1) * 0.32),
-      ),
-    );
-  for (const u of [34.1, 37.9])
-    add(
-      bag,
-      M.inox,
-      rod(V(u, 1.0, -(V_BODY + 6.8)), V(u, FLOOR0 + 0.95, -(V_BODY + 5.3)), 0.025, 6, false),
-    );
+  // Bậc lên thềm: cổ bậc bê tông, mặt đá nhô mũi 2 cm, dải nhám sẫm; tay vịn inox hai tầng ống có trụ đế.
+  {
+    const vf = V_BODY + 5.6;
+    const sf = new Frame([36, 0, -vf], [0, -1]);
+    for (let k = 0; k < 3; k++) {
+      const y = FLOOR0 - (k + 1) * 0.2;
+      const z = (k + 1) * 0.32;
+      K.stone.box(sf, -1.8, 1.8, -0.1, y - 0.035, 0, z - 0.02, { b: 0, skip: "ktd", c: GREY(0.6) });
+      K.stone.box(sf, -1.82, 1.82, y - 0.035, y, z - 0.36, z, {
+        b: 0.008,
+        skip: "k",
+        c: GREY(0.82),
+      });
+      K.dark.box(sf, -1.7, 1.7, y, y + 0.002, z - 0.07, z - 0.04, { b: 0, skip: "kdlr" });
+    }
+    for (const x of [-1.72, 1.72]) {
+      const [p0, p1]: [V3, V3] = [sf.pt(x, FLOOR0 + 0.03, -0.1), sf.pt(x, 0.2, 0.9)];
+      for (const p of [p0, p1]) {
+        K.alu.rod(p, [p[0], p[1] + 0.9, p[2]], 0.022, 10);
+        K.alu.rod(p, [p[0], p[1] + 0.015, p[2]], 0.055, 12, undefined, 0.05);
+      }
+      for (const [h, r] of [
+        [0.9, 0.025],
+        [0.5, 0.014],
+      ])
+        K.alu.rod([p0[0], p0[1] + h, p0[2]], [p1[0], p1[1] + h, p1[2]], r, 10);
+    }
+  }
 
   // Lối lát đá (`PATHS`) và đường bao bê tông xám (`RING`): mỗi lối là một dải liền theo tim, mối nối vát ở góc
   // gãy, cao độ lấy ở từng đỉnh mép (đoạn 1 m theo lưới mặt đất) để ôm sát gò.
@@ -1684,8 +2158,22 @@ function courtyard(bag: Bag, parts: Part[]): void {
     const v = 41 + k * 0.95;
     const y = 0.42 * (k + 1);
     // Bắt đầu từ u = 49,5: chừa tầm nhìn từ gò (máy chương 0) tới hàng xe trước sảnh trái.
-    add(bag, M.white, box(49.5, 0, -v, 61, y, -(v + 0.95)));
-    add(bag, M.wood, box(49.6, y, -(v + 0.02), 60.9, y + 0.06, -(v + 0.93)));
+    K.stone.box(WORLD, 49.5, 61, -0.05, y, -(v + 0.95), -v, { b: 0.02, skip: "d", c: GREY(0.95) });
+    // Ván gỗ composite 14 cm, khe 8 mm, đặt trên đà lùi.
+    K.dark.box(WORLD, 49.64, 60.86, y, y + 0.03, -(v + 0.9), -(v + 0.05), { b: 0, skip: "td" });
+    for (let j = 0; j < 6; j++)
+      add(
+        bag,
+        M.wood,
+        box(
+          49.6,
+          y + 0.03,
+          -(v + 0.02 + j * 0.152),
+          60.9,
+          y + 0.07,
+          -(v + 0.02 + j * 0.152 + 0.144),
+        ),
+      );
   }
 
   // Đèn đường mạ kẽm: cột 9 m hai tay chữ Y đầu LED dẹt; cột một tay thấp hơn. Đèn nấm dọc lối.
@@ -1807,8 +2295,8 @@ function courtyard(bag: Bag, parts: Part[]): void {
             V(X(pts[i - 1][0]), Y(pts[i - 1][1]), z),
             V(X(pts[i][0]), Y(pts[i][1]), z),
             0.032,
-            8,
-            true,
+            5,
+            false,
           ),
           t,
         );
@@ -1898,6 +2386,57 @@ function courtyard(bag: Bag, parts: Part[]): void {
   }
 }
 
+/** Vạn tuế: thân vảy ngắn, ba vòng lá lược cong, mỗi lá chừng hai chục cặp lá chét hẹp gập chữ V (ảnh mt-06). */
+function cycadGeometry(): BufferGeometry {
+  const m = new Mb();
+  const r = rng(63);
+  for (let j = 0; j < 5; j++) {
+    const y = 0.02 + j * 0.075;
+    m.rod([0, y, 0], [0, y + 0.085, 0], 0.17 - j * 0.004, 9, [0.75, 0.55, 0.38], 0.145);
+  }
+  const N = 26;
+  for (let i = 0; i < N; i++) {
+    const ring = i % 3;
+    const a = (i / N) * Math.PI * 2 * 3.02 + r() * 0.2;
+    const L = 1.15 - ring * 0.12 + r() * 0.15;
+    const lift = 0.35 + ring * 0.42 + r() * 0.1;
+    const [ca, sa] = [Math.cos(a), Math.sin(a)];
+    const at = (t: number): V3 => {
+      const d = 0.08 + L * (t - 0.12 * t * t);
+      const y = 0.38 + lift * L * (1.55 * t - 1.35 * t * t) - 0.12 * t * t;
+      return [ca * d, y, sa * d];
+    };
+    const green: Rgb = [0.72 + r() * 0.25, 0.9 + r() * 0.1, 0.6 + r() * 0.2];
+    const S = 4;
+    for (let k = 0; k < S; k++)
+      m.rod(at(k / S), at((k + 1) / S), 0.011 * (1.2 - k / S), 3, [0.8, 0.85, 0.45]);
+    const P = 17;
+    for (let k = 1; k <= P; k++) {
+      const t = k / (P + 0.6);
+      const p = at(t);
+      const q = at(Math.min(1, t + 0.05));
+      const f = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+      const fl = Math.hypot(f[0], f[1], f[2]) || 1;
+      const len = 0.2 * Math.sin(Math.PI * Math.min(1, 0.18 + t * 0.85)) + 0.03;
+      for (const s of [-1, 1]) {
+        const side: V3 = [-sa * s, 0.42, ca * s];
+        const tip: V3 = [
+          p[0] + side[0] * len + (f[0] / fl) * len * 0.45,
+          p[1] + side[1] * len * 0.6 + (f[1] / fl) * len * 0.45,
+          p[2] + side[2] * len + (f[2] / fl) * len * 0.45,
+        ];
+        const w = 0.016;
+        const b0: V3 = [p[0] - (f[0] / fl) * w, p[1] - (f[1] / fl) * w, p[2] - (f[2] / fl) * w];
+        const b1: V3 = [p[0] + (f[0] / fl) * w, p[1] + (f[1] / fl) * w, p[2] + (f[2] / fl) * w];
+        const n: V3 = [-side[0] * 0.35, 0.9, -side[2] * 0.35];
+        const dk: Rgb = [green[0] * 0.7, green[1] * 0.7, green[2] * 0.7];
+        m.i.push(m.v(b0, n, [0, 0], dk), m.v(b1, n, [0, 1], dk), m.v(tip, n, [1, 0.5], green));
+      }
+    }
+  }
+  return m.geo();
+}
+
 function plants(parts: Part[], bag: Bag): void {
   const r = rng(91);
   // Gốc cây đứng trên lối lát (dọc chân thềm): ô đất vuông có viền bê tông, mặt đất cao hơn mặt lát. Bản thử để
@@ -1976,23 +2515,7 @@ function plants(parts: Part[], bag: Bag): void {
       },
     );
   });
-  // Vạn tuế trong bồn thấp: vòng lá kép cong ra ngoài.
-  const cycad = (() => {
-    const out: BufferGeometry[] = [];
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2 + (i % 2) * 0.2;
-      const lift = i % 2 ? 0.55 : 0.75;
-      const pts = [
-        V(0, 0.35, 0),
-        V(Math.cos(a) * 0.45, 0.35 + lift, Math.sin(a) * 0.45),
-        V(Math.cos(a) * 1.0, 0.45 + lift * 0.6, Math.sin(a) * 1.0),
-        V(Math.cos(a) * 1.25, 0.25, Math.sin(a) * 1.25),
-      ];
-      out.push(tube(pts, 0.07, 4, 8, false).scale(1, 1, 1));
-    }
-    out.push(new CylinderGeometry(0.16, 0.2, 0.4, 8).translate(0, 0.2, 0));
-    return merge(out);
-  })();
+  const cycad = cycadGeometry();
   const cycadInst: Matrix4[] = [];
   for (const [u, v] of [
     [24, 28.2],
@@ -2030,7 +2553,7 @@ function plants(parts: Part[], bag: Bag): void {
   for (let i = 0; i < 14; i++) {
     const u = 14 + r() * 35;
     const v = 30.5 + r() * 2.2;
-    shrub(bag, u, groundHeight(u, v), v, 1.1 + r() * 0.3, r() * 6.28);
+    shrub(u, groundHeight(u, v), v, 0.85 + r() * 0.3, r() * 6.28);
   }
 }
 
@@ -2092,13 +2615,44 @@ function farContext(bag: Bag): void {
   add(bag, M.galv, new CylinderGeometry(0.06, 0.06, 3, 6).translate(-40, 1.5, -118));
 }
 
+function scaleUv(g: BufferGeometry, k: number): BufferGeometry {
+  const q = g.getAttribute("uv");
+  for (let i = 0; i < q.count; i++) q.setXY(i, q.getX(i) * k, q.getY(i) * k);
+  return g;
+}
+
+/** Nướng bóng tiếp xúc vào màu đỉnh của tường, trần, thềm, chi tiết và mặt sân sát nhà. */
+function contact(parts: Part[]): void {
+  const solid = parts.filter(
+    (q) =>
+      !q.instances &&
+      /^ktx_(k-(white|liner|ceil|paver|concrete|marble|stone|slab-edge|ac-body|wood)|detail_(wall|stone|frames|alu|marble))$/.test(
+        q.name,
+      ),
+  );
+  const occ = new Occluder(solid.map((q) => q.geometry));
+  for (const q of solid) {
+    if (/^ktx_k-(white|ceil|paver)$/.test(q.name))
+      q.geometry = refine(q.geometry, (_x, y) => (/white/.test(q.name) ? (y < 9 ? 1.9 : 8) : 3.4));
+    bakeAo(q.geometry, occ, { far: 2.6, floor: 0.36, ground: 0 });
+  }
+}
+
 export function ktxModel(): ModelSpec {
   const bag: Bag = new Map();
   const parts: Part[] = [];
+  K = newKit();
+  MB = new Mb();
+  SG = new Mb();
+  SHRUBS = [];
   mainCourtFace(bag);
   // Cánh đông bắc: mặt trong (nhìn về tây nam) và mũi cánh (nhìn về tây bắc).
   wingFace(bag, face(P(U_NE, V_TIP), P(U_NE, V_BODY - 2.0)), 0, V_TIP - V_BODY, {
-    ground: "granite",
+    ground: [
+      { a: 1.0, b: 8.8, h: 3.7, col: 1.55 },
+      { a: 10.6, b: 14.9, h: 3.7, door: true },
+    ],
+    ends: [true, false],
     terrace: { open: [0.3, 15.2], back: [2.5, 15.2], floor: [2.5, 15.2], sides: [false, true] },
     light: 0.25,
     ac: 0.45,
@@ -2106,7 +2660,13 @@ export function ktxModel(): ModelSpec {
     big: true,
   });
   wingFace(bag, face(P(U_END, V_TIP), P(U_NE, V_TIP)), 0, U_END - U_NE, {
-    ground: "granite",
+    ground: [1.35, 4.85, 8.35, 11.85].map((a) => ({
+      a: a + 0.35,
+      b: a + 2.35,
+      h: 3.9,
+      cross: true,
+    })),
+    ends: [true, true],
     terrace: {
       open: [0.3, U_END - U_NE - 0.3],
       back: [0.3, U_END - U_NE - 2.5],
@@ -2119,14 +2679,23 @@ export function ktxModel(): ModelSpec {
   });
   // Khối tây nam: mặt trong (nhìn về đông bắc) và mũi khối (nhìn về tây bắc).
   wingFace(bag, face(P(U_SW, V_BODY - 1.5), P(U_SW, V_TIP)), 1.5, V_TIP - V_BODY + 1.5, {
-    ground: "marble",
+    ground: [
+      { a: 2.7, b: 6.5, h: 3.6, door: true },
+      { a: 8.3, b: 15.4, h: 3.6, col: 1.42 },
+    ],
+    ends: [false, true],
     terrace: { open: [1.8, 16.7], back: [1.8, 14.5], floor: [1.8, 14.5], sides: [true, false] },
     light: 0.6,
     ac: 0.3,
     seed: 37,
   });
   wingFace(bag, face(P(U_SW, V_TIP), P(0, V_TIP)), 0, U_SW, {
-    ground: "marble",
+    ground: [
+      { a: 1.6, b: 4.4, h: 3.6, col: 1.4 },
+      { a: 5.6, b: 10.1, h: 3.6, col: 1.5 },
+      { a: 11.3, b: 14.1, h: 3.6, col: 1.4 },
+    ],
+    ends: [true, true],
     terrace: {
       open: [0.3, U_SW - 0.3],
       back: [2.5, U_SW - 0.3],
@@ -2144,7 +2713,36 @@ export function ktxModel(): ModelSpec {
   courtyard(bag, parts);
   plants(parts, bag);
   farContext(bag);
+  const all = SHRUBS.map((q) => q.m);
+  parts.push(
+    {
+      name: "ktx_shrub_body",
+      geometry: bush(3, { cards: 32 }),
+      material: M.shrubLeaf,
+      instances: all,
+    },
+    {
+      name: "ktx_shrub_blooms",
+      geometry: bushBlooms(3, 30),
+      material: BLOOM_MAT,
+      instances: all,
+      instanceColors: SHRUBS.map((q) => q.c),
+    },
+  );
   parts.push(...bagParts(bag, "ktx"));
+  parts.push(
+    ...kitParts("ktx_detail", K, {
+      ground: null,
+      ao: false,
+      dirt: false,
+      wall: M.white,
+      stone: M.stone,
+      uv: 0.25,
+    }),
+  );
+  parts.push({ name: "ktx_detail_marble", geometry: scaleUv(MB.geo(), 0.4), material: M.marble });
+  parts.push({ name: "ktx_detail_shop_glass", geometry: SG.geo(), material: M.shopGlass });
+  contact(parts);
   const root: SceneNode = { name: "ktx_site", matrix: KTX_PLACE, parts };
   return {
     name: "ktx",

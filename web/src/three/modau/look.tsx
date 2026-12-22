@@ -177,7 +177,7 @@ const DRESS: readonly [RegExp, Dress][] = [
     { kind: "stone", tile: 2.6, tone: 0.9, bump: 0.6 },
   ],
   [
-    /^(c-pave|c-brick|c-brick-pink|c-square|k-paver)$/,
+    /^(c-pave|c-brick|c-brick-pink|c-brick-terrace|c-square|c-setts|k-paver)$/,
     { kind: "stone", tile: 2.4, tone: 0.7, bump: 0.45 },
   ],
   [GRASS_NAMES, { kind: "grass", tile: 3.4, tone: 1.15, bump: 0.7, rough: 0.95 }],
@@ -270,7 +270,7 @@ function dress(mat: MeshStandardMaterial, d: Dress): void {
 }
 
 /** Ao hồ trong khuôn viên: nước đục lục nâu như ngoài thật, thay xanh lơ của bản cũ. */
-const POND = /^c-water$/;
+const POND = /^c-water(-pool)?$/;
 const GLASS = /glass|window$/;
 const NOT_GLASS = /rail|car|green$/;
 
@@ -288,13 +288,48 @@ function glaze(mat: MeshStandardMaterial): void {
       "#include <project_vertex>",
       "#include <project_vertex>\nvLookP = (modelMatrix * vec4(transformed, 1.0)).xyz;",
     )}`;
-    sh.fragmentShader = `varying vec3 vLookP;\n${sh.fragmentShader}`.replace(
-      "#include <normal_fragment_maps>",
-      `#include <normal_fragment_maps>
+    sh.fragmentShader = `varying vec3 vLookP;\n${sh.fragmentShader}`
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
       {
         vec3 gc = floor(vec3(vLookP.x + vLookP.z, vLookP.y, vLookP.x - vLookP.z) / vec3(1.6, 3.3, 1.6));
         vec3 gj = fract(sin(vec3(dot(gc, vec3(12.9, 78.2, 37.7)), dot(gc, vec3(39.3, 11.1, 83.1)), dot(gc, vec3(73.1, 52.2, 9.7)))) * 43758.5) - 0.5;
         normal = normalize(normal + gj * 0.035);
+      }`,
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        // Tầng trệt có đèn trong nhà: kính sáng lên theo màu kính, xe đen đậu trước tách khỏi nền.
+        `#include <emissivemap_fragment>
+      #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+        totalEmissiveRadiance += (vColor.rgb + 0.05) * smoothstep(6.5, 4.0, vLookP.y) * 0.5;
+      #endif`,
+      );
+  };
+  mat.customProgramCacheKey = () => key;
+  mat.needsUpdate = true;
+}
+
+/** Mặt ao, hồ gợn nhẹ: hình trời và cây soi xuống gãy ra như nước thật, xa thì phẳng dần. */
+function ripples(mat: MeshStandardMaterial): void {
+  const prev = mat.onBeforeCompile;
+  const key = `${mat.customProgramCacheKey()}|look-pond`;
+  mat.onBeforeCompile = (sh, gl) => {
+    prev.call(mat, sh, gl);
+    sh.vertexShader = `varying vec3 vPondP;\n${sh.vertexShader.replace(
+      "#include <project_vertex>",
+      "#include <project_vertex>\nvPondP = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+    )}`;
+    sh.fragmentShader = `varying vec3 vPondP;\n${sh.fragmentShader}`.replace(
+      "#include <normal_fragment_maps>",
+      `#include <normal_fragment_maps>
+      {
+        vec2 p = vPondP.xz;
+        vec2 q = p + 0.35 * vec2(sin(p.y * 2.3 + 1.1), sin(p.x * 1.9));
+        vec2 w = vec2(cos(q.x * 5.1 + q.y * 2.2) + 0.7 * cos(q.x * 9.7 - q.y * 6.1), cos(q.y * 5.7 - q.x * 1.7) + 0.7 * cos(q.y * 11.3 + q.x * 7.9));
+        float near = clamp(12.0 / length(vViewPosition), 0.0, 1.0);
+        normal = normalize(normal + (viewMatrix * vec4(w.x, 0.0, w.y, 0.0)).xyz * 0.035 * near);
       }`,
     );
   };
@@ -318,8 +353,10 @@ export function dressAll(root: Object3D): void {
       if (d) dress(y as MeshStandardMaterial, d);
       else if (glass) glaze(y as MeshStandardMaterial);
       else {
-        (y as MeshStandardMaterial).color.set("#3c5a4d");
+        const pool = x.name.endsWith("-pool");
+        (y as MeshStandardMaterial).color.set(pool ? "#4d6b5e" : "#3c5a4d");
         (y as MeshStandardMaterial).roughness = 0.1;
+        ripples(y as MeshStandardMaterial);
       }
     }
     done.set(x.uuid, y);

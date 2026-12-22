@@ -83,43 +83,45 @@ export function glazingBand(
   });
 }
 
-/** Nhiễu giá trị tất định cho vân đá. */
-function noise2(seed: number) {
-  const h = (i: number, j: number) => {
-    let n = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(seed, 1442695041)) | 0;
-    n = Math.imul(n ^ (n >>> 13), 1274126177);
-    return ((n ^ (n >>> 16)) >>> 0) / 2 ** 32;
-  };
-  const s = (t: number) => t * t * (3 - 2 * t);
-  return (x: number, y: number) => {
-    const i = Math.floor(x);
-    const j = Math.floor(y);
-    const fx = s(x - i);
-    const fy = s(y - j);
-    const a = h(i, j) + (h(i + 1, j) - h(i, j)) * fx;
-    const c = h(i, j + 1) + (h(i + 1, j + 1) - h(i, j + 1)) * fx;
-    return a + (c - a) * fy;
-  };
-}
-
-/** Đá marble đen vân trắng (tầng trệt khối tây nam, sảnh): vân trắng mảnh chạy chéo, gợn theo nhiễu. */
+/**
+ * Đá marble đen của tầng trệt (ảnh mt-06, mt-08): nền xám than, thớ mảnh trắng xám chạy xiên cùng một hướng, dày
+ * mỏng không đều, vài vệt đậm. Lặp liền hai chiều vì mọi nhiễu lấy trên lưới tuần hoàn.
+ */
 export function blackMarble(name: string, size = 256): Tex {
-  const n = noise2(17);
-  const fbm = (x: number, y: number) =>
-    n(x, y) * 0.6 + n(x * 2.1, y * 2.1) * 0.3 + n(x * 4.3, y * 4.3) * 0.1;
+  const h = (i: number, j: number, s: number, per: number) => {
+    let t =
+      Math.imul(((i % per) + per) % per, 374761393) +
+      Math.imul(((j % per) + per) % per, 668265263) +
+      s * 1442695041;
+    t = Math.imul(t ^ (t >>> 13), 1274126177);
+    return ((t ^ (t >>> 16)) >>> 0) / 4294967296;
+  };
+  const f = (t: number) => t * t * (3 - 2 * t);
+  const n = (u: number, v: number, per: number, s: number) => {
+    const [x, y] = [u * per, v * per];
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    const [a, b] = [f(x - i), f(y - j)];
+    return (
+      (h(i, j, s, per) * (1 - a) + h(i + 1, j, s, per) * a) * (1 - b) +
+      (h(i, j + 1, s, per) * (1 - a) + h(i + 1, j + 1, s, per) * a) * b
+    );
+  };
   return makePng(name, size, size, (x, y) => {
     const u = x / size;
     const v = y / size;
-    // Lặp liền: lấy nhiễu trên vòng tròn để mép ảnh khớp nhau.
-    const a = u * Math.PI * 2;
-    const bq = v * Math.PI * 2;
-    const w = fbm(3 + Math.cos(a) * 1.2, 3 + Math.sin(a) * 1.2 + Math.cos(bq) * 1.1);
-    const vein = Math.abs(Math.sin((u * 2 + v * 1.4 + w * 3.2) * Math.PI));
-    const fine = Math.abs(Math.sin((u * 5 - v * 3 + w * 6) * Math.PI));
-    let k = 30 + 14 * w;
-    if (vein < 0.035) k = 205 - vein * 2400;
-    else if (fine < 0.02) k = 120;
-    return [k, k, k * 1.02, 255];
+    const bend = 0.16 * (n(u, v, 3, 1) - 0.5) + 0.02 * (n(u, v, 17, 2) - 0.5);
+    // Tọa độ ngang thớ: u + v nguyên lần nên lặp liền.
+    const t = u + v + bend;
+    const vein = (k: number, w: number, s: number) => {
+      const p = t * k;
+      const d = Math.abs(p - Math.round(p)) / w;
+      const on = Math.max(0, n(u, v, 3, s) * 1.7 - 0.6);
+      return Math.max(0, 1 - d) * on;
+    };
+    const c = 44 + 12 * (n(u, v, 6, 5) - 0.5) + 9 * (n(u, v, 90, 6) - 0.5);
+    const k = c + 95 * vein(3, 0.02, 11) + 60 * vein(11, 0.06, 12) + 34 * vein(29, 0.18, 13);
+    const q = Math.round(Math.min(225, k) / 6) * 6;
+    return [q, q, Math.min(255, q + 3), 255];
   });
 }
 

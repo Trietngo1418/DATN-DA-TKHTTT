@@ -146,7 +146,7 @@ export default function ThuKtx() {
     <div style={{ position: "fixed", inset: 0, background: "#dfe6ea" }}>
       <Canvas
         flat={p.effects}
-        shadows
+        shadows="percentage"
         dpr={[1, 2]}
         gl={{ antialias: false, powerPreference: "high-performance" }}
         camera={{ fov: p.fov, near: 0.3, far: 4000, position: p.pos }}

@@ -267,7 +267,7 @@ export function ModauScene({
     <Canvas
       frameloop={paused ? "never" : "always"}
       flat
-      shadows
+      shadows="percentage"
       dpr={[1, small ? 1.5 : 2]}
       gl={{ antialias: false, powerPreference: "high-performance" }}
       camera={{ fov: first.fov, near: 0.1, far: 4000, position: first.pos }}

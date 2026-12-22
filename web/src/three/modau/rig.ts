@@ -110,7 +110,7 @@ function mapFrame(portrait: boolean): Frame {
 /** Mở trang: máy ngang tầm tay lái, chếch trước bên phải N-05 đang tháo rời; hàng xe của bãi lùi ra sau lưng nó. */
 function introFrame(portrait: boolean): Frame {
   return portrait
-    ? aim(ktxToScene(52.3, 1.2, 36.2), ktxToScene(56, 0.75, 34.5), 0, -0.12, 52, true)
+    ? aim(ktxToScene(52.3, 1.2, 36.2), ktxToScene(56, 0.75, 34.5), 0, -0.3, 56, true)
     : aim(ktxToScene(53.1, 1.0, 36.7), ktxToScene(56, 0.7, 34.5), 0.34, -0.05, 36, false);
 }
 

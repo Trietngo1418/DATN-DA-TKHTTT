@@ -10,7 +10,7 @@ import {
   BackSide,
   Color,
   type DirectionalLight,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   ShaderMaterial,
   Vector3,
 } from "three";
@@ -154,7 +154,7 @@ export function Daylight({
 
   useLayoutEffect(() => {
     gl.shadowMap.enabled = true;
-    gl.shadowMap.type = PCFSoftShadowMap;
+    gl.shadowMap.type = PCFShadowMap;
     const l = light.current;
     if (!l) return;
     l.position.set(focus[0] + dir.x * 900, focus[1] + dir.y * 900, focus[2] + dir.z * 900);

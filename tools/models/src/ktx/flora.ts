@@ -94,7 +94,7 @@ export function bougainvilleaPot(seed: number): {
     const c = V(Math.cos(a) * d, 0.45 + r() * 0.75 - d * 0.5, Math.sin(a) * d * 0.7);
     card(fl, c, 0.26 + r() * 0.16, r, 0.8 + r() * 0.2);
   }
-  const pot = rod(V(0, 0, 0), V(0, 0.3, 0), 0.16, 10, true);
+  const pot = rod(V(0, 0, 0), V(0, 0.3, 0), 0.16, 8, false);
   return { pot, leaves: cardsGeometry(lv), blooms: cardsGeometry(fl) };
 }
 

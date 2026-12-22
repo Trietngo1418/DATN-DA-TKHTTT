@@ -545,7 +545,11 @@ export function Chapters({
                       maskImage: fade,
                       maskSize: "100% 100%",
                     }
-                  : { backgroundImage: portrait ? bgV : bgH }
+                  : {
+                      backgroundImage: portrait ? bgV : bgH,
+                      // Chương 5: tiêu đề dài nằm trên tán cây sẫm, quầng sáng kéo rộng hơn.
+                      ...(b.id === "5" && !portrait ? { backgroundSize: "136% 118%" } : null),
+                    }
               }
             />
             <div

@@ -248,10 +248,6 @@ export const BLOCKS: Block[] = [
   // công viên hồ theo phối cảnh.)
   { pts: R(572, 157, 48, 21), h: 5, roof: "green", campus: true },
   { pts: R(209, 180, 29, 27), h: 7, roof: "tealLight", campus: true },
-  // Nhà trang trí trước N1.
-  { pts: R(404, 118, 10, 12), h: 4, roof: "white", campus: true },
-  { pts: R(414, 129, 9, 10), h: 3.5, roof: "rust", campus: true },
-  { pts: R(407, 141, 12, 8), h: 3, roof: "white", campus: true },
   // Nhà dân ngoài khuôn viên.
   { pts: R(570, 102, 40, 30), h: 6, roof: "blue" },
   { pts: R(610, 90, 25, 43), h: 6, roof: "grey" },
@@ -274,12 +270,16 @@ export const BAYS = {
   "Bãi tòa N1": R(480, 174.5, 28, 7.5),
   "Bãi quảng trường": R(449, 240, 40, 9),
 } as const;
-/** Hồ phun nước giữa khối quảng trường (flycam: ô nước sẫm có đảo cây; phối cảnh: hồ có vòi phun). */
-export const POOL = R(446, 256, 42, 20);
+/** Hồ phun nước giữa khối quảng trường (flycam: ô nước sẫm có đảo cây, mép bắc cong). */
+export const POOL: V2[] = [
+  ...Array.from({ length: 9 }, (_, i): V2 => {
+    const t = i / 4 - 1;
+    return [467 + t * 20, 257.3 - 1.4 * t * t];
+  }),
+  [488.4, 276],
+  [445.6, 276],
+];
 export const COURT = R(304, 226, 54, 82);
-
-/** Đối xứng một đa giác qua trục dọc của quảng trường (x = 469). */
-const mirror = (pts: V2[]): V2[] => pts.map(([x, y]) => [938 - x, y] as V2).reverse();
 
 /** Nền lát trong khuôn viên. */
 export const PAVED: V2[][] = [
@@ -319,42 +319,57 @@ export const ISLAND: V2[] = [
   [591, 372],
   [586, 381],
 ];
-// Khối quảng trường giữa hai đường dọc, theo ảnh flycam: hai tam giác cây ở hai góc trên, hai dải cây dài
-// sát đường, hai bồn chéo ôm hai lối đi chụm về sân chữ UEH, bồn cỏ chữ nhật ở giữa dưới, hai bồn góc dưới.
-const TRI_L: V2[] = [
-  [428, 182],
-  [442, 182],
-  [435, 192],
-];
-const STRIP_L = R(418.5, 196, 4.5, 88);
-const CORNER_L = R(424, 262, 12, 22);
+// Vườn góc, dải cây, lối dốc của khối quảng trường dựng ở plaza.ts.
 export const LAWNS: V2[][] = [
   R(251, 168, 18, 180),
   R(240, 357, 152, 41),
   COURT,
-  CORNER_L,
-  mirror(CORNER_L),
-  TRI_L,
-  mirror(TRI_L),
   ISLAND,
   SIGN_GARDEN_REF,
 ];
-export const LAWNS_DARK: V2[][] = [STRIP_L, mirror(STRIP_L)];
 
+/** Trục đối xứng của quảng trường (giữa hồ, giữa chữ UEH trên flycam). */
+const PLAZA_AX = 467;
+/** Mép nam mặt thềm: cung cong ra phía hồ theo tường ốp đá (đồng nhất với `wallZ` của plaza.ts). */
+const arcSouth = (off = 0): V2[] =>
+  Array.from({ length: 13 }, (_, i): V2 => {
+    const x = 24 * (1 - i / 6);
+    return [PLAZA_AX + x, 232.6 - 3.64 * (x / 24) ** 2 - off];
+  });
 /**
- * Thềm cao của sân chữ UEH (phối cảnh quảng trường): mặt thềm cao TERRACE_H mét; mép nam hình thang,
- * đoạn giữa có bậc thang hai bên một bồn cây, hai đoạn chéo là hai cánh bậc; mép bắc có bậc xuống vỉa hè.
- * Đỉnh theo thứ tự: tây bắc, đông bắc, đông, đông nam, tây nam, tây.
+ * Thềm cao của sân chữ UEH theo ảnh flycam: mặt thềm cao TERRACE_H mét, thắt eo ở giữa, mép nam cong; mép bắc có bậc
+ * xuống vỉa hè. Đỉnh bắt đầu từ tây bắc, đi sang đông rồi vòng về.
  */
 export const TERRACE: V2[] = [
-  [437, 188],
-  [501, 188],
-  [501, 212],
-  [485, 232.5],
-  [453, 232.5],
-  [437, 212],
+  [438.6, 194],
+  [495.4, 194],
+  [500.5, 196],
+  [493, 211],
+  [491, 219],
+  ...arcSouth(),
+  [443, 219],
+  [441, 211],
+  [435.5, 196],
 ];
-export const TERRACE_H = 1.5;
+export const TERRACE_H = 1.8;
+/** Mặt sân màu cát và dải gạch đỏ dưới bốn cây lớn sát tường cong. */
+export const TERRACE_SAND: V2[] = [
+  [438.8, 194.1],
+  [495.2, 194.1],
+  [498.3, 196.4],
+  [491.4, 211],
+  [489.6, 218.6],
+  [489.6, 222.6],
+  [444.4, 222.6],
+  [444.4, 218.6],
+  [442.6, 211],
+  [437.7, 196.4],
+];
+export const TERRACE_BRICK: V2[] = [
+  [444.4, 222.9],
+  [489.6, 222.9],
+  ...arcSouth(2.2).map(([x, y]): V2 => [Math.min(489.6, Math.max(444.4, x)), y]),
+];
 
 /** Công viên phía đông đường vào (theo phối cảnh): thảm cỏ, đường dạo lát gạch uốn quanh hồ. */
 export const PARK: V2[] = [
@@ -402,7 +417,7 @@ export const PARK_PATH: V2[] = [
 ];
 
 /** Mảng cây dày và khoảng cách cây (điểm ảnh). */
-export const TREE_ZONES: { pts: V2[]; sp: number }[] = [
+export const TREE_ZONES: { pts: V2[]; sp: number; s?: number }[] = [
   {
     pts: [
       [0, 0],
@@ -486,7 +501,8 @@ export const TREE_ZONES: { pts: V2[]; sp: number }[] = [
     sp: 10,
   },
   { pts: R(252, 172, 16, 175), sp: 7 },
-  { pts: R(536, 120, 13, 225), sp: 8 },
+  // Vỉa hè phía đông: cây vừa, tán thưa như trong video flycam.
+  { pts: R(540, 120, 9, 225), sp: 9, s: 0.55 },
   { pts: R(244, 360, 146, 36), sp: 17 },
 ];
 
@@ -573,16 +589,16 @@ export const YELLOW_ARC: V2[] = [
 
 /** Chữ UEH lớn nằm trên mặt quảng trường (đọc từ phía đại lộ). */
 export const LETTERS: V2[][] = [
-  R(452, 203, 1.6, 10),
-  R(457.4, 203, 1.6, 10),
-  R(452, 211.4, 7, 1.6),
-  R(461, 203, 1.6, 10),
-  R(461, 203, 6, 1.6),
-  R(461, 207.2, 5.2, 1.6),
-  R(461, 211.4, 6, 1.6),
-  R(469, 203, 1.6, 10),
-  R(474.4, 203, 1.6, 10),
-  R(469, 207.2, 7, 1.6),
+  R(455, 203, 1.6, 10),
+  R(460.4, 203, 1.6, 10),
+  R(455, 211.4, 7, 1.6),
+  R(464, 203, 1.6, 10),
+  R(464, 203, 6, 1.6),
+  R(464, 207.2, 5.2, 1.6),
+  R(464, 211.4, 6, 1.6),
+  R(472, 203, 1.6, 10),
+  R(477.4, 203, 1.6, 10),
+  R(472, 207.2, 7, 1.6),
 ];
 
 /** Tuyến N-05: Bãi giảng đường → đường bắc → vòng quảng trường → Bãi tòa N1 (điểm cuối theo bãi mới). */
@@ -648,3 +664,24 @@ export const ROOF: Record<Roof, string> = {
   orange: "#d89e7a",
   white: "#f3f3f1",
 };
+
+/** Đường lát lục giác hoa cúc: từ sát vỉa hè nam của quảng trường, bọc quanh vườn, ra gần cổng (video flycam). */
+export const HEX_PATH: V2[] = [
+  [399.6, 292.2],
+  [516.6, 292.2],
+  [516.6, 350.6],
+  [500.8, 350.6],
+  [497, 339],
+  [488, 332],
+  [424, 303],
+  [399.6, 300],
+];
+/** Nền sân hồ và hai lối bên trong vành vỉa hè của khối quảng trường. */
+export const PLAZA_FLOOR: V2[] = [
+  [422.8, 189.4],
+  [511.2, 189.4],
+  [511.2, 277.8],
+  [504.8, 284],
+  [429.2, 284],
+  [422.8, 277.8],
+];

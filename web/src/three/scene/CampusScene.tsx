@@ -346,7 +346,7 @@ export function CampusScene({
     // tone map, để phép so bật/tắt cùng một tông.
     <Canvas
       flat={effects}
-      shadows
+      shadows="percentage"
       dpr={[1, 1.5]}
       gl={{ antialias: false, powerPreference: "high-performance" }}
       camera={{ fov: view.fov ?? 35, near: 0.5, far: 4000, position: view.position }}

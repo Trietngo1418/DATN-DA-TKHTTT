@@ -47,7 +47,7 @@ const VIEW: CampusView = {
 
 /** Mặt chạy được (như cảnh giám sát 3D) và mặt nước. */
 const GROUND =
-  /^(ground_|campus_ground|link_ground|link_l-asphalt|link_k-concrete|ktx_ground|ktx_k-(paver|lane|granite|stone)|bai_.*_pad)/;
+  /^(ground_|plaza_(ramps|slope)|campus_ground|link_ground|link_l-asphalt|link_k-concrete|ktx_ground|ktx_k-(paver|lane|granite|stone)|bai_.*_pad)/;
 const WATER = /^(ground_water|ground_pool|link_water)$/;
 /** Bậc thang, tường bồn cây, tường sân thượng: có trong lớp mặt đất nhưng xe không leo lên. */
 const NO_RIDE = /steps|stairs|terrace_wall|bed_wall|cheek_walls/;

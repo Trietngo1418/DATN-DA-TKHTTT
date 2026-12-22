@@ -10,7 +10,7 @@ import {
   type MeshStandardMaterial,
   NeutralToneMapping,
   type Object3D,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
@@ -88,7 +88,7 @@ export default function ModelDemo() {
     // Tông trung tính giữ đúng màu token (ACES làm đế ngả xám, vòng mint nhạt đi).
     renderer.toneMapping = NeutralToneMapping;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFSoftShadowMap;
+    renderer.shadowMap.type = PCFShadowMap;
     el.appendChild(renderer.domElement);
     const scene = new Scene();
     const camera = new PerspectiveCamera(30, 1, 0.005, 400);

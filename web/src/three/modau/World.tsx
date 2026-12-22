@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Box3,
   BufferGeometry,
+  Color,
   type DataTexture,
   Float32BufferAttribute,
   type Group,
@@ -47,7 +48,7 @@ const GROUND: Record<string, RegExp> = {
 /**
  * Bụi hoa tròn trơn của campus-n (flower_bush_*) trông như cục nhựa ở cự ly gần: thay bằng bụi hoa giấy dựng bằng thẻ
  * lá, thẻ hoa (bui.glb) ở đúng chỗ cũ, như bản thử cổng b. Chỉ ở trang mở đầu: campus-n.glb của app giữ bụi cũ, vì
- * thẻ lá cắt alpha mất dần ở cự ly trung bình của cảnh giám sát.
+ * thẻ lá cắt alpha mất dần ở cự ly trung bình của cảnh giám sát. Bụi chỉ có lá (màu bản vẽ xanh) thì giữ nguyên.
  */
 async function swapBushes(root: Object3D, wind: { value: number } | null): Promise<void> {
   const old: InstancedMesh[] = [];
@@ -63,12 +64,23 @@ async function swapBushes(root: Object3D, wind: { value: number } | null): Promi
     if ((o as Mesh).isMesh) meshes.push(o as Mesh);
   });
   const m4 = new Matrix4();
+  const tint = old.find((o) => o.instanceColor);
+  const c = new Color();
+  const blooms: Matrix4[] = [];
+  const gone = new Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < src.count; i++) {
+    if (tint) tint.getColorAt(i, c);
+    if (tint && c.g > c.r * 1.25 && c.g > c.b) continue;
+    src.getMatrixAt(i, m4);
+    blooms.push(m4.clone());
+    for (const o of old) o.setMatrixAt(i, gone);
+  }
+  for (const o of old) o.instanceMatrix.needsUpdate = true;
   meshes.forEach((mesh, k) => {
-    const im = new InstancedMesh(mesh.geometry, mesh.material, src.count);
-    for (let i = 0; i < src.count; i++) {
-      src.getMatrixAt(i, m4);
-      im.setMatrixAt(i, m4);
-    }
+    const im = new InstancedMesh(mesh.geometry, mesh.material, blooms.length);
+    blooms.forEach((q, i) => {
+      im.setMatrixAt(i, q);
+    });
     // Tên khớp FOLIAGE của Life.tsx để tán bụi lay theo gió như tán cây.
     im.name = `flower_bush_bui_${k}`;
     im.castShadow = true;
@@ -78,7 +90,6 @@ async function swapBushes(root: Object3D, wind: { value: number } | null): Promi
     if (wind) addWind(im, wind);
     src.parent?.add(im);
   });
-  for (const o of old) o.visible = false;
 }
 
 /** Xe buýt nội bộ đỗ sát lề phải, quá lối vào Bãi giảng đường (không chắn đường N-05). */

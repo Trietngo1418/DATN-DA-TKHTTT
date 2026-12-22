@@ -82,7 +82,13 @@ export default function PhoneDemo() {
       <Section title={T.phone.section}>
         <p className="mb-4 text-body-md text-ink-secondary">{T.phone.note}</p>
         <div className="h-[640px] w-full overflow-hidden rounded-lg bg-mist">
-          <Canvas flat shadows dpr={[1, 1.5]} gl={{ antialias: false }} onCreated={onCreated}>
+          <Canvas
+            flat
+            shadows="percentage"
+            dpr={[1, 1.5]}
+            gl={{ antialias: false }}
+            onCreated={onCreated}
+          >
             <Daylight shadowFocus={focus} studio fogNear={60} fogFar={180} />
             <Cyc />
             {/* Điện thoại đứng trên cạnh đáy, ngả sau 12°. */}

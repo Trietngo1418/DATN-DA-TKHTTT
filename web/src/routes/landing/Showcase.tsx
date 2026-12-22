@@ -54,7 +54,7 @@ export function Showcase({ prices, reduced }: { prices: Board["prices"]; reduced
     <div className="showcase">
       <div className="stage3d" aria-hidden>
         <Canvas
-          shadows
+          shadows="percentage"
           dpr={[1, 1.5]}
           gl={{ alpha: true, antialias: true }}
           camera={{ fov: 30, position: [4.2, 2.2, 5.3], near: 0.1, far: 50 }}

@@ -515,7 +515,7 @@ export default function ThuChuong() {
       <div className="stage">
         <Canvas
           flat={effects}
-          shadows
+          shadows="percentage"
           dpr={[1, 2]}
           gl={{ antialias: false, powerPreference: "high-performance" }}
           onCreated={({ gl }) => {

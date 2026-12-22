@@ -109,7 +109,7 @@ for (const [file, max] of Object.entries(KB_BUDGET)) {
 type ChapterAssets = {
   firstLoadKb: number;
   chapterKb: number;
-  chapters: { id: string; preloadFrom?: number; models: string[] }[];
+  chapters: { id: string; preloadFrom?: number; maxKb?: number; models: string[] }[];
 };
 const assets = JSON.parse(
   readFileSync(
@@ -140,7 +140,7 @@ assets.chapters.forEach((ch, i) => {
   visitGz += gz;
   const from = ch.preloadFrom ?? i - 1;
   check(i === 0 || (from >= 0 && from < i), `chương ${i} ${ch.id}: preloadFrom ở trước chương`);
-  const max = i === 0 ? assets.firstLoadKb : assets.chapterKb * Math.max(1, i - from);
+  const max = ch.maxKb ?? (i === 0 ? assets.firstLoadKb : assets.chapterKb * Math.max(1, i - from));
   rows.push(
     `  ${String(i).padStart(2)} ${ch.id.padEnd(16)} ${String(ch.models.length).padStart(4)} ${kb.toFixed(0).padStart(8)} ${gz.toFixed(0).padStart(8)} ${String(max).padStart(6)}`,
   );

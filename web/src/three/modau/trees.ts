@@ -63,6 +63,7 @@ export async function swapTrees(root: Object3D, wind: { value: number } | null):
   const poses: { m: Matrix4; c: Color }[][] = [[], [], []];
   const m = new Matrix4();
   const box = new Box3();
+  const foot = new Box3();
   const size = new Vector3();
   const mid = new Vector3();
   const gone = new Matrix4().makeScale(0, 0, 0);
@@ -75,6 +76,10 @@ export async function swapTrees(root: Object3D, wind: { value: number } | null):
   for (const parts of sets.values()) {
     for (const leaves of parts.filter((p) => LEAVES.test(`${p.name} ${p.parent?.name ?? ""}`))) {
       leaves.geometry.computeBoundingBox();
+      const trunk = parts.find(
+        (p) => p.count === leaves.count && /tree_trunk/.test(`${p.name} ${p.parent?.name ?? ""}`),
+      );
+      trunk?.geometry.computeBoundingBox();
       const flame = /flame/.test(`${leaves.name} ${leaves.parent?.name ?? ""}`);
       if (flame) continue;
       for (let i = 0; i < leaves.count; i++) {
@@ -90,15 +95,23 @@ export async function swapTrees(root: Object3D, wind: { value: number } | null):
           continue;
         }
         spots.push([mid.x, mid.z]);
-        const h = box.max.y;
+        // Cây trồng trên thềm, trong bồn: gốc theo chân thân cũ.
+        let y0 = 0;
+        if (trunk?.geometry.boundingBox) {
+          trunk.getMatrixAt(i, m);
+          m.premultiply(trunk.matrixWorld);
+          foot.copy(trunk.geometry.boundingBox).applyMatrix4(m);
+          y0 = Math.max(0, foot.min.y);
+        }
+        const h = box.max.y - y0;
         const k = Math.floor(rnd() * 3);
         const spread = [0.86, 0.98, 0.7][k];
         const wide = Math.max(size.x, size.z) / (spread * h);
         const w = h * Math.min(1.25, Math.max(0.85, wide));
-        const tone = 0.86 + rnd() * 0.24;
+        const tone = 0.7 + rnd() * 0.22;
         poses[k].push({
           m: new Matrix4().compose(
-            new Vector3(mid.x, 0, mid.z),
+            new Vector3(mid.x, y0, mid.z),
             new Quaternion().setFromAxisAngle(UP, rnd() * Math.PI * 2),
             new Vector3(w, h, w),
           ),

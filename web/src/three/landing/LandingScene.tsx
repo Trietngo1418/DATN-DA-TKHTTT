@@ -583,7 +583,7 @@ export function LandingScene({
   return (
     <Canvas
       flat
-      shadows
+      shadows="percentage"
       dpr={[1, 1.5]}
       gl={{ antialias: false, powerPreference: "high-performance" }}
       camera={{ fov: 30, near: 0.1, far: 20_000, position: [0, 500, 500] }}

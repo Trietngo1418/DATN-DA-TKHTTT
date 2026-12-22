@@ -15,33 +15,34 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
-  CylinderGeometry,
   ExtrudeGeometry,
   IcosahedronGeometry,
   Matrix4,
   Path,
   Shape,
   ShapeGeometry,
-  TorusGeometry,
   Vector2,
   Vector3,
 } from "three";
 import { geoToScene } from "../../../../web/src/three/geo.ts";
 import { at, type ModelSpec, type Part, type PbrMaterial, type SceneNode } from "../gltf.ts";
 import { BANK, canalDistScene } from "../ktx/canal.ts";
-import { clipZ, decal, merge, rod, roundedBox, tube } from "../lib/shapes.ts";
+import { clipZ, decal, merge as mergeAll, roundedBox } from "../lib/shapes.ts";
 import {
   blossomCard,
   glassPanes,
   hexRgb,
-  leafCard,
   octagonPaver,
   signDecal,
   solarPanels,
-  surfaceTexture,
   windowWall,
 } from "../lib/textures.ts";
 import { token } from "../tokens.ts";
+import { STONE } from "./detail.ts";
+import { groundFloors } from "./ground-floor.ts";
+import { bakeAo, Frame, fbm, hash, Mb, Occluder, type Rgb, refine, tint } from "./kit.ts";
+import { CANOPY as CANOPY_N1, n1Building, PLANT, planFrame } from "./n1.ts";
+import { n2Building } from "./n2.ts";
 import {
   BAYS,
   BLOCKS,
@@ -50,10 +51,10 @@ import {
   CANOPY_Y,
   COURT,
   FOOTBALL,
+  HEX_PATH,
   ISLAND,
   JUNCTION,
   LAWNS,
-  LAWNS_DARK,
   LETTERS,
   MAP_GREENS,
   N05_POLY,
@@ -62,8 +63,8 @@ import {
   PANELS,
   PARK,
   PARK_PATH,
-  PAVED,
   PLAN_YAW,
+  PLAZA_FLOOR,
   POOL,
   PX,
   planToScene,
@@ -77,27 +78,47 @@ import {
   sceneToPlan,
   TENNIS,
   TERRACE,
+  TERRACE_BRICK,
   TERRACE_H,
+  TERRACE_SAND,
   TREE_ZONES,
   type V2,
   WATER,
   YELLOW_ARC,
 } from "./plan.ts";
 import {
-  bangTreeGeometry,
+  bush,
+  bushBlooms,
+  fanPalm,
+  hedge as hedgeRun,
+  royalPalm,
+  tree,
+  treeGuard,
+  tuft,
+} from "./plants.ts";
+import { hexStones, ISLETS, mp, palmAt, plaza } from "./plaza.ts";
+import {
   benchGeometry,
   bollardGeometry,
   dockParts,
-  flowerBushGeometry,
-  hedgeGeometry,
   lampGeometry,
-  palmGeometry,
   place,
   planterGeometry,
   rng,
-  shrubGeometry,
-  treeGeometry,
 } from "./props.ts";
+import { asphaltPieces, flat as flatPolys, LV, street, triangulate, walkPolys } from "./street.ts";
+import {
+  asphalt,
+  concrete,
+  granite,
+  grass,
+  greySetts,
+  leafSpray,
+  slabs,
+  slateBricks,
+  yellowSetts,
+} from "./tex.ts";
+import { armLamp, busStop, sail, sedan, shed } from "./yard.ts";
 
 type Station = {
   name: string;
@@ -112,6 +133,12 @@ const catalog = JSON.parse(
   readFileSync(fileURLToPath(new URL("../../data/catalog-n.json", import.meta.url)), "utf8"),
 ) as { stations: Station[] };
 
+/** Gộp lưới; danh sách rỗng trả lưới rỗng (phần đó bị bỏ khi xuất). */
+const merge = (g: BufferGeometry[]): BufferGeometry =>
+  g.length
+    ? mergeAll(g)
+    : new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(0), 3));
+
 // ---------- vật liệu ----------
 const flat = (name: string, color: string, roughness = 0.92, metalness = 0): PbrMaterial => ({
   name,
@@ -120,39 +147,63 @@ const flat = (name: string, color: string, roughness = 0.92, metalness = 0): Pbr
   metalness,
 });
 // Ba texture lặp liền, nền trắng nhân với màu vật liệu: vân lốm đốm (cỏ), hạt mịn (nhựa đường), mạch lát.
+const ASPHALT_TEX = asphalt();
 const TEX = {
-  mottle: surfaceTexture("tex-mottle", "#ffffff", { amp: 0.3, cells: 7, seed: 5, fine: 40 }),
-  speckle: surfaceTexture("tex-speckle", "#ffffff", { amp: 0.22, cells: 24, seed: 9, fine: 96 }),
-  tiles: surfaceTexture("tex-tiles", "#ffffff", { amp: 0.1, cells: 8, seed: 3, joints: 4 }),
+  grass: grass(),
+  slate: slateBricks(),
+  granite: granite("tex-granite"),
+  // Sân chữ UEH, sân hồ và lối dốc (video flycam trong thư mục Video N).
+  yellowSetts: yellowSetts(),
+  greySetts: greySetts(),
+  // Cùng ảnh với TRIM của detail.ts (tex-stone-trim): GLB gộp thành một.
+  trim: concrete("tex-stone-trim"),
+  // Tấm bê tông lát sân bãi và lối đi: ô 60 × 60 cm.
+  solar: solarPanels("tex-solar", { cols: 4, rows: 2 }),
+  tiles: slabs("tex-tiles", {
+    color: "#ffffff",
+    cols: 4,
+    rows: 4,
+    seed: 3,
+    tone: 0.12,
+    speck: 0.2,
+    joint: 0.02,
+    size: 256,
+  }),
   // Gạch be hồng hoa văn bát giác, viền đá xám (ảnh 360 quảng trường, flycam): một ô ảnh là một ô lát
   // PAVER_TILE mét có khung đá.
   paver: octagonPaver("tex-paver", {
-    base: "#cbb6a6",
-    insert: "#8f8b86",
-    joint: "#a6998d",
-    border: "#9b9893",
+    base: "#cfc4ba",
+    insert: "#9a958f",
+    joint: "#8f8479",
+    border: "#a5a29c",
     cells: 8,
     borderW: 0.04,
     seed: 7,
+    size: 512,
   }),
-  solar: solarPanels("tex-solar", { cols: 4, rows: 2 }),
+  spray: leafSpray("tex-spray", { seed: 1, twigs: 13, perTwig: 8, len: 0.125, w: 0.062 }),
+  sprayFine: leafSpray("tex-spray-fine", { seed: 6, twigs: 15, perTwig: 11, len: 0.075, w: 0.034 }),
+  sprayFlame: leafSpray("tex-spray-flame", {
+    seed: 9,
+    twigs: 14,
+    perTwig: 9,
+    len: 0.085,
+    w: 0.045,
+    flowers: "#ee5a2c",
+    size: 256,
+  }),
 };
 /** Mét mỗi ô gạch lát bát giác (8 × 8 viên và khung đá). */
 const PAVER_TILE = 3.2;
-/** Vật liệu thẻ lá: texture lá vẽ bằng code, alpha cắt, màu nhân trắng (sắc từng cây qua màu bản vẽ). */
-function leafMat(
-  name: string,
-  o: { seed: number; dark: string; light: string; flowers?: string },
-): PbrMaterial {
-  return {
-    name,
-    color: "#ffffff",
-    roughness: 0.82,
-    metalness: 0,
-    map: leafCard(`tex-${name}`, o),
-    alphaTest: 0.5,
-  };
-}
+/** Vật liệu thẻ lá: ảnh cành lá chung, sắc loài ở màu vật liệu, sắc từng cây ở màu bản vẽ. */
+const leafMat = (name: string, map: PbrMaterial["map"], color: string): PbrMaterial => ({
+  name,
+  color,
+  roughness: 0.72,
+  metalness: 0,
+  map,
+  alphaTest: 0.42,
+});
 
 /** Màu sRGB "#rrggbb" → RGB tuyến tính (màu riêng của bản vẽ). */
 const lin = (hex: string) =>
@@ -171,40 +222,68 @@ const BLOOM = {
   leaf: lin("#4f7f36"),
 };
 
+const carPaint = (name: string, color: string): PbrMaterial => ({
+  ...flat(name, color, 0.32, 0.25),
+  clearcoat: 1,
+  clearcoatRoughness: 0.06,
+});
+
 const MAT = {
-  floor: { ...flat("c-floor", "#a8bf8c", 1), map: TEX.mottle },
-  vegDark: { ...flat("c-veg-dark", "#93ae7a", 1), map: TEX.mottle },
-  lawn: { ...flat("c-lawn", "#8fb86f", 1), map: TEX.mottle },
-  lawnDark: { ...flat("c-lawn-dark", "#7fa863", 1), map: TEX.mottle },
+  floor: { ...flat("c-floor", "#dfe6c4", 1), map: TEX.grass },
+  vegDark: { ...flat("c-veg-dark", "#c4d2a4", 1), map: TEX.grass },
+  lawn: { ...flat("c-lawn", "#f1f7d8", 1), map: TEX.grass },
+  lawnDark: { ...flat("c-lawn-dark", "#d3e2b6", 1), map: TEX.grass },
   pave: { ...flat("c-pave", "#ffffff", 0.9), map: TEX.paver },
   // Lối lát sân trong giảng đường: đá xám sáng.
   pave2: { ...flat("c-pave2", "#cfcac1", 0.9), map: TEX.tiles },
   // Mặt sân chữ UEH: cùng gạch bát giác, ngả cát hơn (flycam).
-  square: { ...flat("c-square", "#f6e8d6", 0.88), map: TEX.paver },
-  curb: flat("c-curb", "#a9a7a2", 0.8),
-  ramp: { ...flat("c-ramp", "#bcb8b1", 0.9), map: TEX.tiles },
-  road: { ...flat("c-road", "#73767a", 0.95), map: TEX.speckle },
-  ave: { ...flat("c-avenue", "#696c70", 0.95), map: TEX.speckle },
-  loop: { ...flat("c-loop", "#ffffff", 0.92), map: TEX.paver },
+  square: { ...flat("c-square", "#fffaf0", 0.9), map: TEX.yellowSetts },
+  setts: { ...flat("c-setts", "#ffffff", 0.9), map: TEX.greySetts },
+  brickTerrace: { ...flat("c-brick-terrace", "#a87c68", 0.88), map: TEX.tiles },
+  artMetal: flat("c-art-metal", "#ffffff", 0.5, 0.1),
+  cloth: { ...flat("c-sail-cloth", "#ffffff", 0.85), doubleSided: true } as PbrMaterial,
+  topiary: leafMat("c-topiary", TEX.sprayFine, "#ffffff"),
+  curb: { ...flat("c-curb", "#cfccc4", 0.78), map: TEX.granite },
+  grate: flat("c-grate", "#6c6f72", 0.5, 0.5),
+  gutter: { ...flat("c-gutter", "#b4b1aa", 0.9), map: TEX.granite },
+  slate: { ...flat("c-slate", "#f3f0ee", 0.82), map: TEX.slate },
+  ramp: { ...flat("c-ramp", "#c6c4bf", 0.86), map: TEX.tiles },
+  road: {
+    ...flat("c-road", "#9a9694", 0.9),
+    map: ASPHALT_TEX.map,
+    normalMap: ASPHALT_TEX.normal,
+    normalScale: 0.7,
+  },
+  ave: { ...flat("c-avenue", "#8b8d91", 0.92), map: ASPHALT_TEX.map },
+  loop: { ...flat("c-loop", "#ffffff", 0.92), map: hexStones() },
+  // Quảng trường: đá ốp xám sáng, granite sẫm, inox, bê tông mài, hàng rào lá đỏ, khóm lá vàng, viên lục giác.
+  plazaStone: { ...flat("c-plaza-stone", "#e6e4de", 0.78), map: TEX.trim },
+  plazaGranite: { ...flat("c-plaza-granite", "#5a5653", 0.42), map: TEX.granite },
+  mast: flat("c-mast", "#8f959a", 0.45, 0.4),
+  steel: flat("c-steel", "#c3c7ca", 0.28, 0.85),
+  hedgeRust: leafMat("c-hedge-rust", TEX.sprayFine, "#cf7c44"),
+  tuftGold: { ...flat("c-tuft-gold", "#f3d65a", 0.75), doubleSided: true } as PbrMaterial,
+  hexYellow: { ...flat("c-hex-yellow", "#ffd878", 0.9), map: TEX.greySetts },
+  hexGrey: { ...flat("c-hex-grey", "#e2e8ea", 0.9), map: TEX.granite },
   line: flat("c-line", "#f6f6f2", 0.7),
   lineYellow: flat("c-line-yellow", "#e8c44a", 0.7),
-  dirt: { ...flat("c-dirt", "#cdbb96", 1), map: TEX.mottle },
-  sand: flat("c-sand", PAL.sand, 1),
+  dirt: { ...flat("c-dirt", "#c9b48c", 1), map: TEX.granite },
+  sand: { ...flat("c-sand", "#d9c49a", 1), map: TEX.granite },
   flower: flat("c-flower", "#d98e6c", 1),
   brick: { ...flat("c-brick", "#c98a6b", 0.9), map: TEX.tiles },
   boothRoof: flat("c-booth-roof", "#c0453a", 0.6),
-  terraceWall: flat("c-terrace-wall", "#7d8085", 0.75),
-  bougainvillea: flat("c-bougainvillea", "#a565b4", 0.95),
-  uehBlue: flat("c-ueh-blue", "#2f62c4", 0.45, 0.2),
+  terraceWall: { ...flat("c-terrace-wall", "#5b5f66", 0.42), map: TEX.granite },
+  bougainvillea: leafMat("c-bougainvillea", TEX.spray, "#c98bd0"),
+  uehBlue: flat("c-ueh-blue", "#0d6277", 0.5, 0.05),
   foam: { ...flat("c-foam", "#f4fbfd", 0.25), opacity: 0.85 },
   brickPink: { ...flat("c-brick-pink", "#e2c9bd", 0.9), map: TEX.tiles },
-  carGlass: flat("c-car-glass", "#2c3540", 0.15, 0.4),
-  tyre: flat("c-tyre", "#232527", 0.9),
+  carGlass: flat("c-car-glass", "#2c3742", 0.06, 0.35),
+  tyre: flat("c-car-trim", "#ffffff", 0.45, 0.1),
   carPaint: [
-    flat("c-car-white", "#f2f2ee", 0.35, 0.3),
-    flat("c-car-red", "#c2362e", 0.35, 0.3),
-    flat("c-car-blue", "#3b6bb0", 0.35, 0.3),
-    flat("c-car-dark", "#3b3f45", 0.35, 0.3),
+    carPaint("c-car-white", "#f2f2ee"),
+    carPaint("c-car-red", "#c2362e"),
+    carPaint("c-car-blue", "#3b6bb0"),
+    carPaint("c-car-dark", "#3b3f45"),
   ],
   signText: {
     name: "c-sign-text",
@@ -219,12 +298,14 @@ const MAT = {
   } satisfies PbrMaterial,
   // Nước màu ngọc, nhẵn: phản chiếu trời của cảnh.
   water: flat("c-water", "#4f9aa0", 0.03, 0.25),
+  // Hồ quảng trường nông, thấy đáy sáng: nước xanh lục trầm.
+  pool: flat("c-water-pool", "#587a6b", 0.05, 0.1),
   // Đá xám (bậc thềm, thành hồ, bờ kênh, bệ chữ): bớt sáng để không cháy dưới nắng.
-  stone: flat("c-stone", "#bdb9b1", 0.9),
+  stone: { ...flat("c-stone", "#c9c5bd", 0.8), map: TEX.granite },
   // Bậc thang N1: granite sẫm (ảnh 360 sảnh N1); tường má granite đen bóng; sàn sảnh đá xám; chậu đá mài.
-  granite: flat("c-granite", "#4a4e54", 0.5),
-  blackGranite: flat("c-black-granite", "#1d2024", 0.22, 0.1),
-  forecourt: { ...flat("c-forecourt", "#a9a59f", 0.8), map: TEX.tiles },
+  granite: { ...flat("c-granite", "#565a61", 0.38), map: TEX.granite },
+  blackGranite: { ...flat("c-black-granite", "#2b2e33", 0.16, 0.05), map: TEX.granite },
+  forecourt: { ...flat("c-forecourt", "#b5b1aa", 0.55), map: TEX.tiles },
   planter: flat("c-planter", "#8e8c88", 0.7),
   doorDark: flat("c-door-dark", "#262a30", 0.5),
   // Cửa sổ hành lang sân trong: kính sẫm ngả xanh, bắt chút ánh trời.
@@ -239,8 +320,8 @@ const MAT = {
     emissive: "#ffd49a",
     emissiveStrength: 1.8,
   } satisfies PbrMaterial,
-  foot: { ...flat("c-football", "#7fb565", 1), map: TEX.mottle },
-  footStripe: { ...flat("c-football-stripe", "#74aa5b", 1), map: TEX.mottle },
+  foot: { ...flat("c-football", "#d9f5c0", 1), map: TEX.grass },
+  footStripe: { ...flat("c-football-stripe", "#b7d69c", 1), map: TEX.grass },
   tennis: flat("c-tennis", PAL.tennis, 0.95),
   tennisRim: flat("c-tennis-rim", PAL.tennisRim, 0.95),
   wall: flat("c-wall", "#f4f3ef", 0.8),
@@ -272,37 +353,26 @@ const MAT = {
     emissive: "#ffb52e",
     emissiveStrength: 1.6,
   } satisfies PbrMaterial,
-  plant: flat("c-roof-plant", "#c9cbcb", 0.6, 0.4),
+  plant: PLANT,
   panel: { ...flat("c-solar", "#ffffff", 0.3, 0.35), map: TEX.solar },
-  letters: flat("c-letters", PAL.letters, 0.5, 0.25),
-  statue: flat("c-statue", PAL.statue, 0.7),
+  letters: { ...flat("c-letters", "#ffdc8c", 0.88), map: TEX.greySetts },
+  statue: flat("c-statue", "#ffffff", 0.75),
   sculpture: flat("c-sculpture", PAL.sculpture, 0.3, 0.55),
   footprint: flat("c-footprint", token("card"), 0.9),
   outline: flat("c-outline", "#4a4a47", 0.9),
-  trunk: flat("c-trunk", "#6b5a49", 1),
-  crownCore: flat("c-crown-core", "#5f8a45", 1),
-  // Thẻ lá ba loài: xà cừ lá nhỏ xanh đậm, còng lá xanh tươi, sao lá xanh ngả vàng.
+  trunk: flat("c-trunk", "#87776a", 1),
+  // Ba loài cây tán chung hai ảnh cành lá; loài tán dù và phượng dùng ảnh lá nhỏ.
   leaves: [
-    leafMat("c-leaves-a", { seed: 3, dark: "#4e7a35", light: "#8fbf5e" }),
-    leafMat("c-leaves-b", { seed: 5, dark: "#5b8a3c", light: "#a6cf6c" }),
-    leafMat("c-leaves-c", { seed: 9, dark: "#6a8f3e", light: "#b5cf72" }),
+    leafMat("c-leaves-a", TEX.spray, "#a9c882"),
+    leafMat("c-leaves-b", TEX.sprayFine, "#c2dc8e"),
+    leafMat("c-leaves-c", TEX.spray, "#c6d991"),
   ],
-  leavesFlame: leafMat("c-leaves-flame", {
-    seed: 13,
-    dark: "#55803a",
-    light: "#93be5f",
-    flowers: "#e8552c",
-  }),
-  crowns: [
-    flat("c-crown-a", "#93c26e", 0.95),
-    flat("c-crown-b", "#7db25f", 0.95),
-    flat("c-crown-c", "#a9cb7d", 0.95),
-    // Phượng vĩ đang ra hoa (công viên và dọc đường vào, theo phối cảnh).
-    flat("c-crown-flame", "#e8663a", 0.9),
-  ],
-  hedge: flat("c-hedge", "#86b565", 0.95),
-  shrub: flat("c-shrub", "#97c172", 0.95),
-  bushLeaf: flat("c-bush-leaf", "#6b9a4d", 0.95),
+  leavesFlame: leafMat("c-leaves-flame", TEX.sprayFlame, "#dfe9b0"),
+  hedge: leafMat("c-hedge", TEX.sprayFine, "#a9c489"),
+  shrub: leafMat("c-shrub", TEX.spray, "#bcd796"),
+  bushLeaf: leafMat("c-bush-leaf", TEX.sprayFine, "#a5c583"),
+  tuft: { ...flat("c-tuft", "#a9bd5c", 0.8), doubleSided: true },
+  fan: { ...flat("c-fan-palm", "#a9b9ad", 0.7), doubleSided: true },
   blossom: {
     name: "c-blossom",
     color: "#ffffff",
@@ -311,9 +381,9 @@ const MAT = {
     map: blossomCard("tex-blossom", { seed: 17 }),
     alphaTest: 0.5,
   } satisfies PbrMaterial,
-  palm: { ...flat("c-palm", "#9bca78", 0.8), doubleSided: true },
-  palmShaft: flat("c-palm-shaft", "#8db36a", 0.7),
-  palmTrunk: flat("c-palm-trunk", "#b4aa9a", 0.95),
+  palm: { ...flat("c-palm", "#66893f", 0.62), doubleSided: true },
+  palmShaft: flat("c-palm-shaft", "#7f9f63", 0.7),
+  palmTrunk: flat("c-palm-trunk", "#b9b1a2", 0.95),
   pole: flat("c-pole", "#4f5356", 0.4, 0.6),
   wood: flat("c-wood", "#b2895f", 0.75),
   lampLens: {
@@ -325,9 +395,10 @@ const MAT = {
     emissiveStrength: 1.4,
   } satisfies PbrMaterial,
   // Bãi xe lát đá xám (nổi khỏi gạch be hồng), viền đá xám sẫm.
-  bayPad: { ...flat("c-bay-pad", "#aeaba5", 0.9), map: TEX.tiles },
+  bayPad: { ...flat("c-bay-pad", "#c3bfb7", 0.86), map: TEX.tiles },
   bayEdge: flat("c-bay-edge", "#8f8d89", 0.9),
   bayLine: flat("c-bay-line", token("card"), 0.7),
+  board: flat("c-board", "#ffffff", 0.55),
   canopyGrey: flat("c-canopy-grey", PAL.canopyGrey, 0.5, 0.35),
   canopyTeal: flat("c-canopy-teal", PAL.canopyTeal, 0.5, 0.35),
   canopyBlue: flat("c-canopy-blue", PAL.canopyBlue, 0.5, 0.35),
@@ -493,7 +564,7 @@ function beam(
 }
 
 /** Như `beam` nhưng mọi cạnh bo (vật thấy cận cảnh từ tay lái). */
-function rbeam(
+function _rbeam(
   len: number,
   h: number,
   d: number,
@@ -650,133 +721,14 @@ function facade(pts: V2[], h: number, o: FacadeOpts, out: Facade): void {
 // ---------- tòa N1 theo ảnh thật ----------
 type N1Parts = {
   white: BufferGeometry[];
-  fins: BufferGeometry[];
-  mullion: BufferGeometry[];
-  sign: BufferGeometry[];
-  glass: BufferGeometry[];
-  /** Khoang cửa tối, lam gỗ, dải đèn trần ấm của cửa sảnh. */
-  dark: BufferGeometry[];
-  wood: BufferGeometry[];
-  warm: BufferGeometry[];
-  /** Mặt dốc bê tông, mặt cỏ bồn nâng, bậc thang đá của sảnh đón. */
   ramp: BufferGeometry[];
   lawn: BufferGeometry[];
   stone: BufferGeometry[];
-  /** Tường má bậc thang bằng granite đen bóng, sàn sảnh đá xám, nan và đèn âm của mái đón. */
   blackGranite: BufferGeometry[];
+  cope: Mb;
   forecourt: BufferGeometry[];
-  slats: BufferGeometry[];
-  downlights: BufferGeometry[];
-  rods: BufferGeometry[];
 };
 
-/**
- * Vách kính xanh của N1 theo ảnh chính diện: mặt tiền đối xứng, giữa là khung trắng bốn trụ cao vượt mái
- * mang chữ UEH xếp dọc đúng trục giữa, hai bên có trụ phụ thấp hơn; ba tầng dưới có hàng trụ trắng; các
- * tầng trên cùng có lam cam mảnh chạy đều hai cánh; gờ sàn mảnh và đố kính đứng trên mọi mặt.
- */
-function n1Facade(pts: V2[], h: number, floor: number, out: N1Parts): void {
-  const plaza = S([470, 212]);
-  let front = 0;
-  let best = Number.POSITIVE_INFINITY;
-  for (let i = 0; i < pts.length; i++) {
-    const [x, z] = edgeFrame(pts, i).off(0);
-    const d = Math.hypot(x - plaza[0], z - plaza[1]);
-    if (d < best) {
-      best = d;
-      front = i;
-    }
-  }
-  const CORE = 4.2; // nửa bề rộng khung giữa (m)
-  for (let i = 0; i < pts.length; i++) {
-    const { L, u, n, off } = edgeFrame(pts, i);
-    const isFront = i === front;
-    const white = (w: number, hh: number, d: number, s: number, y: number) => {
-      const [x, z] = off(d / 2, s);
-      out.white.push(beam(w, hh, d, x, y, z, u));
-    };
-    // Gờ sàn mảnh mỗi tầng, băng trắng trên đỉnh, nẹp trắng ở hai góc.
-    for (let f = 1; f * floor < h - 1; f++) white(L, 0.14, 0.12, 0, f * floor);
-    white(L + 0.6, 0.9, 0.36, 0, h - 0.45);
-    for (const s of [-L / 2 + 0.3, L / 2 - 0.3]) white(0.6, h, 0.5, s, h / 2);
-    // Đố kính đứng mảnh suốt chiều cao, cách 1,4 m.
-    const k = Math.round(L / 1.4);
-    for (let j = 1; j < k; j++) {
-      const [x, z] = off(0.05, -L / 2 + (j * L) / k);
-      out.mullion.push(beam(0.1, h - 0.9, 0.16, x, (h - 0.9) / 2, z, u));
-    }
-    // Ba tầng dưới: hàng trụ trắng đều nhịp và gờ ngang phía trên.
-    const podH = floor * 3 + 0.2;
-    const nb = Math.max(2, Math.round(L / 4.4));
-    for (let j = 1; j < nb; j++) {
-      const s = -L / 2 + (j * L) / nb;
-      if (isFront && Math.abs(s) < CORE + 2.6) continue;
-      white(0.6, podH, 0.55, s, podH / 2);
-    }
-    white(L, 0.4, 0.62, 0, podH);
-    // Lam cam mảnh ở các tầng trên cùng, chạy đều (mặt tiền chừa khung giữa).
-    const y0 = h * 0.45;
-    const y1 = h - 1.0;
-    for (let s = -L / 2 + 1.2; s <= L / 2 - 1.2; s += 0.95) {
-      if (isFront && Math.abs(s) < CORE + 3.5) continue;
-      const [x, z] = off(0.3, s);
-      out.fins.push(beam(0.09, y1 - y0, 0.42, x, (y0 + y1) / 2, z, u));
-    }
-    if (!isFront) {
-      for (const s of [-L / 4, L / 4]) white(0.7, h, 0.6, s, h / 2);
-      continue;
-    }
-    // Khung giữa: bốn trụ trắng cao vượt mái 1,8 m, thanh ngang trên đỉnh; hai trụ phụ thấp hơn hai bên.
-    const coreH = h + 1.8;
-    // Bốn trụ dừng phía trên mái sảnh để cửa ra vào bên dưới thông thoáng.
-    const coreY0 = N1_CANOPY.top;
-    for (const s of [-CORE, -1.4, 1.4, CORE])
-      white(0.75, coreH - coreY0, s === -CORE || s === CORE ? 1.4 : 1.0, s, (coreH + coreY0) / 2);
-    white(CORE * 2 + 0.75, 0.6, 1.4, 0, coreH - 0.3);
-    // Hai trụ trắng sâu khung khoang giữa (ảnh xe buýt đỗ trước N1): rộng 1,1 m, nhô 1,7 m, chạy từ đất lên
-    // ba phần tư chiều cao; mái đón nằm lọt giữa hai trụ.
-    for (const s of [-CORE - 2.6, CORE + 2.6]) {
-      const [x, z] = off(0.85, s);
-      out.white.push(rbeam(1.1, h * 0.74, 1.7, x, (h * 0.74) / 2, z, u, 0.08));
-    }
-    // Giật cấp: cặp trụ kế tiếp thấp hơn (ảnh chụp 9/2020), rồi tới hàng trụ ba tầng của hai cánh.
-    for (const s of [-CORE - 6.2, CORE + 6.2]) white(0.6, h * 0.5, 0.62, s, (h * 0.5) / 2);
-    // Chữ UEH xếp dọc ở dải kính giữa, đúng trục giữa mặt tiền. Bên phải của người nhìn là véc-tơ r.
-    const r: V2 = [n[1], -n[0]];
-    const [bx, bz] = off(0.5, 0);
-    const stroke = (cx: number, cy: number, w: number, hh: number) => {
-      out.sign.push(beam(w, hh, 0.16, bx + r[0] * cx, cy, bz + r[1] * cx, r));
-    };
-    const LH = 2.5; // cao một chữ
-    const LW = 1.7;
-    const T = 0.38; // nét
-    let y = h - 3.6 - LH / 2;
-    // U
-    stroke(-LW / 2 + T / 2, y, T, LH);
-    stroke(LW / 2 - T / 2, y, T, LH);
-    stroke(0, y - LH / 2 + T / 2, LW, T);
-    // E
-    y -= LH + 0.9;
-    stroke(-LW / 2 + T / 2, y, T, LH);
-    stroke(0.08, y + LH / 2 - T / 2, LW - 0.16, T);
-    stroke(-0.05, y, LW - 0.5, T);
-    stroke(0.08, y - LH / 2 + T / 2, LW - 0.16, T);
-    // H
-    y -= LH + 0.9;
-    stroke(-LW / 2 + T / 2, y, T, LH);
-    stroke(LW / 2 - T / 2, y, T, LH);
-    stroke(0, y, LW, T);
-  }
-}
-
-/**
- * Hai đường dốc cong cho xe lên sảnh đón của N1, theo ảnh thật: nhìn từ trên là cung chữ U úp, hai chân
- * ở mép đường phía quảng trường, đỉnh chạm mặt tiền. Tâm cung nằm phía đường; bán kính ngoài (r1) là mép
- * sát nhà, bán kính trong (r0) là mép phía vườn. Góc tính trên mặt bằng (270° là hướng về tòa nhà).
- */
-// Số đo lấy trên ảnh flycam phóng to: hai chân dốc ở (428, 148) và (510, 148), đỉnh ở (469, 133), mặt
-// dốc rộng 10 điểm ảnh (5,9 m); cung thoải bán kính tim 63,5 điểm ảnh (37 m). Mỗi nhánh dài khoảng
-// 23 m, lên 2,4 m: dốc trung bình khoảng 10%, chỗ dốc nhất khoảng 15% vì hai đầu nội suy êm.
 const RAMP = {
   c: [469.5, 196.5] as V2,
   r0: 58.5,
@@ -787,8 +739,8 @@ const RAMP = {
   flat1: 277,
 };
 const RAMP_H = 2.4;
-/** Mái đón công-xôn của N1: đáy, đỉnh (m), nhô ra từ mặt tiền, nửa bề rộng (lọt giữa hai trụ sâu). */
-const N1_CANOPY = { bottom: RAMP_H + 5.0, top: RAMP_H + 5.65, depth: 7.6, half: 5.9 };
+/** Đá bậc thềm (tên `k-granite` để lớp vân đá của trang mở đầu nhận ra). */
+const STAIR_STONE: PbrMaterial = { ...flat("k-granite", "#8d9197", 0.42), map: TEX.granite };
 /** Bề rộng bậc thang giữa vườn (điểm ảnh) và độ cao bồn cỏ hai bên. */
 const STAIR = { x0: 462, x1: 477, yBottom: 156.6 };
 const GARDEN_H = 1.3;
@@ -831,7 +783,7 @@ function n1Ramps(out: N1Parts): void {
   // Góc mà mép trong của dốc gặp hai mép bậc thang; góc mở lan can mép sát nhà trước cửa (lọt giữa hai trụ
   // sâu của mặt tiền).
   const stairHalf = (Math.asin((STAIR.x1 - RAMP.c[0]) / RAMP.r0) * 180) / Math.PI;
-  const doorHalf = (Math.asin((N1_CANOPY.half + 0.35) / PX / RAMP.r1) * 180) / Math.PI;
+  const doorHalf = (Math.asin((CANOPY_N1.half + 0.35) / PX / RAMP.r1) * 180) / Math.PI;
   for (let deg = RAMP.a0; deg < RAMP.a1; deg += step) {
     const d1 = Math.min(RAMP.a1, deg + step);
     const h0 = rampHeight(deg);
@@ -895,23 +847,86 @@ function n1Ramps(out: N1Parts): void {
   for (let a = aEdge; a < aStair; a += 4) left.push(rampPt(a, rg));
   left.push(rampPt(aStair, rg));
   const right: V2[] = left.map(([x, y]) => [2 * RAMP.c[0] - x, y]);
+  const cope = out.cope;
+  const clad = new Mb();
   for (const poly of [left, right]) {
     const g = prism(SP(poly), 0, GARDEN_H, 0.05);
     out.white.push(g.wall);
     out.lawn.push(g.roof);
+    // Gờ đá phủ đầu tường bồn: từng thanh dài, nhô 4 cm, mép vát. Mặt trước tường ốp tấm có ron.
+    for (let i = 0; i < poly.length; i++) {
+      const [p0, p1] = [poly[i], poly[(i + 1) % poly.length]];
+      const [a, b] = [S(p0), S(p1)];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L < 0.2) continue;
+      let n: V2 = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L];
+      const mid: V2 = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
+      const c0 = S(
+        poly.reduce<V2>((q, v) => [q[0] + v[0] / poly.length, q[1] + v[1] / poly.length], [0, 0]),
+      );
+      const [mx, mz] = S(mid);
+      if (n[0] * (mx - c0[0]) + n[1] * (mz - c0[1]) < 0) n = [-n[0], -n[1]];
+      const fr = new Frame([mx, 0, mz], n);
+      const m = Math.max(1, Math.round(L / 1.9));
+      for (let k = 0; k < m; k++) {
+        const [xa, xb] = [-L / 2 + (L * k) / m, -L / 2 + (L * (k + 1)) / m];
+        cope.box(
+          fr,
+          xa + (m > 1 ? 0.003 : -0.01),
+          xb - (m > 1 ? 0.003 : -0.01),
+          GARDEN_H - 0.01,
+          GARDEN_H + 0.075,
+          -0.3,
+          0.05,
+          { b: 0.015 },
+        );
+        if (L > 3) {
+          clad.box(fr, xa + 0.005, xb - 0.005, 0.42, GARDEN_H - 0.02, 0, 0.022, {
+            b: 0.006,
+            skip: "k",
+          });
+          cope.box(fr, xa + 0.004, xb - 0.004, 0, 0.42, 0, 0.04, {
+            b: 0.012,
+            skip: "kd",
+            c: [0.42, 0.42, 0.43],
+          });
+        }
+      }
+    }
   }
+  out.white.push(clad.geo());
   // Bậc thang từ mép đường lên sảnh: 16 bậc đặc.
   const steps = 16;
   const yTop = RAMP.c[1] - RAMP.r0;
   const run = (STAIR.yBottom - yTop) / steps;
-  for (let i = 0; i < steps; i++) {
-    const g = prism(
-      SP(R(STAIR.x0, STAIR.yBottom - (i + 1) * run, STAIR.x1 - STAIR.x0, run)),
-      0,
-      ((i + 1) * RAMP_H) / steps,
-      0,
-    );
-    out.stone.push(g.roof, g.wall);
+  // Mỗi bậc: cổ bậc lùi, mặt bậc đá nhô mũi 2,5 cm có vát, dải nhám sáng sát mũi.
+  {
+    const st = new Mb();
+    const f = planFrame([(STAIR.x0 + STAIR.x1) / 2, STAIR.yBottom], [0, 1]);
+    const w = ((STAIR.x1 - STAIR.x0) * PX) / 2 - 0.5;
+    const d = run * PX;
+    const h = RAMP_H / steps;
+    for (let i = 0; i < steps; i++) {
+      const z = -i * d;
+      const y = (i + 1) * h;
+      st.box(f, -w, w, y - h, y - 0.04, z - d - 0.05, z - 0.025, {
+        b: 0,
+        skip: "kdlrt",
+        c: [0.7, 0.7, 0.72],
+      });
+      for (const [a0, b0] of [
+        [-w, -w / 3],
+        [-w / 3, w / 3],
+        [w / 3, w],
+      ])
+        st.box(f, a0 + 0.002, b0 - 0.002, y - 0.04, y, z - d - 0.03, z, {
+          b: 0.008,
+          skip: "k",
+          c: [0.92, 0.92, 0.94],
+        });
+      st.box(f, -w, w, y, y + 0.002, z - 0.075, z - 0.035, { b: 0, skip: "kdlr", c: [1, 1, 1] });
+    }
+    out.stone.push(st.geo());
   }
   // Tường má hai bên bậc thang: granite đen bóng, mặt trên chạy song song mũi bậc, cao 0,95 m, kéo lên sàn
   // sảnh 0,6 m (ảnh 360 sảnh N1). Dựng biên dạng trong mặt phẳng (dọc bậc, cao) rồi đùn ngang 0,5 m.
@@ -954,88 +969,6 @@ function n1Ramps(out: N1Parts): void {
     const slab = prism(SP(R(RAMP.c[0] - 11, 125, 22, 3.3)), 0, RAMP_H + 0.015, 0.04);
     out.forecourt.push(slab.roof, slab.wall);
   }
-  // Cửa sảnh ở mặt tiền N1 (ảnh cận): khung cục bộ tại chân mặt tiền, trục giữa; r là bên phải của người
-  // đứng ngoài nhìn vào, n hướng ra ngoài.
-  const [ox, oz] = S([RAMP.c[0], 125]);
-  const [nx1, nz1] = S([RAMP.c[0], 126]);
-  const n: V2 = [(nx1 - ox) / PX, (nz1 - oz) / PX];
-  const r: V2 = [n[1], -n[0]];
-  // Tấm đứng trên mặt tiền: tâm lệch cx sang phải, cao độ cy, nhô ra d; có thể xoay trong mặt phẳng tường.
-  const plate = (w: number, hh: number, t: number, cx: number, cy: number, d: number, rot = 0) =>
-    new BoxGeometry(w, hh, t)
-      .rotateZ(rot)
-      .applyMatrix4(
-        new Matrix4()
-          .makeBasis(new Vector3(r[0], 0, r[1]), new Vector3(0, 1, 0), new Vector3(n[0], 0, n[1]))
-          .setPosition(ox + r[0] * cx + n[0] * d, cy, oz + r[1] * cx + n[1] * d),
-      );
-  const F = RAMP_H; // cao độ sàn sảnh
-  // Khoang cửa lùi, tối; dải đèn trần ấm phía trong; năm cánh kính có khung.
-  out.dark.push(plate(10.4, 3.1, 0.2, 0, F + 1.55, 0.12));
-  out.warm.push(plate(9.6, 0.35, 0.06, 0, F + 2.85, 0.26));
-  for (let i = 0; i < 5; i++) out.glass.push(plate(1.7, 2.5, 0.05, -3.8 + i * 1.9, F + 1.3, 0.3));
-  for (let i = 0; i <= 5; i++)
-    out.mullion.push(plate(0.09, 2.6, 0.1, -4.75 + i * 1.9, F + 1.3, 0.32));
-  out.mullion.push(plate(9.6, 0.09, 0.1, 0, F + 2.6, 0.32));
-  // Gờ trắng trên cửa, dải lam gỗ đứng trên nền tối, lan can kính mảnh.
-  out.white.push(plate(11.4, 0.3, 0.7, 0, F + 3.25, 0.35));
-  out.dark.push(plate(10.4, 1.5, 0.12, 0, F + 4.15, 0.1));
-  for (let x = -5; x <= 5.01; x += 0.32) out.wood.push(plate(0.14, 1.5, 0.12, x, F + 4.15, 0.2));
-  // Hai trụ cổng trắng hai bên cửa, cao tới đáy mái đón.
-  const jambH = N1_CANOPY.bottom - F;
-  for (const x of [-5.75, 5.75]) out.white.push(plate(0.9, jambH, 0.9, x, F + jambH / 2, 0.45));
-  // Mái đón công-xôn (ảnh xe buýt trước N1): khung viền trắng dày, tấm mái mỏng, đáy là hàng nan nhôm song
-  // song mặt tiền, đèn âm giữa các nan; hai thanh giằng kéo mép ngoài về mặt tiền. Không có cột.
-  {
-    const C = N1_CANOPY;
-    const fh = C.top - C.bottom;
-    const rp = (w: number, hh: number, t: number, cx: number, cy: number, d: number, rr = 0.05) =>
-      roundedBox(w, hh, t, rr, rr, 1).applyMatrix4(
-        new Matrix4()
-          .makeBasis(new Vector3(r[0], 0, r[1]), new Vector3(0, 1, 0), new Vector3(n[0], 0, n[1]))
-          .setPosition(ox + r[0] * cx + n[0] * d, cy, oz + r[1] * cx + n[1] * d),
-      );
-    const yMid = C.bottom + fh / 2;
-    out.white.push(rp(C.half * 2, fh, 0.32, 0, yMid, C.depth - 0.16, 0.08));
-    for (const x of [-C.half + 0.16, C.half - 0.16])
-      out.white.push(rp(0.32, fh, C.depth - 0.3, x, yMid, (C.depth - 0.3) / 2 + 0.05, 0.08));
-    out.white.push(rp(C.half * 2 - 0.5, 0.1, C.depth - 0.4, 0, C.top - 0.08, C.depth / 2, 0.03));
-    // Nan nhôm treo dưới tấm mái, cách nhau 0,42 m.
-    for (let d = 0.55; d < C.depth - 0.4; d += 0.42)
-      out.slats.push(rp(C.half * 2 - 0.7, 0.34, 0.07, 0, C.top - 0.35, d, 0.02));
-    // Đèn âm: ba hàng, mỗi hàng sáu đèn, nằm giữa hai nan.
-    for (const d of [0.55 + 0.42 * 3.5, 0.55 + 0.42 * 8.5, 0.55 + 0.42 * 13.5])
-      for (let i = 0; i < 6; i++) {
-        const cx = -C.half + 1.2 + (i * (C.half * 2 - 2.4)) / 5;
-        out.downlights.push(
-          new CylinderGeometry(0.1, 0.1, 0.04, 10).translate(
-            ox + r[0] * cx + n[0] * d,
-            C.top - 0.53,
-            oz + r[1] * cx + n[1] * d,
-          ),
-        );
-      }
-    // Hai thanh giằng: từ góc ngoài mái lên mặt tiền cao hơn 4 m.
-    for (const x of [-C.half + 0.5, C.half - 0.5]) {
-      const a = new Vector3(
-        ox + r[0] * x + n[0] * (C.depth - 0.4),
-        C.top,
-        oz + r[1] * x + n[1] * (C.depth - 0.4),
-      );
-      const b = new Vector3(ox + r[0] * x + n[0] * 0.15, C.top + 4.2, oz + r[1] * x + n[1] * 0.15);
-      out.rods.push(rod(a, b, 0.04, 8));
-    }
-  }
-  // Bốn chậu lớn (N1_PLANTERS) dựng ở blocks() bằng một lưới vẽ bốn bản; cây trong chậu đặt ở props().
-  // Chữ N1 màu vàng bên trái, trên dải lam gỗ.
-  const gold = (w: number, hh: number, cx: number, cy: number, rot = 0) =>
-    out.sign.push(plate(w, hh, 0.1, cx, cy, 0.3, rot));
-  const ny = F + 4.15;
-  gold(0.22, 1.2, -4.25, ny);
-  gold(0.22, 1.2, -3.45, ny);
-  gold(0.22, 1.45, -3.85, ny, Math.atan2(0.8, 1.2));
-  gold(0.22, 1.2, -2.75, ny);
-  gold(0.42, 0.2, -2.95, ny + 0.42, -0.6);
 }
 
 // ---------- cây và vật lặp lại ----------
@@ -1059,19 +992,39 @@ const grow = (p: V2[], m: number): V2[] => {
   const cy = p.reduce((a, q) => a + q[1], 0) / p.length;
   return p.map(([x, y]) => [x + Math.sign(x - cx) * m, y + Math.sign(y - cy) * m] as V2);
 };
-type Tree = { x: number; y: number; s: number; flame?: boolean; h?: number };
-/** Góc tây bắc thang máy kính trong sân giảng đường (điểm mặt bằng), ngay trước mép hành lang cánh đông. */
-const LIFT: V2 = [349.8, 262];
+type Tree = { x: number; y: number; s: number; flame?: boolean; h?: number; kind?: number };
 /** Cây bàng trên bốn thảm cỏ sân trong giảng đường (điểm mặt bằng). */
-const COURT_BANG: V2[] = [
-  [317, 245],
-  [346, 247],
-  [316, 289],
-  [345, 290],
+/** Bốn thảm cỏ sân trong N2, góc đông bắc bo tròn (ảnh sân trong, flycam). */
+const COURT_LAWNS: V2[][] = [
+  R(308.6, 243.6, 20, 21),
+  [
+    [333.6, 243.6],
+    [343, 243.6],
+    ...Array.from({ length: 7 }, (_, i): V2 => {
+      const a = -Math.PI / 2 + (i / 6) * (Math.PI / 2);
+      return [343 + 10.4 * Math.cos(a), 254 + 10.4 * Math.sin(a)];
+    }),
+    [353.4, 264.6],
+    [333.6, 264.6],
+  ],
+  R(308.6, 269.6, 20, 20),
+  R(333.6, 269.6, 19.8, 20),
 ];
-/** Hai bồn hoa nâng hai bên thềm sân chữ UEH (flycam): giữa dải cau và mép thềm. */
-const TERRACE_BEDS: V2[][] = [R(425.5, 193, 9.5, 18), R(503, 193, 9.5, 18)];
-const BED_H = 0.42;
+/** Cọ bạc: thảm đông nam sân trong, hai đầu bồn trước N1, sân nam N2 (điểm mặt bằng, cao độ gốc). */
+const FAN_PALMS: [number, number, number][] = [
+  [349, 283, LV.lawn],
+  [312, 240, LV.lawn],
+  [440, 144.5, GARDEN_H],
+  [499, 144.5, GARDEN_H],
+  [306, 340, LV.walk],
+  [356, 340, LV.walk],
+];
+const COURT_BANG: V2[] = [
+  [314, 258],
+  [341, 250],
+  [316, 283],
+  [339, 285],
+];
 const AVE_X: V2 = [-160, 860];
 /** Vùng vườn trong lòng hai đường dốc N1 (không trồng cây lớn). */
 const inRampZone = (q: V2) =>
@@ -1105,7 +1058,7 @@ function treePoints(): Tree[] {
       const q: V2 = [x0 + r() * (x1 - x0), y0 + r() * (y1 - y0)];
       if (!inPoly(q, z.pts) || blocked(q, 1.5)) continue;
       if (mine.some((t) => Math.hypot(t.x - q[0], t.y - q[1]) < z.sp * 0.85)) continue;
-      mine.push({ x: q[0], y: q[1], s: 0.8 + r() * 0.5 });
+      mine.push({ x: q[0], y: q[1], s: (0.8 + r() * 0.5) * (z.s ?? 1) });
     }
     out.push(...mine);
   }
@@ -1122,33 +1075,52 @@ function treePoints(): Tree[] {
     }
   };
   row([256, 153.5], [396, 153.5], 10, 0.8);
-  row([397.2, 178], [397.2, 345], 9, 0.72);
+  row([396.4, 180], [396.4, 345], 12.4, 0.58);
   row([533.6, 122], [533.6, 174], 9, 0.75);
   row([AVE_X[0], 418.3], [AVE_X[1], 418.3], 17, 0.85, 2);
   row([AVE_X[0], 504.5], [AVE_X[1], 504.5], 17, 0.85, 2);
   row([AVE_X[0], 453], [AVE_X[1], 453], 15, 1.0, 6);
   row([AVE_X[0] + 10, 471], [AVE_X[1], 471], 15, 1.0, 6);
-  // Sân trong giảng đường: một cây ở bồn tròn giữa sân (cây bàng bốn góc thảm cỏ dựng riêng ở props()).
-  out.push({ x: 331, y: 267, s: 0.75 });
+  // Sân trong giảng đường: cây tán xếp tầng trên bốn thảm cỏ (ảnh sân trong).
+  for (const [x, y] of COURT_BANG) out.push({ x, y, s: 0.82, h: LV.lawn, kind: 2 });
   // Cây trong các bồn của khối quảng trường (ảnh flycam): ba cây trên bồn cỏ giữa, bốn bồn góc, năm cây
   // nhỏ trên bồn hoa cong (gốc cao 0,45 m).
-  for (const [x, y] of [
-    [430, 272],
-    [509, 272],
-    [435, 186],
-    [503, 186],
+  for (const [x, y, k] of [
+    [430, 265.5, 0.48],
+    [430.5, 277, 0.52],
+    [504, 266, 0.46],
+    [504.6, 277.5, 0.55],
   ])
-    out.push({ x, y, s: 0.5 });
-  // Bốn cây trên thềm cao, hai bên sân chữ UEH.
-  for (const [x, y] of [
-    [441, 193],
-    [497, 193],
-    [441, 208],
-    [497, 208],
+    out.push({ x, y, s: k, h: 0.3 });
+  // Cây lớn góc tây bắc, hai cây ở hai bồn thoi trên mặt sân (video flycam).
+  out.push({ x: 434.6, y: 188.6, s: 0.86, h: 0.45 });
+  out.push({ x: 444.6, y: 209.5, s: 0.6, h: TERRACE_H + 0.3 });
+  out.push({ x: 489.6, y: 210.5, s: 0.7, h: TERRACE_H + 0.3 });
+  // Năm cây lớn tán sát nhau trên dải gạch nung sau tường cong.
+  for (const [x, y, k] of [
+    [450.4, 226.2, 0.66],
+    [458.8, 225.4, 0.8],
+    [467.6, 226.4, 0.84],
+    [476.4, 225.4, 0.8],
+    [484.6, 226, 0.64],
   ])
-    out.push({ x, y, s: 0.5, h: TERRACE_H });
-  // Hai cây lá đỏ trên hai đảo tròn của hồ phun nước: tán đủ lớn phủ kín đảo (phối cảnh quảng trường).
-  for (const x of [456, 478]) out.push({ x, y: 266, s: 0.62, flame: true, h: 0.45 });
+    out.push({ x, y, s: k, h: TERRACE_H });
+  // Cây xen giữa các gốc cau trên vỉa hè hai bên.
+  for (const sd of [-1, 1] as const)
+    for (const i of [1, 3, 4, 6]) {
+      const [x, z] = palmAt(sd, i);
+      const [px, py] = mp(x - sd * 0.5, z + 3.1);
+      out.push({ x: px, y: py, s: 0.46 + 0.1 * hash(i, sd + 2, 89), h: 0.12 });
+    }
+  // Cây nhỏ giữa hai cánh bậc, hai cây lá thưa trong bồn trước, ba cây trên đảo hồ.
+  const small = (x: number, z: number, k: number, h: number, kind?: 0 | 1 | 2) => {
+    const [px, py] = mp(x, z);
+    out.push({ x: px, y: py, s: k, h, ...(kind === undefined ? {} : { kind }) });
+  };
+  small(0, -11.4, 0.3, 0.95, 1);
+  small(-13.4, -12.3, 0.5, 1, 1);
+  small(13.4, -12.3, 0.46, 1, 1);
+  for (const [x, z, rr] of ISLETS) small(x, z, 0.36 + 0.1 * rr, 0.4, 1);
   // Phượng vĩ (phối cảnh): trên đảo cỏ cạnh chốt cổng, dọc nhánh đường cụt, đầu đường dạo công viên.
   for (let y = 349; y <= 378; y += 7.5)
     out.push({ x: 545.5, y, s: 0.78 + r() * 0.15, flame: true });
@@ -1173,7 +1145,7 @@ function treePoints(): Tree[] {
 
 /** Cây gần tuyến N-05 hoặc quanh quảng trường dùng bản chi tiết cao. */
 function nearRoute(q: V2): boolean {
-  if (q[0] > 405 && q[0] < 540 && q[1] > 120 && q[1] < 300) return true;
+  if (q[0] > 300 && q[0] < 540 && q[1] > 120 && q[1] < 300) return true;
   for (let i = 1; i < N05_POLY.length; i++)
     if (distSeg(q, N05_POLY[i - 1], N05_POLY[i]) < 34) return true;
   return false;
@@ -1188,7 +1160,8 @@ function props(): Part[] {
   const inst: Slot[][][][] = [0, 1].map(() => [0, 1, 2].map(() => [[], []]));
   for (const t of treePoints()) {
     const [x, z] = S([t.x, t.y]);
-    const species = t.flame ? 1 : Math.floor(r() * 3);
+    const pick = Math.floor(r() * 3);
+    const species = t.flame ? 1 : (t.kind ?? pick);
     const m = place(x, z, r() * Math.PI * 2, t.s, t.s * (0.92 + r() * 0.16), t.h ?? 0);
     const light = 0.88 + r() * 0.24;
     const warm = (r() - 0.5) * 0.16;
@@ -1201,22 +1174,14 @@ function props(): Part[] {
     for (const species of [0, 1, 2]) {
       const all = inst[hi][species].flat();
       if (!all.length) continue;
-      const g = treeGeometry(species, hi === 1);
+      const g = tree(species as 0 | 1 | 2, hi === 1);
       const tag = `${hi ? "hi" : "lo"}_${species}`;
-      parts.push(
-        {
-          name: `tree_trunk_${tag}`,
-          geometry: g.trunk,
-          material: MAT.trunk,
-          instances: all.map((q) => q.m),
-        },
-        {
-          name: `tree_core_${tag}`,
-          geometry: g.core,
-          material: MAT.crownCore,
-          instances: all.map((q) => q.m),
-        },
-      );
+      parts.push({
+        name: `tree_trunk_${tag}`,
+        geometry: g.trunk,
+        material: MAT.trunk,
+        instances: all.map((q) => q.m),
+      });
       inst[hi][species].forEach((list, flame) => {
         if (!list.length) return;
         parts.push({
@@ -1229,16 +1194,34 @@ function props(): Part[] {
       });
     }
   // Cau vua hai bên quảng trường và trong vườn trước N1.
-  const palm = palmGeometry();
+  // Khóm lá dải ở gốc cau và mép thảm cỏ gần đường.
+  const tuftInst: Matrix4[] = [];
+  const tuftAt = (p: V2, y: number, n: number, spread: number) => {
+    const [cx, cz] = S(p);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + hash(i, Math.round(p[0] * 9), 41);
+      const d = spread * (0.45 + 0.55 * hash(i, Math.round(p[1] * 9), 42));
+      const k = 0.7 + 0.6 * hash(i, Math.round(p[0] + p[1]), 43);
+      tuftInst.push(place(cx + Math.cos(a) * d, cz + Math.sin(a) * d, a * 3, k, k, y));
+    }
+  };
+  const palm = royalPalm();
   const palmInst: Matrix4[] = [];
+  const guards: Matrix4[] = [];
   const putPalm = (p: V2, y = 0) => {
     const [px, pz] = S(p);
     const k = 0.9 + r() * 0.22;
     palmInst.push(place(px, pz, r() * Math.PI * 2, k, k, y));
+    tuftAt(p, y + (y < 0.3 ? LV.walk - y : 0), 6, 0.75);
   };
-  for (const x of [420.7, 515.6]) for (let y = 200; y <= 280; y += 8) putPalm([x, y], 0.14);
+  for (const sd of [-1, 1] as const)
+    for (let i = 0; i < 9; i++) putPalm(mp(...palmAt(sd, i)), 0.14);
   // Hàng cau vua dọc mép đông đường đông (phối cảnh).
-  for (let y = 190; y <= 340; y += 13) putPalm([536.8, y]);
+  for (let y = 190; y <= 340; y += 13) {
+    putPalm([536.8, y]);
+    const [gx, gz] = S([536.8, y]);
+    guards.push(place(gx, gz, PLAN_YAW, 1, 1, 0.02));
+  }
   // Dừa quanh hồ lớn của công viên (theo phối cảnh).
   for (const w of WATER.slice(3))
     grow(w, 4.5).forEach((q, i) => {
@@ -1265,7 +1248,7 @@ function props(): Part[] {
     { name: "palm_fronds", geometry: palm.fronds, material: MAT.palm, instances: palmInst },
   );
   // Hàng rào cắt tỉa: mỗi đoạn dài 2 m, xếp dọc các đường thẳng trên mặt bằng.
-  const hedge = hedgeGeometry();
+  const hedge = hedgeRun();
   const hedgeInst: Matrix4[] = [];
   const hedgeRow = (a: V2, b: V2) => {
     const [ax, az] = S(a);
@@ -1282,8 +1265,8 @@ function props(): Part[] {
   hedgeRow([542.5, 184], [542.5, 342]);
   for (let i = 0; i < ISLAND.length; i++) hedgeRow(ISLAND[i], ISLAND[(i + 1) % ISLAND.length]);
   hedgeRow([546, 392.5], [600, 386.5]);
-  hedgeRow([262, 172.2], [280, 172.2]);
-  hedgeRow([380, 172.2], [398, 172.2]);
+  hedgeRow([262, 175], [280, 175]);
+  hedgeRow([380, 175.4], [391, 175.4]);
   parts.push({ name: "hedges", geometry: hedge, material: MAT.hedge, instances: hedgeInst });
   // Hàng rào cao 2,3 m làm nền cho hàng chữ tên trường, trước đầu hồi nhà mái tôn.
   const tall: Matrix4[] = [];
@@ -1300,12 +1283,12 @@ function props(): Part[] {
   }
   parts.push({
     name: "sign_hedge",
-    geometry: hedgeGeometry(2.3, 0.9),
+    geometry: hedgeRun(2.3, 0.9, 150),
     material: MAT.hedge,
     instances: tall,
   });
   // Bụi cây: vườn trước N1, góc quảng trường, sân trong giảng đường.
-  const shrub = shrubGeometry();
+  const shrub = bush(1, { cards: 30 });
   const shrubInst: Matrix4[] = [];
   const shrubAt = (p: V2, s = 1, y = 0.1) => {
     const [x, z] = S(p);
@@ -1368,52 +1351,80 @@ function props(): Part[] {
   for (const [x, y, h] of N1_PLANTERS) flowerAt([x, y], "magenta", 1.3, h + 0.78);
   // Sân trong giảng đường: bụi lá và bụi hoa trắng, vàng trên bốn thảm cỏ (chừa lối và vành lát).
   plantBed(
-    () => [308.5 + r() * 45, 230.5 + r() * 73],
+    () => [310 + r() * 42, 245 + r() * 43],
     (q) =>
       Math.abs(q[0] - 331) > 3 &&
       Math.abs(q[1] - 267) > 3 &&
       Math.hypot(q[0] - 331, q[1] - 267) > 7 &&
-      !(q[0] > LIFT[0] - 2 && q[1] > LIFT[1] - 2 && q[1] < LIFT[1] + 7.4) &&
       !COURT_BANG.some(([x, y]) => Math.hypot(q[0] - x, q[1] - y) < 2.5),
     90,
     3.2,
-    0.14,
+    LV.lawn,
     0.9,
     0.4,
   );
-  // Quảng trường: dải bụi hoa đỏ cam dọc mép nam mặt thềm (ảnh chữ UEH, flycam), chừa hai đầu cho lối lên
-  // bậc; bụi hoa đỏ trong bồn giữa hai cánh bậc.
-  for (let x = 457; x <= 481; x += 1.35) {
-    flowerAt([x, 230.9 + (r() - 0.5) * 0.6], r() < 0.7 ? "red" : "orange", 0.8, TERRACE_H);
-    if (r() < 0.6)
-      flowerAt([x + 0.6, 229.3 + (r() - 0.5) * 0.6], r() < 0.5 ? "orange" : "red", 0.7, TERRACE_H);
-  }
-  for (const x of [467, 469, 471]) flowerAt([x, 235.2], "red", 0.85, 0.7);
-  // Hai bồn hoa nâng hai bên thềm, trồng kín bụi hoa.
-  for (const bed of TERRACE_BEDS) {
-    const [x0, y0] = bed[0];
-    const [x1, y1] = bed[2];
-    plantBed(
-      () => [x0 + 1 + r() * (x1 - x0 - 2), y0 + 1 + r() * (y1 - y0 - 2)],
-      () => true,
-      260,
-      1.9,
-      BED_H,
-      0.95,
-      0.75,
-    );
-  }
-  // Vòng bụi hoa thấp quanh gốc cây trên hai đảo hồ.
-  for (const ix of [456, 478])
-    for (let k = 0; k < 7; k++) {
-      const a = (k / 7) * Math.PI * 2 + r() * 0.3;
-      flowerAt(
-        [ix + Math.cos(a) * 1.95, 266 + Math.sin(a) * 1.95],
-        k % 2 ? "yellow" : "magenta",
-        0.55,
-        0.46,
-      );
-    }
+  // Quảng trường: bụi lá, hoa giấy, khóm lá vàng, hàng rào lá đỏ trên tường cong và hàng rào xanh hai bên (plaza.ts).
+  const sq = plaza();
+  for (const [q, y, k] of sq.leaf) flowerAt(q, "leaf", k, y);
+  for (const [q, y, k] of sq.bloom) flowerAt(q, "magenta", k, y);
+  const goldInst = sq.gold.map(([q, y, k], i) => {
+    const [x, z] = S(q);
+    return place(x, z, i * 1.9, k, k * (0.8 + 0.3 * hash(i, 1, 78)), y);
+  });
+  const runs = (list: { a: V2; b: V2; y: number }[], w: number) =>
+    list.flatMap(({ a, b, y }) => {
+      const [ax, az] = S(a);
+      const [bx, bz] = S(b);
+      const L = Math.hypot(bx - ax, bz - az);
+      const n = Math.max(1, Math.round(L / 1.95));
+      const yaw = Math.atan2(-(bz - az), bx - ax);
+      return Array.from({ length: n }, (_, i) => {
+        const t = (i + 0.5) / n;
+        return place(
+          ax + (bx - ax) * t,
+          az + (bz - az) * t,
+          yaw,
+          w * (L / n / 2 + 0.02),
+          0.95 + r() * 0.08,
+          y,
+        );
+      });
+    });
+  parts.push(
+    {
+      name: "plaza_hedge_rust",
+      geometry: hedgeRun(0.95, 0.85, 84, { ends: 6, size: 0.9, core: 1.5 }),
+      material: MAT.hedgeRust,
+      instances: runs(
+        sq.rust.flatMap((row) => row.slice(1).map((b, i) => ({ a: row[i], b, y: TERRACE_H }))),
+        1,
+      ),
+    },
+    {
+      name: "plaza_hedge",
+      geometry: hedgeRun(0.6, 0.75, 92, { ends: 12, size: 0.74, core: 1.7 }),
+      material: MAT.hedge,
+      instances: runs(sq.green, 1),
+    },
+    {
+      name: "plaza_balls",
+      geometry: bush(9, { cards: 44, w: 0.6, h: 1.0 }),
+      material: MAT.topiary,
+      instances: sq.balls.map(([q, y, k], i) => {
+        const [x, z] = S(q);
+        return place(x, z, i * 2.1, k, k, y);
+      }),
+      instanceColors: sq.balls.map(([, , , red]) =>
+        red ? ([0.55, 0.16, 0.09] as [number, number, number]) : [0.36, 0.55, 0.2],
+      ),
+    },
+    {
+      name: "plaza_tufts",
+      geometry: tuft(3, 20, 0.5),
+      material: MAT.tuftGold,
+      instances: goldInst,
+    },
+  );
   // Phối cảnh: bụi tròn cắt tỉa viền hai bên đường dạo công viên, cách đều 2 m.
   for (let i = 1; i < PARK_PATH.length; i++) {
     const [ax, ay] = PARK_PATH[i - 1];
@@ -1453,14 +1464,15 @@ function props(): Part[] {
   }
   shrubAt([515.2, 364], 0.7, 0.18);
   shrubAt([516.6, 367.5], 0.7, 0.18);
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 110; i++) {
     const q: V2 = [544 + r() * 152, 184 + r() * 210];
     if (!inPoly(q, PARK) || WATER.some((w) => inPoly(q, grow(w, 1.5)))) continue;
     if (PARK_PATH.some((p, k) => k > 0 && distSeg(q, PARK_PATH[k - 1], p) < 3)) continue;
+    if (i % 2) continue;
     shrubAt(q, 1);
   }
   parts.push({ name: "shrubs", geometry: shrub, material: MAT.shrub, instances: shrubInst });
-  const fb = flowerBushGeometry();
+  const fb = { body: bush(2), blooms: bushBlooms(2) };
   parts.push(
     { name: "flower_bush_body", geometry: fb.body, material: MAT.bushLeaf, instances: flowerInst },
     {
@@ -1471,17 +1483,23 @@ function props(): Part[] {
       instanceColors: flowerCol,
     },
   );
-  // Cây bàng sân trong giảng đường: tán xếp tầng nằm ngang.
-  const bang = bangTreeGeometry();
-  const bangInst = COURT_BANG.map(([x, y], i) => {
-    const [px, pz] = S([x, y]);
-    return place(px, pz, i * 1.3 + r(), 0.95 + r() * 0.12, 0.95 + r() * 0.1, 0.14);
+  parts.push({ name: "grass_tufts", geometry: tuft(1), material: MAT.tuft, instances: tuftInst });
+  parts.push({
+    name: "fan_palms",
+    geometry: fanPalm(),
+    material: MAT.fan,
+    instances: FAN_PALMS.map(([x, y, h], i) => {
+      const [px, pz] = S([x, y]);
+      return place(px, pz, i * 2.1, 1.15, 1.15, h);
+    }),
   });
-  parts.push(
-    { name: "bang_trunk", geometry: bang.trunk, material: MAT.trunk, instances: bangInst },
-    { name: "bang_core", geometry: bang.core, material: MAT.crownCore, instances: bangInst },
-    { name: "bang_leaves", geometry: bang.leaves, material: MAT.leaves[1], instances: bangInst },
-  );
+  // Khung đỡ cây ở hàng cau và cây dọc đường nội bộ.
+  parts.push({
+    name: "guard_frames",
+    geometry: treeGuard(),
+    material: MAT.pole,
+    instances: guards,
+  });
   // Hoa giấy tím dưới hàng phượng ở mép tây đảo cỏ và dọc nhánh đường cụt (phối cảnh).
   const purple: Matrix4[] = [];
   const purpleAt = (q: V2) => {
@@ -1505,19 +1523,7 @@ function props(): Part[] {
     instances: purple,
   });
   // Ô tô: thân bo, khoang kính, bốn bánh. Vài xe đỗ dọc vỉa hè nhà mái tôn, vài xe chạy trên đường.
-  const carBody = merge([
-    roundedBox(4.3, 0.7, 1.78, 0.32, 0.1, 2).translate(0, 0.62, 0),
-    roundedBox(2.3, 0.2, 1.6, 0.3, 0.06, 2).translate(-0.2, 1.42, 0),
-  ]);
-  const carGlass = roundedBox(2.5, 0.5, 1.66, 0.35, 0.08, 2).translate(-0.2, 1.12, 0);
-  const wheel = (x: number, z: number) =>
-    new CylinderGeometry(0.33, 0.33, 0.24, 16).rotateX(Math.PI / 2).translate(x, 0.33, z);
-  const carWheels = merge([
-    wheel(1.35, 0.82),
-    wheel(1.35, -0.82),
-    wheel(-1.35, 0.82),
-    wheel(-1.35, -0.82),
-  ]);
+  const auto = sedan();
   const cars: Matrix4[][] = [[], [], [], []];
   const all: Matrix4[] = [];
   const car = (q: V2, toward: V2, colour: number) => {
@@ -1547,16 +1553,23 @@ function props(): Part[] {
     if (list.length)
       parts.push({
         name: `car_body_${i}`,
-        geometry: carBody,
+        geometry: auto.paint,
         material: MAT.carPaint[i],
         instances: list,
       });
   });
   parts.push(
-    { name: "car_glass", geometry: carGlass, material: MAT.carGlass, instances: all },
-    { name: "car_wheels", geometry: carWheels, material: MAT.tyre, instances: all },
+    { name: "car_glass", geometry: auto.glass, material: MAT.carGlass, instances: all },
+    { name: "car_wheels", geometry: auto.trim, material: MAT.tyre, instances: all },
   );
   // Đèn đĩa cao 7 m dọc tuyến Giảng đường – Tòa N1.
+  const arm = armLamp();
+  const armInst: Matrix4[] = [];
+  const putArm = (p: V2, toward: V2) => {
+    const [x, z] = S(p);
+    const [tx, tz] = S([p[0] + toward[0], p[1] + toward[1]]);
+    armInst.push(place(x, z, Math.atan2(-(tz - z), tx - x)));
+  };
   const lamp = lampGeometry();
   const lampInst: Matrix4[] = [];
   const putLamp = (p: V2) => {
@@ -1564,29 +1577,25 @@ function props(): Part[] {
     const [x, z] = S(p);
     lampInst.push(place(x, z));
   };
-  for (let x = 264; x <= 532; x += 24) putLamp([x, 155.4]);
+  for (let x = 264; x <= 412; x += 24) putArm([x, 154.6], [0, 1]);
+  for (let x = 426; x <= 508; x += 40) putLamp([x, 177.5]);
   for (let y = 186; y <= 344; y += 26) {
-    putLamp([399.6, y]);
-    putLamp([531.6, y]);
+    putArm([397.4, y], [1, 0]);
+    putArm([534.2, y], [-1, 0]);
   }
-  for (let x = 426; x <= 508; x += 27) putLamp([x, 294]);
+  for (let x = 428; x <= 508; x += 26) putLamp([x, 289.6]);
   parts.push(
+    { name: "lamp_arm_body", geometry: arm.body, material: MAT.pole, instances: armInst },
+    { name: "lamp_arm_lens", geometry: arm.lens, material: MAT.lampLens, instances: armInst },
     { name: "lamp_body", geometry: lamp.body, material: MAT.pole, instances: lampInst },
     { name: "lamp_lens", geometry: lamp.lens, material: MAT.lampLens, instances: lampInst },
   );
-  // Ghế đá hai bên quảng trường, quay vào sân.
+  // Ghế đá giữa các cây trên dải gạch đỏ, quay vào sân.
   const bench = benchGeometry();
   const benchInst: Matrix4[] = [];
-  for (let y = 194; y <= 204; y += 9.5) {
-    for (const [x, face] of [
-      [444.5, 1],
-      [493.5, -1],
-    ] as const) {
-      const [px, pz] = S([x, y]);
-      benchInst.push(
-        place(px, pz, PLAN_YAW + (face > 0 ? -Math.PI / 2 : Math.PI / 2), 1, 1, TERRACE_H),
-      );
-    }
+  for (const x of [461.4, 471.2, 480.8]) {
+    const [px, pz] = S([x, 224.6]);
+    benchInst.push(place(px, pz, PLAN_YAW, 1, 1, TERRACE_H));
   }
   parts.push(
     { name: "bench_wood", geometry: bench.wood, material: MAT.wood, instances: benchInst },
@@ -1596,53 +1605,6 @@ function props(): Part[] {
 }
 
 // ---------- mặt đất ----------
-/** Bó vỉa hai bên một tuyến đường, ngắt ở chỗ đường khác cắt ngang. */
-function curbs(roadIdx: number): BufferGeometry[] {
-  const rd = ROADS[roadIdx];
-  const out: BufferGeometry[] = [];
-  const others = ROADS.filter((o, i) => i !== roadIdx && o.kind !== "dirt");
-  for (let i = 1; i < rd.pts.length; i++) {
-    const a = rd.pts[i - 1];
-    const b = rd.pts[i];
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const u: V2 = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
-    for (const side of [-1, 1]) {
-      const off = (rd.w / 2 + 0.2) * side;
-      let runStart = -1;
-      const flush = (s0: number, s1: number) => {
-        if (s1 - s0 < 1.5) return;
-        const pa: V2 = [a[0] + u[0] * s0 - u[1] * off, a[1] + u[1] * s0 + u[0] * off];
-        const pb: V2 = [a[0] + u[0] * s1 - u[1] * off, a[1] + u[1] * s1 + u[0] * off];
-        const [xa, za] = S(pa);
-        const [xb, zb] = S(pb);
-        const len = Math.hypot(xb - xa, zb - za);
-        out.push(
-          beam(len, 0.17, 0.26, (xa + xb) / 2, 0.085, (za + zb) / 2, [
-            (xb - xa) / len,
-            (zb - za) / len,
-          ]),
-        );
-      };
-      for (let s = 0; s <= L; s += 1) {
-        const q: V2 = [a[0] + u[0] * s - u[1] * off, a[1] + u[1] * s + u[0] * off];
-        const cut =
-          others.some((o) =>
-            o.pts.some((p, k) => k > 0 && distSeg(q, o.pts[k - 1], p) < o.w / 2 + 1.2),
-          ) ||
-          Object.values(BAYS).some((bay) => inPoly(q, grow(bay, 0.6))) ||
-          inRampZone(q);
-        if (!cut && runStart < 0) runStart = s;
-        if (cut && runStart >= 0) {
-          flush(runStart, s - 1);
-          runStart = -1;
-        }
-      }
-      if (runStart >= 0) flush(runStart, L);
-    }
-  }
-  return out;
-}
-
 /** Vạch qua đường: các vạch dọc hướng xe chạy, xếp ngang mặt đường. */
 function zebra(c: V2, dir: V2, wPx: number, y: number): BufferGeometry[] {
   const out: BufferGeometry[] = [];
@@ -1658,21 +1620,33 @@ function zebra(c: V2, dir: V2, wPx: number, y: number): BufferGeometry[] {
   return out;
 }
 
+/** Gộp lưới giữ màu đỉnh (merge của lib bỏ màu). */
+function mergeAll2(list: BufferGeometry[]): BufferGeometry {
+  const mb = new Mb();
+  for (const g of list) mb.add(g);
+  return mb.geo();
+}
+
 function ground(): Part[] {
-  const L = { base: 0, zone: 0.02, pave: 0.04, water: 0.06, road: 0.08, line: 0.095 };
+  const L = { base: 0, zone: 0.02, pave: 0.04, water: 0.06, road: LV.road, line: LV.line };
   const P = (name: string, geos: BufferGeometry[], material: PbrMaterial, tile = 0): Part => {
     const g = merge(geos);
     return { name, geometry: tile ? uvXZ(g, tile) : g, material };
   };
   // Gạch bát giác: UV theo trục mặt bằng để khung đá chạy song song đường.
-  const PV = (name: string, geos: BufferGeometry[], material: PbrMaterial): Part => ({
+  const PV = (
+    name: string,
+    geos: BufferGeometry[],
+    material: PbrMaterial,
+    tile = PAVER_TILE,
+  ): Part => ({
     name,
-    geometry: uvPlan(merge(geos), PAVER_TILE),
+    geometry: uvPlan(merge(geos), tile),
     material,
   });
-  const GRASS = 14; // mét mỗi ô texture
+  const GRASS = 3.2; // mét mỗi ô texture
   const TILE = 2.4;
-  const ASPHALT = 5;
+  const ASPHALT = 2.4;
   const aveW = AVE_X[1] - AVE_X[0];
   const ave = [
     [400, 15.6],
@@ -1708,18 +1682,15 @@ function ground(): Part[] {
   }
 
   const roads: BufferGeometry[] = [];
-  const loops: BufferGeometry[] = [];
   const dirt: BufferGeometry[] = [];
-  const roadCurbs: BufferGeometry[] = [];
-  const edgeLines: BufferGeometry[] = [];
-  ROADS.forEach((rd, i) => {
-    const g = planRibbon(
-      rd.pts,
-      rd.kind === "loop" ? 4 : rd.w,
-      rd.kind === "loop" ? L.road - 0.005 : L.road,
-    );
-    (rd.kind === "dirt" ? dirt : rd.kind === "loop" ? loops : roads).push(g);
-    if (!rd.kind && rd.w >= 6) roadCurbs.push(...curbs(i));
+  ROADS.forEach((rd) => {
+    if (rd.kind === "dirt") dirt.push(planRibbon(rd.pts, rd.w, L.road));
+  });
+  roads.push(flatPolys(asphaltPieces(), L.road));
+  // Bó vỉa, rãnh, vạch mép, ta-luy cỏ: chạy theo mép nhựa đường; hạ thấp ở lối vào ba bãi xe.
+  const st = street((q) => {
+    if (inRampZone(q) || (q[1] > 150 && q[1] < 158 && q[0] > 418 && q[0] < 518)) return "none";
+    return Object.values(BAYS).some((bay) => inPoly(q, grow(bay, 1.2))) ? "low" : "full";
   });
   // Vạch tim đường màu vàng đứt nét như ở Cơ sở N.
   const centerLines = [
@@ -1730,9 +1701,6 @@ function ground(): Part[] {
     ...dashes([524.5, 184], [524.5, 276], 3.4, 3.4, 0.16 / PX, L.line),
     ...dashes([524.5, 296], [524.5, 358], 3.4, 3.4, 0.16 / PX, L.line),
   ];
-  // Vạch mép đường liền màu trắng dọc đường bắc.
-  for (const y of [158.2, 171.8])
-    edgeLines.push(...dashes([258, y], [396, y], 138, 0, 0.12 / PX, L.line));
   const zebras = [
     ...zebra([397, 165], [1, 0], 16, L.line),
     ...zebra([416, 165], [1, 0], 16, L.line),
@@ -1782,63 +1750,13 @@ function ground(): Part[] {
   );
   const water = WATER.map((w) => planPoly(w, L.water));
   const banks = WATER.map((w) => ring(SP(grow(w, 1.6)), SP(w), 0, 0.22));
-  const raised = (list: V2[][], h = 0.14) =>
+  const raised = (list: V2[][], h = LV.lawn) =>
     list.flatMap((p) => {
       const g = prism(SP(p), 0, h, 0.04);
       return [g.roof, g.wall];
     });
-  // Thềm cao của sân chữ UEH: khối thềm, mặt sân màu cát, các cánh bậc thang.
+  // Thềm cao của sân chữ UEH: khối thềm và mặt sân đá be; bậc, dốc ở plaza.ts.
   const terrace = prism(SP(TERRACE), 0, TERRACE_H, 0.05);
-  const tcx = TERRACE.reduce((a, q) => a + q[0], 0) / TERRACE.length;
-  const tcy = TERRACE.reduce((a, q) => a + q[1], 0) / TERRACE.length;
-  const steps: BufferGeometry[] = [];
-  /** Cánh bậc dọc đoạn a–b của mép thềm, đổ ra phía ngoài thềm: 9 bậc cao 15 cm, mặt bậc 32 cm. */
-  const flight = (a: V2, b: V2) => {
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    let nx = (b[1] - a[1]) / len;
-    let ny = -(b[0] - a[0]) / len;
-    if (nx * ((a[0] + b[0]) / 2 - tcx) + ny * ((a[1] + b[1]) / 2 - tcy) < 0) {
-      nx = -nx;
-      ny = -ny;
-    }
-    const n = 9;
-    const run = 0.32 / PX;
-    for (let i = 0; i < n; i++) {
-      const o0 = i * run;
-      const o1 = (i + 1) * run;
-      const quad: V2[] = [
-        [a[0] + nx * o0, a[1] + ny * o0],
-        [b[0] + nx * o0, b[1] + ny * o0],
-        [b[0] + nx * o1, b[1] + ny * o1],
-        [a[0] + nx * o1, a[1] + ny * o1],
-      ];
-      const g = prism(SP(quad), 0, TERRACE_H - ((i + 1) * TERRACE_H) / (n + 1), 0);
-      steps.push(g.roof, g.wall);
-    }
-  };
-  const [tNW, tNE, tE, tSE, tSW, tW] = TERRACE;
-  const along = (a: V2, b: V2, t: number): V2 => [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-  ];
-  // Mép nam: hai cánh bậc hai bên bồn cây giữa; hai mép chéo: mỗi mép một cánh bậc; mép bắc: một cánh rộng.
-  flight(tSW, along(tSW, tSE, 0.38));
-  flight(along(tSW, tSE, 0.62), tSE);
-  flight(along(tW, tSW, 0.08), along(tW, tSW, 0.92));
-  flight(along(tSE, tE, 0.08), along(tSE, tE, 0.92));
-  flight(along(tNW, tNE, 0.15), along(tNW, tNE, 0.85));
-  // Bồn cây giữa hai cánh bậc phía nam: hộp đá cao 0,7 m.
-  const planterBox = prism(
-    SP([
-      along(tSW, tSE, 0.39),
-      along(tSW, tSE, 0.61),
-      [along(tSW, tSE, 0.61)[0], tSE[1] + 5.2],
-      [along(tSW, tSE, 0.39)[0], tSW[1] + 5.2],
-    ]),
-    0,
-    0.7,
-    0.04,
-  );
   // Bùng binh lát gạch phía đông N1 (phối cảnh): vành lát, đảo cỏ giữa.
   const circle = (c: V2, rad: number, n = 40): V2[] =>
     Array.from({ length: n }, (_, i): V2 => {
@@ -1848,8 +1766,19 @@ function ground(): Part[] {
   const rbLawn = prism(SP(circle(ROUNDABOUT.c, ROUNDABOUT.inner)), 0, 0.16, 0.04);
   // Hồ phun nước: mặt nước thấp hơn thành hồ; thành hồ bằng đá.
   const poolRim = ring(SP(grow(POOL, 0.9)), SP(POOL), 0, 0.42);
-  // Hai bồn hoa nâng hai bên thềm: thành đá xám bo mép, mặt đất trồng.
-  const beds = TERRACE_BEDS.map((b) => prism(SP(b), 0, BED_H, 0.05));
+  // Sân trong N2: nền gạch thẻ, bốn thảm cỏ (thuộc LAWNS), lối tấm bê tông chữ thập có khe cỏ.
+  const court = { slate: [] as BufferGeometry[], slabs: [] as BufferGeometry[] };
+  court.slate.push(ring(SP(R(299.5, 221, 63, 86)), SP(R(308, 243, 46, 47)), 0.14, 0.03));
+  for (const [a, b, along] of [
+    [243, 290, true],
+    [308, 354, false],
+  ] as const)
+    for (let t = a + 0.6; t < b - 1; t += 2.05) {
+      const r = along ? R(329.2, t, 3.7, 1.85) : R(t, 265.2, 1.85, 3.7);
+      if (Math.hypot((r[0][0] + r[2][0]) / 2 - 331, (r[0][1] + r[2][1]) / 2 - 267) < 4.6) continue;
+      const g = prism(SP(r), 0.12, 0.1, 0.02);
+      court.slabs.push(g.roof, g.wall);
+    }
 
   return [
     P("ground_base", [planPoly(R(AVE_X[0], -60, aveW, 640), L.base)], MAT.floor, GRASS),
@@ -1861,8 +1790,17 @@ function ground(): Part[] {
     ),
     PV(
       "ground_paved",
-      PAVED.map((p) => planPoly(p, L.pave)),
+      [flatPolys(walkPolys([...triangulate(TERRACE), ...triangulate(POOL)]), LV.walk)],
       MAT.pave,
+    ),
+    // Sân lát gạch thẻ đá phiến trước hai đầu bắc, nam của N2 (ảnh 360 giảng đường).
+    P(
+      "ground_slate",
+      [R(314.6, 198.4, 32.3, 17.6), R(318.6, 187, 7, 11.4), R(283, 328.4, 96, 21)].map((p) =>
+        planPoly(p, LV.walk + 0.012),
+      ),
+      MAT.slate,
+      2,
     ),
     P(
       "ground_greens",
@@ -1872,20 +1810,27 @@ function ground(): Part[] {
     ),
     P(
       "ground_lawns",
-      [...raised(LAWNS), ...median(415.6, 5.4), ...median(501, 7)],
+      [
+        ...raised([...LAWNS.filter((p) => p !== COURT), ...COURT_LAWNS]),
+        ...median(415.6, 5.4),
+        ...median(501, 7),
+      ],
       MAT.lawn,
       GRASS,
     ),
-    P("ground_lawns_dark", [...raised(LAWNS_DARK), ...median(445, 35)], MAT.lawnDark, GRASS),
-    P("ground_sand", [planPoly(R(270, 172, 9.5, 172), L.pave + 0.02)], MAT.sand),
-    PV("ground_square", [polyAt(inset(SP(TERRACE), 1.4), TERRACE_H + 0.02)], MAT.square),
+    P("ground_lawns_dark", median(445, 35), MAT.lawnDark, GRASS),
+    P("ground_sand", [planPoly(R(270, 174, 9.5, 170), LV.walk + 0.012)], MAT.sand, 2),
+    PV("ground_square", [planPoly(TERRACE_SAND, TERRACE_H + 0.02)], MAT.square),
+    P("ground_plaza_brick", [planPoly(TERRACE_BRICK, TERRACE_H + 0.02)], MAT.brickTerrace, 1.2),
+    // Sân hồ và lối dưới chân thềm lát đá thẻ xám.
+    PV("ground_plaza_floor", [planPoly(PLAZA_FLOOR, LV.walk + 0.012)], MAT.setts),
     PV("ground_terrace_top", [terrace.roof], MAT.pave),
-    P("ground_terrace_wall", [terrace.wall, planterBox.wall], MAT.terraceWall),
-    P("ground_flower", [planterBox.roof], MAT.lawnDark, GRASS),
+    P("ground_terrace_wall", [terrace.wall], MAT.stone, 1.2),
     P("ground_brick", [planRibbon(PARK_PATH, 3.2, L.pave + 0.03)], MAT.brick, TILE),
-    P("ground_steps", steps, MAT.stone),
     P("ground_park", [planPoly(PARK, L.pave - 0.005)], MAT.lawn, GRASS),
     P("ground_junction", [planPoly(JUNCTION, L.road)], MAT.road, ASPHALT),
+    // Đường lát lục giác mọc cỏ ở mạch, từ lối phía nam quảng trường tới cổng (ảnh 360, video flycam).
+    PV("ground_loop", [planPoly(HEX_PATH, L.road + 0.012)], MAT.loop, 3.8),
     P(
       "ground_roundabout",
       [planPoly(circle(ROUNDABOUT.c, ROUNDABOUT.r), L.road + 0.004)],
@@ -1894,59 +1839,23 @@ function ground(): Part[] {
     ),
     P("ground_roundabout_lawn", [rbLawn.roof, rbLawn.wall], MAT.lawn, GRASS),
     P("ground_pool_rim", [poolRim], MAT.stone),
-    P(
-      "ground_bed_wall",
-      beds.map((b) => b.wall),
-      MAT.terraceWall,
-    ),
-    P(
-      "ground_bed_soil",
-      beds.map((b) => b.roof),
-      MAT.lawnDark,
-      GRASS,
-    ),
-    P("ground_pool", [planPoly(POOL, 0.3)], MAT.water),
-    P(
-      "ground_court_paths",
-      [
-        // Vành lát 2,6 m sát chân tường sân trong, lối chữ thập 2 m.
-        ring(SP(COURT), inset(SP(COURT), 2.6), 0.14, 0.025),
-        planRibbon(
-          [
-            [331, 228],
-            [331, 306],
-          ],
-          3.4,
-          0.16,
-        ),
-        planRibbon(
-          [
-            [306, 267],
-            [356, 267],
-          ],
-          3.4,
-          0.16,
-        ),
-        planRibbon(
-          Array.from({ length: 25 }, (_, i): V2 => {
-            const a = (i / 24) * Math.PI * 2;
-            return [331 + Math.cos(a) * 4, 267 + Math.sin(a) * 4];
-          }),
-          2.2,
-          0.165,
-        ),
-      ],
-      MAT.pave2,
-      TILE,
-    ),
+    P("ground_pool", [planPoly(POOL, 0.3)], MAT.pool),
+    P("ground_court_paths", court.slate, MAT.slate, 2),
+    P("ground_court_slabs", court.slabs, MAT.pave2, TILE),
     P("ground_water", water, MAT.water),
     P("ground_banks", banks, MAT.stone),
-    P("ground_curbs", [...roadCurbs, ...aveCurbs], MAT.curb),
+    {
+      name: "ground_curbs",
+      geometry: mergeAll2([st.curb.geo(), uvXZ(merge(aveCurbs), 1.2)]),
+      material: MAT.curb,
+    },
+    { name: "ground_gutter", geometry: st.gutter.geo(), material: MAT.gutter },
+    { name: "ground_verge_lawn", geometry: uvXZ(st.verge.geo(), GRASS), material: MAT.lawn },
+    { name: "ground_grates", geometry: st.grate.geo(), material: MAT.grate },
     P("ground_avenue", ave, MAT.ave, ASPHALT),
     P("ground_roads", roads, MAT.road, ASPHALT),
-    PV("ground_loop", loops, MAT.loop),
     P("ground_dirt", dirt, MAT.dirt, GRASS),
-    P("ground_lines", [...aveLines, ...edgeLines, ...pitchLines, ...zebras], MAT.line),
+    P("ground_lines", [...aveLines, st.line.geo(), ...pitchLines, ...zebras], MAT.line),
     P("ground_lines_yellow", centerLines, MAT.lineYellow),
     P("ground_football", stripes[0], MAT.foot, GRASS),
     P("ground_football_stripe", stripes[1], MAT.footStripe, GRASS),
@@ -2028,32 +1937,18 @@ function blocks(): { block: Part[]; flatParts: Part[] } {
   const walls: BufferGeometry[] = [];
   const roofs = new Map<string, BufferGeometry[]>();
   const coreGlass: BufferGeometry[] = [];
-  const n1Glass: BufferGeometry[] = [];
   const parapets: BufferGeometry[] = [];
   const plant: BufferGeometry[] = [];
   const fac = newFacade(); // tường trắng, kính xanh, đố sáng (các nhà thấp, sân trong)
   const outer = outerBuildings();
-  const gdFac = newFacade(); // mặt ngoài giảng đường: khung cửa tối
-  const gdDark: BufferGeometry[] = [];
-  const lift: BufferGeometry[] = [];
-  const planter: BufferGeometry[] = [];
   const n1: N1Parts = {
     white: [],
-    fins: [],
-    mullion: [],
-    sign: [],
-    glass: [],
-    dark: [],
-    wood: [],
-    warm: [],
     ramp: [],
     lawn: [],
     stone: [],
     blackGranite: [],
     forecourt: [],
-    slats: [],
-    downlights: [],
-    rods: [],
+    cope: new Mb(),
   };
   const footprints: BufferGeometry[] = [];
   const outlines: BufferGeometry[] = [];
@@ -2070,12 +1965,8 @@ function blocks(): { block: Part[]; flatParts: Part[] } {
     outlines.push(ribbon([...pts, pts[0]], 0.35, 0.15));
     const { roof, wall } = prism(pts, 0, b.h, b.h > 6 ? 0.08 : 0.06);
     const list = roofs.get(b.roof) ?? [];
-    if (b.name === "n1") {
-      n1Glass.push(wall);
-      list.push(roof);
-      n1Facade(pts, b.h, 4.0, n1);
-      parapets.push(ring(pts, inset(pts, 0.3), b.h, 0.75));
-    } else if (b.roof === "glass") {
+    if (b.name === "n1" || b.name?.startsWith("gd_")) continue; // dựng riêng ở n1.ts, n2.ts
+    if (b.roof === "glass") {
       // Lõi thang kính của giảng đường: vách kính xanh, đố đứng trắng, gờ tầng.
       coreGlass.push(roof, wall);
       for (let i = 0; i < pts.length; i++) {
@@ -2105,90 +1996,10 @@ function blocks(): { block: Part[]; flatParts: Part[] } {
   }
   n1Ramps(n1);
 
-  // Giảng đường: mặt ngoài một khối chữ nhật, mặt trong quay vào sân; tầng trệt kính ở mặt ngoài.
-  const gdOuter = SP(R(280, 200, 102, 138));
-  const gdCourt = SP(COURT);
-  // Mặt ngoài theo ảnh chụp cận: băng cửa kính liền có khung tối, lam chắn nắng trắng phía trên.
-  facade(
-    gdOuter,
-    22,
-    { floor: 4.2, glassH: 2.0, mullion: 1.5, groundGlass: 3.2, louvers: true },
-    gdFac,
-  );
-  // Mặt trong quay vào sân là hành lang mở (ảnh sân trong N2): tường trắng phía trong có cửa sổ khung tối,
-  // sàn hành lang nhô 1,6 m với lan can đặc trắng ở mép, cột trắng chia nhịp 4,2 m. Không còn mảng tối kín
-  // tầng, nên sân trong sáng như ảnh thật.
-  for (let i = 0; i < gdCourt.length; i++) {
-    const { L, u, off } = edgeFrame(gdCourt, i, true);
-    const cols = Math.max(2, Math.round(L / 4.2));
-    const bay = L / cols;
-    for (let f = 0; f * 4.2 < 21; f++) {
-      const y = f * 4.2;
-      // Cửa sổ trên tường trong: hai ô mỗi nhịp.
-      for (let j = 0; j < cols; j++)
-        for (const k of [-0.24, 0.24]) {
-          const [wx, wz] = off(0.03, -L / 2 + (j + 0.5 + k) * bay);
-          gdDark.push(beam(1.3, 1.5, 0.05, wx, y + 1.75, wz, u));
-        }
-      if (f > 0) {
-        // Sàn hành lang và lan can đặc ở mép ngoài.
-        const [sx, sz] = off(0.8);
-        fac.trim.push(beam(L, 0.24, 1.6, sx, y + 0.12, sz, u));
-        const [bx, bz] = off(1.52);
-        fac.trim.push(beam(L, 1.05, 0.16, bx, y + 0.24 + 0.52, bz, u));
-      }
-    }
-    for (let j = 0; j <= cols; j++) {
-      const [cx, cz] = off(1.45, -L / 2 + j * bay);
-      fac.trim.push(beam(0.4, 21, 0.4, cx, 10.5, cz, u));
-    }
-    // Dầm mái trên cùng nối đầu cột.
-    const [tx, tz] = off(0.8);
-    fac.trim.push(beam(L, 0.5, 1.6, tx, 21.25, tz, u));
-  }
-  // Thang máy kính khung thép cam trong sân, đứng sát mép hành lang cánh đông (theo phối cảnh sân trong).
-  const liftPts = SP(R(LIFT[0], LIFT[1], 5.4, 5.4));
-  const liftBox = prism(inset(liftPts, 0.12), 0, 23.4, 0.04);
-  coreGlass.push(liftBox.roof, liftBox.wall);
-  for (const [x, z] of liftPts) lift.push(new BoxGeometry(0.26, 23.6, 0.26).translate(x, 11.8, z));
-  for (let i = 0; i < liftPts.length; i++) {
-    const { L, u, off } = edgeFrame(liftPts, i);
-    for (let f = 1; f * 4.2 <= 23.6; f++) {
-      const [x, z] = off(0);
-      lift.push(beam(L, 0.2, 0.2, x, Math.min(f * 4.2, 23.5), z, u));
-    }
-  }
-  // Bồn cây tròn giữa sân.
-  const [pcx, pcz] = S([331, 267]);
-  planter.push(new CylinderGeometry(2.3, 2.4, 0.55, 40, 1, true).translate(pcx, 0.42, pcz));
-  planter.push(new CylinderGeometry(2.3, 2.3, 0.02, 40).translate(pcx, 0.6, pcz));
-  parapets.push(ring(gdOuter, inset(gdOuter, 0.3), 22, 0.85));
-  parapets.push(ring(inset(gdCourt, -0.3), gdCourt, 22, 0.85));
-
-  // Thiết bị trên mái.
-  const roofBox = (x: number, y: number, w: number, d: number, h: number, base: number) => {
-    const g = prism(SP(R(x, y, w, d)), base, h, 0.05);
-    plant.push(g.roof, g.wall);
-  };
-  roofBox(496, 82, 8, 10, 3.4, 48);
-  for (const [x, y] of [
-    [450, 81],
-    [457, 81],
-    [464, 81],
-    [471, 81],
-    [498, 100],
-    [498, 108],
-  ])
-    roofBox(x, y, 3, 2.2, 1.2, 48);
-  // Máy lạnh và bể nước giảng đường: trên mảng mái cam giữa cánh bắc và cánh nam (chừa chỗ cho pin).
-  for (const y of [203, 207.5, 312, 316.5])
-    for (const x of [325.5, 329.5, 333.5]) roofBox(x, y, 2.6, 2, 1.1, 22);
-  roofBox(326.5, 213, 8, 6, 3.2, 22);
-  roofBox(327.5, 322, 6, 5, 2.2, 22);
-
   // Pin mặt trời: tấm dày 0,12 m kê cao 0,25 m trên mái.
   const panels: BufferGeometry[] = [];
   for (const [name, list] of Object.entries(PANELS)) {
+    if (name === "n1" || name.startsWith("gd_")) continue;
     const blk = BLOCKS.find((b) => b.name === name);
     if (!blk) throw new Error(`Không thấy khối ${name} cho pin mặt trời`);
     for (const r of list) {
@@ -2255,64 +2066,8 @@ function blocks(): { block: Part[]; flatParts: Part[] } {
     g.rotateY(i * 1.3);
     return onSign(g, cx, 0.14 + k * 0.5, d);
   });
-  // Chữ UEH đứng màu xanh ở mép nam hồ phun nước, trên bệ đá có hoa (phối cảnh quảng trường).
-  const uehBase = prism(SP(R(455, 278.6, 22, 3.6)), 0, 0.55, 0.05);
-  const onUeh = standing([466, 280.4], [0, 1]);
-  const uehLetters: BufferGeometry[] = [];
-  const bar = (cx: number, cy: number, w: number, hh: number) =>
-    uehLetters.push(onUeh(new BoxGeometry(w, hh, 0.4), cx, cy, 0));
-  const LH = 2.1;
-  const LW = 1.5;
-  const TT = 0.38;
-  const base = 0.55 + LH / 2;
-  // U
-  bar(-2.4 - LW / 2 + TT / 2, base, TT, LH);
-  bar(-2.4 + LW / 2 - TT / 2, base, TT, LH);
-  bar(-2.4, base - LH / 2 + TT / 2, LW, TT);
-  // E
-  bar(-LW / 2 + TT / 2, base, TT, LH);
-  bar(0.05, base + LH / 2 - TT / 2, LW - 0.1, TT);
-  bar(-0.05, base, LW - 0.4, TT);
-  bar(0.05, base - LH / 2 + TT / 2, LW - 0.1, TT);
-  // H
-  bar(2.4 - LW / 2 + TT / 2, base, TT, LH);
-  bar(2.4 + LW / 2 - TT / 2, base, TT, LH);
-  bar(2.4, base, LW, TT);
-  // Vòi phun giữa hồ và hai đảo tròn trồng cây.
-  const [fx, fz] = S([467, 266]);
-  // Vòi phun: tia giữa thẳng đứng và mười hai tia cong rơi xuống quanh đế, vòng bọt mờ ở chân tia.
-  const jets: BufferGeometry[] = [
-    new CylinderGeometry(0.5, 0.6, 0.45, 24).translate(fx, 0.5, fz),
-    tube(
-      [new Vector3(fx, 0.7, fz), new Vector3(fx, 2.2, fz), new Vector3(fx, 3.1, fz)],
-      0.07,
-      8,
-      6,
-      true,
-    ),
-    new TorusGeometry(1.25, 0.16, 6, 28).rotateX(Math.PI / 2).translate(fx, 0.34, fz),
-  ];
-  for (let k = 0; k < 12; k++) {
-    const a = (k / 12) * Math.PI * 2;
-    const dx = Math.cos(a);
-    const dz = Math.sin(a);
-    const pts: Vector3[] = [];
-    for (let t = 0; t <= 1.0001; t += 0.125) {
-      const r = 0.35 + t * 1.0;
-      pts.push(new Vector3(fx + dx * r, 0.72 + 1.6 * t * (1 - t) * 2.2 - t * 0.3, fz + dz * r));
-    }
-    jets.push(tube(pts, 0.035, 6, 10, false));
-  }
-  const fountain = merge(jets);
-  // Đảo hồ: thành đá, mặt cỏ (cây và vòng bụi hoa đặt ở props()).
-  const poolIslands = [456, 478].map((x) => {
-    const [ix, iz] = S([x, 266]);
-    return new CylinderGeometry(1.7, 1.8, 0.5, 28, 1, true).translate(ix, 0.25, iz);
-  });
-  const islandLawn = [456, 478].map((x) => {
-    const [ix, iz] = S([x, 266]);
-    return new CylinderGeometry(1.7, 1.7, 0.02, 28).translate(ix, 0.46, iz);
-  });
+  // Tường cong, bậc, bồn, hồ, chữ UEH, cột đèn của quảng trường.
+  const sq = plaza();
   // Mảng mái đỏ nhạt ở đầu đông nhà mái tôn (phối cảnh).
   const pav = BLOCKS.find((b) => b.name === "nha_ton");
   if (!pav) throw new Error("Thiếu khối nha_ton");
@@ -2324,34 +2079,49 @@ function blocks(): { block: Part[]; flatParts: Part[] } {
     0.22,
     0.04,
   );
-  // Mái che Bãi giảng đường.
-  const canopy = {
-    grey: [] as BufferGeometry[],
-    teal: [] as BufferGeometry[],
-    blue: [] as BufferGeometry[],
-  };
-  const canopyPosts: BufferGeometry[] = [];
-  for (const q of CANOPIES) {
-    const { roof, wall } = prism(
-      SP(R(q.x0, CANOPY_Y[0], q.x1 - q.x0, CANOPY_Y[1] - CANOPY_Y[0])),
-      2.6,
-      0.12,
-      0.03,
-    );
-    canopy[q.c].push(roof, wall);
-    for (const x of [q.x0 + 0.6, q.x1 - 0.6]) {
-      const [px, pz] = S([x, CANOPY_Y[1] - 0.9]);
-      canopyPosts.push(new CylinderGeometry(0.06, 0.06, 2.6, 10).translate(px, 1.3, pz));
+  // Mái che Bãi giảng đường: tôn sóng trên khung thép; hai lối đi có mái bạt xanh ngọc (flycam).
+  const canopy = { grey: new Mb(), teal: new Mb(), blue: new Mb() };
+  const canopySteel = new Mb();
+  {
+    const front = CANOPY_Y[0];
+    const depth = (CANOPY_Y[1] - front) * PX;
+    for (const q of CANOPIES) {
+      const [cx, cz] = S([(q.x0 + q.x1) / 2, front]);
+      const [nx, nz] = S([(q.x0 + q.x1) / 2, front - 1]);
+      const f = new Frame([cx, 0, cz], [nx - cx, nz - cz]);
+      const w = (q.x1 - q.x0) * PX;
+      if (q.c === "teal") {
+        for (const d of [0.25, 0.75])
+          sail(canopy.teal, canopySteel, f.shift(0, 0, -depth * d), w - 0.3, depth / 2 - 0.2);
+      } else shed(canopy[q.c], canopySteel, f, w, depth);
     }
   }
+  // Trạm xe buýt trên dải cỏ sát đại lộ.
+  const stop = { steel: new Mb(), paint: new Mb() };
+  {
+    const [cx, cz] = S([318, 396.2]);
+    const [nx, nz] = S([318, 397.2]);
+    busStop(stop.steel, stop.paint, new Frame([cx, 0, cz], [nx - cx, nz - cz]));
+  }
   const letters = LETTERS.map((r) => {
-    const g = prism(SP(r), TERRACE_H + 0.03, 0.4, 0.04);
+    // Chữ lát bằng gạch vàng, phẳng với mặt sân.
+    const g = prism(SP(r), TERRACE_H + 0.022, 0.014, 0.002);
     return merge([g.roof, g.wall]);
   });
-  const statues = STATUES.map(([x, y, h]) => {
+  // Vườn tượng: khối lập phương trắng và đỏ đất, vài khối đứng trên cạnh (ảnh trạm xe buýt).
+  const cubes = new Mb();
+  STATUES.forEach(([x, y, h], i) => {
     const [px, pz] = S([x, y]);
-    return roundedBox(0.7, h, 0.7, 0.12, 0.06).translate(px, h / 2, pz);
+    const a = hash(i, 3, 17) * 1.5;
+    const f = new Frame([px, 0, pz], [Math.sin(a), Math.cos(a)]);
+    const k = 0.42 + 0.1 * h * hash(i, 5, 17);
+    const red = hash(i, 9, 17) < 0.4;
+    cubes.box(f, -k, k, 0.02, 0.02 + k * (red ? 1.6 : 2 + 0.6 * hash(i, 7, 17)), -k, k, {
+      b: 0.03,
+      c: red ? [0.62, 0.14, 0.07] : [0.86, 0.86, 0.84],
+    });
   });
+  const statues = [cubes.geo()];
   const sculpture = YELLOW_ARC.map(([x, y]) => {
     const [px, pz] = S([x, y]);
     return roundedBox(1.6, 1.6, 0.6, 0.25, 0.1).translate(px, 0.8, pz);
@@ -2374,24 +2144,14 @@ function blocks(): { block: Part[]; flatParts: Part[] } {
     },
     { name: "facade_trim", geometry: merge(fac.trim), material: MAT.trim },
     { name: "facade_frame", geometry: merge(fac.frame), material: MAT.mullion },
-    { name: "gd_glass", geometry: wallUv(merge(gdFac.glass), 9, 16.8), material: MAT.glass },
-    { name: "gd_trim", geometry: merge(gdFac.trim), material: MAT.trim },
-    { name: "gd_frame", geometry: merge(gdFac.frame), material: MAT.mullionDark },
-    { name: "gd_corridors", geometry: merge(gdDark), material: MAT.windowDark },
-    { name: "gd_lift_frame", geometry: merge(lift), material: MAT.liftOrange },
-    { name: "gd_planter", geometry: merge(planter), material: MAT.stone },
-    {
-      name: "n1_glass",
-      geometry: wallUv(merge([...n1Glass, ...n1.glass]), 5.6, 16),
-      material: MAT.glassN1,
-    },
-    { name: "n1_white", geometry: merge(n1.white), material: MAT.trim },
-    { name: "n1_mullions", geometry: merge(n1.mullion), material: MAT.mullion },
-    { name: "n1_fins", geometry: merge(n1.fins), material: MAT.fins },
-    { name: "n1_sign", geometry: merge(n1.sign), material: MAT.uehSign },
+    ...n2Building(),
+    ...n1Building().parts,
+    ...groundFloors(),
+    { name: "n1_ramp_walls", geometry: merge(n1.white), material: MAT.trim },
     { name: "n1_ramp", geometry: uvXZ(merge(n1.ramp), 2.4), material: MAT.ramp },
     { name: "n1_garden", geometry: uvXZ(merge(n1.lawn), 14), material: MAT.lawn },
-    { name: "n1_stairs", geometry: merge(n1.stone), material: MAT.granite },
+    { name: "n1_stairs", geometry: n1.stone[0], material: STAIR_STONE },
+    { name: "n1_coping", geometry: n1.cope.geo(), material: STONE },
     { name: "n1_cheek_walls", geometry: merge(n1.blackGranite), material: MAT.blackGranite },
     {
       name: "n1_forecourt",
@@ -2407,12 +2167,6 @@ function blocks(): { block: Part[]; flatParts: Part[] } {
         return place(px, pz, 0, 1, 1, h);
       }),
     },
-    { name: "n1_canopy_slats", geometry: merge(n1.slats), material: MAT.mullion },
-    { name: "n1_canopy_lights", geometry: merge(n1.downlights), material: MAT.lampLens },
-    { name: "n1_canopy_rods", geometry: merge(n1.rods), material: MAT.pole },
-    { name: "n1_door_dark", geometry: merge(n1.dark), material: MAT.doorDark },
-    { name: "n1_door_slats", geometry: merge(n1.wood), material: MAT.slat },
-    { name: "n1_door_glow", geometry: merge(n1.warm), material: MAT.lobbyGlow },
     { name: "roof_plant", geometry: merge(plant), material: MAT.plant },
     { name: "solar_panels", geometry: uvPlan(merge(panels), 4), material: MAT.panel },
     {
@@ -2438,22 +2192,54 @@ function blocks(): { block: Part[]; flatParts: Part[] } {
     { name: "sign_text", geometry: signText, material: MAT.signText },
     {
       name: "sign_rocks",
-      geometry: merge([...rocks, uehBase.roof, uehBase.wall, ...poolIslands]),
+      geometry: merge(rocks),
       material: MAT.stone,
     },
-    { name: "plaza_ueh", geometry: merge(uehLetters), material: MAT.uehBlue },
-    { name: "pool_island_lawn", geometry: uvXZ(merge(islandLawn), 14), material: MAT.lawnDark },
-    { name: "plaza_fountain", geometry: fountain, material: MAT.foam },
+    { name: "plaza_ueh", geometry: merge(sq.letters), material: MAT.uehBlue },
+    { name: "plaza_stone", geometry: sq.stone.geo(), material: MAT.plazaStone },
+    { name: "plaza_granite", geometry: sq.granite.geo(), material: MAT.plazaGranite },
+    { name: "plaza_steel", geometry: sq.steel.geo(), material: MAT.steel },
+    { name: "plaza_masts", geometry: sq.pole.geo(), material: MAT.mast },
+    { name: "plaza_mast_lens", geometry: sq.lens.geo(), material: MAT.lampLens },
+    { name: "plaza_pots", geometry: sq.concrete.geo(), material: MAT.planter },
+    { name: "plaza_trunks", geometry: sq.trunk.geo(), material: MAT.wood },
+    {
+      name: "plaza_ramps",
+      geometry: uvPlan(sq.setts.geo(), PAVER_TILE),
+      material: MAT.setts,
+    },
+    {
+      name: "plaza_slope",
+      geometry: uvPlan(sq.sand.geo(), PAVER_TILE),
+      material: MAT.square,
+    },
+    { name: "plaza_metal_trees", geometry: sq.metal.geo(), material: MAT.artMetal },
+    { name: "plaza_sails", geometry: sq.cloth.geo(), material: MAT.cloth },
+    { name: "plaza_soil", geometry: sq.soil.geo(), material: MAT.lawnDark },
+    { name: "pool_island_lawn", geometry: sq.lawn.geo(), material: MAT.lawn },
+    {
+      name: "plaza_hex_yellow",
+      geometry: uvPlan(sq.yellow.geo(), PAVER_TILE),
+      material: MAT.hexYellow,
+    },
+    { name: "plaza_hex_grey", geometry: sq.grey.geo(), material: MAT.hexGrey },
+    { name: "plaza_fountain", geometry: sq.foam.geo(), material: MAT.foam },
     {
       name: "pavilion_red_roof",
       geometry: merge([redRoof.roof, redRoof.wall]),
       material: MAT.boothRoof,
     },
-    { name: "canopy_grey", geometry: merge(canopy.grey), material: MAT.canopyGrey },
-    { name: "canopy_teal", geometry: merge(canopy.teal), material: MAT.canopyTeal },
-    { name: "canopy_blue", geometry: merge(canopy.blue), material: MAT.canopyBlue },
-    { name: "canopy_posts", geometry: merge(canopyPosts), material: MAT.pole },
-    { name: "plaza_letters", geometry: merge(letters), material: MAT.letters },
+    { name: "canopy_grey", geometry: canopy.grey.geo(), material: MAT.canopyGrey },
+    { name: "canopy_teal", geometry: canopy.teal.geo(), material: MAT.canopyTeal },
+    { name: "canopy_blue", geometry: canopy.blue.geo(), material: MAT.canopyBlue },
+    { name: "canopy_posts", geometry: canopySteel.geo(), material: MAT.pole },
+    { name: "bus_stop", geometry: stop.steel.geo(), material: MAT.pole },
+    { name: "bus_stop_boards", geometry: stop.paint.geo(), material: MAT.board },
+    {
+      name: "plaza_letters",
+      geometry: uvPlan(merge(letters), PAVER_TILE),
+      material: MAT.letters,
+    },
     { name: "statues", geometry: merge(statues), material: MAT.statue },
     { name: "sculpture", geometry: merge(sculpture), material: MAT.sculpture },
     ...props(),
@@ -2467,7 +2253,34 @@ function blocks(): { block: Part[]; flatParts: Part[] } {
     },
     { name: "footprint_outlines", geometry: merge(outlines), material: MAT.outline },
   ];
-  return { block, flatParts };
+  return {
+    block: contactShade(block.filter((q) => q.geometry.getAttribute("position").count > 0)),
+    flatParts,
+  };
+}
+
+/** Kính, đèn, chữ phát sáng, nước, cây: không nướng bóng tiếp xúc. */
+const NO_AO =
+  /glass|glow|light|lens|sign_text|fountain|tree|palm|shrub|hedge|bang|flower|car_|outer|leaves/;
+/** Khối lớn có mặt phẳng rộng: chia nhỏ để bóng ở chân tường, dưới mái đua đổ mềm. */
+const REFINE: Record<string, number> = {
+  walls: 5,
+  n1_ramp_walls: 2.4,
+  n1_ramp: 2.2,
+  n1_garden: 2,
+  n1_forecourt: 1.2,
+  n1_roof_deck: 3,
+};
+/** Nướng bóng tiếp xúc cho mọi khối tĩnh của dạng khối. */
+function contactShade(parts: Part[]): Part[] {
+  const solid = parts.filter((q) => !q.instances && !NO_AO.test(q.name));
+  const occ = new Occluder(solid.map((q) => q.geometry));
+  return parts.map((q) => {
+    if (q.instances || NO_AO.test(q.name)) return q;
+    const lim = REFINE[q.name];
+    const g = lim ? refine(q.geometry, () => lim) : q.geometry;
+    return { ...q, geometry: bakeAo(g, occ, { far: 4.5, floor: 0.32 }) };
+  });
 }
 
 // ---------- bãi xe: đặt theo dữ liệu nạp sẵn ----------
@@ -2562,17 +2375,72 @@ const RAISED = new Set([
   "ground_square",
   "ground_terrace_top",
   "ground_terrace_wall",
-  "ground_flower",
-  "ground_steps",
+  "ground_plaza_brick",
   "ground_pool_rim",
-  "ground_bed_wall",
-  "ground_bed_soil",
 ]);
+
+/**
+ * Vân lớn và bóng tiếp xúc của mặt đất nướng vào màu đỉnh: cỏ có mảng nắng vàng, mảng ẩm xanh sẫm; nhựa đường
+ * loang nhẹ; gạch lát tối dần sát chân tường, dưới mái đua. Mặt lát gần nhà chia nhỏ để bóng đổ mềm.
+ */
+function shadeGround(parts: Part[], block: Part[]): void {
+  const solid = block.filter(
+    (q) => !q.instances && /^(n1_|gd_|walls|canopy_|ground_)/.test(q.name) && !NO_AO.test(q.name),
+  );
+  const occ = new Occluder(solid.map((q) => q.geometry));
+  // Hộp bao từng khối nhà để biết chỗ nào cần chia nhỏ.
+  const foot = [R(280, 202, 102, 126), R(431.5, 78, 76, 47), TERRACE, R(420, 125, 98, 33)].map(SP);
+  const near = (x: number, z: number): number => {
+    let d = 1e9;
+    for (const p of foot)
+      for (let i = 0; i < p.length; i++)
+        d = Math.min(d, distSeg([x, z], p[i], p[(i + 1) % p.length]));
+    return d;
+  };
+  for (const q of parts) {
+    const n = q.name;
+    if (/water|pool$|lines|grates/.test(n)) continue;
+    const green = /lawn|base|veg|greens|park$|football|soil|flower/.test(n);
+    const paved = /paved|slate|court|square|terrace_top|steps|forecourt/.test(n);
+    const hard = /roads|junction|avenue/.test(n);
+    if (!green && !paved && !hard && !/curbs|sand|dirt|gutter|wall|rim|loop/.test(n)) continue;
+    if (!/curbs|gutter|verge|avenue|dirt|wall|rim/.test(n)) {
+      const cap = n === "ground_base" ? 26 : hard ? 4.4 : green ? 7 : 8;
+      q.geometry = refine(q.geometry, (x, _y, z) => {
+        const d = near(x, z);
+        // Chỉ khuôn viên và mép đường gần tuyến cần lưới dày; đại lộ, đồng cỏ xa để thưa.
+        const [px, py] = sceneToPlan([x, z]);
+        const out = Math.max(250 - px, px - 600, 60 - py, py - 402, 0) * PX;
+        const wide = cap + out * 0.8;
+        if (!paved || /steps/.test(n)) return Math.max(wide, d > 30 ? cap * 1.5 : 0);
+        return d < 1.2 ? 1.3 : d < 5 ? 2.8 : Math.max(wide, 10);
+      });
+    }
+    tint(q.geometry, (x, _y, z): Rgb => {
+      const a = fbm(x * 0.05, z * 0.05, 11, 4);
+      const b = fbm(x * 0.35, z * 0.35, 12, 3);
+      if (green) {
+        // Cháy nắng thì vàng, ẩm thì xanh sẫm.
+        const dry = Math.max(0, Math.min(1, (a - 0.5) * 4 + (b - 0.5) * 1.6));
+        const k = 0.74 + 0.22 * b + 0.06 * dry;
+        return [k * (0.86 + 0.14 * dry), k * (0.96 - 0.03 * dry), k * (0.86 - 0.12 * dry)];
+      }
+      const k = hard
+        ? 0.8 + 0.2 * (0.45 * a + 0.55 * b) * 1.6
+        : 0.84 + 0.2 * (0.5 * a + 0.5 * b) * 1.5;
+      const c = Math.min(1, k);
+      return [c, c * 0.995, c * 0.985];
+    });
+    if (paved || /curbs|gutter|wall|rim|lawns/.test(n))
+      bakeAo(q.geometry, occ, { far: 4, floor: 0.35, ground: null });
+  }
+}
 
 export function campusModel(): ModelSpec {
   // Mặt đất dừng ở mép nam (SOUTH_EDGE_Z): lòng rạch của lienket.glb và sân KTX nằm phía nam.
   const groundParts = ground().map((q) => ({ ...q, geometry: clipZ(q.geometry, SOUTH_EDGE_Z) }));
   const { block, flatParts } = blocks();
+  shadeGround(groundParts, block);
   return {
     name: "campus-n",
     maxTriangles: 250_000,
