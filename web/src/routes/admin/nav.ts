@@ -9,10 +9,9 @@ export type Perm = components["schemas"]["Perm"];
 
 export const ADMIN_PATHS = {
   fleetMap: "/admin",
-  alerts: "/admin/canh-bao",
+  jobs: "/admin/viec-can-lam",
   vehicles: "/admin/xe",
   failureRisk: "/admin/nguy-co-hong",
-  damage: "/admin/bao-hong",
   trips: "/admin/chuyen",
   renters: "/admin/nguoi-thue",
   reports: "/admin/bao-cao",
@@ -59,7 +58,7 @@ export const NAV: readonly NavGroup[] = [
     label: T.groups.monitor,
     items: [
       { to: ADMIN_PATHS.fleetMap, label: T.fleetMap, perms: ["fleet.view"], end: true },
-      { to: ADMIN_PATHS.alerts, label: T.alerts, perms: ["alert.handle"] },
+      { to: ADMIN_PATHS.jobs, label: T.jobs, perms: ["alert.handle", "damage.handle"] },
     ],
   },
   {
@@ -67,7 +66,6 @@ export const NAV: readonly NavGroup[] = [
     items: [
       { to: ADMIN_PATHS.vehicles, label: T.vehicles, perms: ["vehicles.view"] },
       { to: ADMIN_PATHS.failureRisk, label: T.failureRisk, perms: ["forecast.view"] },
-      { to: ADMIN_PATHS.damage, label: T.damage, perms: ["damage.handle"] },
       { to: ADMIN_PATHS.trips, label: T.trips, perms: ["trips.view"] },
       { to: ADMIN_PATHS.renters, label: T.renters, perms: ["renters.view"] },
       { to: ADMIN_PATHS.reports, label: T.reports, perms: ["reports.ops"] },

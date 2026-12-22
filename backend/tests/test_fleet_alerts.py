@@ -99,12 +99,13 @@ def test_mat_ket_noi_qua_nhieu_chu_ky_chi_mot_canh_bao(run_db, fake_clock) -> No
             ).scalar_one()
         assert len(everyone) == len({a.vehicle_id for a in everyone}) == working == 49
 
-        # Xe gửi lại bản tin: điều kiện hết, Cảnh báo vẫn mở, ghi cleared_at và báo nhân viên.
+        # Xe gửi lại bản tin: điều kiện hết, Cảnh báo mất kết nối tự đóng và báo nhân viên.
         with collect_events() as got:
             await _send(sm, "N-05", lon=CAMPUS_N[0], lat=CAMPUS_N[1])
             await _scan(sm)
         a = (await _alerts(sm, "N-05"))[0]
-        assert a.status == "new" and a.cleared_at == clock.now()
+        assert a.status == "resolved" and a.cleared_at == a.resolved_at == clock.now()
+        assert a.assignee_id is None
         changed = [p for n, p in got if n == "fleet.alert_changed" and p["code"] == "N-05"]
         assert [p["cleared"] for p in changed] == [True]
 
@@ -260,9 +261,10 @@ def test_scooter_ra_ngoai_khuon_vien_co_canh_bao_xe_dap_sang_co_so_khac_thi_khon
         b = (106.667963, 10.760939)
         await _send(sm, "N-08", lon=b[0], lat=b[1])
         assert len(await _alerts(sm)) == 1
-        # Scooter về lại khuôn viên: điều kiện hết.
+        # Scooter về lại khuôn viên: hết điều kiện là hết chuyện, Cảnh báo tự đóng.
         await _send(sm, "N-05", lon=CAMPUS_N[0], lat=CAMPUS_N[1])
-        assert (await _alerts(sm))[0].cleared_at == clock.now()
+        [a] = await _alerts(sm)
+        assert a.cleared_at == clock.now() and a.status == "resolved"
 
     run_db(body)
 

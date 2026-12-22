@@ -6226,6 +6226,416 @@
         }
       }
     },
+    "/api/v1/staff/jobs": {
+      "get": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Việc cần làm: xe hỏng, xe đang sửa, Cảnh báo; mỗi việc một bước kế tiếp",
+        "operationId": "list_jobs_api_v1_staff_jobs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Jobs Api V1 Staff Jobs Get"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/staff/jobs/done": {
+      "get": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Việc đã xong: Cảnh báo đã xử lý, Báo hỏng đã đóng; lọc theo loại, Xe",
+        "operationId": "list_done_jobs_api_v1_staff_jobs_done_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "damage",
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/AlertKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "vehicle_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Page Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneJobPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/vehicles/{vehicle_id}/repair": {
+      "post": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Đưa đi sửa hoặc Đã sửa xong: ghi trọn phiếu và bảo trì trong một bước",
+        "operationId": "repair_step_api_v1_staff_vehicles__vehicle_id__repair_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/vehicles/{vehicle_id}/repair/undo": {
+      "post": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Hoàn tác bước sửa xe vừa bấm (trong 2 phút); hết đường lùi thì 409 UNDO_EXPIRED",
+        "operationId": "undo_repair_step_api_v1_staff_vehicles__vehicle_id__repair_undo_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/alerts/{alert_id}/remind-return": {
+      "post": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Nhắc Người thuê của Chuyến quá lâu trả xe, đồng thời nhận Cảnh báo",
+        "operationId": "remind_return_api_v1_staff_alerts__alert_id__remind_return_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/alerts/{alert_id}/undo": {
+      "post": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Hoàn tác nhận việc hoặc đã xử lý vừa bấm; hết đường lùi thì 409 UNDO_EXPIRED",
+        "operationId": "undo_alert_step_api_v1_staff_alerts__alert_id__undo_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/staff/vehicles/{vehicle_id}/maintenance": {
       "post": {
         "tags": [
@@ -10438,6 +10848,122 @@
         ],
         "title": "DestinationIn"
       },
+      "DoneJobOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "damage"
+              },
+              {
+                "$ref": "#/components/schemas/AlertKind"
+              }
+            ],
+            "title": "Kind",
+            "description": "Loại Cảnh báo, hoặc \"damage\" với Báo hỏng"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detail": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Detail"
+          },
+          "opened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Opened At"
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Closed At"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name",
+            "description": "Người đã nhận; tự hết khi chưa ai nhận thì null"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "vehicle_id",
+          "vehicle_code",
+          "vehicle_type",
+          "category",
+          "detail",
+          "opened_at",
+          "closed_at",
+          "assignee_name"
+        ],
+        "title": "DoneJobOut"
+      },
+      "DoneJobPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DoneJobOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "DoneJobPage"
+      },
       "DriveAckOut": {
         "properties": {
           "accepted": {
@@ -11593,6 +12119,270 @@
           "expires_at"
         ],
         "title": "HelmetCheckOut"
+      },
+      "JobOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "Khóa ổn định của dòng: repair:<xe> hoặc alert:<id>"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "repair",
+              "alert"
+            ],
+            "title": "Kind"
+          },
+          "todo": {
+            "type": "boolean",
+            "title": "Todo",
+            "description": "Chưa ai làm; false là đang làm"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "send_repair",
+              "finish_repair",
+              "charge",
+              "remind_return",
+              "check",
+              "done"
+            ],
+            "title": "Action",
+            "description": "Bước kế tiếp; `done` chỉ người đã nhận Cảnh báo bấm được"
+          },
+          "vehicle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Vehicle Id"
+          },
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "vehicle_type": {
+            "$ref": "#/components/schemas/VehicleType"
+          },
+          "vehicle_status": {
+            "$ref": "#/components/schemas/VehicleStatus"
+          },
+          "battery_pct": {
+            "type": "integer",
+            "title": "Battery Pct"
+          },
+          "campus": {
+            "$ref": "#/components/schemas/CampusCode"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since",
+            "description": "Chưa làm: lúc phát sinh; đang làm: lúc nhận"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At",
+            "description": "Hạn sửa xong, chỉ có ở xe đang sửa"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/JobReportOut"
+            },
+            "type": "array",
+            "title": "Reports",
+            "description": "Báo hỏng chưa xong của Xe, cũ trước"
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          },
+          "alert_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlertKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alert_detail": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Alert Detail"
+          },
+          "trip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobTripOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chuyến đang mở của Xe, chỉ với việc từ Cảnh báo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "todo",
+          "action",
+          "vehicle_id",
+          "vehicle_code",
+          "vehicle_type",
+          "vehicle_status",
+          "battery_pct",
+          "campus",
+          "station_name",
+          "since",
+          "assignee_id",
+          "assignee_name",
+          "due_at",
+          "reports",
+          "alert_id",
+          "alert_kind",
+          "alert_detail",
+          "trip"
+        ],
+        "title": "JobOut"
+      },
+      "JobReportOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "category": {
+            "$ref": "#/components/schemas/DamageCategory"
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reporter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reporter Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "category",
+          "severity",
+          "reporter_name",
+          "created_at"
+        ],
+        "title": "JobReportOut"
+      },
+      "JobTripOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "renter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renter Name"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "actual_m": {
+            "type": "integer",
+            "title": "Actual M"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "renter_name",
+          "started_at",
+          "actual_m"
+        ],
+        "title": "JobTripOut"
       },
       "K1Out": {
         "properties": {
@@ -13142,6 +13932,53 @@
         ],
         "title": "RenterRowOut",
         "description": "Một Người thuê trong danh sách tra cứu (QT-13)."
+      },
+      "ReportEditIn": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DamageSeverity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "internal_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Internal Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "report_id"
+        ],
+        "title": "ReportEditIn"
       },
       "ReservationIn": {
         "properties": {
@@ -15451,6 +16288,68 @@
         ],
         "title": "StationSpotOut"
       },
+      "StepIn": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "send",
+              "finish"
+            ],
+            "title": "Action",
+            "description": "send: đưa đi sửa, ngừng cho thuê; finish: đã sửa xong, cho thuê lại"
+          },
+          "report_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Ids",
+            "description": "Các Báo hỏng người bấm đang thấy; khác với hiện tại thì 409 JOB_CHANGED"
+          },
+          "edit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportEditIn"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Phần vừa sửa trên một phiếu, ghi và hoàn tác cùng bước"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "StepIn"
+      },
+      "StepOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "Mốc của bước, gửi lại để hoàn tác"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at"
+        ],
+        "title": "StepOut"
+      },
       "StripOut": {
         "properties": {
           "k1": {
@@ -16295,6 +17194,22 @@
         ],
         "title": "UnclaimedReportOut",
         "description": "Báo hỏng chưa ai nhận trên Xe vẫn cho thuê: hỏng chắc chắn, gấp hơn dự đoán."
+      },
+      "UndoIn": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since",
+            "description": "Mốc `at` của bước vừa làm (Cảnh báo: claimed_at)"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "since"
+        ],
+        "title": "UndoIn"
       },
       "UnlockCheckIn": {
         "properties": {

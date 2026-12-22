@@ -83,6 +83,7 @@ export function useSetMaintenance(vehicleId: string) {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: panelKeys.panel(vehicleId) });
       qc.invalidateQueries({ queryKey: adminKeys.fleet });
+      qc.invalidateQueries({ queryKey: ["staff", "alerts"] });
     },
   });
 }

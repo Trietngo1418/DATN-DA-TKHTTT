@@ -49,6 +49,9 @@ describe("notificationView", () => {
     const f = notificationView("fare_80", { code: "N-05", fare: 8000, balance: 10_000 });
     expect(f.body).toContain("tính 8.000đ, số dư 10.000đ");
     expect(f.to).toBe("/app/chuyen");
+    expect(notificationView("return_requested", { code: "A-02", reason: "long_trip" }).title).toBe(
+      "Bạn quên trả xe A-02?",
+    );
     expect(notificationView("return_requested", { code: "E-03" }).title).toBe(
       "Trả xe E-03 ở bãi gần nhất",
     );

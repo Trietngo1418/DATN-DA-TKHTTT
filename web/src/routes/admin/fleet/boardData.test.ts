@@ -3,7 +3,6 @@ import {
   carState,
   carTag,
   damageByVehicle,
-  groupJobs,
   hourWhen,
   lotPlan,
   stateCounts,
@@ -145,31 +144,6 @@ describe("bãi thiếu xe", () => {
       "6h sáng mai",
       "15h ngày mai",
     ]);
-  });
-});
-
-describe("chia việc", () => {
-  it("mỗi việc vào đúng nhóm; pin yếu gom theo bãi; không việc nào mất", () => {
-    const items = [
-      job({ id: "m", kind: "damage", vehicle_id: "v1", status: "in_progress" }),
-      brake,
-      job({ id: "l1", vehicle_id: "v3" }),
-      job({ id: "l2", vehicle_id: "v9" }),
-      job({ id: "u", subtype: "movement", vehicle_id: "v7", urgent: true }),
-      job({ id: "o", subtype: "offline", vehicle_id: "v2" }),
-      job({ id: "d8", kind: "damage", vehicle_id: "v8" }),
-    ];
-    const status: Record<string, "available" | "maintenance"> = {
-      v4: "available",
-      v1: "maintenance",
-      v8: "maintenance",
-    };
-    const g = groupJobs(items, (id) => status[id], NOW);
-    expect(g.urgent.map((i) => i.id)).toEqual(["u"]);
-    expect(g.rented.map((i) => i.id)).toEqual(["d4"]);
-    expect(g.charge.map((c) => c.items.map((i) => i.id))).toEqual([["l1", "l2"]]);
-    expect(g.other.map((i) => i.id)).toEqual(["o", "d8"]);
-    expect(g.doing.map((i) => i.id)).toEqual(["m"]);
   });
 });
 

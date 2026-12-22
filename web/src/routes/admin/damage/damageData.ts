@@ -1,5 +1,5 @@
-// Logic thuần của màn Báo hỏng (QT-09, QT-10): bộ lọc trên URL, mã phiếu ngắn, quá hạn, việc tiếp theo
-// của người đang xem, thân PATCH từ bản nháp, đọc lịch sử sửa. Không gọi mạng, có test.
+// Logic thuần của chi tiết phiếu hỏng (QT-10): mã phiếu ngắn, quá hạn, việc tiếp theo của người đang xem,
+// thân PATCH từ bản nháp, đọc lịch sử sửa. Không gọi mạng, có test.
 import type { components } from "@/api/schema";
 import { DAMAGE_CATEGORY_TEXT, DAMAGE_SEVERITY_TEXT, DAMAGE_TEXT as T } from "@/copy/damage";
 
@@ -10,8 +10,6 @@ export type DamageSeverity = components["schemas"]["DamageSeverity"];
 export type DamageStatus = components["schemas"]["DamageStatus"];
 export type DamagePatch = components["schemas"]["DamageReportPatchIn"];
 
-export type View = "open" | "overdue" | "done";
-
 const CATEGORIES: readonly DamageCategory[] = [
   "tire",
   "brake",
@@ -21,19 +19,7 @@ const CATEGORIES: readonly DamageCategory[] = [
   "other",
 ];
 const SEVERITIES: readonly DamageSeverity[] = ["minor", "major"];
-export const STATUSES: readonly DamageStatus[] = ["new", "in_progress", "resolved"];
-
-/** `?xem=` trên URL; lạ hoặc thiếu thì "chưa xong". */
-export function readView(params: URLSearchParams): View {
-  const v = params.get("xem");
-  return v === "overdue" || v === "done" ? v : "open";
-}
-
-/** `?trang=` cho danh sách đã xong. */
-export function readPage(params: URLSearchParams): number {
-  const n = Number(params.get("trang"));
-  return Number.isInteger(n) && n > 1 ? n : 1;
-}
+const STATUSES: readonly DamageStatus[] = ["new", "in_progress", "resolved"];
 
 /** Mã phiếu đọc được bằng mắt: 4 ký tự cuối của id (ngẫu nhiên), ví dụ "BH-3F2A". */
 export function reportCode(id: string): string {
@@ -59,26 +45,6 @@ export function dueAt(r: Omit<Dated, "status">): number {
 
 export function isOverdue(r: Dated, now: number): boolean {
   return r.status !== "resolved" && dueAt(r) < now;
-}
-
-/** Phiếu quá hạn lên đầu (hạn sớm nhất trước), còn lại giữ thứ tự của máy chủ (mới nhất trước). */
-export function overdueFirst<T extends Dated>(items: readonly T[], now: number): T[] {
-  const late = items.filter((r) => isOverdue(r, now)).sort((a, b) => dueAt(a) - dueAt(b));
-  return [...late, ...items.filter((r) => !isOverdue(r, now))];
-}
-
-export function minutesSince(at: string, now: number): number {
-  return Math.max(0, (now - Date.parse(at)) / 60_000);
-}
-
-export type Age = { n: number; unit: "minute" | "hour" | "day" };
-
-/** Tuổi phiếu và độ trễ gọn cho bảng: dưới 1 giờ tính phút, dưới 1 ngày tính giờ, còn lại tính ngày. */
-export function ageOf(minutes: number): Age {
-  const m = Math.max(0, Math.floor(minutes));
-  if (m < 60) return { n: m, unit: "minute" };
-  if (m < 24 * 60) return { n: Math.floor(m / 60), unit: "hour" };
-  return { n: Math.floor(m / (24 * 60)), unit: "day" };
 }
 
 /** Mô tả ngắn thì làm tiêu đề cùng mã xe; dài hơn thì tiêu đề là loại, mức và mô tả nằm dưới ảnh. */
@@ -133,16 +99,6 @@ export function draftOf(
   };
 }
 
-/** Đóng phiếu cần đã có mức (backend `DAMAGE_SEVERITY_REQUIRED`). */
-export function draftProblem(d: Draft): "severity_required" | null {
-  return d.status === "resolved" && !d.severity ? "severity_required" : null;
-}
-
-/** Luật của nút "Đóng phiếu": nút gửi trạng thái "đã xong" dù bản nháp còn ở trạng thái cũ. */
-export function closeProblem(d: Draft): "severity_required" | null {
-  return draftProblem({ ...d, status: "resolved" });
-}
-
 /**
  * Thân PATCH chỉ gồm trường đổi. Nhận việc thì kèm `claim` và chuyển "mới" sang "đang xử lý".
  * Không có gì để gửi thì null.
@@ -162,11 +118,6 @@ export function patchOf(
   const note = d.note.trim();
   if (note !== (r.internal_note ?? "")) body.internal_note = note;
   return claim || Object.keys(body).length > 1 ? body : null;
-}
-
-/** Trạng thái chỉ đi tới: mục trước trạng thái đã lưu thì không chọn được. */
-export function statusAllowed(saved: DamageStatus, s: DamageStatus): boolean {
-  return STATUSES.indexOf(s) >= STATUSES.indexOf(saved);
 }
 
 export type ChangeBit =

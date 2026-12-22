@@ -1,20 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  ageOf,
   changeBits,
-  closeProblem,
   type Draft,
   draftOf,
-  draftProblem,
   dueAt,
   isOverdue,
-  overdueFirst,
   patchOf,
-  readPage,
-  readView,
   reportCode,
   reportTitle,
-  statusAllowed,
   stepFor,
 } from "./damageData";
 
@@ -24,17 +17,6 @@ const base = {
   status: "new" as const,
   internal_note: null,
 };
-
-describe("bộ lọc trên URL", () => {
-  it("đọc xem và trang, giá trị lạ về mặc định", () => {
-    expect(readView(new URLSearchParams("xem=done"))).toBe("done");
-    expect(readView(new URLSearchParams("xem=overdue"))).toBe("overdue");
-    expect(readView(new URLSearchParams("xem=abc"))).toBe("open");
-    expect(readPage(new URLSearchParams("trang=3"))).toBe(3);
-    expect(readPage(new URLSearchParams("trang=-1"))).toBe(1);
-    expect(readPage(new URLSearchParams(""))).toBe(1);
-  });
-});
 
 describe("mã phiếu và hạn", () => {
   it("lấy 4 ký tự cuối, viết hoa", () => {
@@ -66,36 +48,10 @@ describe("mã phiếu và hạn", () => {
   });
 });
 
-describe("thứ tự", () => {
-  it("quá hạn lên đầu theo hạn sớm nhất, còn lại giữ nguyên", () => {
-    const now = Date.parse("2026-12-14T10:00:00Z");
-    // Mức nhẹ chưa nhận: hạn = lúc gửi + 24 giờ.
-    const sentFor = (due: string) => new Date(Date.parse(due) - 24 * 3_600_000).toISOString();
-    const at = (id: string, status: "new" | "in_progress", due: string) => ({
-      id,
-      status,
-      severity: null,
-      created_at: sentFor(due),
-      claimed_at: null,
-    });
-    const a = at("a", "new", "2026-12-15T00:00:00Z");
-    const b = at("b", "new", "2026-12-14T08:00:00Z");
-    const c = at("c", "in_progress", "2026-12-13T08:00:00Z");
-    const d = at("d", "new", "2026-12-16T00:00:00Z");
-    expect(overdueFirst([a, b, c, d], now).map((x) => x.id)).toEqual(["c", "b", "a", "d"]);
-  });
+describe("bản nháp", () => {
   it("chưa có mức thì chọn sẵn mức AI gợi ý", () => {
     expect(draftOf({ ...base, ai_severity: "major" }).severity).toBe("major");
     expect(draftOf({ ...base, severity: "minor", ai_severity: "major" }).severity).toBe("minor");
-  });
-});
-
-describe("tuổi phiếu", () => {
-  it("phút, giờ, ngày", () => {
-    expect(ageOf(33.9)).toEqual({ n: 33, unit: "minute" });
-    expect(ageOf(25 * 60)).toEqual({ n: 1, unit: "day" });
-    expect(ageOf(23 * 60 + 59)).toEqual({ n: 23, unit: "hour" });
-    expect(ageOf(-5)).toEqual({ n: 0, unit: "minute" });
   });
 });
 
@@ -138,16 +94,6 @@ describe("thân PATCH", () => {
     });
     expect(patchOf(r, { ...draftOf(r), note: "mới" }, "other")).toBeNull();
   });
-  it("đóng phiếu cần mức", () => {
-    expect(draftProblem({ ...draftOf(base), status: "resolved" })).toBe("severity_required");
-    expect(draftProblem({ ...draftOf(base), status: "resolved", severity: "minor" })).toBeNull();
-  });
-  it("nút Đóng phiếu xét luật đóng dù bản nháp còn ở trạng thái đang xử lý", () => {
-    const r = { ...base, status: "in_progress" as const };
-    expect(draftProblem(draftOf(r))).toBeNull();
-    expect(closeProblem(draftOf(r))).toBe("severity_required");
-    expect(closeProblem({ ...draftOf(r), severity: "major" })).toBeNull();
-  });
   it("tiêu đề phiếu bỏ dấu câu cuối của mô tả (F-19)", () => {
     const r = { vehicle_code: "N-04", category: "brake" as const, severity: null };
     expect(reportTitle({ ...r, description: "Phanh kêu rít khi bóp. " })).toBe(
@@ -157,10 +103,6 @@ describe("thân PATCH", () => {
       "N-04 · Khung sau nứt, xe rung mạnh khi chạy",
     );
     expect(reportTitle({ ...r, description: "Lốp sau xẹp" })).toBe("N-04 · Lốp sau xẹp");
-  });
-  it("trạng thái không lùi", () => {
-    expect(statusAllowed("in_progress", "new")).toBe(false);
-    expect(statusAllowed("in_progress", "resolved")).toBe(true);
   });
 });
 

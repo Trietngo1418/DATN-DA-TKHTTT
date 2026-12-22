@@ -62,11 +62,11 @@ import {
   toMapStations,
   toMapVehicles,
 } from "./fleetData";
+import { LotPanel } from "./LotPanel";
 import { campusLabel } from "./monitorData";
-import { useJobCounts, useWorkQueue } from "./monitorQueries";
+import { useWorkQueue } from "./monitorQueries";
 import { StationPanel } from "./StationPanel";
 import { VehiclePanel } from "./VehiclePanel";
-import { WorkQueue } from "./WorkQueue";
 
 // Bản đồ 3D và cảnh 3D tải lười: bản đồ 2D không kéo theo three.js và các mô hình.
 const CityMap = lazy(() => import("./city/CityMap"));
@@ -164,11 +164,6 @@ export function FleetMap() {
   );
   const [params, setParams] = useSearchParams();
   const askedVehicle = params.get("xe");
-  const campusOf = useMemo(
-    () => new Map((fleet.data?.vehicles ?? []).map((v) => [v.id, v.campus])),
-    [fleet.data],
-  );
-  const counts = useJobCounts(true, campusOf);
   // Giờ làm mới chỉ hiện khi dữ liệu đã cũ: đồng hồ 5 giây để biết lúc nào quá mốc.
   const [clockNow, setClockNow] = useState(() => Date.now());
   useEffect(() => {
@@ -300,6 +295,7 @@ export function FleetMap() {
   }, [view, detail]);
   // Mở panel đúng Xe (thông báo nổi Cảnh báo mới, hàng việc, dải số): đổi Cơ sở và bỏ lọc Loại xe nếu
   // đang che Xe đó; ở cảnh 3D thì bay tới Xe.
+  const campusPlan = plans.get(campus) ?? null;
   const focusVehicle = (id: string) => {
     const v = fleet.data?.vehicles.find((x) => x.id === id);
     if (v && v.campus !== campus) setCampus(v.campus);
@@ -395,13 +391,7 @@ export function FleetMap() {
           value={campus}
           onValueChange={(c) => c && pickCampus(c as CampusKey)}
           onReselect={city ? (c) => pickCampus(c as CampusKey) : undefined}
-          options={CAMPUS_ORDER.map((c) => {
-            const n = counts.of(c).total;
-            return {
-              value: c,
-              label: n && c !== campus ? T_MON.otherCampus(campusLabel(c), n) : campusLabel(c),
-            };
-          })}
+          options={CAMPUS_ORDER.map((c) => ({ value: c, label: campusLabel(c) }))}
         />
         <div className="rounded-nav bg-card p-1">
           <FilterChips
@@ -449,7 +439,7 @@ export function FleetMap() {
             onReady={() => setMapReady(true)}
             noWebglExtra={
               <Button size="md" asChild>
-                <Link to={ADMIN_PATHS.alerts}>{NAV_TEXT.alerts}</Link>
+                <Link to={ADMIN_PATHS.jobs}>{NAV_TEXT.jobs}</Link>
               </Button>
             }
           />
@@ -525,7 +515,7 @@ export function FleetMap() {
             />
           </Suspense>
         )}
-        {/* Cột panel bên trái: việc cần làm; nổi trên cả bản đồ 2D và cảnh 3D. Màn hẹp hơn 1440
+        {/* Cột panel bên trái: bãi thiếu xe và lệnh chở; nổi trên cả bản đồ 2D và cảnh 3D. Màn hẹp hơn 1440
             thì nhường chỗ cho panel xe, panel bãi để bản đồ không bị kẹp giữa hai cột (audit C4). */}
         <div
           className={cn(
@@ -533,15 +523,9 @@ export function FleetMap() {
             (picked || pickedStationRow) && "max-[1439px]:hidden",
           )}
         >
-          <WorkQueue
-            key={campus}
-            campus={campus}
-            vehicles={fleet.data?.vehicles ?? []}
-            plan={plans.get(campus) ?? null}
-            skip={skip}
-            onPickVehicle={focusVehicle}
-            onPickStation={onSelectStation}
-          />
+          {campusPlan ? (
+            <LotPanel key={campus} plan={campusPlan} skip={skip} onPickLot={onSelectStation} />
+          ) : null}
           {fleet.error && !fleet.data ? (
             <p
               role="alert"
@@ -615,8 +599,8 @@ export function FleetMap() {
             )}
           >
             <StationPanel
-              lot={plans.get(campus)?.lots.find((l) => l.id === pickedStationRow.id) ?? null}
-              when={plans.get(campus)?.when ?? null}
+              lot={campusPlan?.lots.find((l) => l.id === pickedStationRow.id) ?? null}
+              when={campusPlan?.when ?? null}
               station={pickedStationRow}
               damage={damage}
               vehicles={inCampus.filter((v) => v.station_id === pickedStationRow.id)}

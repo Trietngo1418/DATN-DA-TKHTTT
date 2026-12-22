@@ -122,44 +122,6 @@ export function lotPlan(
   return { when: hourWhen(hour, day !== today), hour, day, lots, worst, moves };
 }
 
-export type JobGroups = {
-  /** Di chuyển khi không có Chuyến, ra khỏi vùng: làm trước mọi việc khác. */
-  urgent: WorkItem[];
-  /** Có phiếu hỏng đang mở mà người thuê vẫn thuê được. Mỗi xe một dòng. */
-  rented: WorkItem[];
-  /** Pin yếu chưa ai nhận, gom theo bãi. */
-  charge: { station: string | null; items: WorkItem[] }[];
-  /** Việc khác chưa ai nhận. */
-  other: WorkItem[];
-  /** Đang có người làm. */
-  doing: WorkItem[];
-};
-
-/** Chia việc của một Cơ sở theo điều phải làm; mỗi việc nằm đúng một nhóm (trừ phiếu thứ hai của xe đã
- *  có dòng "vẫn đang cho thuê"). `jobs`: đã sắp theo độ trễ. */
-export function groupJobs(
-  jobs: readonly WorkItem[],
-  status: (vehicleId: string) => StaffVehicle["status"] | undefined,
-  now: number,
-): JobGroups {
-  const out: JobGroups = { urgent: [], rented: [], charge: [], other: [], doing: [] };
-  const seen = new Set<string>();
-  for (const i of jobs) {
-    if (!isJob(i)) continue;
-    if (i.kind === "damage" && status(i.vehicle_id) === "available") {
-      if (!seen.has(i.vehicle_id)) out.rented.push(i);
-      seen.add(i.vehicle_id);
-    } else if (i.status !== "new") out.doing.push(i);
-    else if (i.urgent && !isCleared(i, now)) out.urgent.push(i);
-    else if (i.kind === "alert" && i.subtype === "low_battery" && !isCleared(i, now)) {
-      const g = out.charge.find((c) => c.station === i.station_name);
-      if (g) g.items.push(i);
-      else out.charge.push({ station: i.station_name, items: [i] });
-    } else out.other.push(i);
-  }
-  return out;
-}
-
 /** "N-04 phanh"; loại "khác" thì "N-04 báo hỏng". */
 export function damageTag(i: Pick<WorkItem, "vehicle_code" | "category">): string {
   const what = i.category && i.category !== "other" ? damageKind(i.category) : null;

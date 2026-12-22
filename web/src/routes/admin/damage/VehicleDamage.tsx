@@ -7,7 +7,7 @@ import { DAMAGE_TEXT as T } from "@/copy/damage";
 import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { adminErrorText } from "../forms";
-import { ADMIN_PATHS } from "../nav";
+import { reportPath } from "../jobs/jobData";
 import { pageCount } from "../renters/renterData";
 import { Card, CardTitle, ListPager, rowClass, tableClass, tdClass, thClass } from "../ui";
 import { KindText, ReportChip } from "./DamageReports";
@@ -46,7 +46,7 @@ export function VehicleDamage({ vehicleId }: { vehicleId: string }) {
             </thead>
             <tbody>
               {reports.data.items.map((r) => {
-                const to = `${ADMIN_PATHS.damage}?phieu=${r.id}`;
+                const to = reportPath(r.id);
                 return (
                   <tr key={r.id} className={rowClass} onClick={() => navigate(to)}>
                     <td className={cn(tdClass, "whitespace-nowrap num")}>

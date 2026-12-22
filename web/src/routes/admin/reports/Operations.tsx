@@ -388,7 +388,7 @@ function Tasks({ o, campus, today }: { o: Operations; campus: string | null; tod
       label: S.taskWait(O.workKinds[`${slow.kind}:${slow.subtype}`] ?? slow.kind),
       value: span(slow.median_claim_minutes ?? 0),
       worst: S.taskDeadline(minutesText(slow.claim_deadline_minutes ?? 0)),
-      to: ADMIN_PATHS.alerts,
+      to: ADMIN_PATHS.jobs,
     });
   const nr = o.not_rentable;
   if (nr.count > 0 && nr.count >= Math.max(1, Math.ceil(nr.total * 0.1)))

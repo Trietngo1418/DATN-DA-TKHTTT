@@ -17,8 +17,7 @@ export const SHELL_TEXT = {
   loading: "Đang mở web quản trị",
   changePassword: "Đổi mật khẩu",
   signOut: "Đăng xuất",
-  bell: "Cảnh báo",
-  bellCount: (n: number) => `${n} cảnh báo mới chưa ai nhận`,
+  bell: "Việc cần làm",
   sessionError: "Chưa tải được quyền của tài khoản, có thể mạng đang chập chờn.",
   retry: "Thử lại",
 } as const;
@@ -31,10 +30,9 @@ export const NAV_TEXT = {
     admin: "Thiết lập",
   },
   fleetMap: "Bản đồ đội xe",
-  alerts: "Cảnh báo",
+  jobs: "Việc cần làm",
   vehicles: "Danh sách xe",
   failureRisk: "Nguy cơ hỏng", // copy-ok: tên mục quản trị theo sitemap
-  damage: "Phiếu hỏng",
   trips: "Chuyến",
   renters: "Người thuê",
   reports: "Báo cáo thống kê",
@@ -1052,9 +1050,9 @@ export const SIM_TEXT = {
 /** Dải số và hàng việc nổi trên bản đồ đội xe (story 5.7, K1, K2, K3). Số trong ngưỡng không tô màu;
  *  dòng đỏ, vàng nói phần chênh và việc cần làm. */
 export const MONITOR_TEXT = {
-  calm: "Chưa có việc gì cần làm ngay.",
   // Bãi thiếu xe (audit 22/12): câu to, nhãn của các vạch, từng bãi.
   lead: (station: string, gap: number) => `${station} thiếu ${gap} xe`,
+  enough: "Đủ xe ở mọi bãi",
   barsAt: (when: string) => `Xe dùng được so với nhu cầu lúc ${when}`,
   hour: (h: number) => `${h}h`,
   hourMorning: (h: number) => `${h}h sáng mai`,
@@ -1064,20 +1062,7 @@ export const MONITOR_TEXT = {
   lotSpare: (n: number) => `dư ${n}`,
   lotEven: "vừa đủ",
   moveTo: "sang ",
-  // Việc theo nhóm.
-  queueTitle: "Việc cần làm",
-  rentedTitle: "Xe hỏng vẫn đang cho thuê",
-  chargeTitle: "Cần sạc",
-  repairing: (code: string) => `${code} đang sửa`,
-  percent: (n: number) => `${n}%`,
   batteryTag: (code: string, pct: number) => `${code} ${pct}%`,
-  loadError: "Chưa tải được việc cần làm.",
-  loading: "Đang tải việc cần làm",
-  otherCampus: (campus: string, n: number) => `${campus} · ${n} việc`,
-  claim: "Nhận việc",
-  wait: (span: string) => `chờ ${span}`,
-  claimIn: (span: string) => `nhận trong ${span}`,
-  left: (span: string) => `còn ${span}`,
   late: (span: string) => `quá hạn ${span}`,
   damage: (code: string, severity: string) => `${code} báo hỏng ${severity}`,
   photo: (code: string) => `Ảnh trả xe ${code} chờ xét`,

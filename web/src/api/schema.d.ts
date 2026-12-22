@@ -1527,6 +1527,108 @@ export interface paths {
         patch: operations["patch_damage_report_api_v1_staff_damage_reports__report_id__patch"];
         trace?: never;
     };
+    "/api/v1/staff/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Việc cần làm: xe hỏng, xe đang sửa, Cảnh báo; mỗi việc một bước kế tiếp */
+        get: operations["list_jobs_api_v1_staff_jobs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/jobs/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Việc đã xong: Cảnh báo đã xử lý, Báo hỏng đã đóng; lọc theo loại, Xe */
+        get: operations["list_done_jobs_api_v1_staff_jobs_done_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/vehicles/{vehicle_id}/repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đưa đi sửa hoặc Đã sửa xong: ghi trọn phiếu và bảo trì trong một bước */
+        post: operations["repair_step_api_v1_staff_vehicles__vehicle_id__repair_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/vehicles/{vehicle_id}/repair/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hoàn tác bước sửa xe vừa bấm (trong 2 phút); hết đường lùi thì 409 UNDO_EXPIRED */
+        post: operations["undo_repair_step_api_v1_staff_vehicles__vehicle_id__repair_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/alerts/{alert_id}/remind-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nhắc Người thuê của Chuyến quá lâu trả xe, đồng thời nhận Cảnh báo */
+        post: operations["remind_return_api_v1_staff_alerts__alert_id__remind_return_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/alerts/{alert_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hoàn tác nhận việc hoặc đã xử lý vừa bấm; hết đường lùi thì 409 UNDO_EXPIRED */
+        post: operations["undo_alert_step_api_v1_staff_alerts__alert_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/vehicles/{vehicle_id}/maintenance": {
         parameters: {
             query?: never;
@@ -3028,6 +3130,58 @@ export interface components {
              */
             station_id: string;
         };
+        /** DoneJobOut */
+        DoneJobOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @description Loại Cảnh báo, hoặc "damage" với Báo hỏng
+             */
+            kind: "damage" | components["schemas"]["AlertKind"];
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            category: components["schemas"]["DamageCategory"] | null;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            };
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            closed_at: string;
+            /**
+             * Assignee Name
+             * @description Người đã nhận; tự hết khi chưa ai nhận thì null
+             */
+            assignee_name: string | null;
+        };
+        /** DoneJobPage */
+        DoneJobPage: {
+            /** Items */
+            items: components["schemas"]["DoneJobOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
         /** DriveAckOut */
         DriveAckOut: {
             /**
@@ -3540,6 +3694,107 @@ export interface components {
              * @description Hạn dùng lượt kiểm cho lệnh mở (5 phút)
              */
             expires_at: string;
+        };
+        /** JobOut */
+        JobOut: {
+            /**
+             * Key
+             * @description Khóa ổn định của dòng: repair:<xe> hoặc alert:<id>
+             */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "repair" | "alert";
+            /**
+             * Todo
+             * @description Chưa ai làm; false là đang làm
+             */
+            todo: boolean;
+            /**
+             * Action
+             * @description Bước kế tiếp; `done` chỉ người đã nhận Cảnh báo bấm được
+             * @enum {string}
+             */
+            action: "send_repair" | "finish_repair" | "charge" | "remind_return" | "check" | "done";
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Vehicle Code */
+            vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
+            vehicle_status: components["schemas"]["VehicleStatus"];
+            /** Battery Pct */
+            battery_pct: number;
+            campus: components["schemas"]["CampusCode"];
+            /** Station Name */
+            station_name: string | null;
+            /**
+             * Since
+             * Format: date-time
+             * @description Chưa làm: lúc phát sinh; đang làm: lúc nhận
+             */
+            since: string;
+            /** Assignee Id */
+            assignee_id: string | null;
+            /** Assignee Name */
+            assignee_name: string | null;
+            /**
+             * Due At
+             * @description Hạn sửa xong, chỉ có ở xe đang sửa
+             */
+            due_at: string | null;
+            /**
+             * Reports
+             * @description Báo hỏng chưa xong của Xe, cũ trước
+             */
+            reports: components["schemas"]["JobReportOut"][];
+            /** Alert Id */
+            alert_id: string | null;
+            alert_kind: components["schemas"]["AlertKind"] | null;
+            /** Alert Detail */
+            alert_detail: {
+                [key: string]: unknown;
+            };
+            /** @description Chuyến đang mở của Xe, chỉ với việc từ Cảnh báo */
+            trip: components["schemas"]["JobTripOut"] | null;
+        };
+        /** JobReportOut */
+        JobReportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            category: components["schemas"]["DamageCategory"];
+            severity: components["schemas"]["DamageSeverity"] | null;
+            /** Reporter Name */
+            reporter_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** JobTripOut */
+        JobTripOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Renter Name */
+            renter_name: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Actual M */
+            actual_m: number;
         };
         /** K1Out */
         K1Out: {
@@ -4217,6 +4472,18 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ReportEditIn */
+        ReportEditIn: {
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+            category?: components["schemas"]["DamageCategory"] | null;
+            severity?: components["schemas"]["DamageSeverity"] | null;
+            /** Internal Note */
+            internal_note?: string | null;
         };
         /** ReservationIn */
         ReservationIn: {
@@ -5208,6 +5475,31 @@ export interface components {
              */
             inside: boolean;
         };
+        /** StepIn */
+        StepIn: {
+            /**
+             * Action
+             * @description send: đưa đi sửa, ngừng cho thuê; finish: đã sửa xong, cho thuê lại
+             * @enum {string}
+             */
+            action: "send" | "finish";
+            /**
+             * Report Ids
+             * @description Các Báo hỏng người bấm đang thấy; khác với hiện tại thì 409 JOB_CHANGED
+             */
+            report_ids?: string[] | null;
+            /** @description Phần vừa sửa trên một phiếu, ghi và hoàn tác cùng bước */
+            edit?: components["schemas"]["ReportEditIn"] | null;
+        };
+        /** StepOut */
+        StepOut: {
+            /**
+             * At
+             * Format: date-time
+             * @description Mốc của bước, gửi lại để hoàn tác
+             */
+            at: string;
+        };
         /** StripOut */
         StripOut: {
             /** K1 */
@@ -5585,6 +5877,15 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** UndoIn */
+        UndoIn: {
+            /**
+             * Since
+             * Format: date-time
+             * @description Mốc `at` của bước vừa làm (Cảnh báo: claimed_at)
+             */
+            since: string;
         };
         /**
          * UnlockCheckIn
@@ -10490,6 +10791,250 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DamageReportDetailOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_jobs_api_v1_staff_jobs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"][];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_done_jobs_api_v1_staff_jobs_done_get: {
+        parameters: {
+            query?: {
+                kind?: "damage" | components["schemas"]["AlertKind"] | null;
+                vehicle_id?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneJobPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    repair_step_api_v1_staff_vehicles__vehicle_id__repair_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    undo_repair_step_api_v1_staff_vehicles__vehicle_id__repair_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    remind_return_api_v1_staff_alerts__alert_id__remind_return_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    undo_alert_step_api_v1_staff_alerts__alert_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

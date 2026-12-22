@@ -65,6 +65,10 @@ export const NOTIFICATION_KIND_TEXT = {
           ? `Đã hoàn ${formatMoney(refund)} vào ví.`
           : "Chi tiết nằm trong mục Khiếu nại và báo hỏng.",
   },
+  return_forgotten: {
+    title: (code?: string) => (code ? `Bạn quên trả xe ${code}?` : "Bạn quên trả xe?"),
+    body: "Chuyến vẫn đang mở nên cước vẫn tính. Bạn dừng ở bãi gần nhất rồi kết thúc chuyến.",
+  },
   return_requested: {
     title: (code?: string) => (code ? `Trả xe ${code} ở bãi gần nhất` : "Trả xe ở bãi gần nhất"),
     body: "Xe này cần được kiểm tra. Bạn dừng ở bãi gần nhất rồi kết thúc chuyến.",

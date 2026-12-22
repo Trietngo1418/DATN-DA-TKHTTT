@@ -2,7 +2,7 @@
 // bản tin gần nhất; lệnh khóa, mở, bật còi chờ xe xác nhận tối đa 30 giây (AD-8); khóa xe đang chạy
 // thì hỏi lại tại chỗ; vào và ra bảo trì, bị chặn kèm lý do. Dùng chung cho bản đồ 2D và cảnh 3D:
 // chỉ nhận `vehicleId` và `onClose`, tự tải dữ liệu, không phụ thuộc bản đồ. Theo mockups/admin-desktop.html màn 1.
-// Audit 21/12 (A1): đầu panel là việc đang mở của xe, việc đầu chưa ai nhận có nút "Nhận việc".
+// Đầu panel là việc đang mở của xe; nút sửa xe và nút của Cảnh báo là bước kế tiếp ở trang Việc cần làm.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "@/api/client";
@@ -11,7 +11,7 @@ import { Button } from "@/components/Button";
 import { FloatingPanel } from "@/components/FloatingPanel";
 import { InlineConfirm } from "@/components/InlineConfirm";
 import { MONITOR_TEXT } from "@/copy/admin";
-import { ALERT_KIND_TEXT, ALERT_TEXT } from "@/copy/alerts";
+import { ALERT_KIND_TEXT } from "@/copy/alerts";
 import { DAMAGE_CATEGORY_TEXT, DAMAGE_SEVERITY_TEXT } from "@/copy/damage";
 import { errorText } from "@/copy/errors";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
@@ -20,11 +20,12 @@ import { formatDate, formatPercent, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ConfirmPair } from "../ConfirmPair";
 import { dueAt } from "../damage/damageData";
-import { ADMIN_PATHS } from "../nav";
+import { JobButton } from "../jobs/JobButton";
+import { reportPath } from "../jobs/jobData";
+import { stepError, useJobs } from "../jobs/queries";
 import { usePerms } from "../shell";
 import { linkClass } from "../ui";
 import { span } from "./monitorData";
-import { useClaimJob } from "./monitorQueries";
 import {
   blockReasons,
   type CommandKind,
@@ -134,7 +135,7 @@ function PanelContent({ p }: { p: VehiclePanelData }) {
       <div className="flex items-end justify-between gap-3">
         <b className="font-display-type text-display-xs uppercase leading-none">{p.code}</b>
         {/* Có phiếu hỏng mà người thuê vẫn thuê được: không ghi "Sẵn sàng" màu xanh. */}
-        {p.status === "available" && p.damage_reports.length ? (
+        {p.status === "available" && p.damage_reports.some((d) => d.severity !== "minor") ? (
           <Badge tone="danger">{T.stillRentable}</Badge>
         ) : (
           <Badge status={p.status}>{VEHICLE_STATUS_TEXT[p.status]}</Badge>
@@ -341,49 +342,39 @@ function Commands({ p }: { p: VehiclePanelData }) {
   );
 }
 
+/** Nút sửa xe: xe có phiếu hỏng hay đang bảo trì thì là bước kế tiếp của việc đó (cùng nút với trang
+ *  Việc cần làm); xe không có việc gì thì "Vào bảo trì", bấm lần đầu hỏi lại tại chỗ. */
 function useMaintenanceButton({ p }: { p: VehiclePanelData }) {
   const set = useSetMaintenance(p.id);
-  const [error, setError] = useState<string | null>(null);
+  const job = useJobs().data?.find((j) => j.kind === "repair" && j.vehicle_id === p.id);
   const [asking, setAsking] = useState(false);
-  const action = p.maintenance.action;
-  const broken = action === "enter" && p.damage_reports.length > 0;
   // Lý do chặn lấy từ máy chủ; 409 `MAINTENANCE_BLOCKED` làm panel tải lại nên lý do mới hiện ngay.
-  const reasons = p.maintenance.blocked_reasons;
+  const reasons = p.maintenance.action === "enter" ? p.maintenance.blocked_reasons : [];
   const blocked = reasons.length > 0 || set.isPending;
   const reasonId = `maintenance-${p.id}`;
-
-  const run = () => {
-    if (blocked) return;
-    setAsking(false);
-    setError(null);
-    set.mutate(action, {
-      onError: (e) => {
-        const r = blockReasons(e);
-        // 409 có lý do thì panel tải lại sẽ hiện; không kèm lý do thì báo câu chung.
-        if (r?.length) return;
-        setError(errorText(e instanceof ApiError ? e.code : null));
-      },
-    });
-  };
-
+  if (job)
+    return { button: <JobButton job={job} primary className="order-first w-full" />, note: null };
+  // Danh sách việc chưa tải kịp thì chưa có nút cho xe đang bảo trì.
+  if (p.maintenance.action === "exit") return { button: null, note: null };
+  const error = set.isError && !blockReasons(set.error)?.length ? stepError(set.error) : null;
   return {
     button: asking ? (
       <ConfirmPair
         confirm={T.enter}
         pending={set.isPending}
-        onConfirm={run}
+        onConfirm={() => set.mutate("enter", { onSettled: () => setAsking(false) })}
         onCancel={() => setAsking(false)}
       />
     ) : (
       <Button
-        variant={broken && !blocked ? undefined : "ghost"}
+        variant="ghost"
         size="md"
-        className={cn("px-3", broken && "order-first w-full", SOFT_DISABLED)}
+        className={cn("px-3", SOFT_DISABLED)}
         aria-disabled={blocked || undefined}
         aria-describedby={reasons.length || error ? reasonId : undefined}
-        onClick={() => (blocked ? undefined : action === "enter" ? setAsking(true) : run())}
+        onClick={() => (blocked ? undefined : setAsking(true))}
       >
-        {action === "enter" ? T.enter : T.exit}
+        {T.enter}
       </Button>
     ),
     note:
@@ -406,46 +397,7 @@ function useMaintenanceButton({ p }: { p: VehiclePanelData }) {
 
 function OpenWork({ p }: { p: VehiclePanelData }) {
   const perms = usePerms();
-  const claim = useClaimJob();
-  const [error, setError] = useState<string | null>(null);
-  // Một nút "Nhận việc": việc đầu chưa ai nhận, Cảnh báo trước Báo hỏng (cùng thứ tự với các mục).
-  // Cảnh báo đã hết điều kiện chỉ còn chờ đóng ở trang Cảnh báo: không giao nút nhận.
-  const first = perms.has("alert.handle")
-    ? p.alerts.find((a) => a.status === "new" && !a.cleared_at)
-    : undefined;
-  const firstDamage =
-    !first && perms.has("damage.handle")
-      ? p.damage_reports.find((d) => d.status === "new")
-      : undefined;
-  const target = first
-    ? ({ kind: "alert", id: first.id } as const)
-    : firstDamage
-      ? ({ kind: "damage", id: firstDamage.id } as const)
-      : null;
-  const claimButton = (id: string) =>
-    target?.id === id ? (
-      <span className="mt-1.5 flex flex-col gap-1">
-        <Button
-          variant="ghost"
-          size="md"
-          className="self-start"
-          disabled={claim.isPending}
-          onClick={() => {
-            setError(null);
-            claim.mutate(target, {
-              onError: (e) => setError(errorText(e instanceof ApiError ? e.code : null)),
-            });
-          }}
-        >
-          {ALERT_TEXT.claim}
-        </Button>
-        {error ? (
-          <span role="alert" className="text-body-md text-danger-strong">
-            {error}
-          </span>
-        ) : null}
-      </span>
-    ) : null;
+  const jobs = useJobs().data ?? [];
   if (!p.alerts.length && !p.damage_reports.length) return null;
   return (
     // Không lồng thẻ trong panel: chỉ một đường kẻ ngăn việc đang mở với phần thông tin xe.
@@ -460,7 +412,11 @@ function OpenWork({ p }: { p: VehiclePanelData }) {
                   <span className="first-letter:uppercase">{ALERT_KIND_TEXT[a.kind]}</span>
                   <span className="text-ink-secondary num">{when(a.opened_at)}</span>
                 </span>
-                {claimButton(a.id)}
+                {jobs
+                  .filter((j) => j.alert_id === a.id)
+                  .map((j) => (
+                    <JobButton key={j.key} job={j} className="mt-1.5 self-start" />
+                  ))}
               </li>
             ))}
           </ul>
@@ -499,15 +455,11 @@ function OpenWork({ p }: { p: VehiclePanelData }) {
                     </span>
                   </span>
                   {perms.has("damage.handle") ? (
-                    <Link
-                      to={`${ADMIN_PATHS.damage}?phieu=${d.id}`}
-                      className={cn(linkClass, "shrink-0 text-body-md")}
-                    >
+                    <Link to={reportPath(d.id)} className={cn(linkClass, "shrink-0 text-body-md")}>
                       {T.openDamage}
                     </Link>
                   ) : null}
                 </span>
-                {claimButton(d.id)}
               </li>
             ))}
           </ul>

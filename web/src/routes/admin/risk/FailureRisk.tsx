@@ -102,7 +102,7 @@ export function FailureRisk() {
     (u) => campus === "all" || u.campus === campus,
   );
   const unclaimedRow = unclaimed.length ? (
-    <TaskRow tone="bad" action={<OutlineLink to={ADMIN_PATHS.damage}>{D.openDamage}</OutlineLink>}>
+    <TaskRow tone="bad" action={<OutlineLink to={ADMIN_PATHS.jobs}>{D.openJobs}</OutlineLink>}>
       <ChipRow
         label={D.unclaimedLabel}
         chips={unclaimed.map(

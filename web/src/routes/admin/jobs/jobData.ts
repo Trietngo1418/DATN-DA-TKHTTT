@@ -1,0 +1,182 @@
+// "Việc cần làm" (22/12): đổi một việc của API thành câu đọc được (xe bị gì, ai báo, trễ bao lâu), tên
+// nút của bước kế tiếp, nơi mở khi bấm cả dòng, bộ lọc tab "Đã xong" trên URL. Hàm thuần, có test.
+import type { components } from "@/api/schema";
+import { ALERT_KIND_TEXT } from "@/copy/alerts";
+import { PART_TEXT, JOBS_TEXT as T } from "@/copy/jobs";
+import { formatDate, formatWalkDistance } from "@/lib/format";
+import { ALERT_KINDS, ageMinutes, alertWhat, roughAge, roughSpan } from "../alerts/alertData";
+import { ADMIN_PATHS } from "../nav";
+import { tripPath } from "../trips/tripData";
+
+export type Job = components["schemas"]["JobOut"];
+export type DoneJob = components["schemas"]["DoneJobOut"];
+type DamageCategory = components["schemas"]["DamageCategory"];
+type AlertKind = components["schemas"]["AlertKind"];
+
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** "phanh", "phanh và lốp"; loại "khác" không có tên nên bỏ qua. */
+export function partList(categories: readonly DamageCategory[]): string {
+  const names = [...new Set(categories)].map((c) => PART_TEXT[c]).filter(Boolean);
+  return names.length > 1
+    ? `${names.slice(0, -1).join(", ")} và ${names[names.length - 1]}`
+    : (names[0] ?? "");
+}
+
+/** Xe hỏng gì: "Hỏng phanh và lốp", "Gãy vỡ", "Có báo hỏng". */
+export function faultText(categories: readonly DamageCategory[]): string {
+  const parts = partList(categories.filter((c) => c !== "broken"));
+  const cracked = categories.includes("broken") ? PART_TEXT.broken : "";
+  const text = [parts ? T.broken(parts) : "", cracked].filter(Boolean).join(", ");
+  return text ? capital(text) : T.reported;
+}
+
+function ago(at: string, now: number): string {
+  const m = ageMinutes(at, now);
+  return m < 1 ? T.justNow : T.ago(roughAge(m));
+}
+
+export type JobText = {
+  what: string;
+  /** Phần đáng lo của câu, tô đỏ. */
+  hot: string | null;
+  meta: string[];
+  late: string | null;
+};
+
+const SEPARATE = new Set<string>(["moving_without_trip", "out_of_zone"]);
+
+export function jobText(j: Job, me: string | null, now: number): JobText {
+  const out: JobText = { what: "", hot: null, meta: [], late: null };
+  const who = j.assignee_id && j.assignee_id === me ? T.you : (j.assignee_name ?? T.staff);
+  if (j.kind === "repair") {
+    const categories = j.reports.map((r) => r.category);
+    if (j.todo) {
+      const minor = j.reports.every((r) => r.severity === "minor");
+      const fault = faultText(categories);
+      // Mức nhẹ vẫn cho thuê là đúng luật (FR-26) nên không tô đỏ.
+      if (j.vehicle_status === "in_trip") out.hot = T.inTrip;
+      else if (!minor && j.vehicle_status !== "maintenance") out.hot = T.stillRented;
+      out.what = out.hot ? `${fault},` : minor ? `${fault}, ${T.minor}` : fault;
+      const first = j.reports[0];
+      if (first) out.meta.push(T.reportedBy(first.reporter_name ?? T.someone, ago(j.since, now)));
+      if (j.station_name) out.meta.push(j.station_name);
+      return out;
+    }
+    out.what = j.reports.length ? T.repairing(partList(categories)) : T.noReport;
+    out.meta.push(
+      j.reports.length && j.assignee_id
+        ? T.takenBy(who, ago(j.since, now))
+        : T.stoppedSince(formatDate(j.since).slice(0, 5)),
+    );
+    if (j.due_at && Date.parse(j.due_at) < now)
+      out.late = T.late(roughAge(ageMinutes(j.due_at, now)));
+    return out;
+  }
+
+  const kind = j.alert_kind ?? "offline";
+  const taken = T.takenBy(who, ago(j.since, now));
+  if (kind === "low_battery") {
+    const pct = Math.round(j.battery_pct);
+    out.what = j.todo ? T.battery(pct) : T.charging(pct);
+    if (!j.todo) out.meta.push(taken, T.autoCharge);
+    else if (j.station_name) out.meta.push(j.station_name);
+    return out;
+  }
+  if (kind === "long_trip") {
+    out.what = T.notReturned;
+    out.hot = roughSpan(ageMinutes(j.trip?.started_at ?? j.since, now));
+    if (j.todo) {
+      if (j.trip)
+        out.meta.push(
+          j.trip.renter_name ?? T.someone,
+          T.moved(formatWalkDistance(j.trip.actual_m)),
+        );
+      if (j.station_name) out.meta.push(j.station_name);
+    } else out.meta.push(T.remindedBy(who, ago(j.since, now)), T.autoReturn);
+    return out;
+  }
+  const name =
+    kind === "offline" && j.alert_detail?.in_trip === true
+      ? T.offlineInTrip
+      : capital(ALERT_KIND_TEXT[kind]);
+  if (SEPARATE.has(kind)) out.hot = name;
+  else out.what = name;
+  if (j.todo) {
+    out.meta.push(T.since(ago(j.since, now)));
+    if (j.trip?.renter_name) out.meta.push(j.trip.renter_name);
+    if (j.station_name) out.meta.push(j.station_name);
+    out.meta[0] = capital(out.meta[0]);
+  } else out.meta.push(taken);
+  return out;
+}
+
+/** Tên nút của bước kế tiếp. */
+export function stepLabel(j: Pick<Job, "action" | "reports" | "alert_kind">): string {
+  if (j.action === "finish_repair" && !j.reports.length) return T.step.release;
+  if (j.action === "done" && j.alert_kind === "low_battery") return T.step.charged;
+  return T.step[j.action];
+}
+
+/** Ai bấm được bước này: xe hỏng cần quyền xử lý báo hỏng và điều xe; Cảnh báo đang làm thì chỉ người
+ *  đã nhận mới đóng (UC30). */
+export function canStep(
+  j: Pick<Job, "action" | "assignee_id">,
+  perms: ReadonlySet<string>,
+  me: string | null,
+): boolean {
+  if (j.action === "send_repair" || j.action === "finish_repair")
+    return perms.has("damage.handle") && perms.has("fleet.command");
+  if (!perms.has("alert.handle")) return false;
+  return j.action !== "done" || (!!me && j.assignee_id === me);
+}
+
+export const mapPath = (vehicleId: string) => `${ADMIN_PATHS.fleetMap}?xe=${vehicleId}`;
+export const reportPath = (id: string) => `${ADMIN_PATHS.jobs}?phieu=${id}`;
+
+/** Bấm cả dòng: xe hỏng mở phiếu, quên trả xe mở chuyến, còn lại mở xe trên bản đồ. */
+export function jobPath(
+  j: Pick<Job, "kind" | "reports" | "alert_kind" | "trip" | "vehicle_id">,
+): string {
+  if (j.kind === "repair" && j.reports[0]) return reportPath(j.reports[0].id);
+  if (j.alert_kind === "long_trip" && j.trip) return tripPath(j.trip.id);
+  return mapPath(j.vehicle_id);
+}
+
+// --- Tab "Đã xong" -------------------------------------------------------------------------------
+
+export type DoneKind = AlertKind | "damage";
+export const DONE_KINDS: readonly DoneKind[] = ["damage", ...ALERT_KINDS];
+
+export function doneKindText(k: DoneKind): string {
+  return k === "damage" ? T.damageKind : capital(ALERT_KIND_TEXT[k]);
+}
+
+export function doneText(d: Pick<DoneJob, "kind" | "category" | "detail">): string {
+  return d.kind === "damage"
+    ? faultText(d.category ? [d.category] : [])
+    : capital(alertWhat({ kind: d.kind, detail: d.detail }));
+}
+
+export type JobFilter = { done: boolean; kind: DoneKind | ""; vehicle: string; page: number };
+
+export function readFilter(params: URLSearchParams): JobFilter {
+  const kind = params.get("loai") as DoneKind | null;
+  const page = Number(params.get("trang"));
+  return {
+    done: params.get("xem") === "da-xong",
+    kind: kind && DONE_KINDS.includes(kind) ? kind : "",
+    vehicle: params.get("xe") ?? "",
+    page: Number.isInteger(page) && page > 1 ? page : 1,
+  };
+}
+
+export function writeFilter(f: JobFilter): URLSearchParams {
+  const p = new URLSearchParams();
+  if (!f.done) return p;
+  p.set("xem", "da-xong");
+  if (f.kind) p.set("loai", f.kind);
+  if (f.vehicle) p.set("xe", f.vehicle);
+  if (f.page > 1) p.set("trang", String(f.page));
+  return p;
+}

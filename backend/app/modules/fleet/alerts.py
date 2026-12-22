@@ -9,17 +9,23 @@
   - `scan`, job `alerts.scan` mỗi phút: pin yếu, mất kết nối. Sau đó `run_scan` chạy các bước
     mô-đun khác đăng ký (`trips` tìm Chuyến quá lâu chưa trả, học máy chấm Isolation Forest), mỗi
     bước một giao dịch, lỗi bước nào chỉ ghi log bước đó.
-- Điều kiện hết thì ghi `cleared_at`, Cảnh báo không tự đóng. Luật ngưỡng chỉ mở Cảnh báo mới cho
+- Điều kiện hết thì ghi `cleared_at`. Loại mà hết điều kiện là hết chuyện (`SELF_CLOSING`: pin đã
+  sạc, có kết nối lại, đã về vùng, Chuyến đã trả) thì tự đóng, dù đã có người nhận hay chưa; loại
+  còn phải ra xem xe (chạy khi không có Chuyến, xe đổ, học máy) vẫn chờ nhân viên đóng.
+- Luật ngưỡng chỉ mở Cảnh báo mới cho
   khóa đã xử lý khi điều kiện đã hết ít nhất một lần: nhân viên đóng việc rồi thì cùng một sự cố
   không hiện lại mỗi phút.
-- Xe đang bảo trì không sinh Cảnh báo ngưỡng: Xe đã nằm trong tay nhân viên.
+- Xe đang bảo trì không sinh Cảnh báo ngưỡng: Xe đã nằm trong tay nhân viên. Cảnh báo có sẵn thì
+  vẫn hết điều kiện như thường (sạc pin trong lúc sửa).
+- Loại tự đóng mà tái diễn trong `FLAP` thì mở lại chính dòng đó: Xe đứng ở rìa vùng, GPS lúc trong
+  lúc ngoài, không sinh thêm việc mới và không mất người đã nhận.
 """
 
 import logging
 import uuid
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Protocol
 
 from sqlalchemy import func, select, update
@@ -36,10 +42,27 @@ from app.modules.fleet.models import Alert, MaintenancePeriod, Vehicle
 
 log = logging.getLogger(__name__)
 
+SELF_CLOSING = frozenset(
+    k.value
+    for k in (
+        AlertKind.LOW_BATTERY,
+        AlertKind.OFFLINE,
+        AlertKind.OUT_OF_ZONE,
+        AlertKind.LONG_TRIP,
+    )
+)
+
 _RANK = {AlertSeverity.LOW: 0, AlertSeverity.MEDIUM: 1, AlertSeverity.HIGH: 2}
 
 ScanStep = Callable[[AsyncSession], Awaitable[object]]
 _scan_steps: list[ScanStep] = []
+
+
+FLAP = timedelta(minutes=5)
+
+
+def closes_itself(kind: str) -> bool:
+    return kind in SELF_CLOSING
 
 
 def register_scan_step(fn: ScanStep) -> None:
@@ -134,6 +157,24 @@ async def _open(
             code = await _code(session, vehicle_id)
             _emit(session, "fleet.alert_changed", latest, code, now, cleared=False)
         return latest, False
+    if (
+        latest is not None
+        and closes_itself(latest.kind)
+        and latest.resolved_at is not None
+        and latest.resolved_at == latest.cleared_at
+        and now - latest.resolved_at < FLAP
+    ):
+        taken = latest.assignee_id is not None
+        latest.status = (AlertStatus.IN_PROGRESS if taken else AlertStatus.NEW).value
+        latest.resolved_at = None
+        latest.cleared_at = None
+        latest.last_seen_at = now
+        if detail is not None:
+            latest.detail = detail
+        await session.flush()
+        code = await _code(session, vehicle_id)
+        _emit(session, "fleet.alert_changed", latest, code, now, cleared=False)
+        return latest, False
     if latest is not None and source == AlertSource.THRESHOLD and latest.cleared_at is None:
         # Cùng một sự cố nhân viên đã đóng: chờ điều kiện hết một lần rồi mới mở lại.
         return None, False
@@ -182,7 +223,8 @@ async def open_alert(
 
 
 async def clear(session: AsyncSession, vehicle_id: uuid.UUID, kinds: Iterable[AlertKind]) -> int:
-    """Ghi `cleared_at` cho các khóa mà điều kiện đã hết. Trả số Cảnh báo chưa xử lý bị đổi."""
+    """Ghi `cleared_at` cho các khóa mà điều kiện đã hết, đóng luôn loại tự đóng. Trả số Cảnh báo
+    chưa xử lý vừa hết điều kiện."""
     keys = [dedupe_key(vehicle_id, k) for k in kinds]
     if not keys:
         return 0
@@ -205,9 +247,33 @@ async def clear(session: AsyncSession, vehicle_id: uuid.UUID, kinds: Iterable[Al
         )
     ).all()
     unresolved = [r for r in rows if r.status != AlertStatus.RESOLVED.value]
-    if unresolved:
+    # Cả dòng đã hết điều kiện từ trước mà còn mở (dữ liệu trước 22/12) cũng được đóng ở đây.
+    closed = (
+        await session.execute(
+            update(t)
+            .where(
+                t.c.dedupe_key.in_(keys),
+                t.c.kind.in_(SELF_CLOSING),
+                t.c.cleared_at.is_not(None),
+                t.c.status != AlertStatus.RESOLVED.value,
+            )
+            .values(status=AlertStatus.RESOLVED.value, resolved_at=now)
+            .returning(
+                t.c.id,
+                t.c.vehicle_id,
+                t.c.kind,
+                t.c.source,
+                t.c.severity,
+                t.c.status,
+                t.c.assignee_id,
+            )
+        )
+    ).all()
+    done = {r.id for r in closed}
+    changed = [*closed, *(r for r in unresolved if r.id not in done)]
+    if changed:
         code = await _code(session, vehicle_id)
-        for r in unresolved:
+        for r in changed:
             _emit(session, "fleet.alert_changed", r, code, now, cleared=True)
     return len(unresolved)
 
@@ -223,31 +289,32 @@ async def _in_trip(session: AsyncSession, vehicle_id: uuid.UUID) -> bool:
 
 async def check_on_ingest(session: AsyncSession, v: Vehicle, lon: float, lat: float) -> None:
     """Kiểm "di chuyển khi không có Chuyến" và "ra khỏi Vùng hoạt động" cho bản tin vừa lưu."""
-    if await status.in_maintenance(session, v.id):
-        return
+    held = await status.in_maintenance(session, v.id)
     cleared: list[AlertKind] = []
     speed = v.speed_kmh or 0.0
     if speed > status.MOVING_KMH and not await _in_trip(session, v.id):
-        await _open(
-            session,
-            v.id,
-            AlertKind.MOVING_WITHOUT_TRIP,
-            AlertSource.THRESHOLD,
-            AlertSeverity.HIGH,
-            {"speed_kmh": speed, "lock": v.lock_state, "lon": lon, "lat": lat},
-        )
+        if not held:
+            await _open(
+                session,
+                v.id,
+                AlertKind.MOVING_WITHOUT_TRIP,
+                AlertSource.THRESHOLD,
+                AlertSeverity.HIGH,
+                {"speed_kmh": speed, "lock": v.lock_state, "lon": lon, "lat": lat},
+            )
     else:
         cleared.append(AlertKind.MOVING_WITHOUT_TRIP)
     # Loại xe chưa có Vùng hoạt động thì coi là trong vùng (catalog quyết), không báo.
     if not await catalog.in_operating_zone(session, VehicleType(v.vehicle_type), lon, lat):
-        await _open(
-            session,
-            v.id,
-            AlertKind.OUT_OF_ZONE,
-            AlertSource.THRESHOLD,
-            AlertSeverity.MEDIUM,
-            {"lon": lon, "lat": lat},
-        )
+        if not held:
+            await _open(
+                session,
+                v.id,
+                AlertKind.OUT_OF_ZONE,
+                AlertSource.THRESHOLD,
+                AlertSeverity.MEDIUM,
+                {"lon": lon, "lat": lat},
+            )
     else:
         cleared.append(AlertKind.OUT_OF_ZONE)
     await clear(session, v.id, cleared)
@@ -260,7 +327,9 @@ class ScanResult:
 
 
 async def scan(session: AsyncSession, *, check_offline: bool = True) -> ScanResult:
-    """Pin yếu và mất kết nối cho mọi Xe không bảo trì. Chạy lại cùng chu kỳ không đổi kết quả.
+    """Pin yếu và mất kết nối; Xe đang bảo trì chỉ ghi hết điều kiện, không mở mới.
+
+    Chạy lại cùng chu kỳ không đổi kết quả.
 
     `check_offline=False` khi backend không nối được broker: không nghe được Xe nào thì không
     kết luận Xe mất kết nối.
@@ -270,31 +339,28 @@ async def scan(session: AsyncSession, *, check_offline: bool = True) -> ScanResu
     shortest = min(limits.parked, limits.moving)
     low_pct = get_settings().low_battery_pct
     since = status.listening_since()
-    in_maintenance = select(MaintenancePeriod.vehicle_id).where(
-        MaintenancePeriod.ended_at.is_(None)
-    )
-    vehicles = (
+    held = set(
         (
             await session.execute(
-                select(Vehicle).where(Vehicle.id.not_in(in_maintenance)).order_by(Vehicle.code)
+                select(MaintenancePeriod.vehicle_id).where(MaintenancePeriod.ended_at.is_(None))
             )
-        )
-        .scalars()
-        .all()
+        ).scalars()
     )
+    vehicles = (await session.execute(select(Vehicle).order_by(Vehicle.code))).scalars().all()
     opened = cleared = 0
     for v in vehicles:
         gone: list[AlertKind] = []
         if v.vehicle_type != VehicleType.BIKE.value and v.battery_pct < low_pct:
-            _, created = await _open(
-                session,
-                v.id,
-                AlertKind.LOW_BATTERY,
-                AlertSource.THRESHOLD,
-                AlertSeverity.LOW,
-                {"battery_pct": v.battery_pct},
-            )
-            opened += created
+            if v.id not in held:
+                _, created = await _open(
+                    session,
+                    v.id,
+                    AlertKind.LOW_BATTERY,
+                    AlertSource.THRESHOLD,
+                    AlertSeverity.LOW,
+                    {"battery_pct": v.battery_pct},
+                )
+                opened += created
         else:
             gone.append(AlertKind.LOW_BATTERY)
         if check_offline:
@@ -314,18 +380,19 @@ async def scan(session: AsyncSession, *, check_offline: bool = True) -> ScanResu
                     since=since,
                 )
             if offline:
-                _, created = await _open(
-                    session,
-                    v.id,
-                    AlertKind.OFFLINE,
-                    AlertSource.THRESHOLD,
-                    AlertSeverity.HIGH if in_trip else AlertSeverity.MEDIUM,
-                    {
-                        "last_seen_at": v.last_seen_at.isoformat() if v.last_seen_at else None,
-                        "in_trip": in_trip,
-                    },
-                )
-                opened += created
+                if v.id not in held:
+                    _, created = await _open(
+                        session,
+                        v.id,
+                        AlertKind.OFFLINE,
+                        AlertSource.THRESHOLD,
+                        AlertSeverity.HIGH if in_trip else AlertSeverity.MEDIUM,
+                        {
+                            "last_seen_at": v.last_seen_at.isoformat() if v.last_seen_at else None,
+                            "in_trip": in_trip,
+                        },
+                    )
+                    opened += created
             else:
                 gone.append(AlertKind.OFFLINE)
         cleared += await clear(session, v.id, gone)
@@ -410,4 +477,39 @@ async def resolve(session: AsyncSession, alert_id: uuid.UUID, user_id: uuid.UUID
     await session.flush()
     code = await _code(session, a.vehicle_id)
     _emit(session, "fleet.alert_changed", a, code, now, cleared=a.cleared_at is not None)
+    return a
+
+
+async def reopen(
+    session: AsyncSession, alert_id: uuid.UUID, user_id: uuid.UUID, since: datetime
+) -> Alert | None:
+    """Hoàn tác bước nhận việc hoặc đã xử lý mà `user_id` làm từ `since`; hết đường lùi thì None."""
+    a = await _locked(session, alert_id)
+    if a.assignee_id != user_id:
+        return None
+    if a.status == AlertStatus.RESOLVED.value:
+        # Điều kiện đã hết thì loại tự đóng không còn gì để trả lại.
+        gone = closes_itself(a.kind) and a.cleared_at is not None
+        if a.resolved_at is None or a.resolved_at < since or gone:
+            return None
+        newer = (
+            await session.execute(
+                select(Alert.id).where(
+                    Alert.dedupe_key == a.dedupe_key, Alert.status != AlertStatus.RESOLVED.value
+                )
+            )
+        ).first()
+        if newer is not None:
+            return None
+        a.status = AlertStatus.IN_PROGRESS.value
+        a.resolved_at = None
+    elif a.status == AlertStatus.IN_PROGRESS.value and a.claimed_at and a.claimed_at >= since:
+        a.status = AlertStatus.NEW.value
+        a.assignee_id = None
+        a.claimed_at = None
+    else:
+        return None
+    await session.flush()
+    code = await _code(session, a.vehicle_id)
+    _emit(session, "fleet.alert_changed", a, code, clock.now(), cleared=a.cleared_at is not None)
     return a

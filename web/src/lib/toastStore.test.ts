@@ -27,6 +27,17 @@ describe("toastStore", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("mỗi store có thời gian và số thông báo riêng", () => {
+    const store = createToastStore(undefined, { ms: 6000, max: 1 });
+    store.show({ title: "a" });
+    store.show({ title: "b", action: { label: "Hoàn tác", onClick: () => {} } });
+    expect(store.getItems().map((t) => t.title)).toEqual(["b"]);
+    vi.advanceTimersByTime(5999);
+    expect(store.getItems()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(store.getItems()).toHaveLength(0);
+  });
+
   it(`giữ tối đa ${MAX_TOASTS} thông báo, bỏ cái cũ nhất`, () => {
     const store = createToastStore();
     for (const t of ["1", "2", "3", "4"]) store.show({ title: t });

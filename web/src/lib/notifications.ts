@@ -57,6 +57,13 @@ export function notificationView(kind: NotificationKind, payload: Payload): Noti
         to: caseTo("complaint", str(p, "complaint_id")),
       };
     case "return_requested":
+      // Nhân viên nhắc vì chuyến mở quá lâu, khác với yêu cầu trả xe vì báo hỏng nặng.
+      if (p.reason === "long_trip")
+        return {
+          title: K.return_forgotten.title(str(p, "code")),
+          body: K.return_forgotten.body,
+          to: APP_PATHS.trip,
+        };
       return {
         title: K.return_requested.title(str(p, "code")),
         body: K.return_requested.body,

@@ -256,9 +256,19 @@ def _val(x: Any) -> Any:
 
 
 async def update(
-    session: AsyncSession, report_id: uuid.UUID, user: CurrentUser, patch: Patch
+    session: AsyncSession,
+    report_id: uuid.UUID,
+    user: CurrentUser,
+    patch: Patch,
+    *,
+    any_staff: bool = False,
+    at: datetime | None = None,
 ) -> DamageReport:
-    """Nhận việc, sửa loại, mức, trạng thái, ghi chú trong giao dịch của người gọi."""
+    """Nhận việc, sửa loại, mức, trạng thái, ghi chú trong giao dịch của người gọi.
+
+    `any_staff`: bước của danh sách việc (`jobs`) làm được trên phiếu người khác đã nhận, vì ai sửa
+    xong xe thì người đó báo xong; phiếu vẫn giữ người nhận, lịch sử ghi người làm.
+    `at`: giờ ghi vào phiếu, để một bước trên nhiều phiếu mang cùng một mốc."""
     r = (
         await session.execute(
             select(DamageReport)
@@ -271,7 +281,7 @@ async def update(
         raise _not_found()
     if r.status == DamageStatus.RESOLVED.value and (patch.claim or patch.edits()):
         raise AppError("DAMAGE_REPORT_CLOSED", "damage report already resolved", status_code=409)
-    now = clock.now()
+    now = at or clock.now()
     changes: dict[str, dict[str, Any]] = {}
 
     def setf(field: str, new: Any) -> None:
@@ -288,7 +298,7 @@ async def update(
     if patch.edits():
         if r.assignee_id is None:
             raise AppError("DAMAGE_REPORT_NOT_CLAIMED", "claim the report first", status_code=409)
-        if r.assignee_id != user.id:
+        if r.assignee_id != user.id and not any_staff:
             raise _taken(r)
     was_major_open = _major_open(r.severity, r.status)
     if patch.category is not None:
@@ -330,6 +340,10 @@ async def update(
         )
     _emit(session, "maintenance.damage_report_changed", r, code)
     return r
+
+
+def emit_changed(session: AsyncSession, r: DamageReport, code: str) -> None:
+    _emit(session, "maintenance.damage_report_changed", r, code)
 
 
 async def on_major(session: AsyncSession, r: DamageReport, *, by: uuid.UUID | None) -> None:

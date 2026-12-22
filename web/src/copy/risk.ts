@@ -52,7 +52,7 @@ export const RISK_DECIDE = {
   noRunPlain: "Mô hình chưa chạy lần nào, kết quả sẽ có sau lần chạy hằng ngày.",
   calmTrip: "Các xe đứng đầu danh sách đang bảo trì hoặc đang có chuyến",
   unclaimedLabel: "Xe bị báo hỏng vẫn đang cho thuê",
-  openDamage: "Mở phiếu hỏng",
+  openJobs: "Mở việc cần làm",
   topTitle: "10 xe đầu danh sách",
   kindsHead: "Báo hỏng 90 ngày",
   colVehicle: "Xe",

@@ -2,18 +2,18 @@
 
 Người thuê quên trả xe thì Cước vẫn chạy và Xe không ai thuê được, mà không luật ngưỡng nào của
 `fleet` thấy: Xe đứng yên, đã khóa, vẫn gửi bản tin đều. `trips` biết Chuyến nên tự quét, đăng ký
-vào job `alerts.scan` như một bước (AD-3: `fleet` không import `trips`). Chuyến kết thúc thì ghi
-`cleared_at`, Cảnh báo chờ nhân viên đóng như các loại khác.
+vào job `alerts.scan` như một bước (AD-3: `fleet` không import `trips`). Chuyến kết thúc thì Cảnh
+báo tự đóng (`alerts.SELF_CLOSING`).
 """
 
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.config import get_settings
-from app.core.enums import AlertKind, AlertSeverity, AlertSource
+from app.core.enums import AlertKind, AlertSeverity, AlertSource, AlertStatus
 from app.modules.fleet import alerts
 from app.modules.fleet.models import Alert
 from app.modules.trips.models import Trip
@@ -51,7 +51,10 @@ async def scan(session: AsyncSession) -> int:
     stale = (
         await session.execute(
             select(Alert.vehicle_id)
-            .where(Alert.kind == AlertKind.LONG_TRIP.value, Alert.cleared_at.is_(None))
+            .where(
+                Alert.kind == AlertKind.LONG_TRIP.value,
+                or_(Alert.cleared_at.is_(None), Alert.status != AlertStatus.RESOLVED.value),
+            )
             .distinct()
         )
     ).scalars()

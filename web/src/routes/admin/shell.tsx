@@ -14,13 +14,13 @@ import { BrandMark } from "@/components/BrandMark";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { ADMIN_BRAND, ROLE_TEXT, SHELL_TEXT as T } from "@/copy/admin";
-import { ALERT_TEXT } from "@/copy/alerts";
-import { DAMAGE_TEXT } from "@/copy/damage";
 import { errorText } from "@/copy/errors";
+import { JOBS_TEXT } from "@/copy/jobs";
 import { cn } from "@/lib/utils";
 import { useAlertStream } from "./alerts/queries";
 import { useDamageStream } from "./damage/queries";
-import { useJobCounts } from "./fleet/monitorQueries";
+import { useTodoCount } from "./jobs/queries";
+import { SnackBar } from "./jobs/SnackBar";
 import {
   ADMIN_PATHS,
   CHANGE_PASSWORD_PATH,
@@ -74,13 +74,13 @@ export function AdminShell() {
   const qc = useQueryClient();
   const logout = useLogout(qc);
   const navigate = useNavigate();
-  // Luồng Cảnh báo, Báo hỏng và số việc: chạy ở vỏ để chuông, thanh bên đúng trên mọi màn. Mọi số
-  // việc đọc từ một nguồn (`useJobCounts`, audit 21/12 quyết định 5B).
+  // Luồng Cảnh báo, Báo hỏng và số việc: chạy ở vỏ để chuông, thanh bên đúng trên mọi màn. Cả hai
+  // cùng đếm việc chưa ai làm của trang Việc cần làm.
   const have = session.data?.permissions ?? [];
   const watchAlerts = have.includes("alert.handle");
   useAlertStream(watchAlerts);
   useDamageStream(have.includes("damage.handle"));
-  const jobs = useJobCounts(have.includes("fleet.view"));
+  const todo = useTodoCount(watchAlerts && have.includes("fleet.view"));
 
   if (session.isPending) {
     return (
@@ -138,11 +138,7 @@ export function AdminShell() {
           groups={navFor(perms).map((g) => ({
             ...g,
             items: g.items.map((i) =>
-              i.to === ADMIN_PATHS.alerts
-                ? { ...i, badge: jobs.all.alerts, badgeLabel: ALERT_TEXT.count }
-                : i.to === ADMIN_PATHS.damage
-                  ? { ...i, badge: jobs.all.damage, badgeLabel: DAMAGE_TEXT.count }
-                  : i,
+              i.to === ADMIN_PATHS.jobs ? { ...i, badge: todo, badgeLabel: JOBS_TEXT.count } : i,
             ),
           }))}
           user={{
@@ -161,6 +157,7 @@ export function AdminShell() {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <Outlet />
         </div>
+        <SnackBar />
       </div>
     </PermsContext.Provider>
   );
@@ -230,8 +227,8 @@ type ToolbarProps = {
 /** Thanh công cụ trên cùng của mọi màn quản trị: công cụ bên trái, giờ làm mới và chuông bên phải. */
 export function AdminToolbar({ title, children, status, className }: ToolbarProps) {
   const perms = usePerms();
-  // Chuông đếm Cảnh báo bằng cùng nguồn với thanh bên và khối việc trên bản đồ.
-  const jobs = useJobCounts(perms.has("fleet.view"));
+  // Chuông đếm cùng nguồn với thanh bên.
+  const todo = useTodoCount(perms.has("alert.handle") && perms.has("fleet.view"));
   return (
     <header className={cn("flex min-h-11 shrink-0 flex-wrap items-center gap-3 pb-3", className)}>
       {title ? <h1 className="m-0 mr-2 font-semibold text-ink text-title-page">{title}</h1> : null}
@@ -242,14 +239,14 @@ export function AdminToolbar({ title, children, status, className }: ToolbarProp
         ) : null}
         {perms.has("alert.handle") ? (
           <Link
-            to={ADMIN_PATHS.alerts}
+            to={ADMIN_PATHS.jobs}
             aria-label={T.bell}
             className="relative grid size-11 shrink-0 place-items-center rounded-full bg-card text-ink hover:bg-mist"
           >
             <Icon name="bell" size={20} />
             <BadgeCount
-              count={jobs.all.alerts}
-              label={ALERT_TEXT.count}
+              count={todo}
+              label={JOBS_TEXT.count}
               className="absolute -top-0.5 -right-0.5"
             />
           </Link>

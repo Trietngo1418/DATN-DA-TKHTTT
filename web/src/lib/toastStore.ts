@@ -10,6 +10,8 @@ export type ToastInput = {
   time?: string;
   /** Bấm vào thông báo: mở panel xe hoặc bay tới xe. */
   onSelect?: () => void;
+  /** Nút trong thông báo, ví dụ "Hoàn tác". */
+  action?: { label: string; onClick: () => void };
 };
 
 export type ToastItem = ToastInput & { id: number };
@@ -27,6 +29,7 @@ export function createToastStore(
     set: (fn, ms) => setTimeout(fn, ms),
     clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
   },
+  { ms = TOAST_MS, max = MAX_TOASTS }: { ms?: number; max?: number } = {},
 ) {
   let items: ToastItem[] = [];
   let nextId = 1;
@@ -50,7 +53,7 @@ export function createToastStore(
   const show = (input: ToastInput): number => {
     const id = nextId++;
     items = [...items, { ...input, id }];
-    while (items.length > MAX_TOASTS) {
+    while (items.length > max) {
       const oldest = items[0];
       const handle = handles.get(oldest.id);
       if (handle !== undefined) timers.clear(handle);
@@ -59,7 +62,7 @@ export function createToastStore(
     }
     handles.set(
       id,
-      timers.set(() => dismiss(id), TOAST_MS),
+      timers.set(() => dismiss(id), ms),
     );
     notify();
     return id;

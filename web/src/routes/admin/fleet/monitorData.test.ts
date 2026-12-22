@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  isCleared,
-  jobCounts,
-  jobsByLateness,
-  lateMinutes,
-  span,
-  type WorkItem,
-  workDetail,
-  workWhat,
-} from "./monitorData";
+import { isCleared, jobCounts, lateMinutes, span, type WorkItem, workWhat } from "./monitorData";
 
 const NOW = Date.parse("2026-12-14T09:00:00Z");
 const ago = (min: number) => new Date(NOW - min * 60_000).toISOString();
@@ -46,27 +37,7 @@ describe("span", () => {
 });
 
 describe("hàng việc", () => {
-  it("dòng phụ: chưa nhận thì 'nhận trong', đang làm thì 'còn', quá hạn tách riêng", () => {
-    expect(workDetail(item({ status: "new", overdue: false, deadline_at: ago(-3) }), NOW)).toEqual({
-      text: "Bãi quảng trường · chờ 2 giờ 10 · nhận trong 3 phút",
-      late: null,
-    });
-    expect(
-      workDetail(
-        item({
-          status: "in_progress",
-          assignee_name: "Hùng",
-          overdue: false,
-          deadline_at: ago(-45),
-        }),
-        NOW,
-      ).text,
-    ).toBe("Bãi quảng trường · chờ 2 giờ 10 · còn 45 phút · Hùng");
-    expect(workDetail(item(), NOW)).toEqual({
-      text: "Bãi quảng trường",
-      late: "quá hạn 10 phút",
-    });
-    expect(workDetail(item({ deadline_at: null, overdue: false }), NOW).late).toBeNull();
+  it("không có hạn thì không có số phút trễ", () => {
     expect(lateMinutes(item({ deadline_at: null }), NOW)).toBeNull();
   });
 
@@ -110,39 +81,13 @@ describe("hàng việc", () => {
     expect(jobCounts(items).total).toBe(3);
   });
 
-  it("sắp theo độ trễ: quá hạn lâu nhất trước, rồi việc gấp, rồi theo API", () => {
-    const items = [
-      item({ id: "cu", overdue: false, deadline_at: ago(-30), campus: "N" }),
-      item({ id: "tre10", deadline_at: ago(10), campus: "N" }),
-      item({ id: "gap", overdue: false, urgent: true, deadline_at: ago(-2), campus: "N" }),
-      item({ id: "tre90", kind: "damage", subtype: "major", deadline_at: ago(90), campus: "N" }),
-      item({ id: "khac", campus: "A" }),
-    ];
-    expect(jobsByLateness(items, "N", NOW).map((i) => i.id)).toEqual([
-      "tre90",
-      "tre10",
-      "gap",
-      "cu",
-    ]);
-  });
-
-  it("cảnh báo đã hết điều kiện: hạn đã qua nhưng API không tính quá hạn thì không đỏ, xếp cuối", () => {
+  it("cảnh báo đã hết điều kiện: hạn đã qua nhưng API không tính quá hạn thì không đỏ", () => {
     // A-01 xe đổ đã được dựng lại: hạn nhận qua 6 ngày, `overdue` false.
     const cleared = item({ id: "da-dung", overdue: false, deadline_at: ago(6 * 24 * 60) });
     expect(isCleared(cleared, NOW)).toBe(true);
-    expect(workDetail(cleared, NOW)).toEqual({
-      text: "Bãi quảng trường · chờ 2 giờ 10",
-      late: null,
-    });
     // Báo hỏng không có "hết điều kiện"; việc còn hạn hay quá hạn thật cũng không phải.
     expect(isCleared(item({ kind: "damage", overdue: false }), NOW)).toBe(false);
     expect(isCleared(item(), NOW)).toBe(false);
     expect(isCleared(item({ overdue: false, deadline_at: ago(-5) }), NOW)).toBe(false);
-    const items = [
-      cleared,
-      item({ id: "cu", overdue: false, deadline_at: ago(-30) }),
-      item({ id: "tre", deadline_at: ago(10) }),
-    ].map((i) => ({ ...i, campus: "N" as const }));
-    expect(jobsByLateness(items, "N", NOW).map((i) => i.id)).toEqual(["tre", "cu", "da-dung"]);
   });
 });

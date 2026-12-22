@@ -37,6 +37,7 @@ from app.modules.fleet.router import staff as fleet_commands_staff
 from app.modules.fleet.staff_api import staff as fleet_staff
 from app.modules.fleet.vehicles_api import staff as vehicles_staff
 from app.modules.maintenance import damage_ai
+from app.modules.maintenance.jobs_api import staff as maintenance_jobs_staff
 from app.modules.maintenance.panel_api import staff as maintenance_panel_staff
 from app.modules.maintenance.router import me as maintenance_me
 from app.modules.maintenance.router import staff as maintenance_staff
@@ -180,6 +181,7 @@ def create_app() -> FastAPI:
     app.include_router(staff_accounts_staff, prefix="/api/v1")
     app.include_router(maintenance_me, prefix="/api/v1")
     app.include_router(maintenance_staff, prefix="/api/v1")
+    app.include_router(maintenance_jobs_staff, prefix="/api/v1")
     app.include_router(maintenance_panel_staff, prefix="/api/v1")
     app.include_router(driving_me, prefix="/api/v1")
     app.include_router(driving_staff, prefix="/api/v1")

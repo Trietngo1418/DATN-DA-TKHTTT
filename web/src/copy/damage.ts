@@ -1,5 +1,5 @@
 // Chữ của Báo hỏng: tên loại lỗi, mức, trạng thái phiếu (dùng chung cho app người thuê và web quản trị),
-// màn Báo hỏng của web quản trị (QT-09 danh sách, QT-10 chi tiết phiếu).
+// chi tiết phiếu hỏng của web quản trị (QT-10). Danh sách việc nằm ở `jobs.ts`.
 // Tên loại lỗi theo AC story 7.1: lốp, phanh, tay lái, xích/bàn đạp, gãy vỡ, khác.
 import type { components } from "@/api/schema";
 import { lowerFirst } from "@/lib/format";
@@ -37,51 +37,25 @@ export const DAMAGE_STATUS_TEXT: Record<DamageStatus, string> = {
   resolved: "Đã xong",
 };
 
-/** Màn Báo hỏng của web quản trị. */
+/** Chi tiết phiếu hỏng của web quản trị. */
 export const DAMAGE_TEXT = {
-  screen: "Phiếu hỏng",
-  views: "Lọc phiếu",
-  open: (n: number) => `Chưa xong · ${n}`,
-  openPlain: "Chưa xong",
-  overdue: (n: number) => `Quá hạn · ${n}`,
-  overduePlain: "Quá hạn",
   overdueChip: "Quá hạn",
-  done: "Đã xong",
-  list: "Danh sách phiếu",
   col: {
     report: "Phiếu",
-    vehicle: "Xe",
     reporter: "Người báo",
     kind: "Loại · mức",
-    age: "Đã chờ",
-    due: "Hạn",
     status: "Trạng thái",
   },
   code: (short: string) => `#${short}`,
-  reportedBy: (time: string, who: string) => `${time} · ${who}`,
   reporterValue: (who: string, time: string) => `${who} · ${time}`,
   someone: "người thuê",
   unrated: "chưa đặt mức",
   unratedFact: "Chưa đặt mức",
-  age: (a: { n: number; unit: "minute" | "hour" | "day" }) =>
-    `${a.n} ${a.unit === "minute" ? "phút" : a.unit === "hour" ? "giờ" : "ngày"}`,
-  overdueBy: (d: string) => `quá hạn ${d}`,
-  closedAt: (time: string) => `xong ${time}`,
   loading: "Đang tải phiếu báo hỏng",
-  loadError: "Chưa tải được danh sách phiếu, sẽ tự thử lại sau 30\u00a0giây.",
-  emptyOpen: "Không còn phiếu nào chưa xong.",
-  emptyOverdue: "Không có phiếu nào quá hạn.",
-  emptyDone: "Chưa có phiếu nào đã xong.",
-  capped: (cap: number, n: number) => `${cap} phiếu mới nhất trong ${n} phiếu`,
   count: (n: number) => `${n} phiếu`,
-  seeDone: "Xem phiếu đã xong",
-  seeOpen: "Xem phiếu chưa xong",
-  page: (p: number, all: number) => `Trang ${p} / ${all}`,
-  prev: "Trang trước",
-  next: "Trang sau",
   /** Chi tiết phiếu. */
   detail: "Chi tiết phiếu",
-  back: "Về danh sách phiếu",
+  back: "Về việc cần làm",
   handle: "Xử lý phiếu",
   detailError: "Chưa tải được phiếu này.",
   photo: (i: number, n: number, code: string) => `Ảnh ${i}/${n} của xe ${code}`,
@@ -112,14 +86,10 @@ export const DAMAGE_TEXT = {
   majorEffect:
     "Mức nặng đưa xe vào bảo trì nên không ai thuê được. Người đang đi xe này sẽ được yêu cầu trả xe.",
   note: "Ghi chú nội bộ",
-  closeNotice: "Đóng phiếu thì người báo nhận thông báo.",
-  claim: "Nhận việc",
   save: "Lưu thay đổi",
-  close: "Đóng phiếu",
   downgrade: "Mức nhẹ không tự đưa xe ra khỏi bảo trì.",
   /** Dải cảnh báo khi phiếu còn mở mà xe vẫn Sẵn sàng (F-20). */
   stillRenting: (code: string) => `${code} vẫn đang cho thuê.`,
-  severityRequired: "Chọn mức độ trước khi đóng phiếu.",
   otherHas: (who: string) => `${who} đang xử lý phiếu này.`,
   closedOn: (time: string) => `Phiếu đã đóng lúc ${time}.`,
   /** Lịch sử. */

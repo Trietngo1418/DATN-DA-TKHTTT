@@ -74,6 +74,13 @@
   }
 }
 
+/* Dòng vừa đổi trạng thái ở trang Việc cần làm: nền mint tan dần. */
+@keyframes job-flash {
+  from {
+    background-color: var(--color-mint);
+  }
+}
+
 @keyframes drop-in {
   from {
     opacity: 0;

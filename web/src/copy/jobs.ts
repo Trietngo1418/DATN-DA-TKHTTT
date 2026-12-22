@@ -1,0 +1,94 @@
+// Chữ của trang "Việc cần làm" (làm lại thao tác 22/12, bản thử đã duyệt): mỗi việc một dòng, một nút
+// tên đúng việc ngoài đời, kèm Hoàn tác. Dùng chung cho panel xe và trang chi tiết phiếu hỏng.
+import type { components } from "@/api/schema";
+
+type DamageCategory = components["schemas"]["DamageCategory"];
+
+export const JOBS_TEXT = {
+  screen: "Việc cần làm",
+  show: "Hiện",
+  open: "Chưa xong",
+  done: "Đã xong",
+  lead: (n: number) => (n > 0 ? `${n} việc cần làm` : "Không còn việc nào"),
+  doing: "Đang làm",
+  count: (n: number) => `${n} việc cần làm`,
+  loading: "Đang tải việc cần làm",
+  loadError: "Chưa tải được việc cần làm.",
+  /** Một dòng dẫn tới đâu, cho trình đọc màn hình. */
+  rowName: (code: string, what: string) => `${code}, ${what}`,
+  // Bước kế tiếp.
+  step: {
+    send_repair: "Đưa đi sửa",
+    finish_repair: "Đã sửa xong",
+    release: "Cho thuê lại",
+    charge: "Đi sạc",
+    remind_return: "Nhắc trả xe",
+    check: "Đi kiểm tra",
+    done: "Đã xử lý",
+    charged: "Đã sạc xong",
+  },
+  // Thông báo sau khi bấm.
+  did: {
+    stopped: (code: string) => `${code} đã ngừng cho thuê`,
+    rentable: (code: string) => `${code} đã cho thuê lại`,
+    fixed: (code: string) => `${code} đã sửa xong`,
+    claimed: (code: string) => `Đã nhận ${code}`,
+    reminded: "Đã nhắc người thuê",
+    closed: (code: string) => `Đã xong việc của ${code}`,
+  },
+  undo: "Hoàn tác",
+  // Việc là gì.
+  broken: (parts: string) => `Hỏng ${parts}`,
+  reported: "Có báo hỏng",
+  stillRented: "vẫn đang cho thuê",
+  inTrip: "đang có chuyến",
+  minor: "mức nhẹ",
+  repairing: (parts: string) => (parts ? `Đang sửa ${parts}` : "Đang sửa"),
+  noReport: "Không còn phiếu hỏng nào",
+  battery: (pct: number) => `Pin còn ${pct}%`,
+  charging: (pct: number) => `Đang sạc, pin ${pct}%`,
+  notReturned: "Chưa trả sau",
+  offlineInTrip: "Mất kết nối giữa chuyến",
+  // Dòng phụ.
+  someone: "Người thuê",
+  you: "Bạn",
+  staff: "Nhân viên khác",
+  reportedBy: (who: string, ago: string) => `${who} báo ${ago}`,
+  takenBy: (who: string, ago: string) => `${who} nhận ${ago}`,
+  remindedBy: (who: string, ago: string) => `${who} nhắc ${ago}`,
+  stoppedSince: (day: string) => `Ngừng cho thuê từ ${day}`,
+  since: (ago: string) => `từ ${ago}`,
+  moved: (distance: string) => `mới đi ${distance}`,
+  late: (span: string) => `trễ ${span}`,
+  ago: (span: string) => `${span} trước`,
+  justNow: "vừa xong",
+  autoCharge: "tự xong khi sạc đủ",
+  autoReturn: "tự xong khi xe được trả",
+  // Bảng "Đã xong".
+  col: {
+    vehicle: "Xe",
+    what: "Việc",
+    opened: "Phát sinh",
+    took: "Xong sau",
+    assignee: "Người nhận việc",
+  },
+  kind: "Loại việc",
+  allKinds: "Mọi việc",
+  damageKind: "Báo hỏng",
+  vehicle: "Xe",
+  allVehicles: "Mọi xe",
+  clear: "Bỏ lọc",
+  results: (n: number) => `${n} việc`,
+  emptyDone: "Chưa có việc nào xong.",
+  emptyFilter: "Không có việc nào khớp bộ lọc.",
+} as const;
+
+/** Bộ phận hỏng, ghép sau "Hỏng", "Đang sửa". Loại "khác" không có tên bộ phận. */
+export const PART_TEXT: Record<DamageCategory, string> = {
+  tire: "lốp",
+  brake: "phanh",
+  handlebar: "tay lái",
+  chain_pedal: "xích, bàn đạp",
+  broken: "gãy vỡ",
+  other: "",
+};

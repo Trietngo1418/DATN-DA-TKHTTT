@@ -1,0 +1,158 @@
+// Truy vấn và các bước của "Việc cần làm". Danh sách nằm dưới khóa Cảnh báo nên sự kiện SSE của Cảnh báo
+// làm mới luôn; Báo hỏng đổi thì `damage/queries` làm mới. Mỗi bước xong hiện thanh "Hoàn tác" ở đáy
+// màn (`snacks`), còn hiệu lực 2 phút ở máy chủ nhưng thanh chỉ đứng vài giây.
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
+import { ApiError, api, unwrap } from "@/api/client";
+import type { components } from "@/api/schema";
+import { errorText } from "@/copy/errors";
+import { JOBS_TEXT as T } from "@/copy/jobs";
+import { MAINTENANCE_BLOCK_TEXT } from "@/copy/vehiclePanel";
+import { createToastStore } from "@/lib/toastStore";
+import { blockReasons } from "../fleet/panelData";
+import { adminKeys } from "../queries";
+import type { Job, JobFilter } from "./jobData";
+
+export const jobKeys = {
+  all: ["staff", "alerts", "jobs"] as const,
+  open: ["staff", "alerts", "jobs", "open"] as const,
+  done: (kind: string, vehicle: string, page: number) =>
+    ["staff", "alerts", "jobs", "done", kind, vehicle, page] as const,
+};
+
+/** Mỗi lần chỉ một thanh: bước mới thay bước cũ. */
+export const snacks = createToastStore(undefined, { ms: 6000, max: 1 });
+
+const POLL_MS = 30_000;
+
+export function useJobs(enabled = true) {
+  return useQuery({
+    queryKey: jobKeys.open,
+    queryFn: () => unwrap(api.GET("/api/v1/staff/jobs")),
+    refetchInterval: POLL_MS,
+    enabled,
+  });
+}
+
+/** Số việc chưa ai làm: chuông và thanh bên. Chưa có dữ liệu thì 0 (huy hiệu không hiện). */
+export function useTodoCount(enabled: boolean): number {
+  return useJobs(enabled).data?.filter((j) => j.todo).length ?? 0;
+}
+
+export function useDoneJobs(f: JobFilter) {
+  return useQuery({
+    queryKey: jobKeys.done(f.kind, f.vehicle, f.page),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/staff/jobs/done", {
+          params: {
+            query: {
+              ...(f.kind ? { kind: f.kind } : {}),
+              ...(f.vehicle ? { vehicle_id: f.vehicle } : {}),
+              page: f.page,
+            },
+          },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+    refetchInterval: POLL_MS,
+  });
+}
+
+/** Bước nào cũng đổi Cảnh báo, Báo hỏng, panel xe và màu xe trên bản đồ. */
+export function useRefreshJobs() {
+  const qc = useQueryClient();
+  return useCallback(
+    () =>
+      Promise.all(
+        [["staff", "alerts"], ["staff", "damage"], ["staff", "vehicle-panel"], adminKeys.fleet].map(
+          (queryKey) => qc.invalidateQueries({ queryKey }),
+        ),
+      ),
+    [qc],
+  );
+}
+
+/** Câu lỗi của một bước: bị chặn thì nói lý do (xe đang có chuyến), còn lại theo mã lỗi. */
+export function stepError(e: unknown): string {
+  const why = blockReasons(e)
+    ?.map((r) => MAINTENANCE_BLOCK_TEXT[r])
+    .join(" ");
+  return why || errorText(e instanceof ApiError ? e.code : null);
+}
+
+export type ReportEdit = components["schemas"]["ReportEditIn"];
+type Undo = () => Promise<unknown>;
+
+async function runStep(j: Job, edit?: ReportEdit): Promise<{ text: string; undo: Undo | null }> {
+  if (j.action === "send_repair" || j.action === "finish_repair") {
+    const path = { vehicle_id: j.vehicle_id };
+    const send = j.action === "send_repair";
+    const { at } = await unwrap(
+      api.POST("/api/v1/staff/vehicles/{vehicle_id}/repair", {
+        params: { path },
+        body: {
+          action: send ? "send" : "finish",
+          // Phiếu vừa đổi từ lúc danh sách tải thì máy chủ dừng, không đóng hộ phiếu chưa ai thấy.
+          report_ids: j.reports.map((r) => r.id),
+          edit,
+        },
+      }),
+    );
+    const text = send
+      ? T.did.stopped(j.vehicle_code)
+      : j.vehicle_status === "maintenance"
+        ? T.did.rentable(j.vehicle_code)
+        : T.did.fixed(j.vehicle_code);
+    return {
+      text,
+      undo: () =>
+        unwrap(
+          api.POST("/api/v1/staff/vehicles/{vehicle_id}/repair/undo", {
+            params: { path },
+            body: { since: at },
+          }),
+        ),
+    };
+  }
+  const params = { path: { alert_id: j.alert_id ?? "" } };
+  if (j.action === "remind_return") {
+    // Tin đã tới máy người thuê: không có gì để hoàn tác.
+    await unwrap(api.POST("/api/v1/staff/alerts/{alert_id}/remind-return", { params }));
+    return { text: T.did.reminded, undo: null };
+  }
+  const undoSince = (since: string | null) =>
+    since
+      ? () => unwrap(api.POST("/api/v1/staff/alerts/{alert_id}/undo", { params, body: { since } }))
+      : null;
+  if (j.action === "done") {
+    const a = await unwrap(api.POST("/api/v1/staff/alerts/{alert_id}/resolve", { params }));
+    return { text: T.did.closed(j.vehicle_code), undo: undoSince(a.resolved_at) };
+  }
+  const a = await unwrap(api.POST("/api/v1/staff/alerts/{alert_id}/claim", { params }));
+  return { text: T.did.claimed(j.vehicle_code), undo: undoSince(a.claimed_at) };
+}
+
+/** Làm bước kế tiếp của một việc. */
+export function useJobStep() {
+  const refresh = useRefreshJobs();
+  return useMutation({
+    mutationFn: ({ job, edit }: { job: Job; edit?: ReportEdit }) => runStep(job, edit),
+    onSuccess: ({ text, undo }) => {
+      snacks.show({
+        title: text,
+        action: undo
+          ? {
+              label: T.undo,
+              onClick: () =>
+                void undo()
+                  .catch((e) => snacks.show({ title: stepError(e) }))
+                  .finally(refresh),
+            }
+          : undefined,
+      });
+    },
+    // Trả promise: nút còn khóa tới khi danh sách mới về, không bấm lặp vào dòng cũ.
+    onSettled: refresh,
+  });
+}

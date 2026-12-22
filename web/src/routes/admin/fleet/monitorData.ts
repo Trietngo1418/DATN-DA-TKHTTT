@@ -1,7 +1,6 @@
-// Dữ liệu việc cần làm trên bản đồ đội xe (story 5.7; K3). Audit 21/12 (quyết định 5B): "việc" là Cảnh
-// báo và Báo hỏng; mọi con số việc trên web quản trị (chuông, thanh bên, tab cơ sở) đếm bằng `jobCounts`
-// trên cùng `/staff/work-queue`, cùng luật với `count_jobs` của backend. Bãi thiếu xe và cách chia nhóm
-// việc nằm ở `boardData`. Hàm thuần, có test.
+// Hàng việc `/staff/work-queue` dùng cho thẻ mã xe trên bản đồ và tab Vận hành (story 5.7; K3): Cảnh báo
+// và Báo hỏng, cùng luật quá hạn với `count_jobs` của backend. Trang Việc cần làm, chuông và thanh bên
+// đọc `/staff/jobs` (`jobs/`). Hàm thuần, có test.
 import type { components } from "@/api/schema";
 import { MONITOR_TEXT as T, TOOLBAR_TEXT } from "@/copy/admin";
 import { ALERT_KIND_TEXT } from "@/copy/alerts";
@@ -49,30 +48,6 @@ export function isCleared(
   return i.kind === "alert" && !i.overdue && late !== null && late > 0;
 }
 
-/** Dòng phụ: "Bãi quảng trường · chờ 2 giờ 10 · nhận trong 3 phút · Hùng". Việc quá hạn (theo cờ
- *  `overdue` của API) thì phần trễ đứng riêng ở đầu dòng và bỏ tuổi việc (một con số thời gian mỗi
- *  dòng). Cảnh báo đã hết điều kiện chỉ ghi tuổi việc. */
-export function workDetail(
-  i: Pick<
-    WorkItem,
-    "station_name" | "age_minutes" | "deadline_at" | "status" | "assignee_name" | "overdue"
-  >,
-  now: number,
-): { text: string; late: string | null } {
-  const parts: string[] = [];
-  if (i.station_name) parts.push(i.station_name);
-  const late = lateMinutes(i, now);
-  let lateText: string | null = null;
-  if (i.overdue && late !== null && late > 0) lateText = T.late(span(late));
-  else {
-    parts.push(T.wait(span(i.age_minutes)));
-    if (late !== null && late <= 0)
-      parts.push(i.status === "new" ? T.claimIn(span(-late)) : T.left(span(-late)));
-  }
-  if (i.assignee_name) parts.push(i.assignee_name);
-  return { text: parts.join(" · "), late: lateText };
-}
-
 /** Việc đếm và hiện trên bản đồ: Cảnh báo và Báo hỏng. Cờ chờ xét nằm ở trang Chuyến. */
 export function isJob(i: Pick<WorkItem, "kind">): boolean {
   return i.kind === "alert" || i.kind === "damage";
@@ -104,22 +79,6 @@ export function jobCounts(
     if (i.overdue) out.overdue += 1;
   }
   return out;
-}
-
-/** Việc của một Cơ sở theo độ trễ: quá hạn lâu nhất trước, rồi việc gấp, rồi theo thứ tự của API;
- *  cảnh báo đã hết điều kiện xếp cuối. */
-export function jobsByLateness(
-  items: readonly WorkItem[],
-  campus: CampusKey,
-  now: number,
-  campusOf?: ReadonlyMap<string, CampusKey>,
-): WorkItem[] {
-  const here = items.filter((i) => isJob(i) && itemCampus(i, campusOf) === campus);
-  const rank = (i: WorkItem) => (i.overdue ? 0 : i.urgent ? 1 : isCleared(i, now) ? 3 : 2);
-  return here
-    .map((i, k) => ({ i, k, late: i.overdue ? (lateMinutes(i, now) ?? 0) : 0 }))
-    .sort((a, b) => rank(a.i) - rank(b.i) || b.late - a.late || a.k - b.k)
-    .map((x) => x.i);
 }
 
 export const campusLabel = (c: string) => TOOLBAR_TEXT.campusName(c);

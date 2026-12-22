@@ -255,8 +255,8 @@ class Alert(Base):
 
     `dedupe_key = <xe>:<loại>`: mỗi khóa tối đa một Cảnh báo chưa "đã xử lý" (partial unique
     index); lần phát hiện sau chỉ cập nhật `last_seen_at`. `cleared_at` ghi lúc điều kiện của
-    luật ngưỡng không còn (Cảnh báo không tự đóng; luật ngưỡng chỉ mở lại khóa đã xử lý khi điều
-    kiện đã hết ít nhất một lần).
+    luật ngưỡng không còn (loại nào hết điều kiện thì tự đóng: `alerts.SELF_CLOSING`); luật ngưỡng
+    chỉ mở lại khóa đã xử lý khi điều kiện đã hết ít nhất một lần.
     """
 
     __tablename__ = "alert"

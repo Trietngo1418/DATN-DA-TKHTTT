@@ -10,9 +10,10 @@ sau commit, chỉ tới đúng người nhận qua SSE.
 """
 
 import uuid
+from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -60,6 +61,15 @@ async def notify(
         ),
     )
     return n
+
+
+async def withdraw(session: AsyncSession, dedupe_key: str, since: datetime) -> None:
+    """Rút thông báo gửi từ `since` (nhân viên hoàn tác ngay việc vừa bấm)."""
+    await session.execute(
+        delete(Notification).where(
+            Notification.dedupe_key == dedupe_key, Notification.created_at >= since
+        )
+    )
 
 
 async def unread_count(session: AsyncSession, recipient_id: uuid.UUID) -> int:

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api, unwrap } from "@/api/client";
+import { jobKeys } from "../jobs/queries";
 import { adminKeys } from "../queries";
 
 const RUN_POLL_MS = 2_000;
@@ -74,6 +75,7 @@ export function useEnterMaintenance() {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: mlKeys.risk });
       qc.invalidateQueries({ queryKey: adminKeys.fleet });
+      qc.invalidateQueries({ queryKey: jobKeys.all });
     },
   });
 }

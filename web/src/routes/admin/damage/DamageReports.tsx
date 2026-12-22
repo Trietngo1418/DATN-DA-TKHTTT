@@ -1,20 +1,13 @@
-// Phiếu hỏng (QT-09 danh sách, QT-10 chi tiết phiếu; story 7.1 + 7.3, FR-19, FR-26, UC31, UC33).
-// Audit 21/12: tiêu đề chi tiết là mã xe và mô tả (F-19); phiếu còn mở mà xe vẫn cho thuê thì có dải
-// cảnh báo kèm nút "Vào bảo trì" (F-20); một nút tô đầy theo bước: phiếu mới "Nhận việc", đang xử lý
-// "Đóng phiếu" kèm "Lưu thay đổi" viền (F-21).
-// Danh sách (luật bố cục R11.2): một thẻ kéo tới đáy, bảng phiếu theo "Chưa xong · Quá hạn · Đã xong",
-// mỗi ô một dòng. Bấm phiếu mở trang chi tiết (`?phieu=`, R11.3): 8 cột trái là định danh (mã, ảnh, mô
-// tả, xe, người báo, hạn) và lịch sử phiếu; 4 cột phải là xử lý (gợi ý AI, loại lỗi, mức, trạng thái chỉ
-// đi tới, ghi chú nội bộ, nút chính "Xác nhận và nhận việc" hoặc "Lưu thay đổi", "Đóng phiếu").
-// Bộ lọc và phiếu đang mở nằm trên URL (`?xem=`, `?phieu=`, `?trang=`).
-import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router";
+// Chi tiết một phiếu hỏng (QT-10; story 7.1 + 7.3, FR-19, FR-26, UC31, UC33), mở từ Việc cần làm qua
+// `?phieu=`. Làm lại 22/12: nút chính là bước kế tiếp của xe ("Đưa đi sửa", "Đã sửa xong"), cùng nút với
+// danh sách; nhận phiếu, trạng thái, bảo trì do hệ thống ghi. "Lưu thay đổi" chốt loại lỗi, mức, ghi chú.
+import { type ReactNode, useId, useState } from "react";
+import { Link } from "react-router";
 import { ApiError } from "@/api/client";
 import { Badge, type BadgeTone } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
 import { Icon } from "@/components/Icon";
-import { SegmentedToggle } from "@/components/SegmentedToggle";
 import { SHELL_TEXT } from "@/copy/admin";
 import {
   DAMAGE_CATEGORIES,
@@ -25,31 +18,17 @@ import {
 } from "@/copy/damage";
 import { errorText } from "@/copy/errors";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { PANEL_TEXT } from "@/copy/vehiclePanel";
 import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AiSuggestion } from "../AiSuggestion";
-import { ConfirmPair } from "../ConfirmPair";
-import { useSetMaintenance } from "../fleet/panelQueries";
+import { JobButton } from "../jobs/JobButton";
+import { useJobs } from "../jobs/queries";
+import { ADMIN_PATHS } from "../nav";
 import { useFleet, usePermissions } from "../queries";
-import { AdminToolbar, usePerms } from "../shell";
+import { AdminToolbar } from "../shell";
+import { Card, CardTitle, inputClass } from "../ui";
 import {
-  Card,
-  CardTitle,
-  inputClass,
-  ListBody,
-  ListCard,
-  ListEmpty,
-  ListFilters,
-  ListPager,
-  linkClass,
-  tdClass,
-  thClass,
-} from "../ui";
-import {
-  ageOf,
   changeBits,
-  closeProblem,
   type DamageDetail,
   type DamageReport,
   type DamageSeverity,
@@ -60,29 +39,12 @@ import {
   draftOf,
   dueAt,
   isOverdue,
-  minutesSince,
-  overdueFirst,
   patchOf,
-  readPage,
-  readView,
   reportCode,
   reportTitle,
   stepFor,
 } from "./damageData";
-import {
-  DONE_PAGE_SIZE,
-  OPEN_CAP,
-  useDamageStream,
-  useDoneReports,
-  useOpenReports,
-  usePatchReport,
-  useReport,
-} from "./queries";
-
-/** Ngày ở cột hẹp: hôm nay thì giờ, ngày khác chỉ ngày. */
-function day(at: string): string {
-  return formatDate(new Date()) === formatDate(at) ? formatTime(at) : formatDate(at).slice(0, 5);
-}
+import { useDamageStream, usePatchReport, useReport } from "./queries";
 
 /** Giờ hôm nay; ngày khác kèm ngày. */
 function when(at: string): string {
@@ -107,235 +69,21 @@ export function ReportChip({ r, now }: { r: DamageReport; now: number }) {
   );
 }
 
-/** Đồng hồ phút cho cột tuổi / hạn: dữ liệu không đổi thì tuổi phiếu vẫn chạy. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 60_000);
-    return () => window.clearInterval(t);
-  }, []);
-  return now;
-}
-
-export function DamageReports() {
-  const [params] = useSearchParams();
-  const picked = params.get("phieu");
-  useDamageStream();
-  return picked ? <DamageDetailPage id={picked} /> : <DamageList />;
-}
-
-function DamageList() {
-  const [params, setParams] = useSearchParams();
-  const view = readView(params);
-  const page = readPage(params);
-
-  const open = useOpenReports();
-  const done = useDoneReports(page, view === "done");
-  const now = useNow();
-  // Việc quá hạn lên đầu danh sách (EXPERIENCE.md, trạng thái "Quá hạn"); còn lại mới nhất trước.
-  const openItems = useMemo(() => overdueFirst(open.data?.items ?? [], now), [open.data, now]);
-  const overdueItems = useMemo(() => openItems.filter((r) => isOverdue(r, now)), [openItems, now]);
-  const list = view === "done" ? done : open;
-  const items: DamageReport[] =
-    view === "done" ? (done.data?.items ?? []) : view === "overdue" ? overdueItems : openItems;
-
-  const set = (patch: Record<string, string | null>) => {
-    const next = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(patch)) {
-      if (v == null) next.delete(k);
-      else next.set(k, v);
-    }
-    setParams(next, { replace: true });
-  };
-  const hrefOf = (id: string) => {
-    const next = new URLSearchParams(params);
-    next.set("phieu", id);
-    return `?${next.toString()}`;
-  };
-
-  const pages = done.data ? Math.max(1, Math.ceil(done.data.total / DONE_PAGE_SIZE)) : 1;
-  // Số phiếu của mục đang xem đã nằm trên nút lọc; chỉ ghi ở cuối thanh khi nút không có số.
-  const count =
-    view === "done"
-      ? done.data
-        ? T.count(done.data.total)
-        : null
-      : open.data && open.data.total > OPEN_CAP
-        ? T.capped(OPEN_CAP, open.data.total)
-        : null;
-
-  return (
-    <>
-      <title>{SHELL_TEXT.title(T.screen)}</title>
-      <AdminToolbar title={T.screen} />
-      <ListCard aria-label={T.list}>
-        <ListFilters count={count}>
-          <SegmentedToggle
-            label={T.views}
-            value={view}
-            onValueChange={(v) => set({ xem: v === "open" ? null : v, trang: null })}
-            className="bg-mist"
-            options={[
-              // Chưa có số thì chỉ hiện nhãn, không báo "0" sai lúc đang tải.
-              { value: "open", label: open.data ? T.open(open.data.total) : T.openPlain },
-              {
-                value: "overdue",
-                label: open.data ? T.overdue(overdueItems.length) : T.overduePlain,
-              },
-              { value: "done", label: T.done },
-            ]}
-          />
-        </ListFilters>
-        {list.isPending ? (
-          <ListSkeleton />
-        ) : list.isError && !list.data ? (
-          <p role="alert" className="mt-4 text-body-md text-danger-strong">
-            {T.loadError}
-          </p>
-        ) : (
-          <ListBody
-            dim={done.isPlaceholderData}
-            head={
-              <>
-                <th className={thClass}>{T.col.report}</th>
-                <th className={thClass}>{T.col.vehicle}</th>
-                <th className={thClass}>{T.col.reporter}</th>
-                <th className={thClass}>{T.col.kind}</th>
-                {view === "done" ? (
-                  <th className={thClass}>{T.col.status}</th>
-                ) : (
-                  <>
-                    <th className={thClass}>{T.col.age}</th>
-                    <th className={thClass}>{T.col.due}</th>
-                    <th className={thClass}>{T.col.status}</th>
-                  </>
-                )}
-              </>
-            }
-            empty={
-              items.length === 0 ? (
-                <ListEmpty
-                  text={
-                    view === "open"
-                      ? T.emptyOpen
-                      : view === "overdue"
-                        ? T.emptyOverdue
-                        : T.emptyDone
-                  }
-                  action={
-                    <Button
-                      variant="text"
-                      size="md"
-                      onClick={() => set({ xem: view === "open" ? "done" : null, trang: null })}
-                    >
-                      {view === "open" ? T.seeDone : T.seeOpen}
-                    </Button>
-                  }
-                />
-              ) : null
-            }
-          >
-            {items.map((r) => (
-              <ReportRow key={r.id} r={r} now={now} href={hrefOf(r.id)} />
-            ))}
-          </ListBody>
-        )}
-        {view === "done" ? (
-          <ListPager
-            page={page}
-            pages={pages}
-            onPage={(p) => set({ trang: p > 1 ? String(p) : null })}
-          />
-        ) : null}
-      </ListCard>
-    </>
-  );
-}
-
-/** Trang chi tiết một phiếu; "Về danh sách phiếu" giữ bộ lọc và trang đang xem. */
-function DamageDetailPage({ id }: { id: string }) {
-  const [params] = useSearchParams();
-  const { pathname } = useLocation();
+/** Trang chi tiết một phiếu; lối về giữ tab đang xem. */
+export function ReportPage({ id }: { id: string }) {
   const report = useReport(id);
-  const rest = new URLSearchParams(params);
-  rest.delete("phieu");
-  const query = rest.toString();
-  const back = query ? `${pathname}?${query}` : pathname;
+  useDamageStream();
   const title = report.data ? reportTitle(report.data) : T.detail;
   return (
     <>
       <title>{SHELL_TEXT.title(title)}</title>
       <AdminToolbar title={title}>
-        <Link to={back} className={cn(linkClass, "text-body-md")}>
-          {T.back}
-        </Link>
+        <Button variant="ghost" size="md" asChild>
+          <Link to={ADMIN_PATHS.jobs}>{T.back}</Link>
+        </Button>
       </AdminToolbar>
       <ReportDetail key={id} id={id} />
     </>
-  );
-}
-
-function ListSkeleton() {
-  return (
-    <div role="status" className="mt-4 flex flex-col gap-3">
-      <span className="sr-only">{T.loading}</span>
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="h-12 animate-pulse rounded-sm bg-mist motion-reduce:animate-none" />
-      ))}
-    </div>
-  );
-}
-
-function ReportRow({ r, now, href }: { r: DamageReport; now: number; href: string }) {
-  const late = isOverdue(r, now);
-  const due = new Date(dueAt(r)).toISOString();
-  const resolved = r.status === "resolved";
-  return (
-    <tr className="relative h-11 hover:bg-mist">
-      <td className={cn(tdClass, "whitespace-nowrap")}>
-        {/* Cả hàng bấm được: liên kết phủ kín hàng, bàn phím vẫn chỉ dừng một lần mỗi phiếu. */}
-        <Link
-          to={href}
-          className="font-semibold text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
-        >
-          {T.code(reportCode(r.id))}
-        </Link>
-      </td>
-      <td className={cn(tdClass, "whitespace-nowrap")}>
-        <span className="font-semibold num">{r.vehicle_code}</span>
-        <span className="text-ink-secondary"> · {VEHICLE_TYPE_TEXT[r.vehicle_type]}</span>
-      </td>
-      <td className={cn(tdClass, "max-w-[200px] truncate")}>
-        {r.reporter_name ?? T.someone}
-        <span className="text-ink-secondary num"> · {day(r.created_at)}</span>
-      </td>
-      <td className={cn(tdClass, "whitespace-nowrap")}>
-        <KindText category={r.category} severity={r.severity} />
-      </td>
-      {resolved ? (
-        <td className={cn(tdClass, "whitespace-nowrap text-ink-secondary num")}>
-          {r.closed_at ? T.closedAt(when(r.closed_at)) : DAMAGE_STATUS_TEXT[r.status]}
-        </td>
-      ) : (
-        <>
-          <td className={cn(tdClass, "whitespace-nowrap num")}>
-            {T.age(ageOf(minutesSince(r.created_at, now)))}
-          </td>
-          <td
-            className={cn(
-              tdClass,
-              "whitespace-nowrap num",
-              late ? "font-semibold text-danger-strong" : "text-ink-secondary",
-            )}
-          >
-            {late ? T.overdueBy(T.age(ageOf(minutesSince(due, now)))) : when(due)}
-          </td>
-          <td className={tdClass}>
-            <ReportChip r={r} now={now} />
-          </td>
-        </>
-      )}
-    </tr>
   );
 }
 
@@ -510,32 +258,25 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
   const noteId = useId();
   const step = stepFor(r, me);
   const patch = usePatchReport(r.id);
+  const job = useJobs().data?.find((j) => j.kind === "repair" && j.vehicle_id === r.vehicle_id);
   const [draft, setDraft] = useState<Draft>(() => draftOf(r));
-  const [tried, setTried] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const body = patchOf(r, draft, step);
-  const closeBody = patchOf(r, { ...draft, status: "resolved" }, step);
-  // Đóng phiếu luôn gửi trạng thái "đã xong", nên xét luật đóng trên bản nháp đã đổi trạng thái.
-  const problem = closeProblem(draft);
   const editable = step === "claim" || step === "edit";
+  // Phiếu chưa ai nhận: lưu là nhận phiếu luôn, nhưng chưa sửa gì thì không có gì để lưu.
+  const changed = patchOf(r, draft, "edit");
+  const body = changed ? patchOf(r, draft, step) : null;
+  // Bấm nút việc khi đang sửa dở: phần sửa đi cùng bước, hoàn tác cũng lùi cùng.
+  const edit = changed
+    ? {
+        report_id: r.id,
+        category: changed.category,
+        severity: changed.severity,
+        internal_note: changed.internal_note,
+      }
+    : undefined;
   const ai = damageAiView(r);
   const change = (p: Partial<Draft>) => {
-    setError(null);
+    patch.reset();
     setDraft((d) => ({ ...d, ...p }));
-  };
-
-  const send = (b: typeof body) => {
-    if (!b) return;
-    setError(null);
-    patch.mutate(b, {
-      onError: (e) => setError(errorText(e instanceof ApiError ? e.code : null)),
-    });
-  };
-  // Đóng phiếu cần có mức; nhận việc và lưu thì không.
-  const close = () => {
-    setTried(true);
-    if (problem) return;
-    send(closeBody);
   };
 
   return (
@@ -566,11 +307,7 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
                 label: DAMAGE_SEVERITY_TEXT[s],
               }))}
             />
-            {tried && problem ? (
-              <p role="alert" className="m-0 text-body-md text-danger-strong">
-                {T.severityRequired}
-              </p>
-            ) : draft.severity === "major" && r.severity !== "major" ? (
+            {draft.severity === "major" && r.severity !== "major" ? (
               <p className="m-0 text-body-md text-ink-secondary">{T.majorEffect}</p>
             ) : r.severity === "major" && draft.severity === "minor" ? (
               <p className="m-0 text-body-md text-ink-secondary">{T.downgrade}</p>
@@ -590,29 +327,18 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
             />
           </div>
           <div className="flex flex-col gap-2 border-line border-t pt-4">
-            {step === "claim" ? (
-              <Button size="lg" onClick={() => send(body)} disabled={patch.isPending}>
-                {T.claim}
-              </Button>
-            ) : (
-              <>
-                <p className="m-0 text-body-md text-ink-secondary">{T.closeNotice}</p>
-                <Button size="lg" onClick={close} disabled={patch.isPending}>
-                  {T.close}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="lg"
-                  onClick={() => send(body)}
-                  disabled={patch.isPending || !body}
-                >
-                  {T.save}
-                </Button>
-              </>
-            )}
-            {error ? (
+            {job ? <JobButton job={job} primary size="lg" edit={edit} /> : null}
+            <Button
+              variant="ghost"
+              size="lg"
+              onClick={() => body && patch.mutate(body)}
+              disabled={patch.isPending || !body}
+            >
+              {T.save}
+            </Button>
+            {patch.isError ? (
               <p role="alert" className="m-0 text-body-md text-danger-strong">
-                {error}
+                {errorText(patch.error instanceof ApiError ? patch.error.code : null)}
               </p>
             ) : null}
           </div>
@@ -640,62 +366,28 @@ function Handling({ r, className }: { r: DamageDetail; className?: string }) {
             <Fact label={T.status}>{DAMAGE_STATUS_TEXT[r.status]}</Fact>
             {r.internal_note ? <Fact label={T.note}>{r.internal_note}</Fact> : null}
           </dl>
+          {step === "other" && job ? <JobButton job={job} primary size="lg" /> : null}
         </div>
       )}
     </div>
   );
 }
 
-/** Xe còn cho thuê được trong lúc phiếu chưa xong (F-20): dải cảnh báo, kèm nút vào bảo trì khi có quyền. */
-const RENTING = new Set(["available", "reserved", "in_use"]);
+/** Xe còn cho thuê được trong lúc phiếu chưa xong (F-20). Mức nhẹ vẫn cho thuê là đúng luật (FR-26). */
+const RENTING = new Set(["available", "reserved", "in_trip"]);
 
 function StillRenting({ r }: { r: DamageDetail }) {
   const fleet = useFleet();
-  const perms = usePerms();
-  const set = useSetMaintenance(r.vehicle_id);
-  const [error, setError] = useState<string | null>(null);
-  // Bấm lần đầu chỉ hỏi lại tại chỗ, như trang Nguy cơ hỏng.
-  const [asking, setAsking] = useState(false);
   const vehicle = fleet.data?.vehicles.find((v) => v.id === r.vehicle_id);
-  if (r.status === "resolved" || !vehicle || !RENTING.has(vehicle.status)) return null;
+  if (r.status === "resolved" || r.severity === "minor") return null;
+  if (!vehicle || !RENTING.has(vehicle.status)) return null;
   return (
-    <div
+    <p
       role="status"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-danger-surface px-5 py-3"
+      className="m-0 rounded-xl bg-danger-surface px-5 py-3 font-semibold text-body-lg text-ink"
     >
-      <p className="m-0 font-semibold text-body-lg text-ink">{T.stillRenting(r.vehicle_code)}</p>
-      {!perms.has("fleet.command") ? null : asking ? (
-        <ConfirmPair
-          confirm={PANEL_TEXT.enter}
-          pending={set.isPending}
-          onCancel={() => setAsking(false)}
-          onConfirm={() => {
-            setError(null);
-            set.mutate("enter", {
-              onSettled: () => setAsking(false),
-              onError: (e) => setError(errorText(e instanceof ApiError ? e.code : null)),
-            });
-          }}
-        />
-      ) : (
-        <Button
-          variant="ghost"
-          size="md"
-          disabled={set.isPending}
-          onClick={() => {
-            setError(null);
-            setAsking(true);
-          }}
-        >
-          {PANEL_TEXT.enter}
-        </Button>
-      )}
-      {error ? (
-        <p role="alert" className="m-0 w-full text-body-md text-danger-strong">
-          {error}
-        </p>
-      ) : null}
-    </div>
+      {T.stillRenting(r.vehicle_code)}
+    </p>
   );
 }
 

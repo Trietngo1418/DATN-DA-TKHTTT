@@ -1,13 +1,12 @@
 // Web quản trị (`/admin/*`, AD-25): vỏ theo vai trò và các màn con. Route con khai bằng <Routes> lồng
 // trong gói tải lười của khu, nên `router.tsx` không phải đổi khi thêm màn.
 import type { ReactNode } from "react";
-import { Navigate, Route, Routes } from "react-router";
-import { Alerts } from "./alerts/Alerts";
+import { Navigate, Route, Routes, useLocation } from "react-router";
 import { Stations } from "./catalog/Stations";
 import { Tariffs } from "./catalog/Tariffs";
 import { Zones } from "./catalog/Zones";
-import { DamageReports } from "./damage/DamageReports";
 import { FleetMap } from "./fleet/FleetMap";
+import { Jobs } from "./jobs/Jobs";
 import { Complaints } from "./money/Complaints";
 import { ADMIN_PATHS, type Perm } from "./nav";
 import { AuditLog } from "./people/AuditLog";
@@ -31,18 +30,24 @@ function gate(perms: readonly Perm[], screen: ReactNode) {
   return <RequirePerms perms={perms}>{screen}</RequirePerms>;
 }
 
+/** Cảnh báo và Phiếu hỏng gộp thành Việc cần làm (22/12): đường dẫn cũ vẫn mở đúng phiếu. */
+function ToJobs() {
+  return <Navigate to={{ pathname: ADMIN_PATHS.jobs, search: useLocation().search }} replace />;
+}
+
 export default function AdminArea() {
   return (
     <Routes>
       <Route element={<AdminShell />}>
         <Route index element={gate(["fleet.view"], <FleetMap />)} />
-        <Route path="canh-bao" element={gate(["alert.handle"], <Alerts />)} />
+        <Route path="viec-can-lam" element={gate(["alert.handle", "damage.handle"], <Jobs />)} />
+        <Route path="canh-bao" element={<ToJobs />} />
+        <Route path="bao-hong" element={<ToJobs />} />
         <Route path="xe">
           <Route index element={gate(["vehicles.view"], <Vehicles />)} />
           <Route path=":id" element={gate(["vehicles.view"], <VehicleDetail />)} />
         </Route>
         <Route path="nguy-co-hong" element={gate(["forecast.view"], <FailureRisk />)} />
-        <Route path="bao-hong" element={gate(["damage.handle"], <DamageReports />)} />
         <Route path="chuyen">
           <Route index element={gate(["trips.view"], <Trips />)} />
           <Route path=":id" element={gate(["trips.view"], <TripDetail />)} />

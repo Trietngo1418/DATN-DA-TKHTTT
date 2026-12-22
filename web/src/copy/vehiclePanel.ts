@@ -67,7 +67,6 @@ export const PANEL_TEXT = {
   /** Bảo trì. */
   maintenance: "Bảo trì",
   enter: "Vào bảo trì",
-  exit: "Ra bảo trì",
   inMaintenance: (since: string, who: string | null) =>
     who ? `từ ${since} · ${who}` : `từ ${since}`,
   byDamage: "Do báo hỏng nặng",
@@ -81,5 +80,5 @@ export const PANEL_TEXT = {
 /** Lý do nút bảo trì bị chặn (backend `MAINTENANCE_BLOCKED`, `details.reasons`). */
 export const MAINTENANCE_BLOCK_TEXT: Record<MaintenanceBlock, string> = {
   VEHICLE_IN_TRIP: "Xe đang có chuyến, trả xe xong mới vào bảo trì được.",
-  MAJOR_DAMAGE_OPEN: "Còn báo hỏng nặng chưa xong. Đóng phiếu rồi mới đưa xe ra khỏi bảo trì.",
+  MAJOR_DAMAGE_OPEN: "Còn báo hỏng nặng chưa xong. Sửa xong thì xe mới cho thuê lại được.",
 };
