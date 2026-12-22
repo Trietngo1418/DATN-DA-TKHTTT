@@ -37,10 +37,18 @@ export function isChecked(i: Checked, dataEnd: string | null | undefined): boole
   );
 }
 
-/** Xe còn phải kiểm; bản đồ và tab Vận hành dùng để không chở các xe này. */
-export function toCheck(list: Pick<RiskList, "items" | "data_end"> | undefined): RiskItem[] {
-  return (list?.items ?? []).filter(
-    (i) => i.rank <= TOP && i.status !== "maintenance" && !isChecked(i, list?.data_end),
+/** Xe còn phải kiểm; bản đồ và tab Vận hành dùng để không chở các xe này. Xe đã kiểm mà lại có báo hỏng
+ *  chưa ai nhận thì vẫn phải giữ lại. */
+export function toCheck(
+  list: Pick<RiskList, "items" | "data_end" | "unclaimed"> | undefined,
+): RiskItem[] {
+  if (!list) return [];
+  const reported = new Set((list.unclaimed ?? []).map((u) => u.vehicle_id));
+  return list.items.filter(
+    (i) =>
+      i.rank <= TOP &&
+      i.status !== "maintenance" &&
+      (!isChecked(i, list.data_end) || reported.has(i.vehicle_id)),
   );
 }
 
@@ -66,31 +74,45 @@ function factorReason(f: Factor): RiskReason {
   return { pre: f.label, value: `${formatNumber(Math.round(f.value))} ${f.unit}`.trim() };
 }
 
-/** Lý do chính trên dòng xe: yếu tố nặng nhất; là báo hỏng thì nói luôn chỗ lặp lại nhiều nhất. */
-export function mainReason(i: Pick<RiskItem, "factors" | "damage_kinds">): RiskReason | null {
-  const [f] = i.factors;
-  if (!f) return null;
+const SINCE_REPAIR = new Set(["km_since_maintenance", "trips_since_maintenance"]);
+
+type Reasoned = Pick<RiskItem, "factors" | "damage_kinds" | "last_repair_at" | "status">;
+
+/** Yếu tố còn đúng lúc này: xe vừa kiểm thì quãng đường "từ lần sửa cuối" của mô hình đã cũ nên bỏ. */
+function liveFactors(i: Reasoned, dataEnd: string | null | undefined): Factor[] {
+  const fresh = isChecked(i, dataEnd);
+  return i.factors.filter((f) => !(fresh && SINCE_REPAIR.has(f.code)));
+}
+
+/** Chỗ bị báo hỏng lặp lại nhiều nhất; dưới 2 lần thì chưa phải một chỗ hay hỏng. */
+function repeatedSpot(i: Pick<RiskItem, "damage_kinds">) {
   const top = damageSpots(i)[0];
-  if (f.code === "damage_reports_90d" && top && top.count >= 2)
+  return top && top.count >= 2 ? top : null;
+}
+
+/** Lý do chính trên dòng xe: yếu tố nặng nhất; là báo hỏng thì nói luôn chỗ lặp lại nhiều nhất. */
+export function mainReason(i: Reasoned, dataEnd: string | null | undefined): RiskReason | null {
+  const [f] = liveFactors(i, dataEnd);
+  if (!f) return null;
+  const top = repeatedSpot(i);
+  if (f.code === "damage_reports_90d" && top)
     return T.reported(DAMAGE_CATEGORY_TEXT[top.category].toLowerCase(), top.count);
   return factorReason(f);
 }
 
-const SINCE_REPAIR = new Set(["km_since_maintenance", "trips_since_maintenance"]);
-
-/** Các yếu tố còn lại ở khung bên phải; số lần báo hỏng đã nằm trên hình xe. Xe vừa kiểm thì quãng
- *  đường "từ lần sửa cuối" của mô hình đã cũ nên bỏ. */
+/** Các yếu tố còn lại ở khung bên phải. Tổng số lần báo hỏng chỉ bỏ khi dòng xe cũng nói theo chỗ hỏng
+ *  trên hình; dòng xe nói tổng thì khung phải có tổng. */
 export function sideReasons(
-  i: Pick<RiskItem, "factors" | "damage_kinds" | "last_repair_at" | "status">,
+  i: Reasoned,
   dataEnd: string | null | undefined,
-): { label: string; value: string }[] {
-  const fresh = isChecked(i, dataEnd);
-  const drawn = damageSpots(i).length > 0;
-  return i.factors
+): { code: string; label: string; value: string }[] {
+  const drawn = repeatedSpot(i) !== null;
+  return liveFactors(i, dataEnd)
     .filter((f) => !(drawn && f.code === "damage_reports_90d"))
-    .filter((f) => !(fresh && SINCE_REPAIR.has(f.code)))
-    .map(factorReason)
-    .map((r) => ({ label: [r.pre, r.post].filter(Boolean).join(" "), value: r.value }));
+    .map((f) => {
+      const r = factorReason(f);
+      return { code: f.code, label: [r.pre, r.post].filter(Boolean).join(" "), value: r.value };
+    });
 }
 
 /** Loại báo hỏng chỉ ra được chỗ trên xe, nhiều lần nhất trước. "Khác" không chỉ ra chỗ nào nên bỏ. */

@@ -256,7 +256,7 @@ function JobBlock({
 /** Pin yếu mà không có việc nào đang mở (cảnh báo đã bị đóng): vẫn có nút mang đi sạc. */
 function ChargeButton({ car, onDone }: { car: { id: string; code: string }; onDone: () => void }) {
   const perms = usePerms();
-  const step = useStartStep();
+  const step = useStartStep(onDone);
   if (!perms.has("alert.handle")) return null;
   return (
     <div className="mt-3.5 flex flex-col gap-1.5">
@@ -264,7 +264,7 @@ function ChargeButton({ car, onDone }: { car: { id: string; code: string }; onDo
         size="md"
         className="w-full"
         disabled={step.isPending}
-        onClick={() => step.mutate({ kind: "charge", vehicle: car }, { onSuccess: onDone })}
+        onClick={() => step.mutate({ kind: "charge", vehicle: car })}
       >
         {JOBS_TEXT.step.charge}
       </Button>
@@ -282,7 +282,7 @@ function Trio({ p, free, onDone }: { p: VehiclePanelData; free: boolean; onDone:
   const { kind, lockRef, lockBusy, beepBusy, showConfirm, ask, note } = useVehicleCommands(p);
   const blocked = p.maintenance.action === "enter" ? p.maintenance.blocked_reasons : [];
   const command = perms.has("fleet.command");
-  const check = useStartStep();
+  const check = useStartStep(onDone);
   return (
     <div className="mt-3.5 flex flex-col gap-3">
       <fieldset className="grid min-w-0 grid-cols-[auto_auto_auto] gap-2 xl:grid-cols-3">
@@ -317,7 +317,7 @@ function Trio({ p, free, onDone }: { p: VehiclePanelData; free: boolean; onDone:
             size="md"
             className={TRIO}
             disabled={check.isPending}
-            onClick={() => check.mutate({ kind: "check", vehicle: p }, { onSuccess: onDone })}
+            onClick={() => check.mutate({ kind: "check", vehicle: p })}
           >
             {T.check}
           </Button>

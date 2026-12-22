@@ -45,8 +45,9 @@ export const RISK_TEXT = {
   vehicles: (k: number) => `${k} xe`,
   leadPost: "trước khi cho thuê tiếp",
   calmDoing: "Các xe dễ hỏng nhất đều đang được kiểm",
-  calmTrip: "Các xe dễ hỏng nhất đang có chuyến",
+  calmTrip: "Các xe dễ hỏng nhất đều đang có chuyến",
   calmDone: "Đã kiểm hết các xe dễ hỏng nhất",
+  calmMixed: "Không còn xe nào chờ đưa đi kiểm",
   calmNone: "Không có xe nào cần kiểm",
   // Danh sách.
   rowName: (code: string, why: string) => `${code}, ${why}`,
@@ -60,6 +61,7 @@ export const RISK_TEXT = {
   doing: "Đang làm",
   done: "Đã kiểm",
   today: "hôm nay",
+  doneOn: (day: string) => `đã kiểm ${day}`,
   showRest: (k: number) => `Xem ${k} xe còn lại`,
   hideRest: (k: number) => `Ẩn ${k} xe còn lại`,
   // Khung bên phải.
@@ -75,12 +77,13 @@ export const RISK_TEXT = {
     `${left} xe, ${today ? "sáng nay" : "mai"} cần ${need}`,
   // Độ tin.
   trustNone: "Chưa có lần kiểm độ trúng nào",
-  trustTitle: (k: number) => `Cứ 10 xe đầu danh sách, có ${k} xe bị báo hỏng thật`,
+  trustTitle: (k: number) => `Cứ 10 xe đầu danh sách, có ${k} xe bị báo hỏng thật trong 7 ngày`,
   trustModel: "Danh sách AI",
-  trustBase: "Cách cũ: xe chạy nhiều km nhất",
+  trustBase: "Cách cũ: nhiều km nhất từ lần sửa cuối",
   trustRow: (label: string, k: number) => `${label}: ${k} trên 10 xe bị báo hỏng`,
   dataUntil: (day: string) => `Dữ liệu tới ${day}`,
   rerun: "Chạy lại",
   rerunning: "Đang chạy lại",
+  firstRunFailed: "Lần chạy vừa rồi chưa xong, bạn bấm Chạy lại nhé.",
   rerunFailed: "Lần chạy lại chưa xong nên danh sách vẫn là kết quả cũ.",
 } as const;

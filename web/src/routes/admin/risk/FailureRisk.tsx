@@ -3,7 +3,7 @@
 // "Đang làm", cho thuê lại thì xuống "Đã kiểm". Bên phải là vì sao: hình xe chỉ vào chỗ hay hỏng, các dấu
 // hiệu khác, bãi còn mấy xe nếu đưa đi; dưới cùng là độ tin của danh sách. Không hiện điểm `risk` (không
 // phải xác suất). Xe đang mở và cơ sở nằm trên URL.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
@@ -119,21 +119,30 @@ export function FailureRisk() {
       { replace: true },
     );
   };
-  const pulse = (id: string) => {
+  const listRef = useRef<HTMLDivElement>(null);
+  /** Xong một bước: dòng vừa đổi chỗ nháy lên. Nút vừa bấm đã rời màn thì con trỏ bàn phím sang nút của
+   *  xe `to`, hết xe thì về câu đầu, không rơi về đầu trang. */
+  const settle = (id: string, to: string | undefined) => {
     setFlash(null);
-    window.requestAnimationFrame(() => setFlash(id));
+    window.requestAnimationFrame(() => {
+      setFlash(id);
+      const at = document.activeElement;
+      if (at && at !== document.body && !(at as HTMLButtonElement).disabled) return;
+      const row = to ? listRef.current?.querySelector(`[data-car="${to}"]`) : null;
+      const target =
+        row?.querySelector<HTMLElement>("button:not([aria-pressed]):not(:disabled)") ??
+        row?.querySelector<HTMLElement>("button") ??
+        listRef.current?.querySelector<HTMLElement>("h2");
+      target?.focus({ preventScroll: true });
+    });
   };
   const send = (c: Car) => {
-    // Xong thì mở xe kế tiếp: bấm lần lượt mà không phải chọn lại.
-    const next = c.group === "todo" ? todo.find((x) => x !== c) : undefined;
+    // Mở luôn xe kế tiếp để bấm lần lượt; chuyển ngay lúc bấm, không ghi đè lựa chọn trong lúc chờ.
+    const next = c.group === "todo" ? todo.find((x) => x !== c)?.i.vehicle_id : undefined;
+    if (next) setUrl({ car: next });
     check.mutate(
       { kind: "check", vehicle: { id: c.i.vehicle_id, code: c.i.code } },
-      {
-        onSuccess: () => {
-          pulse(c.i.vehicle_id);
-          if (next) setUrl({ car: next.i.vehicle_id });
-        },
-      },
+      { onSuccess: () => settle(c.i.vehicle_id, next) },
     );
   };
   const checkButton = (c: Car, primary: boolean) =>
@@ -157,6 +166,7 @@ export function FailureRisk() {
       now={now}
       selected={c === picked}
       flash={flash === c.i.vehicle_id}
+      dataEnd={list.data?.data_end}
       onPick={() => setUrl({ car: c.i.vehicle_id })}
       action={
         c.group === "trip" ? (
@@ -164,13 +174,19 @@ export function FailureRisk() {
             <StateTag tone="run">{VEHICLE_STATUS_TEXT[c.i.status]}</StateTag>
           </span>
         ) : c.job ? (
-          <JobButton job={c.job} primary={primary} onDone={() => pulse(c.i.vehicle_id)} />
+          <JobButton
+            job={c.job}
+            primary={primary}
+            onDone={() => settle(c.i.vehicle_id, c.i.vehicle_id)}
+          />
         ) : c.group === "todo" ? (
           checkButton(c, primary)
         ) : null
       }
     />
   );
+
+  const calm = [doing, trip, done].filter((g) => g.length).length > 1;
 
   return (
     <>
@@ -221,9 +237,17 @@ export function FailureRisk() {
         <Card className="flex flex-col items-start gap-5">
           <Lead>{canRerun ? T.noRun : T.noRunPlain}</Lead>
           {canRerun ? <RerunButton rerun={rerun} /> : null}
+          {rerun.failed ? (
+            <p role="alert" className="m-0 text-body-md text-danger-strong">
+              {T.firstRunFailed}
+            </p>
+          ) : null}
         </Card>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_312px] items-start gap-4 overflow-y-auto xl:grid-cols-[minmax(0,1fr)_332px]">
+        <div
+          ref={listRef}
+          className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_312px] items-start gap-4 overflow-y-auto xl:grid-cols-[minmax(0,1fr)_332px]"
+        >
           <Card className="px-6 pt-6 pb-5">
             <Lead>
               {todo.length ? (
@@ -231,6 +255,8 @@ export function FailureRisk() {
                   {T.leadPre} <span className="text-danger-strong">{T.vehicles(todo.length)}</span>{" "}
                   {T.leadPost}
                 </>
+              ) : calm ? (
+                T.calmMixed
               ) : doing.length ? (
                 T.calmDoing
               ) : trip.length ? (
@@ -272,11 +298,11 @@ export function FailureRisk() {
                 dataEnd={list.data.data_end}
                 leaves={<Leaves car={picked} fleet={fleet.data} jobs={jobs.data} now={now} />}
               >
-                {picked.group === "rest" &&
-                !picked.job &&
-                !["maintenance", "in_trip", "reserved"].includes(picked.i.status)
-                  ? checkButton(picked, true)
-                  : null}
+                {picked.group !== "rest" ? null : picked.job ? (
+                  <RestJob car={picked} now={now} />
+                ) : ["maintenance", "in_trip", "reserved"].includes(picked.i.status) ? null : (
+                  checkButton(picked, true)
+                )}
               </Why>
             ) : null}
             <Trust data={list.data} rerun={canRerun ? rerun : null} />
@@ -289,7 +315,10 @@ export function FailureRisk() {
 
 function Lead({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="m-0 text-balance font-display-type text-display-sm text-ink uppercase leading-[1.04] num">
+    <h2
+      tabIndex={-1}
+      className="m-0 text-balance font-display-type text-display-sm text-ink uppercase leading-[1.04] num outline-none"
+    >
       {children}
     </h2>
   );
@@ -335,10 +364,23 @@ function CheckButton({
   );
 }
 
+/** Việc đang mở của một xe ngoài 10 xe đầu: xe này không có dòng ở "Đang làm" nên nằm ở khung phải. */
+function RestJob({ car, now }: { car: Car & { job?: Job }; now: number }) {
+  const { say, meta } = useSay(car, now, null);
+  return car.job ? (
+    <>
+      <p className="m-0 font-semibold text-body-lg text-ink num">{say}</p>
+      <p className="m-0 mb-3 text-body-md text-ink-secondary num">{meta}</p>
+      <JobButton job={car.job} primary />
+    </>
+  ) : null;
+}
+
 /** Câu của dòng xe: đang sửa, đang kiểm thì theo Việc cần làm; còn lại là lý do chính của mô hình. */
 function useSay(
   { i, job }: Car,
   now: number,
+  dataEnd: string | null | undefined,
 ): { say: React.ReactNode; name: string; meta: React.ReactNode } {
   const me = usePermissions().data?.user_id ?? null;
   const lot = lotName(i.station_name);
@@ -356,7 +398,7 @@ function useSay(
       name: VEHICLES_TEXT.mood.fixing,
       meta: lot,
     };
-  const r = mainReason(i);
+  const r = mainReason(i, dataEnd);
   return {
     say: r ? (
       <>
@@ -380,23 +422,27 @@ function Row({
   now,
   selected,
   flash,
+  dataEnd,
   onPick,
   action,
 }: {
   car: Car;
   now: number;
+  dataEnd: string | null | undefined;
   selected: boolean;
   flash: boolean;
   onPick: () => void;
   action: React.ReactNode;
 }) {
   const { i, group } = car;
-  const { say, name, meta } = useSay(car, now);
+  const { say, name, meta } = useSay(car, now, dataEnd);
   // Xe đã kiểm và 40 xe còn lại chỉ để tra: một tầng chữ, bên phải là ngày kiểm hoặc tên bãi.
   const slim = group === "done" || group === "rest";
-  const checkedOn = i.last_repair_at ? vnDate(i.last_repair_at) : null;
+  const checked = i.last_repair_at ? vnDate(i.last_repair_at) : null;
+  const checkedOn = checked && (checked === vnDate(new Date(now)) ? T.today : shortDay(checked));
   return (
     <li
+      data-car={i.vehicle_id}
       className={cn(
         "relative isolate grid items-center gap-3 border-line border-t",
         "grid-cols-[20px_52px_minmax(0,1fr)_118px] xl:grid-cols-[24px_128px_minmax(0,1fr)_136px]",
@@ -410,7 +456,7 @@ function Row({
       <button
         type="button"
         aria-pressed={selected}
-        aria-label={T.rowName(i.code, name)}
+        aria-label={T.rowName(i.code, group === "done" && checkedOn ? T.doneOn(checkedOn) : name)}
         onClick={onPick}
         className={cn(
           "cursor-pointer whitespace-nowrap text-left font-semibold text-ink leading-tight num after:absolute after:inset-0 after:content-['']",
@@ -438,13 +484,7 @@ function Row({
       )}
       {slim ? (
         <span className="text-right text-body-md text-ink-secondary num">
-          {group === "rest"
-            ? lotName(i.station_name)
-            : checkedOn === vnDate(new Date(now))
-              ? T.today
-              : checkedOn
-                ? shortDay(checkedOn)
-                : null}
+          {group === "rest" ? lotName(i.station_name) : checkedOn}
         </span>
       ) : action ? (
         <div className="relative z-[1] grid min-w-0">{action}</div>
@@ -496,7 +536,7 @@ function Why({
           </Fact>
         ) : null}
         {sideReasons(i, dataEnd).map((r) => (
-          <Fact key={r.label} label={r.label}>
+          <Fact key={r.code} label={r.label}>
             {r.value}
           </Fact>
         ))}

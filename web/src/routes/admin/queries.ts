@@ -12,6 +12,7 @@ import {
   type VehicleStatusEvent,
   type VehicleTelemetryEvent,
 } from "./fleet/fleetData";
+import { mlKeys } from "./risk/queries";
 
 export type UserRole = components["schemas"]["UserRole"];
 
@@ -67,6 +68,7 @@ export function useFleetStream(): boolean {
         refresh ??= setTimeout(() => {
           refresh = null;
           qc.invalidateQueries({ queryKey: adminKeys.fleet });
+          qc.invalidateQueries({ queryKey: mlKeys.risk });
         }, STATUS_REFRESH_MS);
       }
     });

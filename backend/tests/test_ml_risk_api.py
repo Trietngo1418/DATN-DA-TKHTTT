@@ -211,6 +211,8 @@ def _check_damage_fields(body) -> None:
     assert unclaimed[0]["campus"] == "N"
     assert not [u for u in body["unclaimed"] if u["vehicle_code"] == "N-03"]
     assert by_code["N-03"]["maintenance_since"] is not None
+    # Lần đang mở chưa tính là đã sửa.
+    assert by_code["N-03"]["repairs_90d"] == 0
 
 
 async def _run_with_broken_publisher(sm):

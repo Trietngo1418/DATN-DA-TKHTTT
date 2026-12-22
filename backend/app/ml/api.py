@@ -247,7 +247,11 @@ async def failure_risk(session: SessionDep, _: ForecastViewer) -> FailureRiskLis
                     select(
                         MaintenancePeriod.vehicle_id,
                         func.max(MaintenancePeriod.ended_at),
-                        func.count().filter(MaintenancePeriod.started_at >= since),
+                        # Lần đang mở chưa phải một lần đã sửa xong.
+                        func.count().filter(
+                            MaintenancePeriod.started_at >= since,
+                            MaintenancePeriod.ended_at.is_not(None),
+                        ),
                         func.max(MaintenancePeriod.started_at).filter(
                             MaintenancePeriod.ended_at.is_(None)
                         ),

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, unwrap } from "@/api/client";
 
 const RUN_POLL_MS = 2_000;
+const RISK_POLL_MS = 30_000;
 
 export const mlKeys = {
   risk: ["staff", "ml", "failure-risk"] as const,
@@ -15,6 +16,8 @@ export function useFailureRisk() {
   return useQuery({
     queryKey: mlKeys.risk,
     queryFn: () => unwrap(api.GET("/api/v1/staff/failure-risk")),
+    // Người khác vừa kiểm xong một xe thì xe đó phải rời danh sách ở mọi máy đang mở.
+    refetchInterval: RISK_POLL_MS,
   });
 }
 

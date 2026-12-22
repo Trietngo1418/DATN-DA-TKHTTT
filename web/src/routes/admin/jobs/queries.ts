@@ -63,19 +63,15 @@ export function useDoneJobs(f: JobFilter) {
 /** Bước nào cũng đổi Cảnh báo, Báo hỏng, panel xe và màu xe trên bản đồ. */
 export function useRefreshJobs() {
   const qc = useQueryClient();
-  return useCallback(
-    () =>
-      Promise.all(
-        [
-          ["staff", "alerts"],
-          ["staff", "damage"],
-          ["staff", "vehicle-panel"],
-          mlKeys.risk,
-          adminKeys.fleet,
-        ].map((queryKey) => qc.invalidateQueries({ queryKey })),
+  return useCallback(async () => {
+    // Lần kiểm mới phải về trước: việc vừa đóng mà chưa biết xe đã kiểm thì xe nháy lại chỗ "cần kiểm".
+    await qc.invalidateQueries({ queryKey: mlKeys.risk });
+    await Promise.all(
+      [["staff", "alerts"], ["staff", "damage"], ["staff", "vehicle-panel"], adminKeys.fleet].map(
+        (queryKey) => qc.invalidateQueries({ queryKey }),
       ),
-    [qc],
-  );
+    );
+  }, [qc]);
 }
 
 /** Câu lỗi của một bước: bị chặn thì nói lý do (xe đang có chuyến), còn lại theo mã lỗi. */
@@ -179,18 +175,23 @@ async function startStep(
   };
 }
 
-/** Làm bước kế tiếp của một việc. */
-export function useJobStep() {
-  return useStep(({ job, edit }: { job: Job; edit?: ReportEdit }) => runStep(job, edit));
+/** Làm bước kế tiếp của một việc. `onDone` chạy khi danh sách mới đã về, kể cả lúc nút đã rời màn. */
+export function useJobStep(onDone?: () => void) {
+  return useStep(({ job, edit }: { job: Job; edit?: ReportEdit }) => runStep(job, edit), onDone);
 }
 
-export function useStartStep() {
-  return useStep((s: { kind: "charge" | "check"; vehicle: { id: string; code: string } }) =>
-    startStep(s.kind, s.vehicle),
+export function useStartStep(onDone?: () => void) {
+  return useStep(
+    (s: { kind: "charge" | "check"; vehicle: { id: string; code: string } }) =>
+      startStep(s.kind, s.vehicle),
+    onDone,
   );
 }
 
-function useStep<V>(run: (v: V) => Promise<{ text: string; undo: Undo | null }>) {
+function useStep<V>(
+  run: (v: V) => Promise<{ text: string; undo: Undo | null }>,
+  onDone?: () => void,
+) {
   const refresh = useRefreshJobs();
   return useMutation({
     mutationFn: run,
@@ -209,6 +210,9 @@ function useStep<V>(run: (v: V) => Promise<{ text: string; undo: Undo | null }>)
       });
     },
     // Trả promise: nút còn khóa tới khi danh sách mới về, không bấm lặp vào dòng cũ.
-    onSettled: refresh,
+    onSettled: async (_done, error) => {
+      await refresh();
+      if (!error) onDone?.();
+    },
   });
 }

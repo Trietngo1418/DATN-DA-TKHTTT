@@ -26,7 +26,7 @@ export function JobButton({
 }) {
   const perms = usePerms();
   const me = usePermissions().data?.user_id ?? null;
-  const step = useJobStep();
+  const step = useJobStep(onDone);
   if (!canStep(job, perms, me)) return null;
   // Lỗi chưa tới mức nặng thì xe trả xong mới đưa đi sửa được: nói luôn, không đưa nút bấm là lỗi.
   if (waitsForTrip(job, edit?.severity))
@@ -42,7 +42,7 @@ export function JobButton({
         size={size}
         className="w-full"
         disabled={step.isPending}
-        onClick={() => step.mutate({ job, edit }, { onSuccess: onDone })}
+        onClick={() => step.mutate({ job, edit })}
       >
         {stepLabel(job)}
       </Button>
