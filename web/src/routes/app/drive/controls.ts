@@ -17,8 +17,11 @@ export type Controls = {
   drag: { yaw: number; pitch: number };
   /** Hướng máy ảnh theo cảm biến xoay; null là máy không có hay chưa cho phép. */
   device: Quaternion | null;
-  /** Bước chân đếm được, chưa đi hết. */
+  /** Bước chân đếm được, chưa đi hết; `stepAt` là lúc có bước gần nhất (performance.now). */
   steps: number;
+  stepAt: number;
+  /** Vị trí thật của máy (m) do `track.ts` đo; có thì `device` cũng do nó ghi, thôi đếm bước. */
+  place: { x: number; y: number; z: number } | null;
   /** Phiên WebXR vừa mở, chờ cảnh nhận. */
   session: XRSession | null;
   /** Yêu cầu chụp: cảnh vẽ xong khung kế thì gọi với ảnh. */
@@ -34,6 +37,8 @@ export const newControls = (): Controls => ({
   drag: { yaw: 0, pitch: 0 },
   device: null,
   steps: 0,
+  stepAt: Number.NEGATIVE_INFINITY,
+  place: null,
   session: null,
   shoot: null,
 });

@@ -1,10 +1,13 @@
 // Đi bộ chụp ảnh trả xe trong cảnh 3D: hàm thuần, có test. Màn hình điện thoại là ô cửa nhìn vào cảnh.
 // - Hướng nhìn: cảm biến xoay của máy (`deviceQuaternion`), hoặc kéo ngón tay, chuột.
-// - Bước đi: Android có ARCore thì WebXR cho vị trí thật của máy (xem `xr.ts`). iPhone không cho web biết
-//   vị trí, nên đếm bước từ gia tốc (`StepDetector`): mỗi bước ngoài đời là một bước tới trong cảnh.
+// - Bước đi: Android có ARCore thì WebXR cho vị trí thật của máy (`xr.ts`); iPhone và máy còn lại tính vị trí
+//   từ hình camera (`track.ts`, `carry`). Không cho dùng camera thì đoán từ cảm biến: đếm bước
+//   (`StepDetector`), vừa bước vừa xoay máy theo xe là đang đi vòng quanh xe (`orbit`).
 import { Euler, Quaternion, Vector3 } from "three";
 
 const RAD = Math.PI / 180;
+/** Tầm mắt người đứng chụp (m). */
+export const EYE = 1.55;
 const Z = new Vector3(0, 0, 1);
 const euler = new Euler();
 const tilt = new Quaternion();
@@ -56,8 +59,29 @@ export function walkBy(
   };
 }
 
+/** Quãng máy vừa dời (m, theo hệ của bộ theo dõi) đổi sang cảnh, hai hệ lệch nhau góc `turn`. */
+export function carry(dx: number, dz: number, turn: number): { x: number; z: number } {
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  return { x: dx * c + dz * s, z: dz * c - dx * s };
+}
+
+/** Quay điểm `p` quanh `o` một góc (rad, cùng chiều với yaw): giữ xe giữa khung mà máy xoay bao nhiêu thì
+ * người đã đi vòng quanh xe bấy nhiêu. */
+export function orbit(
+  p: { x: number; z: number },
+  o: { x: number; z: number },
+  angle: number,
+): { x: number; z: number } {
+  const d = carry(p.x - o.x, p.z - o.z, angle);
+  return { x: o.x + d.x, z: o.z + d.z };
+}
+
+/** Góc về khoảng −π…π. */
+export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
 /** Bước chân: gia tốc vượt mức trung bình bao nhiêu (m/s²), hai bước cách nhau ít nhất bao lâu (ms). */
-export const STEP_PEAK = 1.5;
+export const STEP_PEAK = 0.8;
 export const STEP_GAP_MS = 330;
 export const STEP_M = 0.55;
 

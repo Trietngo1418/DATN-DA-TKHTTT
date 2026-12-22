@@ -54,7 +54,8 @@ import {
 } from "./physics";
 import { fitIn, slotNear, slotsAt } from "./slot";
 import { bearing, hasLeft, type Lot, lotAt, lotsOf, RODE_M, targetLot, turnTo } from "./target";
-import { deviceQuaternion, StepDetector } from "./walk";
+import { trackPhone, warmTracker } from "./track";
+import { deviceQuaternion, EYE, StepDetector } from "./walk";
 import { askMotion, canWalkForReal, openWalkSession } from "./xr";
 
 const DriveScene = lazy(() => import("./DriveScene"));
@@ -245,7 +246,11 @@ function Game({
   const [touch] = useState(coarse);
   const [realWalk, setRealWalk] = useState(false);
   useEffect(() => {
-    if (touch) void canWalkForReal().then(setRealWalk);
+    if (!touch) return;
+    void canWalkForReal().then((real) => {
+      setRealWalk(real);
+      if (!real) warmTracker();
+    });
   }, [touch]);
 
   const lots = useMemo(() => lotsOf(stations), [stations]);
@@ -414,6 +419,8 @@ function Game({
 
   // ---- Đỗ xe, xuống xe chụp ảnh ----
   const [walkHint, setWalkHint] = useState<string>(D.walkStick);
+  /** Người chơi cho dùng cảm biến: nghe hướng xoay, đếm bước, rồi mở camera để biết vị trí thật. */
+  const [sensing, setSensing] = useState(false);
   const park = async () => {
     const c = controls.current;
     const at = live.current.state;
@@ -424,6 +431,8 @@ function Game({
     c.stage = "photo";
     c.steps = 0;
     c.device = null;
+    c.place = null;
+    setSensing(false);
     onPhase("photo");
     if (!touch) return;
     // Hai yêu cầu quyền phải nằm trong chính lượt bấm này.
@@ -435,34 +444,55 @@ function Game({
         return;
       }
     }
-    setWalkHint((await askMotion()) ? D.walkSteps : D.walkStick);
+    const ok = await askMotion();
+    setSensing(ok);
+    setWalkHint(ok ? D.walkSteps : D.walkStick);
   };
   const onWalkEnd = useCallback(() => setWalkHint(D.walkStick), []);
 
-  // Cảm biến xoay và đếm bước (không ở WebXR: máy tự lo).
+  // Cảm biến xoay, đếm bước và vị trí thật tính từ camera (không ở WebXR: máy tự lo). Camera chưa bật xong,
+  // hay người chơi không cho, thì hai cái đầu vẫn chạy.
   useEffect(() => {
-    if (phase !== "photo" || walkHint !== D.walkSteps) return;
+    if (phase !== "photo" || !sensing) return;
+    const c = controls.current;
+    const stop = trackPhone(
+      EYE,
+      (p) => {
+        if (!c.place) setWalkHint(D.walkReal);
+        c.device = p.q;
+        c.place = { x: p.x, y: p.y, z: p.z };
+        c.steps = 0;
+      },
+      () => {
+        c.place = null;
+        setWalkHint(D.walkSteps);
+      },
+    );
     const q = new Quaternion();
     const feet = new StepDetector();
     const turn = (e: DeviceOrientationEvent) => {
-      if (e.alpha === null || e.beta === null || e.gamma === null) return;
+      if (c.place || e.alpha === null || e.beta === null || e.gamma === null) return;
       const deg = screen.orientation?.angle ?? 0;
-      controls.current.device = deviceQuaternion(q, e.alpha, e.beta, e.gamma, deg);
+      c.device = deviceQuaternion(q, e.alpha, e.beta, e.gamma, deg);
     };
     const shake = (e: DeviceMotionEvent) => {
       const a = e.accelerationIncludingGravity;
-      if (!a || a.x === null || a.y === null || a.z === null) return;
-      if (feet.push(Math.hypot(a.x, a.y, a.z), performance.now()))
-        controls.current.steps = Math.min(3, controls.current.steps + 1);
+      if (c.place || !a || a.x === null || a.y === null || a.z === null) return;
+      const now = performance.now();
+      if (!feet.push(Math.hypot(a.x, a.y, a.z), now)) return;
+      c.steps = Math.min(3, c.steps + 1);
+      c.stepAt = now;
     };
     window.addEventListener("deviceorientation", turn);
     window.addEventListener("devicemotion", shake);
     return () => {
+      stop();
       window.removeEventListener("deviceorientation", turn);
       window.removeEventListener("devicemotion", shake);
-      controls.current.device = null;
+      c.device = null;
+      c.place = null;
     };
-  }, [phase, walkHint]);
+  }, [phase, sensing]);
 
   const photo = useReturnPhoto();
   const endTrip = useEndTrip();

@@ -40,7 +40,7 @@ import {
 } from "./physics";
 import { addInstances, Posts } from "./posts";
 import { arrowOf, cornersOf, mouthOf, openSlots, type Slot, slotNear, slotsAt } from "./slot";
-import { lookYaw, STEP_M, walkBy, yawOf } from "./walk";
+import { carry, EYE, lookYaw, orbit, STEP_M, walkBy, wrap, yawOf } from "./walk";
 
 const VIEW: CampusView = {
   position: [0, 30, 60],
@@ -80,7 +80,13 @@ const CAM_UP = 1.75;
 const CAM_LOOK = 2.4;
 const CAM_FOLLOW = 4.5;
 // Người đi bộ: tầm mắt, tốc độ (m/s), chỗ đứng lúc xuống xe và xa xe nhất (m), khoảng không đi xuyên qua xe.
-const EYE = 1.55;
+/** Một lần đo mà máy dời quá ngần này (m) là bộ theo dõi định vị lại, không phải người đi. */
+const JUMP_M = 0.5;
+/** Đi vòng quanh xe khi chỉ có cảm biến: xe lệch giữa khung tối đa (rad), bước gần nhất cách tối đa (ms),
+ * xoay nhanh hơn mức này (rad/s) thì bước đó là bước vòng, không phải bước tới. */
+const AIM = 0.6;
+const WALKING_MS = 1100;
+const TURNING = 0.25;
 const WALK_MS = 1.5;
 const STAND_OFF = 2.8;
 /** Giữa thân xe cao bao nhiêu (m): lúc xuống xe máy nhìn thẳng vào đó. */
@@ -329,6 +335,10 @@ function Rig({
   const acc = useRef(0);
   const fps = useRef({ t: 0, n: 0 });
   const foot = useRef({ on: false, x: 0, z: 0, y: 0, yaw: 0, pitch: 0, turn: 0, fresh: false });
+  /** Lần đo vị trí máy trước đó, và tầm mắt đang cao hơn mức đứng thẳng bao nhiêu (ngồi xuống thì âm). */
+  const was = useRef<{ x: number; y: number; z: number } | null>(null);
+  const rise = useRef(0);
+  const source = useRef<"drag" | "turn" | "place">("drag");
   const onEventRef = useRef(onEvent);
   onEventRef.current = onEvent;
   const onStepRef = useRef(onStep);
@@ -658,12 +668,20 @@ function Rig({
     return true;
   };
 
+  /** Đi tới (x, z), vướng thì trượt theo từng trục. */
+  const goTo = (s: DriveState, x: number, z: number) => {
+    const f = foot.current;
+    if (!stepTo(s, x, z) && !stepTo(s, x, f.z)) stepTo(s, f.x, z);
+  };
+
   /** Xuống xe: đứng chếch bên hông, cả chiếc xe trong tầm nhìn; bên nào vướng tường thì thử bên khác. */
   const getOff = (s: DriveState) => {
     const w = world.current;
     const f = foot.current;
     f.on = true;
     f.fresh = true;
+    was.current = null;
+    rise.current = 0;
     f.pitch = -Math.atan2(EYE - BODY_MID, STAND_OFF);
     for (const deg of [115, -115, 70, -70, 160, -160, 25]) {
       const a = s.yaw + (deg * Math.PI) / 180;
@@ -739,6 +757,12 @@ function Rig({
       }
       return;
     }
+    // Đổi nguồn đo (kéo tay, cảm biến xoay, vị trí thật): giữ hướng đang nhìn, lấy mốc mới. Cảm biến lên
+    // tiếng sau lúc xuống xe vài nhịp, không lấy mốc lại thì màn nhảy sang hướng la bàn, xe văng khỏi khung.
+    const now = c.place ? "place" : c.device ? "turn" : "drag";
+    if (now !== source.current) f.fresh = true;
+    source.current = now;
+    const from = f.yaw;
     // Hướng nhìn: cảm biến xoay (lấy hướng lúc xuống xe làm mốc), cộng phần kéo tay.
     if (c.device) {
       const q = yawOf(c.device);
@@ -751,9 +775,33 @@ function Rig({
       f.pitch = Math.min(1.2, Math.max(-1.3, f.pitch + c.drag.pitch));
       camera.rotation.set(f.pitch, f.yaw, 0, "YXZ");
     }
+    const turned = f.fresh ? 0 : wrap(f.yaw - from - c.drag.yaw);
     f.fresh = false;
     c.drag.yaw = 0;
     c.drag.pitch = 0;
+    if (c.place) {
+      // Máy dời bao nhiêu ngoài đời thì người trong cảnh dời bấy nhiêu, kể cả đi ngang, lùi, ngồi xuống.
+      const p = was.current;
+      if (p) {
+        const d = carry(c.place.x - p.x, c.place.z - p.z, f.turn);
+        // Bộ theo dõi định vị lại thì nhảy một đoạn: bỏ qua, không kéo người đi theo.
+        if (Math.hypot(d.x, d.z) < JUMP_M && (d.x || d.z)) goTo(s, f.x + d.x, f.z + d.z);
+        if (Math.abs(c.place.y - p.y) < JUMP_M)
+          rise.current = Math.min(0.4, Math.max(-1.1, rise.current + c.place.y - p.y));
+        p.x = c.place.x;
+        p.y = c.place.y;
+        p.z = c.place.z;
+      } else was.current = { ...c.place };
+    } else {
+      was.current = null;
+      // Không có vị trí thật: đang bước mà máy vẫn chĩa về xe rồi xoay dần là đang đi vòng quanh xe.
+      const facing = Math.abs(wrap(lookYaw(f.x, f.z, s.x, s.z) - from)) < AIM;
+      if (turned && facing && performance.now() - c.stepAt < WALKING_MS) {
+        const p = orbit(f, s, turned);
+        goTo(s, p.x, p.z);
+        if (Math.abs(turned) > TURNING * dt) c.steps = 0;
+      }
+    }
     let ahead = c.walk.forward * WALK_MS * dt;
     if (c.steps > 0) {
       // Một bước ngoài đời trải ra khoảng 0,3 giây cho êm.
@@ -764,12 +812,12 @@ function Rig({
     const side = c.walk.side * WALK_MS * dt;
     if (ahead || side) {
       const p = walkBy(f, f.yaw, ahead, side);
-      // Vướng thì trượt theo từng trục.
-      if (!stepTo(s, p.x, p.z) && !stepTo(s, p.x, f.z)) stepTo(s, f.x, p.z);
+      goTo(s, p.x, p.z);
     }
+    const eye = f.y + EYE + rise.current;
     const k = Math.min(1, dt * 12);
-    camera.position.set(f.x, camera.position.y + (f.y + EYE - camera.position.y) * k, f.z);
-    if (Math.abs(camera.position.y - f.y - EYE) > 1) camera.position.y = f.y + EYE;
+    camera.position.set(f.x, camera.position.y + (eye - camera.position.y) * k, f.z);
+    if (Math.abs(camera.position.y - eye) > 1) camera.position.y = eye;
   };
 
   useFrame((_, delta) => {

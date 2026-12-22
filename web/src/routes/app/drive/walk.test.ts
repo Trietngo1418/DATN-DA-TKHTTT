@@ -1,6 +1,6 @@
 import { Quaternion } from "three";
 import { describe, expect, it } from "vitest";
-import { deviceQuaternion, lookYaw, StepDetector, walkBy, yawOf } from "./walk";
+import { carry, deviceQuaternion, lookYaw, orbit, StepDetector, walkBy, wrap, yawOf } from "./walk";
 
 describe("hướng nhìn theo điện thoại", () => {
   it("cầm dựng đứng thì nhìn ngang, xoay máy thì hướng nhìn xoay theo", () => {
@@ -28,6 +28,30 @@ describe("đi trong cảnh", () => {
   });
 });
 
+describe("đi thật ngoài đời", () => {
+  it("máy dời tới phía nó đang nhìn thì người trong cảnh đi tới phía đang nhìn, dù hai hệ lệch nhau", () => {
+    for (const [phone, turn] of [
+      [0, 1.1],
+      [0.7, -2],
+      [-1.4, 0.3],
+    ] as const) {
+      const d = carry(-Math.sin(phone), -Math.cos(phone), turn);
+      const want = walkBy({ x: 0, z: 0 }, phone + turn, 1, 0);
+      expect(d.x).toBeCloseTo(want.x, 6);
+      expect(d.z).toBeCloseTo(want.z, 6);
+    }
+  });
+
+  it("đi vòng quanh xe: xe vẫn nằm giữa khung, khoảng cách không đổi", () => {
+    const car = { x: 5, z: -3 };
+    const me = { x: 7, z: -1 };
+    const yaw = lookYaw(me.x, me.z, car.x, car.z);
+    const p = orbit(me, car, 0.8);
+    expect(Math.hypot(p.x - car.x, p.z - car.z)).toBeCloseTo(Math.hypot(2, 2), 6);
+    expect(wrap(lookYaw(p.x, p.z, car.x, car.z) - yaw - 0.8)).toBeCloseTo(0, 6);
+  });
+});
+
 describe("đếm bước", () => {
   it("đi bốn bước thì đếm bốn, cầm yên thì không", () => {
     const d = new StepDetector();
@@ -37,5 +61,13 @@ describe("đếm bước", () => {
     for (let t = 1000; t < 3000; t += 16)
       if (d.push(9.8 + 3 * Math.sin(((t - 1000) / 500) * 2 * Math.PI), t)) n++;
     expect(n).toBe(4);
+  });
+
+  it("bước chậm, cầm máy hai tay cho êm vẫn đếm được", () => {
+    const d = new StepDetector();
+    let n = 0;
+    for (let t = 0; t < 4000; t += 16)
+      if (d.push(9.8 + 1.2 * Math.sin((t / 800) * 2 * Math.PI), t)) n++;
+    expect(n).toBe(5);
   });
 });

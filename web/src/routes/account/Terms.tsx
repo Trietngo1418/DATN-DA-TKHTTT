@@ -22,6 +22,15 @@ export default function Terms() {
           </li>
         ))}
       </ol>
+      {/* Bộ theo dõi vị trí điện thoại lúc chụp ảnh trả xe: giấy phép buộc ghi tên và dẫn tới bản đầy đủ. */}
+      <a
+        href="/xr8/LICENSE.txt"
+        target="_blank"
+        rel="noreferrer"
+        className="mt-6 inline-flex min-h-11 items-center text-body-sm text-ink-secondary hover:underline focus-visible:underline"
+      >
+        {T.tracker}
+      </a>
       {canGoBack ? (
         <Button variant="ghost" className="mt-8 w-full" onClick={() => navigate(-1)}>
           {T.back}

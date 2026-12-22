@@ -67,6 +67,7 @@ export const TERMS_TEXT = {
     "Xe hỏng giữa đường thì báo hỏng trong app. Thấy cước sai thì gửi khiếu nại để được xem lại.",
   ],
   back: "Quay lại",
+  tracker: "8th Wall XR Engine © 2026 Niantic Spatial, Inc.", // copy-ok: ghi nguồn bắt buộc theo giấy phép
 } as const;
 
 export const ACTIVATE_TEXT = {
