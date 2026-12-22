@@ -276,8 +276,9 @@ export function Street({ ready, wind }: { ready: number; wind: { value: number }
           g,
           trees.map(([s, d]) => {
             const [x, z] = streetPoint(s, d);
-            const h = 9 + rnd() * 2.6;
-            return { x, y: ROAD_Y + 0.16, z, h, w: h * (0.58 + rnd() * 0.14) };
+            // Cây phố thân cao, tán gọn: mặt tiền và bảng hiệu lộ ra dưới tán.
+            const h = 12 + rnd() * 3;
+            return { x, y: ROAD_Y + 0.16, z, h, w: h * (0.42 + rnd() * 0.08) };
           }),
           wind,
         );

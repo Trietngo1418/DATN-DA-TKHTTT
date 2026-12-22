@@ -57,10 +57,10 @@ function partsOf(scene: Mesh["parent"]): Part[] {
   return out;
 }
 
-/** Độ mờ của xe pin yếu: 0 như xe thường, 1 là khối xám nhạt, tắt đèn. Dùng chung cho mọi vật liệu của nó. */
+/** Độ mờ của xe pin yếu: 0 như xe thường, 1 là xe mất màu, sẫm lại, tắt đèn. Dùng chung cho mọi vật liệu của nó. */
 const ghost = { value: 0 };
 
-/** Vật liệu xe pin yếu: như xe thường, ngả dần sang xám nhạt tương phản thấp theo `ghost`. */
+/** Vật liệu xe pin yếu: như xe thường, ngả dần sang xám sẫm theo `ghost`. */
 function faded(x: Material): Material {
   const c = x.clone();
   c.onBeforeCompile = (sh) => {
@@ -71,9 +71,8 @@ function faded(x: Material): Material {
         "#include <color_fragment>",
         `#include <color_fragment>
         {
-          float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
-          float lo = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55 + 0.35 * (hi + lo) * 0.5), uGhost);
+          float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06 + 0.42 * l), uGhost);
         }`,
       )
       .replace(
@@ -243,13 +242,13 @@ export const KTX_ROW: readonly {
   low?: boolean;
 }[] = [
   { slot: 8, code: "N-05", type: "e_scooter", pct: 82 },
-  { slot: 5, code: "N-03", type: "e_scooter", pct: 14, low: true },
-  { slot: 4, code: "N-04", type: "e_scooter", pct: 57 },
-  { slot: 2, code: "N-07", type: "e_bike", pct: 76 },
-  { slot: 1, code: "N-08", type: "bike" },
+  { slot: 7, code: "N-03", type: "e_scooter", pct: 14, low: true },
+  { slot: 6, code: "N-04", type: "e_scooter", pct: 57 },
+  { slot: 5, code: "N-07", type: "e_bike", pct: 76 },
+  { slot: 4, code: "N-08", type: "bike" },
 ];
 const LOW_ROW = KTX_ROW.findIndex((r) => r.low);
-const KTX_SPARE = [0, 15, 14, 13, 12, 11];
+const KTX_SPARE = [0, 1, 2, 15, 14, 13];
 
 /** Mã xe của người thuê trong kịch bản: đi từ Bãi ký túc xá (ô 8) tới Bãi giảng đường (ô 6 của hàng mái che). */
 export const HERO_CODE = "N-05";
@@ -273,6 +272,48 @@ export const GD_BAY_NAME = "Bãi giảng đường";
 export function gdSlot(i: number): { at: [number, number, number]; yaw: number } {
   const [x, z] = planToScene([GD_ROW_X0 + GD_SLOT * (i + 0.5), GD_ROW_Y]);
   return { at: [x, 0.04, z], yaw: GD_YAW };
+}
+
+/** Chương 1: ô đỗ của xe vừa soi xong sáng lên, bạc hà là đi được, đỏ là pin yếu. */
+export function RowGlow() {
+  const fills = useRef<(MeshBasicMaterial | null)[]>([]);
+  const group = useRef<Group>(null);
+  const seen = useRef(KTX_ROW.map(() => 0));
+  useFrame((_, dt) => {
+    const op = blockOpacity("1", live.u);
+    if (group.current) group.current.visible = op > 0.01;
+    KTX_ROW.forEach((_r, i) => {
+      const goal = live.row > i ? 1 : 0;
+      const v = live.reduced ? goal : goal + (seen.current[i] - goal) * Math.exp(-dt / 0.12);
+      seen.current[i] = v;
+      const m = fills.current[i];
+      if (m) m.opacity = 0.62 * op * v;
+    });
+  });
+  return (
+    <group ref={group}>
+      {KTX_ROW.map((r, i) => {
+        const [x, y, z] = ktxSlot(r.slot);
+        return (
+          <group key={r.code} position={[x, y + 0.015, z]} rotation={[0, KTX_YAW, 0]}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[1.9, 0.66]} />
+              <meshBasicMaterial
+                ref={(m) => {
+                  fills.current[i] = m;
+                }}
+                color={r.low ? "#d8453a" : "#8fe38a"}
+                transparent
+                opacity={0}
+                toneMapped={false}
+                depthWrite={false}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
 }
 
 const LEAN = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (7 * Math.PI) / 180);

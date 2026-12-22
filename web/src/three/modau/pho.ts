@@ -224,7 +224,42 @@ export function streetGeometry(blocked: (s: number, side: 1 | -1) => boolean): {
     front("tuong", u + 0.08, u + 0.5, y + 0.06, y + 0.46, 0.325, DARK);
   };
 
-  const house = (w: number) => {
+  /** Hông nhà nhìn thấy từ đường ngang: gờ sàn, cửa sổ nhỏ có ô văng, cục lạnh, ống thoát nước. `x` là mép nhà, `n` hướng ra. */
+  const gable = (x: number, n: 1 | -1, top: number, col: Rgb, trim: Rgb, frame: Rgb) => {
+    const side = (
+      m: PhoMat,
+      o0: number,
+      o1: number,
+      y0: number,
+      y1: number,
+      out: number,
+      c: Rgb,
+    ) => {
+      const X = x + n * out;
+      if (n > 0) quad(m, [X, y0, o1], [X, y0, o0], [X, y1, o0], [X, y1, o1], c);
+      else quad(m, [X, y0, o0], [X, y0, o1], [X, y1, o1], [X, y1, o0], c);
+    };
+    const slab = (o0: number, o1: number, y0: number, y1: number, out: number, c: Rgb) =>
+      box(Math.min(x, x + n * out), Math.max(x, x + n * out), y0, y1, o0, o1, c);
+    side("tuong", -14, 0, 0, top, 0.01, mul(col, 0.97));
+    slab(-14, 0, 0, 0.7, 0.05, mul(CONC, 0.85));
+    for (let y = 3.7; y < top - 1; y += 3.3) {
+      slab(-14, 0, y - 0.12, y + 0.05, 0.08, trim);
+      for (const o of [-3.4, -7.6, -11.4]) {
+        if (r() < 0.22) continue;
+        const [a, b] = [o - 0.6, o + 0.6];
+        side("tuong", a - 0.07, b + 0.07, y + 0.93, y + 2.32, 0.025, frame);
+        side("kinh", a, o - 0.03, y + 1, y + 2.25, 0.04, WHITE);
+        side("kinh", o + 0.03, b, y + 1, y + 2.25, 0.04, WHITE);
+        slab(a - 0.15, b + 0.15, y + 2.36, y + 2.46, 0.45, trim);
+        slab(a - 0.1, b + 0.1, y + 0.84, y + 0.92, 0.12, trim);
+        if (r() < 0.4) slab(b + 0.35, b + 1.1, y + 0.5, y + 1.02, 0.34, WHITE);
+      }
+    }
+    for (const o of [-0.5, -9.6]) slab(o - 0.06, o + 0.06, 0.2, top, 0.12, mul(CONC, 1.25));
+  };
+
+  const house = (w: number, openL: boolean, openR: boolean) => {
     const col = mul(pick(WALLS), 0.9 + r() * 0.12);
     const trim = r() < 0.55 ? WHITE : mul(col, 0.8);
     const frame = pick(RAILS);
@@ -401,6 +436,8 @@ export function streetGeometry(blocked: (s: number, side: 1 | -1) => boolean): {
     quad("tuong", [w, 0, 0], [w, 0, -depth], [w, top, -depth], [w, top, 0], hong);
     quad("tuong", [0, top, 0], [w, top, 0], [w, top, -depth], [0, top, -depth], mul(CONC, 0.9));
     quad("tuong", [w, 0, -depth], [0, 0, -depth], [0, top, -depth], [w, top, -depth], hong);
+    if (openL) gable(0, -1, top, col, trim, frame);
+    if (openR) gable(w, 1, top, col, trim, frame);
     box(0, w, top, top + 0.85, -0.14, 0.12, r() < 0.5 ? trim : col);
     if (r() < 0.6) {
       const h = 2.6;
@@ -454,7 +491,11 @@ export function streetGeometry(blocked: (s: number, side: 1 | -1) => boolean): {
         continue;
       }
       frameAt(fwd ? s : s + w, FRONT, YW);
-      house(w);
+      const [before, after] = [
+        blocked(s - 0.6, side),
+        blocked(s + w + 2.6, side) || s + w > STREET_LEN - 6,
+      ];
+      house(w, fwd ? before : after, fwd ? after : before);
       const k = r();
       if (k < 0.34) {
         const n = 1 + Math.floor(r() * 3);
@@ -497,7 +538,7 @@ export function streetGeometry(blocked: (s: number, side: 1 | -1) => boolean): {
         quad(m, [L, -0.05, WALK], [L, -0.05, -1], [L, 0.165, -1], [L, 0.165, WALK], WHITE);
       }
     }
-    for (let x = 5 + (side > 0 ? 0 : 4); x < STREET_LEN - 4; x += 10 + r() * 3)
+    for (let x = 5 + (side > 0 ? 0 : 4); x < STREET_LEN - 4; x += 15 + r() * 4)
       if (!gap(x)) trees.push([x, side * (ROAD_HALF + 1.1)]);
     // Trụ điện, đèn đường, dây võng.
     const poles: number[] = [];

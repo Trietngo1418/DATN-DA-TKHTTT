@@ -4,11 +4,12 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import {
+  CanvasTexture,
   Color,
+  ImageBitmapLoader,
   LinearMipmapLinearFilter,
   MeshStandardMaterial,
   SRGBColorSpace,
-  TextureLoader,
   Vector4,
 } from "three";
 import type { GroundRect } from "@/three/scene/FarFields";
@@ -92,9 +93,13 @@ export function Earth({ ready, hole }: { ready: number; hole?: GroundRect }) {
     for (const { name, from } of LAYERS) {
       if (ready < from || U[`on_${name}`].value === 1 || U[`${name}_req`]) continue;
       U[`${name}_req`] = { value: 1 };
-      new TextureLoader()
+      // Giải mã ngoài luồng chính: ảnh 3–12 triệu điểm mà giải mã lúc đưa lên card thì phim khựng gần 0,2 giây.
+      new ImageBitmapLoader()
+        .setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none" })
         .loadAsync(`/modau/dat-${name}.webp`)
-        .then((t) => {
+        .then((bmp) => {
+          const t = new CanvasTexture(bmp);
+          t.flipY = false;
           t.colorSpace = SRGBColorSpace;
           t.minFilter = LinearMipmapLinearFilter;
           t.anisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());

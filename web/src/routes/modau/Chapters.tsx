@@ -34,7 +34,7 @@ import {
 import { GD_HERO_SLOT, gdSlot, KTX_ROW } from "@/three/modau/Vehicles";
 import { LECH_3_7 } from "../../../../tools/models/src/campus/plan";
 import { ktxToScene } from "../../../../tools/models/src/ktx/place";
-import { Level, Phone, type PhoneData, type PhoneMode, Tick } from "./Phone";
+import { Level, Phone, type PhoneData, type PhoneMode, Tick, vehicleImage } from "./Phone";
 
 /* ---------- thẻ neo trên cảnh ---------- */
 
@@ -256,6 +256,7 @@ function Anchors({ n }: { n: ModauNumbers }) {
           }}
           className={`md-${a.kind}${a.wideOnly ? " md-wide-only" : ""}`}
           data-low={a.low ? "1" : undefined}
+          data-row={a.row}
           style={
             a.lead
               ? ({
@@ -377,6 +378,46 @@ const SHEETS: readonly {
   { id: "6b", card: closeCard },
 ];
 
+const FLY_MS = 620;
+/**
+ * Chương 1: thẻ ảnh của xe vừa soi xong bay từ chỗ xe đỗ vào đúng dòng của nó trên điện thoại. Xe pin yếu không có thẻ
+ * nào bay đi, nên nhìn là hiểu vì sao app thiếu nó.
+ */
+function flyToPhone(root: HTMLElement, row: number) {
+  const r = KTX_ROW[row];
+  if (!r || r.low) return;
+  const from = root.querySelector(`.md-batt[data-row="${row}"]`)?.getBoundingClientRect();
+  const to = root.querySelector(`.md-list li[data-row="${row}"]`)?.getBoundingClientRect();
+  if (!from || !to || !to.width) return;
+  const el = document.createElement("span");
+  el.className = "md-fly";
+  const img = document.createElement("img");
+  img.src = vehicleImage(r.type);
+  img.alt = "";
+  const code = document.createElement("b");
+  code.textContent = r.code;
+  el.append(img, code);
+  root.append(el);
+  const x0 = from.left + from.width / 2;
+  const y0 = from.top + from.height / 2;
+  const x1 = to.left + to.width * 0.24;
+  const y1 = to.top + to.height / 2;
+  const at = (x: number, y: number, k: number) =>
+    `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${k})`;
+  // Vồng lên giữa đường: thẻ rời khỏi đầu xe trước rồi mới lao vào màn.
+  const lift = Math.min(y0, y1) - 70;
+  el.animate(
+    [
+      { transform: at(x0, y0, 0.5), opacity: 0 },
+      { transform: at(x0, y0 - 34, 1.08), opacity: 1, offset: 0.24, easing: "ease-in-out" },
+      { transform: at((x0 + x1) / 2, (lift + (y0 + y1) / 2) / 2, 1), opacity: 1, offset: 0.62 },
+      { transform: at(x1, y1, 0.72), opacity: 1, offset: 0.94 },
+      { transform: at(x1, y1, 0.7), opacity: 0 },
+    ],
+    { duration: FLY_MS, easing: "ease-out" },
+  ).onfinish = () => el.remove();
+}
+
 /** Độ hiện của khối chữ trải từ đoạn dừng `a` tới hết đoạn dừng `b`. */
 function spanOpacity(a: StopId, b: StopId, u: number): number {
   const sa = STOPS[stopIndex(a)];
@@ -408,7 +449,25 @@ function phoneModeAt(u: number): PhoneMode | undefined {
 }
 
 /** Cách nhau giữa hai xe liên tiếp của lượt soi pin (ms). */
-const ROW_STEP_MS = 160;
+const ROW_STEP_MS = 240;
+
+/**
+ * Các màn điện thoại lật nhanh một lượt ở độ mờ gần bằng không trong lúc người xem còn ở cảnh mở trang: trình duyệt vẽ
+ * lần đầu mỗi màn (bóng, viền, ảnh) mất chừng 0,1 giây, để tới giữa lúc cuộn thì phim khựng.
+ */
+const REHEARSE: readonly PhoneMode[] = [
+  "list",
+  "card",
+  "code",
+  "unlocking",
+  "unlocked",
+  "trip",
+  "photo",
+  "ended",
+  "helmet",
+];
+const REHEARSE_AFTER_MS = 1800;
+const REHEARSE_STEP_MS = 180;
 
 const PHONE_AT: Partial<Record<StopId, PhoneMode>> = {
   "1": "card",
@@ -436,7 +495,6 @@ export function Chapters({
   const dock = useRef<HTMLDivElement>(null);
   const sheets = useRef<(HTMLDivElement | null)[]>([]);
   const root = useRef<HTMLDivElement>(null);
-  // Chưa có màn nào trước khi điện thoại hiện lần đầu: không dựng bản đồ điện thoại ở chương 0.
   const [mode, setMode] = useState<PhoneMode | null>(null);
   const bgH = useMemo(() => scrimImage(false), []);
   const bgV = useMemo(() => scrimImage(true), []);
@@ -445,6 +503,7 @@ export function Chapters({
   useEffect(() => {
     let raf = 0;
     let stepped = 0;
+    const born = performance.now();
     const tick = (now: number) => {
       const u = live.u;
       // Soi pin từng xe một: cuộn nhanh thì các xe vẫn lần lượt, không đổi cùng lúc. Chương 1 chưa hiện hay đã qua
@@ -452,6 +511,7 @@ export function Chapters({
       const goal = rowAt(u);
       const jump = live.reduced || stopOpacity("1", u) < 0.01;
       if (live.row !== goal && (jump || now - stepped > ROW_STEP_MS)) {
+        if (!jump && goal > live.row && root.current) flyToPhone(root.current, live.row);
         live.row = jump ? goal : live.row + Math.sign(goal - live.row);
         stepped = now;
       }
@@ -491,9 +551,12 @@ export function Chapters({
       const next = phoneModeAt(u);
       if (next && op > 0.01) setMode((m) => (m === next ? m : next));
       const box = phoneBox.current;
+      const act = Math.floor((now - born - REHEARSE_AFTER_MS) / REHEARSE_STEP_MS);
+      const rehearse = op <= 0.01 && act >= 0 && act < REHEARSE.length;
+      if (rehearse) setMode(REHEARSE[act]);
       if (box) {
-        box.style.opacity = String(op);
-        box.style.visibility = op > 0.01 ? "visible" : "hidden";
+        box.style.opacity = rehearse ? "0.004" : String(op);
+        box.style.visibility = op > 0.01 || rehearse ? "visible" : "hidden";
         // Chụp ảnh trả xe (khổ ngang): điện thoại dời tới trên N-05 vừa đỗ, màn trong suốt làm khung ngắm.
         let dx = 0;
         let dy = 0;
@@ -508,7 +571,9 @@ export function Chapters({
           dx = (tx - 0.82 * w) * shift;
           dy = (ty - 0.55 * h) * shift;
         }
-        box.style.transform = `translate(${dx + (1 - op) * (portrait ? 0 : 48)}px, ${dy + (1 - op) * (portrait ? 40 : 0)}px)`;
+        if (rehearse) box.style.transform = "none";
+        else
+          box.style.transform = `translate(${dx + (1 - op) * (portrait ? 0 : 48)}px, ${dy + (1 - op) * (portrait ? 40 : 0)}px)`;
         box.dataset.ok = u >= PHOTO_OK ? "1" : "0";
       }
       raf = requestAnimationFrame(tick);
@@ -547,8 +612,10 @@ export function Chapters({
                     }
                   : {
                       backgroundImage: portrait ? bgV : bgH,
-                      // Chương 5: tiêu đề dài nằm trên tán cây sẫm, quầng sáng kéo rộng hơn.
-                      ...(b.id === "5" && !portrait ? { backgroundSize: "136% 118%" } : null),
+                      // Chương 2, 5: tiêu đề dài nằm trên tường đá sẫm, tán cây; quầng sáng kéo rộng hơn.
+                      ...((b.id === "2" || b.id === "5") && !portrait
+                        ? { width: "74%", height: "112%", right: "auto", bottom: "auto" }
+                        : null),
                     }
               }
             />

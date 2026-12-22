@@ -26,7 +26,7 @@ import { addWind, FallingLeaves, type LeafZone, rippleNormalMap, useTraffic, Win
 import { dressAll } from "./look";
 import { CityAndTable } from "./Saban";
 import { swapTrees } from "./trees";
-import { HeroSlotGlow, LodVehicles, parkedPoses } from "./Vehicles";
+import { HeroSlotGlow, LodVehicles, parkedPoses, RowGlow } from "./Vehicles";
 
 /** Mặt đất, mặt lát, mặt nước chỉ nhận bóng; mọi thứ khác vừa đổ vừa nhận. */
 function castShadows(root: Object3D, ground: RegExp) {
@@ -305,6 +305,7 @@ export function World({
         </>
       ) : null}
       <Piece file="baigd.glb" ready={ready} wind={null} />
+      <RowGlow />
       {ready >= chapterOf("baigd.glb") ? <HeroSlotGlow /> : null}
       <Piece file="lienket.glb" ready={ready} wind={windOrNull} onRoot={onLink} />
       <Piece file="xebuyt.glb" ready={ready} wind={null} at={BUS_AT} yaw={BUS_YAW} />

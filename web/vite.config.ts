@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -74,7 +75,22 @@ const pwa = VitePWA({
   },
 });
 
-export default defineConfig({
+/** Mã băm nội dung của từng GLB trong `public/models`, gắn vào URL lúc build (`src/three/models.ts`): Caddy cho trình duyệt
+ * giữ tệp này một ngày, thiếu mã thì người đã vào trang vẫn thấy mô hình cũ sau khi dựng lại. */
+function modelVersions(): Record<string, string> {
+  const dir = fileURLToPath(new URL("./public/models/", import.meta.url));
+  const out: Record<string, string> = {};
+  for (const f of readdirSync(dir, { recursive: true }) as string[])
+    if (f.endsWith(".glb"))
+      out[f.replaceAll("\\", "/")] = createHash("md5")
+        .update(readFileSync(dir + f))
+        .digest("hex")
+        .slice(0, 8);
+  return out;
+}
+
+export default defineConfig(({ command }) => ({
+  define: { __MODEL_VERSIONS__: JSON.stringify(command === "build" ? modelVersions() : {}) },
   plugins: [react(), tailwindcss(), pwa],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
@@ -83,4 +99,4 @@ export default defineConfig({
   build: { manifest: true },
   // Vitest chỉ chạy test đơn vị trong src/; e2e/ là của Playwright.
   test: { include: ["src/**/*.test.ts"] },
-});
+}));

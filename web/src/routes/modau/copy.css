@@ -120,6 +120,35 @@
   background: var(--color-ink);
   transition: background-color 0.3s;
 }
+/* Thẻ ảnh xe bay từ bãi vào điện thoại (`flyToPhone`). */
+.md-fly {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 14px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: 0 0 0 3px var(--color-mint);
+  pointer-events: none;
+}
+.md-fly img {
+  width: 64px;
+  height: 48px;
+  object-fit: contain;
+  scale: 1.45;
+}
+.md-fly b {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
 /* N-03 là xe thứ hai của hàng: soi tới nó thì thẻ đỏ, câu "Pin yếu" hiện trên sân trước đầu xe. */
 .md-copy .md-low {
   position: absolute;

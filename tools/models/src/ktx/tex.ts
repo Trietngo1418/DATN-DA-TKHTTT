@@ -125,22 +125,6 @@ export function blackMarble(name: string, size = 256): Tex {
   });
 }
 
-/** Ván gỗ composite sọc dọc (bậc ngồi): mỗi ván có rãnh, sắc lệch nhẹ từng ván. */
-export function deckBoards(name: string, color: string, boards = 8, size = 256): Tex {
-  const [r, g, b] = hexRgb(color);
-  return makePng(name, size, size, (x, y) => {
-    const v = ((y + 0.5) / size) * boards;
-    const i = Math.floor(v);
-    const fv = v - i;
-    const tone = 0.9 + ((Math.imul(i + 7, 2654435761) >>> 0) / 2 ** 32) * 0.2;
-    const groove = Math.abs(fv - 0.5) < 0.42 ? 1 : 0.55;
-    const rib = 0.96 + 0.04 * Math.sin(((x + 0.5) / size) * Math.PI * 2 * 3 + i);
-    const ribbed = Math.abs(((fv * 6) % 1) - 0.5) < 0.1 ? 0.92 : 1;
-    const k = tone * groove * rib * ribbed;
-    return [r * k, g * k, b * k, 255];
-  });
-}
-
 /** Mặt trước cục nóng điều hòa: vỏ trắng, quạt tròn có lưới. */
 export function acFront(name: string, size = 128): Tex {
   return makePng(name, size, size, (x, y) => {

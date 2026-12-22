@@ -3,7 +3,7 @@
 // shader ngay trên GPU lúc mở trang (không tải ảnh), rải theo tọa độ thế giới ở hai cỡ để không lộ ô lặp; kính tòa nhà
 // được phản chiếu chính khuôn viên (chụp cảnh vào bản đồ môi trường một lần).
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   Color,
   CubeCamera,
@@ -15,6 +15,7 @@ import {
   type MeshStandardMaterial,
   type Object3D,
   OrthographicCamera,
+  type PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
   RepeatWrapping,
@@ -390,17 +391,11 @@ export function Look({ ready, sun }: { ready: number; sun: number }) {
     },
     [],
   );
-  // Chờ vài khung cho mô hình vừa tải gắn vào cảnh rồi mới chụp.
-  const wait = useRef(0);
+  // Chờ vài khung cho mô hình vừa tải gắn vào cảnh rồi mới chụp. Chụp rải ra: mỗi khung một mặt của hình lập phương,
+  // khung cuối lọc nhám, để người đang cuộn không thấy khựng (chụp gộp một khung mất 0,2–0,6 giây).
   const env = useRef<WebGLRenderTarget | null>(null);
-  const step = Math.round(sun * 3);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chụp lại khi thêm chương hoặc nắng đổi bậc
-  useEffect(() => {
-    if (ready >= 1) wait.current = 20;
-  }, [ready, step]);
-  useEffect(() => () => env.current?.dispose(), []);
-  useFrame(() => {
-    if (wait.current === 0 || --wait.current > 0) return;
+  const job = useRef<{ wait: number; face: number } | null>(null);
+  const rig = useMemo(() => {
     const rt = new WebGLCubeRenderTarget(256, {
       type: HalfFloatType,
       generateMipmaps: true,
@@ -408,11 +403,42 @@ export function Look({ ready, sun }: { ready: number; sun: number }) {
     });
     const cam = new CubeCamera(0.4, 3000, rt);
     cam.position.set(...PROBE);
-    cam.update(gl, scene);
-    const pm = new PMREMGenerator(gl);
-    const next = pm.fromCubemap(rt.texture);
-    pm.dispose();
-    rt.dispose();
+    cam.coordinateSystem = gl.coordinateSystem;
+    cam.updateCoordinateSystem();
+    cam.updateMatrixWorld(true);
+    return { rt, cam, pm: new PMREMGenerator(gl) };
+  }, [gl]);
+  useEffect(
+    () => () => {
+      rig.rt.dispose();
+      rig.pm.dispose();
+    },
+    [rig],
+  );
+  // Chỉ chụp ở nắng sáng và nắng chiều, không chụp các bậc giữa lúc nắng đang xoay.
+  const settled = sun <= 0.001 ? 0 : sun >= 0.999 ? 1 : null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chụp lại khi thêm chương hoặc nắng đổi buổi
+  useEffect(() => {
+    if (ready >= 1 && settled !== null) job.current = { wait: 20, face: 0 };
+  }, [ready, settled]);
+  useEffect(() => () => env.current?.dispose(), []);
+  useFrame(() => {
+    const j = job.current;
+    if (!j || j.wait-- > 0) return;
+    if (j.face < 6) {
+      const old = gl.getRenderTarget();
+      const auto = gl.shadowMap.autoUpdate;
+      gl.shadowMap.autoUpdate = false;
+      rig.rt.texture.generateMipmaps = j.face === 5;
+      gl.setRenderTarget(rig.rt, j.face);
+      gl.render(scene, rig.cam.children[j.face] as PerspectiveCamera);
+      gl.setRenderTarget(old);
+      gl.shadowMap.autoUpdate = auto;
+      j.face++;
+      return;
+    }
+    job.current = null;
+    const next = rig.pm.fromCubemap(rig.rt.texture);
     env.current?.dispose();
     env.current = next;
     scene.environment = next.texture;

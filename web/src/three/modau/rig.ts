@@ -114,11 +114,21 @@ function introFrame(portrait: boolean): Frame {
     : aim(ktxToScene(53.1, 1.0, 36.7), ktxToScene(56, 0.7, 34.5), 0.34, -0.05, 36, false);
 }
 
+/** Chương 1: máy đứng ngoài sân nhìn vào, năm xe của hàng cách đều nhau từ mép trái tới điện thoại. Khung cũ nhìn dọc
+ * hàng nên N-05 đứng lẻ, hai xe cuối khuất sau điện thoại (góp ý 22/12). */
+function bayFrame(portrait: boolean): Frame {
+  const mid = ktxToScene(56, 0.62, 32.97);
+  return portrait
+    ? aim(ktxToScene(48.4, 1.7, 35.4), mid, 0, 0.12, 62, true)
+    : aim(ktxToScene(50.0, 1.55, 35.7), mid, -0.27, -0.42, 35, false);
+}
+
 /** Máy ở đoạn dừng i, phần k (0–1) của đoạn; khung cũ. */
 function stopFrameOld(i: number, k: number, portrait: boolean): Frame {
   const id = STOPS[i].id;
   if (id === "3") return asOld(rideFrame(n05RideS(lerp(STOPS[i].a, STOPS[i].b, k)), portrait));
   if (id === "0") return asOld(introFrame(portrait));
+  if (id === "1") return asOld(bayFrame(portrait));
   if (id === "6" || id === "6b") return asOld(portrait ? SABAN[id].tall : SABAN[id].wide);
   if (id === "6r") return asOld(chaseRider(lerp(RIDE6_T[0], RIDE6_T[1], k), portrait));
   if (id === "7") return asOld(mapFrame(portrait));

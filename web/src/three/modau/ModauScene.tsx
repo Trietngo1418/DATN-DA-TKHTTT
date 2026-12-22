@@ -15,7 +15,21 @@ import {
 import type { DepthOfFieldEffect } from "postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Fog, type PerspectiveCamera, Raycaster, Vector3 } from "three";
+import {
+  type Fog,
+  HalfFloatType,
+  type InstancedMesh,
+  type Light,
+  type Mesh,
+  type Object3D,
+  PerspectiveCamera,
+  Raycaster,
+  type Scene,
+  type Texture,
+  Vector3,
+  type WebGLRenderer,
+  WebGLRenderTarget,
+} from "three";
 import { Daylight } from "@/three/scene/Daylight";
 import { RoadGrass } from "./grass";
 import { SunTint, sunAt } from "./light";
@@ -174,26 +188,94 @@ function CameraRig({
   return null;
 }
 
+/** Khung đích giống khung của bộ hiệu ứng: shader dịch sẵn phải cùng không gian màu, không thì trình duyệt dịch lại. */
+const WARM_TARGET = () => new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: true });
+
+const WARM_LAYER = 31;
+const warmCam = new PerspectiveCamera(50, 1, 0.1, 4000);
+warmCam.layers.set(WARM_LAYER);
 /**
- * Biên dịch sẵn shader của mô hình vừa tải (cả vật đang ngoài khung nhìn), chạy nền qua `compileAsync`: máy bay tới
- * chương mới không khựng vì trình duyệt dịch shader đúng lúc vật lần đầu vào khung.
+ * Vẽ riêng một vật bằng đúng vật liệu và đèn của cảnh vào ô 1 điểm. Biên dịch xong chưa đủ: Direct3D chỉ dựng bản
+ * shader cuối và đưa ma trận bản sao lên card ở lần vẽ đầu tiên, nên vật nào vào khung lần đầu là phim khựng.
+ */
+function warmDraw(gl: WebGLRenderer, scene: Scene, target: WebGLRenderTarget, m: Mesh) {
+  const hidden: Object3D[] = [];
+  let top: Object3D = m;
+  for (let p: Object3D | null = m; p; p = p.parent) {
+    if (!p.visible) {
+      p.visible = true;
+      hidden.push(p);
+    }
+    top = p;
+  }
+  // Vật đã gỡ khỏi cảnh trong lúc chờ.
+  if (top === scene) {
+    const im = m as InstancedMesh;
+    const count = im.isInstancedMesh ? im.count : 0;
+    if (im.isInstancedMesh && count === 0) im.count = 1;
+    const culled = m.frustumCulled;
+    m.frustumCulled = false;
+    m.layers.enable(WARM_LAYER);
+    const was = gl.getRenderTarget();
+    const [auto, matrix] = [gl.shadowMap.autoUpdate, scene.matrixWorldAutoUpdate];
+    gl.shadowMap.autoUpdate = false;
+    scene.matrixWorldAutoUpdate = false;
+    gl.setRenderTarget(target);
+    gl.render(scene, warmCam);
+    gl.setRenderTarget(was);
+    gl.shadowMap.autoUpdate = auto;
+    scene.matrixWorldAutoUpdate = matrix;
+    m.layers.disable(WARM_LAYER);
+    m.frustumCulled = culled;
+    if (im.isInstancedMesh) im.count = count;
+  }
+  for (const p of hidden) p.visible = false;
+}
+
+/**
+ * Làm nóng mô hình vừa tải để máy bay tới chương mới không khựng: dịch shader chạy nền (`compileAsync`), rồi mỗi khung
+ * đưa vài texture và lưới lên card, kể cả nhóm đang ẩn (phố, sa bàn) và vật ngoài khung nhìn.
  */
 function Warmup({ ready }: { ready: number }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
+  const done = useRef(new WeakSet<object>());
+  const queue = useRef<(() => void)[]>([]);
+  const rig = useMemo(() => ({ target: WARM_TARGET() }), []);
+  useEffect(() => () => rig.target.dispose(), [rig]);
   useEffect(() => {
     if (ready < 0) return;
-    let alive = true;
-    // Chờ một khung cho mô hình chương mới gắn vào cảnh.
-    const id = requestAnimationFrame(() => {
-      if (alive) gl.compileAsync(scene, camera).catch(() => {});
-    });
-    return () => {
-      alive = false;
-      cancelAnimationFrame(id);
+    // Chờ mô hình chương mới gắn vào cảnh (thay cây, bụi mất thêm chừng nửa giây).
+    const run = () => {
+      const old = gl.getRenderTarget();
+      gl.setRenderTarget(rig.target);
+      gl.compileAsync(scene, camera).catch(() => {});
+      gl.setRenderTarget(old);
+      scene.traverse((o) => {
+        // Đèn cùng lớp với vật đang vẽ thử, không thì shader ra bản không đèn.
+        if ((o as Light).isLight) o.layers.enable(WARM_LAYER);
+        const m = o as Mesh;
+        if (!m.isMesh) return;
+        for (const mat of Array.isArray(m.material) ? m.material : [m.material])
+          for (const v of Object.values(mat)) {
+            const t = v as Texture | null;
+            if (!t?.isTexture || !t.image || done.current.has(t)) continue;
+            done.current.add(t);
+            queue.current.push(() => gl.initTexture(t));
+          }
+        if (done.current.has(m)) return;
+        done.current.add(m);
+        queue.current.push(() => warmDraw(gl, scene, rig.target, m));
+      });
     };
-  }, [ready, gl, scene, camera]);
+    const ids = [setTimeout(run, 120), setTimeout(run, 900)];
+    return () => ids.forEach(clearTimeout);
+  }, [ready, gl, scene, camera, rig]);
+  useFrame(() => {
+    const t0 = performance.now();
+    while (queue.current.length && performance.now() - t0 < 3) queue.current.shift()?.();
+  });
   return null;
 }
 
@@ -271,6 +353,10 @@ export function ModauScene({
       dpr={[1, small ? 1.5 : 2]}
       gl={{ antialias: false, powerPreference: "high-performance" }}
       camera={{ fov: first.fov, near: 0.1, far: 4000, position: first.pos }}
+      // Hỏi lỗi biên dịch bắt trình duyệt chờ card xong từng shader: bản chạy thật không cần.
+      onCreated={({ gl }) => {
+        gl.debug.checkShaderErrors = import.meta.env.DEV;
+      }}
     >
       <Daylight
         azimuth={s.azimuth}

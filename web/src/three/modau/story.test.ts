@@ -138,7 +138,7 @@ describe("làm mượt", () => {
     expect(t).toBeLessThan(1);
   });
 
-  it("cú cẩu kéo ít nhất 4 giây khi dừng ở đỉnh", () => {
+  it("cú cẩu kéo ít nhất 1,5 giây dù cuộn một phát qua hẳn", () => {
     const zone = SLOW_ZONES[1];
     let u = zone.a;
     let t = 0;
@@ -146,7 +146,7 @@ describe("làm mượt", () => {
       u = stepProgress(u, zone.b + 0.02, 1 / 60, false);
       t += 1 / 60;
     }
-    expect(t).toBeGreaterThanOrEqual(3.9);
+    expect(t).toBeGreaterThanOrEqual(1.5);
   });
 
   it("giảm chuyển động thì nhảy thẳng tới đoạn dừng gần đích", () => {

@@ -4,6 +4,13 @@ import type { Object3D } from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
+/** Mã băm từng GLB, vite điền lúc build (vite.config.ts); bản dev để trống. */
+declare const __MODEL_VERSIONS__: Record<string, string>;
+export function versioned(url: string): string {
+  const v = __MODEL_VERSIONS__[url.replace(/^\/models\//, "")];
+  return v ? `${url}?v=${v}` : url;
+}
+
 let loader: GLTFLoader | null = null;
 const cache = new Map<string, Promise<GLTF>>();
 
@@ -15,7 +22,7 @@ function getLoader(): GLTFLoader {
 export function loadModel(url: string): Promise<GLTF> {
   let p = cache.get(url);
   if (!p) {
-    p = getLoader().loadAsync(url);
+    p = getLoader().loadAsync(versioned(url));
     // Tải hỏng thì bỏ khỏi cache để lần sau thử lại.
     p.catch(() => cache.delete(url));
     cache.set(url, p);

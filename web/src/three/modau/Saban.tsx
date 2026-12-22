@@ -69,6 +69,81 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
     mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
 `;
+/**
+ * Nhà phố của mô hình thành phố chỉ là khối có UV đếm sẵn ô cửa (u) và tầng (v): mặt tiền vẽ trong shader. Mỗi sắc tường
+ * trong GLB (12 sắc) ứng với một kiểu nhà: cửa sổ có khung và ô văng, ban công lan can, kính dải. Tầng trệt là cửa hàng có
+ * mái hiên màu. Xa quá một ô mỗi điểm ảnh thì về sắc trung bình để không lấm tấm.
+ */
+const FACADE_FN = `
+  float fh(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+  float fbox(vec2 p, vec2 a, vec2 b, vec2 w) {
+    vec2 q = smoothstep(a - w, a + w, p) * (1.0 - smoothstep(b - w, b + w, p));
+    return q.x * q.y;
+  }
+  vec3 fpick(float h, vec3 a, vec3 b, vec3 c, vec3 d) { return h < 0.25 ? a : h < 0.5 ? b : h < 0.75 ? c : d; }
+`;
+const FACADE = `
+          vec3 fn = normalize(cross(dFdx(vClipW), dFdy(vClipW)));
+          vec3 base = vColor.rgb;
+          float id = fh(floor(base * 97.0));
+          float id2 = fh(floor(base * 53.0) + 3.0);
+          // Tường: đẩy sắc của từng nhà cho khác nhau, giữ độ sáng.
+          float lum = dot(base, vec3(0.3, 0.6, 0.1));
+          vec3 tint = fpick(id2, vec3(1.0, 0.95, 0.85), vec3(0.93, 1.0, 0.97), vec3(1.03, 0.9, 0.8), vec3(0.98, 0.98, 1.0));
+          vec3 wall = clamp(mix(vec3(lum), base, 1.75), 0.05, 1.0) * mix(vec3(1.0), tint, 0.5) * (0.62 + 0.3 * id);
+          vec2 uv = vMapUv;
+          vec2 w = fwidth(uv) * 0.75;
+          float far = smoothstep(0.35, 1.0, max(w.x, w.y));
+          vec2 c = floor(uv);
+          vec2 f = fract(uv);
+          float h = fh(vec3(c, id * 91.0) + floor(vClipW.xzx / 9.0));
+          float hb = fh(vec3(c.x, c.y + 7.0, id * 31.0) + floor(vClipW.zxz / 9.0));
+          float ground = 1.0 - step(1.0, uv.y);
+          vec3 glass = mix(vec3(0.045, 0.06, 0.07), vec3(0.2, 0.27, 0.31), h * h) * (0.7 + 0.7 * f.y);
+          vec3 frame = fpick(id, vec3(0.78, 0.77, 0.73), vec3(0.11, 0.12, 0.13), vec3(0.2, 0.13, 0.08), vec3(0.62, 0.66, 0.66));
+          vec3 trim = mix(wall * 1.25, vec3(0.82, 0.81, 0.77), 0.6);
+          vec3 face = wall;
+          if (id < 0.42) {
+            // Cửa sổ hai cánh: khung, đố, ô văng đổ bóng, bệ cửa, thỉnh thoảng cục lạnh.
+            face = mix(face, frame, fbox(f, vec2(0.17, 0.27), vec2(0.83, 0.78), w));
+            float g = fbox(f, vec2(0.22, 0.32), vec2(0.485, 0.74), w) + fbox(f, vec2(0.515, 0.32), vec2(0.78, 0.74), w);
+            face = mix(face, glass, g);
+            face = mix(face, wall * 0.45, fbox(f, vec2(0.13, 0.74), vec2(0.87, 0.785), w));
+            face = mix(face, trim, fbox(f, vec2(0.11, 0.785), vec2(0.89, 0.84), w) + fbox(f, vec2(0.13, 0.235), vec2(0.87, 0.275), w));
+            if (h > 0.72) face = mix(face, vec3(0.72, 0.73, 0.72), fbox(f, vec2(0.3, 0.06), vec2(0.62, 0.2), w));
+          } else if (id < 0.8) {
+            // Ban công: cửa đi sâu trong bóng, sàn nhô sáng, lan can.
+            face = mix(face, wall * 0.42, fbox(f, vec2(0.08, 0.1), vec2(0.92, 0.86), w));
+            face = mix(face, glass, fbox(f, vec2(0.2, 0.1), vec2(0.48, 0.74), w) + fbox(f, vec2(0.52, 0.1), vec2(0.8, 0.74), w));
+            float bars = 0.5 + 0.5 * smoothstep(0.25, 0.5, abs(fract(f.x * 9.0) - 0.5) * 2.0 * (1.0 - smoothstep(0.03, 0.12, w.x)));
+            face = mix(face, mix(frame, face, 0.35) * bars, fbox(f, vec2(0.02, 0.1), vec2(0.98, 0.36), w));
+            face = mix(face, trim, fbox(f, vec2(-0.1, 0.0), vec2(1.1, 0.1), w) + fbox(f, vec2(-0.1, 0.345), vec2(1.1, 0.375), w));
+            if (hb > 0.6) face = mix(face, vec3(0.1, 0.2, 0.05) * (0.7 + h), fbox(f, vec2(0.12, 0.3), vec2(0.34 + 0.3 * h, 0.5), w * 3.0));
+          } else {
+            // Kính dải, trụ và sàn mảnh.
+            face = mix(trim, glass * 1.2, fbox(f, vec2(0.05, 0.2), vec2(0.95, 0.9), w));
+            face = mix(face, frame * 0.8, fbox(f, vec2(0.48, 0.2), vec2(0.52, 0.9), w));
+          }
+          // Tầng trệt: cửa kính hay cửa cuốn, bảng hiệu, mái hiên.
+          vec3 shop = mix(glass * 0.9, vec3(0.42, 0.44, 0.44) * (0.75 + 0.25 * step(0.5, fract(f.y * 14.0))), step(0.62, hb));
+          vec3 sign = fpick(h, vec3(0.42, 0.06, 0.05), vec3(0.03, 0.14, 0.27), vec3(0.62, 0.4, 0.07), vec3(0.04, 0.2, 0.13));
+          vec3 low = mix(wall * 0.8, shop, fbox(f, vec2(0.05, 0.03), vec2(0.95, 0.72), w));
+          low = mix(low, sign, fbox(f, vec2(0.0, 0.74), vec2(1.0, 0.95), w) * step(0.3, fract(h * 7.0)));
+          face = mix(face, low, ground);
+          vec3 mean = mix(wall * 0.72, vec3(0.2, 0.22, 0.23), 0.22);
+          face = mix(face, mean, far * 0.85);
+          // Chân nhà và phố hẹp ít trời hơn mái.
+          face *= 0.62 + 0.38 * smoothstep(0.0, 9.0, vClipW.y);
+          // Mái: tôn xanh, tôn đỏ, ngói, bê tông loang; sắc sáng tối theo ảnh vệ tinh.
+          vec3 es = earthAt(vClipW.xz);
+          float el = dot(es, vec3(0.3, 0.6, 0.1));
+          vec3 roof = id < 0.2 ? vec3(0.36, 0.13, 0.08) : id < 0.36 ? vec3(0.1, 0.2, 0.3) : id < 0.5 ? vec3(0.42, 0.2, 0.12) : id < 0.62 ? vec3(0.13, 0.25, 0.2) : vec3(0.42, 0.41, 0.38);
+          float rib = 0.9 + 0.1 * step(0.5, fract(dot(vClipW.xz, vec2(0.83, 0.56)) * 1.6));
+          rib = mix(rib, 0.95, smoothstep(0.1, 0.5, fwidth(vClipW.x) + fwidth(vClipW.z)));
+          roof *= rib * (0.72 + 0.9 * clamp(el, 0.0, 0.7));
+          roof = mix(roof, es, 0.25);
+          diffuseColor.rgb = mix(face, roof, smoothstep(0.6, 0.85, abs(fn.y)));`;
+
 function patch(
   mat: Material,
   opts: {
@@ -124,19 +199,12 @@ function patch(
       // Pháp tuyến mặt lấy từ đạo hàm vị trí: mái nằm ngang mang màu ảnh vệ tinh, tường bớt vàng và ngả theo màu khu nhà.
       sh.fragmentShader =
         EARTH_GLSL +
+        FACADE_FN +
         sh.fragmentShader.replace(
           "#include <color_fragment>",
           `#include <color_fragment>
         {
-          vec3 fn = normalize(cross(dFdx(vClipW), dFdy(vClipW)));
-          vec3 es = earthAt(vClipW.xz);
-          float lum = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
-          vec3 wall = mix(vec3(lum), diffuseColor.rgb, 0.22) * mix(vec3(1.0), es / max(0.12, dot(es, vec3(0.3, 0.6, 0.1))), 0.35);
-          // Ô cửa: kính xanh xám, mỗi ô một độ sáng, thay cho lỗ đen.
-          float win = (1.0 - smoothstep(0.12, 0.4, lum)) * step(abs(fn.y), 0.5);
-          float hs = fract(sin(dot(floor(vClipW / vec3(2.4, 3.1, 2.4)), vec3(12.9, 78.2, 37.7))) * 43758.5);
-          wall = mix(wall, mix(vec3(0.1, 0.13, 0.15), vec3(0.34, 0.41, 0.45), hs * hs), win);
-          diffuseColor.rgb = mix(wall * 0.8, es * 1.08, smoothstep(0.6, 0.85, abs(fn.y)));
+${FACADE}
         }`,
         );
     }

@@ -17,12 +17,10 @@ const ktx = (u: number, v: number, r: number): Corner => {
 const old = (x: number, z: number, r: number): Corner => [x + LECH_3_7[0], z + LECH_3_7[1], r];
 
 const CORNERS: readonly Corner[] = [
-  // Ra khỏi ô, rẽ trên mặt lát trước bãi, theo lối nối lên đường bao phía bắc ký túc xá.
+  // Ra khỏi ô, rẽ một lần trên mặt lát trước bãi, chạy thẳng lối chính ra đường bao (`EXIT` trong ktx.ts).
   ktx(56.2, 34.53, 0),
-  ktx(53.4, 34.53, 2),
-  ktx(54.6, 39.6, 2),
-  ktx(62.6, 41.4, 3),
-  ktx(66.3, 64.3, 7),
+  ktx(51.4, 34.53, 3.2),
+  ktx(47.05, 74.8, 7),
   ktx(32, 83, 3),
   // Đường nhựa xuống cầu, làn phải (cách tim 1,2 m).
   old(-34, 236, 6),

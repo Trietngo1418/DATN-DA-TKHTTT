@@ -2,32 +2,20 @@
 // máy và CSS với điện thoại nổi của trang `/` (hud.css), màn theo chương. Giá lấy từ bảng giá sinh viên, số xe ở
 // ghim bãi là số thật; pin, quãng còn đi của N-05 và chuyến mẫu là số minh họa của kịch bản (khớp thẻ pin trên xe).
 // Khổ ngang: điện thoại nổi bên phải. Khổ dọc: thẻ đáy như bảng trượt của app (chữ từ 13 px).
-import "maplibre-gl/dist/maplibre-gl.css";
 import "../landing/hud.css";
 import "./phone.css";
-import { Environment, Lightformer } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
-import { Map as MapLibre, Marker } from "maplibre-gl";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
-import type { Group } from "three";
-import { VehicleDot } from "@/components/VehicleDot";
 import { GUEST_MAP_TEXT } from "@/copy/map";
 import { MODAU_TEXT } from "@/copy/modau";
 import { RETURN_PHOTO_TEXT as RP, TRIP_TEXT } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDistance, formatFareBreakdown, formatMoney } from "@/lib/format";
-import { ensureMapRuntime } from "@/map/protocol";
 import type { Price } from "@/map/publicData";
-import { buildStyle, cssTokenColor } from "@/map/style";
-import { sceneToGeo } from "@/three/geo";
-import { modelUrl } from "@/three/modau/assets";
 import { live } from "@/three/modau/live";
 import { n05RideS, RIDE_TOTAL } from "@/three/modau/ride";
 import { clamp } from "@/three/modau/story";
 import { GD_BAY_NAME as GD_BAY, KTX_ROW } from "@/three/modau/Vehicles";
-import { loadModel } from "@/three/models";
-import { LECH_3_7 } from "../../../../tools/models/src/campus/plan";
-import { KTX_BAY_NAME, ktxToScene } from "../../../../tools/models/src/ktx/place";
+import { KTX_BAY_NAME } from "../../../../tools/models/src/ktx/place";
 import { fareOf, KTX_TO_CLASS } from "./numbers";
 
 export type PhoneMode =
@@ -61,7 +49,7 @@ export function Tick() {
   );
 }
 
-/** Vạch mức pin có nấc ở ngưỡng cho thuê: thẻ trên xe và danh sách trên điện thoại dùng chung một hình. */
+/** Vạch mức pin có nấc ở ngưỡng cho thuê, trên thẻ của từng xe. */
 export function Level({ pct, min }: { pct: number; min: number }) {
   return (
     <span className="md-level">
@@ -71,23 +59,23 @@ export function Level({ pct, min }: { pct: number; min: number }) {
   );
 }
 
+/** Ảnh xe trong danh sách và trên thẻ bay từ bãi vào điện thoại. */
+export const vehicleImage = (type: string) => `/images/xe/${type}.webp`;
+
 /** Danh sách xe của Bãi ký túc xá trên app: cùng thứ tự với hàng xe ngoài sân, xe pin yếu không có dòng nào. Mỗi
- * dòng hiện khi lượt soi pin tới xe đó (`--seen` của lớp chữ). */
-function BayList({ min }: { min: number }) {
+ * dòng giữ sẵn chỗ, hiện khi thẻ của xe bay tới nơi (`--seen` của lớp chữ). */
+function BayList() {
   return (
     <ul className="md-list">
       {KTX_ROW.map((r, row) =>
         r.low ? null : (
-          <li key={r.code} style={{ "--row": row } as CSSProperties}>
-            <VehicleDot vehicleType={r.type} mode="renter" onCard size={28} />
+          <li key={r.code} data-row={row} style={{ "--row": row } as CSSProperties}>
+            <img src={vehicleImage(r.type)} alt="" />
             <b>{r.code}</b>
             {r.pct === undefined ? (
               <span className="type">{VEHICLE_TYPE_TEXT[r.type]}</span>
             ) : (
-              <>
-                <Level pct={r.pct} min={min} />
-                <span className="pct">{MODAU_TEXT.batteryPct(r.pct)}</span>
-              </>
+              <span className="pct">{MODAU_TEXT.batteryPct(r.pct)}</span>
             )}
           </li>
         ),
@@ -176,173 +164,21 @@ function FrameTripSheet({ p }: { p: Price }) {
   );
 }
 
-/** Khung cũ của bản thử (trước story 3.7) → khung hiện hành. */
-const cur = (x: number, z: number): [number, number, number] => [
-  x + LECH_3_7[0],
-  0,
-  z + LECH_3_7[1],
-];
-
-/** Mặt bằng KTX theo hệ trục nhà (u, v), khớp U_SW, U_NE, V_BODY, V_TIP, U_END của ktx.ts. */
-const KTX_FOOT: [number, number][] = [
-  [0, 0],
-  [74.5, 0],
-  [74.5, 37],
-  [57.4, 37],
-  [57.4, 21.5],
-  [15.7, 21.5],
-  [15.7, 37],
-  [0, 37],
-];
-
-/** Tuyến sáng nay: Bãi ký túc xá → đường bao → cầu → phía tây nam N1 → Bãi giảng đường (khung cũ). */
-const ROUTE_AM: [number, number, number][] = (
-  [
-    [29, 268],
-    [8, 252],
-    [-22, 246],
-    [-34, 236],
-    [-44, 223],
-    [-44, 181],
-    [-46, 152],
-    [-58, 131],
-    [-80, 110],
-    [-46, 76],
-    [-12, 45],
-    [4.4, 29.2],
-  ] as const
-).map(([x, z]) => cur(x, z));
-/** Vị trí N-05 trên cầu trong khung chương 3. */
-const ON_BRIDGE = cur(-42.8, 190);
-const GD_AT = cur(4.4, 29.2);
-
-/** Ghim bãi kiểu app người thuê: ô "P" mực và số xe sẵn sàng (nếu có); ghim lớn thêm tên bãi. */
-function pinEl(name: string, n: number | undefined, big: boolean): HTMLElement {
-  const root = document.createElement("div");
-  root.className = "md-pin";
-  root.dataset.big = big ? "1" : "0";
-  const p = document.createElement("span");
-  p.className = "p";
-  p.textContent = "P";
-  root.append(p);
-  if (n !== undefined) {
-    const c = document.createElement("span");
-    c.className = "n";
-    c.textContent = String(n);
-    root.append(c);
-  }
-  if (big) {
-    const t = document.createElement("span");
-    t.className = "name";
-    t.textContent = name;
-    root.append(t);
-  }
-  return root;
+/** Ghim bãi kiểu app người thuê: ô "P" mực, số xe sẵn sàng (nếu có) hay tên bãi. `at` là chỗ trên màn (px). */
+function Pin({ at, n, name }: { at: readonly [number, number]; n?: number; name?: string }) {
+  return (
+    <span className="md-pin" data-big={name ? "1" : "0"} style={{ left: at[0], top: at[1] }}>
+      <span className="p">P</span>
+      {n === undefined ? null : <span className="n">{n}</span>}
+      {name ? <span className="name">{name}</span> : null}
+    </span>
+  );
 }
 
-type Pin = { at: [number, number, number]; name: string; n?: number; big?: boolean };
-
-function PhoneMap({
-  center,
-  zoom,
-  bearing = 0,
-  pins,
-  route,
-  padBottom = 0,
-}: {
-  center: [number, number, number];
-  zoom: number;
-  bearing?: number;
-  pins: Pin[];
-  route?: [number, number, number][];
-  padBottom?: number;
-}) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!box.current) return;
-    ensureMapRuntime();
-    const g = sceneToGeo(center[0], center[2]);
-    const map = new MapLibre({
-      container: box.current,
-      style: buildStyle(window.location.origin, cssTokenColor),
-      center: [g.lon, g.lat],
-      zoom,
-      bearing,
-      interactive: false,
-      attributionControl: false,
-      fadeDuration: 0,
-    });
-    if (padBottom)
-      map.jumpTo({
-        center: [g.lon, g.lat],
-        padding: { top: 0, left: 0, right: 0, bottom: padBottom },
-      });
-    for (const p of pins) {
-      const pg = sceneToGeo(p.at[0], p.at[2]);
-      new Marker({ element: pinEl(p.name, p.n, !!p.big) }).setLngLat([pg.lon, pg.lat]).addTo(map);
-    }
-    // KTX mới xây chưa có trong bản đồ nền: vẽ mặt bằng chữ U cùng màu lớp nhà của nền.
-    map.once("load", () => {
-      // Bản đồ danh sách xe chỉ cần ghim bãi: tên phường, tên đường bị mép máy cắt thì bỏ.
-      if (!route) {
-        for (const l of map.getStyle().layers)
-          if (l.type === "symbol") map.setLayoutProperty(l.id, "visibility", "none");
-      }
-      const fill = map
-        .getStyle()
-        .layers.find((l) => l.type === "fill" && l.id.includes("building"));
-      const color = (fill && map.getPaintProperty(fill.id, "fill-color")) ?? cssTokenColor("line");
-      const ring = KTX_FOOT.map(([u, v]) => {
-        const sc = ktxToScene(u, 0, v);
-        const q = sceneToGeo(sc[0], sc[2]);
-        return [q.lon, q.lat];
-      });
-      map.addSource("md-ktx", {
-        type: "geojson",
-        data: {
-          type: "Feature",
-          properties: {},
-          geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] },
-        },
-      });
-      map.addLayer(
-        { id: "md-ktx", type: "fill", source: "md-ktx", paint: { "fill-color": color as string } },
-        fill?.id,
-      );
-      if (route) {
-        const line = route.map(([x, , z]) => {
-          const q = sceneToGeo(x, z);
-          return [q.lon, q.lat];
-        });
-        map.addSource("md-route", {
-          type: "geojson",
-          data: {
-            type: "Feature",
-            properties: {},
-            geometry: { type: "LineString", coordinates: line },
-          },
-        });
-        const layout = { "line-cap": "round", "line-join": "round" } as const;
-        map.addLayer({
-          id: "md-route-casing",
-          type: "line",
-          source: "md-route",
-          layout,
-          paint: { "line-color": cssTokenColor("card"), "line-width": 9 },
-        });
-        map.addLayer({
-          id: "md-route",
-          type: "line",
-          source: "md-route",
-          layout,
-          paint: { "line-color": cssTokenColor("ink"), "line-width": 5 },
-        });
-      }
-    });
-    return () => map.remove();
-  }, [center, zoom, bearing, pins, route, padBottom]);
-  return <div ref={box} className="md-phone-map" />;
-}
+/** Nền bản đồ của hai màn, chụp sẵn từ bản đồ app (`scripts/phone-map.mjs`): mở một MapLibre giữa lúc cuộn làm phim
+ * khựng chừng 0,3 giây. Chỗ ghim do script in ra cùng lúc chụp. */
+const MAP_BAY = { src: "/modau/dien-thoai-bai.webp", pin: [199, 193] } as const;
+const MAP_TRIP = { src: "/modau/dien-thoai-chuyen.webp", pin: [222, 83] } as const;
 
 /** Nhãn QR trầy trên xe (màn quét không đọc được, nên nhập mã). */
 function ScuffedQr() {
@@ -376,49 +212,10 @@ function ScuffedQr() {
   );
 }
 
-/** Mũ bảo hiểm của đội xe (mu.glb, dựng bằng script) trong khung ngắm màn chụp ảnh đội mũ: chỉ có mũ. */
-function HelmetView({ scale }: { scale: number }) {
-  const [root, setRoot] = useState<Group | null>(null);
-  useEffect(() => {
-    let alive = true;
-    loadModel(modelUrl("mu.glb"))
-      .then((g) => {
-        if (alive) setRoot(g.scene.clone());
-      })
-      .catch((e: unknown) => console.error("Không tải được mu.glb", e));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  return (
-    <Canvas
-      className="md-helmet"
-      // Điện thoại phóng bằng CSS transform: đo khung bằng kích thước gốc, không theo khung đã phóng.
-      resize={{ offsetSize: true }}
-      dpr={Math.min(4, (window.devicePixelRatio || 1) * scale * 1.15)}
-      gl={{ alpha: true, antialias: true }}
-      camera={{ fov: 30, near: 0.01, far: 10, position: [0, 0.09, 0.8] }}
-      onCreated={({ camera }) => camera.lookAt(0, -0.05, 0)}
-    >
-      <ambientLight intensity={0.35} />
-      <directionalLight position={[0.6, 1.2, 0.9]} intensity={2.6} color="#fff4e6" />
-      <directionalLight position={[-0.8, 0.3, -0.6]} intensity={1.2} color="#d1ffca" />
-      <Environment resolution={128}>
-        <Lightformer form="rect" intensity={2.4} position={[0.5, 1.2, 1]} scale={[2, 1, 1]} />
-        <Lightformer form="rect" intensity={0.8} position={[-1.2, 0.2, 0.4]} scale={[1, 2, 1]} />
-        <Lightformer
-          form="ring"
-          intensity={1.2}
-          color="#d1ffca"
-          position={[0, -0.4, -1.2]}
-          scale={1.5}
-        />
-      </Environment>
-      {root ? (
-        <primitive object={root} rotation={[0.12, -0.9, 0.05]} position={[-0.02, 0.0, 0]} />
-      ) : null}
-    </Canvas>
-  );
+/** Mũ bảo hiểm của đội xe trong khung ngắm màn chụp ảnh đội mũ: ảnh nền trong suốt chụp từ mu.glb. Dựng khung vẽ 3D
+ * thứ hai giữa lúc cuộn làm phim khựng. */
+function HelmetView() {
+  return <img className="md-helmet" src="/modau/mu.webp" alt="" />;
 }
 
 export type PhoneData = {
@@ -455,7 +252,7 @@ function Sheet({ mode, data }: { mode: PhoneMode; data: PhoneData }) {
       {mode === "list" ? (
         <>
           <p className="title">{KTX_BAY_NAME}</p>
-          <BayList min={data.lowBatteryPct} />
+          <BayList />
         </>
       ) : null}
       {mode === "card" ? (
@@ -525,7 +322,7 @@ function Sheet({ mode, data }: { mode: PhoneMode; data: PhoneData }) {
       {mode === "helmet" ? (
         <div className="helmet">
           <div className="ring">
-            <HelmetView scale={1.6} />
+            <HelmetView />
           </div>
           <div>
             <p className="sub">Đi tới: Bãi cổng chính B</p>
@@ -601,15 +398,6 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
   const s = (0.74 * size.h) / FRAME_H;
   const dark = DARK.has(mode);
   const p = data.price;
-  const ktxPins = useMemo(
-    () => [{ at: ktxToScene(56, 0, 34.1), name: KTX_BAY_NAME, big: true }],
-    [],
-  );
-  const classPins = useMemo(
-    () => [{ at: GD_AT, name: GD_BAY, n: data.classCount }],
-    [data.classCount],
-  );
-  const centre = useMemo(() => ktxToScene(48, 0, 30), []);
   return (
     <div
       className="hud md-phone"
@@ -629,14 +417,15 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
         <div className="hud-screen">
           {has("list") || has("card") ? (
             <section data-s="card">
-              <PhoneMap center={centre} zoom={16.3} bearing={-37} pins={ktxPins} padBottom={430} />
+              <img className="md-phone-map" src={MAP_BAY.src} alt="" />
+              <Pin at={MAP_BAY.pin} name={KTX_BAY_NAME} />
               <div className="md-chips">
                 <span data-on="1">{GUEST_MAP_TEXT.all}</span>
                 <span>{VEHICLE_TYPE_TEXT.e_scooter}</span>
                 <span>{VEHICLE_TYPE_TEXT.e_bike}</span>
               </div>
               <div className="sheet md-bay">
-                <BayList min={data.lowBatteryPct} />
+                <BayList />
               </div>
               <div className="sheet md-vehicle">
                 <div className="md-who">
@@ -701,13 +490,8 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
           ) : null}
           {has("trip") ? (
             <section data-s="trip">
-              <PhoneMap
-                center={ON_BRIDGE}
-                zoom={16.0}
-                pins={classPins}
-                route={ROUTE_AM}
-                padBottom={330}
-              />
+              <img className="md-phone-map" src={MAP_TRIP.src} alt="" />
+              <Pin at={MAP_TRIP.pin} n={data.classCount} />
               <span className="md-dot" />
               {p ? <FrameTripSheet p={p} /> : null}
             </section>
@@ -758,7 +542,7 @@ function Frame({ mode, data, clock }: { mode: PhoneMode; data: PhoneData; clock:
               <p className="cam-title">Chụp ảnh đội mũ</p>
               <p className="cam-hint">Đưa cả mũ vào vòng tròn</p>
               <div className="ring md-ring">
-                <HelmetView scale={s} />
+                <HelmetView />
               </div>
               <span className="tag">Đã thấy mũ</span>
               <i className="shutter abs" />

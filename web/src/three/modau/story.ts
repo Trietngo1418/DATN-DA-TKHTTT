@@ -51,16 +51,15 @@ const stop = (id: StopId): Stop => STOPS[stopIndex(id)];
  */
 export const SLOW_ZONES: readonly { a: number; b: number; seconds?: number }[] = [
   { a: stop("2").b, b: stop("3").b },
-  { a: stop("5").b, b: stop("5c").a, seconds: 4 },
+  { a: stop("5").b, b: stop("5c").a, seconds: 1.6 },
 ];
 
 /** Trần tốc độ xe ở đoạn chạy (EXPERIENCE: "xe có trần 15 km/h"), m/s. */
 export const RIDE_MAX_MS = 15 / 3.6;
 /**
- * Cảnh đoạn chạy tua nhanh gấp mấy lần (người làm đồ án chốt 15/12: giữ 15 km/h, tua gấp 3, chừng 9 giây thay vì
- * 27 giây). Số trên điện thoại (phút, km, tiền) theo chuyến mẫu ở 15 km/h, không theo tốc độ tua.
+ * Cảnh đoạn chạy tua nhanh tối đa gấp mấy lần (22/12: hình phải theo kịp tay cuộn, trần chỉ chặn cú vuốt rất mạnh). Số trên điện thoại (phút, km, tiền) theo chuyến mẫu ở 15 km/h, không theo tốc độ tua.
  */
-export const RIDE_PLAYBACK = 4;
+export const RIDE_PLAYBACK = 12;
 /** Đích quá cuối quãng có trần hơn chừng này (tiến độ) thì hình bay qua, không bò theo trần. */
 export const FLY_PAST = 0.04;
 
@@ -144,7 +143,7 @@ export function craneMix(u: number): number {
 /* ---------- tiến độ cuộn → tiến độ của hình ---------- */
 
 /** Hình bám tiến độ cuộn theo 1 − e^(−rate·dt), trần `MAX_RATE` tiến độ mỗi giây. */
-export const SMOOTH_RATE = 5;
+export const SMOOTH_RATE = 9;
 export const MAX_RATE = 0.6;
 
 /** Tiến độ cuộn chính xác từ vị trí cuộn. */

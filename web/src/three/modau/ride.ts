@@ -1,5 +1,6 @@
 // Diễn biến của N-05 theo tiến độ cuộn u: ráp xe, mở khóa, chạy hết tuyến, khóa xe; và máy
 // quay bám xe suốt đoạn chạy. Mọi thứ đều là hàm của u nên cuộn ngược thì phim chạy ngược. Hàm thuần, có test.
+import { ktxToScene } from "../../../../tools/models/src/ktx/place";
 import type { Frame, V3 } from "./rig";
 import { groundY, headingAt, nearestS, pointAt, ROUTE_LEN } from "./route";
 import { LOCK_AT, lerp, RIDE_FROM, ramp, STOPS, smooth, stopIndex, UNLOCKED_AT } from "./story";
@@ -79,9 +80,9 @@ type Mount = readonly [
 ];
 const MID = (S_BRIDGE_IN + S_BRIDGE_OUT) / 2;
 const MOUNTS: readonly Mount[] = [
-  // Rời ô: máy thấp phía sau bên trái, thấy mặt lát, đường bao trải ra trước bánh.
-  [2, 3.0, -1.5, 1.2, 0.08, -0.22, 40],
-  [24, 2.9, 1.2, 0.7, 0.1, -0.28, 46],
+  // Lối chính từ bãi ra đường bao: máy theo ngay sau xe, thấp, hai hàng cây non hai bên (rời ô: `EXIT_VIEW`).
+  [6, 4.4, -0.5, 1.35, 0.06, -0.34, 44],
+  [26, 3.6, 0.7, 0.95, 0.08, -0.36, 48],
   // Lên đường nhựa: nâng cao dần để thấy lòng rạch lún xuống và cầu dâng lên phía trước.
   [S_BRIDGE_IN - 36, 4.0, -1.4, 2.1, 0.08, -0.46, 48],
   [S_BRIDGE_IN - 10, 3.8, -2.6, 1.5, 0.1, -0.42, 48],
@@ -126,8 +127,29 @@ export function aim(
   };
 }
 
-/** Khung máy bám xe ở quãng s (khung hiện tại). Hướng lấy theo dây cung dài để máy vòng êm ở chỗ rẽ. */
+/** Rời ô: máy đứng yên giữa mặt lát, ngang tầm tay lái, nhìn dọc lối chính; N-05 chạy ra từ bên phải rồi rẽ đi trước
+ * máy. Bám sau xe ngay từ ô thì máy chui vào tường nhà và quét ngang hàng xe đỗ. */
+const EXIT_VIEW: V3 = ktxToScene(51.5, 1.25, 29.6);
+const EXIT_S: readonly [number, number] = [4, 12];
+
+/** Khung máy bám xe ở quãng s (khung hiện tại): hết quãng rời ô thì đuổi theo sau xe. */
 export function rideFrame(s: number, portrait: boolean): Frame {
+  const chase = chaseFrame(s, portrait);
+  const w = smooth(ramp(s, EXIT_S[0], EXIT_S[1]));
+  if (w >= 1) return chase;
+  const [x, z] = pointAt(s);
+  const at: V3 = [x, groundY(x, z) + 0.6, z];
+  const k = (a: number, b: number) => lerp(a, b, w);
+  const pos: V3 = [
+    k(EXIT_VIEW[0], chase.pos[0]),
+    k(EXIT_VIEW[1], chase.pos[1]),
+    k(EXIT_VIEW[2], chase.pos[2]),
+  ];
+  return aim(pos, at, portrait ? 0 : 0.06, portrait ? -0.12 : -0.32, chase.fov, portrait);
+}
+
+/** Máy bám sau xe. Hướng lấy theo dây cung dài để máy vòng êm ở chỗ rẽ. */
+function chaseFrame(s: number, portrait: boolean): Frame {
   const [x, z] = pointAt(s);
   const [hx, hz] = headingAt(s - 1.5, 13);
   const [back, right, up, nx, ny, wide] = COL.map((c) => hermite(MS, c, s));

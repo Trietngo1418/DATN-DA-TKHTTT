@@ -73,15 +73,7 @@ import {
   sceneToKtx,
   TERRACE_WALL_V,
 } from "./place.ts";
-import {
-  acFront,
-  blackMarble,
-  blockText,
-  deckBoards,
-  glazingBand,
-  grilleWindow,
-  railBars,
-} from "./tex.ts";
+import { acFront, blackMarble, blockText, glazingBand, grilleWindow, railBars } from "./tex.ts";
 
 // ---------- vị trí trong hệ cảnh ----------
 /** Đặt nhà vào hệ cảnh: góc nam ở `KTX_ORIGIN` (khung mới, story 3.7), trục u theo phương vị 52,6°. */
@@ -288,7 +280,6 @@ export const M = {
   lane: mat("k-lane", "#b9b6ae", 0.95, 0, { map: TEX.speckle }),
   grass: mat("k-grass", "#ffffff", 1, 0, { map: TEX.grassMottle }),
   soil: mat("k-soil", "#7b6450", 1),
-  wood: mat("k-wood", "#ffffff", 0.7, 0, { map: deckBoards("k-tex-deck", "#5d4a3e") }),
   bamboo: mat("k-bamboo", "#b59c66", 0.8),
   galv: mat("k-galv", "#a7acb0", 0.42, 0.75),
   ledHead: mat("k-led-head", "#3a3d41", 0.5, 0.4),
@@ -1794,6 +1785,7 @@ type PaverPath = {
   lift: number;
   under?: true;
 };
+const EXIT: PaverPath = { a: [51.2, 41], b: [47.2, 73.6], w: 4.6, lift: 0.045 };
 const PATHS: PaverPath[] = [
   // Dọc chân thềm.
   // Đầu tây chui vào chân khối tây nam, khuất dưới nhà (có chủ ý, như bản thử).
@@ -1803,10 +1795,9 @@ const PATHS: PaverPath[] = [
   // Lối chéo tây nam: từ chân thềm qua sườn gò, nối vào đường bao mép tây bắc. Đầu lối lùi ra u 22,5 để mép lối
   // cách góc khối tây nam 0,57 m (soát lượt ba: đầu cũ ở u 17,7 làm lối chui dưới góc nhà).
   { a: [22.5, V_BODY + 7.2], b: [-12.3, 90.8], w: 2.6, lift: 0.04 },
-  // Lối chéo đông bắc: từ đầu đông của bậc ngồi (u 61) ra đường bao mép đông bắc. Bản thử cắt qua bãi và bậc ngồi.
-  { a: [62.5, 43], b: [66.3, 64.3], w: 2.6, lift: 0.04 },
-  // Nối đầu lối chéo đông bắc về mặt lát trước bãi (soát lượt ba: lối cụt vào 3–4 m cỏ).
-  { a: [56.5, 39.3], b: [63.5, 39.3], w: 2.6, lift: 0.045 },
+  // Lối chính từ Bãi ký túc xá thẳng ra đường bao: N-05 rời bãi theo lối này. Góp ý 22/12: bỏ bậc ngồi gỗ và lối vòng
+  // đông bắc, xe từng phải lách giữa bãi và bậc ngồi.
+  EXIT,
 ];
 
 /** Điểm (u, v) nằm trong đa giác (luật chẵn lẻ). */
@@ -1874,7 +1865,13 @@ function moundHeight(u: number, v: number): number {
   // Phẳng sát chân nhà.
   const nearBody = Math.max(0, Math.min(1, (v - 30) / 6));
   // Đường bao và đầu đường từ cầu (u 28,6; v 82,4) nằm phẳng: gò từng phủ mất 3–4 m cuối đường nhựa.
-  return mound * nearBody * smoothstep(4, 10, polyDist(u, v, RING));
+  // Lối chính từ bãi ra đường bao cũng nằm phẳng.
+  return (
+    mound *
+    nearBody *
+    smoothstep(4, 10, polyDist(u, v, RING)) *
+    smoothstep(2.6, 8, segDist(u, v, EXIT.a, EXIT.b))
+  );
 }
 
 /** Cao độ nền bảng tên (tâm bệ trên gò chưa san). */
@@ -2153,36 +2150,11 @@ function courtyard(bag: Bag, parts: Part[]): void {
     add(bag, M.signBlue, box(-0.23, 1.76, 0.004, 0.23, 2.22, 0.008), t);
     add(bag, M.signP, rect(-0.16, 1.81, 0.32, 0.36, 0.012), t);
   }
-  // Bậc ngồi gỗ composite trên đế bê tông trắng, cắt vào sườn đông bắc của gò, quay về phía nhà.
-  for (let k = 0; k < 4; k++) {
-    const v = 41 + k * 0.95;
-    const y = 0.42 * (k + 1);
-    // Bắt đầu từ u = 49,5: chừa tầm nhìn từ gò (máy chương 0) tới hàng xe trước sảnh trái.
-    K.stone.box(WORLD, 49.5, 61, -0.05, y, -(v + 0.95), -v, { b: 0.02, skip: "d", c: GREY(0.95) });
-    // Ván gỗ composite 14 cm, khe 8 mm, đặt trên đà lùi.
-    K.dark.box(WORLD, 49.64, 60.86, y, y + 0.03, -(v + 0.9), -(v + 0.05), { b: 0, skip: "td" });
-    for (let j = 0; j < 6; j++)
-      add(
-        bag,
-        M.wood,
-        box(
-          49.6,
-          y + 0.03,
-          -(v + 0.02 + j * 0.152),
-          60.9,
-          y + 0.07,
-          -(v + 0.02 + j * 0.152 + 0.144),
-        ),
-      );
-  }
-
   // Đèn đường mạ kẽm: cột 9 m hai tay chữ Y đầu LED dẹt; cột một tay thấp hơn. Đèn nấm dọc lối.
   const lamp = (u: number, v: number, two: boolean, yaw: number) => {
     // Chân cột không đứng trên lối lát hay đường bao (soát lượt hai: hai cột từng đứng trên mép lối, trong đường).
     if (onPaver(u, v, 0.25))
       throw new Error(`Cột đèn KTX (${u}; ${v}) đứng trên lối lát hay đường bao`);
-    if (u > 49.5 - 0.25 && u < 61 + 0.25 && v > 41 - 0.25 && v < 41 + 4 * 0.95 + 0.25)
-      throw new Error(`Cột đèn KTX (${u}; ${v}) cắm vào bậc ngồi`);
     const y0 = groundHeight(u, v);
     const H = two ? 9 : 7;
     const t = new Matrix4().makeTranslation(u, y0, -v).multiply(new Matrix4().makeRotationY(yaw));
@@ -2218,9 +2190,10 @@ function courtyard(bag: Bag, parts: Part[]): void {
   };
   lamp(25, V_BODY + 9.5, true, 0);
   lamp(46, V_BODY + 9.5, true, 0);
-  lamp(U_NE - 2.2, V_TIP + 3.4, true, Math.PI / 2);
+  lamp(U_NE + 2.4, V_TIP + 4.6, true, Math.PI / 2);
   lamp(9, 47, false, 0.6);
-  lamp(60.5, 49.5, true, 0.3); // ngoài mép lối chéo đông bắc 1,8 m
+  lamp(53.9, 50, true, 0.12); // hai cột dọc lối chính ra đường bao
+  lamp(52.1, 64, true, 0.12);
   lamp(8, 70, true, 0.6);
   lamp(36.8, 75.1, true, -0.5); // phía sân, cách tim đường bao 4,6 m (cũ: trong lòng đường)
   for (let u = U_SW + 3; u < U_NE; u += 5.5) {
@@ -2460,16 +2433,19 @@ function plants(parts: Part[], bag: Bag): void {
     [19, 29.5],
     [27.5, 30],
     [44, 30],
-    [52.5, 29.5],
-    [47, 46], // ngoài đường ngắm gò → bãi và ngoài bậc ngồi gỗ (u 49,5–61; v 41–44,8)
+    [46.6, 46], // hàng cây hai bên lối chính từ bãi ra đường bao
+    [55, 45.5],
+    [45.7, 54],
+    [54, 55],
+    [44.8, 62],
+    [53, 60],
     [9, 41],
-    [65.5, 43.5], // ngoài lối chéo đông bắc
+    [65.5, 43.5],
     [19, 49],
     [14.5, 48.5],
     // Hai cây này đứng đúng đường ngắm từ gò tới Bãi ký túc xá ở chương 0 (soát lượt hai): dời ra mép gò.
     [31, 57.5],
     [39.5, 60],
-    [50, 63],
     [70, 58],
     [2, 58],
   ];
@@ -2522,7 +2498,7 @@ function plants(parts: Part[], bag: Bag): void {
     [31, 28.4],
     [41.5, 28.4],
     [48, 28.2],
-    [51, 47], // ngoài mặt lát Bãi ký túc xá (u 53,6–57,3; v 27,1–40,8)
+    [58.5, 46], // ngoài mặt lát Bãi ký túc xá (u 53,6–57,3; v 27,1–40,8)
     [12, 30],
   ] as [number, number][]) {
     pit(u, v, 1.4);
@@ -2548,7 +2524,7 @@ function plants(parts: Part[], bag: Bag): void {
     { name: "ktx_palm_trunk", geometry: palm.trunk, material: M.palmTrunk, instances: palmInst },
     { name: "ktx_palm_fronds", geometry: palm.fronds, material: M.palm, instances: palmInst },
   );
-  // Bụi hoa giấy nhiều màu quanh gò và cạnh bậc ngồi.
+  // Bụi hoa giấy nhiều màu quanh gò.
   // Không trồng vào Bãi ký túc xá và lối đi trước bãi (u > 50).
   for (let i = 0; i < 14; i++) {
     const u = 14 + r() * 35;
@@ -2626,7 +2602,7 @@ function contact(parts: Part[]): void {
   const solid = parts.filter(
     (q) =>
       !q.instances &&
-      /^ktx_(k-(white|liner|ceil|paver|concrete|marble|stone|slab-edge|ac-body|wood)|detail_(wall|stone|frames|alu|marble))$/.test(
+      /^ktx_(k-(white|liner|ceil|paver|concrete|marble|stone|slab-edge|ac-body)|detail_(wall|stone|frames|alu|marble))$/.test(
         q.name,
       ),
   );
