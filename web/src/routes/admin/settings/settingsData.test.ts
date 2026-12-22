@@ -73,7 +73,7 @@ describe("màn Cấu hình (FR-55)", () => {
 
   it("gợi ý miền và lời báo có đơn vị", () => {
     const item = groups[0].items[0];
-    expect(rangeHint(item)).toBe("Từ 1 đến 30 phút · mặc định 10 phút");
+    expect(rangeHint(item)).toBe("Từ 1 đến 30 phút");
     expect(settingFieldText("setting_out_of_range", item)).toBe("Nhập từ 1 đến 30 phút.");
   });
 });

@@ -42,7 +42,7 @@ describe("giá trị cũ và mới", () => {
       old_value: { per_km: 1000, per_minute: 500, vehicle_type: "e_scooter" },
       new_value: { per_km: 1300, per_minute: 500, vehicle_type: "e_scooter" },
     });
-    expect(lines).toEqual([{ key: "per_km", label: "Mỗi km", old: "1.000", new: "1.300" }]);
+    expect(lines).toEqual([{ key: "per_km", label: "Mỗi km", old: "1.000đ", new: "1.300đ" }]);
   });
 
   it("thêm mới hiện đủ trường, cột cũ để trống", () => {
@@ -109,6 +109,30 @@ describe("giá trị cũ và mới", () => {
       new_value: null,
     });
     expect(gone[0]).toMatchObject({ label: "Bãi xe", old: "69c10159" });
+  });
+
+  it("nạp, hoàn tiền: bỏ mã giao dịch, tiền có đơn vị; loại khiếu nại ra chữ", () => {
+    const wallet = changeLines({
+      entity: "wallet",
+      entity_id: "w1",
+      old_value: { balance: 10_628 },
+      new_value: { balance: 29_079, amount: 18_451, txn: "4832896c-0cfd-492f-9083-7d282e91e4a3" },
+    });
+    expect(wallet).toEqual([
+      { key: "balance", label: "Số dư", old: "10.628đ", new: "29.079đ" },
+      { key: "amount", label: "Số tiền", old: null, new: "18.451đ" },
+    ]);
+    const moved = changeLines({
+      entity: "complaint",
+      entity_id: "c1",
+      old_value: { category: "wrong_time" },
+      new_value: { category: "gps_route" },
+    });
+    expect(moved[0]).toMatchObject({
+      label: "Loại",
+      old: "Sai thời gian",
+      new: "GPS nhiễu hoặc lộ trình sai",
+    });
   });
 
   it("thao tác, đối tượng lạ giữ mã gốc", () => {

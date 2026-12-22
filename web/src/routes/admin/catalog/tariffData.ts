@@ -125,3 +125,27 @@ export function tariffFieldText(field: string, type: string): string {
   if (type === "int_type") return t.int_parsing;
   return Object.hasOwn(t, type) ? t[type as keyof typeof t] : t.invalid;
 }
+
+/** Chuyến mẫu để so các mức giá với nhau: 10 phút, 2 km. */
+export const SAMPLE = { minutes: 10, km: 2 } as const;
+
+type Price = Pick<TariffRow, "unlock_fee" | "per_minute" | "per_km">;
+
+export function sampleFare(p: Price): number {
+  return p.unlock_fee + SAMPLE.minutes * p.per_minute + SAMPLE.km * p.per_km;
+}
+
+/** Giá đang gõ; còn ô trống hay sai thì chưa tính được. */
+export function draftPrice(d: TariffDraft): Price | null {
+  const [unlock_fee, per_minute, per_km] = MONEY_FIELDS.map((f) => parseWhole(d[f]));
+  return unlock_fee === null || per_minute === null || per_km === null
+    ? null
+    : { unlock_fee, per_minute, per_km };
+}
+
+/** Giá mới thường bắt đầu từ đầu một ngày: điền sẵn 00:00 ngày mai. */
+export function tomorrow(now: Date): Pick<TariffDraft, "effective_date" | "effective_time"> {
+  return effectiveFields(
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString(),
+  );
+}

@@ -1,11 +1,17 @@
 // QT-19 Bãi xe (story 6.2, FR-29): bản đồ có vòng bán kính và ghim đỗ/sức chứa của từng bãi, danh sách
 // bãi của Cơ sở đang chọn. Quản trị viên bấm bản đồ để đặt tâm bãi, nhập bán kính, sức chứa rồi lưu;
 // bãi còn xe đỗ thì không xóa được, kèm lý do. Nhân viên vận hành chỉ xem.
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type UseMutationResult,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { Map as MapLibre } from "maplibre-gl";
 import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
 import { InlineConfirm } from "@/components/InlineConfirm";
 import { FLEET_TEXT, SHELL_TEXT, STATION_TEXT as T, TOOLBAR_TEXT as TB } from "@/copy/admin";
 import { cn } from "@/lib/utils";
@@ -14,8 +20,8 @@ import { MapView } from "@/map/MapView";
 import { cssTokenColor } from "@/map/style";
 import type { MapStation } from "@/map/types";
 import { CampusSelect } from "../fleet/FleetMap";
-import { campusVehicles, toMapVehicles } from "../fleet/fleetData";
 import { adminErrorText, fieldErrorTypes } from "../forms";
+import { snacks } from "../jobs/queries";
 import { useFleet } from "../queries";
 import { AdminToolbar, usePerms } from "../shell";
 import { Card, CardTitle, Field, inputClass } from "../ui";
@@ -35,6 +41,9 @@ export const stationsKey = ["staff", "stations"] as const;
 const SRC = "station-areas";
 const SRC_DRAFT = "station-draft";
 
+/** Màn này đặt bãi: xe đang đỗ chỉ làm rối bản đồ, số xe đã có ở danh sách. */
+const NO_VEHICLES: never[] = [];
+
 type Mode = { kind: "list" } | { kind: "new" } | { kind: "edit"; station: StationRow };
 
 export function Stations() {
@@ -49,8 +58,6 @@ export function Stations() {
   const [mode, setMode] = useState<Mode>({ kind: "list" });
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState<StationDraft>(() => stationDraftOf(null));
-  const [deleting, setDeleting] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
 
   const parked = useMemo(() => {
@@ -74,10 +81,6 @@ export function Stations() {
         radiusM: s.radius_m,
       })),
     [inCampus, parked],
-  );
-  const dots = useMemo(
-    () => (fleet.data ? toMapVehicles(campusVehicles(fleet.data, campus)) : []),
-    [fleet.data, campus],
   );
 
   const editingId = mode.kind === "edit" ? mode.station.id : null;
@@ -164,31 +167,6 @@ export function Stations() {
     setOverlay(map, SRC_DRAFT, { type: "FeatureCollection", features });
   }, [map, picking, draft.position, draft.radius]);
 
-  usePickCursor(map, picking);
-  useMapClick(map, (e) => {
-    if (picking) {
-      setDraft((d) => ({ ...d, position: [e.lngLat.lng, e.lngLat.lat] }));
-      return;
-    }
-    const hit = map?.queryRenderedFeatures(e.point, { layers: ["station-area-fill"] })[0];
-    if (hit) setSelected(String(hit.properties?.id));
-  });
-
-  const [mapIdle, setMapIdle] = useState(false);
-  useEffect(() => {
-    if (!mapIdle || !stations.data) return;
-    document.documentElement.setAttribute("data-map-idle", "1");
-    return () => document.documentElement.removeAttribute("data-map-idle");
-  }, [mapIdle, stations.data]);
-
-  const open = (next: Mode) => {
-    setNotice(null);
-    setDeleting(null);
-    setMode(next);
-    setDraft(stationDraftOf(next.kind === "edit" ? next.station : null));
-    if (next.kind === "edit") setSelected(next.station.id);
-  };
-
   const remove = useMutation({
     mutationFn: (id: string) =>
       unwrap(
@@ -197,12 +175,39 @@ export function Stations() {
         }),
       ),
     onSuccess: async () => {
-      setDeleting(null);
+      setMode({ kind: "list" });
       setSelected(null);
-      setNotice(T.form.deleted);
+      snacks.show({ title: T.form.deleted });
       await qc.invalidateQueries({ queryKey: stationsKey });
     },
   });
+
+  const open = (next: Mode) => {
+    remove.reset();
+    setMode(next);
+    setDraft(stationDraftOf(next.kind === "edit" ? next.station : null));
+    if (next.kind === "edit") setSelected(next.station.id);
+  };
+
+  usePickCursor(map, picking);
+  useMapClick(map, (e) => {
+    if (picking) {
+      setDraft((d) => ({ ...d, position: [e.lngLat.lng, e.lngLat.lat] }));
+      return;
+    }
+    const hit = map?.queryRenderedFeatures(e.point, { layers: ["station-area-fill"] })[0];
+    const station = inCampus.find((x) => x.id === String(hit?.properties?.id));
+    if (!station) return;
+    if (canEdit) open({ kind: "edit", station });
+    else setSelected(station.id);
+  });
+
+  const [mapIdle, setMapIdle] = useState(false);
+  useEffect(() => {
+    if (!mapIdle || !stations.data) return;
+    document.documentElement.setAttribute("data-map-idle", "1");
+    return () => document.documentElement.removeAttribute("data-map-idle");
+  }, [mapIdle, stations.data]);
 
   return (
     <>
@@ -221,7 +226,7 @@ export function Stations() {
       {/* R11.5: bản đồ 8 cột, thẻ danh sách hoặc biểu mẫu 4 cột cao bằng bản đồ. */}
       <div className="grid min-h-0 flex-1 grid-cols-12 gap-4">
         <MapView
-          vehicles={dots}
+          vehicles={NO_VEHICLES}
           stations={pins}
           mode="admin"
           label={T.region(campus)}
@@ -240,9 +245,6 @@ export function Stations() {
               <CardTitle aside={stations.data ? String(inCampus.length) : undefined}>
                 {T.list}
               </CardTitle>
-              <p aria-live="polite" className={cn("mb-3 text-body-md", !notice && "sr-only")}>
-                {notice}
-              </p>
               {!canEdit ? (
                 <p className="mb-3 text-body-md text-ink-secondary">{T.viewOnly}</p>
               ) : null}
@@ -261,25 +263,16 @@ export function Stations() {
                       parked={parked.get(s.id) ?? 0}
                       selected={selected === s.id}
                       canEdit={canEdit}
-                      deleting={deleting === s.id}
-                      onSelect={() => setSelected(s.id)}
-                      onEdit={() => open({ kind: "edit", station: s })}
-                      onDelete={() => {
-                        setNotice(null);
-                        remove.reset();
-                        setDeleting(s.id);
-                      }}
-                      onCancelDelete={() => setDeleting(null)}
-                      onConfirmDelete={() => remove.mutate(s.id)}
-                      busy={remove.isPending}
-                      deleteError={remove.isError ? adminErrorText(remove.error) : null}
+                      onOpen={() =>
+                        canEdit ? open({ kind: "edit", station: s }) : setSelected(s.id)
+                      }
                     />
                   ))}
                 </ul>
               )}
               {canEdit ? (
-                <div className="mt-auto pt-4">
-                  <Button variant="ghost" size="md" onClick={() => open({ kind: "new" })}>
+                <div className="pt-5">
+                  <Button size="md" onClick={() => open({ kind: "new" })}>
                     {T.add}
                   </Button>
                 </div>
@@ -292,9 +285,11 @@ export function Stations() {
               editing={mode.kind === "edit" ? mode.station : null}
               draft={draft}
               setDraft={setDraft}
+              parked={mode.kind === "edit" ? (parked.get(mode.station.id) ?? 0) : 0}
+              remove={remove}
               onDone={(text, id) => {
                 setMode({ kind: "list" });
-                setNotice(text);
+                snacks.show({ title: text });
                 setSelected(id);
               }}
               onCancel={() => setMode({ kind: "list" })}
@@ -306,90 +301,50 @@ export function Stations() {
   );
 }
 
+/** Một bãi một dòng: tên, đang đỗ bao nhiêu trên sức chứa; bấm cả dòng để sửa. */
 function StationItem({
   station: s,
   parked,
   selected,
   canEdit,
-  deleting,
-  busy,
-  deleteError,
-  onSelect,
-  onEdit,
-  onDelete,
-  onCancelDelete,
-  onConfirmDelete,
+  onOpen,
 }: {
   station: StationRow;
   parked: number;
   selected: boolean;
   canEdit: boolean;
-  deleting: boolean;
-  busy: boolean;
-  deleteError: string | null;
-  onSelect: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
-  onCancelDelete: () => void;
-  onConfirmDelete: () => void;
+  onOpen: () => void;
 }) {
   return (
-    <li className="border-line border-b py-3 first:pt-0">
-      <div className="flex items-start gap-3">
-        <button
-          type="button"
-          aria-pressed={selected}
-          onClick={onSelect}
-          className={cn(
-            "-mx-2 flex min-w-0 flex-1 cursor-pointer flex-col items-start rounded-sm px-2 py-1 text-left hover:bg-mist",
-            selected && "bg-mist",
-          )}
+    <li className="border-line border-t">
+      <button
+        type="button"
+        aria-label={canEdit ? T.editLabel(s.name) : s.name}
+        aria-current={selected || undefined}
+        onClick={onOpen}
+        className={cn(
+          "-mx-3 flex min-h-[60px] w-[calc(100%+24px)] cursor-pointer items-center gap-3 rounded-sm px-3 text-left hover:bg-mist",
+          selected && "bg-mist",
+        )}
+      >
+        <span className="min-w-0 flex-1 py-1 font-semibold text-body-lg text-ink">{s.name}</span>
+        <span
+          role="img"
+          aria-label={T.parked(parked, s.capacity)}
+          className="flex shrink-0 items-center gap-3"
         >
-          <span className="text-body-md font-semibold text-ink">{s.name}</span>
-          <span className="text-body-md text-ink-secondary num">
-            {T.parked(parked, s.capacity)}
+          <span className="hidden h-2.5 w-20 overflow-hidden rounded-xs bg-line min-[1300px]:block">
+            <span
+              className="block h-full bg-vehicle-teal"
+              style={{ width: `${Math.min(100, (parked / s.capacity) * 100)}%` }}
+            />
           </span>
-          <span className="max-w-full truncate text-body-md text-ink-secondary num">
-            {T.meta(s.radius_m, s.docks)}
+          <span className="w-11 text-right font-semibold text-body-md text-ink num">
+            {parked}/{s.capacity}
           </span>
-        </button>
-        {canEdit ? (
-          <span className="flex shrink-0 gap-2">
-            <Button variant="text" size="md" aria-label={T.editLabel(s.name)} onClick={onEdit}>
-              {T.edit}
-            </Button>
-            <Button variant="text" size="md" aria-label={T.deleteLabel(s.name)} onClick={onDelete}>
-              {T.delete}
-            </Button>
-          </span>
-        ) : null}
-      </div>
-      {deleting ? (
-        parked > 0 ? (
-          <div role="alert" className="mt-3 flex flex-col gap-3 rounded-lg bg-danger-surface p-3">
-            <p className="text-body-md text-ink">{T.confirm.blocked(parked)}</p>
-            <Button variant="ghost" size="md" className="self-start" onClick={onCancelDelete}>
-              {T.confirm.close}
-            </Button>
-          </div>
-        ) : (
-          <InlineConfirm
-            className="mt-3"
-            question={T.confirm.question(s.name)}
-            consequence={
-              deleteError ? (
-                <span className="text-danger-strong">{deleteError}</span>
-              ) : (
-                T.confirm.consequence
-              )
-            }
-            confirmLabel={T.confirm.action}
-            busy={busy}
-            onConfirm={onConfirmDelete}
-            onCancel={onCancelDelete}
-          />
-        )
-      ) : null}
+        </span>
+        {canEdit ? <Icon name="chev" size={16} className="shrink-0 text-ink-secondary" /> : null}
+      </button>
     </li>
   );
 }
@@ -399,6 +354,8 @@ function StationForm({
   editing,
   draft,
   setDraft,
+  parked,
+  remove,
   onDone,
   onCancel,
 }: {
@@ -406,12 +363,16 @@ function StationForm({
   editing: StationRow | null;
   draft: StationDraft;
   setDraft: (fn: (d: StationDraft) => StationDraft) => void;
+  /** Bãi còn xe đỗ thì chưa xóa được. */
+  parked: number;
+  remove: UseMutationResult<unknown, Error, string>;
   onDone: (notice: string, id: string) => void;
   onCancel: () => void;
 }) {
   const qc = useQueryClient();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
 
   // Đặt lại tâm bãi trên bản đồ thì bỏ lỗi của ô tâm bãi.
   // biome-ignore lint/correctness/useExhaustiveDependencies: chỉ chạy khi tâm bãi đổi
@@ -536,7 +497,7 @@ function StationForm({
           {formError}
         </p>
       ) : null}
-      <div className="mt-auto flex gap-3">
+      <div className="flex gap-3">
         <Button type="submit" size="md" className="flex-1" disabled={save.isPending}>
           {save.isPending ? T.form.saving : T.form.save}
         </Button>
@@ -544,6 +505,35 @@ function StationForm({
           {T.form.cancel}
         </Button>
       </div>
+      {!editing ? null : !asking ? (
+        <button
+          type="button"
+          onClick={() => setAsking(true)}
+          className="-mx-2 mt-auto min-h-10 cursor-pointer self-start rounded-xs px-2 text-body-md text-danger-strong hover:bg-mist"
+        >
+          {T.confirm.action}
+        </button>
+      ) : parked > 0 ? (
+        <p role="alert" className="m-0 mt-auto rounded-md bg-mist p-4 text-body-md text-ink">
+          {T.confirm.blocked(parked)}
+        </p>
+      ) : (
+        <InlineConfirm
+          className="mt-auto"
+          question={T.confirm.question(editing.name)}
+          consequence={
+            remove.isError ? (
+              <span className="text-danger-strong">{adminErrorText(remove.error)}</span>
+            ) : (
+              T.confirm.consequence
+            )
+          }
+          confirmLabel={T.confirm.action}
+          busy={remove.isPending}
+          onConfirm={() => remove.mutate(editing.id)}
+          onCancel={() => setAsking(false)}
+        />
+      )}
     </form>
   );
 }

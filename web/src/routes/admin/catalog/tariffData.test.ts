@@ -3,12 +3,15 @@ import { ApiError } from "@/api/client";
 import { fieldErrorTypes } from "../forms";
 import {
   checkDraft,
+  draftPrice,
   groupTariffs,
+  sampleFare,
   serverFieldErrors,
   type TariffDraft,
   type TariffRow,
   tariffFieldText,
   tariffStates,
+  tomorrow,
 } from "./tariffData";
 
 const row = (
@@ -130,5 +133,31 @@ describe("nhóm dòng giá và chữ lỗi", () => {
     expect(tariffFieldText("effective_from", "required")).toBe("Nhập ngày giờ hiệu lực.");
     expect(tariffFieldText("per_km", "greater_than_equal")).toBe("Giá không được âm.");
     expect(tariffFieldText("per_km", "la")).toBe("Giá trị chưa hợp lệ.");
+  });
+});
+
+describe("chuyến mẫu và giá đang gõ", () => {
+  const price = { unlock_fee: 2_000, per_minute: 500, per_km: 1_000 };
+  it("10 phút, 2 km: mở khóa cộng tiền phút cộng tiền km", () => {
+    expect(sampleFare(price)).toBe(9_000);
+  });
+  it("còn ô trống thì chưa tính", () => {
+    const draft = {
+      renter_kind: "student" as const,
+      vehicle_type: "e_scooter" as const,
+      unlock_fee: "2.000",
+      per_minute: "500",
+      per_km: "1.000",
+      effective_date: "",
+      effective_time: "",
+    };
+    expect(draftPrice(draft)).toEqual(price);
+    expect(draftPrice({ ...draft, per_km: "" })).toBeNull();
+  });
+  it("giá mới điền sẵn từ 00:00 ngày mai, qua cả cuối tháng", () => {
+    expect(tomorrow(new Date(2026, 11, 31, 20, 30))).toEqual({
+      effective_date: "01/01/2027",
+      effective_time: "00:00",
+    });
   });
 });

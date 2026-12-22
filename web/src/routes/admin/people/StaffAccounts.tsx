@@ -10,6 +10,7 @@ import { Dialog } from "@/components/Dialog";
 import { Icon } from "@/components/Icon";
 import { InlineConfirm } from "@/components/InlineConfirm";
 import { SegmentedToggle } from "@/components/SegmentedToggle";
+import { StateTag } from "@/components/StateTag";
 import { ROLE_TEXT, SHELL_TEXT, STAFF_TEXT as T } from "@/copy/admin";
 import { formatDate, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -30,18 +31,10 @@ import {
   type StaffInvited,
   type StaffIssues,
   type StaffRole,
-  type StaffState,
   staffState,
 } from "./staffData";
 
 const staffKey = ["staff", "staff-accounts"] as const;
-
-const STATE_CLASS: Record<StaffState, string> = {
-  active: "text-ink",
-  pending: "text-ink-secondary",
-  expired: "font-semibold text-danger-strong",
-  disabled: "text-ink-tertiary",
-};
 
 function at(iso: string): string {
   return `${formatDate(iso)} ${formatTime(iso)}`;
@@ -67,7 +60,7 @@ export function StaffAccounts() {
           {T.add}
         </Button>
       </AdminToolbar>
-      <Card className="flex min-h-0 flex-1 flex-col">
+      <Card className="flex max-h-full min-h-0 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto">
           {list.isPending ? (
             <p className="text-body-md text-ink-secondary">{T.loading}</p>
@@ -81,10 +74,11 @@ export function StaffAccounts() {
                 <tr>
                   <th className={thClass}>{T.col.person}</th>
                   <th className={thClass}>{T.col.role}</th>
-                  <th className={thClass}>{T.col.state}</th>
-                  <th className={thClass}>{T.col.created}</th>
-                  <th className={cn(thClass, "text-right")}>
-                    <span className="sr-only">{T.col.actions}</span>
+                  <th className={thClass}>
+                    <span className="sr-only">{T.col.state}</span>
+                  </th>
+                  <th className={cn(thClass, "w-10")}>
+                    <span className="sr-only">{T.edit}</span>
                   </th>
                 </tr>
               </thead>
@@ -93,17 +87,31 @@ export function StaffAccounts() {
                   const state = staffState(a);
                   const self = a.id === me;
                   return (
-                    <tr key={a.id}>
+                    <tr
+                      key={a.id}
+                      className={cn("h-14", !self && "cursor-pointer hover:bg-mist")}
+                      onClick={self ? undefined : () => setDialog({ kind: "edit", id: a.id })}
+                    >
                       <td className={cn(tdClass, "max-w-[360px]")}>
                         <span className="flex items-baseline gap-2">
-                          <b
-                            className={cn(
-                              "truncate font-semibold",
-                              !a.full_name && "font-normal text-ink-tertiary",
-                            )}
-                          >
-                            {a.full_name ?? T.noName}
-                          </b>
+                          {self ? (
+                            <b className="truncate font-semibold">{a.full_name ?? T.noName}</b>
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={`${T.edit} ${nameOf(a)}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDialog({ kind: "edit", id: a.id });
+                              }}
+                              className={cn(
+                                "cursor-pointer truncate text-left font-semibold text-ink focus-visible:underline",
+                                !a.full_name && "font-normal text-ink-tertiary",
+                              )}
+                            >
+                              {a.full_name ?? T.noName}
+                            </button>
+                          )}
                           {self ? (
                             <span className="text-body-sm text-ink-secondary">{T.you}</span>
                           ) : null}
@@ -114,28 +122,21 @@ export function StaffAccounts() {
                       </td>
                       <td className={cn(tdClass, "whitespace-nowrap")}>{ROLE_TEXT[a.role]}</td>
                       <td className={tdClass}>
-                        <span className={cn("block whitespace-nowrap", STATE_CLASS[state])}>
-                          {T.state[state]}
-                        </span>
+                        {/* Tài khoản đang dùng là bình thường: chỉ tài khoản có chuyện mới mang nhãn. */}
+                        {state === "active" ? null : (
+                          <StateTag tone={state === "expired" ? "low" : "plain"}>
+                            {T.state[state]}
+                          </StateTag>
+                        )}
                         {state === "pending" && a.invite_expires_at ? (
-                          <span className="block text-body-md text-ink-tertiary num">
+                          <span className="block text-body-md text-ink-secondary num">
                             {T.inviteUntil(at(a.invite_expires_at))}
                           </span>
                         ) : null}
                       </td>
-                      <td className={cn(tdClass, "whitespace-nowrap num")}>
-                        {formatDate(a.created_at)}
-                      </td>
                       <td className={cn(tdClass, "text-right")}>
                         {self ? null : (
-                          <Button
-                            variant="ghost"
-                            size="md"
-                            onClick={() => setDialog({ kind: "edit", id: a.id })}
-                            aria-label={`${T.edit} ${nameOf(a)}`}
-                          >
-                            {T.edit}
-                          </Button>
+                          <Icon name="chev" size={16} className="inline text-ink-secondary" />
                         )}
                       </td>
                     </tr>

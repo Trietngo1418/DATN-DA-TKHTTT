@@ -134,10 +134,8 @@ export function AuditLog() {
               <>
                 <th className={thClass}>{T.col.at}</th>
                 <th className={thClass}>{T.col.actor}</th>
-                <th className={thClass}>{T.col.action}</th>
-                <th className={thClass}>{T.col.entity}</th>
-                <th className={thClass}>{T.col.old}</th>
-                <th className={thClass}>{T.col.new}</th>
+                <th className={cn(thClass, "w-[24%]")}>{T.col.action}</th>
+                <th className={cn(thClass, "w-[42%]")}>{T.col.change}</th>
               </>
             }
             empty={
@@ -170,48 +168,50 @@ export function AuditLog() {
   );
 }
 
-function Values({ lines, side }: { lines: ChangeLine[]; side: "old" | "new" }) {
-  if (lines.every((l) => l[side] === null)) {
-    return <span className="text-ink-secondary">{T.blank}</span>;
-  }
+/** "Số dư 10.628đ → 29.079đ"; thêm mới hay xóa thì chỉ có một bên. */
+function Change({ line: l }: { line: ChangeLine }) {
   return (
-    <dl className="m-0 flex flex-col gap-0.5">
-      {lines.map((l) => (
-        <div key={l.key} className="flex gap-2">
-          {l.label ? <dt className="shrink-0 text-ink-secondary">{l.label}</dt> : null}
-          <dd className="m-0 min-w-0 break-words num">{l[side] ?? T.blank}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="flex flex-wrap items-baseline gap-x-2">
+      {l.label ? <span className="text-ink-secondary">{l.label}</span> : null}
+      <span className="min-w-0 text-ink num [overflow-wrap:anywhere]">
+        {l.old !== null && l.new !== null ? (
+          <>
+            <span className="text-ink-secondary">{l.old} → </span>
+            <b className="font-semibold">{l.new}</b>
+          </>
+        ) : l.new !== null ? (
+          <b className="font-semibold">{l.new}</b>
+        ) : (
+          <s className="text-ink-secondary">{l.old}</s>
+        )}
+      </span>
+    </div>
   );
 }
 
 function AuditLine({ row }: { row: AuditRow }) {
-  const lines = changeLines(row);
-  const showId = row.entity !== "system_setting";
+  const at = new Date(row.at);
   return (
-    <tr className="align-top">
-      <td className={cn(tdClass, "align-top whitespace-nowrap num")}>
-        {formatDate(row.at)} {formatClock(new Date(row.at))}
+    <tr>
+      <td className={cn(tdClass, "whitespace-nowrap align-top num")}>
+        {formatDate(row.at)}
+        <span className="block text-ink-secondary">{formatClock(at)}</span>
       </td>
       <td className={cn(tdClass, "align-top")}>
         {row.actor_email ?? (row.actor_id ? row.actor_id.slice(0, 8) : T.system)}
       </td>
-      <td className={cn(tdClass, "align-top whitespace-nowrap")}>{actionLabel(row.action)}</td>
-      <td className={cn(tdClass, "align-top whitespace-nowrap")}>
-        {entityLabel(row.entity)}
-        {showId ? (
+      <td className={cn(tdClass, "align-top")}>
+        <b className="block font-semibold text-ink">{actionLabel(row.action)}</b>
+        {row.entity === "system_setting" ? null : (
           <span title={row.entity_id} className="text-ink-secondary num">
-            {" · "}
-            {row.entity_id.slice(0, 8)}
+            {entityLabel(row.entity)} {row.entity_id.slice(-6).toUpperCase()}
           </span>
-        ) : null}
+        )}
       </td>
       <td className={cn(tdClass, "align-top")}>
-        <Values lines={lines} side="old" />
-      </td>
-      <td className={cn(tdClass, "align-top")}>
-        <Values lines={lines} side="new" />
+        {changeLines(row).map((l) => (
+          <Change key={l.key} line={l} />
+        ))}
       </td>
     </tr>
   );

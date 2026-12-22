@@ -1,5 +1,5 @@
-// QT-29 Cấu hình hệ thống (story 6.5 phần 6.6, FR-55, AD-18): sáu nhóm giá trị vận hành trên một màn,
-// mỗi ô có đơn vị, miền hợp lệ và mặc định. Chỉ gửi mục đã đổi; sai ô nào báo ô đó, không lưu gì.
+// QT-29 Cấu hình hệ thống (story 6.5 phần 6.6, FR-55, AD-18): sáu nhóm giá trị vận hành gom thành ba khối
+// trên một thẻ; miền hợp lệ hiện khi gõ, mặc định hiện khi giá trị đang lưu khác mặc định. Chỉ gửi mục đã đổi; sai ô nào báo ô đó, không lưu gì.
 // Chỉ Quản trị viên mở được (route chặn theo quyền `settings.manage`).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
@@ -8,16 +8,19 @@ import { Button } from "@/components/Button";
 import { SHELL_TEXT, SETTINGS_TEXT as T } from "@/copy/admin";
 import { cn } from "@/lib/utils";
 import { adminErrorText, fieldErrorTypes } from "../forms";
+import { snacks } from "../jobs/queries";
 import { AdminToolbar } from "../shell";
-import { Card, CardTitle, Field, inputClass } from "../ui";
+import { Card, inputClass } from "../ui";
 import {
   changedItems,
   diffDraft,
   draftOf,
   rangeHint,
   type SettingGroup,
+  sectionsOf,
   settingFieldText,
   unitText,
+  withUnit,
 } from "./settingsData";
 
 const settingsKey = ["staff", "settings"] as const;
@@ -27,8 +30,6 @@ export function Settings() {
     queryKey: settingsKey,
     queryFn: () => unwrap(api.GET("/api/v1/staff/settings")),
   });
-  // Lời báo đã lưu đặt ở đây vì form dựng lại sau khi lưu.
-  const [notice, setNotice] = useState<string | null>(null);
   return (
     <>
       <title>{SHELL_TEXT.title(T.screen)}</title>
@@ -43,26 +44,13 @@ export function Settings() {
         </Card>
       ) : (
         // Dựng lại form mỗi khi dữ liệu đã lưu đổi, để bản nháp bám giá trị mới.
-        <SettingsForm
-          key={JSON.stringify(settings.data.groups)}
-          groups={settings.data.groups}
-          notice={notice}
-          onNotice={setNotice}
-        />
+        <SettingsForm key={JSON.stringify(settings.data.groups)} groups={settings.data.groups} />
       )}
     </>
   );
 }
 
-function SettingsForm({
-  groups,
-  notice,
-  onNotice,
-}: {
-  groups: SettingGroup[];
-  notice: string | null;
-  onNotice: (text: string | null) => void;
-}) {
+function SettingsForm({ groups }: { groups: SettingGroup[] }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState(() => draftOf(groups));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -74,7 +62,7 @@ function SettingsForm({
       unwrap(api.PUT("/api/v1/staff/settings", { body: { values } })),
     onSuccess: (data) => {
       qc.setQueryData(settingsKey, data);
-      onNotice(T.saved);
+      snacks.show({ title: T.saved });
     },
     onError: (err) => {
       const fields = fieldErrorTypes(err);
@@ -85,7 +73,6 @@ function SettingsForm({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    onNotice(null);
     if (Object.keys(diff.errors).length > 0) {
       setErrors(diff.errors);
       return;
@@ -95,98 +82,91 @@ function SettingsForm({
   };
 
   const pending = changedItems(groups, draft);
-  return (
-    // R11.5: biểu mẫu 8 cột cuộn riêng; thẻ phụ 4 cột cao bằng biểu mẫu, nút lưu bám đáy thẻ.
-    <form noValidate onSubmit={submit} className="grid min-h-0 flex-1 grid-cols-12 gap-4">
-      <div className="col-span-8 min-h-0 overflow-y-auto">
-        <div className="grid grid-cols-2 gap-4">
-          {groups.map((g) => (
-            <Card key={g.group}>
-              <CardTitle>{T.groups[g.group] ?? g.group}</CardTitle>
-              {T.groupNotes[g.group] ? (
-                <p className="-mt-2 mb-4 truncate text-body-md text-ink-secondary">
-                  {T.groupNotes[g.group]}
-                </p>
-              ) : null}
-              <div className="flex flex-col gap-4">
-                {g.items.map((i) => (
-                  <Field
-                    key={i.key}
-                    label={T.keys[i.key] ?? i.key}
-                    hint={rangeHint(i)}
-                    error={errors[i.key] ? settingFieldText(errors[i.key], i) : null}
-                  >
-                    {(p) => (
-                      <div className="relative">
-                        <input
-                          {...p}
-                          name={i.key}
-                          inputMode="numeric"
-                          autoComplete="off"
-                          className={cn(inputClass, "pr-16 text-right")}
-                          value={draft[i.key] ?? ""}
-                          onChange={(e) => {
-                            const v = e.target.value;
-                            setDraft((d) => ({ ...d, [i.key]: v }));
-                            setErrors(({ [i.key]: _, ...rest }) => rest);
-                            onNotice(null);
-                          }}
-                        />
-                        <span
-                          aria-hidden
-                          className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-body-md text-ink-tertiary"
-                        >
-                          {unitText(i.unit)}
-                        </span>
-                      </div>
-                    )}
-                  </Field>
-                ))}
-              </div>
-            </Card>
-          ))}
-        </div>
-      </div>
-      <Card className="col-span-4 flex min-h-0 flex-col">
-        <CardTitle aside={pending.length > 0 ? String(pending.length) : undefined}>
-          {T.pending}
-        </CardTitle>
-        {pending.length === 0 ? (
-          <p className="m-0 text-body-md text-ink-secondary">{T.noChanges}</p>
-        ) : (
-          <ul className="m-0 flex min-h-0 list-none flex-col overflow-y-auto p-0">
-            {pending.map((c) => (
-              <li
-                key={c.key}
-                className={cn(
-                  "flex items-baseline justify-between gap-3 border-line border-t py-2 text-body-md",
-                  errors[c.key] && "text-danger-strong",
+  const block = (sec: ReturnType<typeof sectionsOf>[number]) => (
+    <section key={sec.key}>
+      <h2 className="m-0 mb-1.5 font-semibold text-ink text-title-dialog">{T.sections[sec.key]}</h2>
+      {sec.items.map((i) => {
+        const error = errors[i.key] ? settingFieldText(errors[i.key], i) : null;
+        const id = `cau-hinh-${i.key}`;
+        return (
+          <div key={i.key} className="group border-line border-t py-2">
+            <div className="flex min-h-11 items-center gap-3">
+              <label htmlFor={id} className="min-w-0 flex-1 text-body-lg text-ink">
+                {T.keys[i.key] ?? i.key}
+                {i.value === i.default ? null : (
+                  <span className="block text-body-md text-ink-secondary num">
+                    {T.byDefault(withUnit(i.default, i.unit))}
+                  </span>
                 )}
-              >
-                <span className="min-w-0 truncate">{c.label}</span>
-                <span className="shrink-0 num">{T.change(c.from, c.to)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-auto flex flex-col gap-3 pt-4">
-          {formError || notice ? (
-            <p aria-live="polite" className="m-0 text-body-md text-ink">
-              {formError ? (
-                <span role="alert" className="text-danger-strong">
-                  {formError}
+              </label>
+              <span className="relative w-[132px] shrink-0">
+                <input
+                  id={id}
+                  name={i.key}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  aria-invalid={!!error}
+                  aria-describedby={`${id}-mien`}
+                  className={cn(inputClass, "pr-14 text-right font-semibold")}
+                  value={draft[i.key] ?? ""}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setDraft((d) => ({ ...d, [i.key]: v }));
+                    setErrors(({ [i.key]: _, ...rest }) => rest);
+                  }}
+                />
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-body-md text-ink-secondary"
+                >
+                  {unitText(i.unit)}
                 </span>
-              ) : (
-                notice
+              </span>
+            </div>
+            {/* Khoảng cho phép chỉ hiện khi đang gõ ở ô này, hoặc khi gõ sai. */}
+            <p
+              id={`${id}-mien`}
+              role={error ? "alert" : undefined}
+              className={cn(
+                "m-0 pt-1.5 text-right text-body-md",
+                error ? "text-danger-strong" : "hidden text-ink-secondary group-focus-within:block",
               )}
+            >
+              {error ?? rangeHint(i)}
             </p>
-          ) : null}
-          <div className="flex gap-3">
+          </div>
+        );
+      })}
+    </section>
+  );
+  const [first, ...rest] = sectionsOf(groups);
+  return (
+    <Card className="flex max-h-full min-h-0 flex-col p-0">
+      <form noValidate onSubmit={submit} className="flex min-h-0 flex-col">
+        <div className="grid min-h-0 grid-cols-2 items-start gap-x-14 gap-y-8 overflow-y-auto p-8">
+          {first ? block(first) : null}
+          <div className="grid gap-8">{rest.map(block)}</div>
+        </div>
+        {/* Thanh lưu chỉ hiện khi có ô đã đổi. */}
+        {pending.length > 0 ? (
+          <div className="flex items-center gap-4 border-line border-t px-8 py-4">
+            <ul className="m-0 flex min-w-0 flex-1 list-none flex-wrap gap-x-6 gap-y-1 p-0 text-body-md">
+              {formError ? (
+                <li role="alert" className="text-danger-strong">
+                  {formError}
+                </li>
+              ) : (
+                pending.map((c) => (
+                  <li key={c.key} className="num">
+                    {c.label} <b className="font-semibold">{T.change(c.from, c.to)}</b>
+                  </li>
+                ))
+              )}
+            </ul>
             <Button
               variant="ghost"
               size="md"
-              className="flex-1"
-              disabled={diff.changed === 0 || save.isPending}
+              disabled={save.isPending}
               onClick={() => {
                 setDraft(draftOf(groups));
                 setErrors({});
@@ -195,17 +175,12 @@ function SettingsForm({
             >
               {T.reset}
             </Button>
-            <Button
-              type="submit"
-              size="md"
-              className="flex-1"
-              disabled={diff.changed === 0 || save.isPending}
-            >
+            <Button type="submit" size="md" disabled={save.isPending}>
               {save.isPending ? T.saving : T.save}
             </Button>
           </div>
-        </div>
-      </Card>
-    </form>
+        ) : null}
+      </form>
+    </Card>
   );
 }

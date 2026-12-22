@@ -1,9 +1,16 @@
 // Luật của màn Nhật ký thao tác (QT-28, FR-38): đổi bộ lọc trên URL thành truy vấn API, rút gọn giá
 // trị cũ và mới thành các trường đã đổi, nhãn tiếng Việt cho thao tác và đối tượng. Hàm thuần, có test.
 import type { components } from "@/api/schema";
-import { ROLE_TEXT, SETTINGS_TEXT, AUDIT_TEXT as T, TARIFF_TEXT, ZONE_TEXT } from "@/copy/admin";
+import {
+  COMPLAINT_TEXT,
+  ROLE_TEXT,
+  SETTINGS_TEXT,
+  AUDIT_TEXT as T,
+  TARIFF_TEXT,
+  ZONE_TEXT,
+} from "@/copy/admin";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { formatDate, formatNumber, formatTime } from "@/lib/format";
+import { formatDate, formatMoney, formatNumber, formatTime } from "@/lib/format";
 
 export type AuditRow = components["schemas"]["AuditLogOut"];
 
@@ -73,6 +80,19 @@ const KIND_TEXT: Record<string, string> = {
   no_parking: ZONE_TEXT.noParking,
 };
 
+/** Trường tiền: ghi kèm "đ". */
+const MONEY = new Set([
+  "balance",
+  "debt",
+  "amount",
+  "refund_amount",
+  "unlock_fee",
+  "per_minute",
+  "per_km",
+]);
+/** Mã nội bộ, người đọc không dùng được. */
+const HIDDEN = new Set(["txn"]);
+
 const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
 /** Một giá trị trong nhật ký thành chữ: số có dấu chấm ngăn nghìn, ngày giờ, tên loại. */
@@ -81,6 +101,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function formatAuditValue(key: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return T.blank;
   if (typeof value === "number") {
+    if (MONEY.has(key)) return value < 0 ? `−${formatMoney(-value)}` : formatMoney(value);
     // Tọa độ là số lẻ: giữ 6 chữ số sau dấu phẩy, không làm tròn về số nguyên.
     return Number.isInteger(value)
       ? formatNumber(value)
@@ -92,6 +113,9 @@ export function formatAuditValue(key: string, value: unknown): string {
       return VEHICLE_TYPE_TEXT[value as keyof typeof VEHICLE_TYPE_TEXT];
     }
     if (key === "kind" && value in KIND_TEXT) return KIND_TEXT[value];
+    if (key === "category" && value in COMPLAINT_TEXT.category) {
+      return COMPLAINT_TEXT.category[value as keyof typeof COMPLAINT_TEXT.category];
+    }
     const named = T.values[key]?.[value];
     if (named) return named;
     // Mã định danh dài (station_id…): giữ 8 ký tự đầu như cột Đối tượng.
@@ -127,13 +151,15 @@ export function changeLines(
     return keys
       .filter(
         (k) =>
-          !isRecord(o) || !isRecord(n) || JSON.stringify(before[k]) !== JSON.stringify(after[k]),
+          !HIDDEN.has(k) &&
+          (!isRecord(o) || !isRecord(n) || JSON.stringify(before[k]) !== JSON.stringify(after[k])),
       )
       .map((k) => ({
         key: k,
         label: T.fields[k] ?? k,
-        old: isRecord(o) ? formatAuditValue(k, before[k]) : null,
-        new: isRecord(n) ? formatAuditValue(k, after[k]) : null,
+        // Trường chỉ có ở một bên (số tiền của lần nạp) thì không có gì để so.
+        old: isRecord(o) && k in before ? formatAuditValue(k, before[k]) : null,
+        new: isRecord(n) && k in after ? formatAuditValue(k, after[k]) : null,
       }));
   }
   const label = row.entity === "system_setting" ? settingLabel(row.entity_id) : "";

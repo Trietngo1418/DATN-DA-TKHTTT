@@ -7,14 +7,16 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
 import { InlineConfirm } from "@/components/InlineConfirm";
+import { VehicleDot } from "@/components/VehicleDot";
 import { FLEET_TEXT, SHELL_TEXT, ZONE_TEXT as T } from "@/copy/admin";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { cn } from "@/lib/utils";
-import type { CampusKey } from "@/map/campuses";
+import { type CampusKey, campusBounds } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
 import { cssTokenColor } from "@/map/style";
 import { CampusSelect } from "../fleet/FleetMap";
 import { adminErrorText, fieldErrorTypes } from "../forms";
+import { snacks } from "../jobs/queries";
 import { AdminToolbar, usePerms } from "../shell";
 import { Card, CardTitle, Field, inputClass } from "../ui";
 import { CatalogTabs } from "./CatalogTabs";
@@ -23,6 +25,7 @@ import {
   addPoint,
   EMPTY_SKETCH,
   isNear,
+  reachesCampuses,
   type Sketch,
   sketchFeatures,
   sketchRing,
@@ -40,14 +43,13 @@ const SRC_SKETCH = "zone-sketch";
 
 type Mode = { kind: "list" } | { kind: "new" } | { kind: "edit"; zone: ZoneRow };
 
+/** Vùng hoạt động gọi theo loại xe: mỗi loại đúng một vùng, tên vùng chỉ lặp lại loại xe. */
 function zoneTitle(z: ZoneRow): string {
-  return z.name;
+  return z.kind === "operating" && z.vehicle_type ? VEHICLE_TYPE_TEXT[z.vehicle_type] : z.name;
 }
 
-function zoneMeta(z: ZoneRow): string {
-  return z.kind === "operating" && z.vehicle_type
-    ? `${VEHICLE_TYPE_TEXT[z.vehicle_type]} · ${T.points(z.points)}`
-    : T.points(z.points);
+function zoneMeta(z: ZoneRow): string | null {
+  return z.kind !== "operating" ? null : reachesCampuses(z) ? T.between : T.inside;
 }
 
 export function Zones() {
@@ -62,7 +64,6 @@ export function Zones() {
   const [selected, setSelected] = useState<string | null>(null);
   const [sketch, setSketch] = useState<Sketch>(EMPTY_SKETCH);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [map, setMap] = useState<MapLibre | null>(null);
 
   const all = zones.data ?? [];
@@ -161,19 +162,22 @@ export function Zones() {
     return () => document.documentElement.removeAttribute("data-map-idle");
   }, [mapIdle, zones.data]);
 
-  const flyTo = (z: ZoneRow) => {
-    const b = zoneBounds(z);
+  const flyTo = (b: ReturnType<typeof zoneBounds>) => {
     if (!map || !b) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     map.fitBounds(b, { padding: 64, maxZoom: 18, duration: reduce ? 0 : 600 });
   };
 
   const open = (next: Mode) => {
-    setNotice(null);
     setDeleting(null);
     setSketch(EMPTY_SKETCH);
     setMode(next);
     if (next.kind === "edit") setSelected(next.zone.id);
+    // Đang xem vùng nối các cơ sở thì bản đồ nhìn cả thành phố: về lại cơ sở để vẽ được.
+    if (next.kind === "new") {
+      setSelected(null);
+      flyTo(campusBounds(campus));
+    }
   };
 
   const remove = useMutation({
@@ -182,7 +186,7 @@ export function Zones() {
     onSuccess: async () => {
       setDeleting(null);
       setSelected(null);
-      setNotice(T.draw.deleted);
+      snacks.show({ title: T.draw.deleted });
       await qc.invalidateQueries({ queryKey: zonesKey });
     },
   });
@@ -199,11 +203,10 @@ export function Zones() {
       deleteError={remove.isError ? adminErrorText(remove.error) : null}
       onSelect={() => {
         setSelected(z.id);
-        flyTo(z);
+        flyTo(zoneBounds(z));
       }}
       onEdit={() => open({ kind: "edit", zone: z })}
       onDelete={() => {
-        setNotice(null);
         remove.reset();
         setDeleting(z.id);
       }}
@@ -238,9 +241,6 @@ export function Zones() {
         <Card className="col-span-4 flex min-h-0 flex-col overflow-y-auto">
           {mode.kind === "list" ? (
             <>
-              <p aria-live="polite" className={cn("mb-3 text-body-md", !notice && "sr-only")}>
-                {notice}
-              </p>
               {!canEdit ? (
                 <p className="mb-3 text-body-md text-ink-secondary">{T.viewOnly}</p>
               ) : null}
@@ -250,18 +250,17 @@ export function Zones() {
                 <p className="text-body-md text-danger-strong">{T.loadError}</p>
               ) : (
                 <>
-                  <CardTitle>{T.list}</CardTitle>
-                  <SubHead count={operating.length}>{T.operating}</SubHead>
-                  <ul className="m-0 mb-5 flex list-none flex-col p-0">{operating.map(row)}</ul>
-                  <SubHead count={noParking.length}>{T.noParking}</SubHead>
+                  <SubHead>{T.operating}</SubHead>
+                  <ul className="m-0 mb-7 flex list-none flex-col p-0">{operating.map(row)}</ul>
+                  <SubHead>{T.noParking}</SubHead>
                   {noParking.length === 0 ? (
                     <p className="text-body-md text-ink-secondary">{T.noNoParking}</p>
                   ) : (
                     <ul className="m-0 flex list-none flex-col p-0">{noParking.map(row)}</ul>
                   )}
                   {canEdit ? (
-                    <div className="mt-auto pt-4">
-                      <Button variant="ghost" size="md" onClick={() => open({ kind: "new" })}>
+                    <div className="pt-5">
+                      <Button size="md" onClick={() => open({ kind: "new" })}>
                         {T.addNoParking}
                       </Button>
                     </div>
@@ -278,7 +277,7 @@ export function Zones() {
               onDone={(text, id) => {
                 setMode({ kind: "list" });
                 setSketch(EMPTY_SKETCH);
-                setNotice(text);
+                snacks.show({ title: text });
                 setSelected(id);
               }}
               onCancel={() => {
@@ -293,16 +292,11 @@ export function Zones() {
   );
 }
 
-/** Đầu nhóm trong thẻ danh sách vùng: 16px, không thêm tiêu đề 20px thứ hai vào cùng thẻ (R8). */
-function SubHead({ count, children }: { count: number; children: string }) {
-  return (
-    <h3 className="m-0 mb-2 flex items-baseline justify-between gap-3 font-semibold text-body-lg text-ink">
-      {children}
-      <span className="font-normal text-body-md text-ink-secondary num">{count}</span>
-    </h3>
-  );
+function SubHead({ children }: { children: string }) {
+  return <h2 className="m-0 mb-2 font-semibold text-ink text-title-dialog">{children}</h2>;
 }
 
+/** Bấm dòng nào thì bản đồ hiện vùng đó; nút sửa chỉ hiện ở dòng đang xem. */
 function ZoneItem({
   zone: z,
   title,
@@ -331,54 +325,56 @@ function ZoneItem({
   onConfirmDelete: () => void;
 }) {
   const operating = z.kind === "operating";
+  const meta = zoneMeta(z);
   return (
-    <li className="border-line border-b py-2.5 first:pt-0">
-      <div className="flex items-center gap-3">
+    <li className={cn("-mx-3 rounded-sm px-3", selected ? "bg-mist" : "hover:bg-mist")}>
+      <div className="flex min-h-[60px] items-center gap-3 border-line border-t">
         <button
           type="button"
           aria-pressed={selected}
           aria-label={T.show(title)}
           onClick={onSelect}
-          className={cn(
-            "-mx-2 flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-sm px-2 py-1.5 text-left hover:bg-mist",
-            selected && "bg-mist",
-          )}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch py-2 text-left"
         >
-          <span
-            aria-hidden
-            className={cn(
-              "size-3 shrink-0 rounded-[3px] border-2",
-              operating
-                ? "border-vehicle-teal bg-vehicle-teal/20"
-                : "border-danger-strong bg-danger/30",
-            )}
-          />
+          {z.vehicle_type ? (
+            <VehicleDot vehicleType={z.vehicle_type} status="available" size={16} />
+          ) : (
+            <span
+              aria-hidden
+              className="size-3.5 shrink-0 rounded-[3px] border-2 border-danger-strong bg-danger/30"
+            />
+          )}
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-body-md font-medium text-ink">{title}</span>
-            <span className="truncate text-body-md text-ink-secondary num">{zoneMeta(z)}</span>
+            <span className="truncate font-semibold text-body-lg text-ink">{title}</span>
+            {meta ? <span className="truncate text-body-md text-ink-secondary">{meta}</span> : null}
           </span>
         </button>
-        {canEdit ? (
+        {canEdit && selected ? (
           <span className="flex shrink-0 gap-2">
+            {operating ? null : (
+              <Button
+                variant="ghost"
+                size="md"
+                aria-label={T.deleteLabel(title)}
+                onClick={onDelete}
+              >
+                {T.delete}
+              </Button>
+            )}
             <Button
-              variant="text"
+              variant="ghost"
               size="md"
               aria-label={operating ? T.redrawLabel(title) : T.editLabel(title)}
               onClick={onEdit}
             >
               {operating ? T.redraw : T.edit}
             </Button>
-            {operating ? null : (
-              <Button variant="text" size="md" aria-label={T.deleteLabel(title)} onClick={onDelete}>
-                {T.delete}
-              </Button>
-            )}
           </span>
         ) : null}
       </div>
       {deleting ? (
         <InlineConfirm
-          className="mt-3"
+          className="mb-3"
           question={T.confirm.question(title)}
           consequence={
             deleteError ? (
@@ -473,7 +469,7 @@ function ZoneForm({
   };
 
   const unchanged = !!editing && sketch.points.length === 0 && name.trim() === editing.name;
-  const title = editing ? T.draw.editTitle(zoneTitle(editing)) : T.draw.newTitle;
+  const title = editing ? T.draw.editTitle(editing.name) : T.draw.newTitle;
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-4">
@@ -490,7 +486,7 @@ function ZoneForm({
           <span aria-live="polite" className="text-body-md text-ink num">
             {T.draw.count(sketch.points.length, sketch.closed)}
           </span>
-          <span className="ml-auto flex gap-3">
+          <span className="-ml-1 flex flex-wrap gap-x-3 min-[1300px]:ml-auto">
             <Button
               variant="text"
               size="md"
@@ -534,7 +530,7 @@ function ZoneForm({
           {formError}
         </p>
       ) : null}
-      <div className="mt-auto flex gap-3">
+      <div className="flex gap-3">
         <Button type="submit" size="md" className="flex-1" disabled={save.isPending || unchanged}>
           {save.isPending ? T.draw.saving : T.draw.save}
         </Button>

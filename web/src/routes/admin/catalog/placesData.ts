@@ -210,3 +210,16 @@ export function splitZones(zones: readonly ZoneRow[]) {
   const noParking = zones.filter((z) => z.kind === "no_parking");
   return { operating, noParking };
 }
+
+/** Vùng hoạt động có mảnh nào nối được hai cơ sở không (các cơ sở cách nhau trên 3 km). */
+export function reachesCampuses(z: ZoneRow): boolean {
+  const polys = (z.area as { coordinates?: number[][][][] }).coordinates ?? [];
+  return polys.some((poly) => {
+    const lons = (poly[0] ?? []).map((p) => p[0]);
+    const lats = (poly[0] ?? []).map((p) => p[1]);
+    // 0,02 độ là khoảng 2,2 km.
+    return (
+      Math.max(...lons) - Math.min(...lons) > 0.02 || Math.max(...lats) - Math.min(...lats) > 0.02
+    );
+  });
+}

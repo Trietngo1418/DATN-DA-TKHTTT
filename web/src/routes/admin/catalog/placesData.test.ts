@@ -5,6 +5,7 @@ import {
   circleRing,
   EMPTY_SKETCH,
   isNear,
+  reachesCampuses,
   type Sketch,
   sketchFeatures,
   sketchRing,
@@ -145,5 +146,35 @@ describe("vùng trên bản đồ", () => {
       [1, 2],
       [3, 4],
     ]);
+  });
+});
+
+describe("vùng hoạt động đi tới đâu", () => {
+  const zone = (...rings: number[][][]) =>
+    ({ area: { coordinates: rings.map((r) => [r]) } }) as unknown as ZoneRow;
+  const yard = [
+    [106.64, 10.7],
+    [106.642, 10.707],
+    [106.64, 10.7],
+  ];
+  it("mỗi cơ sở một mảnh thì chỉ chạy trong khuôn viên; một mảnh dài thì nối các cơ sở", () => {
+    expect(
+      reachesCampuses(
+        zone(yard, [
+          [106.69, 10.78],
+          [106.691, 10.783],
+          [106.69, 10.78],
+        ]),
+      ),
+    ).toBe(false);
+    expect(
+      reachesCampuses(
+        zone([
+          [106.64, 10.7],
+          [106.69, 10.78],
+          [106.64, 10.7],
+        ]),
+      ),
+    ).toBe(true);
   });
 });

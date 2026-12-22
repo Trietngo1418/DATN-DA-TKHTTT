@@ -38,7 +38,7 @@ export function diffDraft(
   return { values, errors, changed };
 }
 
-/** Các ô đã đổi, theo thứ tự trên màn, cho thẻ "Thay đổi chưa lưu": nhãn, giá trị đang lưu, giá trị mới. */
+/** Các ô đã đổi, theo thứ tự trên màn, cho thanh lưu ở đáy: nhãn, giá trị đang lưu, giá trị mới. */
 export function changedItems(
   groups: readonly SettingGroup[],
   draft: Record<string, string>,
@@ -68,9 +68,22 @@ export function withUnit(n: number, unit: string): string {
   return `${formatNumber(n)} ${unitText(unit)}`;
 }
 
-/** Gợi ý dưới ô: "Từ 1 đến 30 phút · mặc định 10 phút". */
+/** Khoảng cho phép, hiện khi đang gõ ở ô đó: "Từ 1 đến 30 phút". */
 export function rangeHint(i: SettingItem): string {
-  return T.range(formatNumber(i.min), withUnit(i.max, i.unit), withUnit(i.default, i.unit));
+  return T.range(formatNumber(i.min), withUnit(i.max, i.unit));
+}
+
+/** Ba khối trên màn: các mốc thời gian gom một chỗ thay vì mỗi nhóm một thẻ có đúng một ô. */
+export function sectionsOf(
+  groups: readonly SettingGroup[],
+): { key: keyof typeof T.sections; items: SettingItem[] }[] {
+  const items = (pick: (group: string) => boolean) =>
+    groups.filter((g) => pick(g.group)).flatMap((g) => g.items);
+  return [
+    { key: "time" as const, items: items((g) => g !== "driving_score" && g !== "speed_limit") },
+    { key: "score" as const, items: items((g) => g === "driving_score") },
+    { key: "speed" as const, items: items((g) => g === "speed_limit") },
+  ].filter((x) => x.items.length > 0);
 }
 
 export function settingFieldText(type: string, i: SettingItem): string {
