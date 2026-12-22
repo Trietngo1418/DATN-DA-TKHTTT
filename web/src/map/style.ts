@@ -18,10 +18,18 @@ export type TokenColor = (token: string) => string;
 
 const HEX6 = /^#[0-9a-f]{6}$/i;
 
+/** Bản build nén CSS viết #444444 thành #444: đưa về đủ sáu chữ số. */
+export function hex6(v: string): string | null {
+  const c = v.trim().toLowerCase();
+  const long = /^#[0-9a-f]{3}$/.test(c) ? c.replace(/[0-9a-f]/g, "$&$&") : c;
+  return HEX6.test(long) ? long : null;
+}
+
 export function cssTokenColor(token: string): string {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(`--color-${token}`).trim();
-  if (!HEX6.test(v)) throw new Error(`Token --color-${token} phải là mã #rrggbb, đang là "${v}"`);
-  return v.toLowerCase();
+  const v = getComputedStyle(document.documentElement).getPropertyValue(`--color-${token}`);
+  const c = hex6(v);
+  if (!c) throw new Error(`Token --color-${token} phải là mã #rrggbb, đang là "${v.trim()}"`);
+  return c;
 }
 
 /** Trộn hai màu hex theo tỉ lệ t (0 → a, 1 → b). Dùng để pha các sắc nền phụ từ token. */
