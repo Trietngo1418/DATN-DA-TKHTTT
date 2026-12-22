@@ -214,7 +214,7 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 
 **R20–R28 đã duyệt 21/12/2026: theo ★ hết.**
 
-## Chữ mới sau lượt review và góp ý 21/12 tối (đang chạy theo ★, chờ duyệt)
+## Chữ mới sau lượt review và góp ý 21/12 tối (đã duyệt 22/12/2026, theo ★)
 
 ### R29. Bãi cho xe đang đỗ xe cần kiểm (tab Vận hành và Nguy cơ hỏng)
 - a ★ 4 xe cần kiểm đang ở bãi giảng đường: kéo đi kiểm thì bãi chỉ còn dư 3, không đủ chở 7 xe sang ký túc xá sáng mai. / …: khi chở 7 xe sang ký túc xá, chọn xe khác.
@@ -527,3 +527,5 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 - c. Đã kiểm xe
 - d. Kiểm rồi, không sao
 - e. Xe ổn sau khi kiểm
+
+**R29–R72 đã duyệt 22/12/2026: theo ★ hết.**
