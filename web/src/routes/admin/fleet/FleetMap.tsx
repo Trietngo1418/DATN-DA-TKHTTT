@@ -215,25 +215,26 @@ export function FleetMap() {
   const perms = usePerms();
   const forecasts = useForecasts(perms.has("forecast.view"));
   const risk = useFailureRisk();
-  const { plans, skip } = useMemo(() => {
+  const { plans, skip, checks } = useMemo(() => {
     const vehicles = fleet.data?.vehicles ?? [];
     const plans = new Map<CampusKey, LotPlan | null>();
     const skip = new Map<string, string[]>();
-    if (!vehicles.length) return { plans, skip };
+    const checks = new Map<string, string[]>();
+    if (!vehicles.length) return { plans, skip, checks };
     // Xe không chở đi: đang hỏng, hoặc nằm trong danh sách cần kiểm của tab Nguy cơ hỏng.
     const risky = new Set(toCheck(risk.data).map((i) => i.vehicle_id));
-    const held = new Map<string, number>();
     for (const v of vehicles) {
       if (!v.station_id || v.status !== "available") continue;
       const usable = carState(v, damage) === "usable";
       if (usable && !risky.has(v.id)) continue;
       skip.set(v.station_id, [...(skip.get(v.station_id) ?? []), v.code]);
-      if (usable) held.set(v.station_id, (held.get(v.station_id) ?? 0) + 1);
+      if (usable) checks.set(v.station_id, [...(checks.get(v.station_id) ?? []), v.code]);
     }
     const usable = usableByStation(vehicles, damage);
+    const held = new Map([...checks].map(([id, codes]) => [id, codes.length]));
     for (const c of CAMPUS_ORDER)
       plans.set(c, lotPlan(forecasts.data?.stations ?? [], c, usable, clockNow, held));
-    return { plans, skip };
+    return { plans, skip, checks };
   }, [fleet.data, damage, forecasts.data, risk.data, clockNow]);
 
   // Ghim bãi của mọi Cơ sở (2D lấy Cơ sở đang xem) và thẻ mã của xe không đỗ ở bãi.
@@ -524,7 +525,13 @@ export function FleetMap() {
           )}
         >
           {campusPlan ? (
-            <LotPanel key={campus} plan={campusPlan} skip={skip} onPickLot={onSelectStation} />
+            <LotPanel
+              key={campus}
+              plan={campusPlan}
+              skip={skip}
+              checks={checks}
+              onPickLot={onSelectStation}
+            />
           ) : null}
           {fleet.error && !fleet.data ? (
             <p

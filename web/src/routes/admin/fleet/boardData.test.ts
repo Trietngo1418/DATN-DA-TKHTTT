@@ -121,9 +121,20 @@ describe("bãi thiếu xe", () => {
     expect(p?.moves.map((m) => [m.from.id, m.n])).toEqual([["qt", 2]]);
   });
 
-  it("bãi dư nhưng toàn xe cần kiểm thì không chở", () => {
-    expect(lotPlan(FC, "N", usable, NOW, new Map([["qt", 7]]))?.moves[0].n).toBe(1);
-    expect(lotPlan(FC, "N", usable, NOW, new Map([["qt", 8]]))?.moves).toEqual([]);
+  it("xe cần kiểm trừ khỏi phần dư; phần dư toàn xe cần kiểm thì không chở", () => {
+    expect(lotPlan(FC, "N", usable, NOW, new Map([["qt", 1]]))?.moves[0].n).toBe(1);
+    expect(lotPlan(FC, "N", usable, NOW, new Map([["qt", 2]]))?.moves).toEqual([]);
+  });
+
+  it("bãi cho phải đủ xe ở khung kế tiếp trong ngày", () => {
+    const fc = FC.map((s) =>
+      s.station_id === "qt"
+        ? { ...s, slots: s.slots.map((x, i) => (i === 1 ? { ...x, predicted_rentals: 6.5 } : x)) }
+        : s,
+    );
+    const p = lotPlan(fc, "N", usable, NOW);
+    expect(p?.moves.map((m) => [m.from.id, m.n])).toEqual([["qt", 1]]);
+    expect(p?.keeps.map((l) => [l.id, l.later?.need])).toEqual([["qt", 7]]);
   });
 
   it("khung tối đủ xe thì bỏ qua, sang sáng mai", () => {

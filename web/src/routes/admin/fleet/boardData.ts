@@ -58,7 +58,15 @@ export function usableByStation(
   return out;
 }
 
-export type Lot = { id: string; name: string; usable: number; need: number; gap: number };
+export type Lot = {
+  id: string;
+  name: string;
+  usable: number;
+  need: number;
+  gap: number;
+  /** Khung kế tiếp trong ngày cần nhiều xe hơn khung này; null khi không. */
+  later: { when: string; need: number } | null;
+};
 export type LotMove = { from: Lot; n: number };
 export type LotPlan = {
   /** "15h", "6h sáng mai". */
@@ -72,6 +80,8 @@ export type LotPlan = {
   worst: Lot | null;
   /** Chở về bãi thiếu nhiều nhất, từ bãi cùng Cơ sở còn dư. */
   moves: LotMove[];
+  /** Bãi dư lúc này nhưng phải giữ xe cho khung kế tiếp, nên chở được ít hơn phần dư. */
+  keeps: Lot[];
 };
 
 /** "15h" hôm nay; "6h sáng mai", "15h mai". */
@@ -81,7 +91,9 @@ export function hourWhen(hour: number, tomorrow: boolean): string {
 
 /**
  * Khung sắp tới đầu tiên có bãi thiếu xe, trong hôm nay và mai; không khung nào thiếu thì lấy khung kế
- * tiếp (mọi bãi đủ). Null khi chưa có dự báo. `held`: số xe ở bãi không nên chở (xe cần kiểm).
+ * tiếp (mọi bãi đủ). Null khi chưa có dự báo. `held`: số xe cần kiểm ở bãi, coi như đã kéo
+ * đi kiểm nên trừ khỏi phần dư. Bãi cho cũng phải đủ xe ở khung kế tiếp, giống lệnh chở của tab
+ * Vận hành (`shiftPlans`).
  */
 export function lotPlan(
   forecasts: readonly StationForecast[],
@@ -97,29 +109,38 @@ export function lotPlan(
     .filter((t) => Date.parse(t) > now && vnDate(t) <= last)
     .sort((a, b) => Date.parse(a) - Date.parse(b));
   if (!starts.length) return null;
-  const at = (start: string): Lot[] =>
-    stations
+  const whenOf = (start: string) => hourWhen(vnHourOf(start), vnDate(start) !== today);
+  const at = (start: string): Lot[] => {
+    const next = starts.find(
+      (t) => Date.parse(t) > Date.parse(start) && vnDate(t) === vnDate(start),
+    );
+    return stations
       .map((s) => {
         const slot = s.slots.find((x) => x.slot_start === start);
         const have = usable.get(s.station_id) ?? 0;
         const need = slot ? vehiclesNeeded(slot.predicted_rentals) : 0;
-        return { id: s.station_id, name: s.name, usable: have, need, gap: have - need };
+        const then = next ? s.slots.find((x) => x.slot_start === next) : undefined;
+        const more = then ? vehiclesNeeded(then.predicted_rentals) : 0;
+        const later = next && more > need ? { when: whenOf(next), need: more } : null;
+        return { id: s.station_id, name: s.name, usable: have, need, gap: have - need, later };
       })
       .sort((a, b) => a.gap - b.gap || a.name.localeCompare(b.name));
+  };
   const start = starts.find((t) => at(t).some((l) => l.gap < 0)) ?? starts[0];
   const lots = at(start);
   const worst = lots[0].gap < 0 ? lots[0] : null;
   const moves: LotMove[] = [];
   let left = worst ? -worst.gap : 0;
-  for (const from of [...lots].reverse()) {
-    const n = Math.min(left, from.gap, from.usable - (held.get(from.id) ?? 0));
+  const spare = (l: Lot) => l.usable - Math.max(l.need, l.later?.need ?? 0) - (held.get(l.id) ?? 0);
+  for (const from of [...lots].sort((a, b) => spare(b) - spare(a) || b.gap - a.gap)) {
+    const n = Math.min(left, spare(from));
     if (n <= 0) continue;
     moves.push({ from, n });
     left -= n;
   }
   const day = vnDate(start);
-  const hour = vnHourOf(start);
-  return { when: hourWhen(hour, day !== today), hour, day, lots, worst, moves };
+  const keeps = left > 0 ? lots.filter((l) => l.gap > 0 && l.later) : [];
+  return { when: whenOf(start), hour: vnHourOf(start), day, lots, worst, moves, keeps };
 }
 
 /** "N-04 phanh"; loại "khác" thì "N-04 báo hỏng". */

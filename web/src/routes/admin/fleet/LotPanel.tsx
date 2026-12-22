@@ -55,14 +55,34 @@ function LotRow({ lot, onPick }: { lot: Lot; onPick: () => void }) {
 export function LotPanel({
   plan,
   skip,
+  checks,
   onPickLot,
 }: {
   plan: LotPlan;
   /** Mã xe không chở theo bãi: xe đang hỏng, xe cần kiểm. */
   skip: ReadonlyMap<string, readonly string[]>;
+  /** Mã xe cần kiểm theo bãi: lý do bãi dư nhiều mà chở được ít. */
+  checks: ReadonlyMap<string, readonly string[]>;
   onPickLot: (id: string) => void;
 }) {
   const { worst } = plan;
+  const held = plan.lots.filter((l) => l.gap > 0).flatMap((l) => checks.get(l.id) ?? []);
+  // Vì sao bãi dư nhiều mà chở được ít: khung kế tiếp cần xe, và xe cần kiểm phải giữ lại.
+  const why = (
+    <>
+      {plan.keeps.map((l) => (
+        <p key={l.id} className="m-0 mt-2 text-body-md text-ink-secondary">
+          <span className="font-semibold text-ink">{lotName(l.name)}</span>{" "}
+          {l.later ? T.needAt(l.later.when, l.later.need) : null}
+        </p>
+      ))}
+      {held.length ? (
+        <p className="m-0 mt-2 text-body-md text-ink-secondary">
+          <span className="font-semibold text-ink num">{held.join(", ")}</span> {S.keyHeld}
+        </p>
+      ) : null}
+    </>
+  );
   const n = plan.moves.reduce((a, m) => a + m.n, 0);
   const codes = plan.moves.flatMap((m) => skip.get(m.from.id) ?? []);
   const [, month, day] = plan.day.split("-").map(Number);
@@ -100,7 +120,7 @@ export function LotPanel({
       </ul>
       {!worst ? null : plan.moves.length ? (
         <>
-          <ul className="m-0 mt-2 mb-3 flex list-none flex-col gap-1 p-0 text-body-md text-ink">
+          <ul className="m-0 mt-2 flex list-none flex-col gap-1 p-0 text-body-md text-ink">
             {plan.moves.map((m) => (
               <li key={m.from.id} className="flex justify-between gap-3">
                 <span>
@@ -112,10 +132,16 @@ export function LotPanel({
               </li>
             ))}
           </ul>
-          <CopyOrder key={order} label={S.copyOrder(n)} text={order} />
+          {why}
+          <div className="mt-3">
+            <CopyOrder key={order} label={S.copyOrder(n)} text={order} />
+          </div>
         </>
       ) : (
-        <p className="m-0 mt-2 text-body-md text-ink">{S.noDonor}</p>
+        <>
+          <p className="m-0 mt-2 text-body-md text-ink">{S.noDonor}</p>
+          {why}
+        </>
       )}
     </section>
   );
