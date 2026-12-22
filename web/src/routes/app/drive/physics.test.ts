@@ -60,6 +60,14 @@ describe("lái thử: ga, phanh", () => {
     expect(Math.abs(r.s.z)).toBeLessThan(1e-9);
   });
 
+  it("lùi bao lâu rồi nhấn ga cũng chạy tới được", () => {
+    for (let back = 0.1; back < 3; back += 0.05) {
+      const r = run(initialState(0, 0, 0), { brake: true }, back).s;
+      expect(run(r, { throttle: true }, 4).s.v, `lùi ${back.toFixed(2)} giây`).toBeGreaterThan(1);
+      expect(run(r, {}, 4).s.v).toBe(0);
+    }
+  });
+
   it("vặn hết ga từ chỗ đứng báo một lần tăng tốc gấp", () => {
     const r = run(initialState(0, 0, 0), { throttle: true, boost: true }, 3);
     expect(r.events).toEqual(["hard_accel"]);

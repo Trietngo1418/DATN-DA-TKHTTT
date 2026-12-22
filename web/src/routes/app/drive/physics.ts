@@ -213,10 +213,11 @@ export function step(
   } else if (input.throttle && forward) {
     const r = clamp(s.v / vmax, 0, 1);
     cmd = input.boost ? BOOST * (1 - r * r) : THROTTLE * (1 - r);
-  } else if (s.v < -0.01) {
+  } else if (s.v < 0) {
+    // Hãm về đúng 0: để sót một tí vận tốc âm thì ga không ăn, xe đứng im luôn.
     cmd = REVERSE_ACC;
   } else {
-    cmd = s.v > 0.01 ? -(ROLL + DRAG * s.v * s.v) : 0;
+    cmd = s.v > 0 ? -(ROLL + DRAG * s.v * s.v) : 0;
   }
   s.ax = toward(s.ax, cmd, JERK * dt);
   let v = s.v + s.ax * dt;

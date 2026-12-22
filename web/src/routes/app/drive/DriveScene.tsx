@@ -99,7 +99,7 @@ const STUCK_S = 2.5;
 const PHOTO_MAX = 1280;
 /** Cỏ và bồn cây: chạy được nhưng đường chỉ dẫn tránh; sát tường cũng vậy. */
 const GREEN = /green|grass|lawn|soil|k-(green|leaf)/;
-const SHY = 7;
+const SHY = 25;
 /** Tìm lại đường khi xe lệch khỏi vạch quá xa (m), nhiều nhất mỗi bấy nhiêu giây một lần. */
 const LOST_M = 7;
 const LOST_S = 1.5;
@@ -428,6 +428,8 @@ function Rig({
       if (top && top.point.y > y + 0.02) {
         if (NO_RIDE.test(top.object.name)) return null;
         y = top.point.y;
+        // Đất trong bồn hoa là một lưới riêng nằm trên mặt lát.
+        if (GREEN.test(top.object.name)) cost = SHY;
       }
       const post = w.posts.near(x, z);
       if (post < 0.6) return null;
