@@ -28,6 +28,7 @@ import random
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
+from itertools import pairwise
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -86,6 +87,8 @@ _TOPUPS = (50_000, 100_000, 200_000)
 # Khoảng cách giữa hai bản tin mẫu dọc tuyến (mét), và số bản tin tối đa của một Chuyến.
 _FIX_EVERY_M = 25.0
 _MAX_FIXES = 60
+# Quãng đường dư từ mức này (so với cả Chuyến) thì vẽ thêm vòng đi rồi quay lại.
+_DETOUR = 0.3
 _CHUNK = 2000
 
 Coord = tuple[float, float]
@@ -121,6 +124,7 @@ class _Paths:
 
     def __init__(self) -> None:
         self.g = _graph()
+        self.at = {a: es[0].points[0] for a, es in self.g.items()}
         self.cache: dict[tuple[str, str, str], list[Coord]] = {}
 
     def _shortest(self, a: str, b: str, vt: str) -> list[Coord] | None:
@@ -147,18 +151,52 @@ class _Paths:
             if a != b:
                 pts = self._shortest(a, b, vt)
             else:
-                loop = [e for e in self.g.get(a, []) if e.to == a and vt in e.types]
-                if loop:
-                    pts = loop[0].points
-                else:  # vòng trong Cơ sở N: sang bãi gần nhất rồi về
-                    out = min(
-                        (e for e in self.g.get(a, []) if vt in e.types and e.to != a),
-                        key=lambda e: e.length,
-                    )
-                    back = self._shortest(out.to, a, vt) or list(reversed(out.points))
-                    pts = out.points + back
+                raise ValueError("đi rồi về bãi cũ thì dùng round_trip")
             self.cache[k] = pts or []
         return self.cache[k]
+
+    def track(self, a: str, b: str, vt: str, metres: float, n: int) -> list[Coord]:
+        """`n` bản tin dọc tuyến của một Chuyến. Quãng đường dài hơn hẳn đường nối hai bãi (hay về
+        lại bãi cũ) thì phần dư là một vòng đi rồi quay lại trước khi tới bãi trả."""
+        pts = self.path(a, b, vt) if a != b else []
+        extra = metres - length_m(pts) if pts else metres
+        if extra > _DETOUR * metres:
+            tour = self.round_trip(a, vt, extra, int(n * extra / metres))
+            pts = tour + pts[1:] if tour else pts
+        return _resample(pts, n) if len(pts) >= 2 else []
+
+    def round_trip(self, a: str, vt: str, metres: float, n: int) -> list[Coord]:
+        """Chuyến trả ở chính bãi đã lấy: đi về phía một bãi khác, quay đầu ở nửa quãng đường.
+        Tuyến không đủ dài (scooter chỉ chạy trong Cơ sở) thì đi lại nhiều lượt."""
+        others = sorted({e.to for es in self.g.values() for e in es} - {a})
+        outs = [p for o in others if (p := self.path(a, o, vt))]
+        if outs:
+            half = metres / 2
+            outs.sort(key=length_m)
+            out = next((p for p in outs if length_m(p) >= half), outs[-1])
+            out = _cut(out, half)
+            lap = out + out[-2::-1]
+        else:  # bãi chỉ có vòng trong sân
+            lap = next((e.points for e in self.g.get(a, []) if e.to == a and vt in e.types), [])
+        if len(lap) < 2:
+            return []
+        # Mỗi lượt giữ ít nhất 8 bản tin, thưa hơn thì đường vẽ cắt ngang qua nhà.
+        laps = max(1, min(round(metres / length_m(lap)), n // 8))
+        return lap + lap[1:] * (laps - 1)
+
+
+def _cut(points: list[Coord], metres: float) -> list[Coord]:
+    """Đoạn đầu dài `metres` của tuyến; tuyến ngắn hơn thì giữ nguyên."""
+    out = [points[0]]
+    left = metres
+    for a, b in pairwise(points):
+        d = length_m([a, b])
+        if d >= left:
+            f = left / d if d else 0.0
+            return [*out, (a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)]
+        out.append(b)
+        left -= d
+    return out
 
 
 def _resample(points: list[Coord], n: int) -> list[Coord]:
@@ -485,9 +523,8 @@ def _build(
         seconds = int((ended - started).total_seconds())
         tariff = by_tariff[pick_tariff.at(kinds[t["renter_id"]], vt.value, started)]
         fare = compute_fare(tariff, seconds, t["distance_m"])
-        pts = paths.path(t["start_station"], t["end_station"], vt.value)
         n = max(2, min(_MAX_FIXES, int(t["distance_m"] // _FIX_EVERY_M) + 1))
-        track = _resample(pts, n) if len(pts) >= 2 else []
+        track = paths.track(t["start_station"], t["end_station"], vt.value, t["distance_m"], n)
         counts = {k.value: 0 for k in DrivingEventKind}
         for i, e in enumerate(sorted(events_of.get(t["id"], []), key=lambda e: e["ts"])):
             counts[e["kind"]] += 1
@@ -564,6 +601,56 @@ def _build(
                 }
             )
     return rows, fixes, events
+
+
+async def redraw_tracks(session: AsyncSession) -> dict[str, int]:
+    """Vẽ lại lộ trình các Chuyến mẫu có đường vẽ không khớp số km (dữ liệu nạp trước 22/12 vẽ
+    Chuyến đi vòng thành đoạn chừng 100 m). Chỉ dời vị trí của bản tin và Sự kiện lái đã có,
+    không thêm, không xóa dòng nào; chạy lại không đổi gì."""
+    geom = func.ST_GeomFromWKB(func.ST_AsBinary(Telemetry.location))
+    rows = await session.execute(
+        select(Trip, Vehicle.vehicle_type, Station.name)
+        .join(Vehicle, Vehicle.id == Trip.vehicle_id)
+        .join(Station, Station.id == Trip.end_station_id)
+        .where(Trip.is_seed, Trip.ended_at.is_not(None))
+        .order_by(Trip.started_at)
+    )
+    paths = _Paths()
+    done = {"trips": 0, "telemetry": 0, "events": 0}
+    for trip, vt, station in rows.all():
+        fixes = (
+            await session.execute(
+                select(Telemetry.id, func.ST_X(geom), func.ST_Y(geom))
+                .where(
+                    Telemetry.vehicle_id == trip.vehicle_id,
+                    Telemetry.received_at.between(trip.started_at, trip.ended_at),
+                    is_seed_id(Telemetry.id),
+                )
+                .order_by(Telemetry.received_at)
+            )
+        ).all()
+        if len(fixes) < 2:
+            continue
+        old = [(float(f[1]), float(f[2])) for f in fixes]
+        start = min(paths.at, key=lambda s: length_m([paths.at[s], old[0]]))
+        new = paths.track(start, station, vt, trip.actual_m, len(fixes))
+        if not new or max(length_m([a, b]) for a, b in zip(old, new, strict=True)) < 1.0:
+            continue
+        for f, (lon, lat) in zip(fixes, new, strict=True):
+            await session.execute(
+                update(Telemetry).where(Telemetry.id == f[0]).values(location=_point(lon, lat))
+            )
+        seconds = max(1.0, (trip.ended_at - trip.started_at).total_seconds())
+        events = (
+            await session.execute(select(DrivingEvent).where(DrivingEvent.trip_id == trip.id))
+        ).scalars()
+        for e in events:
+            i = int((e.ts - trip.started_at).total_seconds() / seconds * len(new))
+            e.location = _point(*new[max(0, min(len(new) - 1, i))])
+            done["events"] += 1
+        done["trips"] += 1
+        done["telemetry"] += len(fixes)
+    return done
 
 
 # ---------- Nối Chuyến mẫu tới hôm qua ----------

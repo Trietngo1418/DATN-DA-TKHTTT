@@ -3,7 +3,7 @@
 // không đổi `MapView`.
 import type { FeatureCollection } from "geojson";
 import { LngLatBounds, type Map as MapLibre } from "maplibre-gl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapView } from "@/map/MapView";
 import { cssTokenColor } from "@/map/style";
 import { ensureOverlay, setOverlay } from "../catalog/mapOverlay";
@@ -44,10 +44,27 @@ type Props = {
   zoomOutLabel: string;
   className?: string;
   onIdle?: () => void;
+  /** Khung thấp (thẻ bên phải): lề quanh lộ trình hẹp lại. */
+  tight?: boolean;
+  /** Mã của lộ trình đang xem: còn cùng mã thì vẽ thêm điểm mới mà giữ nguyên chỗ người dùng đang phóng to. */
+  fitKey?: string;
 };
 
-export function TrackMap({ track, label, zoomInLabel, zoomOutLabel, className, onIdle }: Props) {
+const PAD = { top: 56, bottom: 56, left: 56, right: 96 };
+const PAD_TIGHT = { top: 20, bottom: 50, left: 24, right: 72 };
+
+export function TrackMap({
+  track,
+  label,
+  zoomInLabel,
+  zoomOutLabel,
+  className,
+  onIdle,
+  tight,
+  fitKey,
+}: Props) {
   const [map, setMap] = useState<MapLibre | null>(null);
+  const fitted = useRef<{ map: MapLibre; key: string } | null>(null);
 
   useEffect(() => {
     if (!map) return;
@@ -88,18 +105,22 @@ export function TrackMap({ track, label, zoomInLabel, zoomOutLabel, className, o
       },
     ]);
     setOverlay(map, SRC, trackFeatures(track));
-    if (track.length > 0) {
+    if (
+      track.length > 0 &&
+      !(fitKey && fitted.current?.map === map && fitted.current.key === fitKey)
+    ) {
+      fitted.current = fitKey ? { map, key: fitKey } : null;
       const b = new LngLatBounds([track[0][0], track[0][1]], [track[0][0], track[0][1]]);
       for (const p of track) b.extend([p[0], p[1]]);
       // Lề phải rộng hơn để điểm đầu, điểm cuối không nằm dưới nút phóng to, thu nhỏ.
       map.fitBounds(b, {
-        padding: { top: 56, bottom: 56, left: 56, right: 96 },
+        padding: tight ? PAD_TIGHT : PAD,
         maxZoom: 17,
         duration: 0,
       });
     }
     onIdle?.();
-  }, [map, track, onIdle]);
+  }, [map, track, onIdle, tight, fitKey]);
 
   return (
     <MapView
@@ -110,6 +131,9 @@ export function TrackMap({ track, label, zoomInLabel, zoomOutLabel, className, o
       zoomInLabel={zoomInLabel}
       zoomOutLabel={zoomOutLabel}
       className={className}
+      // Chuyến sang Cơ sở khác dài chừng 10 km: thu nhỏ hơn mức thường mới thấy trọn lộ trình.
+      minZoom={9}
+      bounded={false}
       onReady={setMap}
     />
   );

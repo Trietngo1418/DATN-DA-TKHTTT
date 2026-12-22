@@ -79,6 +79,7 @@ export const ERROR_TEXT = {
   DAMAGE_PHOTO_REQUIRED: "Cần ít nhất một ảnh chỗ hỏng.",
   DAMAGE_TOO_MANY_PHOTOS: "Mỗi lần báo gửi được tối đa 3 ảnh.",
   DAMAGE_REPORT_NOT_FOUND: "Phiếu báo hỏng này không còn trong danh sách.",
+  VIOLATION_NOT_PENDING: "Chuyến này vừa có người xét rồi.",
   UNDO_EXPIRED: "Việc này không hoàn tác được nữa.",
   JOB_CHANGED: "Xe này vừa có báo hỏng mới hoặc vừa được sửa xong. Bạn xem lại dòng này nhé.",
   ALERT_NOT_LONG_TRIP: "Cảnh báo này không phải chuyến quá lâu.",

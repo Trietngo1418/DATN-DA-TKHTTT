@@ -7,6 +7,7 @@
 `seed-history [--profile ml|report] [--seed N] [--end YYYY-MM-DD] [--demo]`,
 `seed-trips [--seed N] [--days 63] [--end YYYY-MM-DD] [--demo] [--reset]`,
 `seed-trips --extend [--seed N]` (nối Chuyến mẫu tới hết hôm qua, chỉ thêm),
+`seed-trips --redraw` (vẽ lại lộ trình Chuyến mẫu không khớp số km),
 `sync-vehicle-stations [--apply]` (bãi của Xe theo vị trí thật; không --apply thì chỉ liệt kê).
 `demo-init [--skip-trips] [--refresh-trips] [--skip-history] [--skip-models]` (khởi tạo stack
 demo, chạy lại an toàn), `demo-check [--api URL] [--vehicle N-01] [--timeout 240]` (kiểm kịch bản
@@ -139,6 +140,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="chỉ thêm Chuyến mẫu từ sau Chuyến mẫu cuối tới hết hôm qua; không xóa, không sửa",
     )
+    trips.add_argument(
+        "--redraw",
+        action="store_true",
+        help="chỉ vẽ lại lộ trình Chuyến mẫu không khớp số km; không thêm, không xóa",
+    )
     sync = commands.add_parser(
         "sync-vehicle-stations",
         help="đặt station_id của Xe theo Bãi chứa vị trí thật (Xe không có Chuyến đang mở)",
@@ -184,6 +190,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "seed-history":
         seed_history(args.profile, args.seed, args.end, args.demo)
     elif args.command == "seed-trips":
+        if args.redraw:
+            return redraw_trips()
         if args.extend:
             if args.reset or args.end or args.days:
                 print("seed-trips: --extend không đi cùng --reset, --end, --days", file=sys.stderr)
@@ -499,6 +507,28 @@ def extend_trips(seed: int | None) -> int:
     else:
         extra = ", ".join(f"{k} {v}" for k, v in out.items() if k != "trips")
         print(f"seed-trips: nối thêm {out['trips']} Chuyến mẫu tới hết hôm qua; {extra}")
+    return 0
+
+
+def redraw_trips() -> int:
+    """Vẽ lại lộ trình Chuyến mẫu không khớp số km (`trips.redraw_tracks`)."""
+    import asyncio
+
+    from app.core.db import dispose_engine, get_sessionmaker
+    from app.seed import trips
+
+    _utf8_console()
+    _load_models()
+
+    async def run() -> dict[str, int]:
+        try:
+            async with get_sessionmaker()() as session, session.begin():
+                return await trips.redraw_tracks(session)
+        finally:
+            await dispose_engine()
+
+    out = asyncio.run(run())
+    print("seed-trips: vẽ lại " + ", ".join(f"{k} {v}" for k, v in out.items()))
     return 0
 
 

@@ -21,7 +21,6 @@ import { Settings } from "./settings/Settings";
 import { AdminShell, RequirePerms } from "./shell";
 import { DriveScreen } from "./simulator/drive/DriveScreen";
 import { Simulator } from "./simulator/Simulator";
-import { TripDetail } from "./trips/TripDetail";
 import { Trips } from "./trips/Trips";
 import { VehicleDetail } from "./vehicles/VehicleDetail";
 import { Vehicles } from "./vehicles/Vehicles";
@@ -48,10 +47,7 @@ export default function AdminArea() {
           <Route path=":id" element={gate(["vehicles.view"], <VehicleDetail />)} />
         </Route>
         <Route path="nguy-co-hong" element={gate(["forecast.view"], <FailureRisk />)} />
-        <Route path="chuyen">
-          <Route index element={gate(["trips.view"], <Trips />)} />
-          <Route path=":id" element={gate(["trips.view"], <TripDetail />)} />
-        </Route>
+        <Route path="chuyen/:id?" element={gate(["trips.view"], <Trips />)} />
         <Route path="nguoi-thue">
           <Route index element={gate(["renters.view"], <Renters />)} />
           <Route path=":id" element={gate(["renters.view"], <RenterProfile />)} />

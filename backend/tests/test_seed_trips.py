@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from authutil import bearer, client_for, make_user
 from geoalchemy2 import WKTElement
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.core import clock
 from app.core.enums import (
@@ -21,7 +21,7 @@ from app.core.enums import (
 from app.modules.accounts.models import UserAccount
 from app.modules.catalog.models import Station, Tariff
 from app.modules.catalog.pricing import compute_fare
-from app.modules.fleet import driving
+from app.modules.fleet import driving, positions
 from app.modules.fleet.models import (
     Alert,
     DrivingEvent,
@@ -40,7 +40,8 @@ from app.modules.wallet.models import Complaint, Wallet, WalletTxn
 from app.seed import catalog_data, history, ops_week
 from app.seed.catalog import seed_all
 from app.seed.marks import is_seed_id
-from app.seed.trips import SeedConflict, run_key, seed_trips
+from app.seed.sim_routes import length_m
+from app.seed.trips import SeedConflict, _Paths, redraw_tracks, run_key, seed_trips
 
 KEY = "k" * 64
 END = date(2026, 12, 10)  # thứ năm
@@ -86,6 +87,10 @@ async def _counts(sm) -> dict[str, int]:
 IN_REPAIR = frozenset(
     c for c, (st, _) in catalog_data.STATUS_OVERRIDES.items() if st is VehicleStatus.MAINTENANCE
 )
+
+
+async def _track(s, t: Trip) -> list[tuple[float, float]]:
+    return await positions.track(s, t.vehicle_id, t.started_at, t.ended_at, seeded=True)
 
 
 def _plan(days: int = 2) -> ops_week.OpsPlan:
@@ -433,6 +438,22 @@ def test_chi_tiet_chuyen_nhan_vien_khong_co_cuoc_quan_tri_khop_vi(run_db) -> Non
                 "by_code": await c.get(TRIPS, params={"q": code.lower()}, headers=bearer(ops)),
                 "page": await c.get(TRIPS, params={"page_size": 10}, headers=bearer(ops)),
             }
+            name = got["admin"].json()["renter_name"]
+            for k, params in {
+                "by_name": {"q": name.lower()},
+                "all": {},
+                "confirmed": {"violation_status": "confirmed"},
+            }.items():
+                r = await c.get(f"{TRIPS}/counts", params=params, headers=bearer(ops))
+                got[k] = r.json()
+            got["name_rows"] = await c.get(TRIPS, params={"q": name.lower()}, headers=bearer(ops))
+            got["days"] = [
+                (await c.get(TRIPS, params=p, headers=bearer(ops))).json()["total"]
+                for p in (
+                    {"from": f"{d}T00:00:00+07:00", "to": f"{d}T23:59:59.999999+07:00"}
+                    for d in got["all"]["days"]
+                )
+            ]
         return got, rated, code, out
 
     got, rated, code, out = run_db(body)
@@ -451,3 +472,80 @@ def test_chi_tiet_chuyen_nhan_vien_khong_co_cuoc_quan_tri_khop_vi(run_db) -> Non
     )
     assert {i["vehicle_code"] for i in got["by_code"].json()["items"]} == {code}
     assert got["page"].json()["total"] == out["trips"]
+    names = {i["renter_name"] for i in got["name_rows"].json()["items"]}
+    assert names == {a["renter_name"]} and got["by_name"]["total"] < out["trips"]
+    every = got["all"]
+    assert every["total"] == out["trips"] == sum(every["days"].values())
+    assert got["days"] == list(every["days"].values())
+    # Số theo cờ bỏ qua bộ lọc cờ, số theo ngày thì không.
+    assert got["confirmed"]["total"] == every["total"]
+    assert sum(got["confirmed"]["days"].values()) == every["confirmed"]
+
+
+@pytest.mark.parametrize(
+    ("station", "vt", "metres"),
+    [
+        ("Bãi tòa N1", "bike", 3_100),  # đi về phía Cơ sở B rồi quay đầu
+        ("Bãi quảng trường", "e_bike", 15_800),
+        ("Bãi cổng chính A", "bike", 3_600),
+    ],
+)
+def test_chuyen_ve_bai_cu_ve_du_so_km(station, vt, metres) -> None:
+    track = _Paths().track(station, station, vt, metres, 60)
+    assert len(track) == 60 and length_m([track[0], track[-1]]) < 1
+    assert abs(length_m(track) - metres) < 0.1 * metres  # bản tin thưa cắt bớt góc cua
+
+
+def test_di_vong_roi_tra_o_bai_ben_canh_ve_du_so_km() -> None:
+    p = _Paths()
+    a, b = "Bãi quảng trường", "Bãi tòa N1"  # cách nhau 42 m
+    track = p.track(a, b, "bike", 3_100, 60)
+    assert length_m([track[0], p.at[a]]) < 1 and length_m([track[-1], p.at[b]]) < 1
+    assert abs(length_m(track) - 3_100) < 310
+    # Đi thẳng thì giữ nguyên đường nối hai bãi.
+    direct = p.track("Bãi cổng chính A", "Bãi cổng chính B", "bike", 4_900, 60)
+    assert length_m(direct) < 4_400
+
+
+def test_scooter_ve_bai_cu_di_lai_trong_co_so_khong_ra_duong() -> None:
+    p = _Paths()
+    lap = p.path("Bãi ký túc xá", "Bãi giảng đường", "e_scooter")
+    track = p.track("Bãi ký túc xá", "Bãi ký túc xá", "e_scooter", 2_900, 60)
+    assert length_m([track[0], track[-1]]) < 1 and length_m(track) > 1_500
+    assert max(length_m([track[0], q]) for q in track) <= length_m(lap)
+    # Bãi chỉ có vòng trong sân: vẫn là đường khép kín, không rỗng.
+    yard = p.track("Bãi cổng chính A", "Bãi cổng chính A", "e_scooter", 3_200, 60)
+    assert len(yard) == 60 and max(length_m([yard[0], q]) for q in yard) < 100
+
+
+def test_ve_lai_lo_trinh_bai_cu_chi_doi_vi_tri(run_db) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        await _seed(sm)
+        before = await _counts(sm)
+        async with sm() as s, s.begin():
+            same = await redraw_tracks(s)  # bản nạp mới đã đúng sẵn
+            rows = await s.execute(select(Trip).where(Trip.actual_m > 1000))
+            for loop in rows.scalars().all():
+                p = await _track(s, loop)
+                if length_m([p[0], p[-1]]) < 15:
+                    break
+            # Dữ liệu cũ: cả chuyến loanh quanh ở bãi.
+            at = p[0]
+            await s.execute(
+                update(Telemetry)
+                .where(
+                    Telemetry.vehicle_id == loop.vehicle_id,
+                    Telemetry.received_at.between(loop.started_at, loop.ended_at),
+                )
+                .values(location=WKTElement(f"POINT({at[0]} {at[1]})", srid=4326))
+            )
+        async with sm() as s, s.begin():
+            fixed = await redraw_tracks(s)
+            track = await _track(s, loop)
+        return same, fixed, length_m(track), loop.actual_m, before, await _counts(sm)
+
+    same, fixed, drawn, metres, before, after = run_db(body)
+    assert same["trips"] == 0 and fixed["trips"] == 1
+    assert drawn > 200 and drawn < 1.1 * metres
+    assert before == after

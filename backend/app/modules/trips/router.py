@@ -16,6 +16,7 @@ from app.core.permissions import CurrentUser, Perm, require
 from app.modules.catalog.pricing import Fare
 from app.modules.fleet.schemas import range_m
 from app.modules.trips import photos, repo, rides, service, staff_detail
+from app.modules.trips.models import Trip
 from app.modules.trips.schemas import (
     AdminTripDetail,
     AdminTripPage,
@@ -32,6 +33,7 @@ from app.modules.trips.schemas import (
     RouteEstimateIn,
     RouteEstimateOut,
     RouteOut,
+    StaffTripCountsOut,
     StaffTripDetail,
     StaffTripPage,
     StaffTripRow,
@@ -46,6 +48,7 @@ from app.modules.trips.schemas import (
     UnlockIn,
     ViolationReviewIn,
     ViolationReviewOut,
+    ViolationUndoIn,
 )
 
 me = APIRouter(prefix="/me", tags=["trips"])
@@ -357,6 +360,15 @@ Reviewer = Annotated[CurrentUser, Depends(require(Perm.VIOLATION_REVIEW))]
 TripViewer = Annotated[CurrentUser, Depends(require(Perm.TRIPS_VIEW))]
 
 
+def _review_out(t: Trip) -> ViolationReviewOut:
+    return ViolationReviewOut(
+        trip_id=t.id,
+        violation_status=t.violation_status,
+        reviewed_by=t.reviewed_by,
+        reviewed_at=t.reviewed_at,
+    )
+
+
 @staff.post(
     "/trips/{trip_id}/violation-review",
     response_model=ViolationReviewOut,
@@ -366,13 +378,19 @@ async def violation_review(
     trip_id: uuid.UUID, body: ViolationReviewIn, session: SessionDep, user: Reviewer
 ) -> ViolationReviewOut:
     async with session.begin():
-        t = await photos.review_violation(session, trip_id, body.confirm, user.id)
-        return ViolationReviewOut(
-            trip_id=t.id,
-            violation_status=t.violation_status,
-            reviewed_by=t.reviewed_by,
-            reviewed_at=t.reviewed_at,
-        )
+        return _review_out(await photos.review_violation(session, trip_id, body.confirm, user.id))
+
+
+@staff.post(
+    "/trips/{trip_id}/violation-review/undo",
+    response_model=ViolationReviewOut,
+    summary="Hoàn tác lần xét vừa bấm (trong 2 phút); hết đường lùi thì 409 UNDO_EXPIRED",
+)
+async def undo_violation_review(
+    trip_id: uuid.UUID, body: ViolationUndoIn, session: SessionDep, user: Reviewer
+) -> ViolationReviewOut:
+    async with session.begin():
+        return _review_out(await photos.undo_review(session, trip_id, user.id, body.since))
 
 
 @staff.get(
@@ -410,6 +428,7 @@ def _staff_row(r: repo.StaffTripRow) -> StaffTripRow:
         id=t.id,
         renter_id=t.renter_id,
         renter_email=r.renter_email,
+        renter_name=r.renter_name,
         renter_kind=r.renter_kind,
         vehicle_code=r.vehicle_code,
         vehicle_type=r.vehicle_type,
@@ -418,6 +437,7 @@ def _staff_row(r: repo.StaffTripRow) -> StaffTripRow:
         actual_m=t.actual_m,
         rating=t.rating,
         violation_status=t.violation_status,
+        failed_photos=r.failed_photos,
         is_seed=t.is_seed,
     )
 
@@ -436,6 +456,32 @@ def _check_range(start: datetime | None, end: datetime | None) -> None:
         )
 
 
+def _staff_filter(
+    renter_id: uuid.UUID | None = None,
+    vehicle_id: uuid.UUID | None = None,
+    vehicle_type: VehicleType | None = None,
+    violation_status: ViolationStatus | None = None,
+    start: Annotated[AwareDatetime | None, Query(alias="from")] = None,
+    end: Annotated[AwareDatetime | None, Query(alias="to")] = None,
+    q: Annotated[
+        str | None, Query(max_length=100, description="Họ tên, email Người thuê hoặc mã xe")
+    ] = None,
+) -> repo.StaffTripFilter:
+    _check_range(start, end)
+    return repo.StaffTripFilter(
+        renter_id=renter_id,
+        vehicle_id=vehicle_id,
+        vehicle_type=vehicle_type.value if vehicle_type else None,
+        violation_status=violation_status.value if violation_status else None,
+        start=start,
+        end=end,
+        q=q or None,
+    )
+
+
+StaffFilter = Annotated[repo.StaffTripFilter, Depends(_staff_filter)]
+
+
 @staff.get(
     "/trips",
     response_model=AdminTripPage | StaffTripPage,
@@ -445,28 +491,10 @@ def _check_range(start: datetime | None, end: datetime | None) -> None:
 async def list_trips(
     session: SessionDep,
     user: TripViewer,
-    renter_id: uuid.UUID | None = None,
-    vehicle_id: uuid.UUID | None = None,
-    vehicle_type: VehicleType | None = None,
-    violation_status: ViolationStatus | None = None,
-    start: Annotated[AwareDatetime | None, Query(alias="from")] = None,
-    end: Annotated[AwareDatetime | None, Query(alias="to")] = None,
-    q: Annotated[
-        str | None, Query(max_length=100, description="Email Người thuê hoặc mã xe")
-    ] = None,
+    f: StaffFilter,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=STAFF_PAGE_MAX)] = STAFF_PAGE_SIZE,
 ) -> AdminTripPage | StaffTripPage:
-    _check_range(start, end)
-    f = repo.StaffTripFilter(
-        renter_id=renter_id,
-        vehicle_id=vehicle_id,
-        vehicle_type=vehicle_type.value if vehicle_type else None,
-        violation_status=violation_status.value if violation_status else None,
-        start=start,
-        end=end,
-        q=q or None,
-    )
     async with session.begin():
         rows, total = await repo.staff_trips(
             session, f, offset=(page - 1) * page_size, limit=page_size
@@ -483,6 +511,23 @@ async def list_trips(
         total=total,
         page=page,
         page_size=page_size,
+    )
+
+
+@staff.get(
+    "/trips/counts",
+    response_model=StaffTripCountsOut,
+    summary="Số Chuyến khớp bộ lọc theo Cờ vi phạm và theo ngày",
+)
+async def count_trips(session: SessionDep, _: TripViewer, f: StaffFilter) -> StaffTripCountsOut:
+    async with session.begin():
+        c = await repo.staff_trip_counts(session, f)
+    return StaffTripCountsOut(
+        total=sum(c.by_status.values()),
+        pending=c.by_status.get(ViolationStatus.PENDING.value, 0),
+        confirmed=c.by_status.get(ViolationStatus.CONFIRMED.value, 0),
+        dismissed=c.by_status.get(ViolationStatus.DISMISSED.value, 0),
+        days=c.by_day,
     )
 
 
@@ -506,6 +551,7 @@ async def get_trip(
         renter_email=d.renter_email,
         renter_name=d.renter_name,
         renter_kind=d.renter_kind,
+        renter_violations=d.renter_violations,
         vehicle_id=t.vehicle_id,
         vehicle_code=d.vehicle_code,
         vehicle_type=d.vehicle_type,

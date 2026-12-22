@@ -1,43 +1,38 @@
-// Dữ liệu và hàm thuần của Danh sách chuyến (QT-11) và Chi tiết chuyến (QT-12), story 5.9: bộ lọc
-// trên URL, tham số API, gom ảnh theo loại, chữ kết quả AI. Có test.
+// Dữ liệu và hàm thuần của trang Chuyến (QT-11, QT-12; làm lại 22/12): bộ lọc trên URL, tham số API, gom
+// chuyến theo ngày, ngày chọn nhanh, chuyến kế tiếp cần xét, chữ kết quả AI. Có test.
 import type { components } from "@/api/schema";
-import type { TRIP_TEXT } from "@/copy/admin";
+import { TRIP_TEXT as T } from "@/copy/admin";
+import { formatDate } from "@/lib/format";
 import { ADMIN_PATHS } from "../nav";
 
 export type TripType = components["schemas"]["VehicleType"];
 /** Dòng danh sách; chỉ bản Quản trị viên có `fare`. */
 export type TripRow = components["schemas"]["StaffTripRow"] & { fare?: number | null };
-export type ViolationStatus = components["schemas"]["ViolationStatus"];
+export type TripCounts = components["schemas"]["StaffTripCountsOut"];
 export type StaffTripDetail = components["schemas"]["StaffTripDetail"];
 export type AdminTripDetail = components["schemas"]["AdminTripDetail"];
 /** Bản Nhân viên vận hành không có các trường tiền; bản Quản trị viên có thêm. */
 export type TripDetail = StaffTripDetail & Partial<Omit<AdminTripDetail, keyof StaffTripDetail>>;
 export type TripPhoto = components["schemas"]["TripPhotoOut"];
-export type PhotoKind = TripPhoto["kind"];
 
 export const TRIP_LIST_PAGE_SIZE = 20;
 export const TRIP_TYPES: readonly TripType[] = ["e_scooter", "e_bike", "bike"];
-export const VIOLATION_STATUSES: readonly ViolationStatus[] = [
-  "pending",
-  "confirmed",
-  "dismissed",
-  "none",
-];
+export type Flag = keyof typeof T.flag;
+export const FLAGS: readonly Flag[] = ["pending", "confirmed", "dismissed"];
 
-/** Bộ lọc trên URL: `?q=&loai=&vi-pham=&tu=YYYY-MM-DD&den=YYYY-MM-DD&trang=`. */
+/** Bộ lọc trên URL: `?q=&loai=&vi-pham=&tu=YYYY-MM-DD&den=YYYY-MM-DD`; chuyến đang mở nằm ở đường dẫn. */
 export type TripFilter = {
   q: string;
   type: TripType | "";
-  violation: ViolationStatus | "";
+  flag: Flag | "";
   from: string;
   to: string;
-  page: number;
 };
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-function pick<T extends string>(value: string | null, allowed: readonly T[]): T | "" {
-  return value && (allowed as readonly string[]).includes(value) ? (value as T) : "";
+function pick<V extends string>(value: string | null, allowed: readonly V[]): V | "" {
+  return value && (allowed as readonly string[]).includes(value) ? (value as V) : "";
 }
 
 function day(value: string | null): string {
@@ -45,14 +40,12 @@ function day(value: string | null): string {
 }
 
 export function readFilter(params: URLSearchParams): TripFilter {
-  const page = Number(params.get("trang"));
   return {
     q: (params.get("q") ?? "").trim(),
     type: pick(params.get("loai"), TRIP_TYPES),
-    violation: pick(params.get("vi-pham"), VIOLATION_STATUSES),
+    flag: pick(params.get("vi-pham"), FLAGS),
     from: day(params.get("tu")),
     to: day(params.get("den")),
-    page: Number.isInteger(page) && page > 1 ? page : 1,
   };
 }
 
@@ -60,15 +53,15 @@ export function writeFilter(f: TripFilter): URLSearchParams {
   const p = new URLSearchParams();
   if (f.q.trim()) p.set("q", f.q.trim());
   if (f.type) p.set("loai", f.type);
-  if (f.violation) p.set("vi-pham", f.violation);
+  if (f.flag) p.set("vi-pham", f.flag);
   if (f.from) p.set("tu", f.from);
   if (f.to) p.set("den", f.to);
-  if (f.page > 1) p.set("trang", String(f.page));
   return p;
 }
 
-export function hasFilter(f: TripFilter): boolean {
-  return Boolean(f.q || f.type || f.violation || f.from || f.to);
+/** Có lọc gì ngoài tình trạng vi phạm không: khi đó "không còn chuyến nào chờ xét" là nói sai. */
+export function narrowed(f: TripFilter): boolean {
+  return Boolean(f.q || f.type || f.from || f.to);
 }
 
 /** Ngày cuối trước ngày đầu: không gửi truy vấn, báo ở ô "Đến ngày". */
@@ -76,23 +69,21 @@ export function rangeError(f: Pick<TripFilter, "from" | "to">): boolean {
   return !!f.from && !!f.to && f.to < f.from;
 }
 
-/** Đầu ngày theo giờ của máy → ISO. `addDays` = 1 cho mốc cuối (API không tính mốc `to`). */
+/** Đầu ngày theo giờ Việt Nam → ISO. `addDays` = 1 cho mốc cuối (API không tính mốc `to`). */
 export function dayStart(value: string, addDays = 0): string | undefined {
-  const m = DAY.exec(value);
-  if (!m) return undefined;
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + addDays).toISOString();
+  if (!DAY.test(value)) return undefined;
+  const at = Date.parse(`${value}T00:00:00+07:00`);
+  return Number.isNaN(at) ? undefined : new Date(at + addDays * 86_400_000).toISOString();
 }
 
-/** Tham số `GET /staff/trips` từ bộ lọc. */
-export function listQuery(f: TripFilter) {
+/** Tham số lọc chung của `GET /staff/trips` và `/staff/trips/counts`. */
+export function filterQuery(f: TripFilter) {
   return {
     q: f.q || undefined,
     vehicle_type: f.type || undefined,
-    violation_status: f.violation || undefined,
+    violation_status: f.flag || undefined,
     from: dayStart(f.from),
     to: dayStart(f.to, 1),
-    page: f.page,
-    page_size: TRIP_LIST_PAGE_SIZE,
   };
 }
 
@@ -100,22 +91,88 @@ export function tripPath(id: string): string {
   return `${ADMIN_PATHS.trips}/${id}`;
 }
 
-/** Ảnh theo loại, lần chụp mới nhất trước (Người thuê được chụp lại khi AI chấm chưa đạt). */
-export function photosByKind(photos: readonly TripPhoto[]): Record<PhotoKind, TripPhoto[]> {
-  const out: Record<PhotoKind, TripPhoto[]> = { return: [], helmet: [] };
-  for (const p of photos) out[p.kind].push(p);
-  for (const list of Object.values(out)) list.sort((a, b) => b.attempt - a.attempt);
+const vnDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+
+/** Ngày theo giờ Việt Nam: "2026-12-22". */
+export function dayKey(at: string | number | Date): string {
+  return vnDay.format(new Date(at));
+}
+
+export function addDays(key: string, n: number): string {
+  return new Date(Date.parse(`${key}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** "15/12", khác năm nay thì đủ năm. */
+export function shortDay(at: string, today: string): string {
+  const full = formatDate(at.length === 10 ? `${at}T12:00:00+07:00` : at);
+  return dayKey(at.length === 10 ? `${at}T12:00:00+07:00` : at).slice(0, 4) === today.slice(0, 4)
+    ? full.slice(0, 5)
+    : full;
+}
+
+export function dayTitle(key: string, today: string): string {
+  if (key === today) return T.day.today;
+  if (key === addDays(today, -1)) return T.day.yesterday;
+  return shortDay(key, today);
+}
+
+export type DayPick = keyof typeof T.day;
+
+/** Khoảng ngày trên URL đang ứng với mục nào của ô chọn ngày. */
+export function dayPick(f: Pick<TripFilter, "from" | "to">, today: string): DayPick {
+  if (!f.from && !f.to) return "all";
+  for (const p of ["today", "yesterday", "week"] as const) {
+    const r = dayRange(p, today);
+    if (r.from === f.from && r.to === f.to) return p;
+  }
+  return "pick";
+}
+
+export function dayRange(
+  p: Exclude<DayPick, "pick">,
+  today: string,
+): Pick<TripFilter, "from" | "to"> {
+  if (p === "all") return { from: "", to: "" };
+  if (p === "today") return { from: today, to: today };
+  const yesterday = addDays(today, -1);
+  return p === "yesterday"
+    ? { from: yesterday, to: yesterday }
+    : { from: addDays(today, -6), to: today };
+}
+
+/** Gom theo ngày, giữ thứ tự mới trước. Chuyến mới bắt đầu làm trang sau lệch một dòng: bỏ dòng trùng. */
+export function byDay(rows: readonly TripRow[]): { day: string; trips: TripRow[] }[] {
+  const seen = new Set<string>();
+  const out: { day: string; trips: TripRow[] }[] = [];
+  for (const t of rows) {
+    if (seen.has(t.id)) continue;
+    seen.add(t.id);
+    const key = dayKey(t.started_at);
+    const last = out[out.length - 1];
+    if (last?.day === key) last.trips.push(t);
+    else out.push({ day: key, trips: [t] });
+  }
   return out;
 }
 
-/** Chữ kết quả AI của một ảnh: "Đạt", "Chưa đạt: lý do", "Chưa chấm được". */
-export function verdictText(
-  p: Pick<TripPhoto, "ai_verdict" | "ai_reason">,
-  t: Pick<typeof TRIP_TEXT, "verdict">,
-): string {
-  const label = t.verdict[p.ai_verdict];
+/** Xét xong một chuyến: mở chuyến chờ xét đứng sau, hết phía sau thì chuyến đứng trước. */
+export function nextPending(pending: readonly { id: string }[], id: string): string | null {
+  const i = pending.findIndex((t) => t.id === id);
+  return (pending[i + 1] ?? pending[i - 1])?.id ?? null;
+}
+
+/** Ảnh để xem: Ảnh trả xe trước, lần chụp mới nhất trước, rồi Ảnh đội mũ. */
+export function shotsOf(photos: readonly TripPhoto[]): TripPhoto[] {
+  return [...photos].sort(
+    (a, b) => Number(b.kind === "return") - Number(a.kind === "return") || b.attempt - a.attempt,
+  );
+}
+
+/** Câu dưới ảnh: "AI: xe đổ nghiêng", "AI chấm đạt"; Ảnh đội mũ thì nói rõ là ảnh nào. */
+export function verdictText(p: Pick<TripPhoto, "kind" | "ai_verdict" | "ai_reason">): string {
   const reason = p.ai_reason?.trim();
-  return reason && p.ai_verdict !== "pass" ? `${label}: ${reason}` : label;
+  const said = reason && p.ai_verdict === "fail" ? T.aiSays(reason) : T.verdict[p.ai_verdict];
+  return p.kind === "helmet" ? `${T.photoKind.helmet}. ${said}` : said;
 }
 
 /** Số phút đi (làm tròn lên như cách tính Cước); chưa kết thúc thì null. */

@@ -1,15 +1,16 @@
 """Truy vấn bảng của trips. Repo không commit (spine)."""
 
 import uuid
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, replace
+from datetime import date, datetime
+from typing import Any
 
-from sqlalchemy import ColumnElement, func, or_, select, update
+from sqlalchemy import ColumnElement, func, literal_column, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import ReservationStatus
+from app.core.enums import PhotoKind, PhotoVerdict, ReservationStatus
 from app.modules.fleet.models import Vehicle
-from app.modules.trips.models import Reservation, Trip
+from app.modules.trips.models import Reservation, Trip, TripPhoto
 
 ACTIVE = ReservationStatus.ACTIVE.value
 
@@ -109,7 +110,7 @@ class StaffTripFilter:
     violation_status: str | None = None
     start: datetime | None = None
     end: datetime | None = None
-    # Tìm theo email Người thuê hoặc mã xe (không phân biệt hoa thường).
+    # Tìm theo họ tên, email Người thuê hoặc mã xe (không phân biệt hoa thường).
     q: str | None = None
 
 
@@ -117,9 +118,12 @@ class StaffTripFilter:
 class StaffTripRow:
     trip: Trip
     renter_email: str
+    renter_name: str | None
     renter_kind: str | None
     vehicle_code: str
     vehicle_type: str
+    # Số Ảnh trả xe AI chấm chưa đạt; chỉ có nghĩa với Chuyến có Cờ vi phạm.
+    failed_photos: int
 
 
 def _staff_where(f: StaffTripFilter) -> list[ColumnElement[bool]]:
@@ -131,6 +135,7 @@ def _staff_where(f: StaffTripFilter) -> list[ColumnElement[bool]]:
         where.append(
             or_(
                 UserAccount.email.icontains(q, autoescape=True),
+                UserAccount.full_name.icontains(q, autoescape=True),
                 Vehicle.code.icontains(q, autoescape=True),
             )
         )
@@ -165,8 +170,26 @@ async def staff_trips(
     total = (
         await session.execute(select(func.count()).select_from(counted.subquery()))
     ).scalar_one()
+    failed = (
+        select(func.count())
+        .where(
+            TripPhoto.trip_id == Trip.id,
+            TripPhoto.kind == PhotoKind.RETURN.value,
+            TripPhoto.verdict == PhotoVerdict.FAIL.value,
+        )
+        .correlate(Trip)
+        .scalar_subquery()
+    )
     rows = await session.execute(
-        select(Trip, UserAccount.email, UserAccount.renter_kind, Vehicle.code, Vehicle.vehicle_type)
+        select(
+            Trip,
+            UserAccount.email,
+            UserAccount.full_name,
+            UserAccount.renter_kind,
+            Vehicle.code,
+            Vehicle.vehicle_type,
+            failed,
+        )
         .join(Vehicle, Vehicle.id == Trip.vehicle_id)
         .join(UserAccount, UserAccount.id == Trip.renter_id)
         .where(*where)
@@ -174,5 +197,34 @@ async def staff_trips(
         .offset(offset)
         .limit(limit)
     )
-    items = [StaffTripRow(t, email, kind, code, vt) for t, email, kind, code, vt in rows.all()]
-    return items, int(total)
+    return [StaffTripRow(*r) for r in rows.all()], int(total)
+
+
+@dataclass(frozen=True, slots=True)
+class StaffTripCounts:
+    """Số Chuyến khớp bộ lọc: theo Cờ vi phạm (bỏ qua bộ lọc cờ) và theo ngày giờ Việt Nam."""
+
+    by_status: dict[str, int]
+    by_day: dict[date, int]
+
+
+async def staff_trip_counts(session: AsyncSession, f: StaffTripFilter) -> StaffTripCounts:
+    from app.modules.accounts.models import UserAccount
+
+    async def grouped(key: ColumnElement[Any], f: StaffTripFilter) -> dict[Any, int]:
+        rows = await session.execute(
+            select(key, func.count())
+            .select_from(Trip)
+            .join(Vehicle, Vehicle.id == Trip.vehicle_id)
+            .join(UserAccount, UserAccount.id == Trip.renter_id)
+            .where(*_staff_where(f))
+            .group_by(key)
+        )
+        return {k: int(n) for k, n in rows.all()}
+
+    # Múi giờ viết thẳng: thành tham số thì SELECT và GROUP BY là hai biểu thức khác nhau.
+    day = func.date(func.timezone(literal_column("'Asia/Ho_Chi_Minh'"), Trip.started_at))
+    return StaffTripCounts(
+        by_status=await grouped(Trip.violation_status, replace(f, violation_status=None)),
+        by_day=await grouped(day, f),
+    )

@@ -3144,6 +3144,74 @@
         }
       }
     },
+    "/api/v1/staff/trips/{trip_id}/violation-review/undo": {
+      "post": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Hoàn tác lần xét vừa bấm (trong 2 phút); hết đường lùi thì 409 UNDO_EXPIRED",
+        "operationId": "undo_violation_review_api_v1_staff_trips__trip_id__violation_review_undo_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trip_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Trip Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViolationUndoIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViolationReviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/staff/trips/{trip_id}/photos": {
       "get": {
         "tags": [
@@ -3214,6 +3282,204 @@
         "summary": "Mọi Chuyến, mới bắt đầu trước; lọc thời gian, Xe, Loại xe, Người thuê, Cờ vi phạm",
         "description": "Quản trị viên nhận thêm `fare` ở từng dòng; Nhân viên vận hành không có.",
         "operationId": "list_trips_api_v1_staff_trips_get",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "renter_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Renter Id"
+            }
+          },
+          {
+            "name": "vehicle_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "vehicle_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VehicleType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Type"
+            }
+          },
+          {
+            "name": "violation_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ViolationStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Violation Status"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Họ tên, email Người thuê hoặc mã xe",
+              "title": "Q"
+            },
+            "description": "Họ tên, email Người thuê hoặc mã xe"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AdminTripPage"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StaffTripPage"
+                    }
+                  ],
+                  "title": "Response List Trips Api V1 Staff Trips Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/trips/counts": {
+      "get": {
+        "tags": [
+          "trips"
+        ],
+        "summary": "Số Chuyến khớp bộ lọc theo Cờ vi phạm và theo ngày",
+        "operationId": "count_trips_api_v1_staff_trips_counts_get",
         "security": [
           {
             "Bearer": []
@@ -3334,33 +3600,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Email Người thuê hoặc mã xe",
+              "description": "Họ tên, email Người thuê hoặc mã xe",
               "title": "Q"
             },
-            "description": "Email Người thuê hoặc mã xe"
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1,
-              "title": "Page"
-            }
-          },
-          {
-            "name": "page_size",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 50,
-              "minimum": 1,
-              "default": 20,
-              "title": "Page Size"
-            }
+            "description": "Họ tên, email Người thuê hoặc mã xe"
           }
         ],
         "responses": {
@@ -3369,15 +3612,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/AdminTripPage"
-                    },
-                    {
-                      "$ref": "#/components/schemas/StaffTripPage"
-                    }
-                  ],
-                  "title": "Response List Trips Api V1 Staff Trips Get"
+                  "$ref": "#/components/schemas/StaffTripCountsOut"
                 }
               }
             }
@@ -8322,6 +8557,11 @@
               }
             ]
           },
+          "renter_violations": {
+            "type": "integer",
+            "title": "Renter Violations",
+            "description": "Số vi phạm đã xác nhận của Người thuê ở các Chuyến khác"
+          },
           "vehicle_id": {
             "type": "string",
             "format": "uuid",
@@ -8513,6 +8753,7 @@
           "renter_email",
           "renter_name",
           "renter_kind",
+          "renter_violations",
           "vehicle_id",
           "vehicle_code",
           "vehicle_type",
@@ -8585,6 +8826,17 @@
             "type": "string",
             "title": "Renter Email"
           },
+          "renter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renter Name"
+          },
           "renter_kind": {
             "anyOf": [
               {
@@ -8635,6 +8887,11 @@
             ],
             "title": "Rating"
           },
+          "failed_photos": {
+            "type": "integer",
+            "title": "Failed Photos",
+            "description": "Số Ảnh trả xe AI chấm chưa đạt"
+          },
           "violation_status": {
             "$ref": "#/components/schemas/ViolationStatus"
           },
@@ -8660,6 +8917,7 @@
           "id",
           "renter_id",
           "renter_email",
+          "renter_name",
           "renter_kind",
           "vehicle_code",
           "vehicle_type",
@@ -8667,6 +8925,7 @@
           "ended_at",
           "actual_m",
           "rating",
+          "failed_photos",
           "violation_status",
           "is_seed",
           "fare"
@@ -15610,6 +15869,47 @@
         ],
         "title": "StaffInvitedOut"
       },
+      "StaffTripCountsOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Mọi Chuyến khớp bộ lọc, không kể bộ lọc Cờ vi phạm"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "confirmed": {
+            "type": "integer",
+            "title": "Confirmed"
+          },
+          "dismissed": {
+            "type": "integer",
+            "title": "Dismissed"
+          },
+          "days": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "format": "date"
+            },
+            "type": "object",
+            "title": "Days",
+            "description": "Số Chuyến bắt đầu mỗi ngày (giờ Việt Nam), theo cả bộ lọc Cờ vi phạm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "pending",
+          "confirmed",
+          "dismissed",
+          "days"
+        ],
+        "title": "StaffTripCountsOut"
+      },
       "StaffTripDetail": {
         "properties": {
           "id": {
@@ -15650,6 +15950,11 @@
                 "type": "null"
               }
             ]
+          },
+          "renter_violations": {
+            "type": "integer",
+            "title": "Renter Violations",
+            "description": "Số vi phạm đã xác nhận của Người thuê ở các Chuyến khác"
           },
           "vehicle_id": {
             "type": "string",
@@ -15810,6 +16115,7 @@
           "renter_email",
           "renter_name",
           "renter_kind",
+          "renter_violations",
           "vehicle_id",
           "vehicle_code",
           "vehicle_type",
@@ -15878,6 +16184,17 @@
             "type": "string",
             "title": "Renter Email"
           },
+          "renter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Renter Name"
+          },
           "renter_kind": {
             "anyOf": [
               {
@@ -15928,6 +16245,11 @@
             ],
             "title": "Rating"
           },
+          "failed_photos": {
+            "type": "integer",
+            "title": "Failed Photos",
+            "description": "Số Ảnh trả xe AI chấm chưa đạt"
+          },
           "violation_status": {
             "$ref": "#/components/schemas/ViolationStatus"
           },
@@ -15941,6 +16263,7 @@
           "id",
           "renter_id",
           "renter_email",
+          "renter_name",
           "renter_kind",
           "vehicle_code",
           "vehicle_type",
@@ -15948,6 +16271,7 @@
           "ended_at",
           "actual_m",
           "rating",
+          "failed_photos",
           "violation_status",
           "is_seed"
         ],
@@ -18313,6 +18637,22 @@
         ],
         "title": "ViolationStatus",
         "description": "Cờ vi phạm của Chuyến (FR-47): xét từ Ảnh trả xe và Ảnh đội mũ."
+      },
+      "ViolationUndoIn": {
+        "properties": {
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since",
+            "description": "Mốc `reviewed_at` của lần xét vừa làm"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "since"
+        ],
+        "title": "ViolationUndoIn"
       },
       "VnpayIpnOut": {
         "properties": {

@@ -1002,6 +1002,7 @@ def test_anh_tra_xe_ba_lan_khong_dat_van_khoa_duoc_gan_co_cho_xet(
         u = await make_user(sm, "sv@st.ueh.edu.vn")
         op = await make_user(sm, "vh@ueh.edu.vn", UserRole.OPERATOR)
         hu, hop = bearer(u), bearer(op)
+        other = bearer(await make_user(sm, "vh2@ueh.edu.vn", UserRole.OPERATOR))
         await _fund(sm, u, 50_000)
         v = await _vehicle(sm)
         lon, lat = await _station_of(sm, v)
@@ -1033,10 +1034,23 @@ def test_anh_tra_xe_ba_lan_khong_dat_van_khoa_duoc_gan_co_cho_xet(
                 json={"confirm": True},
                 headers=hu,
             )
-            r["review"] = await c.post(
-                f"/api/v1/staff/trips/{trip.id}/violation-review",
-                json={"confirm": True},
-                headers=hop,
+            url = f"/api/v1/staff/trips/{trip.id}/violation-review"
+            r["row"] = (await c.get("/api/v1/staff/trips", headers=hop)).json()["items"][0]
+            # Bấm nhầm: chỉ người vừa xét, đúng mốc, trong 2 phút mới lùi được, và chỉ một lần.
+            first = (await c.post(url, json={"confirm": False}, headers=hop)).json()
+            since = {"since": first["reviewed_at"]}
+            wrong = {"since": (clock.now() - timedelta(seconds=1)).isoformat()}
+            r["undo"] = [
+                await c.post(f"{url}/undo", json=body, headers=h)
+                for body, h in ((since, other), (wrong, hop), (since, hop), (since, hop))
+            ]
+            r["undone"] = (await c.get(f"/api/v1/staff/trips/{trip.id}", headers=hop)).json()
+            r["review"] = await c.post(url, json={"confirm": True}, headers=hop)
+            r["counts"] = (await c.get("/api/v1/staff/trips/counts", headers=hop)).json()
+            r["renter_counts"] = await c.get("/api/v1/staff/trips/counts", headers=hu)
+            now_clock.advance(timedelta(minutes=2, seconds=1))
+            r["late"] = await c.post(
+                f"{url}/undo", json={"since": r["review"].json()["reviewed_at"]}, headers=hop
             )
             r["again"] = await c.post(
                 f"/api/v1/staff/trips/{trip.id}/violation-review",
@@ -1065,7 +1079,15 @@ def test_anh_tra_xe_ba_lan_khong_dat_van_khoa_duoc_gan_co_cho_xet(
     assert [p["attempt"] for p in shots] == [1, 2, 3]
     assert all(p["kind"] == "return" and p["ai_verdict"] == "fail" for p in shots)
     assert r["renter_review"].status_code == 403
+    assert r["row"]["failed_photos"] == 3 and r["row"]["violation_status"] == "pending"
+    assert [u.status_code for u in r["undo"]] == [409, 409, 200, 409]
+    assert r["undo"][0].json()["error"]["code"] == "UNDO_EXPIRED"
+    assert r["undone"]["violation_status"] == "pending" and r["undone"]["reviewed_at"] is None
     assert r["review"].json()["violation_status"] == "confirmed"
+    assert (r["counts"]["total"], r["counts"]["confirmed"], r["counts"]["pending"]) == (1, 1, 0)
+    assert list(r["counts"]["days"].values()) == [1]
+    assert r["renter_counts"].status_code == 403
+    assert r["late"].json()["error"]["code"] == "UNDO_EXPIRED"
     assert r["again"].json()["error"]["code"] == "VIOLATION_NOT_PENDING"
     assert r["staff_media"].status_code == 200 and n_confirmed == 1
 

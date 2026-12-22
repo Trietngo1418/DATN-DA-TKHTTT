@@ -18,6 +18,7 @@ from app.modules.catalog.models import Station, Tariff
 from app.modules.catalog.pricing import Fare, compute_fare
 from app.modules.fleet import positions
 from app.modules.fleet.models import Vehicle
+from app.modules.trips import photos
 from app.modules.trips.models import Trip
 
 
@@ -27,6 +28,7 @@ class TripDetail:
     renter_email: str
     renter_name: str | None
     renter_kind: str | None
+    renter_violations: int
     vehicle_code: str
     vehicle_type: str
     destination_station: str | None
@@ -90,6 +92,9 @@ async def trip_detail(session: AsyncSession, trip_id: uuid.UUID) -> TripDetail:
         renter_email=renter.email,
         renter_name=renter.full_name,
         renter_kind=renter.renter_kind,
+        renter_violations=await photos.confirmed_violations(
+            session, trip.renter_id, besides=trip.id
+        ),
         vehicle_code=vehicle.code,
         vehicle_type=vehicle.vehicle_type,
         destination_station=await _station_name(session, trip.destination_station_id),

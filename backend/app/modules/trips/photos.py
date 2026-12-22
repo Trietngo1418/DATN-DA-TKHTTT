@@ -23,6 +23,7 @@ from app.core.enums import PhotoKind, PhotoVerdict, VehicleType, ViolationStatus
 from app.core.errors import AppError
 from app.core.media_api import register_media_access
 from app.core.permissions import CurrentUser
+from app.core.undo import check_window, gone
 from app.integrations import media
 from app.integrations.ai import get_llm
 from app.integrations.ai.port import Photo
@@ -260,14 +261,44 @@ async def review_violation(
     return trip
 
 
-async def confirmed_violations(session: AsyncSession, renter_id: uuid.UUID) -> int:
-    """Số vi phạm đã xác nhận cho Hồ sơ người thuê (FR-31)."""
+async def undo_review(
+    session: AsyncSession, trip_id: uuid.UUID, actor: uuid.UUID, since: datetime
+) -> Trip:
+    """Trả Cờ vi phạm về chờ xét: đúng lần xét `actor` vừa làm lúc `since`, trong 2 phút."""
+    check_window(since)
+    trip = await session.get(Trip, trip_id, with_for_update=True)
+    if trip is None:
+        raise AppError("TRIP_NOT_FOUND", "trip not found", status_code=404)
+    old = trip.violation_status
+    if trip.reviewed_by != actor or trip.reviewed_at != since:
+        raise gone()
+    trip.violation_status = ViolationStatus.PENDING.value
+    trip.reviewed_by = None
+    trip.reviewed_at = None
+    await audit.record(
+        session,
+        actor,
+        "trip.violation_review",
+        "trip",
+        trip.id,
+        old={"violation_status": old},
+        new={"violation_status": trip.violation_status},
+    )
+    await session.flush()
+    return trip
+
+
+async def confirmed_violations(
+    session: AsyncSession, renter_id: uuid.UUID, *, besides: uuid.UUID | None = None
+) -> int:
+    """Số vi phạm đã xác nhận của Người thuê (FR-31), có thể trừ ra Chuyến đang xem."""
     n = await session.scalar(
         select(func.count())
         .select_from(Trip)
         .where(
             Trip.renter_id == renter_id,
             Trip.violation_status == ViolationStatus.CONFIRMED.value,
+            *([] if besides is None else [Trip.id != besides]),
         )
     )
     return int(n or 0)

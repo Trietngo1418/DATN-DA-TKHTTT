@@ -18,7 +18,7 @@ Bấm nhầm thì `undo_*` trả mọi sổ về như trước, trong `UNDO_WIND
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import case, func, literal, null, or_, select, union_all
@@ -37,6 +37,7 @@ from app.core.enums import (
 )
 from app.core.errors import AppError
 from app.core.permissions import CurrentUser
+from app.core.undo import check_window, gone
 from app.modules.accounts import repo as accounts_repo
 from app.modules.catalog import service as catalog
 from app.modules.fleet import alerts, periods
@@ -48,7 +49,6 @@ from app.modules.support import service as support
 from app.modules.trips import repo as trips_repo
 from app.modules.trips.models import Trip
 
-UNDO_WINDOW = timedelta(minutes=2)
 _OPEN_REPORT = DamageReport.status != DamageStatus.RESOLVED.value
 
 
@@ -476,15 +476,6 @@ async def remind_return(session: AsyncSession, alert_id: uuid.UUID, user: Curren
 # --- Hoàn tác --------------------------------------------------------------------------------
 
 
-def _gone() -> AppError:
-    return AppError("UNDO_EXPIRED", "nothing left to undo", status_code=409)
-
-
-def _check_window(since: datetime) -> None:
-    if clock.now() - since > UNDO_WINDOW:
-        raise _gone()
-
-
 _RESTORE: dict[str, Any] = {
     "assignee_id": uuid.UUID,
     "claimed_at": datetime.fromisoformat,
@@ -496,7 +487,7 @@ async def undo_repair(
     session: AsyncSession, vehicle_id: uuid.UUID, user: CurrentUser, since: datetime
 ) -> None:
     """Trả phiếu và khoảng bảo trì của Xe về trước bước `user` làm lúc `since`."""
-    _check_window(since)
+    check_window(since)
     rows = (
         await session.execute(
             select(DamageReportChange, DamageReport)
@@ -508,7 +499,7 @@ async def undo_repair(
     ).all()
     # Chỉ lùi đúng bước lúc `since`; ai sửa gì thêm từ đó (kể cả lần hoàn tác trước) thì thôi.
     if any(c.actor_id != user.id or c.at != since for c, _ in rows):
-        raise _gone()
+        raise gone()
     now = clock.now()
     for c, r in rows:
         back = {k: {"from": v["to"], "to": v["from"]} for k, v in c.changes.items()}
@@ -531,11 +522,11 @@ async def undo_repair(
         )
     ).scalar_one_or_none()
     if last is None and not rows:
-        raise _gone()
+        raise gone()
     if last is not None:
         if last.ended_at is None:
             if last.started_by != user.id:
-                raise _gone()
+                raise gone()
             # Vừa có báo hỏng nặng thì không mở cho thuê lại bằng đường hoàn tác.
             if await manual.exit_blockers(session, vehicle_id):
                 raise AppError(
@@ -548,7 +539,7 @@ async def undo_repair(
             await session.delete(last)
         else:
             if last.ended_by != user.id:
-                raise _gone()
+                raise gone()
             if await manual.enter_blockers(session, vehicle_id):
                 raise AppError(
                     "MAINTENANCE_BLOCKED",
@@ -572,8 +563,8 @@ async def undo_alert(
     session: AsyncSession, alert_id: uuid.UUID, user: CurrentUser, since: datetime
 ) -> Alert:
     """Trả Cảnh báo về trước bước `user` làm lúc `since` (nhận việc hoặc đã xử lý)."""
-    _check_window(since)
+    check_window(since)
     a = await alerts.reopen(session, alert_id, user.id, since)
     if a is None:
-        raise _gone()
+        raise gone()
     return a

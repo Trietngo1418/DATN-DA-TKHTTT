@@ -1,9 +1,9 @@
 """Schema API của trips."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from app.core.enums import (
     CommandStatus,
@@ -79,6 +79,12 @@ class ViolationReviewOut(BaseModel):
     violation_status: ViolationStatus
     reviewed_by: uuid.UUID | None
     reviewed_at: datetime | None
+
+
+class ViolationUndoIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    since: AwareDatetime = Field(description="Mốc `reviewed_at` của lần xét vừa làm")
 
 
 class TripPhotoOut(BaseModel):
@@ -226,6 +232,7 @@ class StaffTripRow(BaseModel):
     id: uuid.UUID
     renter_id: uuid.UUID
     renter_email: str
+    renter_name: str | None
     renter_kind: RenterKind | None
     vehicle_code: str
     vehicle_type: VehicleType
@@ -233,6 +240,7 @@ class StaffTripRow(BaseModel):
     ended_at: datetime | None = Field(description="Trống khi Chuyến đang chạy")
     actual_m: int
     rating: int | None
+    failed_photos: int = Field(description="Số Ảnh trả xe AI chấm chưa đạt")
     violation_status: ViolationStatus
     is_seed: bool
 
@@ -255,6 +263,16 @@ class AdminTripPage(BaseModel):
     page_size: int
 
 
+class StaffTripCountsOut(BaseModel):
+    total: int = Field(description="Mọi Chuyến khớp bộ lọc, không kể bộ lọc Cờ vi phạm")
+    pending: int
+    confirmed: int
+    dismissed: int
+    days: dict[date, int] = Field(
+        description="Số Chuyến bắt đầu mỗi ngày (giờ Việt Nam), theo cả bộ lọc Cờ vi phạm"
+    )
+
+
 # --- Chi tiết Chuyến bên quản trị (story 5.9 phần 5.10, FR-53, FR-15; AD-16) ----------------
 # `TripDetailStaff` không có trường Cước, tiền hoàn (bỏ hẳn, không null); `TripDetailAdmin` có.
 
@@ -266,6 +284,9 @@ class StaffTripDetail(BaseModel):
     renter_email: str
     renter_name: str | None
     renter_kind: RenterKind | None
+    renter_violations: int = Field(
+        description="Số vi phạm đã xác nhận của Người thuê ở các Chuyến khác"
+    )
     vehicle_id: uuid.UUID
     vehicle_code: str
     vehicle_type: VehicleType

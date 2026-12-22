@@ -61,7 +61,7 @@ export function FilterChips({
                   : "font-normal text-body-sm",
               )}
             >
-              {o.count}
+              {o.count.toLocaleString("vi-VN")}
             </span>
           ) : null}
         </ToggleGroupItem>

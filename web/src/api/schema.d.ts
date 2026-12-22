@@ -880,6 +880,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/trips/{trip_id}/violation-review/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hoàn tác lần xét vừa bấm (trong 2 phút); hết đường lùi thì 409 UNDO_EXPIRED */
+        post: operations["undo_violation_review_api_v1_staff_trips__trip_id__violation_review_undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/trips/{trip_id}/photos": {
         parameters: {
             query?: never;
@@ -909,6 +926,23 @@ export interface paths {
          * @description Quản trị viên nhận thêm `fare` ở từng dòng; Nhân viên vận hành không có.
          */
         get: operations["list_trips_api_v1_staff_trips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/trips/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Số Chuyến khớp bộ lọc theo Cờ vi phạm và theo ngày */
+        get: operations["count_trips_api_v1_staff_trips_counts_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2107,6 +2141,11 @@ export interface components {
             renter_name: string | null;
             renter_kind: components["schemas"]["RenterKind"] | null;
             /**
+             * Renter Violations
+             * @description Số vi phạm đã xác nhận của Người thuê ở các Chuyến khác
+             */
+            renter_violations: number;
+            /**
              * Vehicle Id
              * Format: uuid
              */
@@ -2209,6 +2248,8 @@ export interface components {
             renter_id: string;
             /** Renter Email */
             renter_email: string;
+            /** Renter Name */
+            renter_name: string | null;
             renter_kind: components["schemas"]["RenterKind"] | null;
             /** Vehicle Code */
             vehicle_code: string;
@@ -2227,6 +2268,11 @@ export interface components {
             actual_m: number;
             /** Rating */
             rating: number | null;
+            /**
+             * Failed Photos
+             * @description Số Ảnh trả xe AI chấm chưa đạt
+             */
+            failed_photos: number;
             violation_status: components["schemas"]["ViolationStatus"];
             /** Is Seed */
             is_seed: boolean;
@@ -5223,6 +5269,27 @@ export interface components {
              */
             email_sent: boolean;
         };
+        /** StaffTripCountsOut */
+        StaffTripCountsOut: {
+            /**
+             * Total
+             * @description Mọi Chuyến khớp bộ lọc, không kể bộ lọc Cờ vi phạm
+             */
+            total: number;
+            /** Pending */
+            pending: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Dismissed */
+            dismissed: number;
+            /**
+             * Days
+             * @description Số Chuyến bắt đầu mỗi ngày (giờ Việt Nam), theo cả bộ lọc Cờ vi phạm
+             */
+            days: {
+                [key: string]: number;
+            };
+        };
         /** StaffTripDetail */
         StaffTripDetail: {
             /**
@@ -5242,6 +5309,11 @@ export interface components {
             /** Renter Name */
             renter_name: string | null;
             renter_kind: components["schemas"]["RenterKind"] | null;
+            /**
+             * Renter Violations
+             * @description Số vi phạm đã xác nhận của Người thuê ở các Chuyến khác
+             */
+            renter_violations: number;
             /**
              * Vehicle Id
              * Format: uuid
@@ -5329,6 +5401,8 @@ export interface components {
             renter_id: string;
             /** Renter Email */
             renter_email: string;
+            /** Renter Name */
+            renter_name: string | null;
             renter_kind: components["schemas"]["RenterKind"] | null;
             /** Vehicle Code */
             vehicle_code: string;
@@ -5347,6 +5421,11 @@ export interface components {
             actual_m: number;
             /** Rating */
             rating: number | null;
+            /**
+             * Failed Photos
+             * @description Số Ảnh trả xe AI chấm chưa đạt
+             */
+            failed_photos: number;
             violation_status: components["schemas"]["ViolationStatus"];
             /** Is Seed */
             is_seed: boolean;
@@ -6303,6 +6382,15 @@ export interface components {
          * @enum {string}
          */
         ViolationStatus: "none" | "pending" | "confirmed" | "dismissed";
+        /** ViolationUndoIn */
+        ViolationUndoIn: {
+            /**
+             * Since
+             * Format: date-time
+             * @description Mốc `reviewed_at` của lần xét vừa làm
+             */
+            since: string;
+        };
         /** VnpayIpnOut */
         VnpayIpnOut: {
             /** Rspcode */
@@ -9120,6 +9208,50 @@ export interface operations {
             };
         };
     };
+    undo_violation_review_api_v1_staff_trips__trip_id__violation_review_undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViolationUndoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ViolationReviewOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     trip_photos_api_v1_staff_trips__trip_id__photos_get: {
         parameters: {
             query?: never;
@@ -9163,16 +9295,16 @@ export interface operations {
     list_trips_api_v1_staff_trips_get: {
         parameters: {
             query?: {
+                page?: number;
+                page_size?: number;
                 renter_id?: string | null;
                 vehicle_id?: string | null;
                 vehicle_type?: components["schemas"]["VehicleType"] | null;
                 violation_status?: components["schemas"]["ViolationStatus"] | null;
                 from?: string | null;
                 to?: string | null;
-                /** @description Email Người thuê hoặc mã xe */
+                /** @description Họ tên, email Người thuê hoặc mã xe */
                 q?: string | null;
-                page?: number;
-                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -9187,6 +9319,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminTripPage"] | components["schemas"]["StaffTripPage"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    count_trips_api_v1_staff_trips_counts_get: {
+        parameters: {
+            query?: {
+                renter_id?: string | null;
+                vehicle_id?: string | null;
+                vehicle_type?: components["schemas"]["VehicleType"] | null;
+                violation_status?: components["schemas"]["ViolationStatus"] | null;
+                from?: string | null;
+                to?: string | null;
+                /** @description Họ tên, email Người thuê hoặc mã xe */
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffTripCountsOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */
