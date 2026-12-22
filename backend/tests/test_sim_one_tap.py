@@ -74,9 +74,21 @@ def test_xe_ao_cua_chuyen_tu_chay_toi_bai_dich_va_bai_moi_khi_doi(
             u = await make_user(sm, "sv@st.ueh.edu.vn")
             hu = bearer(u)
             await _fund(sm, u, 50_000)
-            v, here, there = await _two_stations(sm)
+            _, here, there = await _two_stations(sm)
             async with sm() as s:
                 rows = await catalog_repo.list_stations(s)
+                # Xe đạp không có màn lái nên tự chạy tới bãi đích.
+                v = (
+                    await s.execute(
+                        select(Vehicle)
+                        .where(
+                            Vehicle.station_id == here.id,
+                            Vehicle.vehicle_type == "bike",
+                            Vehicle.status == "available",
+                        )
+                        .limit(1)
+                    )
+                ).scalar_one()
             other = next(
                 r for r in rows if r.campus_code == "N" and r.id not in (here.id, there.id)
             )
@@ -113,6 +125,39 @@ def test_xe_ao_cua_chuyen_tu_chay_toi_bai_dich_va_bai_moi_khi_doi(
         path = m["params"]["path"]
         assert len(path) >= 2 and all(len(p) == 2 for p in path)
     assert both[0]["params"]["path"][-1] != both[1]["params"]["path"][-1]
+
+
+def test_scooter_co_so_n_dung_yen_cho_nguoi_thue_tu_lai(
+    run_db, now_clock, rec, fake_routes
+) -> None:
+    """Một luồng duy nhất: mở khóa hay đổi điểm đến đều không làm Xe tự chạy tranh với người lái."""
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        sim_mqtt.install(_NoBridge(), sm)
+        try:
+            u = await make_user(sm, "sv@st.ueh.edu.vn")
+            await _fund(sm, u, 50_000)
+            v, here, there = await _two_stations(sm)
+            async with client_for(sm) as c:
+                await c.post(
+                    UNLOCK,
+                    json={"vehicle_code": v.code, "destination_station_id": str(there.id)},
+                    headers=bearer(u),
+                )
+                await _ack_last(sm, rec, v)
+                await asyncio.sleep(0.3)
+                held = [m.json() for m in rec.on("sim/control/drive_end")]
+                r = await c.put(DEST, json={"station_id": str(here.id)}, headers=bearer(u))
+                await asyncio.sleep(0.3)
+        finally:
+            sim_mqtt.uninstall()
+        return v, held, r.status_code
+
+    v, held, changed = run_db(body)
+    assert [(m["code"], m["device_code"]) for m in held] == [(v.code, v.device_code)]
+    assert changed == 200 and rec.on("sim/control/route") == []
+    assert len(rec.on("sim/control/drive_end")) == 1
 
 
 def test_tuyen_dung_ngoai_bai_thi_xe_van_chay_han_vao_bai(
@@ -280,13 +325,13 @@ def test_xe_that_va_chuyen_da_ket_thuc_khong_gui_tuyen(run_db, now_clock, rec, f
                     headers=bearer(u),
                 )
                 await _ack_last(sm, rec, v)
-                await _routes_sent(rec, 1)
             async with sm() as s:
                 tid = (await s.execute(select(Trip.id).where(Trip.vehicle_id == v.id))).scalar_one()
                 await s.execute(
                     update(Vehicle).where(Vehicle.id == v.id).values(is_simulated=False)
                 )
                 await s.commit()
+            sent = len(rec.on("sim/control/route"))
             real = await simcontrol.route_to_destination(sm, tid)
             async with sm() as s:
                 await s.execute(update(Vehicle).where(Vehicle.id == v.id).values(is_simulated=True))
@@ -295,11 +340,11 @@ def test_xe_that_va_chuyen_da_ket_thuc_khong_gui_tuyen(run_db, now_clock, rec, f
             ended = await simcontrol.route_to_destination(sm, tid)
         finally:
             sim_mqtt.uninstall()
-        return real, ended
+        return real, ended, sent
 
-    real, ended = run_db(body)
+    real, ended, sent = run_db(body)
     assert real is None and ended is None
-    assert len(rec.on("sim/control/route")) == 1
+    assert len(rec.on("sim/control/route")) == sent == 0
 
 
 def _status(now, active: dict) -> None:

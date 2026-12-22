@@ -131,6 +131,7 @@ Mỗi 10 giây: `{ "v": 1, "at": "…", "vehicles": 50, "connected": 50, "moving
 ### Hành vi Xe ảo
 
 - Khởi động lại: khóa, đứng yên, gửi một bản tin ngay; chu kỳ như bảng FR-39.
+- Scooter điện ở Cơ sở N do người thuê tự lái trong app: Chuyến vừa bắt đầu thì backend gửi `sim/control/drive_end`, Xe đứng yên tới khi có khung lái, đổi điểm đến cũng không tự chạy. Các ý dưới đây áp dụng cho Xe không có màn lái (xe đạp, xe đạp điện, Xe ở Cơ sở khác) và khách mô phỏng.
 - Mở khóa: sau 5 giây Xe tự chạy theo một tuyến lưu sẵn (`simulator/sim/routes/routes.json`, sinh bằng `uv run python -m app.cli export-sim-routes --out ../simulator/sim/routes/routes.json`) xuất phát cách Xe dưới 80 m: scooter điện khoảng 13 km/h, xe đạp điện 17 km/h, xe đạp 12 km/h. Xe điện hao pin theo quãng đường (4 và 2,5 %/km). Không gọi dịch vụ tìm đường.
 - Khóa: dừng ngay. Hết tuyến: dừng ở Bãi xe đích, vẫn mở khóa tới khi có lệnh khóa.
 
@@ -163,7 +164,7 @@ Màn lái xe của Người thuê (`/app/chuyen/lai`, chỉ scooter ảo ở Cơ
   "frame": { "lon": 106.6405, "lat": 10.7059, "heading": 92.0, "speed_kmh": 12.4, "ax": -7.1, "ay": 0.4, "tilt_deg": 6.5, "events": ["hard_brake"] } }
 ```
 
-Lúc mở màn, `POST /api/v1/me/trips/current/drive/start` gửi một khung tốc độ 0 tại chỗ để Xe ảo thôi tự chạy trước khi người thuê bấm bắt đầu.
+Lúc mở màn, `POST /api/v1/me/trips/current/drive/start` gửi một khung tốc độ 0 tại chỗ để giữ Xe cho phiên lái này.
 
 Khung thường QoS 0, khung có sự kiện QoS 1 (Trình giả lập bỏ tin trùng `id`). Xe ảo nhận khung thì thôi tự chạy, đứng đúng vị trí, tư thế trong khung, gửi `telemetry` mỗi giây và gửi ngay khi có sự kiện; `accel.x` của bản tin là gia tốc dọc lớn nhất (theo trị tuyệt đối), `tilt_deg` là góc nghiêng lớn nhất từ bản tin trước (đổ rồi dựng ngay vẫn vào bản tin). `POST /api/v1/me/trips/current/drive/end` publish `sim/control/drive_end` (QoS 1): Xe đứng yên tại chỗ, nghiêng từ 60° trở lên thì coi như đang nằm (85°). Không còn khung nào trong 10 giây thì Xe ảo tự thôi lái như vậy. Khi đang lái, `sim/status` có thẻ `manual` cho Xe.
 

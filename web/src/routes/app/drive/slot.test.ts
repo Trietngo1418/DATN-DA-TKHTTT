@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bays, fleetSlots } from "@/three/scene/Fleet";
-import { cornersOf, fitIn, mouthOf, settle, slotNear, slotsAt } from "./slot";
+import { cornersOf, fitIn, mouthOf, openSlots, settle, slotNear, slotsAt } from "./slot";
 
 const all = bays().map((b) => ({ b, slots: slotsAt(b.center.x, b.center.z) }));
 
@@ -49,5 +49,23 @@ describe("ô đỗ", () => {
     expect(p.yaw).toBe(s.yaw);
     expect(slotNear(all[0].slots, s)).toBe(s);
     expect(slotNear(all[0].slots, { x: s.x + 40, z: s.z })).toBeNull();
+  });
+  it("bỏ ô có miệng nằm dưới ban công hay trong hốc kín", () => {
+    const { slots } = all[0];
+    const under = mouthOf(slots[0]);
+    const shut = mouthOf(slots[1]);
+    const close = (p: { x: number; z: number }, x: number, z: number) =>
+      Math.hypot(p.x - x, p.z - z);
+    const cellAt = (x: number, z: number) => {
+      if (close(under, x, z) < 0.1) return { y: 14.8, cost: 1 };
+      // Vành chắn quanh miệng ô thứ hai, hở đúng chỗ miệng ô.
+      const d = close(shut, x, z);
+      return d > 0.8 && d < 3 ? null : { y: 0, cost: 1 };
+    };
+    const got = openSlots(slots, cellAt, () => true, 40);
+    expect(got).not.toContain(slots[0]);
+    expect(got).not.toContain(slots[1]);
+    expect(got).toContain(slots[slots.length - 1]);
+    expect(openSlots(slots, cellAt, () => true)).toHaveLength(3);
   });
 });

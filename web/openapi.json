@@ -14161,6 +14161,12 @@
             "description": "Đang vắng khách, đồng hồ được tua nhanh hơn",
             "default": false
           },
+          "trips_left": {
+            "type": "integer",
+            "title": "Trips Left",
+            "description": "Chuyến khách mô phỏng còn lưu, kể cả của những lượt trước",
+            "default": 0
+          },
           "minute": {
             "type": "number",
             "title": "Minute",

@@ -313,9 +313,15 @@ class VirtualVehicle:
             self.send_now = True
 
     def end_drive(self, now: datetime) -> bool:
-        """Thôi lái: Xe đứng yên tại chỗ, đang nằm thì vẫn nằm. Trả False khi không ai đang lái."""
+        """Đứng yên tại chỗ: thôi lái, hoặc Xe vừa mở khóa đang chờ người thuê tự lái (không tự chọn
+        tuyến). Đang nằm thì vẫn nằm. Trả False khi Xe vốn đã đứng yên."""
         if self.manual_at is None:
-            return False
+            if self.ride is None and self.ride_at is None:
+                return False
+            self.ride_at = None
+            self.stop()
+            self.send_now = True
+            return True
         self.manual_at = None
         self.manual_peak = None
         self.manual_tilt = None

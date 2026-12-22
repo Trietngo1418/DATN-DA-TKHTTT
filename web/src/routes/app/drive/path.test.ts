@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { along, type Cell, findPath } from "./path";
+import { along, type Cell, findPath, remember } from "./path";
 
 const flat: Cell = { y: 0, cost: 1 };
 
@@ -46,6 +46,25 @@ describe("tìm đường cho vạch chỉ đường", () => {
       return d > 3 && d < 6 ? null : flat;
     };
     expect(findPath({ x: 0, z: 0 }, { x: 20, z: 0 }, box)).toBeNull();
+  });
+});
+
+describe("nhớ chỗ đã dò", () => {
+  it("tìm lại từ chỗ lệch gần đó hầu như không phải dò thêm, đường vẫn bắt đầu ở xe", () => {
+    let probes = 0;
+    const g = remember(
+      () => {
+        probes++;
+        return flat;
+      },
+      () => true,
+    );
+    findPath({ x: 0.3, z: 0.2 }, { x: 40, z: 9 }, g.cellAt, g.open);
+    const first = probes;
+    // Cùng một ô xuất phát, chỉ khác phần lẻ: lưới neo ở mét chẵn nên gặp lại đúng các ô cũ.
+    const p = findPath({ x: -0.4, z: 0.4 }, { x: 40, z: 9 }, g.cellAt, g.open);
+    expect(p?.[0]).toEqual({ x: -0.4, z: 0.4 });
+    expect(probes - first).toBeLessThan(first);
   });
 });
 

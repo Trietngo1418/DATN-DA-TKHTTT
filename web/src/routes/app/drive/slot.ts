@@ -1,6 +1,8 @@
 // Ô đỗ của màn lái (22/12): xe đỗ thuận đầu như xe thật, tức nằm dọc giữa hai vạch, đầu xe quay về vạch đáy.
 // Hình ô lấy từ `bays()`, cùng nguồn với vạch sơn trong mô hình. Hàm thuần, có test.
+
 import { type Bay, baySlots, bays, DOCK_CLEAR } from "@/three/scene/Fleet";
+import { type Cell, opensOut, type Spot } from "./path";
 
 type Pose = { x: number; z: number; yaw: number };
 export type Slot = {
@@ -99,6 +101,25 @@ export function settle(s: Slot, p: Pose): Pose {
 export function mouthOf(s: Slot, back = 2): { x: number; z: number } {
   const d = s.halfD + back;
   return { x: s.x - s.dx * d, z: s.z - s.dz * d };
+}
+
+/** Những ô xe chạy vào được từ ngoài đường, tối đa `most` ô, giữ thứ tự. Bãi ký túc xá có nhiều ô quay miệng
+ * vào nhà: mặt đất dò từ trên cao ở đó là ban công, hay là sân kín không có lối ra. */
+export function openSlots(
+  slots: readonly Slot[],
+  cellAt: (x: number, z: number) => Cell,
+  open: (a: Spot, b: Spot) => boolean,
+  most = 3,
+): Slot[] {
+  const seen = slots.map((s) => ({ s, y: cellAt(mouthOf(s).x, mouthOf(s).z)?.y }));
+  // Bãi phẳng: miệng ô nào cao hơn hẳn miệng thấp nhất là dò trúng thứ nằm trên đầu.
+  const low = Math.min(...seen.flatMap((o) => (o.y === undefined ? [] : [o.y])));
+  const out: Slot[] = [];
+  for (const { s, y } of seen) {
+    if (out.length === most) break;
+    if (y !== undefined && y < low + 0.5 && opensOut(mouthOf(s), cellAt, open)) out.push(s);
+  }
+  return out;
 }
 
 /** Bốn góc ô, bắt đầu ở miệng ô. */

@@ -370,6 +370,11 @@ def test_lenh_duong_bi_lac_thi_gui_lai_va_khong_can_luot_moi(
             await pump.step(run)
         npc.shutdown()
         npc.configure(sm)
+        held = run.npcs[0].vehicle_id
+        fresh = await _start(monkeypatch, _guest())
+        assert fresh._claimed == {held}  # khách mới không lấy Xe của Chuyến còn dở
+        npc.shutdown()
+        npc.configure(sm)
         await npc.recover(sm, autorun=False)
         again = npc.current()
         dev = next(iter(pump.riding))
@@ -540,7 +545,17 @@ def test_khach_mo_phong_khong_vao_bao_cao_danh_sach_va_xoa_sach(
             npc_trips = await _count(sm, Trip, is_npc_id(Trip.renter_id))
             profile = await c.get(f"/api/v1/staff/renters/{mine.renter_id}", headers=h)
             after = await seen(c)
+            npc.shutdown()  # api khởi động lại: màn hình vẫn biết còn Chuyến để xóa
+            npc.configure(sm)
+            kept = (await c.get(f"{NPC}/runs/current", headers=h)).json()
+            sent = len(rec.messages)
             removed = await c.delete(f"{NPC}/trips", headers=h)
+            paces = [m.json() for m in rec.messages[sent:] if m.topic == "sim/control/pace"]
+            assert (kept["status"], kept["trips_left"]) == ("idle", 3)
+            assert (await c.get(f"{NPC}/runs/current", headers=h)).json()["trips_left"] == 0
+            # Xe của Chuyến lỗi về tốc độ thường, không để người thuê sau chạy nhanh gấp mười.
+            assert [p["params"]["factor"] for p in paces] == [1]
+            assert not npc._busy()
             await pump.step(run)
             cleaned = await seen(c)
         async with sm() as s:

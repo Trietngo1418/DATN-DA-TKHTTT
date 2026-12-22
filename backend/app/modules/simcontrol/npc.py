@@ -954,6 +954,8 @@ async def start(
             expected_lost=lost,
         )
         run.adopted = adopted
+        # Xe nhận lại của lượt trước vẫn có người đi: khách mới không được lấy.
+        run._claimed = {n.vehicle_id for n in adopted if n.vehicle_id is not None}
         _run = run
     finally:
         _starting = False
@@ -1020,9 +1022,29 @@ async def cleanup(session: AsyncSession) -> int:
     """Xóa mọi Chuyến của khách mô phỏng và thứ gắn vào, đưa Ví của họ về 0. Giữ tài khoản, bản tin,
     Cảnh báo, lịch sử trạng thái: các dòng đó nói về Xe. Xe ở nguyên chỗ khách để lại. Trả số
     Chuyến đã xóa."""
-    global _run
+    global _run, _starting
     if _busy():
         raise _active_error()
+    # Giữ chỗ suốt lúc xóa: lượt chạy bắt đầu xen vào thì Chuyến của nó bị xóa dở.
+    _starting = True
+    try:
+        removed, riding = await _remove_trips(session)
+        for code in riding:
+            # Lệnh khóa không đổi tốc độ: thiếu bước này thì người thuê sau gặp Xe chạy x10.
+            try:
+                await service.send_scenario(session, Scenario.PACE, code, {"factor": 1})
+            except AppError as e:
+                log.warning("npc pace reset skipped", extra={"code": code, "err": e.code})
+        _run = None
+    finally:
+        _starting = False
+    log.info("npc trips removed", extra={"trips": removed})
+    return removed
+
+
+async def _remove_trips(session: AsyncSession) -> tuple[int, list[str]]:
+    """Phần CSDL của `cleanup`: số Chuyến đã xóa và mã những Xe còn đang chạy dở."""
+    global _run
     if _run is not None and _run.active:  # lượt chỉ đưa Xe về bãi: sắp xóa Chuyến của nó
         _run.cancel()
         _run = None
@@ -1034,11 +1056,11 @@ async def cleanup(session: AsyncSession) -> int:
         riding = list(
             (
                 await session.execute(
-                    select(Trip.vehicle_id).where(
-                        is_npc_id(Trip.renter_id), Trip.ended_at.is_(None)
-                    )
+                    select(Trip.vehicle_id, Vehicle.code)
+                    .join(Vehicle, Vehicle.id == Trip.vehicle_id)
+                    .where(is_npc_id(Trip.renter_id), Trip.ended_at.is_(None))
                 )
-            ).scalars()
+            ).all()
         )
         # Các bảng trỏ vòng vào nhau: cắt liên kết trước rồi mới xóa.
         await session.execute(
@@ -1064,16 +1086,25 @@ async def cleanup(session: AsyncSession) -> int:
             update(Wallet).where(is_npc_id(Wallet.user_id)).values(balance=0, debt=0),
         ):
             await session.execute(stmt.execution_options(synchronize_session=False))
-        for vid in riding:
+        for vid, _ in riding:
             # Chuyến lỗi còn mở: khóa Xe lại rồi tính lại trạng thái.
             if await commands.pending_locking(session, vid) is None:
                 await commands.send_command(
                     session, vid, CommandKind.LOCK, CommandPurpose.COMPENSATE
                 )
             await fleet_status.recompute_status(session, vid)
-    _run = None
-    log.info("npc trips removed", extra={"trips": removed})
-    return int(removed or 0)
+    return int(removed or 0), [code for _, code in riding]
+
+
+async def trips_left(session: AsyncSession) -> int:
+    """Số Chuyến của khách mô phỏng còn trong CSDL, kể cả của những lượt trước."""
+    async with session.begin():
+        return int(
+            await session.scalar(
+                select(func.count()).select_from(Trip).where(is_npc_id(Trip.renter_id))
+            )
+            or 0
+        )
 
 
 async def available(session: AsyncSession) -> dict[uuid.UUID, int]:

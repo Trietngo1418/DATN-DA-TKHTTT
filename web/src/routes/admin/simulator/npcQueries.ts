@@ -27,14 +27,15 @@ export function useNpcRun() {
   });
 }
 
-/** Chạy, dừng, xóa chuyến: phản hồi nào cũng ghi thẳng vào bộ nhớ đệm rồi hỏi lại. */
+/** Mỗi bãi chừa lại một xe (`hold_back`) để người thật vẫn thuê được trong lúc kịch bản chạy.
+ * Chạy, dừng, xóa chuyến: phản hồi nào cũng ghi thẳng vào bộ nhớ đệm rồi hỏi lại. */
 export function useNpcActions() {
   const qc = useQueryClient();
   const put = (run: NpcRun) => qc.setQueryData([...KEY, "run"], run);
   const start = useMutation({
     mutationFn: (scenario: NpcScenario["code"]) =>
       unwrap(
-        api.POST("/api/v1/staff/sim/npc/runs", { body: { scenario, pace: 10, hold_back: 0 } }),
+        api.POST("/api/v1/staff/sim/npc/runs", { body: { scenario, pace: 10, hold_back: 1 } }),
       ),
     onSuccess: put,
   });

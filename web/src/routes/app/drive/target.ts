@@ -31,7 +31,8 @@ export function lotAt(lots: readonly Lot[], x: number, z: number): Lot | null {
   return best;
 }
 
-/** Bãi cần tới. `keep` là bãi đang chỉ: giữ nguyên tới khi có bãi khác gần hơn hẳn 15 m. */
+/** Bãi cần tới. `keep` là bãi đang chỉ: đã chỉ thì giữ tới cuối chuyến. Chọn lại theo bãi gần nhất giữa đường thì
+ * vừa rời bãi xuất phát, bãi gần nhất lại chính là nó, vạch chỉ quay ngược về chỗ cũ (22/12). */
 export function targetLot(
   lots: readonly Lot[],
   destination: string | null,
@@ -39,15 +40,22 @@ export function targetLot(
   z: number,
   keep: string | null = null,
 ): Lot | null {
-  const dest = lots.find((l) => l.id === destination);
-  if (dest) return dest;
+  const set = lots.find((l) => l.id === destination) ?? lots.find((l) => l.id === keep);
+  if (set) return set;
   const here = lotAt(lots, x, z);
-  // Đã chạy tới bãi đang chỉ thì vẫn chỉ bãi đó, không nhảy sang bãi khác đúng lúc cần đỗ.
-  if (here && here.id === keep) return here;
   const rest = lots.filter((l) => l !== here).sort((a, b) => away(a, x, z) - away(b, x, z));
-  const kept = rest.find((l) => l.id === keep);
-  if (kept && away(kept, x, z) < away(rest[0], x, z) + 15) return kept;
   return rest[0] ?? null;
+}
+
+/** Đã đi khỏi chỗ xuất phát chưa: ra khỏi vòng bãi xuất phát; không xuất phát trong bãi thì đi quá `min` mét. */
+export function hasLeft(
+  lots: readonly Lot[],
+  start: { x: number; z: number },
+  at: { x: number; z: number },
+  min: number,
+): boolean {
+  const from = lotAt(lots, start.x, start.z);
+  return from ? away(from, at.x, at.z) > from.r : Math.hypot(at.x - start.x, at.z - start.z) > min;
 }
 
 /** Khoảng cách tới mép bãi (m) và hướng so với đầu xe (rad, dương là bên trái). */

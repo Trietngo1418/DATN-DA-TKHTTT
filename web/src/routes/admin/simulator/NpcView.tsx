@@ -90,6 +90,13 @@ export function NpcView({ campus }: { campus: CampusKey }) {
   const begin = (code: NpcScenario["code"]) => {
     act.start.mutate(code, { onSuccess: () => setChoosing(false) });
   };
+  const clean = () =>
+    act.clean.mutate(undefined, {
+      onSuccess: (x) => {
+        setChoosing(true);
+        snacks.show({ title: T.cleaned(x.removed) });
+      },
+    });
   const error =
     act.start.error ?? act.stop.error ?? act.clean.error ?? scenarios.error ?? run.error;
 
@@ -123,14 +130,7 @@ export function NpcView({ campus }: { campus: CampusKey }) {
               setPicked(r.scenario ?? null);
               setChoosing(true);
             }}
-            onClean={() =>
-              act.clean.mutate(undefined, {
-                onSuccess: (x) => {
-                  setChoosing(true);
-                  snacks.show({ title: T.cleaned(x.removed) });
-                },
-              })
-            }
+            onClean={clean}
           />
         ) : (
           <PickCard
@@ -142,6 +142,8 @@ export function NpcView({ campus }: { campus: CampusKey }) {
             onPick={setPicked}
             onStart={() => chosen && begin(chosen.code)}
             onBasis={() => setBasis(true)}
+            cleaning={act.clean.isPending}
+            onClean={!live && r?.trips_left ? clean : undefined}
           />
         )}
       </div>
@@ -207,6 +209,8 @@ function PickCard({
   onPick,
   onStart,
   onBasis,
+  cleaning,
+  onClean,
 }: {
   list: readonly NpcScenario[];
   chosen: NpcScenario | undefined;
@@ -216,6 +220,9 @@ function PickCard({
   onPick: (code: NpcScenario["code"]) => void;
   onStart: () => void;
   onBasis: () => void;
+  cleaning: boolean;
+  /** Có khi còn chuyến giả lập của những lượt trước. */
+  onClean?: () => void;
 }) {
   return (
     <section aria-label={T.pick} className={cn(CARD, "min-h-0 overflow-y-auto")}>
@@ -253,6 +260,11 @@ function PickCard({
         {chosen ? (
           <Button variant="ghost" size="md" onClick={onBasis}>
             {T.basis}
+          </Button>
+        ) : null}
+        {onClean ? (
+          <Button variant="ghost" size="md" disabled={cleaning} onClick={onClean}>
+            {T.clean}
           </Button>
         ) : null}
       </div>

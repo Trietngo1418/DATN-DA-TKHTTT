@@ -196,3 +196,19 @@ def test_bat_dau_va_thoi_lai_thi_bao_trang_thai_ngay(routes) -> None:
         assert code not in sent[2]["active"]
 
     asyncio.run(run())
+
+
+def test_xe_vua_mo_khoa_duoc_bao_dung_yen_thi_khong_tu_chay(routes) -> None:
+    """Người thuê tự lái: backend gửi `drive_end` ngay khi Chuyến bắt đầu."""
+    for wait in (1, 8):  # trước và sau lúc Xe tự chọn tuyến (5 giây)
+        v = make_vehicle(routes=routes)
+        v.step(T0)
+        v.handle_cmd(cmd("unlock", T0), T0)
+        assert v.ride_at is not None
+        for i in range(1, wait + 1):
+            v.step(T0 + timedelta(seconds=i))
+        assert v.end_drive(T0 + timedelta(seconds=wait))
+        at = v.position
+        for i in range(wait + 1, wait + 30):
+            v.step(T0 + timedelta(seconds=i))
+        assert v.position == at and v.speed_kmh == 0 and not v.manual

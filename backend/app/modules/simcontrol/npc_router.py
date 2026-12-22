@@ -111,6 +111,9 @@ class NpcRunOut(BaseModel):
     end: str | None = None
     clock: str | None = Field(default=None, description="Giờ của kịch bản lúc này")
     skipping: bool = Field(default=False, description="Đang vắng khách, đồng hồ được tua nhanh hơn")
+    trips_left: int = Field(
+        default=0, description="Chuyến khách mô phỏng còn lưu, kể cả của những lượt trước"
+    )
     minute: float = 0.0
     total_minutes: float = 0.0
     counters: NpcCountersOut
@@ -154,6 +157,7 @@ async def _state(run: npc.Run | None, session: SessionDep) -> NpcRunOut:
             status=RunStatus.IDLE,
             counters=_counters(None),
             expected=NpcExpectedOut(total=0, now=0, low=0, high=0),
+            trips_left=await npc.trips_left(session),
         )
     free = await npc.available(session)
     out = NpcRunOut(
@@ -163,6 +167,7 @@ async def _state(run: npc.Run | None, session: SessionDep) -> NpcRunOut:
         pace=run.pace,
         counters=_counters(run),
         expected=NpcExpectedOut(total=0, now=0, low=0, high=0),
+        trips_left=await npc.trips_left(session),
     )
     if run.code is None or run.spec is None:
         return out

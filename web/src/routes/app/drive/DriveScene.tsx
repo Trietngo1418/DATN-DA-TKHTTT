@@ -27,7 +27,7 @@ import { acceleratedRaycast, MeshBVH } from "three-mesh-bvh";
 import { loadModel } from "@/three/models";
 import { CampusScene, type CampusView } from "@/three/scene/CampusScene";
 import type { Controls, Live } from "./controls";
-import { along, type Cell, findPath, type Spot } from "./path";
+import { along, type Cell, findPath, opensOut, remember, type Spot } from "./path";
 import {
   bodyTilt,
   type DriveEvent,
@@ -39,7 +39,7 @@ import {
   yawToward,
 } from "./physics";
 import { addInstances, Posts } from "./posts";
-import { arrowOf, cornersOf, mouthOf, type Slot, slotNear, slotsAt } from "./slot";
+import { arrowOf, cornersOf, mouthOf, openSlots, type Slot, slotNear, slotsAt } from "./slot";
 import { lookYaw, STEP_M, walkBy, yawOf } from "./walk";
 
 const VIEW: CampusView = {
@@ -91,6 +91,10 @@ const BODY_GAP = 0.75;
 const LINE_HALF = 0.22;
 const LINE_UP = 0.07;
 const LINE_STEP = 1.5;
+/** Đầu vạch cách xe quá chừng này (m) nghĩa là chỗ xe đang đứng không có đường ra. */
+const OUT_M = 1;
+/** Giữ ga chừng này giây mà xe đứng im thì coi là kẹt. */
+const STUCK_S = 2.5;
 /** Ảnh gửi đi: cạnh dài nhất (px). */
 const PHOTO_MAX = 1280;
 /** Cỏ và bồn cây: chạy được nhưng đường chỉ dẫn tránh; sát tường cũng vậy. */
@@ -379,6 +383,7 @@ function Rig({
   useEffect(() => {
     if (!ready) return;
     world.current = buildWorld(scene, body.current);
+    grid.current = null;
     nearby(world.current, start.x, start.z);
     y.current = heightAt(start.x, start.z) ?? 0;
     live.current.state = start;
@@ -480,41 +485,78 @@ function Rig({
 
   // Đường tới bãi đang chỉ: tìm khi cảnh dựng xong, khi đổi bãi, và khi xe lệch xa khỏi vạch.
   const [path, setPath] = useState<readonly Spot[] | null>(null);
+  /** Các ô vào được của bãi đang chỉ, dò một lần cho mỗi bãi. */
+  const doors = useRef<{ of: readonly Slot[]; list: Slot[] } | null>(null);
+  /** Những chỗ đã dò, dùng lại cho mọi lần tìm đường trong cảnh này. */
+  const grid = useRef<ReturnType<typeof remember> | null>(null);
   const seek = useCallback(() => {
     const s = live.current.state;
     // Vạch dẫn tới miệng một ô ở giữa bãi rồi vào thẳng, để xe tới nơi là thuận đầu.
-    const tries = slots.slice(0, 3);
+    grid.current ??= remember(cellAt, openWay);
+    const { cellAt: cell, open } = grid.current;
+    if (doors.current?.of !== slots)
+      doors.current = { of: slots, list: openSlots(slots, cell, open) };
+    const tries = doors.current.list;
     const way = (from: Spot): Spot[] | null => {
       for (const o of tries) {
-        const p = findPath(from, mouthOf(o), cellAt, openWay, 0.8);
+        const p = findPath(from, mouthOf(o), cell, open, 1.2);
         if (p) {
           setAim(o);
           return [...p, { x: o.x, z: o.z }];
         }
       }
-      return goal ? findPath(from, goal, cellAt, openWay) : null;
+      return goal ? findPath(from, goal, cell, open) : null;
     };
     let found = goal ? way(s) : null;
     // Xe đang kẹt trên bồn cây hay sát tường: tìm từ một chỗ trống gần đó.
-    for (let i = 0; goal && !found && i < 16; i++) {
+    const spots = Array.from({ length: 24 }, (_, i) => {
       const a = (i % 8) * (Math.PI / 4);
-      const r = i < 8 ? 2 : 4;
-      const from = { x: s.x + Math.cos(a) * r, z: s.z + Math.sin(a) * r };
-      if (cellAt(from.x, from.z)?.cost === 1) found = way(from);
-    }
+      const r = i < 8 ? 2 : i < 16 ? 4 : 7;
+      return { x: s.x + Math.cos(a) * r, z: s.z + Math.sin(a) * r };
+    });
+    // Ưu tiên mặt đường; giữa bãi cỏ rộng thì đành đi từ cỏ. Hốc kín thì bỏ ngay, khỏi tìm.
+    for (const most of [1, SHY])
+      for (const from of spots)
+        if (
+          goal &&
+          !found &&
+          (cell(from.x, from.z)?.cost ?? 99) <= most &&
+          opensOut(from, cell, open)
+        )
+          found = way(from);
     live.current.path = found;
     setPath(found);
     return found;
   }, [goal, slots, cellAt, openWay, live]);
+  /** Vạch dẫn không bắt đầu ở chân xe (xe nằm trong bồn cây, hốc kín) thì đặt xe ra đầu vạch. */
+  const putOut = useCallback(
+    (found: readonly Spot[] | null) => {
+      const s = live.current.state;
+      const w = world.current;
+      if (!w || !found || Math.hypot(found[0].x - s.x, found[0].z - s.z) < OUT_M) return;
+      const { x, z } = found[0];
+      const to = along(found, x, z, 4).next;
+      nearby(w, x, z);
+      y.current = heightAt(x, z) ?? y.current;
+      live.current.state = {
+        ...s,
+        ...{ x, z, yaw: yawToward(x, z, to.x, to.z) },
+        ...{ v: 0, ax: 0, realAx: 0, ay: 0, steer: 0, lean: 0 },
+      };
+    },
+    [live, heightAt],
+  );
+  const stuck = useRef(0);
   useEffect(() => {
     if (!built) return;
     const found = seek();
+    if (!controls.current.running) putOut(found);
     // Chưa chạy thì quay đầu xe theo hướng đường ra khỏi bãi.
     if (found && !controls.current.running && live.current.state === start) {
       const to = along(found, start.x, start.z, 4).next;
       live.current.state = { ...start, yaw: yawToward(start.x, start.z, to.x, to.z) };
     }
-  }, [built, seek, controls, live, start]);
+  }, [built, seek, putOut, controls, live, start]);
   const lost = useRef(0);
   const marks = useRef<Group>(null);
 
@@ -748,6 +790,14 @@ function Rig({
       y.current += (groundY.current - y.current) * Math.min(1, dt * 12);
     }
     live.current.state = s;
+    // Giữ ga mà xe không nhúc nhích: nếu đang ở chỗ không có đường ra thì đưa xe về mặt đường gần nhất.
+    stuck.current =
+      riding && c.running && c.input.throttle && Math.abs(s.v) < 0.05 ? stuck.current + dt : 0;
+    if (stuck.current > STUCK_S) {
+      stuck.current = 0;
+      putOut(seek());
+      s = live.current.state;
+    }
     if (marks.current) marks.current.visible = riding;
     if (riding) {
       const o = slotNear(slots, s);

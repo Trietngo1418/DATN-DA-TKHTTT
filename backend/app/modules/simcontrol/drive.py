@@ -37,6 +37,7 @@ from app.modules.catalog.models import Campus
 from app.modules.fleet import driving
 from app.modules.fleet.models import Alert, Vehicle
 from app.modules.simcontrol import service
+from app.modules.simcontrol.npc_marks import is_npc_id
 from app.modules.trips.models import Trip
 
 log = logging.getLogger(__name__)
@@ -424,14 +425,51 @@ async def send_frame(
 
 
 async def hold(session: AsyncSession, vehicle_code: str, owner: uuid.UUID, sid: str) -> None:
-    """Mở màn lái: giữ Xe đứng tại chỗ chờ người lái. Trình giả lập thôi tự chạy (Xe ảo tự đi tới
-    bãi đích vài giây sau khi mở khóa) kể từ khung này."""
+    """Mở màn lái: giữ Xe đứng tại chỗ chờ người lái, kể cả Xe đang chạy theo kịch bản."""
     code = vehicle_code.strip().upper()
     v = await _vehicle(session, code)
     if v.lon is None or v.lat is None or not await _in_area(session, v.lon, v.lat):
         raise _err("DRIVE_OUT_OF_AREA", "vehicle is outside campus N", 422, code=code)
     _state.ended.pop((code, sid), None)
     await send_frame(session, code, Frame(v.lon, v.lat, 0.0, 0.0, 0.0, 0.0, 0.0), owner, sid)
+
+
+async def renter_drives(session: AsyncSession, trip_id: uuid.UUID) -> str | None:
+    """Mã Xe nếu Chuyến này do người thuê tự lái trong app: scooter ảo đang ở Cơ sở N, không phải
+    khách mô phỏng. Xe như vậy không bao giờ tự chạy; điểm đến chỉ để vẽ đường."""
+    geom = func.ST_GeomFromWKB(func.ST_AsBinary(Vehicle.last_location))
+    row = (
+        await session.execute(
+            select(Vehicle.code, func.ST_X(geom), func.ST_Y(geom))
+            .join(Trip, Trip.vehicle_id == Vehicle.id)
+            .where(
+                Trip.id == trip_id,
+                Trip.ended_at.is_(None),
+                Vehicle.is_simulated.is_(True),
+                Vehicle.vehicle_type == VehicleType.E_SCOOTER.value,
+                Vehicle.last_location.is_not(None),
+                ~is_npc_id(Trip.renter_id),
+            )
+        )
+    ).first()
+    return row[0] if row is not None and await _in_area(session, row[1], row[2]) else None
+
+
+async def stand_still(session: AsyncSession, vehicle_code: str) -> None:
+    """Xe vừa mở khóa: bảo Trình giả lập đứng yên chờ người lái, đừng tự chọn tuyến."""
+    _publish_end(vehicle_code, (await _vehicle(session, vehicle_code)).device_code)
+
+
+def _publish_end(code: str, device_code: str) -> None:
+    _need_broker()
+    msg = {
+        "v": 1,
+        "id": str(uuid.uuid4()),
+        "at": clock.now().isoformat(),
+        "code": code,
+        "device_code": device_code,
+    }
+    mqtt_port.publisher().publish(DRIVE_END_TOPIC, mqtt_port.encode(msg), qos=1)
 
 
 async def end(session: AsyncSession, vehicle_code: str, owner: uuid.UUID, sid: str) -> None:
@@ -444,15 +482,7 @@ async def end(session: AsyncSession, vehicle_code: str, owner: uuid.UUID, sid: s
     if s is not None and not _owned(s, owner, sid) and now - s.seen_at() < BUSY_TTL:
         raise _busy(code)
     device_code = s.device_code if s is not None else (await _vehicle(session, code)).device_code
-    _need_broker()
-    msg = {
-        "v": 1,
-        "id": str(uuid.uuid4()),
-        "at": now.isoformat(),
-        "code": code,
-        "device_code": device_code,
-    }
-    mqtt_port.publisher().publish(DRIVE_END_TOPIC, mqtt_port.encode(msg), qos=1)
+    _publish_end(code, device_code)
     _state.sessions.pop(code, None)
     _state.ended = {k: at for k, at in _state.ended.items() if now - at < ENDED_TTL}
     _state.ended[(code, sid)] = now

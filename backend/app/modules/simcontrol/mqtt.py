@@ -8,10 +8,11 @@ from collections.abc import Callable
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core import events
+from app.core.errors import AppError
 from app.integrations.mqtt.bridge import MqttBridge
 from app.modules.fleet import events as fleet_events
 from app.modules.fleet.models import Vehicle
-from app.modules.simcontrol import npc, service
+from app.modules.simcontrol import drive, npc, service
 from app.modules.trips import rides
 
 log = logging.getLogger(__name__)
@@ -46,10 +47,21 @@ def install(bridge: MqttBridge, sm: async_sessionmaker[AsyncSession]) -> None:
         await service.publish_fleet(sm)
 
     async def on_trip_destination(ev: events.Event) -> None:
-        # Chuyến của Xe ảo vừa bắt đầu hoặc vừa đổi điểm đến: Xe tự chạy tới bãi đích.
+        # Chuyến của Xe ảo vừa bắt đầu hoặc vừa đổi điểm đến. Scooter ở Cơ sở N do người thuê tự
+        # lái nên đứng yên; Xe không có màn lái (xe đạp, Cơ sở khác) và khách mô phỏng thì tự chạy.
         trip_id = getattr(ev.data, "id", None)
-        if trip_id is not None:
-            await service.route_to_destination(sm, trip_id)
+        if trip_id is None:
+            return
+        async with sm() as s:
+            code = await drive.renter_drives(s, trip_id)
+            if code is not None:
+                if ev.name == "trips.trip_started":
+                    try:
+                        await drive.stand_still(s, code)
+                    except AppError as e:
+                        log.warning("sim hold skipped", extra={"code": code, "err": e.code})
+                return
+        await service.route_to_destination(sm, trip_id)
 
     def jump_scale(v: Vehicle) -> int:
         # Xe ảo đang tua nhanh đi xa gấp `pace` lần mỗi giây thật: nới ngưỡng nhảy GPS tương ứng.

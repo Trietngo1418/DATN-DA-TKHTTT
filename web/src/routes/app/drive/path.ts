@@ -67,6 +67,70 @@ class Heap {
   }
 }
 
+/** Nhớ kết quả dò ở các điểm mét chẵn: dò mặt đất và vật cản chiếm gần hết thời gian tìm đường, mà cảnh thì đứng
+ * yên. Lần tìm đầu mất cả giây, tìm lại giữa đường chỉ còn vài chục mili giây. */
+export function remember(
+  cellAt: (x: number, z: number) => Cell,
+  open: (a: Spot, b: Spot) => boolean,
+): { cellAt: typeof cellAt; open: typeof open } {
+  const whole = (p: Spot) => Number.isInteger(p.x) && Number.isInteger(p.z);
+  const cells = new Map<string, Cell>();
+  const ways = new Map<string, boolean>();
+  return {
+    cellAt: (x, z) => {
+      if (!whole({ x, z })) return cellAt(x, z);
+      const k = `${x},${z}`;
+      let c = cells.get(k);
+      if (c === undefined) {
+        c = cellAt(x, z);
+        cells.set(k, c);
+      }
+      return c;
+    },
+    open: (a, b) => {
+      if (!whole(a) || !whole(b)) return open(a, b);
+      const k = `${a.x},${a.z},${b.x},${b.z}`;
+      let o = ways.get(k);
+      if (o === undefined) {
+        o = open(a, b);
+        ways.set(k, o);
+      }
+      return o;
+    },
+  };
+}
+
+/** Quanh `from` có thông ra ngoài không: loang tới khi đủ `want` ô. Hụt nghĩa là hốc kín (sân trong, gầm
+ * ban công) hay chỗ không đứng được, và biết sau vài chục ô thay vì để A* lục hết khuôn viên. */
+export function opensOut(
+  from: Spot,
+  cellAt: (x: number, z: number) => Cell,
+  open: (a: Spot, b: Spot) => boolean = () => true,
+  want = 300,
+): boolean {
+  const first = cellAt(from.x, from.z);
+  if (!first) return false;
+  const ox = Math.round(from.x);
+  const oz = Math.round(from.z);
+  const seen = new Set(["0,0"]);
+  const queue = [{ i: 0, k: 0, y: first.y }];
+  for (let n = 0; n < queue.length; n++) {
+    if (queue.length >= want) return true;
+    const { i, k, y } = queue[n];
+    const p = { x: ox + i * GRID, z: oz + k * GRID };
+    for (const [di, dk] of NEXT.slice(0, 4)) {
+      const key = `${i + di},${k + dk}`;
+      if (seen.has(key)) continue;
+      const q = { x: p.x + di * GRID, z: p.z + dk * GRID };
+      const c = cellAt(q.x, q.z);
+      if (!c || Math.abs(c.y - y) > SLOPE * GRID || !open(p, q)) continue;
+      seen.add(key);
+      queue.push({ i: i + di, k: k + dk, y: c.y });
+    }
+  }
+  return false;
+}
+
 /** Đường từ `from` tới `to`; null là không tới được. `near` là coi như tới khi còn cách đích bấy nhiêu (m). */
 export function findPath(
   from: Spot,
@@ -76,12 +140,14 @@ export function findPath(
   open: (a: Spot, b: Spot) => boolean = () => true,
   near = 1.5,
 ): Spot[] | null {
-  // Lưới neo ở điểm xuất phát; mã ô gói hai số nguyên vào một.
+  // Lưới neo ở mét chẵn để lần tìm sau gặp lại đúng những ô đã dò (`remember`); mã ô gói hai số nguyên vào một.
   const W = 4096;
+  const ox = Math.round(from.x);
+  const oz = Math.round(from.z);
   const id = (i: number, k: number) => (i + W / 2) * W + (k + W / 2);
   const at = (n: number): Spot => ({
-    x: from.x + (Math.floor(n / W) - W / 2) * GRID,
-    z: from.z + ((n % W) - W / 2) * GRID,
+    x: ox + (Math.floor(n / W) - W / 2) * GRID,
+    z: oz + ((n % W) - W / 2) * GRID,
   });
   const cells = new Map<number, Cell>();
   const cell = (n: number): Cell => {
@@ -134,6 +200,7 @@ export function findPath(
   const path: Spot[] = [];
   for (let n: number | undefined = last; n !== undefined; n = prev.get(n)) path.push(at(n));
   path.reverse();
+  path[0] = { ...from };
   if (cellAt(to.x, to.z)) path.push({ ...to });
   return round(straighten(path, cellAt, open), cellAt, open);
 }

@@ -4461,6 +4461,12 @@ export interface components {
              */
             skipping: boolean;
             /**
+             * Trips Left
+             * @description Chuyến khách mô phỏng còn lưu, kể cả của những lượt trước
+             * @default 0
+             */
+            trips_left: number;
+            /**
              * Minute
              * @default 0
              */

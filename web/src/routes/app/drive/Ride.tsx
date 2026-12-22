@@ -53,7 +53,7 @@ import {
   yawToward,
 } from "./physics";
 import { fitIn, settle, slotNear, slotsAt } from "./slot";
-import { bearing, type Lot, lotAt, lotsOf, targetLot, turnTo } from "./target";
+import { bearing, hasLeft, type Lot, lotAt, lotsOf, targetLot, turnTo } from "./target";
 import { deviceQuaternion, StepDetector } from "./walk";
 import { askMotion, canWalkForReal, openWalkSession } from "./xr";
 
@@ -71,6 +71,8 @@ const PHOTO_SEND_MS = 1_000;
 const PASS_MS = 1_800;
 /** Đi được chừng này (m) mới mời đỗ xe: vừa mở khóa đã đứng sẵn trong bãi. */
 const LEFT_START_M = 15;
+/** Mở lại màn lái giữa chuyến: đã đi quá quãng này (đường kính bãi lớn nhất) thì bãi đang đứng không còn là bãi xuất phát. */
+const RODE_M = 60;
 const DRIVE_URL = "/api/v1/me/trips/current/drive";
 
 const KEYS: Record<string, "throttle" | "brake" | "left" | "right" | "panic" | "boost"> = {
@@ -621,7 +623,7 @@ function Game({
               onTarget={setTarget}
               destination={trip.destination_station_id}
               running={phase === "drive"}
-              rode={trip.actual_m > LEFT_START_M}
+              rode={trip.actual_m > RODE_M}
               start={start}
               touch={touch}
               onExit={exit}
@@ -795,7 +797,7 @@ function LiveHud({
   useEffect(() => {
     const read = () => {
       const s = live.current.state;
-      if (Math.hypot(s.x - start.x, s.z - start.z) > LEFT_START_M) left.current = true;
+      if (hasLeft(lots, start, s, LEFT_START_M)) left.current = true;
       const here = lotAt(lots, s.x, s.z);
       const to = targetLot(lots, destination, s.x, s.z, target?.id ?? null);
       if (to?.id !== target?.id) onTarget(to);
@@ -808,9 +810,11 @@ function LiveHud({
           : { left: 0, turn: 0 };
       // Trong bãi thì mũi tên chỉ vào ô; đã nằm trong ô thì chỉ chiều đầu xe phải quay.
       const slots = here && left.current ? slotsAt(here.x, here.z) : [];
+      // Đi ngang bãi khác thì vẫn chỉ đường tới bãi cần tới; đỗ hẳn vào ô của bãi đó thì vẫn trả xe được.
+      const there = here !== null && here.id === to?.id;
       const slot = slotNear(slots, s) ?? slots[0];
       const fit = slot ? fitIn(slot, s) : "ok";
-      if (slot && fit !== "ok")
+      if (there && slot && fit !== "ok")
         b.turn = turnTo(s, fit === "turn" ? { x: s.x + slot.dx, z: s.z + slot.dz } : slot);
       const next: HudState = {
         kmh: Math.round(Math.abs(s.v) * 3.6),
@@ -818,7 +822,7 @@ function LiveHud({
         canStand: link.canStand(),
         left: Math.round(b.left),
         turn: Math.round(b.turn * 50) / 50,
-        here: left.current ? (here?.name ?? null) : null,
+        here: left.current && here && (there || fit === "ok") ? here.name : null,
         fix: fit === "ok" ? null : fit,
         canPark:
           left.current &&
