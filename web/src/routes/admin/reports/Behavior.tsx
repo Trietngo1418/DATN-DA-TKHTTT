@@ -188,10 +188,24 @@ export function Behavior() {
             <table className={tableClass} aria-label={H.dumbLabel}>
               <thead>
                 <tr>
-                  <th className={thClass}>{H.colGroup}</th>
+                  <th className={cn(thClass, "min-w-[168px]")}>{H.colGroup}</th>
                   <th className={cn(thClass, "text-right")}>{H.colPeople}</th>
-                  <th className={cn(thClass, "text-right")}>{H.colTrips}</th>
-                  <th className={cn(thClass, "text-right")}>{H.colKm}</th>
+                  <th
+                    className={cn(
+                      thClass,
+                      "max-w-[90px] whitespace-normal text-right xl:max-w-none",
+                    )}
+                  >
+                    {H.colTrips}
+                  </th>
+                  <th
+                    className={cn(
+                      thClass,
+                      "max-w-[80px] whitespace-normal text-right xl:max-w-none",
+                    )}
+                  >
+                    {H.colKm}
+                  </th>
                   <th className={thClass}>
                     <span className="flex flex-col gap-1">
                       <span className="flex items-center gap-2">
@@ -199,12 +213,12 @@ export function Behavior() {
                         {H.legendPeople}
                       </span>
                       <span className="flex items-center gap-2">
-                        <span aria-hidden className="size-2.5 rounded-xs bg-ink" />
+                        <span aria-hidden className="size-2.5 rounded-xs bg-vehicle-teal" />
                         {H.legendRevenue}
                       </span>
                     </span>
                   </th>
-                  <th className={thClass}>{H.colTodo}</th>
+                  <th className={cn(thClass, "min-w-[168px]")}>{H.colTodo}</th>
                 </tr>
               </thead>
               <tbody>
@@ -363,7 +377,7 @@ function GroupRow({
         <td className={cn(tdClass, "text-right text-body-lg num")}>
           {formatDecimal(g.avg_distance_km)}
         </td>
-        <td className={cn(tdClass, "w-[240px]")}>
+        <td className={cn(tdClass, "w-[150px] xl:w-[240px]")}>
           <ShareBars people={g.renter_share} revenue={g.revenue_share} max={max} strong={strong} />
         </td>
         <td className={cn(tdClass, "max-w-[36ch]")}>
@@ -445,7 +459,7 @@ function ShareBars({
       <span className="text-body-md text-ink-secondary num">{share(people)}</span>
       <span className="block h-3">
         <span
-          className={cn("block h-full rounded-xs", strong ? "bg-chart-1" : "bg-ink")}
+          className={cn("block h-full rounded-xs", strong ? "bg-chart-1" : "bg-vehicle-teal")}
           style={{ width: w(revenue) }}
         />
       </span>

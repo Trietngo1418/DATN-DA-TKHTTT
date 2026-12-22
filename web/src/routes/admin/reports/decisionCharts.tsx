@@ -2,7 +2,6 @@
 // luận, không chú giải rời, không câu giải thích hình. Đỏ chỉ cho thiếu hoặc hụt; xanh chart-1 cho phần
 // của dự báo, mô hình; xám cho phần còn lại. Chữ dùng màu chữ, không dùng màu chuỗi (skill dataviz).
 import type { ReactNode } from "react";
-import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ticks, useWidth } from "./charts";
 
@@ -45,9 +44,7 @@ export function ThresholdBars({
 /* Lưới thiếu xe theo bãi và khung giờ: chỉ tô ô thiếu                  */
 /* ------------------------------------------------------------------ */
 
-export type GridRow = { key: string; name: string; cells: (number | null)[]; total?: boolean };
-
-const shade = (gap: number) =>
+export const shade = (gap: number) =>
   gap >= 0
     ? "bg-mist"
     : gap <= -6
@@ -56,60 +53,103 @@ const shade = (gap: number) =>
         ? "bg-danger/55 font-semibold text-ink"
         : "bg-danger-surface text-danger-strong";
 
-export function ShortGrid({
-  cols,
-  rows,
-  cellText,
+/* ------------------------------------------------------------------ */
+/* Chuyến theo giờ: cột mỗi giờ, giờ cao điểm đậm, vạch mảnh để so       */
+/* ------------------------------------------------------------------ */
+
+export function HourBars({
+  values,
+  other,
+  peaks,
   label,
+  hourText,
+  valueText,
+  tip,
 }: {
-  cols: readonly string[];
-  rows: readonly GridRow[];
-  cellText: (gap: number) => string;
+  values: readonly number[];
+  /** Số để so (tuần trước, dự báo): một vạch ngang trên mỗi cột; null là không có. */
+  other: readonly (number | null)[];
+  peaks: readonly number[];
   label: string;
+  hourText: (h: number) => string;
+  valueText: (v: number) => string;
+  tip: (h: number) => string;
 }) {
+  const [box, W] = useWidth();
+  // Bỏ các giờ đêm không có chuyến nào ở hai đầu.
+  const used = values.map((v, h) => v > 0 || (other[h] ?? 0) > 0);
+  const from = Math.max(0, used.indexOf(true));
+  const to = Math.max(from, used.lastIndexOf(true));
+  const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const H = 240;
+  const pad = { t: 26, b: 28 };
+  const step = W / hours.length;
+  const bw = Math.min(52, step * 0.7);
+  const max = Math.max(1, ...hours.map((h) => Math.max(values[h], other[h] ?? 0)));
+  const y = (v: number) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
   return (
-    <table className="border-separate border-spacing-1 text-body-lg" aria-label={label}>
-      <thead>
-        <tr>
-          <th className="pr-6" />
-          {cols.map((c) => (
-            <th
-              key={c}
-              className="w-28 pb-1 text-center font-normal text-body-md text-ink-secondary"
-            >
-              {c}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.key}>
-            <th
-              scope="row"
-              className={cn(
-                "whitespace-nowrap py-2 pr-6 text-left text-ink",
-                r.total ? "font-semibold" : "font-normal",
-              )}
-            >
-              {r.name}
-            </th>
-            {r.cells.map((g, i) => (
-              <td
-                // biome-ignore lint/suspicious/noArrayIndexKey: cột là khung giờ cố định
-                key={i}
+    <div ref={box} className="w-full min-w-0">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width={W}
+        height={H}
+        role="img"
+        aria-label={label}
+        className="block select-none"
+      >
+        {hours.map((h, i) => {
+          const cx = (i + 0.5) * step;
+          const peak = peaks.includes(h);
+          const o = other[h];
+          return (
+            <g key={h}>
+              <title>{tip(h)}</title>
+              <rect x={i * step} y={0} width={step} height={H} className="fill-transparent" />
+              <rect
+                x={cx - bw / 2}
+                y={y(values[h])}
+                width={bw}
+                height={Math.max(0, y(0) - y(values[h]))}
+                rx={3}
+                className={peak ? "fill-vehicle-teal" : "fill-line"}
+              />
+              {o != null && o > 0 ? (
+                <line
+                  x1={cx - bw / 2 - 4}
+                  x2={cx + bw / 2 + 4}
+                  y1={y(o)}
+                  y2={y(o)}
+                  className="stroke-ink"
+                  strokeWidth={2}
+                />
+              ) : null}
+              {peak ? (
+                <text
+                  x={cx}
+                  y={y(Math.max(values[h], o ?? 0)) - 8}
+                  textAnchor="middle"
+                  className="fill-ink font-semibold text-body-lg num"
+                >
+                  {valueText(values[h])}
+                </text>
+              ) : null}
+              <text
+                x={cx}
+                y={H - 6}
+                textAnchor="middle"
                 className={cn(
-                  "h-11 rounded-sm text-center num",
-                  g === null ? "bg-transparent" : shade(g),
+                  "text-body-md num",
+                  peak ? "fill-ink font-semibold" : "fill-ink-secondary",
                 )}
               >
-                {g !== null && g < 0 ? cellText(g) : ""}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+                {hourText(h)}
+              </text>
+            </g>
+          );
+        })}
+        <line x1={0} x2={W} y1={y(0)} y2={y(0)} className="stroke-line" />
+      </svg>
+    </div>
   );
 }
 
@@ -308,7 +348,7 @@ export function DailyBars({
             width={bw}
             height={Math.max(0, y(0) - y(d.total))}
             rx={2}
-            className={d.day >= from ? "fill-ink" : "fill-line"}
+            className={d.day >= from ? "fill-vehicle-teal" : "fill-line"}
           >
             <title>{tip(d)}</title>
           </rect>
@@ -350,151 +390,6 @@ export function DailyBars({
           ) : null,
         )}
       </svg>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Quả tạ: phần người (chấm rỗng) và phần doanh thu (chấm đặc)          */
-/* ------------------------------------------------------------------ */
-
-export type DumbbellRow = {
-  key: string;
-  name: string;
-  a: number;
-  b: number;
-  aText: string;
-  bText: string;
-  strong?: boolean;
-};
-
-export function Dumbbell({ rows, label }: { rows: readonly DumbbellRow[]; label: string }) {
-  const max = Math.min(1, Math.max(0.1, ...rows.flatMap((r) => [r.a, r.b])) * 1.08);
-  // Giá trị lớn nhất nằm ở 78% bề ngang để nhãn bên phải còn chỗ.
-  const pos = (v: number) => `${(v / max) * 78}%`;
-  const axis = ticks(max * 100, 5).filter((t) => t <= max * 100);
-  return (
-    <div role="img" aria-label={label} className="flex flex-col">
-      <div className="grid grid-cols-[240px_minmax(0,1fr)] pb-1">
-        <span />
-        <span className="relative h-5">
-          {axis.map((t) => (
-            <span
-              key={t}
-              className="absolute -translate-x-1/2 text-body-sm text-ink-tertiary num"
-              style={{ left: pos(t / 100) }}
-            >
-              {formatNumber(t)}%
-            </span>
-          ))}
-        </span>
-      </div>
-      {rows.map((r) => {
-        const lo = Math.min(r.a, r.b);
-        const hi = Math.max(r.a, r.b);
-        const left = (v: number, t: string, bold: boolean) => (
-          <span
-            className={cn(
-              "absolute top-1/2 -translate-x-full -translate-y-1/2 whitespace-nowrap pr-3 text-body-md num",
-              bold ? "font-semibold" : "text-ink-secondary",
-              bold && (r.strong ? "text-chart-1" : "text-ink"),
-            )}
-            style={{ left: pos(v) }}
-          >
-            {t}
-          </span>
-        );
-        const right = (v: number, t: string, bold: boolean) => (
-          <span
-            className={cn(
-              "absolute top-1/2 -translate-y-1/2 whitespace-nowrap pl-3 text-body-md num",
-              bold ? "font-semibold" : "text-ink-secondary",
-              bold && (r.strong ? "text-chart-1" : "text-ink"),
-            )}
-            style={{ left: pos(v) }}
-          >
-            {t}
-          </span>
-        );
-        const aFirst = r.a <= r.b;
-        // Đầu trái quá gần trục 0: nhãn trái không còn chỗ, xếp nó sau nhãn phải.
-        const crowded = Math.min(r.a, r.b) / max < 0.22;
-        return (
-          <div
-            key={r.key}
-            className={cn(
-              "grid grid-cols-[240px_minmax(0,1fr)] items-center rounded-md py-3",
-              r.strong && "bg-mist",
-            )}
-          >
-            <span className={cn("pl-3 text-body-lg text-ink", r.strong && "font-semibold")}>
-              {r.name}
-            </span>
-            <span className="relative h-6">
-              {axis.map((t) => (
-                <span
-                  key={t}
-                  aria-hidden
-                  className="absolute -top-3 -bottom-3 w-px bg-chart-grid"
-                  style={{ left: pos(t / 100) }}
-                />
-              ))}
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute top-1/2 h-0.5 -translate-y-1/2",
-                  r.strong ? "bg-chart-1" : "bg-ink-tertiary",
-                )}
-                style={{ left: pos(lo), width: `calc(${pos(hi)} - ${pos(lo)})` }}
-              />
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 bg-card",
-                  r.strong ? "border-chart-1" : "border-ink-secondary",
-                )}
-                style={{ left: pos(r.a) }}
-              />
-              <span
-                aria-hidden
-                className={cn(
-                  "absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full",
-                  r.strong ? "bg-chart-1" : "bg-ink",
-                )}
-                style={{ left: pos(r.b) }}
-              />
-              {crowded ? (
-                <span
-                  className="absolute top-1/2 flex -translate-y-1/2 gap-3 whitespace-nowrap pl-3 text-body-md num"
-                  style={{ left: pos(Math.max(r.a, r.b)) }}
-                >
-                  {/* Nhãn của chấm xa hơn đứng trước, sát chấm đó. */}
-                  {r.b >= r.a ? (
-                    <>
-                      <span className={cn("font-semibold", r.strong ? "text-chart-1" : "text-ink")}>
-                        {r.bText}
-                      </span>
-                      <span className="text-ink-secondary">{r.aText}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-ink-secondary">{r.aText}</span>
-                      <span className={cn("font-semibold", r.strong ? "text-chart-1" : "text-ink")}>
-                        {r.bText}
-                      </span>
-                    </>
-                  )}
-                </span>
-              ) : (
-                <>
-                  {aFirst ? left(r.a, r.aText, false) : right(r.a, r.aText, false)}
-                  {aFirst ? right(r.b, r.bText, true) : left(r.b, r.bText, true)}
-                </>
-              )}
-            </span>
-          </div>
-        );
-      })}
     </div>
   );
 }

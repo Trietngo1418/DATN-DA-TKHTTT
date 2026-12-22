@@ -250,3 +250,33 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 - c Kết quả sẽ có sau lần chạy tự động đầu tiên. · Không xe nào cần kiểm ngay
 - d Mô hình chưa có lần chạy nào. · 10 xe đầu không còn xe nào kéo được ngay
 - e Chờ lần chạy hằng ngày để có danh sách. · Các xe đầu danh sách chưa kéo được lúc này
+
+## Tab Vận hành dựng lại 22/12 (báo cáo, bỏ lệnh chở và danh sách việc)
+
+### R34. Câu đầu trang
+- ★ a. Lúc đông nhất có 13/50 xe cùng chạy
+- b. Đông nhất cũng chỉ 13/50 xe cùng chạy
+- c. Nhiều nhất có 13/50 xe chạy cùng lúc
+- d. Cao điểm dùng tới 13/50 xe
+- e. 13/50 xe cùng chạy lúc đông nhất
+
+### R35. Dòng dưới câu đầu, khi có bãi thiếu
+- ★ a. Đội xe đủ dùng nhưng đứng chưa đúng bãi. Sáng mai bãi ký túc xá thiếu 8 xe.
+- b. Xe đủ, chỉ cần chở về đúng bãi. Sáng mai bãi ký túc xá thiếu 8 xe.
+- c. Chưa cần mua thêm xe. Sáng mai bãi ký túc xá thiếu 8 xe.
+- d. Số xe đủ cho cao điểm. Sáng mai bãi ký túc xá thiếu 8 xe.
+- e. Đội xe còn dư nhưng dồn sai bãi. Sáng mai bãi ký túc xá thiếu 8 xe.
+
+### R36. Dòng dưới tiêu đề biểu đồ giờ
+- ★ a. 667 chuyến trong 7 ngày, kỳ trước 699
+- b. Cả kỳ có 667 chuyến, kỳ trước 699
+- c. 667 chuyến, kỳ trước 699
+- d. Tổng 667 chuyến, ít hơn kỳ trước 32
+- e. 7 ngày có 667 chuyến, 7 ngày trước đó 699
+
+### R37. Cột công suất bãi
+- ★ a. Đang đỗ trên sức chứa
+- b. Bãi đang đầy
+- c. Công suất bãi
+- d. Xe đỗ trên số chỗ
+- e. Số chỗ đã dùng

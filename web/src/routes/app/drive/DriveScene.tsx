@@ -82,6 +82,8 @@ const CAM_FOLLOW = 4.5;
 // Người đi bộ: tầm mắt, tốc độ (m/s), chỗ đứng lúc xuống xe và xa xe nhất (m), khoảng không đi xuyên qua xe.
 /** Một lần đo mà máy dời quá ngần này (m) là bộ theo dõi định vị lại, không phải người đi. */
 const JUMP_M = 0.5;
+/** Độ bám khi trượt theo vị trí thật (1/s): trễ khoảng 1/18 giây, đủ che nhịp camera mà tay không thấy lì. */
+const GLIDE = 18;
 /** Đi vòng quanh xe khi chỉ có cảm biến: xe lệch giữa khung tối đa (rad), bước gần nhất cách tối đa (ms),
  * xoay nhanh hơn mức này (rad/s) thì bước đó là bước vòng, không phải bước tới. */
 const AIM = 0.6;
@@ -205,6 +207,7 @@ const hitFrom: Hit = { name: "", y: 0 };
 const worldPos = new Vector3();
 const worldQuat = new Quaternion();
 const deviceQuat = new Quaternion();
+const lookTo = new Quaternion();
 const UP = new Vector3(0, 1, 0);
 const AROUND = [
   [1, 0],
@@ -769,7 +772,10 @@ function Rig({
       if (f.fresh) f.turn = f.yaw - q;
       f.turn += c.drag.yaw;
       f.yaw = q + f.turn;
-      camera.quaternion.setFromAxisAngle(UP, f.turn).multiply(deviceQuat.copy(c.device));
+      lookTo.setFromAxisAngle(UP, f.turn).multiply(deviceQuat.copy(c.device));
+      // Vị trí thật đo theo nhịp camera (khoảng 30 lần/giây), thưa hơn nhịp vẽ: trượt dần cho khỏi giật nấc.
+      if (c.place && !f.fresh) camera.quaternion.slerp(lookTo, 1 - Math.exp(-dt * GLIDE));
+      else camera.quaternion.copy(lookTo);
     } else {
       f.yaw += c.drag.yaw;
       f.pitch = Math.min(1.2, Math.max(-1.3, f.pitch + c.drag.pitch));
@@ -816,7 +822,13 @@ function Rig({
     }
     const eye = f.y + EYE + rise.current;
     const k = Math.min(1, dt * 12);
-    camera.position.set(f.x, camera.position.y + (eye - camera.position.y) * k, f.z);
+    const far = Math.hypot(f.x - camera.position.x, f.z - camera.position.z) > 1;
+    const g = c.place && !far ? 1 - Math.exp(-dt * GLIDE) : 1;
+    camera.position.set(
+      camera.position.x + (f.x - camera.position.x) * g,
+      camera.position.y + (eye - camera.position.y) * k,
+      camera.position.z + (f.z - camera.position.z) * g,
+    );
     if (Math.abs(camera.position.y - eye) > 1) camera.position.y = eye;
   };
 

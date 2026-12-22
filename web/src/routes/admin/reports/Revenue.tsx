@@ -19,21 +19,21 @@ import { downloadRevenueXlsx, useReportFilters, useRevenue } from "./queries";
 import { ReportsFrame } from "./Reports";
 import {
   change,
-  hoursText,
   periodRange,
   previousRange,
   revenueDriver,
   shortDay,
   weekendShare,
 } from "./reportData";
-import { Lead, Num, OutlineLink, Rule, SectionHead, Sheet, TaskRow } from "./sheet";
+import { Lead, Num, OutlineLink, Rule, SectionHead, Sheet } from "./sheet";
 
 const pct = (r: number) => formatPercentFromRatio(Math.abs(r));
 const lower = (t: keyof typeof VEHICLE_TYPE_TEXT) => VEHICLE_TYPE_TEXT[t].toLowerCase();
 // Dưới 1% mới nói "gần bằng": số phần trăm luôn khớp với hình chênh lệch bên dưới.
 const FLAT = 0.01;
 const WEEKEND_EVEN = 0.85;
-const PRICE_GAP = 1.5;
+/** Loại xe thu kém loại đứng đầu từ mức này thì đáng nêu thành kết luận. */
+const VEHICLE_GAP = 0.15;
 
 type RevenueData = NonNullable<ReturnType<typeof useRevenue>["data"]>;
 type TypeRow = RevenueData["by_type"][number];
@@ -65,7 +65,7 @@ const prevRevenue = (t: TypeRow) => t.prev_fares - t.prev_refunds;
 
 function TypeName({ t }: { t: TypeRow["vehicle_type"] }) {
   return (
-    <span className="flex items-center gap-2.5">
+    <span className="flex items-center gap-2.5 whitespace-nowrap">
       <VehicleDot vehicleType={t} mode="renter" size={18} />
       {VEHICLE_TYPE_TEXT[t]}
     </span>
@@ -105,7 +105,16 @@ function RevenueLead({ r, period, compare }: { r: RevenueData; period: string; c
           {tail}
         </>
       }
-      line={!compare ? null : r.prev_comparable ? why(r) : R.noCompare(r.prev_days_with_trips)}
+      line={
+        !compare
+          ? null
+          : !r.prev_comparable
+            ? R.noCompare(r.prev_days_with_trips)
+            : // Gần bằng kỳ trước thì không có gì để giải thích.
+              tail === V.flat
+              ? null
+              : why(r)
+      }
     />
   );
 }
@@ -188,20 +197,18 @@ function PriceTable({
   const rows = r.by_type
     .filter((t) => t.trips > 0)
     .map((t) => ({ t, perTrip: t.fares / t.trips }))
-    .sort((a, b) => b.perTrip - a.perTrip);
+    .sort((a, b) => b.t.per_vehicle_day - a.t.per_vehicle_day);
   if (!rows.length) return null;
   const top = rows[0];
   const low = rows[rows.length - 1];
-  const times = low.perTrip > 0 ? top.perTrip / low.perTrip : 0;
+  const behind = top.t.per_vehicle_day > 0 ? 1 - low.t.per_vehicle_day / top.t.per_vehicle_day : 0;
+  // Một chiếc mỗi ngày mang về bao nhiêu mới nói nên thêm hay bớt loại xe nào; tiền mỗi chuyến thì không.
   const title =
-    conclude && rows.length > 1 && times >= PRICE_GAP
-      ? V.priceGap(
-          lower(top.t.vehicle_type),
-          formatMoney(Math.round(top.perTrip / 10) * 10),
-          formatDecimal(times),
-          lower(low.t.vehicle_type),
-        )
-      : V.pricePlain;
+    !conclude || rows.length < 2
+      ? R.perVehicle
+      : behind >= VEHICLE_GAP
+        ? R.perVehicleGap(lower(low.t.vehicle_type), lower(top.t.vehicle_type), pct(behind))
+        : R.perVehicleSame;
   return (
     <section>
       <SectionHead
@@ -213,10 +220,10 @@ function PriceTable({
         <thead>
           <tr>
             <th className={thClass}>{S.colType}</th>
-            <th className={cn(thClass, "w-[34%] text-right")}>{V.colPerTrip}</th>
+            <th className={cn(thClass, "w-[34%] text-right")}>{V.colPerVehicle}</th>
+            <th className={cn(thClass, "text-right")}>{V.colPerTrip}</th>
             <th className={cn(thClass, "text-right")}>{S.colTrips}</th>
             <th className={cn(thClass, "text-right")}>{R.revenue}</th>
-            <th className={cn(thClass, "text-right")}>{V.colPerVehicle}</th>
           </tr>
         </thead>
         <tbody>
@@ -229,22 +236,22 @@ function PriceTable({
                 <span className="flex items-center justify-end gap-3">
                   <span
                     aria-hidden
-                    className="h-3.5 rounded-xs bg-ink-tertiary"
-                    style={{ width: `${(perTrip / top.perTrip) * 60}%` }}
+                    className="h-3.5 rounded-xs bg-vehicle-teal"
+                    style={{ width: `${(t.per_vehicle_day / top.t.per_vehicle_day) * 60}%` }}
                   />
                   <span className="min-w-[80px] text-right font-semibold text-body-lg num">
-                    {formatMoney(Math.round(perTrip / 10) * 10)}
+                    {formatMoney(Math.round(t.per_vehicle_day))}
                   </span>
                 </span>
+              </td>
+              <td className={cn(tdClass, "text-right text-body-lg num")}>
+                {formatMoney(Math.round(perTrip / 10) * 10)}
               </td>
               <td className={cn(tdClass, "text-right text-body-lg num")}>
                 {formatNumber(t.trips)}
               </td>
               <td className={cn(tdClass, "text-right text-body-lg num")}>
                 {formatMoney(t.revenue)}
-              </td>
-              <td className={cn(tdClass, "text-right text-body-lg num")}>
-                {formatMoney(Math.round(t.per_vehicle_day))}
               </td>
             </tr>
           ))}
@@ -316,23 +323,13 @@ export function Revenue() {
     <Sheet>
       <div className="flex flex-col gap-6">
         <RevenueLead r={r} period={period} compare={!today} />
-        {r.pending_complaints > 0 && r.oldest_pending_at ? (
-          <ul className="m-0 max-w-[880px] list-none border-line border-y p-0">
-            <TaskRow
-              tone="bad"
-              action={<OutlineLink to={ADMIN_PATHS.money}>{R.openComplaints}</OutlineLink>}
-            >
-              {R.pendingLine(
-                r.pending_complaints,
-                hoursText((now.getTime() - Date.parse(r.oldest_pending_at)) / 3_600_000),
-              )}
-            </TaskRow>
-          </ul>
-        ) : null}
       </div>
       {showDelta || days30.length ? (
         <div
-          className={cn("grid gap-12", showDelta && days30.length ? "grid-cols-2" : "grid-cols-1")}
+          className={cn(
+            "grid gap-12",
+            showDelta && days30.length ? "xl:grid-cols-2" : "grid-cols-1",
+          )}
         >
           {showDelta ? <Delta r={r} prevText={prevText} /> : null}
           {days30.length ? (

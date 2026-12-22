@@ -11,14 +11,9 @@ export const lowFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 export const SHIFT_TEXT = {
   // Câu đầu trang: "<bãi> thiếu <9 xe> sáng mai".
-  short: "thiếu",
   vehicles: (n: number) => `${n} xe`,
-  when: (today: boolean) => (today ? "sáng nay" : "sáng mai"),
   movePart: (n: number, from: string) => `${n} xe từ ${from}`,
   noDonor: "Không bãi nào trong cơ sở dư xe để chở sang.",
-  noShortage: (today: boolean) => (today ? "Sáng nay đủ xe ở mọi bãi" : "Sáng mai đủ xe ở mọi bãi"),
-  noForecast: "Chưa có dự báo cho ca tới",
-  noForecastLead: "Cập nhật dự báo để biết bãi nào sẽ thiếu xe.",
   copyOrder: (n: number) => `Chép lệnh chở ${n} xe`,
   copied: "Đã chép, dán vào nhóm vận hành",
   copyFailed: "Chưa chép được, bạn chọn và chép tay đoạn dưới",
@@ -32,46 +27,41 @@ export const SHIFT_TEXT = {
   trustError: (pct: string) => `sai ${pct}`,
   orderSkip: (codes: string) => `Không chở ${codes}, xe cần kiểm.`,
   // Lệnh chở: mỗi xe dư một ô.
-  moveLine: (n: number, by: string, left: number) =>
-    left > 0 ? `Chở được ${n} xe trước ${by}, còn thiếu ${left}.` : `Chở ${n} xe trước ${by}.`,
-  moveN: (n: number) => `chở ${n}`,
-  keyMove: (to: string) => `chở sang ${to}`,
   keyHeld: "cần kiểm, giữ lại",
-  keyRest: "dư, để lại",
-  openRisk: "Xem xe cần kiểm",
   rerun: "Cập nhật dự báo",
   rerunning: "Đang cập nhật dự báo",
   rerunFailed: "Chưa cập nhật được, bạn thử lại sau ít phút.",
   // Việc khác.
-  othersTitle: (today: boolean) => (today ? "Việc khác trong ca" : "Việc khác trước ca mai"),
-  othersNone: "Không còn việc nào khác.",
-  taskOverdue: "Việc quá hạn",
   taskUnlock: "Mở khóa hỏng 24 giờ",
   taskWait: (what: string) => `${what} chờ nhận`,
   taskDeadline: (limit: string) => `hạn ${limit}`,
-  taskDown: "Xe không cho thuê",
   taskIdle: "Xe nằm yên quá 2 ngày",
-  campusWide: (today: boolean, campus: string, n: number, slot: string) =>
-    `${today ? "Hôm nay" : "Mai"} cả cơ sở ${campus} thiếu ${n} xe lúc ${slot}`,
+  // Báo cáo vận hành 22/12: đội xe có đủ không.
+  busyBefore: "Lúc đông nhất có",
+  busyOf: (n: number, all: number) => `${n}/${all} xe`,
+  busyAfter: "cùng chạy",
+  busyLabel: (n: number, all: number) => `${n} trong ${all} xe cùng chạy lúc đông nhất`,
+  fleetEnough: (short: boolean) =>
+    short ? "Đội xe đủ dùng nhưng đứng chưa đúng bãi." : "Đội xe đủ dùng.",
+  shortLine: (lot: string, n: number, today: boolean) =>
+    `${today ? "Sáng nay" : "Sáng mai"} bãi ${lot} thiếu ${n} xe.`,
+  peakToday: (hour: string, n: string) => `Đông nhất lúc ${hour}, có ${n} chuyến`,
+  tripsLine: (n: string, days: number, prev: string | null) =>
+    `${n} chuyến ${days === 1 ? "hôm nay" : `trong ${days} ngày`}${prev ? `, kỳ trước ${prev}` : ""}`,
+  colUse: "Tỉ lệ sử dụng",
+  colPeakUse: "Tỉ lệ sử dụng giờ cao điểm",
+  colLoad: "Đang đỗ trên sức chứa",
+  colLack: (day: string) => `Xe thiếu, ${day}`,
+  lotsLoad: (pct: string) => `Các bãi đang đầy ${pct}`,
   // Lưới cả ngày.
   gridTitle: (n: number, today: boolean) =>
     `${today ? "Hôm nay" : "Ngày mai"} ${n} bãi thiếu xe ít nhất một khung`,
-  gridTotal: (campus: string) => `Cả cơ sở ${campus}`,
-  gridRest: "Bãi khác: đủ xe",
-  gridQuiet: (from: number) => `Sau ${from}h: đủ xe`,
-  gridRestQuiet: (from: number) => `Bãi khác và sau ${from}h: đủ xe`,
   gridCell: (gap: number) => `−${-gap}`,
-  gridLabel: "Lưới thiếu xe theo bãi và khung giờ",
   // Kỳ đã qua.
-  weekFewer: (period: string, n: number, type: string) => `${period} ít hơn ${n} chuyến ${type}`,
-  weekMore: (period: string, n: number, type: string) => `${period} thêm ${n} chuyến ${type}`,
-  weekFlat: (period: string, trips: string) => `${period} có ${trips} chuyến, gần bằng kỳ trước`,
-  weekPlain: (period: string, trips: string) => `${period} có ${trips} chuyến`,
   colType: "Loại xe",
   colTrips: "Chuyến",
   colChange: "So kỳ trước",
   colPerVehicle: "Chuyến mỗi xe mỗi ngày",
-  colUsable: "Xe dùng được",
   periodPast: {
     "hom-nay": "Hôm nay",
     "7": "7 ngày qua",
@@ -87,8 +77,6 @@ export const REV_TEXT = {
   more: (pct: string) => `, nhiều hơn ${pct}`,
   flat: ", gần bằng kỳ trước",
   empty: (period: string) => `${period} chưa có doanh thu`,
-  pending: (n: number, age: string) => `${n} khiếu nại chờ xét ${age}`,
-  openComplaints: "Mở khiếu nại",
   deltaDown: (type: string) => `Phần hụt nằm ở ${type}`,
   deltaUp: (type: string) => `Phần tăng đến từ ${type}`,
   deltaSub: (prev: string) => `Doanh thu đổi so với ${prev}, theo loại xe`,
@@ -106,9 +94,6 @@ export const REV_TEXT = {
   weekend: "cuối tuần",
   dailyLabel: "Doanh thu mỗi ngày trong 30 ngày, nền xám là cuối tuần",
   dailyTip: (day: string, total: string) => `${day}: ${total}`,
-  priceGap: (top: string, money: string, times: string, low: string) =>
-    `Một chuyến ${top} thu ${money}, gấp ${times} ${low}`,
-  pricePlain: "Tiền mỗi chuyến theo loại xe",
   priceSub: (range: string) => `Theo loại xe, ${range}`,
   colPerTrip: "Tiền mỗi chuyến",
   colPerVehicle: "Thu mỗi xe mỗi ngày",
