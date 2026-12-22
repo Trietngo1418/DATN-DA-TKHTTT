@@ -17,7 +17,7 @@ export type HeroRow = {
   text: ReactNode;
   tone: "alert" | "warn";
   to?: string;
-  /** Nút phụ bên phải dòng (ví dụ "Vào bảo trì"). */
+  /** Nút phụ bên phải dòng (ví dụ "Đưa đi kiểm"). */
   action?: ReactNode;
 };
 

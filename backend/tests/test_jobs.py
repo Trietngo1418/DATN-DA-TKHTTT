@@ -457,3 +457,71 @@ def test_bam_nham_da_sac_xong_thi_hoan_tac_duoc(run_db, now_clock) -> None:
             ]
 
     run_db(body)
+
+
+@pytest.mark.req("FR-25", "FR-27")
+def test_di_sac_khi_canh_bao_pin_yeu_da_bi_dong(run_db, now_clock) -> None:
+    async def body(sm):
+        _, ha, hb = await _setup(sm)
+        v = await _vid(sm)
+        url = f"/api/v1/staff/vehicles/{v}/charge"
+        async with client_for(sm) as c:
+            assert (await c.post(url, headers=ha)).status_code == 409  # pin còn đủ
+            async with sm() as s, s.begin():
+                await s.execute(update(Vehicle).where(Vehicle.id == v).values(battery_pct=12))
+            async with sm() as s, s.begin():
+                await alerts.scan(s)
+            [j] = (await c.get(JOBS, headers=ha)).json()
+            for step in ("claim", "resolve"):
+                r = await c.post(f"/api/v1/staff/alerts/{j['alert_id']}/{step}", headers=ha)
+                assert r.status_code == 200, r.text
+            assert (await c.get(JOBS, headers=ha)).json() == []
+
+            # Pin vẫn yếu: bấm "Đi sạc" thì việc hiện lại, đang làm, hoàn tác được.
+            r = await c.post(url, headers=ha)
+            assert r.status_code == 200, r.text
+            sent = r.json()
+            [j] = (await c.get(JOBS, headers=ha)).json()
+            assert (j["alert_id"], j["todo"], j["action"]) == (sent["alert_id"], False, "done")
+            assert (await c.post(url, headers=ha)).json() == sent  # bấm lặp không thêm việc
+            assert (await c.post(url, headers=hb)).status_code == 409
+            r = await c.post(
+                f"/api/v1/staff/alerts/{sent['alert_id']}/undo",
+                json={"since": sent["at"]},
+                headers=ha,
+            )
+            assert r.status_code == 200, r.text
+            assert _brief((await c.get(JOBS, headers=ha)).json()) == [("N-05", True, "charge")]
+            # Sạc đủ thì tự xong, không sót dòng nào.
+            async with sm() as s, s.begin():
+                await s.execute(update(Vehicle).where(Vehicle.id == v).values(battery_pct=90))
+            async with sm() as s, s.begin():
+                await alerts.scan(s)
+            assert (await c.get(JOBS, headers=ha)).json() == []
+
+    run_db(body)
+
+
+@pytest.mark.req("FR-25")
+def test_dua_di_kiem_khac_voi_xe_da_dong_het_phieu(run_db, now_clock, store) -> None:
+    async def body(sm):
+        hr, ha, _ = await _setup(sm)
+        v = await _vid(sm)
+        async with client_for(sm) as c:
+            enter = {"action": "enter"}
+            url = f"/api/v1/staff/vehicles/{v}/maintenance"
+            assert (await c.post(url, json=enter, headers=ha)).status_code == 200
+            [j] = (await c.get(JOBS, headers=ha)).json()
+            assert (j["action"], j["reports"], j["checking"]) == ("finish_repair", [], True)
+            # Có phiếu rồi đóng trong lần ngừng thuê này: không còn là "đang kiểm tra".
+            rid = await _report(c, hr, "brake")
+            async with sm() as s, s.begin():
+                await s.execute(
+                    update(DamageReport)
+                    .where(DamageReport.id == uuid.UUID(rid))
+                    .values(status="resolved", closed_at=clock.now())
+                )
+            [j] = (await c.get(JOBS, headers=ha)).json()
+            assert (j["reports"], j["checking"]) == ([], False)
+
+    run_db(body)

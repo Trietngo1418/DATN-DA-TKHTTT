@@ -66,7 +66,7 @@ export const PANEL_TEXT = {
   },
   /** Bảo trì. */
   maintenance: "Bảo trì",
-  enter: "Vào bảo trì",
+  enter: "Đưa đi kiểm",
   inMaintenance: (since: string, who: string | null) =>
     who ? `từ ${since} · ${who}` : `từ ${since}`,
   byDamage: "Do báo hỏng nặng",

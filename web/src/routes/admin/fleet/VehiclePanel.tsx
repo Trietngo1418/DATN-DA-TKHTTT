@@ -3,17 +3,15 @@
 // thì hỏi lại tại chỗ; vào và ra bảo trì, bị chặn kèm lý do. Dùng chung cho bản đồ 2D và cảnh 3D:
 // chỉ nhận `vehicleId` và `onClose`, tự tải dữ liệu, không phụ thuộc bản đồ. Theo mockups/admin-desktop.html màn 1.
 // Đầu panel là việc đang mở của xe; nút sửa xe và nút của Cảnh báo là bước kế tiếp ở trang Việc cần làm.
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { ApiError } from "@/api/client";
 import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { FloatingPanel } from "@/components/FloatingPanel";
-import { InlineConfirm } from "@/components/InlineConfirm";
 import { MONITOR_TEXT } from "@/copy/admin";
 import { ALERT_KIND_TEXT } from "@/copy/alerts";
 import { DAMAGE_CATEGORY_TEXT, DAMAGE_SEVERITY_TEXT } from "@/copy/damage";
-import { errorText } from "@/copy/errors";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { MAINTENANCE_BLOCK_TEXT, PANEL_TEXT as T } from "@/copy/vehiclePanel";
 import { formatDate, formatPercent, formatTime } from "@/lib/format";
@@ -26,25 +24,9 @@ import { stepError, useJobs } from "../jobs/queries";
 import { usePerms } from "../shell";
 import { linkClass } from "../ui";
 import { span } from "./monitorData";
-import {
-  blockReasons,
-  type CommandKind,
-  commandPhase,
-  damageIdOfNote,
-  lockKind,
-  needsConfirm,
-  speedText,
-  type VehiclePanelData,
-} from "./panelData";
-import {
-  useCommand,
-  usePanelStream,
-  useSendCommand,
-  useSetMaintenance,
-  useVehiclePanel,
-} from "./panelQueries";
-
-const MOVING_KMH = 2;
+import { blockReasons, damageIdOfNote, speedText, type VehiclePanelData } from "./panelData";
+import { usePanelStream, useSetMaintenance, useVehiclePanel } from "./panelQueries";
+import { MOVING_KMH, SOFT_DISABLED, useVehicleCommands } from "./vehicleCommands";
 
 const clockWithSeconds = new Intl.DateTimeFormat("vi-VN", {
   hour: "2-digit",
@@ -198,80 +180,9 @@ function PanelContent({ p }: { p: VehiclePanelData }) {
   );
 }
 
-/**
- * Nút tắt mềm (`aria-disabled`): vẫn nhận tiêu điểm để trình đọc màn hình đọc được lý do
- * (`aria-describedby`) và tiêu điểm không rơi khỏi panel khi nút đổi trạng thái.
- */
-const SOFT_DISABLED =
-  "aria-disabled:cursor-default aria-disabled:border-line aria-disabled:text-ink-tertiary aria-disabled:hover:border-line aria-disabled:hover:text-ink-tertiary aria-disabled:active:bg-transparent";
-
 function Commands({ p }: { p: VehiclePanelData }) {
-  const send = useSendCommand(p.id);
-  const [tracking, setTracking] = useState<string | null>(p.pending_command?.id ?? null);
-  const [confirming, setConfirming] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
-  const lockRef = useRef<HTMLButtonElement>(null);
-  const command = useCommand(tracking, p.pending_command);
-  const c = command.data;
-  const phase = c ? commandPhase(c) : null;
-
-  // Lệnh khóa/mở đang chờ do người khác (hay tab khác) gửi: hiện vòng chờ luôn.
-  const pendingId = p.pending_command?.id ?? null;
-  useEffect(() => {
-    if (pendingId && pendingId !== tracking && phase !== "pending") setTracking(pendingId);
-  }, [pendingId, tracking, phase]);
-
-  // Còi không chặn khóa (backend chỉ chặn chồng lệnh khóa với mở): xe chạy thì vẫn khóa được ngay.
-  const sending = send.isPending ? send.variables : null;
-  const pendingKind = phase === "pending" ? c?.kind : null;
-  const lockBusy =
-    (sending != null && sending !== "beep") ||
-    (pendingKind != null && pendingKind !== "beep") ||
-    p.pending_command?.status === "pending";
-  const beepBusy = sending === "beep" || pendingKind === "beep";
-  const shownKind = sending ?? c?.kind ?? null;
-
+  const { kind, lockRef, lockBusy, beepBusy, showConfirm, ask, note } = useVehicleCommands(p);
   const maintenance = useMaintenanceButton({ p });
-  const kind = lockKind(p);
-  const run = (k: CommandKind) => {
-    setSendError(null);
-    setConfirming(false);
-    send.mutate(k, {
-      onSuccess: (sent) => setTracking(sent.id),
-      onError: (e) => {
-        // Đã có lệnh khóa/mở khác đang chờ: theo dõi luôn lệnh đó thay vì báo lỗi.
-        const other = e instanceof ApiError ? e.details.command_id : undefined;
-        if (e instanceof ApiError && e.code === "COMMAND_PENDING" && typeof other === "string")
-          setTracking(other);
-        else setSendError(errorText(e instanceof ApiError ? e.code : null));
-      },
-    });
-  };
-  const ask = (k: CommandKind) => {
-    if (k === "beep" ? beepBusy : lockBusy) return;
-    if (needsConfirm(p, k)) setConfirming(true);
-    else run(k);
-  };
-  // Đóng câu hỏi thì trả tiêu điểm về nút Khóa xe, để Esc tiếp theo vẫn ở trong panel.
-  const closeConfirm = (confirm: boolean) => {
-    if (confirm) run("lock");
-    else setConfirming(false);
-    lockRef.current?.focus();
-  };
-  const showConfirm = confirming && kind === "lock" && !lockBusy;
-
-  const speed = p.speed_kmh ?? 0;
-  const question =
-    speed > MOVING_KMH
-      ? T.confirmLock(p.code, speedText(speed))
-      : p.trip
-        ? T.confirmLockTrip(p.code)
-        : T.confirmLockStill(p.code);
-  const consequence = T.confirmConsequence(
-    p.vehicle_type !== "bike",
-    p.trip ? (p.trip.renter_name ?? T.someRenter) : null,
-  );
-
   // Hàng nút dính đáy panel: panel dài phải cuộn thì nút vẫn trọn, không bị cắt ngang giữa nút.
   // Âm đúng bằng đệm panel (16) để nền trắng phủ kín tới mép dưới thẻ.
   return (
@@ -304,46 +215,13 @@ function Commands({ p }: { p: VehiclePanelData }) {
         {maintenance.button}
       </fieldset>
       {maintenance.note}
-      {showConfirm ? (
-        <InlineConfirm
-          question={question}
-          consequence={consequence}
-          confirmLabel={T.confirmButton(p.code)}
-          onConfirm={() => closeConfirm(true)}
-          onCancel={() => closeConfirm(false)}
-        />
-      ) : null}
-      {sendError ? (
-        <p role="alert" className="text-body-md text-danger-strong">
-          {sendError}
-        </p>
-      ) : null}
-      <div aria-live="polite" className="empty:hidden">
-        {shownKind && (sending || phase === "pending") ? (
-          <p className="flex items-start gap-2 text-body-md">
-            <span
-              aria-hidden
-              className="mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-ink motion-reduce:animate-none"
-            />
-            <span>
-              <b className="font-medium">{T.pending[shownKind](p.code)}</b>
-              <span className="block text-body-md text-ink-secondary">{T.waitUpTo}</span>
-            </span>
-          </p>
-        ) : c && phase === "succeeded" ? (
-          <p className="text-body-md text-ink-secondary">{T.done[c.kind](p.code)}</p>
-        ) : c && (phase === "timeout" || phase === "refused") ? (
-          <p className="rounded-lg bg-danger-surface p-3 text-body-md">
-            {phase === "timeout" ? T.failed[c.kind](p.code) : T.refused[c.kind](p.code)}
-          </p>
-        ) : null}
-      </div>
+      {note}
     </div>
   );
 }
 
 /** Nút sửa xe: xe có phiếu hỏng hay đang bảo trì thì là bước kế tiếp của việc đó (cùng nút với trang
- *  Việc cần làm); xe không có việc gì thì "Vào bảo trì", bấm lần đầu hỏi lại tại chỗ. */
+ *  Việc cần làm); xe không có việc gì thì "Đưa đi kiểm", bấm lần đầu hỏi lại tại chỗ. */
 function useMaintenanceButton({ p }: { p: VehiclePanelData }) {
   const set = useSetMaintenance(p.id);
   const job = useJobs().data?.find((j) => j.kind === "repair" && j.vehicle_id === p.id);

@@ -3,6 +3,7 @@
 // Quản trị: số đỗ trên sức chứa (mono) và tên bãi; bãi thiếu xe thì số nằm trên nền vàng.
 // Dựng bằng DOM và textContent, không bao giờ đưa HTML từ dữ liệu vào.
 import { MAP_TEXT } from "@/copy/map";
+import { TAG_CLASS } from "@/lib/stateTag";
 import type { DotMode } from "@/lib/vehicleDot";
 import type { MapStation, StationBoard, StationTag } from "./types";
 
@@ -33,17 +34,11 @@ export function availableTone(s: MapStation): "danger" | "ink" {
   return s.available === 0 ? "danger" : "ink";
 }
 
-const TAG_TONE: Record<StationTag["tone"], string> = {
-  bad: "bg-danger-strong text-card",
-  warn: "bg-card text-ink ring-[1.5px] ring-warning ring-inset",
-  plain: "bg-card text-ink ring-1 ring-ink-tertiary ring-inset",
-};
-
 /** Thẻ mã xe, bấm mở xe. */
 export function vehicleTag(t: StationTag, onPick?: (vehicleId: string) => void): HTMLElement {
   const b = el(
     "button",
-    `pointer-events-auto cursor-pointer whitespace-nowrap rounded-md px-2 py-1 font-body text-[13px] font-semibold leading-none num ${TAG_TONE[t.tone]}`,
+    `pointer-events-auto cursor-pointer whitespace-nowrap rounded-md px-2 py-1 font-body text-[13px] font-semibold leading-none num ${TAG_CLASS[t.tone]}`,
     t.text,
   );
   b.type = "button";

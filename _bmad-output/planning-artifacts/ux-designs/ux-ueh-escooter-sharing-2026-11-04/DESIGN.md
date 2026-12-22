@@ -31,9 +31,9 @@ colors:
   status-available: '#1f8a5b'
   status-reserved: '#2f6fde'
   status-in-use: '#0d0d0c'
-  status-low-battery: '#d99a1e'
-  status-maintenance: '#8a8a88'
-  status-offline: '#e5484d'
+  status-low-battery: '#e5484d'
+  status-maintenance: '#d99a1e'
+  status-offline: '#8a8a88'
   # Biểu đồ (bảng mặc định của skill dataviz, đã qua validate_palette cho 3 và 4 chuỗi)
   chart-1: '#257de0'
   chart-2: '#f47230'
@@ -312,7 +312,7 @@ Bảng màu gần đơn sắc. Màu là tín hiệu, không phải trang trí, n
 - **Vàng `{colors.yellow}` (#fff100)** chỉ cho chấm nhấn rất nhỏ. Vàng không mang nghĩa cảnh báo.
 - **Teal `{colors.vehicle-teal}` (#005f69)** là màu sơn thân scooter và là màu chấm scooter trên bản đồ của người thuê. Không dùng teal cho nút hay chữ giao diện.
 - **Đỏ.** `{colors.danger}` (#e5484d) dùng cho chấm cảnh báo, cột sáng cảnh báo trong cảnh 3D và vệt GPS lệch. Chữ trắng trên #e5484d chỉ đạt 3,9:1, nên huy hiệu số và nút nguy hiểm dùng `{colors.danger-strong}` (#b42328, chữ trắng đạt 6,4:1). Nền của bước hỏi lại dùng `{colors.danger-surface}`.
-- **`{colors.warning}` (#d99a1e)** cho chú ý mức vàng: pin yếu, số gần chạm ngưỡng.
+- **`{colors.warning}` (#d99a1e)** cho chú ý mức vàng: xe đang sửa, số gần chạm ngưỡng.
 - **Nền bản đồ `{colors.map-base}` (#dedcd6)** cho bản đồ 2D phẳng, màu dịu theo ảnh flycam Cơ sở N.
 
 **Sáu trạng thái xe.** Bản đồ đội xe, cảnh 3D và chú thích dùng cùng một bộ. Mỗi trạng thái có màu và một dấu hình chồng lên chấm, vì màu không được là tín hiệu duy nhất. Hình của chấm (tròn, tam giác, vuông) mã hóa loại xe, còn dấu bên trong mã hóa trạng thái.
@@ -322,11 +322,13 @@ Bảng màu gần đơn sắc. Màu là tín hiệu, không phải trang trí, n
 | Sẵn sàng | `{colors.status-available}` #1f8a5b | Chấm đặc, không dấu |
 | Đã đặt giữ | `{colors.status-reserved}` #2f6fde | Chấm trắng nhỏ ở giữa |
 | Đang chạy | `{colors.status-in-use}` #0d0d0c | Chấm đặc màu mực |
-| Pin yếu | `{colors.status-low-battery}` #d99a1e | Vạch trắng nằm ngang |
-| Bảo trì | `{colors.status-maintenance}` #8a8a88 | Gạch chéo trắng |
-| Mất kết nối | `{colors.status-offline}` #e5484d | Chấm rỗng, viền đỏ nét đứt |
+| Pin yếu | `{colors.status-low-battery}` #e5484d | Vạch trắng nằm ngang |
+| Bảo trì | `{colors.status-maintenance}` #d99a1e | Gạch chéo trắng |
+| Mất kết nối | `{colors.status-offline}` #8a8a88 | Chấm rỗng, viền xám nét đứt |
 
-Chấm pin yếu (#d99a1e) chỉ đạt 2,4:1 trên thẻ trắng và chấm bảo trì (#8a8a88) đạt 3,4:1. Khi hai chấm này nằm trên `{colors.card}`, chúng phải có viền mảnh màu mực để đạt mức 3:1 cho đồ họa. [ASSUMPTION: cách vá viền là đề xuất của lượt chốt spine, chưa có trên màn mẫu; xem `gate1-ux-open.md`.]
+**Một màu một nghĩa (chốt 22/12).** Mọi màn quản trị dùng chung: vàng là đang sửa, đỏ nhạt là pin yếu, đỏ đậm nền đặc là việc gấp (quá lâu chưa trả, hỏng mà vẫn cho thuê), bạc hà là đang sạc, xám là mất kết nối.
+
+Chấm bảo trì (#d99a1e) chỉ đạt 2,4:1 trên thẻ trắng và chấm pin yếu (#e5484d) đạt 3,9:1. Khi hai chấm này nằm trên `{colors.card}`, chúng phải có viền mảnh màu mực để đạt mức 3:1 cho đồ họa. [ASSUMPTION: cách vá viền là đề xuất của lượt chốt spine, chưa có trên màn mẫu; xem `gate1-ux-open.md`.]
 
 **Loại xe trên bản đồ người thuê.** Scooter điện là chấm tròn teal, xe đạp điện là tam giác màu mực, xe đạp là ô vuông xám. Bãi xe là ghim chữ P kèm số xe.
 

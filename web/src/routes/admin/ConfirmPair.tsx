@@ -1,5 +1,5 @@
 // Bước hỏi lại tại chỗ cho lệnh khó hoàn tác (vào bảo trì): bấm nút lần đầu chưa chạy, nút đó
-// nhường chỗ cho cặp nút đỏ "Vào bảo trì" và "Hủy" ở đúng nơi vừa bấm (audit 21/12, sự cố N-12).
+// nhường chỗ cho cặp nút đỏ "Đưa đi kiểm" và "Hủy" ở đúng nơi vừa bấm (audit 21/12, sự cố N-12).
 // Trang Nguy cơ hỏng và dải "vẫn đang cho thuê" của Phiếu hỏng dùng chung để hai nơi giống nhau.
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/Button";

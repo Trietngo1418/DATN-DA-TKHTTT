@@ -125,6 +125,8 @@ async def _open(
     source: AlertSource,
     severity: AlertSeverity,
     detail: dict[str, Any] | None,
+    *,
+    force: bool = False,
 ) -> tuple[Alert | None, bool]:
     key = dedupe_key(vehicle_id, kind)
     now = clock.now()
@@ -175,7 +177,12 @@ async def _open(
         code = await _code(session, vehicle_id)
         _emit(session, "fleet.alert_changed", latest, code, now, cleared=False)
         return latest, False
-    if latest is not None and source == AlertSource.THRESHOLD and latest.cleared_at is None:
+    if (
+        not force
+        and latest is not None
+        and source == AlertSource.THRESHOLD
+        and latest.cleared_at is None
+    ):
         # Cùng một sự cố nhân viên đã đóng: chờ điều kiện hết một lần rồi mới mở lại.
         return None, False
     a = Alert(
@@ -458,6 +465,29 @@ async def claim(session: AsyncSession, alert_id: uuid.UUID, user_id: uuid.UUID) 
     code = await _code(session, a.vehicle_id)
     _emit(session, "fleet.alert_changed", a, code, now, cleared=a.cleared_at is not None)
     return a
+
+
+async def take_charge(session: AsyncSession, vehicle_id: uuid.UUID, user_id: uuid.UUID) -> Alert:
+    """Nhân viên mang Xe pin yếu đi sạc: nhận Cảnh báo pin yếu đang mở. Cảnh báo đã bị đóng khi
+    pin còn yếu thì mở lại một dòng mới, để việc không mất dấu."""
+    v = (
+        await session.execute(select(Vehicle).where(Vehicle.id == vehicle_id))
+    ).scalar_one_or_none()
+    if v is None:
+        raise AppError("VEHICLE_NOT_FOUND", "vehicle not found", status_code=404)
+    if v.vehicle_type == VehicleType.BIKE.value or v.battery_pct >= get_settings().low_battery_pct:
+        raise AppError("ALERT_RESOLVED", "battery is not low", status_code=409)
+    a, _ = await _open(
+        session,
+        v.id,
+        AlertKind.LOW_BATTERY,
+        AlertSource.THRESHOLD,
+        AlertSeverity.LOW,
+        {"battery_pct": v.battery_pct},
+        force=True,
+    )
+    assert a is not None
+    return await claim(session, a.id, user_id)
 
 
 async def resolve(session: AsyncSession, alert_id: uuid.UUID, user_id: uuid.UUID) -> Alert:

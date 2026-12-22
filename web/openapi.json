@@ -6510,6 +6510,64 @@
         }
       }
     },
+    "/api/v1/staff/vehicles/{vehicle_id}/charge": {
+      "post": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Mang Xe pin yếu đi sạc: nhận Cảnh báo pin yếu, đã đóng khi pin còn yếu thì mở lại",
+        "operationId": "charge_vehicle_api_v1_staff_vehicles__vehicle_id__charge_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChargeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/staff/alerts/{alert_id}/remind-return": {
       "post": {
         "tags": [
@@ -9555,6 +9613,27 @@
         ],
         "title": "ChangePasswordIn"
       },
+      "ChargeOut": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At",
+            "description": "Mốc gửi lại khi hoàn tác"
+          },
+          "alert_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Alert Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "alert_id"
+        ],
+        "title": "ChargeOut"
+      },
       "ChatIn": {
         "properties": {
           "message": {
@@ -12273,6 +12352,11 @@
               }
             ],
             "description": "Chuyến đang mở của Xe, chỉ với việc từ Cảnh báo"
+          },
+          "checking": {
+            "type": "boolean",
+            "title": "Checking",
+            "description": "Nhân viên đưa Xe đi kiểm, chưa có Báo hỏng nào trong lần ngừng thuê này"
           }
         },
         "type": "object",
@@ -12296,7 +12380,8 @@
           "alert_id",
           "alert_kind",
           "alert_detail",
-          "trip"
+          "trip",
+          "checking"
         ],
         "title": "JobOut"
       },

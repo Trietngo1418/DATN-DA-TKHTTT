@@ -1,0 +1,505 @@
+// Khung bên phải của Danh sách xe (22/12, bản thử đã duyệt): xe đang chọn bị gì, một nút của bước kế
+// tiếp, ba lệnh hay dùng, ba chuyến gần nhất. Việc ít dùng (in mã QR, thiết bị, sửa, xóa) nằm trong
+// menu ba chấm; đầy đủ hơn thì mở Chi tiết xe.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { DropdownMenu } from "radix-ui";
+import { type ReactNode, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { ApiError, api, unwrap } from "@/api/client";
+import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
+import { InlineConfirm } from "@/components/InlineConfirm";
+import { ListSkeleton } from "@/components/LoadState";
+import { StateTag } from "@/components/StateTag";
+import { VEHICLES_TEXT as T } from "@/copy/admin";
+import { JOBS_TEXT } from "@/copy/jobs";
+import { capFirst, stationShort } from "@/copy/reportDecide";
+import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
+import { MAINTENANCE_BLOCK_TEXT, PANEL_TEXT } from "@/copy/vehiclePanel";
+import { formatDate, formatDistance, formatDuration, formatMoney, formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { StaffVehicle } from "../fleet/fleetData";
+import type { VehiclePanelData } from "../fleet/panelData";
+import { usePanelStream, useVehiclePanel } from "../fleet/panelQueries";
+import { SOFT_DISABLED, useVehicleCommands } from "../fleet/vehicleCommands";
+import { adminErrorText } from "../forms";
+import { JobButton } from "../jobs/JobButton";
+import { JobSay } from "../jobs/JobSay";
+import { type Job, jobText, mapPath } from "../jobs/jobData";
+import { stepError, useStartStep } from "../jobs/queries";
+import { adminKeys, usePermissions } from "../queries";
+import { type StaffTrip, tripMinutes } from "../renters/renterData";
+import { MENU_BOX, MENU_ITEM, usePerms } from "../shell";
+import { tripPath } from "../trips/tripData";
+import { Card } from "../ui";
+import { vehiclePath } from "./hooks";
+import { printLabel } from "./QrLabel";
+import { VehicleDialog } from "./VehicleDialog";
+import { carMood, hasBattery } from "./vehicleData";
+
+const TRIO = cn("w-full whitespace-nowrap px-1.5 text-body-md", SOFT_DISABLED);
+
+export function CarPanel({
+  car,
+  station,
+  jobs,
+  now,
+  onDone,
+  onRemoved,
+}: {
+  car: StaffVehicle;
+  station: string | null;
+  jobs: readonly Job[];
+  now: number;
+  /** Vừa làm xong một bước: ô xe sáng lên một nhịp. */
+  onDone: () => void;
+  onRemoved: () => void;
+}) {
+  const panel = useVehiclePanel(car.id);
+  usePanelStream(car.id);
+  const [asking, setAsking] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const p = panel.data;
+  const real = p && !p.is_simulated ? ` · ${T.realDevice}` : "";
+  return (
+    <Card aria-label={T.panel(car.code)} className="relative px-6 pt-5 pb-5">
+      <h2 className="m-0 font-display-type text-display-sm text-ink uppercase leading-[1.04] num">
+        {car.code}
+      </h2>
+      <p className="m-0 text-body-md text-ink-secondary">
+        {VEHICLE_TYPE_TEXT[car.vehicle_type]} · {station ?? T.noStation}
+        {real}
+      </p>
+      <MoreMenu car={car} onEdit={() => setEditing(true)} onRemove={() => setAsking(true)} />
+      {asking ? (
+        <RemoveCar car={car} onCancel={() => setAsking(false)} onRemoved={onRemoved} />
+      ) : null}
+      <State car={car} panel={p} jobs={jobs} now={now} onDone={onDone} />
+      {p ? (
+        <Trio p={p} free={canCheck(car, jobs)} onDone={onDone} />
+      ) : panel.isError ? (
+        <p role="alert" className="mt-4 text-body-md text-danger-strong">
+          {panel.error instanceof ApiError && panel.error.status === 404
+            ? PANEL_TEXT.notFound
+            : PANEL_TEXT.loadError}
+        </p>
+      ) : (
+        <div className="mt-3.5 h-11" />
+      )}
+      <Trips car={car} />
+      {editing ? <EditCar id={car.id} onClose={() => setEditing(false)} /> : null}
+    </Card>
+  );
+}
+
+/** Đưa đi kiểm chỉ có nghĩa khi xe đang đứng ở bãi và chưa ai lo. */
+function canCheck(car: StaffVehicle, jobs: readonly Job[]): boolean {
+  const mood = carMood(car, jobs);
+  return mood === "ok" || mood === "low" || mood === "offline";
+}
+
+/** Câu xe đang bị gì, dòng phụ và nút của bước kế tiếp. */
+function State({
+  car,
+  panel,
+  jobs,
+  now,
+  onDone,
+}: {
+  car: StaffVehicle;
+  panel: VehiclePanelData | undefined;
+  jobs: readonly Job[];
+  now: number;
+  onDone: () => void;
+}) {
+  const me = usePermissions().data?.user_id ?? null;
+  const [main, ...rest] = jobs;
+  if (main)
+    return (
+      <>
+        <JobBlock job={main} me={me} now={now} primary onDone={onDone} />
+        {rest.map((j) => (
+          <JobBlock key={j.key} job={j} me={me} now={now} onDone={onDone} />
+        ))}
+      </>
+    );
+  const pct = hasBattery(car.vehicle_type) ? Math.round(car.battery_pct) : null;
+  const mood = carMood(car);
+  if (mood === "low")
+    return (
+      <>
+        <Say meta={T.lowMeta}>
+          {T.battery}{" "}
+          <StateTag tone="low" size="lg">
+            {pct}%
+          </StateTag>
+        </Say>
+        <ChargeButton car={car} onDone={onDone} />
+      </>
+    );
+  if (mood === "riding") {
+    const trip = panel?.trip;
+    return (
+      <Say
+        meta={
+          trip
+            ? PANEL_TEXT.tripOf(
+                trip.renter_name ?? capFirst(PANEL_TEXT.someRenter),
+                formatTime(trip.started_at),
+              )
+            : null
+        }
+      >
+        <StateTag tone="run" size="lg">
+          {VEHICLE_STATUS_TEXT[car.status]}
+        </StateTag>
+      </Say>
+    );
+  }
+  if (mood === "offline")
+    return (
+      <Say
+        meta={
+          car.last_seen_at
+            ? `${PANEL_TEXT.lastSeen} ${formatTime(car.last_seen_at)} ${formatDate(car.last_seen_at).slice(0, 5)}`
+            : PANEL_TEXT.never
+        }
+      >
+        <StateTag tone="off" size="lg">
+          {VEHICLE_STATUS_TEXT.offline}
+        </StateTag>
+      </Say>
+    );
+  if (mood === "fixing")
+    // Danh sách việc chưa kịp làm mới sau khi xe vừa vào bảo trì.
+    return (
+      <Say meta={null}>
+        <StateTag tone="fix" size="lg">
+          {T.mood.fixing}
+        </StateTag>
+      </Say>
+    );
+  return <Say meta={T.readyMeta(pct)}>{T.ready}</Say>;
+}
+
+function Say({ children, meta }: { children: ReactNode; meta: ReactNode }) {
+  return (
+    <>
+      <p className="m-0 mt-[18px] font-semibold text-ink text-title-dialog num">{children}</p>
+      {meta ? <p className="m-0 mt-1 text-body-md text-ink-secondary num">{meta}</p> : null}
+    </>
+  );
+}
+
+function JobBlock({
+  job,
+  me,
+  now,
+  primary = false,
+  onDone,
+}: {
+  job: Job;
+  me: string | null;
+  now: number;
+  primary?: boolean;
+  onDone: () => void;
+}) {
+  const t = jobText(job, me, now);
+  // Tên bãi đã đứng ngay dưới mã xe.
+  const meta = t.meta.filter((m) => m !== job.station_name);
+  if (!meta.length && job.alert_kind === "low_battery") meta.push(T.lowMeta);
+  return (
+    <>
+      <Say
+        meta={
+          meta.length || t.late ? (
+            <>
+              {meta.join(" · ")}
+              {t.late ? (
+                <>
+                  {meta.length ? " · " : null}
+                  <span className="text-danger-strong">{t.late}</span>
+                </>
+              ) : null}
+            </>
+          ) : null
+        }
+      >
+        <JobSay t={t} size="lg" />
+      </Say>
+      <JobButton job={job} primary={primary} className="mt-3.5" onDone={onDone} />
+    </>
+  );
+}
+
+/** Pin yếu mà không có việc nào đang mở (cảnh báo đã bị đóng): vẫn có nút mang đi sạc. */
+function ChargeButton({ car, onDone }: { car: { id: string; code: string }; onDone: () => void }) {
+  const perms = usePerms();
+  const step = useStartStep();
+  if (!perms.has("alert.handle")) return null;
+  return (
+    <div className="mt-3.5 flex flex-col gap-1.5">
+      <Button
+        size="md"
+        className="w-full"
+        disabled={step.isPending}
+        onClick={() => step.mutate({ kind: "charge", vehicle: car }, { onSuccess: onDone })}
+      >
+        {JOBS_TEXT.step.charge}
+      </Button>
+      {step.isError ? (
+        <span role="alert" className="text-body-md text-danger-strong">
+          {stepError(step.error)}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function Trio({ p, free, onDone }: { p: VehiclePanelData; free: boolean; onDone: () => void }) {
+  const perms = usePerms();
+  const { kind, lockRef, lockBusy, beepBusy, showConfirm, ask, note } = useVehicleCommands(p);
+  const blocked = p.maintenance.action === "enter" ? p.maintenance.blocked_reasons : [];
+  const command = perms.has("fleet.command");
+  const check = useStartStep();
+  return (
+    <div className="mt-3.5 flex flex-col gap-3">
+      <fieldset className="grid min-w-0 grid-cols-[auto_auto_auto] gap-2 xl:grid-cols-3">
+        <legend className="sr-only">{PANEL_TEXT.actions}</legend>
+        {command ? (
+          <>
+            <Button
+              variant="ghost"
+              size="md"
+              className={TRIO}
+              aria-disabled={beepBusy || undefined}
+              onClick={() => ask("beep")}
+            >
+              {T.commands.beep}
+            </Button>
+            <Button
+              ref={lockRef}
+              variant="ghost"
+              size="md"
+              className={TRIO}
+              aria-disabled={lockBusy || undefined}
+              aria-expanded={kind === "lock" && p.lock_needs_confirm ? showConfirm : undefined}
+              onClick={() => ask(kind)}
+            >
+              {T.commands[kind]}
+            </Button>
+          </>
+        ) : null}
+        {command && free && !blocked.length ? (
+          <Button
+            variant="ghost"
+            size="md"
+            className={TRIO}
+            disabled={check.isPending}
+            onClick={() => check.mutate({ kind: "check", vehicle: p }, { onSuccess: onDone })}
+          >
+            {T.check}
+          </Button>
+        ) : (
+          <Button variant="ghost" size="md" className={TRIO} asChild>
+            <Link to={mapPath(p.id)}>{T.map}</Link>
+          </Button>
+        )}
+      </fieldset>
+      {command && free && blocked.length
+        ? blocked.map((r) => (
+            <p key={r} className="m-0 text-body-md text-ink-secondary">
+              {MAINTENANCE_BLOCK_TEXT[r]}
+            </p>
+          ))
+        : null}
+      {check.isError ? (
+        <p role="alert" className="m-0 text-body-md text-danger-strong">
+          {stepError(check.error)}
+        </p>
+      ) : null}
+      {note}
+    </div>
+  );
+}
+
+const TRIPS = 3;
+
+function Trips({ car }: { car: StaffVehicle }) {
+  const fare = usePerms().has("trips.fare");
+  const trips = useQuery({
+    // Lấy dư một chuyến: chuyến đang mở chưa có cước, đã nói ở câu trên.
+    queryKey: ["staff", "trips", { vehicle_id: car.id, page: 1, page_size: TRIPS + 1 }],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/staff/trips", {
+          params: { query: { vehicle_id: car.id, page: 1, page_size: TRIPS + 1 } },
+        }),
+      ),
+  });
+  const items = ((trips.data?.items ?? []) as StaffTrip[])
+    .filter((t) => t.ended_at)
+    .slice(0, TRIPS);
+  return (
+    <section>
+      <h3 className="m-0 mt-6 mb-1.5 font-semibold text-body-lg text-ink">{T.recent}</h3>
+      {trips.isPending ? (
+        <ListSkeleton label={T.recent} rows={TRIPS} />
+      ) : trips.isError ? (
+        <p className="m-0 text-body-md text-danger-strong">{adminErrorText(trips.error)}</p>
+      ) : items.length ? (
+        <ul className="m-0 list-none p-0">
+          {items.map((t) => (
+            <li key={t.id} className="border-line border-t">
+              <Link
+                to={tripPath(t.id)}
+                className="-mx-2 grid grid-cols-[88px_1fr_auto] gap-2 rounded-sm px-2 py-[9px] text-body-md text-ink no-underline num hover:bg-mist"
+              >
+                <span className="text-ink-secondary">
+                  {formatDate(t.started_at).slice(0, 5)} {formatTime(t.started_at)}
+                </span>
+                <span>{formatDistance(t.actual_m)}</span>
+                <span>
+                  {fare && t.fare != null
+                    ? formatMoney(t.fare)
+                    : formatDuration(tripMinutes(t) ?? 0)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="m-0 text-body-md text-ink-secondary">{T.noTrips}</p>
+      )}
+      {trips.data && trips.data.total > items.length ? (
+        <div className="-mb-2 border-line border-t">
+          <Link
+            to={vehiclePath(car.id)}
+            className="-mx-2 flex items-center justify-between rounded-sm px-2 py-2.5 font-medium text-body-md text-ink no-underline num hover:bg-mist"
+          >
+            {T.allTrips(trips.data.total)}
+            <Icon name="chev" size={18} className="text-ink-tertiary" />
+          </Link>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function MoreMenu({
+  car,
+  onEdit,
+  onRemove,
+}: {
+  car: StaffVehicle;
+  onEdit: () => void;
+  onRemove: () => void;
+}) {
+  const navigate = useNavigate();
+  const canEdit = usePerms().has("catalog.manage");
+  return (
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger
+        aria-label={T.more}
+        className="absolute top-5 right-4 grid size-10 cursor-pointer place-items-center rounded-full bg-mist text-ink hover:bg-line/60 data-[state=open]:bg-line/60"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="currentColor">
+          <circle cx="5" cy="12" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="19" cy="12" r="1.8" />
+        </svg>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content align="end" sideOffset={6} className={MENU_BOX}>
+          <DropdownMenu.Item className={MENU_ITEM} onSelect={() => printLabel(car.id, car.code)}>
+            {T.printQr}
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
+            className={MENU_ITEM}
+            onSelect={() => void navigate(vehiclePath(car.id))}
+          >
+            {T.device}
+          </DropdownMenu.Item>
+          {canEdit ? (
+            <>
+              <DropdownMenu.Item className={MENU_ITEM} onSelect={onEdit}>
+                {T.edit}
+              </DropdownMenu.Item>
+              <DropdownMenu.Item className={MENU_ITEM} onSelect={onRemove}>
+                {T.remove}
+              </DropdownMenu.Item>
+            </>
+          ) : null}
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
+function EditCar({ id, onClose }: { id: string; onClose: () => void }) {
+  const detail = useQuery({
+    queryKey: ["staff", "vehicle", id],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/staff/vehicles/{vehicle_id}/info", {
+          params: { path: { vehicle_id: id } },
+        }),
+      ),
+  });
+  if (detail.isError)
+    return (
+      <p role="alert" className="mt-3 mb-0 text-body-md text-danger-strong">
+        {adminErrorText(detail.error)}
+      </p>
+    );
+  return detail.data ? (
+    <VehicleDialog mode={{ kind: "edit", vehicle: detail.data }} onClose={onClose} />
+  ) : null;
+}
+
+function RemoveCar({
+  car,
+  onCancel,
+  onRemoved,
+}: {
+  car: StaffVehicle;
+  onCancel: () => void;
+  onRemoved: () => void;
+}) {
+  const qc = useQueryClient();
+  const remove = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.DELETE("/api/v1/staff/vehicles/{vehicle_id}", {
+          params: { path: { vehicle_id: car.id } },
+        }),
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["staff", "vehicles"] });
+      onRemoved();
+      return qc.invalidateQueries({ queryKey: adminKeys.fleet });
+    },
+  });
+  return (
+    <div className="mt-4 flex flex-col gap-2">
+      <InlineConfirm
+        question={T.removeQuestion(car.code)}
+        consequence={T.removeConsequence}
+        confirmLabel={T.removeConfirm}
+        busy={remove.isPending}
+        onConfirm={() => remove.mutate()}
+        onCancel={onCancel}
+      />
+      {remove.isError ? (
+        <p role="alert" className="m-0 text-body-md text-danger-strong">
+          {adminErrorText(remove.error)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Tên bãi ngắn để đứng cạnh loại xe: "Ký túc xá". */
+export function stationLabel(name: string | null | undefined): string | null {
+  return name ? capFirst(stationShort(name)) : null;
+}

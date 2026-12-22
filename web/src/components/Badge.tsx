@@ -19,14 +19,14 @@ export const STATUS_DOT: Record<VehicleStatus, string> = {
   offline: "border border-dashed border-status-offline bg-transparent",
 };
 
-/** Tông của từng trạng thái xe: mất kết nối là nguy hiểm, pin yếu và bảo trì là cảnh báo. */
+/** Tông của từng trạng thái xe, một màu một nghĩa (22/12): đỏ là pin yếu, vàng là bảo trì. */
 export const STATUS_TONE: Record<VehicleStatus, BadgeTone> = {
   available: "neutral",
   reserved: "info",
   in_trip: "neutral",
-  low_battery: "warning",
+  low_battery: "danger",
   maintenance: "warning",
-  offline: "danger",
+  offline: "info",
 };
 
 const TONE_DOT: Record<BadgeTone, string> = {

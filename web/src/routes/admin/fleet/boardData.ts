@@ -147,19 +147,19 @@ export function carTag(
   const report = damage.get(v.id);
   const mine = jobs.filter((i) => i.vehicle_id === v.id && i.status === "new" && isJob(i));
   const urgent = mine.find((i) => i.urgent && !isCleared(i, now));
-  if (urgent) return tag(workWhat(urgent), "bad");
-  if (report && v.status === "available") return tag(damageTag(report), "bad");
+  if (urgent) return tag(workWhat(urgent), "urgent");
+  if (report && v.status === "available") return tag(damageTag(report), "urgent");
   if (state === "low" && (filter === "low" || mine.length))
-    return tag(T.batteryTag(v.code, v.battery_pct), "warn");
+    return tag(T.batteryTag(v.code, v.battery_pct), "low");
   if (state === "broken" && filter === "broken")
     return tag(
       report ? damageTag(report) : `${v.code} ${VEHICLE_STATUS_TEXT.maintenance.toLowerCase()}`,
-      "plain",
+      "fix",
     );
   const other = mine.find((i) => i.kind === "alert" && !isCleared(i, now));
-  if (other) return tag(workWhat(other), "bad");
+  if (other) return tag(workWhat(other), other.subtype === "offline" ? "off" : "urgent");
   if (state === "offline")
-    return tag(`${v.code} ${VEHICLE_STATUS_TEXT.offline.toLowerCase()}`, "bad");
+    return tag(`${v.code} ${VEHICLE_STATUS_TEXT.offline.toLowerCase()}`, "off");
   return null;
 }
 

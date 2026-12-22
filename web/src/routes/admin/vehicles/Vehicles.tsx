@@ -1,263 +1,314 @@
-// QT-05 Danh sách xe (story 5.8, FR-23, NFR-11): lọc theo mã, Loại xe, trạng thái, mức pin, Bãi xe;
-// 20 xe một trang; bấm một dòng mở Chi tiết xe. Danh sách cũng là danh mục xe: Quản trị viên có nút
-// Thêm xe (QT-06), Nhân viên vận hành chỉ xem. Bộ lọc và trang nằm trên URL.
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { api, unwrap } from "@/api/client";
-import { Badge } from "@/components/Badge";
+// QT-05 Danh sách xe (FR-23), làm lại 22/12 theo bản thử đã duyệt: cả đội xe trên một màn. Hàng là bãi,
+// cột là loại xe; mỗi ô xe ghi phần trăm pin, chỉ xe có chuyện mới mang nhãn màu (`lib/stateTag`). Lọc
+// thì xe khác mờ đi tại chỗ, không đổi bố cục. Bấm một xe: khung phải nói xe đang bị gì và một nút của
+// bước kế tiếp. Bộ lọc và xe đang mở nằm trên URL.
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
-import { Icon } from "@/components/Icon";
-import { LoadError } from "@/components/LoadState";
+import { FilterChips } from "@/components/FilterChips";
+import { ListSkeleton, LoadError } from "@/components/LoadState";
+import { StateTag } from "@/components/StateTag";
 import { SHELL_TEXT, VEHICLES_TEXT as T } from "@/copy/admin";
-import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
+import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { cn } from "@/lib/utils";
+import type { StaffVehicle } from "../fleet/fleetData";
+import { useJobs } from "../jobs/queries";
+import { useFleet, useFleetStream } from "../queries";
 import { AdminToolbar, usePerms } from "../shell";
-import {
-  FilterSelect,
-  filterInputClass,
-  ListBody,
-  ListCard,
-  ListEmpty,
-  ListFilters,
-  ListPager,
-  rowClass,
-  tdClass,
-  thClass,
-} from "../ui";
-import { useStations, vehiclePath } from "./hooks";
+import { Card, ListCard } from "../ui";
+import { CarPanel, stationLabel } from "./CarPanel";
 import { VehicleDialog } from "./VehicleDialog";
 import {
-  BATTERY_BANDS,
-  type BatteryBand,
+  carMood,
+  carTag,
   hasBattery,
-  hasFilter,
-  listQuery,
-  pageCount,
+  jobsByVehicle,
+  MOODS,
+  type Mood,
+  matches,
   readFilter,
-  seenText,
-  VEHICLE_STATUSES,
+  STEADY_MOODS,
+  stationRows,
   VEHICLE_TYPES,
   type VehicleFilter,
-  type VehicleStatus,
-  type VehicleType,
   writeFilter,
 } from "./vehicleData";
+
+/** Chấm của nút lọc cùng màu với nhãn trong ô xe. */
+const MOOD_DOT: Record<Mood, string> = {
+  ok: "bg-status-available",
+  riding: "bg-status-in-use",
+  low: "bg-status-low-battery",
+  fixing: "bg-status-maintenance",
+  broken: "bg-danger-strong",
+  offline: "border border-dashed border-ink-tertiary",
+};
+
+const HEAD =
+  "cursor-pointer rounded-xs px-2 text-left hover:bg-mist aria-pressed:text-ink aria-pressed:ring-1 aria-pressed:ring-ink aria-pressed:ring-inset";
+
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(t);
+  }, []);
+  return now;
+}
 
 export function Vehicles() {
   const [params, setParams] = useSearchParams();
   const f = readFilter(params);
-  const [typed, setTyped] = useState(f.q);
   const [adding, setAdding] = useState(false);
-  const navigate = useNavigate();
+  const [flash, setFlash] = useState<string | null>(null);
   const canEdit = usePerms().has("catalog.manage");
-  const stations = useStations();
+  const live = useFleetStream();
+  const fleet = useFleet(live);
+  const jobs = useJobs();
+  const now = useNow();
 
-  const set = (next: Partial<VehicleFilter>) =>
-    setParams(writeFilter({ ...f, page: 1, ...next }), { replace: true });
+  const byCar = useMemo(() => jobsByVehicle(jobs.data ?? []), [jobs.data]);
+  const vehicles = fleet.data?.vehicles;
+  const rows = useMemo(
+    () => (fleet.data ? stationRows(fleet.data.stations, fleet.data.vehicles) : []),
+    [fleet.data],
+  );
+  const ordered = useMemo(
+    () => rows.flatMap((r) => VEHICLE_TYPES.flatMap((t) => r.cars[t])),
+    [rows],
+  );
+  const moodOf = (v: StaffVehicle) => carMood(v, byCar.get(v.id));
+  const hits = (x: VehicleFilter) => ordered.filter((v) => matches(v, moodOf(v), x));
 
+  // Chưa chọn xe: mở sẵn xe có việc gấp nhất. Ghi lại lựa chọn để làm xong việc không nhảy sang xe khác.
+  const [first, setFirst] = useState("");
   useEffect(() => {
-    if (typed.trim() === f.q) return;
-    const t = window.setTimeout(
-      () => setParams(writeFilter({ ...f, q: typed, page: 1 }), { replace: true }),
-      300,
-    );
-    return () => window.clearTimeout(t);
-  }, [typed, f, setParams]);
+    if (first || !vehicles?.length || jobs.isPending) return;
+    const ids = new Set(vehicles.map((v) => v.id));
+    setFirst(jobs.data?.find((j) => ids.has(j.vehicle_id))?.vehicle_id ?? ordered[0]?.id ?? "");
+  }, [first, vehicles, jobs.isPending, jobs.data, ordered]);
 
-  const list = useQuery({
-    queryKey: ["staff", "vehicles", listQuery(f)],
-    queryFn: () => unwrap(api.GET("/api/v1/staff/vehicles", { params: { query: listQuery(f) } })),
-    placeholderData: keepPreviousData,
-  });
-  const data = list.data;
-  const pages = data ? pageCount(data.total, data.page_size) : 1;
-  const clear = () => {
-    setTyped("");
-    setParams({}, { replace: true });
+  const found = f.q ? hits(f) : [];
+  const picked =
+    vehicles?.find((v) => v.id === f.car) ??
+    (found.length === 1 ? found[0] : undefined) ??
+    vehicles?.find((v) => v.id === first);
+
+  /** Đổi bộ lọc: xe đang mở không còn khớp thì mở xe khớp đầu tiên. */
+  const set = (next: Partial<VehicleFilter>) => {
+    const to = { ...f, ...next };
+    const list = hits(to);
+    const narrowed = to.mood || to.type || to.station || to.q;
+    if (next.car === undefined && narrowed && list.length && !list.some((v) => v.id === picked?.id))
+      if (!("q" in next) || list.length === 1)
+        // Đang gõ dở mã xe thì chờ còn đúng một xe.
+        to.car = list[0].id;
+    setParams(writeFilter(to), { replace: true });
   };
+
+  const counts = useMemo(() => {
+    const out = { ok: 0, riding: 0, low: 0, fixing: 0, broken: 0, offline: 0 };
+    for (const v of vehicles ?? []) out[carMood(v, byCar.get(v.id))]++;
+    return out;
+  }, [vehicles, byCar]);
+  const shown = MOODS.filter((m) => STEADY_MOODS.has(m) || counts[m] > 0 || f.mood === m);
 
   return (
     <>
       <title>{SHELL_TEXT.title(T.screen)}</title>
-      <AdminToolbar title={T.screen}>
+      <h1 className="sr-only">{T.screen}</h1>
+      <AdminToolbar>
+        <div className="rounded-nav bg-card p-1">
+          <FilterChips
+            selected="ring"
+            label={T.moodFilter}
+            value={f.mood || "all"}
+            onValueChange={(v) => set({ mood: !v || v === "all" ? "" : (v as Mood) })}
+            options={[
+              { value: "all", label: T.all, count: vehicles?.length },
+              ...shown.map((m) => ({
+                value: m,
+                label: T.mood[m],
+                count: vehicles && !jobs.isPending ? counts[m] : undefined,
+                icon: (
+                  <span
+                    aria-hidden
+                    className={cn("size-[9px] shrink-0 rounded-full", MOOD_DOT[m])}
+                  />
+                ),
+              })),
+            ]}
+            className="flex-nowrap gap-1"
+          />
+        </div>
+        <input
+          type="search"
+          value={params.get("q") ?? ""}
+          placeholder={T.search}
+          aria-label={T.search}
+          onChange={(e) => set({ q: e.target.value })}
+          className="h-11 w-[150px] rounded-nav border-0 bg-card px-[18px] text-body-md text-ink uppercase num placeholder:normal-case placeholder:text-ink-tertiary"
+        />
         {canEdit ? (
           <Button variant="ghost" size="md" onClick={() => setAdding(true)}>
-            <Icon name="plus" size={18} />
             {T.add}
           </Button>
         ) : null}
       </AdminToolbar>
-      <ListCard>
-        <ListFilters count={data ? T.count(data.total) : null}>
-          <label className="relative w-[200px]">
-            <span className="sr-only">{T.search}</span>
-            <Icon
-              name="search"
-              size={18}
-              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-tertiary"
-            />
-            <input
-              type="search"
-              value={typed}
-              placeholder={T.searchPlaceholder}
-              onChange={(e) => setTyped(e.target.value)}
-              className={cn(filterInputClass, "pl-9 uppercase placeholder:normal-case")}
-            />
-          </label>
-          <FilterSelect
-            label={T.filters.type}
-            value={f.type}
-            all={T.filters.allTypes}
-            options={VEHICLE_TYPES.map((v) => ({ value: v, label: VEHICLE_TYPE_TEXT[v] }))}
-            onChange={(v) => set({ type: v as VehicleType | "" })}
-          />
-          <FilterSelect
-            label={T.filters.status}
-            value={f.status}
-            all={T.filters.allStatuses}
-            options={VEHICLE_STATUSES.map((v) => ({ value: v, label: VEHICLE_STATUS_TEXT[v] }))}
-            onChange={(v) => set({ status: v as VehicleStatus | "" })}
-          />
-          <FilterSelect
-            label={T.filters.battery}
-            value={f.battery}
-            all={T.filters.allBattery}
-            options={(Object.keys(BATTERY_BANDS) as BatteryBand[]).map((v) => ({
-              value: v,
-              label: T.battery[v],
-            }))}
-            onChange={(v) => set({ battery: v as BatteryBand | "" })}
-          />
-          <FilterSelect
-            label={T.filters.station}
-            value={f.station}
-            all={T.filters.allStations}
-            options={(stations.data ?? []).map((s) => ({
-              value: s.id,
-              label: T.stationName(s.campus, s.name),
-            }))}
-            onChange={(v) => set({ station: v })}
-          />
-          {hasFilter(f) ? (
-            <Button variant="text" size="md" className="min-h-10" onClick={clear}>
-              {T.clear}
-            </Button>
-          ) : null}
-        </ListFilters>
 
-        {list.isPending ? (
-          <p role="status" className="sr-only">
-            {T.loading}
-          </p>
-        ) : null}
-        {list.isPending || list.isError || data ? (
-          <ListBody
-            dim={list.isPlaceholderData}
-            skeleton={list.isPending ? 6 : undefined}
-            head={
-              <>
-                <th className={thClass}>{T.col.code}</th>
-                <th className={thClass}>{T.col.type}</th>
-                <th className={thClass}>{T.col.status}</th>
-                <th className={cn(thClass, "pr-8 text-right")}>{T.col.battery}</th>
-                <th className={thClass}>{T.col.station}</th>
-                <th className={cn(thClass, "text-right")}>{T.col.lastSeen}</th>
-              </>
-            }
-            empty={
-              list.isError && !data ? (
-                <LoadError
-                  compact
-                  className="items-center"
-                  text={T.loadError}
-                  retry={SHELL_TEXT.retry}
-                  onRetry={() => list.refetch()}
-                />
-              ) : data && data.items.length === 0 ? (
-                <ListEmpty
-                  text={hasFilter(f) ? T.empty : T.emptyAll}
-                  action={
-                    hasFilter(f) ? (
-                      <Button variant="text" size="md" onClick={clear}>
-                        {T.clear}
-                      </Button>
-                    ) : null
-                  }
-                />
-              ) : null
-            }
-          >
-            {data?.items.map((v) => (
-              <tr key={v.id} className={rowClass} onClick={() => navigate(vehiclePath(v.id))}>
-                <td className={tdClass}>
-                  <span className="flex items-center gap-2">
-                    <Link
-                      to={vehiclePath(v.id)}
-                      className="font-semibold text-ink no-underline num hover:underline focus-visible:underline"
+      {!vehicles ? (
+        <ListCard>
+          {fleet.isError ? (
+            <LoadError
+              text={T.loadError}
+              retry={SHELL_TEXT.retry}
+              onRetry={() => fleet.refetch()}
+            />
+          ) : (
+            <ListSkeleton label={T.loading} rows={6} />
+          )}
+        </ListCard>
+      ) : (
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_312px] items-start gap-4 overflow-y-auto xl:grid-cols-[minmax(0,1fr)_332px]">
+          <Card aria-label={T.table} className="px-5 pt-3 pb-5 xl:px-6">
+            <div className="grid grid-cols-[76px_repeat(3,minmax(0,1fr))] xl:grid-cols-[116px_repeat(3,minmax(0,1fr))]">
+              <span />
+              {VEHICLE_TYPES.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={f.type === t}
+                  onClick={() => set({ type: f.type === t ? "" : t })}
+                  className={cn(
+                    HEAD,
+                    "-ml-2 h-9 justify-self-start whitespace-nowrap font-medium text-body-md text-ink-secondary",
+                  )}
+                >
+                  {VEHICLE_TYPE_TEXT[t]}
+                </button>
+              ))}
+              {rows.map((r) => (
+                <div key={r.id} className="contents">
+                  <div className="flex items-center border-line border-t py-3">
+                    <button
+                      type="button"
+                      aria-pressed={f.station === r.id}
+                      onClick={() => set({ station: f.station === r.id ? "" : r.id })}
+                      className={cn(
+                        HEAD,
+                        "-ml-2 py-1 font-semibold text-body-md text-ink xl:whitespace-nowrap xl:text-body-lg",
+                      )}
                     >
-                      {v.code}
-                    </Link>
-                    {v.is_simulated ? null : <Badge tone="info">{T.real}</Badge>}
-                  </span>
-                </td>
-                <td className={tdClass}>{VEHICLE_TYPE_TEXT[v.vehicle_type]}</td>
-                {/* Sẵn sàng là bình thường: ô để trống để xe bất thường nổi lên (audit 21/12). */}
-                <td className={tdClass}>
-                  {v.status === "available" ? null : (
-                    <Badge status={v.status}>{VEHICLE_STATUS_TEXT[v.status]}</Badge>
-                  )}
-                </td>
-                <td
-                  className={cn(
-                    tdClass,
-                    "pr-8 text-right num",
-                    !hasBattery(v.vehicle_type) && "text-ink-tertiary",
-                    hasBattery(v.vehicle_type) &&
-                      v.battery_pct < 20 &&
-                      "font-semibold text-danger-strong",
-                  )}
-                >
-                  {hasBattery(v.vehicle_type) ? `${v.battery_pct}%` : null}
-                </td>
-                <td
-                  className={cn(
-                    tdClass,
-                    "max-w-[320px] truncate",
-                    !v.station_name && "text-ink-tertiary",
-                  )}
-                >
-                  {v.station_name ? T.stationName(v.campus, v.station_name) : T.noStation}
-                </td>
-                <td
-                  className={cn(
-                    tdClass,
-                    "whitespace-nowrap text-right num",
-                    !v.last_seen_at && "text-ink-tertiary",
-                  )}
-                >
-                  {seenText(v.last_seen_at)}
-                </td>
-              </tr>
-            ))}
-          </ListBody>
-        ) : null}
-
-        {data ? (
-          <ListPager
-            page={f.page}
-            pages={pages}
-            onPage={(page) => setParams(writeFilter({ ...f, page }), { replace: true })}
-          />
-        ) : null}
-      </ListCard>
+                      {r.name}
+                    </button>
+                  </div>
+                  {VEHICLE_TYPES.map((t, i) => (
+                    <div
+                      key={t}
+                      className={cn(
+                        "grid min-h-[60px] grid-cols-1 content-center gap-1.5 border-line border-t py-2.5 xl:grid-cols-2",
+                        i < 2 && "pr-2.5 xl:pr-3.5",
+                      )}
+                    >
+                      {r.cars[t].map((v) => (
+                        <CarChip
+                          key={v.id}
+                          car={v}
+                          tag={carTag(v, byCar.get(v.id) ?? [], now)}
+                          mood={moodOf(v)}
+                          selected={v.id === picked?.id}
+                          dim={!matches(v, moodOf(v), f)}
+                          flash={flash === v.id}
+                          onPick={() => set({ car: v.id })}
+                        />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </Card>
+          {picked ? (
+            <CarPanel
+              key={picked.id}
+              car={picked}
+              station={stationLabel(
+                fleet.data?.stations.find((s) => s.id === picked.station_id)?.name,
+              )}
+              jobs={byCar.get(picked.id) ?? []}
+              now={now}
+              onDone={() => {
+                setFlash(null);
+                window.requestAnimationFrame(() => setFlash(picked.id));
+              }}
+              onRemoved={() => {
+                setFirst("");
+                set({ car: "" });
+              }}
+            />
+          ) : null}
+        </div>
+      )}
       {adding ? (
         <VehicleDialog
           mode={{ kind: "new" }}
           onClose={() => setAdding(false)}
-          onOpen={(id) => navigate(vehiclePath(id))}
+          onOpen={(id) => {
+            setAdding(false);
+            setParams(writeFilter({ q: "", type: "", mood: "", station: "", car: id }));
+          }}
         />
       ) : null}
     </>
+  );
+}
+
+function CarChip({
+  car,
+  tag,
+  mood,
+  selected,
+  dim,
+  flash,
+  onPick,
+}: {
+  car: StaffVehicle;
+  tag: ReturnType<typeof carTag>;
+  mood: Mood;
+  selected: boolean;
+  dim: boolean;
+  flash: boolean;
+  onPick: () => void;
+}) {
+  const battery = hasBattery(car.vehicle_type) ? `${Math.round(car.battery_pct)}%` : null;
+  const state = mood === "ok" ? (battery ?? T.mood.ok) : T.mood[mood];
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      aria-label={T.carLabel(car.code, tag && mood === "low" ? `${state} ${tag.text}` : state)}
+      onClick={onPick}
+      className={cn(
+        "flex h-8 min-w-0 cursor-pointer items-center justify-between gap-1 whitespace-nowrap rounded-sm px-2 text-body-sm text-ink-secondary num transition-opacity hover:bg-line",
+        tag && "pr-[5px]",
+        selected
+          ? "bg-card ring-2 ring-ink ring-inset"
+          : mood === "fixing"
+            ? "bg-card ring-1 ring-line ring-inset"
+            : "bg-mist",
+        dim && !selected && "opacity-[.22]",
+        flash && "motion-safe:animate-[job-flash_1.6s_ease-out]",
+      )}
+    >
+      <b
+        className={cn(
+          "font-semibold text-body-md",
+          mood === "fixing" ? "text-ink-secondary" : "text-ink",
+        )}
+      >
+        {car.code}
+      </b>
+      {tag ? <StateTag tone={tag.tone}>{tag.text}</StateTag> : battery}
+    </button>
   );
 }

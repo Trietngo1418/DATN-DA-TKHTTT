@@ -21,6 +21,7 @@ from app.core.enums import (
     VehicleType,
 )
 from app.core.permissions import CurrentUser, Perm, require
+from app.modules.fleet import alerts
 from app.modules.maintenance import jobs
 
 staff = APIRouter(prefix="/staff", tags=["maintenance"])
@@ -71,6 +72,14 @@ class JobOut(BaseModel):
     alert_kind: AlertKind | None
     alert_detail: dict[str, Any]
     trip: JobTripOut | None = Field(description="Chuyến đang mở của Xe, chỉ với việc từ Cảnh báo")
+    checking: bool = Field(
+        description="Nhân viên đưa Xe đi kiểm, chưa có Báo hỏng nào trong lần ngừng thuê này"
+    )
+
+
+class ChargeOut(BaseModel):
+    at: datetime = Field(description="Mốc gửi lại khi hoàn tác")
+    alert_id: uuid.UUID
 
 
 class DoneJobOut(BaseModel):
@@ -174,6 +183,7 @@ async def list_jobs(session: SessionDep, _: Watcher) -> list[JobOut]:
                 )
                 if j.trip
                 else None,
+                checking=j.checking,
             )
             for j in rows
         ]
@@ -247,6 +257,19 @@ async def undo_repair_step(
     async with session.begin():
         await jobs.undo_repair(session, vehicle_id, user, body.since)
     return StepOut(at=clock.now())
+
+
+@staff.post(
+    "/vehicles/{vehicle_id}/charge",
+    response_model=ChargeOut,
+    summary="Mang Xe pin yếu đi sạc: nhận Cảnh báo pin yếu, đã đóng khi pin còn yếu thì mở lại",
+)
+async def charge_vehicle(
+    vehicle_id: uuid.UUID, session: SessionDep, user: AlertHandler
+) -> ChargeOut:
+    async with session.begin():
+        a = await alerts.take_charge(session, vehicle_id, user.id)
+        return ChargeOut(at=a.claimed_at or a.opened_at, alert_id=a.id)
 
 
 @staff.post(

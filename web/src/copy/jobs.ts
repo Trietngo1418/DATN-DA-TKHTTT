@@ -45,8 +45,10 @@ export const JOBS_TEXT = {
   minor: "mức nhẹ",
   repairing: (parts: string) => (parts ? `Đang sửa ${parts}` : "Đang sửa"),
   noReport: "Không còn phiếu hỏng nào",
+  checking: "Đang kiểm tra",
   battery: (pct: number) => `Pin còn ${pct}%`,
   charging: (pct: number) => `Đang sạc, pin ${pct}%`,
+  chargingTag: "Đang sạc",
   notReturned: "Chưa trả sau",
   offlineInTrip: "Mất kết nối giữa chuyến",
   // Dòng phụ.

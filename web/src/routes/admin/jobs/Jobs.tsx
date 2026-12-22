@@ -28,6 +28,7 @@ import {
   thClass,
 } from "../ui";
 import { JobButton } from "./JobButton";
+import { JobSay } from "./JobSay";
 import {
   DONE_KINDS,
   type DoneJob,
@@ -177,9 +178,7 @@ function JobRow({
           aria-label={T.rowName(job.vehicle_code, [t.what, t.hot].filter(Boolean).join(" "))}
           className={cn(ROW_LINK, "font-semibold text-body-lg num")}
         >
-          {t.what}
-          {t.what && t.hot ? " " : ""}
-          {t.hot ? <span className="text-danger-strong">{t.hot}</span> : null}
+          <JobSay t={t} size="sm" />
         </Link>
         <p className="m-0 mt-0.5 text-body-md text-ink-secondary num">
           {t.meta.join(" · ")}

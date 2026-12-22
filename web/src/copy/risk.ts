@@ -31,9 +31,9 @@ export const RISK_TEXT = {
   campus: "Cơ sở",
   allCampuses: "Tất cả cơ sở",
   campusName: (c: string) => `Cơ sở ${c}`,
-  enter: "Vào bảo trì",
+  enter: "Đưa đi kiểm",
   entering: "Đang chuyển",
-  entered: (code: string) => `Đã chuyển ${code} vào bảo trì.`,
+  entered: (code: string) => `${code} đã ngừng cho thuê.`,
   blocked: (code: string, why: string) => `Chưa chuyển được ${code}. ${why}`,
   empty: "Không có xe nào ở cơ sở này.",
 } as const;

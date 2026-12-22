@@ -154,7 +154,7 @@ describe("ghim bãi và thẻ mã xe", () => {
     const low = job({ id: "l", vehicle_id: "v3" });
     expect(carTag(car("v4", "available"), [brake], damage, "all", NOW)).toMatchObject({
       text: "N-04 phanh",
-      tone: "bad",
+      tone: "urgent",
     });
     expect(carTag(car("v3", "low_battery", "kt", 14), [low], damage, "all", NOW)?.text).toBe(
       "N-03 14%",

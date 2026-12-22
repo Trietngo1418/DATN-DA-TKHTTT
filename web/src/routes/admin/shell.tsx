@@ -163,8 +163,11 @@ export function AdminShell() {
   );
 }
 
-const MENU_ITEM =
+export const MENU_ITEM =
   "flex min-h-10 cursor-pointer select-none items-center rounded-md px-3 text-body-md font-medium text-ink outline-none data-[highlighted]:bg-mist data-[disabled]:text-ink-tertiary";
+
+export const MENU_BOX =
+  "z-50 min-w-[180px] rounded-lg bg-card p-1 shadow-[0_8px_24px_rgba(13,13,12,0.12)]";
 
 /** Menu ba chấm của ô người dùng: đổi mật khẩu, đăng xuất (luật link: lối phụ vào menu). */
 function UserMenu({
@@ -189,12 +192,7 @@ function UserMenu({
         </svg>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content
-          side="top"
-          align="end"
-          sideOffset={6}
-          className="z-50 min-w-[180px] rounded-lg bg-card p-1 shadow-[0_8px_24px_rgba(13,13,12,0.12)]"
-        >
+        <DropdownMenu.Content side="top" align="end" sideOffset={6} className={MENU_BOX}>
           <DropdownMenu.Item className={MENU_ITEM} onSelect={onChangePassword}>
             {T.changePassword}
           </DropdownMenu.Item>

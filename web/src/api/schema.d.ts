@@ -1595,6 +1595,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/vehicles/{vehicle_id}/charge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mang Xe pin yếu đi sạc: nhận Cảnh báo pin yếu, đã đóng khi pin còn yếu thì mở lại */
+        post: operations["charge_vehicle_api_v1_staff_vehicles__vehicle_id__charge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/alerts/{alert_id}/remind-return": {
         parameters: {
             query?: never;
@@ -2605,6 +2622,20 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** ChargeOut */
+        ChargeOut: {
+            /**
+             * At
+             * Format: date-time
+             * @description Mốc gửi lại khi hoàn tác
+             */
+            at: string;
+            /**
+             * Alert Id
+             * Format: uuid
+             */
+            alert_id: string;
         };
         /** ChatIn */
         ChatIn: {
@@ -3761,6 +3792,11 @@ export interface components {
             };
             /** @description Chuyến đang mở của Xe, chỉ với việc từ Cảnh báo */
             trip: components["schemas"]["JobTripOut"] | null;
+            /**
+             * Checking
+             * @description Nhân viên đưa Xe đi kiểm, chưa có Báo hỏng nào trong lần ngừng thuê này
+             */
+            checking: boolean;
         };
         /** JobReportOut */
         JobReportOut: {
@@ -10951,6 +10987,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StepOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    charge_vehicle_api_v1_staff_vehicles__vehicle_id__charge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChargeOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

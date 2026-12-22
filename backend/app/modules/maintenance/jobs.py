@@ -87,6 +87,7 @@ class Job:
     reports: list[RepairReport] = field(default_factory=list)
     alert: Alert | None = None
     trip: JobTrip | None = None
+    checking: bool = False  # nhân viên tự đưa Xe đi kiểm, chưa có phiếu nào
 
 
 # Bước đầu của Cảnh báo theo loại; loại không có ở đây thì đi kiểm tra tận nơi.
@@ -134,6 +135,26 @@ async def list_jobs(session: AsyncSession) -> list[Job]:
     ids = set(reports) | set(held) | {a.vehicle_id for a in open_alerts}
     if not ids:
         return []
+    # Khoảng bảo trì không còn phiếu: vừa đóng phiếu trong khoảng đó, hay nhân viên đưa đi kiểm.
+    closed = {
+        vid: at
+        for vid, at in (
+            await session.execute(
+                select(DamageReport.vehicle_id, func.max(DamageReport.closed_at))
+                .where(DamageReport.vehicle_id.in_(set(held) - set(reports)))
+                .group_by(DamageReport.vehicle_id)
+            )
+        ).all()
+        if at is not None
+    }
+
+    def checking(vid: uuid.UUID, p: MaintenancePeriod | None) -> bool:
+        if p is None or vid in reports or p.started_by is None:
+            return False
+        if (p.note or "").startswith("damage:"):
+            return False
+        return vid not in closed or closed[vid] < p.started_at
+
     vehicles = {
         v.id: v
         for v in (await session.execute(select(Vehicle).where(Vehicle.id.in_(ids)))).scalars()
@@ -216,6 +237,7 @@ async def list_jobs(session: AsyncSession) -> list[Job]:
                 assignee_id=taken.assignee_id if taken else period and period.started_by,
                 due_at=min((service.due_at(r) for r in rs), default=None),
                 reports=briefs,
+                checking=checking(vid, period),
             )
         )
     for a in open_alerts:

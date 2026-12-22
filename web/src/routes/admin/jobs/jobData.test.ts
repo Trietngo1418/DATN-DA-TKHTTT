@@ -45,6 +45,7 @@ const job = (over: Partial<Job> = {}): Job => ({
   alert_kind: null,
   alert_detail: {},
   trip: null,
+  checking: false,
   ...over,
 });
 
@@ -56,6 +57,7 @@ describe("câu của một việc", () => {
     expect(jobText(job(), "me", NOW)).toEqual({
       what: "Hỏng phanh,",
       hot: "vẫn đang cho thuê",
+      tag: null,
       meta: ["Nguyễn Quốc Nam báo 8 ngày trước", "Bãi ký túc xá"],
       late: null,
     });
@@ -80,12 +82,19 @@ describe("câu của một việc", () => {
     expect(t).toEqual({
       what: "Đang sửa phanh",
       hot: null,
+      tag: { text: "Đang sửa", tone: "fix" },
       meta: ["Bạn nhận vừa xong"],
       late: "trễ 7 ngày",
     });
     const idle = job({ ...doing, reports: [], since: "2026-12-14T03:00:00Z" });
     expect(jobText(idle, "me", NOW).meta).toEqual(["Ngừng cho thuê từ 14/12"]);
     expect(stepLabel(idle)).toBe("Cho thuê lại");
+    const check = { ...idle, checking: true, assignee_id: "me", since: ago(3) };
+    expect(jobText(check, "me", NOW)).toMatchObject({
+      what: "Đang kiểm tra",
+      tag: { tone: "fix" },
+      meta: ["Bạn nhận 3 phút trước"],
+    });
     expect(stepLabel(job(doing))).toBe("Đã sửa xong");
   });
 
@@ -101,6 +110,7 @@ describe("câu của một việc", () => {
     });
     expect(jobText({ ...taken, since: ago(5) }, "me", NOW)).toMatchObject({
       what: "Đang sạc, pin 14%",
+      tag: { text: "Đang sạc", tone: "charge" },
       meta: ["Hùng nhận 5 phút trước", "tự xong khi sạc đủ"],
     });
     expect(stepLabel(taken)).toBe("Đã sạc xong");

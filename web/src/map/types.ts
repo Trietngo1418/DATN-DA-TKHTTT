@@ -1,4 +1,5 @@
 // Dữ liệu bộ bọc bản đồ nhận vào. Đợt C nối từ API công khai; trang dev dùng dữ liệu mẫu.
+import type { TagTone } from "@/lib/stateTag";
 import type { VehicleStatus, VehicleType } from "@/lib/vehicleDot";
 import type { LngLat } from "./campuses";
 
@@ -14,7 +15,7 @@ export type MapVehicle = {
 };
 
 /** Thẻ mã xe treo dưới ghim bãi: bấm mở xe. */
-export type StationTag = { vehicleId: string; text: string; tone: "bad" | "warn" | "plain" };
+export type StationTag = { vehicleId: string; text: string; tone: TagTone };
 
 /** Ghim bãi của bản đồ đội xe: số to là số xe dùng được (hay số xe đúng bộ lọc). */
 export type StationBoard = {

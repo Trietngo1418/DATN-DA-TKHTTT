@@ -133,11 +133,53 @@ async function runStep(j: Job, edit?: ReportEdit): Promise<{ text: string; undo:
   return { text: T.did.claimed(j.vehicle_code), undo: undoSince(a.claimed_at) };
 }
 
+/** Bước mở việc mới cho một xe chưa có việc nào: mang đi sạc, đưa đi kiểm. */
+async function startStep(
+  kind: "charge" | "check",
+  v: { id: string; code: string },
+): Promise<{ text: string; undo: Undo }> {
+  const path = { vehicle_id: v.id };
+  if (kind === "charge") {
+    const { at, alert_id } = await unwrap(
+      api.POST("/api/v1/staff/vehicles/{vehicle_id}/charge", { params: { path } }),
+    );
+    return {
+      text: T.did.claimed(v.code),
+      undo: () =>
+        unwrap(
+          api.POST("/api/v1/staff/alerts/{alert_id}/undo", {
+            params: { path: { alert_id } },
+            body: { since: at },
+          }),
+        ),
+    };
+  }
+  const move = (action: "enter" | "exit") =>
+    unwrap(
+      api.POST("/api/v1/staff/vehicles/{vehicle_id}/maintenance", {
+        params: { path },
+        body: { action },
+      }),
+    );
+  await move("enter");
+  return { text: T.did.stopped(v.code), undo: () => move("exit") };
+}
+
 /** Làm bước kế tiếp của một việc. */
 export function useJobStep() {
+  return useStep(({ job, edit }: { job: Job; edit?: ReportEdit }) => runStep(job, edit));
+}
+
+export function useStartStep() {
+  return useStep((s: { kind: "charge" | "check"; vehicle: { id: string; code: string } }) =>
+    startStep(s.kind, s.vehicle),
+  );
+}
+
+function useStep<V>(run: (v: V) => Promise<{ text: string; undo: Undo | null }>) {
   const refresh = useRefreshJobs();
   return useMutation({
-    mutationFn: ({ job, edit }: { job: Job; edit?: ReportEdit }) => runStep(job, edit),
+    mutationFn: run,
     onSuccess: ({ text, undo }) => {
       snacks.show({
         title: text,

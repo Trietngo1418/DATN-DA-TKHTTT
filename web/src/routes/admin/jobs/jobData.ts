@@ -4,6 +4,7 @@ import type { components } from "@/api/schema";
 import { ALERT_KIND_TEXT } from "@/copy/alerts";
 import { PART_TEXT, JOBS_TEXT as T } from "@/copy/jobs";
 import { formatDate, formatWalkDistance } from "@/lib/format";
+import type { TagTone } from "@/lib/stateTag";
 import { ALERT_KINDS, ageMinutes, alertWhat, roughAge, roughSpan } from "../alerts/alertData";
 import { ADMIN_PATHS } from "../nav";
 import { tripPath } from "../trips/tripData";
@@ -38,8 +39,10 @@ function ago(at: string, now: number): string {
 
 export type JobText = {
   what: string;
-  /** Phần đáng lo của câu, tô đỏ. */
+  /** Phần đáng lo của câu, nhãn đỏ đặc. */
   hot: string | null;
+  /** Cụm trong `what` mang nhãn màu tình trạng. */
+  tag: { text: string; tone: TagTone } | null;
   meta: string[];
   late: string | null;
 };
@@ -47,7 +50,7 @@ export type JobText = {
 const SEPARATE = new Set<string>(["moving_without_trip", "out_of_zone"]);
 
 export function jobText(j: Job, me: string | null, now: number): JobText {
-  const out: JobText = { what: "", hot: null, meta: [], late: null };
+  const out: JobText = { what: "", hot: null, tag: null, meta: [], late: null };
   const who = j.assignee_id && j.assignee_id === me ? T.you : (j.assignee_name ?? T.staff);
   if (j.kind === "repair") {
     const categories = j.reports.map((r) => r.category);
@@ -63,9 +66,15 @@ export function jobText(j: Job, me: string | null, now: number): JobText {
       if (j.station_name) out.meta.push(j.station_name);
       return out;
     }
-    out.what = j.reports.length ? T.repairing(partList(categories)) : T.noReport;
+    out.what = j.reports.length
+      ? T.repairing(partList(categories))
+      : j.checking
+        ? T.checking
+        : T.noReport;
+    if (j.reports.length) out.tag = { text: T.repairing(""), tone: "fix" };
+    else if (j.checking) out.tag = { text: T.checking, tone: "fix" };
     out.meta.push(
-      j.reports.length && j.assignee_id
+      (j.reports.length || j.checking) && j.assignee_id
         ? T.takenBy(who, ago(j.since, now))
         : T.stoppedSince(formatDate(j.since).slice(0, 5)),
     );
@@ -79,6 +88,7 @@ export function jobText(j: Job, me: string | null, now: number): JobText {
   if (kind === "low_battery") {
     const pct = Math.round(j.battery_pct);
     out.what = j.todo ? T.battery(pct) : T.charging(pct);
+    out.tag = j.todo ? { text: `${pct}%`, tone: "low" } : { text: T.chargingTag, tone: "charge" };
     if (!j.todo) out.meta.push(taken, T.autoCharge);
     else if (j.station_name) out.meta.push(j.station_name);
     return out;

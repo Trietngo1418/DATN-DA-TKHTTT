@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
+import type { Job } from "../jobs/jobData";
 import {
+  carMood,
+  carTag,
   checkDraft,
   commandOutcome,
   issuesOf,
-  listQuery,
+  matches,
+  NO_STATION,
   needsConfirm,
   normalizeCode,
   patchOf,
   readFilter,
   secondsLeft,
-  seenText,
+  shortSpan,
+  stationRows,
   type VehicleDetail,
   writeFilter,
 } from "./vehicleData";
@@ -35,40 +40,106 @@ const detail = (over: Partial<VehicleDetail> = {}): VehicleDetail => ({
   ...over,
 });
 
-describe("bộ lọc danh sách xe trên URL", () => {
-  it("đọc và ghi lại đúng, bỏ giá trị lạ", () => {
-    const f = readFilter(
-      new URLSearchParams("q=n-0&loai=bike&trang-thai=offline&pin=low&bai=s1&trang=3"),
-    );
-    expect(f).toEqual({
-      q: "n-0",
-      type: "bike",
-      status: "offline",
-      battery: "low",
-      station: "s1",
-      page: 3,
-    });
-    expect(readFilter(writeFilter(f))).toEqual(f);
-    const junk = readFilter(new URLSearchParams("loai=tank&pin=full&trang=-2"));
-    expect(junk).toMatchObject({ type: "", battery: "", page: 1 });
-    expect(writeFilter({ ...junk }).toString()).toBe("");
+const NOW = Date.parse("2026-12-22T09:00:00Z");
+const car = (over: object = {}) => ({
+  id: "v1",
+  code: "N-05",
+  vehicle_type: "e_scooter" as const,
+  status: "available" as VehicleDetail["status"],
+  battery_pct: 80,
+  station_id: "s1" as string | null,
+  ...over,
+});
+const job = (over: Partial<Job> = {}) =>
+  ({ kind: "alert", todo: true, vehicle_id: "v1", reports: [], checking: false, ...over }) as Job;
+const report = (severity: string) =>
+  ({ id: "r", category: "brake", severity }) as Job["reports"][number];
+
+describe("tình trạng và nhãn trong ô xe", () => {
+  it("mỗi xe đúng một nhóm; hỏng mà chưa ngừng cho thuê không tính là dùng được", () => {
+    expect(carMood(car())).toBe("ok");
+    expect(carMood(car({ status: "reserved" }))).toBe("riding");
+    expect(carMood(car({ status: "low_battery" }))).toBe("low");
+    expect(carMood(car({ status: "maintenance" }))).toBe("fixing");
+    expect(carMood(car(), [job({ kind: "repair", reports: [report("major")] })])).toBe("broken");
   });
 
-  it("mức pin đổi thành khoảng gửi API", () => {
-    const base = readFilter(new URLSearchParams(""));
-    expect(listQuery({ ...base, battery: "low" })).toMatchObject({
-      battery_lt: 20,
-      battery_gte: undefined,
+  it("nhãn: việc gấp nhất thắng, xe bình thường không có nhãn", () => {
+    expect(carTag(car(), [], NOW)).toBeNull();
+    expect(carTag(car({ status: "maintenance" }), [], NOW)).toEqual({ text: "sửa", tone: "fix" });
+    expect(carTag(car({ status: "maintenance" }), [job({ checking: true })], NOW)?.text).toBe(
+      "kiểm",
+    );
+    const low = car({ status: "low_battery", battery_pct: 14.2 });
+    expect(carTag(low, [job({ alert_kind: "low_battery" })], NOW)).toEqual({
+      text: "14%",
+      tone: "low",
     });
-    expect(listQuery({ ...base, battery: "mid" })).toMatchObject({
-      battery_gte: 20,
-      battery_lt: 50,
+    expect(carTag(low, [job({ alert_kind: "low_battery", todo: false })], NOW)?.tone).toBe(
+      "charge",
+    );
+    const late = job({
+      alert_kind: "long_trip",
+      trip: { id: "t", renter_name: null, started_at: "2026-12-21T16:30:00Z", actual_m: 40 },
     });
-    expect(listQuery({ ...base, battery: "high" })).toMatchObject({
-      battery_gte: 50,
-      battery_lt: undefined,
+    expect(carTag(car({ status: "in_trip" }), [late], NOW)).toEqual({
+      text: "16h",
+      tone: "urgent",
     });
-    expect(listQuery(base)).toMatchObject({ page: 1, page_size: 20, q: undefined });
+    const bad = (s: string) => job({ kind: "repair", reports: [report(s)] });
+    expect(carTag(car(), [bad("major")], NOW)).toEqual({ text: "hỏng", tone: "urgent" });
+    expect(carTag(car(), [bad("minor")], NOW)?.tone).toBe("fix");
+    expect(carTag(car(), [job({ alert_kind: "fall" })], NOW)).toEqual({
+      text: "kiểm",
+      tone: "urgent",
+    });
+  });
+
+  it("thời lượng ngắn đủ vừa ô xe", () => {
+    expect([shortSpan(0), shortSpan(59), shortSpan(60 * 47), shortSpan(60 * 49)]).toEqual([
+      "1p",
+      "59p",
+      "47h",
+      "2 ngày",
+    ]);
+  });
+});
+
+describe("bảng xe theo bãi và loại", () => {
+  it("hàng là bãi, cột là loại, xếp theo mã; xe ngoài bãi có hàng riêng khi cần", () => {
+    const s = [
+      { id: "s2", name: "Bãi cổng chính A", campus: "A" as const },
+      { id: "s1", name: "Bãi ký túc xá", campus: "N" as const },
+    ];
+    const rows = stationRows(s, [
+      car({ code: "N-10" }),
+      car({ code: "N-9" }),
+      car({ code: "B-1", vehicle_type: "bike" }),
+    ]);
+    expect(rows.map((r) => r.name)).toEqual(["Ký túc xá", "Cổng chính A"]);
+    expect(rows[0].cars.e_scooter.map((v) => v.code)).toEqual(["N-9", "N-10"]);
+    expect(rows[0].cars.bike).toHaveLength(1);
+    const away = stationRows(s, [car({ station_id: null })]);
+    expect(away[2]).toMatchObject({ id: NO_STATION, name: "Ngoài bãi" });
+  });
+});
+
+describe("bộ lọc danh sách xe trên URL", () => {
+  it("đọc và ghi lại đúng, bỏ giá trị lạ, vẫn hiểu liên kết cũ", () => {
+    const f = readFilter(new URLSearchParams("q=n-0&loai=bike&trang-thai=low&bai=s1&xe=v9"));
+    expect(f).toEqual({ q: "n-0", type: "bike", mood: "low", station: "s1", car: "v9" });
+    expect(readFilter(writeFilter(f))).toEqual(f);
+    const junk = readFilter(new URLSearchParams("loai=tank&trang-thai=xyz&trang=3"));
+    expect(writeFilter(junk).toString()).toBe("");
+    expect(readFilter(new URLSearchParams("trang-thai=maintenance")).mood).toBe("fixing");
+  });
+
+  it("khớp mọi bộ lọc đang bật, gõ mã không cần gạch nối", () => {
+    const f = readFilter(new URLSearchParams("q=n05"));
+    expect(matches(car(), "ok", f)).toBe(true);
+    expect(matches(car({ code: "N-15" }), "ok", f)).toBe(false);
+    expect(matches(car(), "ok", { ...f, mood: "low" })).toBe(false);
+    expect(matches(car({ station_id: null }), "ok", { ...f, station: NO_STATION })).toBe(true);
   });
 });
 
@@ -140,14 +211,5 @@ describe("lệnh điều khiển từ xa", () => {
     expect(needsConfirm("lock", detail())).toBe(false);
     expect(needsConfirm("lock", detail({ in_trip: true }))).toBe(true);
     expect(needsConfirm("unlock", detail({ in_trip: true }))).toBe(false);
-  });
-});
-
-describe("giờ bản tin gần nhất", () => {
-  it("hôm nay chỉ ghi giờ, ngày khác ghi cả ngày, chưa có thì báo chưa có", () => {
-    const now = new Date("2026-12-14T10:00:00");
-    expect(seenText(null, now)).toBe("Chưa có");
-    expect(seenText(new Date("2026-12-14T07:42:00").toISOString(), now)).toBe("07:42");
-    expect(seenText(new Date("2026-12-12T07:42:00").toISOString(), now)).toMatch(/12\/12.*07:42/);
   });
 });
