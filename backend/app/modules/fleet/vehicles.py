@@ -8,10 +8,13 @@
 - Xe đang có Chuyến thì sửa, xóa bị chặn (409 `VEHICLE_IN_TRIP`). Xe đã có Chuyến hoặc Đặt giữ thì
   không xóa được để giữ lịch sử (409 `VEHICLE_HAS_HISTORY`).
 - Thêm, sửa, xóa Xe giả lập phát `fleet.catalog_changed`: Trình giả lập nhận lại danh sách.
+- Ghi vị trí mới (22/12, `move_vehicle`): nhân viên vừa dời Xe thật ngoài bãi thì kéo Xe tới đúng
+  chỗ. Xe thật: bản tin GPS kế tiếp vẫn thắng. Xe giả lập: `fleet.vehicle_placed` đưa Xe ảo tới đó.
 - Mọi thay đổi ghi nhật ký thao tác trong cùng giao dịch (AD-17). Người gọi mở giao dịch.
 """
 
 import io
+import math
 import secrets
 import string
 import uuid
@@ -28,8 +31,9 @@ from app.core import audit
 from app.core.config import get_settings
 from app.core.enums import CampusCode, VehicleStatus, VehicleType
 from app.core.errors import AppError
+from app.integrations import mqtt as mqtt_port
 from app.modules.catalog import service as catalog
-from app.modules.fleet import service, status
+from app.modules.fleet import events, parking, service, status
 from app.modules.fleet.models import (
     Alert,
     MaintenancePeriod,
@@ -43,9 +47,12 @@ from app.modules.fleet.vehicle_schemas import (
     VehicleCreatedOut,
     VehicleDetailOut,
     VehicleIn,
+    VehicleMove,
+    VehicleMoveOut,
     VehiclePage,
     VehiclePatch,
     VehicleRowOut,
+    VehicleSpot,
 )
 
 ENTITY = "vehicle"
@@ -350,6 +357,105 @@ async def update_vehicle(
         service.catalog_changed(session)
     await session.refresh(v)
     return await _detail(session, v)
+
+
+# Chỗ đứng thử trong một Bãi: xoắn ốc đều quanh tâm, tới 60% bán kính.
+SPOTS = 24
+SPOT_SPREAD = 0.6
+
+
+async def _free_spot(session: AsyncSession, v: Vehicle, st: Any) -> tuple[float, float]:
+    """Chỗ xa các Xe khác nhất trong Bãi, còn nằm trong Vùng hoạt động của Loại xe."""
+    geom = func.ST_GeomFromWKB(func.ST_AsBinary(Vehicle.last_location))
+    others = (
+        await session.execute(
+            select(func.ST_X(geom), func.ST_Y(geom)).where(
+                Vehicle.id != v.id,
+                Vehicle.station_id == st.id,
+                Vehicle.last_location.is_not(None),
+            )
+        )
+    ).all()
+    m_lat = 111_195.0
+    m_lon = m_lat * math.cos(math.radians(st.lat))
+
+    def room(p: tuple[float, float]) -> float:
+        return min(
+            (math.hypot((x - p[0]) * m_lon, (y - p[1]) * m_lat) for x, y in others),
+            default=math.inf,
+        )
+
+    spots = []
+    for i in range(SPOTS):
+        r = st.radius_m * SPOT_SPREAD * math.sqrt(i / SPOTS)
+        a = i * math.pi * (3 - math.sqrt(5))
+        spots.append((st.lon + r * math.cos(a) / m_lon, st.lat + r * math.sin(a) / m_lat))
+    for p in sorted(spots, key=room, reverse=True):
+        if await catalog.in_operating_zone(session, VehicleType(v.vehicle_type), *p):
+            return p
+    return st.lon, st.lat
+
+
+async def _spot(session: AsyncSession, v: Vehicle) -> VehicleSpot | None:
+    geom = func.ST_GeomFromWKB(func.ST_AsBinary(Vehicle.last_location))
+    x, y = (
+        await session.execute(select(func.ST_X(geom), func.ST_Y(geom)).where(Vehicle.id == v.id))
+    ).one()
+    if x is None:
+        return None
+    _, stations = await _places(session)
+    st = stations.get(v.station_id) if v.station_id else None
+    return VehicleSpot(lon=x, lat=y, station_id=v.station_id, station_name=st.name if st else None)
+
+
+async def move_vehicle(
+    session: AsyncSession, actor: uuid.UUID | None, vehicle_id: uuid.UUID, to: VehicleMove
+) -> VehicleMoveOut:
+    """Ghi chỗ Xe đang đứng thật. Xe có Chuyến hoặc đang được giữ chỗ thì chặn (409)."""
+    v = await _get(session, vehicle_id, lock=True)
+    await _block_in_trip(session, v.id)
+    if v.status == VehicleStatus.RESERVED.value:
+        raise AppError("VEHICLE_RESERVED", "vehicle is held for a renter", status_code=409)
+    if v.is_simulated and not mqtt_port.connected():
+        # Tin tới Xe ảo mất thì bản tin kế tiếp của nó kéo Xe về chỗ cũ: thà báo lỗi ngay.
+        raise AppError(
+            "MQTT_UNAVAILABLE", "backend is not connected to the broker", status_code=503
+        )
+    before = await _spot(session, v)
+    if to.station_id is not None:
+        campus_id, st = await _station(session, to.station_id)
+        lon, lat = await _free_spot(session, v, st)
+        await parking.park_at(session, v, st.id, campus_id)
+    else:
+        assert to.lon is not None and to.lat is not None
+        lon, lat = to.lon, to.lat
+        hit = await catalog.station_at(session, lon, lat)
+        v.station_id, v.campus_id = hit or (None, await catalog.nearest_campus(session, lon, lat))
+    v.last_location = WKTElement(f"POINT({lon} {lat})", srid=4326)
+    v.speed_kmh = 0.0
+    await session.flush()
+    now = await _spot(session, v)
+    assert now is not None
+    same = before is not None and before.station_id == now.station_id
+    keep = {"lon", "lat"} if same or before is None else {"station_name"}
+    await audit.record(
+        session,
+        actor,
+        "vehicle.move",
+        ENTITY,
+        v.id,
+        before.model_dump(include=keep) if before else None,
+        now.model_dump(include=keep),
+    )
+    if v.is_simulated:
+        events.emit(
+            session,
+            events.Event(
+                "fleet.vehicle_placed",
+                events.VehiclePlaced(code=v.code, device_code=v.device_code, lon=lon, lat=lat),
+            ),
+        )
+    return VehicleMoveOut(code=v.code, now=now, before=before)
 
 
 async def delete_vehicle(

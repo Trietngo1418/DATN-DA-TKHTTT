@@ -5,9 +5,9 @@ Không schema nào trả bản băm khóa. Khóa bí mật chỉ có trong phả
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import BaseModel, BeforeValidator, Field
+from pydantic import BaseModel, BeforeValidator, Field, model_validator
 
 from app.core.enums import CampusCode, LockState, VehicleStatus, VehicleType
 
@@ -82,6 +82,35 @@ class VehicleIn(BaseModel):
     vehicle_type: VehicleType
     station_id: uuid.UUID
     is_simulated: bool = False
+
+
+class VehicleMove(BaseModel):
+    """Chỗ mới của Xe: một Bãi xe (máy chủ chọn chỗ trống trong bãi), hoặc một điểm trên bản đồ."""
+
+    station_id: uuid.UUID | None = None
+    # Khung bao TP.HCM: kéo nhầm hay đảo kinh độ, vĩ độ thì chặn ở đây.
+    lon: float | None = Field(default=None, ge=106.3, le=107.1)
+    lat: float | None = Field(default=None, ge=10.3, le=11.2)
+
+    @model_validator(mode="after")
+    def _one_place(self) -> Self:
+        point = self.lon is not None and self.lat is not None
+        if (self.lon is None) != (self.lat is None) or point == (self.station_id is not None):
+            raise ValueError("station_id or lon and lat")
+        return self
+
+
+class VehicleSpot(BaseModel):
+    lon: float
+    lat: float
+    station_id: uuid.UUID | None = Field(description="null: Xe đứng ngoài mọi Bãi xe")
+    station_name: str | None
+
+
+class VehicleMoveOut(BaseModel):
+    code: str
+    now: VehicleSpot
+    before: VehicleSpot | None = Field(description="Chỗ cũ để hoàn tác; null: chưa có vị trí")
 
 
 class VehiclePatch(BaseModel):

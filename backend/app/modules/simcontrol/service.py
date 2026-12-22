@@ -35,12 +35,14 @@ from app.core.errors import AppError
 from app.integrations import mqtt as mqtt_port
 from app.modules.catalog.models import Campus, Station
 from app.modules.fleet import service as fleet
+from app.modules.fleet.events import VehiclePlaced
 from app.modules.fleet.models import Vehicle
 from app.modules.trips.models import Trip
 
 log = logging.getLogger(__name__)
 
 CONTROL_PREFIX = "sim/control/"
+PLACE_TOPIC = CONTROL_PREFIX + "place"
 FLEET_TOPIC = CONTROL_PREFIX + "fleet"
 STATUS_TOPIC = "sim/status"
 # Trình giả lập báo mỗi 10 giây; quá mốc này coi như đã tắt.
@@ -101,6 +103,12 @@ class ScenarioSent:
     vehicle_code: str
     topic: str
     params: dict[str, Any]
+
+
+def publish_place(to: VehiclePlaced) -> None:
+    """Xe ảo đứng sang chỗ nhân viên vừa ghi (kéo thả ở web quản trị) và báo vị trí ngay."""
+    msg = {"v": 1, "id": str(uuid.uuid4()), "at": clock.now().isoformat(), **to.model_dump()}
+    mqtt_port.publisher().publish(PLACE_TOPIC, mqtt_port.encode(msg), qos=1)
 
 
 async def send_scenario(

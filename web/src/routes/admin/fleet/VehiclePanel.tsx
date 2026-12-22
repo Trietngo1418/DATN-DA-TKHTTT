@@ -12,6 +12,7 @@ import { FloatingPanel } from "@/components/FloatingPanel";
 import { MONITOR_TEXT } from "@/copy/admin";
 import { ALERT_KIND_TEXT } from "@/copy/alerts";
 import { DAMAGE_CATEGORY_TEXT, DAMAGE_SEVERITY_TEXT } from "@/copy/damage";
+import { JOBS_TEXT } from "@/copy/jobs";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { MAINTENANCE_BLOCK_TEXT, PANEL_TEXT as T } from "@/copy/vehiclePanel";
 import { formatDate, formatPercent, formatTime } from "@/lib/format";
@@ -19,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { ConfirmPair } from "../ConfirmPair";
 import { dueAt } from "../damage/damageData";
 import { JobButton } from "../jobs/JobButton";
-import { reportPath } from "../jobs/jobData";
+import { checkPath, reportPath } from "../jobs/jobData";
 import { stepError, useJobs } from "../jobs/queries";
 import { useFrom } from "../jobs/useFrom";
 import { usePerms } from "../shell";
@@ -278,7 +279,8 @@ function OpenWork({ p }: { p: VehiclePanelData }) {
   const perms = usePerms();
   const jobs = useJobs().data ?? [];
   const from = useFrom();
-  if (!p.alerts.length && !p.damage_reports.length) return null;
+  const checking = jobs.some((j) => j.checking && j.vehicle_id === p.id);
+  if (!p.alerts.length && !p.damage_reports.length && !checking) return null;
   return (
     // Không lồng thẻ trong panel: chỉ một đường kẻ ngăn việc đang mở với phần thông tin xe.
     <div className="mt-3 flex flex-col gap-3 border-line border-t pt-3">
@@ -348,6 +350,15 @@ function OpenWork({ p }: { p: VehiclePanelData }) {
             ))}
           </ul>
         </section>
+      ) : null}
+      {perms.has("damage.handle") && checking ? (
+        <Link
+          to={checkPath(p.id)}
+          state={from}
+          className={cn(linkClass, "self-start text-body-md")}
+        >
+          {JOBS_TEXT.slip.open}
+        </Link>
       ) : null}
     </div>
   );

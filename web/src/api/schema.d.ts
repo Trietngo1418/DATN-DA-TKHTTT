@@ -1471,6 +1471,23 @@ export interface paths {
         patch: operations["update_vehicle_api_v1_staff_vehicles__vehicle_id__patch"];
         trace?: never;
     };
+    "/api/v1/staff/vehicles/{vehicle_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ghi vị trí mới của Xe vừa được dời (kéo thả): tới một Bãi xe hoặc một điểm */
+        post: operations["move_vehicle_api_v1_staff_vehicles__vehicle_id__move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/staff-accounts": {
         parameters: {
             query?: never;
@@ -1626,6 +1643,23 @@ export interface paths {
         put?: never;
         /** Đưa đi sửa hoặc Đã sửa xong: ghi trọn phiếu và bảo trì trong một bước */
         post: operations["repair_step_api_v1_staff_vehicles__vehicle_id__repair_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/vehicles/{vehicle_id}/check/fault": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiểm Xe thấy hỏng: ghi phiếu Báo hỏng cho người kiểm, Xe vẫn ngừng cho thuê */
+        post: operations["report_check_fault_api_v1_staff_vehicles__vehicle_id__check_fault_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3435,9 +3469,9 @@ export interface components {
             id: string;
             /**
              * Kind
-             * @description Loại Cảnh báo, hoặc "damage" với Báo hỏng
+             * @description Loại Cảnh báo; "damage" với Báo hỏng; "inspection" với lần kiểm Xe
              */
-            kind: "damage" | components["schemas"]["AlertKind"];
+            kind: ("damage" | "inspection") | components["schemas"]["AlertKind"];
             /**
              * Vehicle Id
              * Format: uuid
@@ -3791,6 +3825,24 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** FaultIn */
+        FaultIn: {
+            category: components["schemas"]["DamageCategory"];
+            severity: components["schemas"]["DamageSeverity"];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** FaultOut */
+        FaultOut: {
+            /**
+             * Report Id
+             * Format: uuid
+             */
+            report_id: string;
+        };
         /** FleetSnapshotOut */
         FleetSnapshotOut: {
             /**
@@ -4079,6 +4131,13 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /**
+             * Assignee Id
+             * @description Người đang giữ phiếu
+             */
+            assignee_id: string | null;
+            /** Assignee Name */
+            assignee_name: string | null;
         };
         /** JobTripOut */
         JobTripOut: {
@@ -6281,6 +6340,17 @@ export interface components {
             report_ids?: string[] | null;
             /** @description Phần vừa sửa trên một phiếu, ghi và hoàn tác cùng bước */
             edit?: components["schemas"]["ReportEditIn"] | null;
+            /**
+             * Takeover
+             * @description finish: đã xác nhận làm thay người đang giữ việc; thiếu thì 409 JOB_HELD
+             * @default false
+             */
+            takeover: boolean;
+            /**
+             * Note
+             * @description finish: kết quả của lần kiểm Xe
+             */
+            note?: string | null;
         };
         /** StepOut */
         StepOut: {
@@ -6881,6 +6951,26 @@ export interface components {
              */
             is_simulated: boolean;
         };
+        /**
+         * VehicleMove
+         * @description Chỗ mới của Xe: một Bãi xe (máy chủ chọn chỗ trống trong bãi), hoặc một điểm trên bản đồ.
+         */
+        VehicleMove: {
+            /** Station Id */
+            station_id?: string | null;
+            /** Lon */
+            lon?: number | null;
+            /** Lat */
+            lat?: number | null;
+        };
+        /** VehicleMoveOut */
+        VehicleMoveOut: {
+            /** Code */
+            code: string;
+            now: components["schemas"]["VehicleSpot"];
+            /** @description Chỗ cũ để hoàn tác; null: chưa có vị trí */
+            before: components["schemas"]["VehicleSpot"] | null;
+        };
         /** VehiclePage */
         VehiclePage: {
             /** Items */
@@ -7015,6 +7105,20 @@ export interface components {
             is_simulated: boolean;
             /** Last Seen At */
             last_seen_at: string | null;
+        };
+        /** VehicleSpot */
+        VehicleSpot: {
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /**
+             * Station Id
+             * @description null: Xe đứng ngoài mọi Bãi xe
+             */
+            station_id: string | null;
+            /** Station Name */
+            station_name: string | null;
         };
         /**
          * VehicleStatus
@@ -11414,6 +11518,50 @@ export interface operations {
             };
         };
     };
+    move_vehicle_api_v1_staff_vehicles__vehicle_id__move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VehicleMove"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleMoveOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
     list_staff_api_v1_staff_staff_accounts_get: {
         parameters: {
             query?: never;
@@ -11773,7 +11921,7 @@ export interface operations {
     list_done_jobs_api_v1_staff_jobs_done_get: {
         parameters: {
             query?: {
-                kind?: "damage" | components["schemas"]["AlertKind"] | null;
+                kind?: ("damage" | "inspection") | components["schemas"]["AlertKind"] | null;
                 vehicle_id?: string | null;
                 page?: number;
                 page_size?: number;
@@ -11835,6 +11983,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StepOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    report_check_fault_api_v1_staff_vehicles__vehicle_id__check_fault_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vehicle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FaultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FaultOut"];
                 };
             };
             /** @description Dữ liệu sai kiểu */

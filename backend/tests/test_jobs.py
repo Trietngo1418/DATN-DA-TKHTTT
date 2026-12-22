@@ -157,9 +157,15 @@ def test_xe_hong_dua_di_sua_roi_sua_xong_moi_lan_mot_nut(run_db, now_clock, stor
 
             now_clock.advance(timedelta(minutes=1))
             await c.post(url, json={"action": "send"}, headers=ha)
-            # Người khác sửa xong thì người đó báo xong; phiếu vẫn ghi người đã nhận.
             now_clock.advance(timedelta(minutes=5))
+            # Phiếu của người khác không đóng hộ khi chưa xác nhận.
             r = await c.post(url, json={"action": "finish"}, headers=hb)
+            assert r.status_code == 409 and r.json()["error"]["code"] == "JOB_HELD"
+            assert r.json()["error"]["details"]["names"] == ["vh-a@ueh.edu.vn"]
+            assert await _reports(sm) == [("in_progress", None, True, False)] * 2
+            # Xác nhận làm thay thì được; phiếu vẫn ghi người đã nhận.
+            thay = {"action": "finish", "takeover": True}
+            r = await c.post(url, json=thay, headers=hb)
             assert r.status_code == 200, r.text
             done = r.json()["at"]
             assert await _reports(sm) == [("resolved", "minor", True, True)] * 2
@@ -182,7 +188,7 @@ def test_xe_hong_dua_di_sua_roi_sua_xong_moi_lan_mot_nut(run_db, now_clock, stor
 
             now_clock.advance(timedelta(seconds=4))
             # Hết hai phút thì không lùi được nữa.
-            r = await c.post(url, json={"action": "finish"}, headers=hb)
+            r = await c.post(url, json=thay, headers=hb)
             now_clock.advance(timedelta(minutes=2, seconds=1))
             r = await c.post(f"{url}/undo", json={"since": r.json()["at"]}, headers=hb)
             assert r.status_code == 409 and r.json()["error"]["code"] == "UNDO_EXPIRED"
@@ -402,7 +408,11 @@ def test_sua_phieu_di_cung_buoc_va_phieu_moi_toi_thi_dung(run_db, now_clock, sto
             # Người khác không sửa được nội dung phiếu đã có người nhận.
             r = await c.post(
                 url,
-                json={"action": "finish", "edit": {"report_id": rid, "category": "brake"}},
+                json={
+                    "action": "finish",
+                    "takeover": True,
+                    "edit": {"report_id": rid, "category": "brake"},
+                },
                 headers=hb,
             )
             assert r.json()["error"]["code"] == "DAMAGE_REPORT_TAKEN"
@@ -564,5 +574,71 @@ def test_hoan_tac_dua_di_kiem_khong_de_lai_khoang_bao_tri(run_db, now_clock, sto
                 )
             r = await c.post(f"{url}/undo", json={"since": at}, headers=ha)
             assert (r.status_code, r.json()["error"]["code"]) == (409, "MAINTENANCE_BLOCKED")
+
+    run_db(body)
+
+
+@pytest.mark.req("FR-25")
+def test_phieu_kiem_ghi_ket_qua_va_nguoi_khac_phai_xac_nhan(run_db, now_clock) -> None:
+    async def body(sm):
+        _, ha, hb = await _setup(sm)
+        v = await _vid(sm)
+        url = f"/api/v1/staff/vehicles/{v}/repair"
+        async with client_for(sm) as c:
+            await c.post(url, json={"action": "send", "report_ids": []}, headers=ha)
+            now_clock.advance(timedelta(minutes=10))
+            done = {"action": "finish", "report_ids": [], "note": " Siết lại tay lái "}
+            r = await c.post(url, json=done, headers=hb)
+            assert (r.status_code, r.json()["error"]["code"]) == (409, "JOB_HELD")
+            r = await c.post(url, json=done, headers=ha)
+            assert r.status_code == 200, r.text
+            assert await _vstatus(sm) == "available"
+            page = (await c.get(f"{JOBS}/done?kind=inspection", headers=ha)).json()
+            [i] = page["items"]
+            assert (i["vehicle_code"], i["detail"]) == ("N-05", {"note": "Siết lại tay lái"})
+            assert i["assignee_name"] == "vh-a@ueh.edu.vn"
+            assert (await c.get(f"{JOBS}/done", headers=ha)).json()["total"] == 1
+            # Hoàn tác: xe lại đang kiểm, kết quả vừa ghi bỏ theo.
+            r = await c.post(f"{url}/undo", json={"since": r.json()["at"]}, headers=ha)
+            assert r.status_code == 200, r.text
+            [j] = (await c.get(JOBS, headers=ha)).json()
+            assert j["checking"] and (await c.get(f"{JOBS}/done", headers=ha)).json()["total"] == 0
+
+    run_db(body)
+
+
+@pytest.mark.req("FR-26")
+def test_kiem_thay_hong_thi_thanh_phieu_cua_nguoi_kiem(run_db, now_clock, store) -> None:
+    async def body(sm):
+        hr, ha, hb = await _setup(sm)
+        v = await _vid(sm)
+        url = f"/api/v1/staff/vehicles/{v}"
+        fault = {"category": "handlebar", "severity": "major", "note": "Lỏng cổ lái"}
+        async with client_for(sm) as c:
+            # Xe chưa đi kiểm thì không có gì để ghi; người thuê không có quyền.
+            r = await c.post(f"{url}/check/fault", json=fault, headers=ha)
+            assert (r.status_code, r.json()["error"]["code"]) == (409, "JOB_CHANGED")
+            assert (await c.post(f"{url}/check/fault", json=fault, headers=hr)).status_code == 403
+
+            await c.post(f"{url}/repair", json={"action": "send", "report_ids": []}, headers=ha)
+            now_clock.advance(timedelta(minutes=10))
+            r = await c.post(f"{url}/check/fault", json=fault, headers=ha)
+            assert r.status_code == 200, r.text
+            rid = r.json()["report_id"]
+            [j] = (await c.get(JOBS, headers=ha)).json()
+            assert (j["checking"], j["assignee_name"]) == (False, "vh-a@ueh.edu.vn")
+            assert [(x["id"], x["severity"]) for x in j["reports"]] == [(rid, "major")]
+            assert await _vstatus(sm) == "maintenance"
+            now_clock.advance(timedelta(minutes=10))
+            done = {"action": "finish", "report_ids": [rid]}
+            assert (await c.post(f"{url}/repair", json=done, headers=hb)).status_code == 409
+            r = await c.post(f"{url}/repair", json=done, headers=ha)
+            assert r.status_code == 200, r.text
+            # Hai mươi phút không bản tin nên xe hiện mất kết nối, nhưng đã hết bảo trì.
+            assert await _vstatus(sm) == "offline"
+            # Phiếu tự ghi tự đóng: không báo lại cho chính mình, và không thành hai việc đã xong.
+            assert await _n(sm, Notification, Notification.kind == "damage_resolved") == 0
+            page = (await c.get(f"{JOBS}/done", headers=ha)).json()
+            assert [x["kind"] for x in page["items"]] == ["damage"]
 
     run_db(body)

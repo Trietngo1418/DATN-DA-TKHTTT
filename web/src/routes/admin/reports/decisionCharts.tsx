@@ -1,7 +1,9 @@
 // Biểu đồ của Báo cáo thống kê bản 21/12/2026 (hướng D1 "tiêu đề là kết luận"): mỗi hình tự nói kết
 // luận, không chú giải rời, không câu giải thích hình. Đỏ chỉ cho thiếu hoặc hụt; xanh chart-1 cho phần
 // của dự báo, mô hình; xám cho phần còn lại. Chữ dùng màu chữ, không dùng màu chuỗi (skill dataviz).
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useChartTip } from "./ChartTip";
 import { ticks, useWidth } from "./charts";
 
 /** Thanh phần trăm có vạch ngưỡng (độ khớp của mô hình phân nhóm). */
@@ -72,9 +74,11 @@ export function HourBars({
   label: string;
   hourText: (h: number) => string;
   valueText: (v: number) => string;
-  tip: (h: number) => string;
+  /** Ruột thẻ rê chuột; `max` là số lớn nhất của biểu đồ. */
+  tip: (h: number, max: number) => ReactNode;
 }) {
   const [box, W] = useWidth();
+  const hover = useChartTip();
   // Bỏ các giờ đêm không có chuyến nào ở hai đầu.
   const used = values.map((v, h) => v > 0 || (other[h] ?? 0) > 0);
   const from = Math.max(0, used.indexOf(true));
@@ -102,8 +106,14 @@ export function HourBars({
           const o = other[h];
           return (
             <g key={h}>
-              <title>{tip(h)}</title>
-              <rect x={i * step} y={0} width={step} height={H} className="fill-transparent" />
+              <rect
+                x={i * step}
+                y={0}
+                width={step}
+                height={H - pad.b}
+                rx={6}
+                className={hover.active === `h${h}` ? "fill-mist" : "fill-transparent"}
+              />
               <rect
                 x={cx - bw / 2}
                 y={y(values[h])}
@@ -143,11 +153,25 @@ export function HourBars({
               >
                 {hourText(h)}
               </text>
+              {/* Vùng rê chuột nằm trên cùng, cả cột đều trúng. */}
+              <rect
+                x={i * step}
+                y={0}
+                width={step}
+                height={H}
+                className="fill-transparent"
+                {...hover.on(
+                  `h${h}`,
+                  () => tip(h, max),
+                  y(Math.max(values[h], o ?? 0)) - (peak ? pad.t : 0),
+                )}
+              />
             </g>
           );
         })}
         <line x1={0} x2={W} y1={y(0)} y2={y(0)} className="stroke-line" />
       </svg>
+      {hover.node}
     </div>
   );
 }
@@ -233,7 +257,7 @@ export function TargetBar({
 /* trung bình ngày thường và cuối tuần                                   */
 /* ------------------------------------------------------------------ */
 
-const isWeekend = (d: string) => {
+export const isWeekend = (d: string) => {
   const w = new Date(`${d}T00:00:00Z`).getUTCDay();
   return w === 0 || w === 6;
 };
@@ -252,11 +276,13 @@ export function DailyBars({
   from: string;
   text: { weekday: string; weekend: string; avg: (v: number) => string };
   label: string;
-  tip: (d: { day: string; total: number }) => string;
+  /** Ruột thẻ rê chuột: ngày, số lớn nhất của trục, trung bình của loại ngày đó. */
+  tip: (d: { day: string; total: number }, max: number, avg: number | null) => ReactNode;
   tickText: (v: number) => string;
   dayText: (d: string) => string;
 }) {
   const [box, W] = useWidth();
+  const hover = useChartTip();
   const H = 260;
   const pad = { l: 84, r: 128, t: 12, b: 28 };
   const n = Math.max(1, days.length);
@@ -321,10 +347,11 @@ export function DailyBars({
             width={bw}
             height={Math.max(0, y(0) - y(d.total))}
             rx={2}
-            className={d.day >= from ? "fill-vehicle-teal" : "fill-line"}
-          >
-            <title>{tip(d)}</title>
-          </rect>
+            className={cn(
+              d.day >= from ? "fill-vehicle-teal" : "fill-line",
+              hover.active && hover.active !== d.day && "opacity-45",
+            )}
+          />
         ))}
         {lines.map((l, k) => (
           <g key={l.key}>
@@ -362,7 +389,19 @@ export function DailyBars({
             </text>
           ) : null,
         )}
+        {days.map((d, i) => (
+          <rect
+            key={`h${d.day}`}
+            x={x(i)}
+            y={pad.t}
+            width={step}
+            height={H - pad.t - pad.b}
+            className="fill-transparent"
+            {...hover.on(d.day, () => tip(d, topV, isWeekend(d.day) ? we : wd), y(d.total) - pad.t)}
+          />
+        ))}
       </svg>
+      {hover.node}
     </div>
   );
 }

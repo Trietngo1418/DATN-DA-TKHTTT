@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import { VEHICLE_TYPES, type VehicleStatus, type VehicleType } from "@/lib/vehicleDot";
 import { hasWebGL } from "@/lib/webgl";
 import type { CampusKey } from "@/map/campuses";
-import { MapView } from "@/map/MapView";
+import { MapView, type VehicleDrag } from "@/map/MapView";
 import type { MapStation, StationTag } from "@/map/types";
 import { alertWhat, latestByVehicle } from "../alerts/alertData";
 import { useAlertToasts, useOpenAlerts } from "../alerts/queries";
@@ -39,6 +39,7 @@ import { useFailureRisk } from "../risk/queries";
 import { toCheck } from "../risk/riskData";
 import { AdminToolbar, usePerms } from "../shell";
 import { PillSelect } from "../ui";
+import { canMoveCar, useMoveCar } from "../vehicles/moveCar";
 import {
   CAR_STATES,
   carState,
@@ -215,6 +216,7 @@ export function FleetMap() {
   const perms = usePerms();
   const forecasts = useForecasts(perms.has("forecast.view"));
   const risk = useFailureRisk();
+  const risky = useMemo(() => new Set(toCheck(risk.data).map((i) => i.vehicle_id)), [risk.data]);
   const { plans, skip, checks } = useMemo(() => {
     const vehicles = fleet.data?.vehicles ?? [];
     const plans = new Map<CampusKey, LotPlan | null>();
@@ -222,7 +224,6 @@ export function FleetMap() {
     const checks = new Map<string, string[]>();
     if (!vehicles.length) return { plans, skip, checks };
     // Xe không chở đi: đang hỏng, hoặc nằm trong danh sách cần kiểm của tab Nguy cơ hỏng.
-    const risky = new Set(toCheck(risk.data).map((i) => i.vehicle_id));
     for (const v of vehicles) {
       if (!v.station_id || v.status !== "available") continue;
       const usable = carState(v, damage) === "usable";
@@ -235,7 +236,7 @@ export function FleetMap() {
     for (const c of CAMPUS_ORDER)
       plans.set(c, lotPlan(forecasts.data?.stations ?? [], c, usable, clockNow, held));
     return { plans, skip, checks };
-  }, [fleet.data, damage, forecasts.data, risk.data, clockNow]);
+  }, [fleet.data, damage, forecasts.data, risky, clockNow]);
 
   // Ghim bãi của mọi Cơ sở (2D lấy Cơ sở đang xem) và thẻ mã của xe không đỗ ở bãi.
   const { boards, vehicleTags } = useMemo(() => {
@@ -283,6 +284,19 @@ export function FleetMap() {
     () => fleet.data?.stations.filter((s) => s.campus === "N") ?? [],
     [fleet.data],
   );
+  const mover = useMoveCar();
+  const carOf = (id: string) => fleet.data?.vehicles.find((v) => v.id === id);
+  // Kéo xe tới chỗ mới: thả lên bảng số của bãi là vào bãi, thả lên đường là đứng ở điểm đó.
+  const vehicleDrag: VehicleDrag = {
+    codeOf: (id) => {
+      const v = carOf(id);
+      return v && canMoveCar(v) ? v.code : null;
+    },
+    onDrop: (id, to) => {
+      const v = carOf(id);
+      if (v) mover.move(v, "stationId" in to ? { station_id: to.stationId } : to);
+    },
+  };
   const onSceneFailed = useCallback(() => setSceneFailed(true), []);
   const onCityReady = useCallback(() => setMapReady(true), []);
   const onSelectStation = useCallback((id: string) => {
@@ -435,6 +449,7 @@ export function FleetMap() {
             vehicleTags={stableTags}
             dotsFromZoom={DOTS_FROM_ZOOM}
             glideMs={1000}
+            vehicleDrag={mover.allowed ? vehicleDrag : undefined}
             fitCampus={campus}
             fitPadding={window.innerWidth < 1440 ? FIT_PADDING_NARROW : FIT_PADDING}
             controlsClassName="bottom-10 right-4"
@@ -611,6 +626,7 @@ export function FleetMap() {
               when={campusPlan?.when ?? null}
               station={pickedStationRow}
               damage={damage}
+              risky={risky}
               vehicles={inCampus.filter((v) => v.station_id === pickedStationRow.id)}
               onPickVehicle={setSelected}
               onClose={() => setStationId(null)}

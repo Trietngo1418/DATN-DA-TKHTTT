@@ -6016,6 +6016,74 @@
         }
       }
     },
+    "/api/v1/staff/vehicles/{vehicle_id}/move": {
+      "post": {
+        "tags": [
+          "vehicles"
+        ],
+        "summary": "Ghi vị trí mới của Xe vừa được dời (kéo thả): tới một Bãi xe hoặc một điểm",
+        "operationId": "move_vehicle_api_v1_staff_vehicles__vehicle_id__move_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VehicleMove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleMoveOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/staff/staff-accounts": {
       "get": {
         "tags": [
@@ -6616,7 +6684,10 @@
             "schema": {
               "anyOf": [
                 {
-                  "const": "damage",
+                  "enum": [
+                    "damage",
+                    "inspection"
+                  ],
                   "type": "string"
                 },
                 {
@@ -6745,6 +6816,74 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StepOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/staff/vehicles/{vehicle_id}/check/fault": {
+      "post": {
+        "tags": [
+          "maintenance"
+        ],
+        "summary": "Kiểm Xe thấy hỏng: ghi phiếu Báo hỏng cho người kiểm, Xe vẫn ngừng cho thuê",
+        "operationId": "report_check_fault_api_v1_staff_vehicles__vehicle_id__check_fault_post",
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vehicle Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FaultIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaultOut"
                 }
               }
             }
@@ -11777,14 +11916,17 @@
             "anyOf": [
               {
                 "type": "string",
-                "const": "damage"
+                "enum": [
+                  "damage",
+                  "inspection"
+                ]
               },
               {
                 "$ref": "#/components/schemas/AlertKind"
               }
             ],
             "title": "Kind",
-            "description": "Loại Cảnh báo, hoặc \"damage\" với Báo hỏng"
+            "description": "Loại Cảnh báo; \"damage\" với Báo hỏng; \"inspection\" với lần kiểm Xe"
           },
           "vehicle_id": {
             "type": "string",
@@ -12592,6 +12734,43 @@
         "title": "FareOut",
         "description": "Cước kèm các khoản thành phần (AD-13); `total` = mở khóa + phút + km."
       },
+      "FaultIn": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/DamageCategory"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/DamageSeverity"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "category",
+          "severity"
+        ],
+        "title": "FaultIn"
+      },
+      "FaultOut": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Report Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id"
+        ],
+        "title": "FaultOut"
+      },
       "FleetSnapshotOut": {
         "properties": {
           "at": {
@@ -13256,6 +13435,30 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id",
+            "description": "Người đang giữ phiếu"
+          },
+          "assignee_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Name"
           }
         },
         "type": "object",
@@ -13264,7 +13467,9 @@
           "category",
           "severity",
           "reporter_name",
-          "created_at"
+          "created_at",
+          "assignee_id",
+          "assignee_name"
         ],
         "title": "JobReportOut"
       },
@@ -18274,6 +18479,25 @@
               }
             ],
             "description": "Phần vừa sửa trên một phiếu, ghi và hoàn tác cùng bước"
+          },
+          "takeover": {
+            "type": "boolean",
+            "title": "Takeover",
+            "description": "finish: đã xác nhận làm thay người đang giữ việc; thiếu thì 409 JOB_HELD",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note",
+            "description": "finish: kết quả của lần kiểm Xe"
           }
         },
         "additionalProperties": false,
@@ -19661,6 +19885,80 @@
         ],
         "title": "VehicleIn"
       },
+      "VehicleMove": {
+        "properties": {
+          "station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Id"
+          },
+          "lon": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 107.1,
+                "minimum": 106.3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lon"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 11.2,
+                "minimum": 10.3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          }
+        },
+        "type": "object",
+        "title": "VehicleMove",
+        "description": "Chỗ mới của Xe: một Bãi xe (máy chủ chọn chỗ trống trong bãi), hoặc một điểm trên bản đồ."
+      },
+      "VehicleMoveOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "now": {
+            "$ref": "#/components/schemas/VehicleSpot"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VehicleSpot"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chỗ cũ để hoàn tác; null: chưa có vị trí"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "now",
+          "before"
+        ],
+        "title": "VehicleMoveOut"
+      },
       "VehiclePage": {
         "properties": {
           "items": {
@@ -20069,6 +20367,50 @@
           "last_seen_at"
         ],
         "title": "VehicleRowOut"
+      },
+      "VehicleSpot": {
+        "properties": {
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "station_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Id",
+            "description": "null: Xe đứng ngoài mọi Bãi xe"
+          },
+          "station_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lon",
+          "lat",
+          "station_id",
+          "station_name"
+        ],
+        "title": "VehicleSpot"
       },
       "VehicleStatus": {
         "enum": [

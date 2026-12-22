@@ -7,7 +7,7 @@ Mọi sự kiện fleet phát từ đây (`emit`), chỉ sau commit. Sự kiện
 - `fleet.command_succeeded`, `fleet.command_failed` (`VehicleCommandResult`, nhân viên; Người thuê
   nhận lệnh mở, đóng Chuyến của mình qua `renter_id`).
 Sự kiện chỉ cho handler nội bộ: `fleet.catalog_changed` (`CatalogChanged`; Trình giả lập nhận lại
-danh sách Xe).
+danh sách Xe), `fleet.vehicle_placed` (`VehiclePlaced`; Xe ảo đứng sang chỗ mới).
 
 `after_commit` chạy một hàm sau khi giao dịch gốc commit, ví dụ publish `cmd` sau khi dòng
 `vehicle_command` đã lưu (AD-8). Nhả hay lùi savepoint (`begin_nested`) không tính.
@@ -37,6 +37,15 @@ class CatalogChanged(BaseModel):
     """Danh mục Xe đổi (thêm, sửa, xóa Xe). Chỉ cho handler nội bộ."""
 
     at: datetime
+
+
+class VehiclePlaced(BaseModel):
+    """Nhân viên vừa ghi vị trí mới cho một Xe giả lập. Chỉ cho handler nội bộ."""
+
+    code: str
+    device_code: str
+    lon: float
+    lat: float
 
 
 def emit(session: AsyncSession, ev: bus.Event) -> None:

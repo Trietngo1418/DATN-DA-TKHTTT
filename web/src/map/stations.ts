@@ -42,6 +42,7 @@ export function vehicleTag(t: StationTag, onPick?: (vehicleId: string) => void):
     t.text,
   );
   b.type = "button";
+  b.dataset.vehicle = t.vehicleId;
   b.addEventListener("click", (e) => {
     e.stopPropagation();
     onPick?.(t.vehicleId);
@@ -54,6 +55,7 @@ export function stationBoardPin(
   b: StationBoard,
   onPick?: () => void,
   onPickVehicle?: (vehicleId: string) => void,
+  stationId?: string,
 ): HTMLElement {
   const root = el("div", "pointer-events-none flex select-none flex-col items-center gap-1.5");
   const card = el(
@@ -61,6 +63,7 @@ export function stationBoardPin(
     `pointer-events-auto inline-flex cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-lg bg-card py-2 pr-3.5 pl-3 text-left hover:bg-mist ${b.worst ? "ring-2 ring-danger" : "ring-1 ring-line"}`,
   );
   card.type = "button";
+  if (stationId) card.dataset.station = stationId;
   card.setAttribute("aria-label", MAP_TEXT.stationBoard(b.name, b.count, b.line));
   card.append(
     el(

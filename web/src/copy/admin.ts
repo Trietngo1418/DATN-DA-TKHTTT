@@ -238,6 +238,7 @@ export const AUDIT_TEXT = {
     "zone.delete": "Xóa vùng",
     "vehicle.create": "Thêm xe",
     "vehicle.update": "Sửa xe",
+    "vehicle.move": "Chuyển xe",
     "vehicle.delete": "Xóa xe",
     "trip.violation_review": "Xét vi phạm",
     "complaint.decide": "Xử lý khiếu nại",
@@ -279,6 +280,7 @@ export const AUDIT_TEXT = {
     violation_status: "Vi phạm",
     code: "Mã xe",
     station_id: "Bãi xe",
+    station_name: "Bãi xe",
   } as Record<string, string>,
   // Giá trị mã trong nhật ký (trạng thái tài khoản, trạng thái vi phạm) đổi sang chữ Việt.
   values: {
@@ -677,6 +679,7 @@ export const VEHICLES_TEXT = {
   ready: "Sẵn sàng cho thuê",
   readyMeta: (pct: number | null) =>
     pct === null ? "Không có báo hỏng nào" : `Pin ${pct}%, không có báo hỏng nào`,
+  riskMeta: "AI xếp vào nhóm dễ hỏng, nên kiểm trước",
   battery: "Pin còn",
   lowMeta: "Người thuê không chọn được xe này",
   check: "Đưa đi kiểm",

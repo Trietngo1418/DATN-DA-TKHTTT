@@ -21,7 +21,8 @@ import { useFleet } from "../queries";
 import { useRerun } from "../risk/queries";
 import { usePerms } from "../shell";
 import { Card, tableClass, tdClass, thClass } from "../ui";
-import { HourBars, LotScale, lotShade, shade, TargetBar } from "./decisionCharts";
+import { TipBody, useChartTip } from "./ChartTip";
+import { HourBars, LOT_FULL, LotScale, lotShade, shade, TargetBar } from "./decisionCharts";
 import { useForecasts, useOperations, useReportFilters } from "./queries";
 import { ReportsFrame } from "./Reports";
 import {
@@ -116,6 +117,7 @@ const trouble = (st: Operations["stations"][number]) =>
 /** Bãi có xe để đi, có chỗ để trả không: câu kết luận to nhất trang và lưới bãi theo giờ. */
 function Lots({ o, period }: { o: Operations; period: string }) {
   const perms = usePerms();
+  const hover = useChartTip();
   const rows = o.stations.filter((st) => st.hours);
   if (!rows.length) return <Lead title={O.hourlyEmpty} />;
   const bad = lotTrouble(rows);
@@ -185,14 +187,26 @@ function Lots({ o, period }: { o: Operations; period: string }) {
                       <td key={h} className={cn(tdClass, "px-px py-1")}>
                         {n === null ? null : (
                           <span
-                            title={S.lotTip(
-                              lot(st.name),
-                              hourLabel(h),
-                              formatDecimal(n),
-                              st.capacity,
+                            className={cn(
+                              "block h-9 rounded-xs",
+                              lotShade(n / st.capacity),
+                              hover.active === `${st.station_id}-${h}` && "ring-2 ring-ink",
                             )}
-                            className={cn("block h-9 rounded-xs", lotShade(n / st.capacity))}
-                          />
+                            {...hover.on(`${st.station_id}-${h}`, () => (
+                              <TipBody
+                                name={lot(st.name)}
+                                note={hourLabel(h)}
+                                value={formatDecimal(n)}
+                                unit={S.tipOfSpots(st.capacity)}
+                                share={n / st.capacity}
+                                tone={n / st.capacity >= LOT_FULL ? "bg-warning" : undefined}
+                              />
+                            ))}
+                          >
+                            <span className="sr-only">
+                              {S.lotTip(lot(st.name), hourLabel(h), formatDecimal(n), st.capacity)}
+                            </span>
+                          </span>
                         )}
                       </td>
                     );
@@ -206,6 +220,7 @@ function Lots({ o, period }: { o: Operations; period: string }) {
               ))}
           </tbody>
         </table>
+        {hover.node}
       </div>
     </section>
   );
@@ -257,11 +272,23 @@ function Hourly({
         peaks={o.peak_hours}
         hourText={hourLabel}
         valueText={(v) => formatDecimal(v)}
-        tip={(h) =>
-          `${hourLabel(h)}: ${formatDecimal(o.by_hour[h])} · ${lowFirst(otherName)} ${
-            other[h] == null ? O.dash : formatDecimal(other[h])
-          }`
-        }
+        tip={(h, max) => {
+          const v = o.by_hour[h];
+          const w = other[h];
+          const peak = o.peak_hours.includes(h);
+          return (
+            <TipBody
+              name={hourLabel(h)}
+              note={peak ? O.peakBand : null}
+              value={formatDecimal(v)}
+              unit={days === 1 ? S.tipTrips : S.tipTripsPerDay}
+              share={v / max}
+              tone={peak ? undefined : "bg-ink-tertiary"}
+              mark={w == null ? null : w / max}
+              compare={w == null ? null : { label: otherName, value: formatDecimal(w) }}
+            />
+          );
+        }}
       />
     </section>
   );

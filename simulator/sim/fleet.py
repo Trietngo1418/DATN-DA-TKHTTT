@@ -143,6 +143,9 @@ class Fleet:
         if topic in (contract.DRIVE_TOPIC, contract.DRIVE_END_TOPIC):
             self.apply_drive(msg, end=topic == contract.DRIVE_END_TOPIC)
             return
+        if topic == contract.PLACE_TOPIC:
+            self.apply_place(msg)
+            return
         name = topic.removeprefix(contract.CONTROL_PREFIX)
         if name in SCENARIOS:
             self.apply_scenario(name, msg)
@@ -186,6 +189,19 @@ class Fleet:
         if started:
             log("bắt đầu lái thử", xe=code)
             self._last_status = None
+        return True
+
+    def apply_place(self, msg: dict[str, Any]) -> bool:
+        if not self._first_time(msg):
+            return False
+        code = str(msg.get("code", "")).upper()
+        v = self.vehicles.get(code)
+        at = contract.parse_point(msg)
+        if v is None or v.device_code != msg.get("device_code") or at is None:
+            log("bỏ tin dời Xe", xe=code)
+            return False
+        v.place(at)
+        log("dời Xe", xe=code, lon=at[0], lat=at[1])
         return True
 
     def apply_scenario(self, name: str, msg: dict[str, Any]) -> bool:

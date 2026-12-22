@@ -67,13 +67,20 @@ def _line_wkt(pts: Sequence[Coord]) -> str:
 async def _with_corridors(
     session: AsyncSession, campuses: str, lines: list[str], width: int
 ) -> str:
-    """Khuôn viên hợp với hành lang quanh các tuyến (PostGIS tính buffer theo mét)."""
-    parts = ["ST_GeomFromText(:campuses, 4326)"] + [
-        f"ST_Buffer(ST_GeomFromText(:l{i}, 4326)::geography, :w)::geometry"
-        for i in range(len(lines))
+    """Vùng cách các Cơ sở và các tuyến tới `width` mét (PostGIS tính buffer theo mét).
+
+    Lỗ giữa hai tuyến gần nhau được lấp, đường biên giản lược khoảng 10 m: vùng gọn vài chục đỉnh,
+    quản trị viên vẽ lại được trên bản đồ (giới hạn 500 đỉnh)."""
+    parts = [
+        f"ST_Buffer(ST_GeomFromText(:{k}, 4326)::geography, :w)::geometry"
+        for k in ("campuses", *(f"l{i}" for i in range(len(lines))))
     ]
     union = f"ST_Union(ARRAY[{', '.join(parts)}])"
-    sql = text(f"SELECT ST_AsText(ST_Multi(ST_CollectionExtract({union}, 3)))")
+    sql = text(
+        "SELECT ST_AsText(ST_Multi(ST_Union("
+        "ST_SimplifyPreserveTopology(ST_MakePolygon(ST_ExteriorRing(d.geom)), 0.0001)))) "
+        f"FROM ST_Dump({union}) d"
+    )
     params: dict[str, object] = {"campuses": campuses, "w": width}
     params.update({f"l{i}": wkt for i, wkt in enumerate(lines)})
     return (await session.execute(sql, params)).scalar_one()
@@ -296,6 +303,10 @@ async def stations(session: AsyncSession) -> list[repo.StationRow]:
 
 async def campus_codes(session: AsyncSession) -> dict[uuid.UUID, str]:
     return await repo.campus_codes(session)
+
+
+async def nearest_campus(session: AsyncSession, lon: float, lat: float) -> uuid.UUID:
+    return await repo.nearest_campus(session, lon, lat)
 
 
 async def station_at(

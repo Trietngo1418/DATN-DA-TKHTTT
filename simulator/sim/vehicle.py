@@ -312,6 +312,17 @@ class VirtualVehicle:
         if first:
             self.send_now = True
 
+    def place(self, at: tuple[float, float]) -> None:
+        """Xe được dời bằng tay: đứng yên ở chỗ mới và báo vị trí ngay."""
+        self.manual_at = None
+        self.manual_peak = None
+        self.manual_tilt = None
+        self.ride_at = None
+        self.stop()
+        self.position = at
+        self.accel = (0.0, 0.0, G)
+        self.send_now = True
+
     def end_drive(self, now: datetime) -> bool:
         """Đứng yên tại chỗ: thôi lái, hoặc Xe vừa mở khóa đang chờ người thuê tự lái (không tự chọn
         tuyến). Đang nằm thì vẫn nằm. Trả False khi Xe vốn đã đứng yên."""

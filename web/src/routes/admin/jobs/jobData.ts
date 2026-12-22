@@ -155,6 +155,19 @@ export function canStep(
   return j.action !== "done" || (!!me && j.assignee_id === me);
 }
 
+/** Tên những người khác đang giữ phiếu hay đang kiểm xe này: bấm xong thay họ thì phải xác nhận. */
+export function otherHolders(
+  j: Pick<Job, "action" | "reports" | "checking" | "assignee_id" | "assignee_name">,
+  me: string | null,
+): string[] {
+  if (j.action !== "finish_repair") return [];
+  const held = j.checking ? [j] : j.reports;
+  const names = held
+    .filter((h) => h.assignee_id && h.assignee_id !== me)
+    .map((h) => h.assignee_name ?? T.staff);
+  return [...new Set(names)];
+}
+
 /** Máy chủ chỉ ngừng cho thuê xe giữa chuyến khi hỏng nặng; còn lại phải chờ trả xe. */
 export function waitsForTrip(
   j: Pick<Job, "action" | "vehicle_status" | "reports">,
@@ -171,14 +184,18 @@ export function waitsForTrip(
 export const mapPath = (vehicleId: string) => `${ADMIN_PATHS.fleetMap}?xe=${vehicleId}`;
 export const reportPath = (id: string) => `${ADMIN_PATHS.jobs}?phieu=${id}`;
 
+/** Phiếu kiểm của một xe đang được đưa đi kiểm. */
+export const checkPath = (vehicleId: string) => `${ADMIN_PATHS.jobs}?kiem=${vehicleId}`;
+
 export const carPath = (vehicleId: string) => `${ADMIN_PATHS.vehicles}?xe=${vehicleId}`;
 
-/** Bấm cả dòng: xe hỏng mở phiếu, quên trả xe mở chuyến, việc của chính chiếc xe (kiểm, sạc, chờ cho
- *  thuê) mở xe ở Danh sách xe; chỉ việc cần biết xe đang ở đâu mới mở bản đồ. */
+/** Bấm cả dòng: xe hỏng mở phiếu hỏng, xe đang kiểm mở phiếu kiểm, quên trả xe mở chuyến, việc của
+ *  chính chiếc xe (sạc, chờ cho thuê) mở xe ở Danh sách xe; chỉ việc cần biết xe đang ở đâu mới mở bản đồ. */
 export function jobPath(
-  j: Pick<Job, "kind" | "reports" | "alert_kind" | "trip" | "vehicle_id">,
+  j: Pick<Job, "kind" | "reports" | "alert_kind" | "trip" | "vehicle_id" | "checking">,
 ): string {
   if (j.kind === "repair" && j.reports[0]) return reportPath(j.reports[0].id);
+  if (j.checking) return checkPath(j.vehicle_id);
   if (j.alert_kind === "long_trip" && j.trip) return tripPath(j.trip.id);
   return j.kind === "repair" || j.alert_kind === "low_battery"
     ? carPath(j.vehicle_id)
@@ -187,14 +204,17 @@ export function jobPath(
 
 // --- Tab "Đã xong" -------------------------------------------------------------------------------
 
-export type DoneKind = AlertKind | "damage";
-export const DONE_KINDS: readonly DoneKind[] = ["damage", ...ALERT_KINDS];
+export type DoneKind = AlertKind | "damage" | "inspection";
+export const DONE_KINDS: readonly DoneKind[] = ["damage", "inspection", ...ALERT_KINDS];
 
 export function doneKindText(k: DoneKind): string {
-  return k === "damage" ? T.damageKind : capital(ALERT_KIND_TEXT[k]);
+  if (k === "damage") return T.damageKind;
+  return k === "inspection" ? T.checkKind : capital(ALERT_KIND_TEXT[k]);
 }
 
 export function doneText(d: Pick<DoneJob, "kind" | "category" | "detail">): string {
+  if (d.kind === "inspection")
+    return typeof d.detail.note === "string" ? T.checkedNote(d.detail.note) : T.checked;
   return d.kind === "damage"
     ? faultText(d.category ? [d.category] : [])
     : capital(alertWhat({ kind: d.kind, detail: d.detail }));

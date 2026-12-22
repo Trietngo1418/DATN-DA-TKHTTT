@@ -39,6 +39,31 @@ export const JOBS_TEXT = {
     closed: (code: string) => `Đã xong việc của ${code}`,
   },
   undo: "Hoàn tác",
+  /** Người khác đang giữ việc này: hỏi lại trước khi đóng thay. */
+  held: {
+    title: (code: string, who: string, checking: boolean) =>
+      `${who} đang ${checking ? "kiểm" : "sửa"} ${code}`,
+    closes: "Phiếu của người này sẽ đóng và xe cho thuê lại.",
+    releases: "Cho thuê lại là kết thúc lần kiểm này.",
+    stay: "Để người này làm",
+  },
+  /** Phiếu kiểm. */
+  slip: {
+    title: (code: string) => `Phiếu kiểm ${code}`,
+    open: "Mở phiếu kiểm",
+    sentBy: "Người đưa đi kiểm",
+    since: "Ngừng cho thuê từ",
+    lot: "Ở đâu",
+    spots: "Chỗ hay bị báo hỏng trong 90 ngày, nên xem trước.",
+    noSpots: "90 ngày qua xe này chưa bị báo hỏng chỗ nào.",
+    result: "Kết quả kiểm",
+    fine: "Không hỏng",
+    fault: "Có chỗ hỏng",
+    note: "Ghi chú",
+    file: "Ghi phiếu sửa",
+    filed: (code: string) => `Đã ghi phiếu sửa cho ${code}`,
+    gone: "Xe này không còn đang kiểm.",
+  },
   // Việc là gì.
   broken: (parts: string) => `Hỏng ${parts}`,
   reported: "Có báo hỏng",
@@ -82,6 +107,9 @@ export const JOBS_TEXT = {
   kind: "Loại việc",
   allKinds: "Mọi việc",
   damageKind: "Báo hỏng",
+  checkKind: "Kiểm xe",
+  checked: "Đã kiểm, không hỏng",
+  checkedNote: (note: string) => `Đã kiểm: ${note}`,
   vehicle: "Xe",
   allVehicles: "Mọi xe",
   clear: "Bỏ lọc",

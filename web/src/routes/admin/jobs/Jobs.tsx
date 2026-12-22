@@ -1,7 +1,7 @@
 // Việc cần làm (22/12, gộp màn Cảnh báo và Phiếu hỏng; FR-25, FR-26, FR-27, UC29, UC30, UC33). Mỗi việc
 // một dòng, một nút tên đúng việc ngoài đời; hệ thống tự ghi sổ (nhận phiếu, bảo trì, đóng phiếu), bấm
 // nhầm thì "Hoàn tác". Việc gấp nhất đứng đầu và mang nút tô đầy duy nhất. Tab "Đã xong" là bảng tra
-// cứu có lọc theo loại và xe. `?phieu=` mở chi tiết một phiếu hỏng.
+// cứu có lọc theo loại và xe. `?phieu=` mở chi tiết một phiếu hỏng, `?kiem=` mở phiếu kiểm của một xe.
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
@@ -27,9 +27,11 @@ import {
   tdClass,
   thClass,
 } from "../ui";
+import { CheckSlip } from "./CheckSlip";
 import { JobButton } from "./JobButton";
 import { JobSay } from "./JobSay";
 import {
+  carPath,
   DONE_KINDS,
   type DoneJob,
   doneKindText,
@@ -66,8 +68,10 @@ const ROW_LINK =
 export function Jobs() {
   const [params, setParams] = useSearchParams();
   const report = params.get("phieu");
+  const check = params.get("kiem");
   const jobs = useJobs(!report);
   if (report) return <ReportPage id={report} />;
+  if (check) return <CheckSlip vehicleId={check} />;
   const filter = readFilter(params);
   return (
     <>
@@ -306,7 +310,13 @@ function DoneRow({ d }: { d: DoneJob }) {
     <tr className="relative h-11 hover:bg-mist">
       <td className={cn(tdClass, "whitespace-nowrap")}>
         <Link
-          to={d.kind === "damage" ? reportPath(d.id) : mapPath(d.vehicle_id)}
+          to={
+            d.kind === "damage"
+              ? reportPath(d.id)
+              : d.kind === "inspection"
+                ? carPath(d.vehicle_id)
+                : mapPath(d.vehicle_id)
+          }
           state={from}
           className={cn(ROW_LINK, "font-semibold num")}
         >

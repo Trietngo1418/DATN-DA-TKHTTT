@@ -6,7 +6,9 @@ ghi trọn các sổ đó trong một giao dịch, đúng thứ tự của UC29,
 
 - `send_repair` (Đưa đi sửa): nhận mọi phiếu chưa xong của Xe, đặt mức theo gợi ý AI nếu chưa có,
   chuyển "đang xử lý", đưa Xe vào bảo trì.
-- `finish_repair` (Đã sửa xong, Cho thuê lại): đóng mọi phiếu của Xe, đưa Xe ra khỏi bảo trì.
+- `finish_repair` (Đã sửa xong, Cho thuê lại): đóng mọi phiếu của Xe, đưa Xe ra khỏi bảo trì. Phiếu
+  hay lần kiểm người khác đang giữ thì dừng (`JOB_HELD`) tới khi người bấm xác nhận làm thay.
+- `report_fault` (kiểm thấy hỏng): lần kiểm thành phiếu Báo hỏng do người kiểm giữ, Xe vẫn bảo trì.
 - `remind_return` (Nhắc trả xe): báo Người thuê của Chuyến quá lâu, và nhận Cảnh báo đó.
 - Cảnh báo khác đi qua `fleet.alerts` (nhận việc, đã xử lý); loại tự hết thì tự đóng.
 - Lỗi mức nhẹ thì Xe vẫn cho thuê (FR-26): phiếu nhẹ đã có người nhận là "đang làm" dù Xe không
@@ -21,7 +23,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import case, func, literal, null, or_, select, union_all
+from sqlalchemy import case, exists, func, literal, null, or_, select, union_all
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
@@ -62,6 +64,8 @@ class RepairReport:
     severity: str | None
     reporter_name: str | None
     created_at: datetime
+    assignee_id: uuid.UUID | None
+    assignee_name: str | None
 
 
 @dataclass(slots=True)
@@ -111,6 +115,25 @@ def _rank(j: Job) -> int:
     return 5 if kind == AlertKind.LOW_BATTERY.value else 4
 
 
+async def _last_closed(
+    session: AsyncSession, vehicle_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, datetime]:
+    """Lần đóng phiếu gần nhất của từng Xe."""
+    q = (
+        select(DamageReport.vehicle_id, func.max(DamageReport.closed_at))
+        .where(DamageReport.vehicle_id.in_(vehicle_ids))
+        .group_by(DamageReport.vehicle_id)
+    )
+    return {vid: at for vid, at in (await session.execute(q)).all() if at is not None}
+
+
+def _is_check(p: MaintenancePeriod, closed: datetime | None) -> bool:
+    """Khoảng bảo trì này là một lần kiểm: nhân viên tự đưa Xe đi, trong đó chưa có phiếu nào."""
+    if p.started_by is None or (p.note or "").startswith("damage:"):
+        return False
+    return closed is None or closed < p.started_at
+
+
 async def list_jobs(session: AsyncSession) -> list[Job]:
     now = clock.now()
     reports: dict[uuid.UUID, list[DamageReport]] = {}
@@ -136,24 +159,10 @@ async def list_jobs(session: AsyncSession) -> list[Job]:
     if not ids:
         return []
     # Khoảng bảo trì không còn phiếu: vừa đóng phiếu trong khoảng đó, hay nhân viên đưa đi kiểm.
-    closed = {
-        vid: at
-        for vid, at in (
-            await session.execute(
-                select(DamageReport.vehicle_id, func.max(DamageReport.closed_at))
-                .where(DamageReport.vehicle_id.in_(set(held) - set(reports)))
-                .group_by(DamageReport.vehicle_id)
-            )
-        ).all()
-        if at is not None
-    }
+    closed = await _last_closed(session, set(held) - set(reports))
 
     def checking(vid: uuid.UUID, p: MaintenancePeriod | None) -> bool:
-        if p is None or vid in reports or p.started_by is None:
-            return False
-        if (p.note or "").startswith("damage:"):
-            return False
-        return vid not in closed or closed[vid] < p.started_at
+        return p is not None and vid not in reports and _is_check(p, closed.get(vid))
 
     vehicles = {
         v.id: v
@@ -202,7 +211,15 @@ async def list_jobs(session: AsyncSession) -> list[Job]:
     for vid in set(reports) | set(held):
         rs, period = reports.get(vid, []), held.get(vid)
         briefs = [
-            RepairReport(r.id, r.category, r.severity, names.get(r.reporter_id), r.created_at)
+            RepairReport(
+                r.id,
+                r.category,
+                r.severity,
+                names.get(r.reporter_id),
+                r.created_at,
+                r.assignee_id,
+                names.get(r.assignee_id) if r.assignee_id else None,
+            )
             for r in rs
         ]
         minor = bool(rs) and all(r.severity == DamageSeverity.MINOR.value for r in rs)
@@ -274,7 +291,7 @@ async def list_jobs(session: AsyncSession) -> list[Job]:
 @dataclass(frozen=True, slots=True)
 class DoneJob:
     id: uuid.UUID
-    kind: str  # loại Cảnh báo, hoặc "damage"
+    kind: str  # loại Cảnh báo, "damage", hoặc "inspection" (lần kiểm không ra phiếu nào)
     vehicle_id: uuid.UUID
     vehicle_code: str
     vehicle_type: str
@@ -293,7 +310,8 @@ async def list_done(
     page: int = 1,
     page_size: int = 50,
 ) -> tuple[list[DoneJob], int]:
-    """Việc đã xong, mới nhất trước: Cảnh báo đã xử lý và Báo hỏng đã đóng (FR-27: lọc loại, Xe)."""
+    """Việc đã xong, mới nhất trước: Cảnh báo đã xử lý, Báo hỏng đã đóng, lần kiểm đã xong
+    (FR-27: lọc loại, Xe)."""
     a = select(
         Alert.id.label("id"),
         Alert.kind.label("kind"),
@@ -319,12 +337,37 @@ async def list_done(
             a.where(Alert.vehicle_id == vehicle_id),
             d.where(DamageReport.vehicle_id == vehicle_id),
         )
+    # Lần kiểm đã xong: nhân viên tự đưa Xe đi, không phiếu nào đóng trong lúc đó.
+    p = MaintenancePeriod
+    c0 = select(
+        p.id,
+        literal("inspection"),
+        p.vehicle_id,
+        null(),
+        func.jsonb_build_object("note", p.note),
+        p.started_at,
+        p.ended_at,
+        p.ended_by,
+    ).where(
+        p.ended_at.is_not(None),
+        p.started_by.is_not(None),
+        func.coalesce(p.note, "").not_like("damage:%"),
+        ~exists().where(
+            DamageReport.vehicle_id == p.vehicle_id,
+            DamageReport.closed_at >= p.started_at,
+            DamageReport.closed_at <= p.ended_at,
+        ),
+    )
+    if vehicle_id is not None:
+        c0 = c0.where(p.vehicle_id == vehicle_id)
     if kind == "damage":
         parts = [d]
+    elif kind == "inspection":
+        parts = [c0]
     elif kind is not None:
         parts = [a.where(Alert.kind == kind)]
     else:
-        parts = [a, d]
+        parts = [a, d, c0]
     u = (union_all(*parts) if len(parts) > 1 else parts[0]).subquery()
     c = list(u.c)  # theo vị trí: nhánh Báo hỏng đứng một mình không mang nhãn cột của nhánh kia
     total = int((await session.execute(select(func.count()).select_from(u))).scalar_one())
@@ -444,12 +487,81 @@ async def finish_repair(
     *,
     seen: list[uuid.UUID] | None = None,
     edit: ReportEdit | None = None,
+    takeover: bool = False,
+    note: str | None = None,
 ) -> datetime:
-    """Đã sửa xong: đóng mọi phiếu của Xe rồi cho thuê lại. Trả mốc để hoàn tác."""
+    """Đã sửa xong: đóng mọi phiếu của Xe rồi cho thuê lại. Trả mốc để hoàn tác.
+
+    `takeover`: người bấm đã xác nhận làm thay người đang giữ phiếu hay đang kiểm Xe.
+    `note`: kết quả của lần kiểm, ghi vào khoảng bảo trì (Xe có phiếu thì ghi ở phiếu)."""
     at = clock.now()
+    # Chưa khóa Xe ở đây: `_advance` khóa phiếu trước, Xe sau (thứ tự khóa ở `damage`).
+    period = await periods.current(session, vehicle_id)
+    check = await _checking_now(session, vehicle_id, period)
+    if not takeover:
+        await _stop_if_held(session, vehicle_id, user, period if check else None)
+    if check and period is not None:
+        period.note = _clean_note(note)
     await _advance(session, vehicle_id, user, DamageStatus.RESOLVED, at, seen, edit)
     await manual.apply(session, vehicle_id, MaintenanceAction.EXIT, by=user.id)
     return at
+
+
+async def _checking_now(
+    session: AsyncSession, vehicle_id: uuid.UUID, period: MaintenancePeriod | None
+) -> bool:
+    if period is None or await _open_ids(session, vehicle_id):
+        return False
+    return _is_check(period, (await _last_closed(session, {vehicle_id})).get(vehicle_id))
+
+
+async def _stop_if_held(
+    session: AsyncSession,
+    vehicle_id: uuid.UUID,
+    user: CurrentUser,
+    check: MaintenancePeriod | None,
+) -> None:
+    """Phiếu hay lần kiểm đang có người khác giữ: dừng, trả tên để giao diện hỏi lại."""
+    q = select(DamageReport.assignee_id).where(
+        DamageReport.vehicle_id == vehicle_id, _OPEN_REPORT, DamageReport.assignee_id.is_not(None)
+    )
+    holders = {i for i in (await session.execute(q)).scalars() if i is not None}
+    if check is not None and check.started_by is not None:
+        holders.add(check.started_by)
+    holders.discard(user.id)
+    if holders:
+        names = await accounts_repo.names_by_id(session, holders)
+        raise AppError(
+            "JOB_HELD",
+            "job is held by someone else",
+            status_code=409,
+            details={"names": sorted(names.values())},
+        )
+
+
+def _clean_note(note: str | None) -> str | None:
+    """`damage:` đầu ghi chú là dấu của hệ thống (khoảng bảo trì mở từ phiếu nặng)."""
+    text = (note or "").strip()
+    return text.removeprefix("damage:").strip() or None
+
+
+async def report_fault(
+    session: AsyncSession,
+    vehicle_id: uuid.UUID,
+    user: CurrentUser,
+    *,
+    category: DamageCategory,
+    severity: DamageSeverity,
+    note: str,
+) -> uuid.UUID:
+    """Kiểm thấy hỏng: ghi phiếu do người kiểm báo và giữ luôn, Xe vẫn ngừng cho thuê để sửa."""
+    await periods.lock_vehicle(session, vehicle_id)
+    period = await periods.current(session, vehicle_id)
+    if not await _checking_now(session, vehicle_id, period):
+        raise AppError("JOB_CHANGED", "vehicle is not being checked", status_code=409)
+    return await damage.file_by_staff(
+        session, vehicle_id, user, category=category, severity=severity, note=note
+    )
 
 
 async def remind_return(session: AsyncSession, alert_id: uuid.UUID, user: CurrentUser) -> Alert:
@@ -547,6 +659,9 @@ async def undo_repair(
                     status_code=409,
                     details={"reasons": [MaintenanceBlock.VEHICLE_IN_TRIP.value]},
                 )
+            closed = await _last_closed(session, {vehicle_id})
+            if not rows and _is_check(last, closed.get(vehicle_id)):
+                last.note = None  # kết quả kiểm đi cùng bước vừa lùi
             last.ended_at = None
             last.ended_by = None
     await session.flush()

@@ -18,3 +18,9 @@
 .maplibregl-ctrl-attrib.maplibregl-compact-show .maplibregl-ctrl-attrib-button {
   display: none;
 }
+
+/* Bảng số của bãi đang nhận xe thả vào. */
+.drop-lot {
+  background-color: var(--color-mint);
+  box-shadow: 0 0 0 2px var(--color-ink);
+}

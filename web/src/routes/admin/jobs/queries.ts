@@ -85,7 +85,14 @@ export function stepError(e: unknown): string {
 export type ReportEdit = components["schemas"]["ReportEditIn"];
 type Undo = () => Promise<unknown>;
 
-async function runStep(j: Job, edit?: ReportEdit): Promise<{ text: string; undo: Undo | null }> {
+/** Phần đi kèm nút "Đã sửa xong", "Cho thuê lại": đã xác nhận làm thay, kết quả của lần kiểm. */
+type Finish = { takeover?: boolean; note?: string };
+
+async function runStep(
+  j: Job,
+  edit?: ReportEdit,
+  finish?: Finish,
+): Promise<{ text: string; undo: Undo | null }> {
   if (j.action === "send_repair" || j.action === "finish_repair") {
     const path = { vehicle_id: j.vehicle_id };
     const send = j.action === "send_repair";
@@ -97,6 +104,8 @@ async function runStep(j: Job, edit?: ReportEdit): Promise<{ text: string; undo:
           // Phiếu vừa đổi từ lúc danh sách tải thì máy chủ dừng, không đóng hộ phiếu chưa ai thấy.
           report_ids: j.reports.map((r) => r.id),
           edit,
+          takeover: !send && (finish?.takeover ?? false),
+          ...(!send && finish?.note ? { note: finish.note } : {}),
         },
       }),
     );
@@ -160,7 +169,7 @@ async function startStep(
   const { at } = await unwrap(
     api.POST("/api/v1/staff/vehicles/{vehicle_id}/repair", {
       params: { path },
-      body: { action: "send", report_ids: [] },
+      body: { action: "send", report_ids: [], takeover: false },
     }),
   );
   return {
@@ -177,7 +186,26 @@ async function startStep(
 
 /** Làm bước kế tiếp của một việc. `onDone` chạy khi danh sách mới đã về, kể cả lúc nút đã rời màn. */
 export function useJobStep(onDone?: () => void) {
-  return useStep(({ job, edit }: { job: Job; edit?: ReportEdit }) => runStep(job, edit), onDone);
+  return useStep(
+    ({ job, edit, ...finish }: { job: Job; edit?: ReportEdit } & Finish) =>
+      runStep(job, edit, finish),
+    onDone,
+  );
+}
+
+/** Kiểm thấy hỏng: ghi phiếu hỏng cho người kiểm, xe vẫn ngừng cho thuê. Trả id phiếu. */
+export function useReportFault(vehicleId: string) {
+  const refresh = useRefreshJobs();
+  return useMutation({
+    mutationFn: (body: components["schemas"]["FaultIn"]) =>
+      unwrap(
+        api.POST("/api/v1/staff/vehicles/{vehicle_id}/check/fault", {
+          params: { path: { vehicle_id: vehicleId } },
+          body,
+        }),
+      ),
+    onSettled: () => refresh(),
+  });
 }
 
 export function useStartStep(onDone?: () => void) {

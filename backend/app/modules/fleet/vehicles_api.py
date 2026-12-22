@@ -20,12 +20,15 @@ from app.modules.fleet.vehicle_schemas import (
     VehicleCreatedOut,
     VehicleDetailOut,
     VehicleIn,
+    VehicleMove,
+    VehicleMoveOut,
     VehiclePage,
     VehiclePatch,
 )
 
 staff = APIRouter(prefix="/staff", tags=["vehicles"])
 Viewer = Annotated[CurrentUser, Depends(require(Perm.VEHICLES_VIEW))]
+Mover = Annotated[CurrentUser, Depends(require(Perm.FLEET_COMMAND))]
 Manager = Annotated[CurrentUser, Depends(require(Perm.CATALOG_MANAGE))]
 
 
@@ -124,6 +127,18 @@ async def update_vehicle(
 ) -> VehicleDetailOut:
     async with session.begin():
         return await vehicles.update_vehicle(session, user.id, vehicle_id, body)
+
+
+@staff.post(
+    "/vehicles/{vehicle_id}/move",
+    response_model=VehicleMoveOut,
+    summary="Ghi vị trí mới của Xe vừa được dời (kéo thả): tới một Bãi xe hoặc một điểm",
+)
+async def move_vehicle(
+    vehicle_id: uuid.UUID, session: SessionDep, user: Mover, body: VehicleMove
+) -> VehicleMoveOut:
+    async with session.begin():
+        return await vehicles.move_vehicle(session, user.id, vehicle_id, body)
 
 
 @staff.delete(

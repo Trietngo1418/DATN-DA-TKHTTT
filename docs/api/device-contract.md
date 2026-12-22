@@ -155,6 +155,16 @@ Quản trị viên gọi `POST /api/v1/staff/sim/scenarios`; backend kiểm Xe (
 
 Tin trùng `id` (QoS 1 gửi lại) bị bỏ; `device_code` không khớp Xe ảo thì bỏ. Mọi thay đổi tới backend chỉ qua `telemetry` như xe thật, Trình giả lập không chạm CSDL. `GET /api/v1/staff/sim/status` trả bản `sim/status` mới nhất, thêm `active` (kịch bản đang có hiệu lực theo mã xe) và `online` (báo trong 30 giây gần nhất).
 
+### `sim/control/place`: dời xe sang chỗ mới (22/12)
+
+Nhân viên kéo xe sang bãi khác hoặc tới một điểm trên bản đồ (`POST /api/v1/staff/vehicles/{id}/move`): backend ghi `last_location`, Bãi xe, Cơ sở và nhật ký thao tác. Xe giả lập thì sau commit backend publish thêm (QoS 1):
+
+```json
+{ "v": 1, "id": "…", "at": "…", "code": "N-05", "device_code": "dev-0123456789ab", "lon": 106.6405, "lat": 10.7059 }
+```
+
+Xe ảo đứng yên ở chỗ mới và gửi `telemetry` ngay. Xe thật không nhận gì: GPS trên xe vẫn là nguồn đúng, bản tin kế tiếp ghi đè vị trí nhân viên nhập. Xe có Chuyến (`409 VEHICLE_IN_TRIP`) hoặc đang được giữ chỗ (`409 VEHICLE_RESERVED`) thì không dời được; mất kết nối broker thì `503 MQTT_UNAVAILABLE` và không ghi gì.
+
 ### `sim/control/drive`, `sim/control/drive_end`: lái xe trong app (21/12, chuyển sang người thuê 22/12)
 
 Màn lái xe của Người thuê (`/app/chuyen/lai`, chỉ scooter ảo ở Cơ sở N, chỉ Xe của Chuyến đang mở) gửi khoảng 4 khung mỗi giây qua `POST /api/v1/me/trips/current/drive`; backend kiểm (Chuyến của người gửi, Xe ảo, scooter, trong 700 m quanh tâm Cơ sở N, các trường trong khoảng), bỏ khung tới sát khung trước dưới 100 ms (trừ khung có sự kiện) rồi publish:

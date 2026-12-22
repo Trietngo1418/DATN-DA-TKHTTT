@@ -174,8 +174,9 @@ TARIFFS: dict[RenterKind, dict[VehicleType, tuple[int, int, int]]] = {
     },
 }
 
-# Hành lang quanh tuyến giữa các Cơ sở cho Vùng hoạt động xe đạp điện và xe đạp (mét).
-ROUTE_CORRIDOR_M = 40
+# Vùng hoạt động xe đạp điện và xe đạp phủ các tuyến phố cách Cơ sở và tuyến giữa các Cơ sở tới mốc
+# này (mét). Trước 22/12 chỉ là dải 40 m sát tuyến: rẽ sang phố kế bên đã bị báo ra khỏi vùng.
+ROUTE_CORRIDOR_M = 700
 
 # Hạt giống cho dữ liệu sinh tất định (mã thiết bị, mã QR, pin): cùng một `STATIONS` thì nạp lại ra
 # đúng giá trị cũ. Đổi thứ tự hay số xe từng bãi (như story 3.7) thì dãy ngẫu nhiên lệch: CSDL nạp

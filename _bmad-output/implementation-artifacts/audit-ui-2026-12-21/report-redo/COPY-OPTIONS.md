@@ -436,3 +436,94 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 - c. Đỗ xe không đúng chỗ / 2 lần
 - d. Bị nhắc vì đỗ sai / 2 lần
 - e. Lỗi đỗ xe / 2 lỗi
+
+### R60. Vừa kéo xe sang bãi khác
+- ★ a. Đã chuyển N-05 sang Bãi tòa N1
+- b. N-05 giờ ở Bãi tòa N1
+- c. Đã đưa N-05 về Bãi tòa N1
+- d. Đã đổi chỗ N-05 sang Bãi tòa N1
+- e. N-05 đã về Bãi tòa N1
+
+### R61. Kéo xe ra chỗ không có bãi
+- ★ a. Đã chuyển N-05 ra ngoài bãi
+- b. N-05 giờ nằm ngoài bãi
+- c. Đã đặt N-05 ở ngoài bãi
+- d. N-05 đang ở ngoài bãi
+- e. Đã đổi chỗ N-05, chỗ này không có bãi
+
+### R62. Mục trong menu ba chấm
+- ★ a. Chuyển sang bãi khác
+- b. Đổi bãi
+- c. Dời sang bãi khác
+- d. Chọn bãi khác
+- e. Đặt lại ở bãi khác
+
+### R63. Không chuyển được xe
+- ★ a. Xe đang có chuyến, trả xe xong mới chuyển được.
+- b. Người thuê đang đi xe này nên chưa chuyển được.
+- c. Đợi người thuê trả xe rồi hãy chuyển.
+- d. Xe đang chạy, chưa chuyển được.
+- e. Chưa chuyển được vì xe đang có người đi.
+
+### R64. Xe thuê được nhưng AI xếp vào nhóm dễ hỏng
+- ★ a. Sẵn sàng, nên kiểm
+- b. Thuê được, nên kiểm trước
+- c. Dễ hỏng, nên kiểm
+- d. Cần kiểm trước
+- e. Nên kiểm sớm
+
+### R65. Dòng phụ của xe đó ở khung bên phải
+- ★ a. AI xếp vào nhóm dễ hỏng, nên kiểm trước
+- b. Xe này dễ hỏng trong tuần tới, nên kiểm trước
+- c. AI đoán xe này dễ hỏng, nên kiểm sớm
+- d. Nằm trong 10 xe dễ hỏng nhất, nên kiểm
+- e. Nên kiểm trước khi cho thuê tiếp
+
+### R66. Thẻ khi rê chuột lên cột giờ
+- ★ a. chuyến mỗi ngày / Cùng thứ tuần trước
+- b. chuyến một ngày / Tuần trước
+- c. lượt mỗi ngày / Cùng ngày tuần trước
+- d. chuyến trung bình / Tuần trước nữa
+- e. chuyến trong giờ này / Tuần trước
+
+### R67. Hỏi lại khi việc đang do người khác làm
+- ★ a. Trần Minh Quân đang kiểm N-09
+- b. N-09 đang do Trần Minh Quân kiểm
+- c. Trần Minh Quân đã nhận kiểm N-09
+- d. Người kiểm N-09 là Trần Minh Quân
+- e. Xe N-09 đang có Trần Minh Quân kiểm
+
+### R68. Dòng phụ của câu hỏi đó
+- ★ a. Phiếu của người này sẽ đóng và xe cho thuê lại.
+- b. Bấm tiếp là đóng phiếu của người này.
+- c. Phiếu này đóng luôn, xe cho thuê lại.
+- d. Làm thay thì phiếu của người này đóng.
+- e. Xe sẽ cho thuê lại, phiếu của người này đóng.
+
+### R69. Nút không làm thay
+- ★ a. Để người này làm
+- b. Để người đó làm tiếp
+- c. Không làm thay
+- d. Thôi, để đó
+- e. Quay lại
+
+### R70. Kết quả kiểm
+- ★ a. Không hỏng / Có chỗ hỏng
+- b. Xe ổn / Xe hỏng
+- c. Không sao / Có hỏng
+- d. Chạy tốt / Cần sửa
+- e. Đạt / Phải sửa
+
+### R71. Nút khi kiểm thấy hỏng
+- ★ a. Ghi phiếu sửa
+- b. Tạo phiếu sửa
+- c. Chuyển sang sửa
+- d. Đưa đi sửa
+- e. Lập phiếu hỏng
+
+### R72. Việc kiểm trong bảng Đã xong
+- ★ a. Đã kiểm, không hỏng
+- b. Kiểm xong, xe ổn
+- c. Đã kiểm xe
+- d. Kiểm rồi, không sao
+- e. Xe ổn sau khi kiểm

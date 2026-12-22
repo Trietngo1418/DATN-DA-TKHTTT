@@ -18,6 +18,8 @@ STATUS_TOPIC = "sim/status"
 # Lái thử (màn lái của quản trị, 21/12): khung lái từ trình duyệt và lệnh thôi lái.
 DRIVE_TOPIC = CONTROL_PREFIX + "drive"
 DRIVE_END_TOPIC = CONTROL_PREFIX + "drive_end"
+# Nhân viên ghi vị trí mới cho Xe (kéo thả ở web quản trị, 22/12): Xe ảo đứng sang chỗ đó.
+PLACE_TOPIC = CONTROL_PREFIX + "place"
 DRIVE_EVENTS = ("hard_brake", "hard_accel", "fall")
 
 
@@ -105,6 +107,12 @@ def _num(d: dict[str, Any], key: str, lo: float, hi: float) -> float | None:
     if not isinstance(v, int | float) or isinstance(v, bool) or not lo <= v <= hi:
         return None
     return float(v)
+
+
+def parse_point(raw: dict[str, Any]) -> tuple[float, float] | None:
+    """(kinh độ, vĩ độ) của tin dời Xe; thiếu hay ngoài khoảng thì None."""
+    lon, lat = _num(raw, "lon", -180, 180), _num(raw, "lat", -90, 90)
+    return None if lon is None or lat is None else (float(lon), float(lat))
 
 
 def parse_drive(raw: Any) -> DriveFrame | None:

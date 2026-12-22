@@ -82,6 +82,7 @@ export const ERROR_TEXT = {
   VIOLATION_NOT_PENDING: "Chuyến này vừa có người xét rồi.",
   UNDO_EXPIRED: "Việc này không hoàn tác được nữa.",
   JOB_CHANGED: "Xe này vừa có báo hỏng mới hoặc vừa được sửa xong. Bạn xem lại dòng này nhé.",
+  JOB_HELD: "Xe này đang có người khác làm. Bạn bấm lại để xem là ai nhé.",
   ALERT_NOT_LONG_TRIP: "Cảnh báo này không phải chuyến quá lâu.",
   DAMAGE_REPORT_CLOSED: "Phiếu này đã đóng nên không sửa được nữa.",
   DAMAGE_REPORT_TAKEN: "Phiếu này đã có người khác nhận.",

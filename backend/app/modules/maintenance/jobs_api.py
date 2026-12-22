@@ -31,7 +31,7 @@ AlertHandler = Annotated[CurrentUser, Depends(require(Perm.ALERT_HANDLE))]
 
 PAGE_SIZE = 50
 JobAction = Literal["send_repair", "finish_repair", "charge", "remind_return", "check", "done"]
-DoneKind = Literal["damage"] | AlertKind
+DoneKind = Literal["damage", "inspection"] | AlertKind
 
 
 class JobReportOut(BaseModel):
@@ -40,6 +40,8 @@ class JobReportOut(BaseModel):
     severity: DamageSeverity | None
     reporter_name: str | None
     created_at: datetime
+    assignee_id: uuid.UUID | None = Field(description="Người đang giữ phiếu")
+    assignee_name: str | None
 
 
 class JobTripOut(BaseModel):
@@ -84,7 +86,9 @@ class ChargeOut(BaseModel):
 
 class DoneJobOut(BaseModel):
     id: uuid.UUID
-    kind: DoneKind = Field(description='Loại Cảnh báo, hoặc "damage" với Báo hỏng')
+    kind: DoneKind = Field(
+        description='Loại Cảnh báo; "damage" với Báo hỏng; "inspection" với lần kiểm Xe'
+    )
     vehicle_id: uuid.UUID
     vehicle_code: str
     vehicle_type: VehicleType
@@ -125,6 +129,25 @@ class StepIn(BaseModel):
     edit: ReportEditIn | None = Field(
         default=None, description="Phần vừa sửa trên một phiếu, ghi và hoàn tác cùng bước"
     )
+    takeover: bool = Field(
+        default=False,
+        description="finish: đã xác nhận làm thay người đang giữ việc; thiếu thì 409 JOB_HELD",
+    )
+    note: Annotated[str | None, Field(max_length=2000)] = Field(
+        default=None, description="finish: kết quả của lần kiểm Xe"
+    )
+
+
+class FaultIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    category: DamageCategory
+    severity: DamageSeverity
+    note: Annotated[str, Field(max_length=2000)] = ""
+
+
+class FaultOut(BaseModel):
+    report_id: uuid.UUID
 
 
 class StepOut(BaseModel):
@@ -169,6 +192,8 @@ async def list_jobs(session: SessionDep, _: Watcher) -> list[JobOut]:
                         severity=DamageSeverity(r.severity) if r.severity else None,
                         reporter_name=r.reporter_name,
                         created_at=r.created_at,
+                        assignee_id=r.assignee_id,
+                        assignee_name=r.assignee_name,
                     )
                     for r in j.reports
                 ],
@@ -214,7 +239,7 @@ async def list_done_jobs(
         items=[
             DoneJobOut(
                 id=i.id,
-                kind="damage" if i.kind == "damage" else AlertKind(i.kind),
+                kind=i.kind if i.kind in ("damage", "inspection") else AlertKind(i.kind),
                 vehicle_id=i.vehicle_id,
                 vehicle_code=i.vehicle_code,
                 vehicle_type=VehicleType(i.vehicle_type),
@@ -241,9 +266,40 @@ async def repair_step(
     vehicle_id: uuid.UUID, body: StepIn, session: SessionDep, user: Repairer
 ) -> StepOut:
     async with session.begin():
-        step = jobs.send_repair if body.action == "send" else jobs.finish_repair
         edit = jobs.ReportEdit(**body.edit.model_dump()) if body.edit else None
-        return StepOut(at=await step(session, vehicle_id, user, seen=body.report_ids, edit=edit))
+        if body.action == "send":
+            at = await jobs.send_repair(session, vehicle_id, user, seen=body.report_ids, edit=edit)
+        else:
+            at = await jobs.finish_repair(
+                session,
+                vehicle_id,
+                user,
+                seen=body.report_ids,
+                edit=edit,
+                takeover=body.takeover,
+                note=body.note,
+            )
+        return StepOut(at=at)
+
+
+@staff.post(
+    "/vehicles/{vehicle_id}/check/fault",
+    response_model=FaultOut,
+    summary="Kiểm Xe thấy hỏng: ghi phiếu Báo hỏng cho người kiểm, Xe vẫn ngừng cho thuê",
+)
+async def report_check_fault(
+    vehicle_id: uuid.UUID, body: FaultIn, session: SessionDep, user: Repairer
+) -> FaultOut:
+    async with session.begin():
+        report_id = await jobs.report_fault(
+            session,
+            vehicle_id,
+            user,
+            category=body.category,
+            severity=body.severity,
+            note=body.note,
+        )
+    return FaultOut(report_id=report_id)
 
 
 @staff.post(

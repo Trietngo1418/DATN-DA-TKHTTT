@@ -212,3 +212,29 @@ def test_xe_vua_mo_khoa_duoc_bao_dung_yen_thi_khong_tu_chay(routes) -> None:
         for i in range(wait + 1, wait + 30):
             v.step(T0 + timedelta(seconds=i))
         assert v.position == at and v.speed_kmh == 0 and not v.manual
+
+
+def test_doi_xe_dung_yen_o_cho_moi_va_bao_ngay(routes) -> None:
+    async def main() -> None:
+        f, _ = make_fleet(routes)
+        await start(f)
+        f.on_control(contract.FLEET_TOPIC, json.dumps(fleet_msg(2)).encode())
+        code, v = next(iter(f.vehicles.items()))
+        v.send_now = False
+        msg = {
+            "v": 1,
+            "id": "p1",
+            "code": code,
+            "device_code": v.device_code,
+            "lon": KTX[0] + 0.002,
+            "lat": KTX[1],
+        }
+        f.on_control(contract.PLACE_TOPIC, json.dumps(msg).encode())
+        assert v.position == (KTX[0] + 0.002, KTX[1]) and v.send_now
+        assert v.ride is None and v.speed_kmh == 0
+        # Tin trùng, sai thiết bị, thiếu tọa độ: bỏ.
+        for bad in ({}, {"id": "p2", "device_code": "dev-x"}, {"id": "p3", "lat": None}):
+            f.on_control(contract.PLACE_TOPIC, json.dumps({**msg, "lon": KTX[0], **bad}).encode())
+            assert v.position == (KTX[0] + 0.002, KTX[1])
+
+    asyncio.run(main())

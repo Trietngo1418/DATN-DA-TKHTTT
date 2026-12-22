@@ -46,6 +46,7 @@ export const SCENE_TEXT = {
     need: (when: string) => `Cần lúc ${when}`,
     needShort: (need: number, gap: number) => `${need} · thiếu ${gap}`,
     here: "Xe đang ở bãi",
+    check: "Sẵn sàng, nên kiểm",
     empty: "Không có xe nào ở bãi.",
     battery: (pct: number) => `pin ${pct}%`,
     toOps: "Xem dự báo cả ngày",

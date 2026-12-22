@@ -31,6 +31,7 @@ export function StationPanel({
   station,
   vehicles,
   damage,
+  risky,
   lot,
   when,
   onPickVehicle,
@@ -41,6 +42,8 @@ export function StationPanel({
   vehicles: readonly StaffVehicle[];
   /** Phiếu hỏng đang mở theo xe: xe hỏng không tính là dùng được. */
   damage: ReadonlyMap<string, WorkItem>;
+  /** Xe AI xếp vào nhóm dễ hỏng: vẫn thuê được nhưng nên kiểm trước, không chở đi. */
+  risky: ReadonlySet<string>;
   /** Số xe cần của bãi ở khung đang nêu bên trái, và khung đó ("15h"). */
   lot: Lot | null;
   when: string | null;
@@ -48,6 +51,10 @@ export function StationPanel({
   onClose: () => void;
 }) {
   const strip = useStrip();
+  const check = (v: StaffVehicle) => risky.has(v.id) && carState(v, damage) === "usable";
+  // Xe có chuyện đứng trước: hỏng, rồi cần kiểm, rồi xe thường.
+  const order = (v: StaffVehicle) => (damage.has(v.id) ? 0 : check(v) ? 1 : 2);
+  const listed = [...vehicles].sort((a, b) => order(a) - order(b));
   const available = vehicles.filter((v) => carState(v, damage) === "usable").length;
   const empty =
     available === 0 && strip.data?.k2?.station_id === station.id && strip.data.k2.minutes != null
@@ -89,7 +96,7 @@ export function StationPanel({
         <p className="mt-1 text-body-md text-ink-secondary">{T.empty}</p>
       ) : (
         <ul className="mt-1 flex max-h-[220px] flex-col overflow-y-auto">
-          {vehicles.map((v) => (
+          {listed.map((v) => (
             <li key={v.id}>
               <button
                 type="button"
@@ -100,7 +107,11 @@ export function StationPanel({
                   aria-hidden
                   className={cn(
                     "size-2.5 shrink-0 rounded-full",
-                    damage.has(v.id) ? "bg-danger-strong" : STATUS_DOT[v.status],
+                    damage.has(v.id)
+                      ? "bg-danger-strong"
+                      : check(v)
+                        ? "bg-warning"
+                        : STATUS_DOT[v.status],
                   )}
                 />
                 <span className="font-medium">{v.code}</span>
@@ -113,7 +124,7 @@ export function StationPanel({
                   </span>
                 ) : (
                   <span className="ml-auto text-ink-secondary">
-                    {VEHICLE_STATUS_TEXT[v.status]}
+                    {check(v) ? T.check : VEHICLE_STATUS_TEXT[v.status]}
                   </span>
                 )}
               </button>

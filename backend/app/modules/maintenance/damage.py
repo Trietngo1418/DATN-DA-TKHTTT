@@ -148,6 +148,37 @@ async def submit(
     return r, code
 
 
+async def file_by_staff(
+    session: AsyncSession,
+    vehicle_id: uuid.UUID,
+    user: CurrentUser,
+    *,
+    category: DamageCategory,
+    severity: DamageSeverity,
+    note: str,
+) -> uuid.UUID:
+    """Nhân viên kiểm Xe thấy hỏng: phiếu do chính người đó báo, giữ và đang xử lý; không ảnh nên
+    AI không phân loại (chỉ `damage_report_created` mới gọi AI). Giao dịch của người gọi."""
+    now = clock.now()
+    r = DamageReport(
+        vehicle_id=vehicle_id,
+        reporter_id=user.id,
+        description=note.strip(),
+        reported_category=category.value,
+        category=category.value,
+        severity=severity.value,
+        status=DamageStatus.IN_PROGRESS.value,
+        assignee_id=user.id,
+        claimed_at=now,
+        created_at=now,
+        updated_at=now,
+    )
+    session.add(r)
+    await session.flush()
+    _emit(session, "maintenance.damage_report_changed", r, await _vehicle_code(session, vehicle_id))
+    return r.id
+
+
 async def _trip_for(
     session: AsyncSession, renter_id: uuid.UUID, vehicle_id: uuid.UUID, trip_id: uuid.UUID | None
 ) -> uuid.UUID | None:
@@ -330,7 +361,8 @@ async def update(
     code = await _vehicle_code(session, r.vehicle_id)
     if _major_open(r.severity, r.status) and not was_major_open:
         await on_major(session, r, by=user.id)
-    if "status" in changes and r.status == DamageStatus.RESOLVED.value:
+    # Nhân viên tự đóng phiếu mình ghi lúc kiểm thì không cần báo lại cho chính mình.
+    if "status" in changes and r.status == DamageStatus.RESOLVED.value and r.reporter_id != user.id:
         await support.notify(
             session,
             NotificationKind.DAMAGE_RESOLVED,

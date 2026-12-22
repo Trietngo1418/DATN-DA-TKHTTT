@@ -46,6 +46,11 @@ def install(bridge: MqttBridge, sm: async_sessionmaker[AsyncSession]) -> None:
         # Sau commit, bus chạy handler async thành task: phát lại danh sách, không chặn người gọi.
         await service.publish_fleet(sm)
 
+    async def on_vehicle_placed(ev: fleet_events.Event) -> None:
+        # Nhân viên kéo Xe sang chỗ mới: Xe ảo phải đứng theo, không thì bản tin kế tiếp kéo Xe về.
+        if isinstance(ev.data, fleet_events.VehiclePlaced):
+            service.publish_place(ev.data)
+
     async def on_trip_destination(ev: events.Event) -> None:
         # Chuyến của Xe ảo vừa bắt đầu hoặc vừa đổi điểm đến. Scooter ở Cơ sở N do người thuê tự
         # lái nên đứng yên; Xe không có màn lái (xe đạp, Cơ sở khác) và khách mô phỏng thì tự chạy.
@@ -70,6 +75,7 @@ def install(bridge: MqttBridge, sm: async_sessionmaker[AsyncSession]) -> None:
     rides.set_jump_scale(jump_scale)
     _unsubscribe = [
         fleet_events.subscribe("fleet.catalog_changed", on_catalog_changed),
+        fleet_events.subscribe("fleet.vehicle_placed", on_vehicle_placed),
         events.subscribe("trips.trip_started", on_trip_destination),
         events.subscribe("trips.destination_changed", on_trip_destination),
     ]

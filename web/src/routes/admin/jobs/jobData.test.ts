@@ -8,6 +8,7 @@ import {
   jobPath,
   jobText,
   needsHand,
+  otherHolders,
   readFilter,
   stepLabel,
   writeFilter,
@@ -23,6 +24,8 @@ const report = (over: Partial<Job["reports"][number]> = {}): Job["reports"][numb
   severity: "major",
   reporter_name: "Nguyễn Quốc Nam",
   created_at: ago(8 * DAY),
+  assignee_id: null,
+  assignee_name: null,
   ...over,
 });
 
@@ -68,6 +71,25 @@ describe("việc của ai", () => {
     const idle = job({ todo: false, reports: [], assignee_id: "me" });
     expect([needsHand(idle), isMine(idle, "me")]).toEqual([true, false]);
     expect(needsHand({ ...idle, checking: true })).toBe(false);
+  });
+});
+
+describe("việc người khác đang giữ", () => {
+  const an = { assignee_id: "an", assignee_name: "An" };
+  it("đóng phiếu của người khác thì hỏi lại; phiếu của mình, phiếu chưa ai nhận thì không", () => {
+    const j = job({
+      action: "finish_repair",
+      todo: false,
+      reports: [report(an), report({ id: "r2", ...an }), report({ id: "r3" })],
+    });
+    expect(otherHolders(j, "me")).toEqual(["An"]);
+    expect(otherHolders(j, "an")).toEqual([]);
+    expect(otherHolders({ ...j, action: "send_repair" }, "me")).toEqual([]);
+  });
+  it("đang kiểm thì hỏi lại; xe chỉ còn chờ cho thuê lại thì ai cũng bấm được", () => {
+    const j = job({ action: "finish_repair", todo: false, reports: [], checking: true, ...an });
+    expect(otherHolders(j, "me")).toEqual(["An"]);
+    expect(otherHolders({ ...j, checking: false }, "me")).toEqual([]);
   });
 });
 
@@ -179,7 +201,7 @@ describe("đường dẫn", () => {
   it("dòng xe hỏng mở phiếu, còn lại mở xe trên bản đồ", () => {
     expect(jobPath(job())).toBe("/admin/viec-can-lam?phieu=r1");
     expect(jobPath(alert({ alert_kind: "offline" }))).toBe("/admin?xe=v4");
-    expect(jobPath(job({ reports: [], checking: true }))).toBe("/admin/xe?xe=v4");
+    expect(jobPath(job({ reports: [], checking: true }))).toBe("/admin/viec-can-lam?kiem=v4");
     expect(jobPath(alert({ alert_kind: "low_battery" }))).toBe("/admin/xe?xe=v4");
   });
 

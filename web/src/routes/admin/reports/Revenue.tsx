@@ -11,7 +11,8 @@ import { formatDecimal, formatMoney, formatNumber, formatPercentFromRatio } from
 import { cn } from "@/lib/utils";
 import { ADMIN_PATHS } from "../nav";
 import { Card, tableClass, tdClass, thClass } from "../ui";
-import { DailyBars } from "./decisionCharts";
+import { TipBody, useChartTip } from "./ChartTip";
+import { DailyBars, isWeekend } from "./decisionCharts";
 import { downloadRevenueXlsx, useReportFilters, useRevenue } from "./queries";
 import { ReportsFrame } from "./Reports";
 import {
@@ -26,6 +27,12 @@ import {
 import { Lead, Num, OutlineLink, Rule, SectionHead, Sheet } from "./sheet";
 
 const pct = (r: number) => formatPercentFromRatio(Math.abs(r));
+const weekdayName = (d: string) => {
+  const s = new Intl.DateTimeFormat("vi-VN", { weekday: "long", timeZone: "UTC" }).format(
+    new Date(`${d}T00:00:00Z`),
+  );
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+};
 const lower = (t: keyof typeof VEHICLE_TYPE_TEXT) => VEHICLE_TYPE_TEXT[t].toLowerCase();
 // Dưới 1% mới nói "gần bằng": số phần trăm luôn khớp với hình chênh lệch bên dưới.
 const FLAT = 0.01;
@@ -196,7 +203,24 @@ function Daily({
         from={from}
         label={V.dailyLabel}
         text={{ weekday: V.weekday, weekend: V.weekend, avg: (v) => formatMoney(Math.round(v)) }}
-        tip={(d) => V.dailyTip(shortDay(d.day), formatMoney(d.total))}
+        tip={(d, max, avg) => (
+          <TipBody
+            name={weekdayName(d.day)}
+            note={shortDay(d.day)}
+            value={formatMoney(d.total)}
+            share={d.total / max}
+            tone={d.day >= from ? undefined : "bg-ink-tertiary"}
+            mark={avg === null ? null : avg / max}
+            compare={
+              avg === null
+                ? null
+                : {
+                    label: V.tipAvg(isWeekend(d.day) ? V.weekend : V.weekday),
+                    value: formatMoney(Math.round(avg)),
+                  }
+            }
+          />
+        )}
         tickText={moneyTick}
         dayText={shortDay}
       />
@@ -223,6 +247,7 @@ function PriceTable({
   /** "Hôm nay" ít chuyến: không rút ra "gấp mấy lần". */
   conclude: boolean;
 }) {
+  const hover = useChartTip();
   const rows = r.by_type
     .filter((t) => t.trips > 0)
     .map((t) => ({ t, perTrip: t.fares / t.trips }))
@@ -304,7 +329,15 @@ function PriceTable({
                       return v > 0 ? (
                         <span
                           key={p.key}
-                          title={`${V.from[p.key]} ${pct(v)}`}
+                          {...hover.on(`${t.vehicle_type}-${p.key}`, () => (
+                            <TipBody
+                              name={VEHICLE_TYPE_TEXT[t.vehicle_type]}
+                              note={V.from[p.key]}
+                              value={formatMoney(t[p.field])}
+                              share={v}
+                              compare={{ label: V.tipShare, value: pct(v) }}
+                            />
+                          ))}
                           className={cn(
                             "flex items-center justify-center overflow-hidden rounded-xs text-body-md num",
                             p.tone,
@@ -325,6 +358,7 @@ function PriceTable({
           })}
         </tbody>
       </table>
+      {hover.node}
     </section>
   );
 }

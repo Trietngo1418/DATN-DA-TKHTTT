@@ -125,6 +125,13 @@ async def station_at(
     return (row[0], row[1]) if row else None
 
 
+async def nearest_campus(session: AsyncSession, lon: float, lat: float) -> uuid.UUID:
+    """Cơ sở có tâm gần điểm nhất (Xe đứng ngoài mọi Bãi vẫn phải thuộc một Cơ sở)."""
+    point = _point_from(lon, lat)
+    stmt = select(Campus.id).order_by(Campus.center.op("<->")(point)).limit(1)
+    return (await session.execute(stmt)).scalar_one()
+
+
 def parked_in_station(vehicle_location: Any) -> Any:
     """Điều kiện SQL: vị trí Xe nằm trong bán kính Bãi (`Station` trong câu select). Đếm Xe đỗ ở bãi
     theo vị trí thật, không theo bãi đăng ký `vehicle.station_id`."""

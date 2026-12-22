@@ -14,6 +14,7 @@ import { StateTag } from "@/components/StateTag";
 import { SHELL_TEXT, VEHICLES_TEXT as T } from "@/copy/admin";
 import { DAMAGE_SEVERITY_TEXT } from "@/copy/damage";
 import { JOBS_TEXT, PART_TEXT } from "@/copy/jobs";
+import { MOVE_TEXT } from "@/copy/moveCar";
 import { capFirst, stationShort } from "@/copy/reportDecide";
 import { VEHICLE_STATUS_TEXT, VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { MAINTENANCE_BLOCK_TEXT, PANEL_TEXT } from "@/copy/vehiclePanel";
@@ -26,20 +27,20 @@ import { SOFT_DISABLED, useVehicleCommands } from "../fleet/vehicleCommands";
 import { adminErrorText } from "../forms";
 import { JobButton } from "../jobs/JobButton";
 import { JobSay } from "../jobs/JobSay";
-import { faultText, type Job, jobText, mapPath, reportPath } from "../jobs/jobData";
+import { checkPath, faultText, type Job, jobText, mapPath, reportPath } from "../jobs/jobData";
 import { stepError, useStartStep } from "../jobs/queries";
 import { useFrom } from "../jobs/useFrom";
 import { adminKeys, usePermissions } from "../queries";
 import { type StaffTrip, tripMinutes } from "../renters/renterData";
 import { useFailureRisk } from "../risk/queries";
-import { damageSpots } from "../risk/riskData";
+import { damageSpots, toCheck } from "../risk/riskData";
 import { MENU_BOX, MENU_ITEM, usePerms } from "../shell";
 import { tripPath } from "../trips/tripData";
 import { Card } from "../ui";
 import { vehiclePath } from "./hooks";
 import { printLabel } from "./QrLabel";
 import { VehicleDialog } from "./VehicleDialog";
-import { carMood, hasBattery } from "./vehicleData";
+import { carMood, hasBattery, NO_STATION } from "./vehicleData";
 
 const TRIO = cn("w-full whitespace-nowrap px-1.5 text-body-md", SOFT_DISABLED);
 
@@ -51,6 +52,8 @@ export function CarPanel({
   onRetryJobs,
   now,
   onDone,
+  lots,
+  onMove,
   onRemoved,
 }: {
   car: StaffVehicle;
@@ -62,6 +65,9 @@ export function CarPanel({
   now: number;
   /** Vừa làm xong một bước: ô xe sáng lên một nhịp. */
   onDone: () => void;
+  /** Các bãi chuyển xe tới được; không có quyền hoặc xe đang có người đi thì undefined. */
+  lots: readonly { id: string; name: string }[] | undefined;
+  onMove: (stationId: string) => void;
   onRemoved: () => void;
 }) {
   const panel = useVehiclePanel(car.id);
@@ -79,7 +85,13 @@ export function CarPanel({
         {VEHICLE_TYPE_TEXT[car.vehicle_type]} · {station ?? T.noStation}
         {real}
       </p>
-      <MoreMenu car={car} onEdit={() => setEditing(true)} onRemove={() => setAsking(true)} />
+      <MoreMenu
+        car={car}
+        lots={lots?.filter((l) => l.id !== car.station_id && l.id !== NO_STATION)}
+        onMove={onMove}
+        onEdit={() => setEditing(true)}
+        onRemove={() => setAsking(true)}
+      />
       {asking ? (
         <RemoveCar car={car} onCancel={() => setAsking(false)} onRemoved={onRemoved} />
       ) : null}
@@ -135,6 +147,7 @@ function State({
 }) {
   const me = usePermissions().data?.user_id ?? null;
   const [main, ...rest] = jobs;
+  const risky = toCheck(useFailureRisk().data).some((i) => i.vehicle_id === car.id);
   const trip = panel?.trip;
   const riding = trip
     ? PANEL_TEXT.tripOf(
@@ -204,7 +217,7 @@ function State({
         </StateTag>
       </Say>
     );
-  return <Say meta={T.readyMeta(pct)}>{T.ready}</Say>;
+  return <Say meta={risky ? T.riskMeta : T.readyMeta(pct)}>{T.ready}</Say>;
 }
 
 function Say({ children, meta }: { children: ReactNode; meta: ReactNode }) {
@@ -255,6 +268,7 @@ function JobBlock({
       {job.checking ? <Faults vehicleId={job.vehicle_id} /> : null}
       <JobButton job={job} primary={primary} className="mt-3.5" onDone={onDone} />
       <Tickets job={job} />
+      {job.checking ? <SlipLink vehicleId={job.vehicle_id} /> : null}
     </>
   );
 }
@@ -273,6 +287,27 @@ function Faults({ vehicleId }: { vehicleId: string }) {
   );
 }
 
+const SLIP_ROW =
+  "-mx-2 flex items-center justify-between gap-2 rounded-sm px-2 py-2.5 text-body-md text-ink no-underline num hover:bg-mist";
+
+/** Phiếu kiểm của xe đang được đưa đi kiểm: ghi kết quả, hoặc ghi phiếu sửa khi thấy hỏng. */
+function SlipLink({ vehicleId }: { vehicleId: string }) {
+  const { from } = useFrom();
+  if (!usePerms().has("damage.handle")) return null;
+  return (
+    <div className="mt-3 border-line border-y">
+      <Link
+        to={checkPath(vehicleId)}
+        state={{ from: withCar(from, vehicleId) }}
+        className={cn(SLIP_ROW, "font-medium")}
+      >
+        {JOBS_TEXT.slip.open}
+        <Icon name="chev" size={18} className="shrink-0 text-ink-tertiary" />
+      </Link>
+    </div>
+  );
+}
+
 /** Các phiếu hỏng đang mở của xe: bấm là mở phiếu, xong thì quay lại đúng xe này. */
 function Tickets({ job }: { job: Job }) {
   const from = useFrom();
@@ -287,7 +322,7 @@ function Tickets({ job }: { job: Job }) {
             // Xe mở sẵn không nằm trên URL: ghi rõ để quay về vẫn đúng xe.
             state={{ from: withCar(from.from, job.vehicle_id) }}
             aria-label={`${PANEL_TEXT.openDamage}, ${faultText([r.category])}`}
-            className="-mx-2 flex items-center justify-between gap-2 rounded-sm px-2 py-2.5 text-body-md text-ink no-underline num hover:bg-mist"
+            className={SLIP_ROW}
           >
             <span>
               <span className="font-medium">{PANEL_TEXT.openDamage}</span>
@@ -471,10 +506,14 @@ function Trips({ car }: { car: StaffVehicle }) {
 
 function MoreMenu({
   car,
+  lots,
+  onMove,
   onEdit,
   onRemove,
 }: {
   car: StaffVehicle;
+  lots: readonly { id: string; name: string }[] | undefined;
+  onMove: (stationId: string) => void;
   onEdit: () => void;
   onRemove: () => void;
 }) {
@@ -494,6 +533,29 @@ function MoreMenu({
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={6} className={MENU_BOX}>
+          {lots?.length ? (
+            <DropdownMenu.Sub>
+              <DropdownMenu.SubTrigger
+                className={cn(MENU_ITEM, "justify-between gap-3 data-[state=open]:bg-mist")}
+              >
+                {MOVE_TEXT.menu}
+                <Icon name="chev" size={18} className="text-ink-tertiary" />
+              </DropdownMenu.SubTrigger>
+              <DropdownMenu.Portal>
+                <DropdownMenu.SubContent sideOffset={6} collisionPadding={8} className={MENU_BOX}>
+                  {lots.map((l) => (
+                    <DropdownMenu.Item
+                      key={l.id}
+                      className={MENU_ITEM}
+                      onSelect={() => onMove(l.id)}
+                    >
+                      {l.name}
+                    </DropdownMenu.Item>
+                  ))}
+                </DropdownMenu.SubContent>
+              </DropdownMenu.Portal>
+            </DropdownMenu.Sub>
+          ) : null}
           <DropdownMenu.Item className={MENU_ITEM} onSelect={() => printLabel(car.id, car.code)}>
             {T.printQr}
           </DropdownMenu.Item>

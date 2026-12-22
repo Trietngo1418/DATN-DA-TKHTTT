@@ -19,6 +19,7 @@ import { useFleet, useFleetStream, usePermissions } from "../queries";
 import { AdminToolbar, usePerms } from "../shell";
 import { Card, ListCard } from "../ui";
 import { CarPanel, stationLabel } from "./CarPanel";
+import { canMoveCar, useLotDrag, useMoveCar } from "./moveCar";
 import { VehicleDialog } from "./VehicleDialog";
 import {
   carMood,
@@ -29,6 +30,7 @@ import {
   MOODS,
   type Mood,
   matches,
+  NO_STATION,
   readFilter,
   STEADY_MOODS,
   stationRows,
@@ -49,6 +51,9 @@ const MOOD_DOT: Record<Mood, string> = {
 
 const HEAD =
   "cursor-pointer rounded-xs px-2 text-left hover:bg-mist aria-pressed:text-ink aria-pressed:ring-1 aria-pressed:ring-ink aria-pressed:ring-inset";
+
+/** Hàng bãi nhận xe thả vào; hàng "Ngoài bãi" thì không. */
+const lotCell = (id: string) => (id === NO_STATION ? {} : { "data-lot": id });
 
 function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
@@ -71,6 +76,12 @@ export function Vehicles() {
   const now = useNow();
 
   const me = usePermissions().data?.user_id ?? null;
+  const mover = useMoveCar();
+  const drag = useLotDrag((car, stationId) => {
+    mover.move(car, { station_id: stationId });
+    setFlash(null);
+    window.requestAnimationFrame(() => setFlash(car.id));
+  });
 
   const byCar = useMemo(() => jobsByVehicle(jobs.data ?? []), [jobs.data]);
   const vehicles = fleet.data?.vehicles;
@@ -214,7 +225,13 @@ export function Vehicles() {
               ))}
               {rows.map((r) => (
                 <div key={r.id} className="contents">
-                  <div className="flex items-center border-line border-t py-3">
+                  <div
+                    {...lotCell(r.id)}
+                    className={cn(
+                      "flex items-center border-line border-t py-3 transition-colors",
+                      drag.over === r.id && "-ml-3 rounded-l-md bg-mint pl-3",
+                    )}
+                  >
                     <button
                       type="button"
                       aria-pressed={f.station === r.id}
@@ -230,9 +247,12 @@ export function Vehicles() {
                   {VEHICLE_TYPES.map((t, i) => (
                     <div
                       key={t}
+                      {...lotCell(r.id)}
                       className={cn(
-                        "grid min-h-[60px] grid-cols-1 content-center gap-1.5 border-line border-t py-2.5 xl:grid-cols-2",
+                        "grid min-h-[60px] grid-cols-1 content-center gap-1.5 border-line border-t py-2.5 transition-colors xl:grid-cols-2",
                         i < 2 && "pr-2.5 xl:pr-3.5",
+                        drag.over === r.id && "bg-mint",
+                        drag.over === r.id && i === 2 && "-mr-3 rounded-r-md pr-3",
                       )}
                     >
                       {r.cars[t].map((v) => (
@@ -246,6 +266,12 @@ export function Vehicles() {
                           mine={mine.has(v.id)}
                           dim={!hit(v, f)}
                           flash={flash === v.id}
+                          dragging={drag.carId === v.id}
+                          onDragStart={
+                            mover.allowed && canMoveCar(v)
+                              ? (e) => drag.start(e, v, r.id)
+                              : undefined
+                          }
                           onPick={() => set({ car: v.id })}
                         />
                       ))}
@@ -270,11 +296,14 @@ export function Vehicles() {
                 setFlash(null);
                 window.requestAnimationFrame(() => setFlash(picked.id));
               }}
+              lots={mover.allowed && canMoveCar(picked) ? rows : undefined}
+              onMove={(stationId) => mover.move(picked, { station_id: stationId })}
               onRemoved={() => set({ car: "" })}
             />
           ) : null}
         </div>
       )}
+      {drag.ghost}
       {adding ? (
         <VehicleDialog
           mode={{ kind: "new" }}
@@ -321,6 +350,8 @@ function CarChip({
   mine,
   dim,
   flash,
+  dragging,
+  onDragStart,
   onPick,
 }: {
   car: StaffVehicle;
@@ -331,6 +362,8 @@ function CarChip({
   mine: boolean;
   dim: boolean;
   flash: boolean;
+  dragging: boolean;
+  onDragStart: ((e: React.PointerEvent<HTMLElement>) => void) | undefined;
   onPick: () => void;
 }) {
   const battery = hasBattery(car.vehicle_type) ? `${Math.round(car.battery_pct)}%` : null;
@@ -347,6 +380,7 @@ function CarChip({
         ...(mine ? [JOBS_TEXT.mine] : []),
       )}
       onClick={onPick}
+      onPointerDown={onDragStart}
       className={cn(
         "flex h-8 min-w-0 cursor-pointer items-center justify-between gap-1 whitespace-nowrap rounded-sm px-2 text-body-sm text-ink-secondary num transition-opacity hover:bg-line",
         tag && "pr-[5px]",
@@ -357,7 +391,9 @@ function CarChip({
             : mood === "fixing"
               ? "bg-card ring-1 ring-line ring-inset"
               : "bg-mist",
+        onDragStart && "cursor-grab",
         dim && !selected && "opacity-[.22]",
+        dragging && "opacity-40",
         flash && "motion-safe:animate-[job-flash_1.6s_ease-out]",
       )}
     >

@@ -23,6 +23,7 @@ import {
   campusBounds,
   type LngLat,
 } from "./campuses";
+import { type DropPlace, installVehicleDrag } from "./dragVehicle";
 import { Glide } from "./glide";
 import { ensureMapRuntime } from "./protocol";
 import { placePins, stationBoardPin, stationPin, vehicleTag } from "./stations";
@@ -95,6 +96,16 @@ type MapViewProps = {
    * trình). Chỉ đọc lúc tạo bản đồ; bỏ qua khi có `initialView`.
    */
   initialBounds?: readonly [LngLat, LngLat];
+  /**
+   * Kéo thả xe tới chỗ mới (bản đồ đội xe): `codeOf` trả mã xe, null là xe không kéo được. Không truyền
+   * thì xe đứng yên.
+   */
+  vehicleDrag?: VehicleDrag;
+};
+
+export type VehicleDrag = {
+  codeOf: (vehicleId: string) => string | null;
+  onDrop: (vehicleId: string, to: DropPlace) => void;
 };
 
 const NO_TAGS: NonNullable<MapViewProps["vehicleTags"]> = [];
@@ -142,6 +153,7 @@ export function MapView({
   followOffset,
   initialBounds,
   glideMs,
+  vehicleDrag,
 }: MapViewProps) {
   // Không có WebGL 2 thì MapLibre ném lỗi lúc tạo bản đồ và làm sập cả trang: hiện câu báo thay bản đồ.
   const [webgl] = useState(hasWebGL);
@@ -446,6 +458,7 @@ export function MapView({
               s.board,
               () => onStation.current?.(s.id),
               (id) => onSelect.current?.(id),
+              s.id,
             )
           : stationPin(s, mode),
         anchor: "bottom",
@@ -520,6 +533,18 @@ export function MapView({
       for (const m of list) m.remove();
     };
   }, [ready, vehicleTags]);
+
+  const dragRef = useRef(vehicleDrag);
+  dragRef.current = vehicleDrag;
+  const canDrag = vehicleDrag !== undefined;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map || !canDrag) return;
+    return installVehicleDrag(map, {
+      codeOf: (id) => dragRef.current?.codeOf(id) ?? null,
+      onDrop: (id, to) => dragRef.current?.onDrop(id, to),
+    });
+  }, [ready, canDrag]);
 
   const zoom = (delta: number) => {
     const map = mapRef.current;

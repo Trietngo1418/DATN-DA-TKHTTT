@@ -273,9 +273,9 @@ def test_scooter_ra_ngoai_khuon_vien_co_canh_bao_xe_dap_sang_co_so_khac_thi_khon
 
 
 def test_xe_dap_theo_dung_tuyen_goi_y_thi_khong_ra_khoi_vung(run_db, fake_clock) -> None:
-    """Tuyến gợi ý của Chuyến lệch hành lang vẽ sẵn: đi theo thì không báo, bỏ tuyến thì báo."""
-    route = [(106.6700, 10.7700), (106.6720, 10.7700)]
-    on, off = (106.6710, 10.7702), (106.6710, 10.7730)
+    """Tuyến gợi ý của Chuyến ra ngoài vùng vẽ sẵn: đi theo thì không báo, bỏ tuyến thì báo."""
+    route = [(106.6700, 10.8000), (106.6720, 10.8000)]
+    on, off = (106.6710, 10.8002), (106.6710, 10.8030)
 
     async def body(sm):
         await _setup(sm)
