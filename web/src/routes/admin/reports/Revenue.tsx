@@ -51,8 +51,11 @@ function moneyTick(v: number): string {
 }
 
 const prevRevenue = (t: TypeRow) => t.prev_fares - t.prev_refunds;
-/** Đổi so với kỳ trước: "+8%", "−23%"; dưới nửa phần trăm là "0%". */
-const signed = (r: number) => `${r > 0.0005 ? "+" : r < -0.0005 ? "−" : ""}${pct(r)}`;
+/** Đổi so với kỳ trước: "+8%", "−23%"; gần như không đổi thì không dấu. */
+const signed = (r: number) => {
+  const sign = r > 0.0005 ? "+" : "";
+  return `${r < -0.0005 ? "−" : sign}${pct(r)}`;
+};
 
 function TypeName({ t }: { t: TypeRow["vehicle_type"] }) {
   return (
