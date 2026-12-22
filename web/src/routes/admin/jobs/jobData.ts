@@ -141,6 +141,19 @@ export function canStep(
   return j.action !== "done" || (!!me && j.assignee_id === me);
 }
 
+/** Máy chủ chỉ ngừng cho thuê xe giữa chuyến khi hỏng nặng; còn lại phải chờ trả xe. */
+export function waitsForTrip(
+  j: Pick<Job, "action" | "vehicle_status" | "reports">,
+  severity?: string | null,
+): boolean {
+  return (
+    j.action === "send_repair" &&
+    j.vehicle_status === "in_trip" &&
+    severity !== "major" &&
+    !j.reports.some((r) => r.severity === "major")
+  );
+}
+
 export const mapPath = (vehicleId: string) => `${ADMIN_PATHS.fleetMap}?xe=${vehicleId}`;
 export const reportPath = (id: string) => `${ADMIN_PATHS.jobs}?phieu=${id}`;
 

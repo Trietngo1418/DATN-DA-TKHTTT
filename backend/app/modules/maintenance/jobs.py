@@ -536,6 +536,14 @@ async def undo_repair(
         if last.ended_at is None:
             if last.started_by != user.id:
                 raise _gone()
+            # Vừa có báo hỏng nặng thì không mở cho thuê lại bằng đường hoàn tác.
+            if await manual.exit_blockers(session, vehicle_id):
+                raise AppError(
+                    "MAINTENANCE_BLOCKED",
+                    "major damage reported meanwhile",
+                    status_code=409,
+                    details={"reasons": [MaintenanceBlock.MAJOR_DAMAGE_OPEN.value]},
+                )
             # Bỏ hẳn dòng: khoảng bảo trì rỗng làm sai "từ lần bảo trì trước" của mô hình nguy cơ.
             await session.delete(last)
         else:

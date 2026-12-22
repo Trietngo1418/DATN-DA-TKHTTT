@@ -100,7 +100,7 @@ export function StationPanel({
                   aria-hidden
                   className={cn(
                     "size-2.5 shrink-0 rounded-full",
-                    damage.has(v.id) ? "bg-danger" : STATUS_DOT[v.status],
+                    damage.has(v.id) ? "bg-danger-strong" : STATUS_DOT[v.status],
                   )}
                 />
                 <span className="font-medium">{v.code}</span>

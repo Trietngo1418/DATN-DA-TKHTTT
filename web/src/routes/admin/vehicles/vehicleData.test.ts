@@ -95,6 +95,22 @@ describe("tình trạng và nhãn trong ô xe", () => {
     });
   });
 
+  it("hỏng nặng chưa ai nhận vẫn là hỏng dù đã ngừng cho thuê; đang chạy mà có chuyện thì nói ra", () => {
+    const held = car({ status: "maintenance" });
+    const bad = (todo: boolean) => job({ kind: "repair", todo, reports: [report("major")] });
+    expect(carMood(held, [bad(true)])).toBe("broken");
+    expect(carTag(held, [bad(true)], NOW)).toEqual({ text: "hỏng", tone: "urgent" });
+    expect(carMood(held, [bad(false)])).toBe("fixing");
+    const riding = car({ status: "in_trip" });
+    expect(carTag(riding, [], NOW)?.tone).toBe("run");
+    expect(carTag(riding, [bad(true)], NOW)).toEqual({ text: "hỏng", tone: "urgent" });
+    expect(carTag(riding, [job({ alert_kind: "offline" })], NOW)).toEqual({
+      text: "mất sóng",
+      tone: "off",
+    });
+    expect(carMood(riding, [bad(true)])).toBe("riding");
+  });
+
   it("thời lượng ngắn đủ vừa ô xe", () => {
     expect([shortSpan(0), shortSpan(59), shortSpan(60 * 47), shortSpan(60 * 49)]).toEqual([
       "1p",

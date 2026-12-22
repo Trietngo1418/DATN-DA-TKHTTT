@@ -38,7 +38,11 @@ export function jobsByVehicle(jobs: readonly Job[]): Map<string, Job[]> {
 /** Cùng luật với bản đồ đội xe (`carState`), tách xe đang sửa khỏi xe hỏng mà chưa ngừng cho thuê. */
 export function carMood(v: Pick<Car, "status">, jobs: readonly Job[] = []): Mood {
   if (v.status === "in_trip" || v.status === "reserved") return "riding";
-  if (v.status === "maintenance") return "fixing";
+  // Báo hỏng nặng tự ngừng cho thuê xe: chưa ai nhận sửa thì vẫn là xe đang hỏng.
+  if (v.status === "maintenance")
+    return jobs.some((j) => j.kind === "repair" && j.todo && j.reports.length > 0)
+      ? "broken"
+      : "fixing";
   if (jobs.some((j) => j.kind === "repair" && j.reports.length > 0)) return "broken";
   if (v.status === "offline") return "offline";
   if (v.status === "low_battery") return "low";
@@ -52,6 +56,9 @@ export function shortSpan(minutes: number): string {
   if (m < 48 * 60) return T.short.hours(Math.floor(m / 60));
   return T.short.days(Math.floor(m / (24 * 60)));
 }
+
+const brokenTone = (jobs: readonly Job[]): TagTone =>
+  jobs.every((j) => j.reports.every((r) => r.severity === "minor")) ? "fix" : "urgent";
 
 /** Nhãn màu trong ô xe; xe bình thường thì null (ô chỉ ghi phần trăm pin). */
 export function carTag(
@@ -72,11 +79,13 @@ export function carTag(
   const mood = carMood(v, jobs);
   if (mood === "fixing")
     return { text: jobs.some((j) => j.checking) ? T.tag.check : T.tag.fixing, tone: "fix" };
-  if (mood === "broken") {
-    const minor = jobs.every((j) => j.reports.every((r) => r.severity === "minor"));
-    return { text: T.tag.broken, tone: minor ? "fix" : "urgent" };
-  }
+  if (mood === "broken") return { text: T.tag.broken, tone: brokenTone(jobs) };
   if (visit) return { text: T.tag.check, tone: "fix" };
+  // Đang chạy mà hỏng hoặc mất kết nối: nhãn nói chuyện đó, nhóm lọc vẫn là "Đang chạy".
+  const hurt = jobs.find((j) => j.kind === "repair" && j.todo && j.reports.length > 0);
+  if (mood === "riding" && hurt) return { text: T.tag.broken, tone: brokenTone(jobs) };
+  if (mood === "riding" && jobs.some((j) => j.alert_kind === "offline"))
+    return { text: T.tag.offline, tone: "off" };
   if (mood === "riding")
     return { text: v.status === "reserved" ? T.tag.reserved : T.tag.riding, tone: "run" };
   if (mood === "offline") return { text: T.tag.offline, tone: "off" };

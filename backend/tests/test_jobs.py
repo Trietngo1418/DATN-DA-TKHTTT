@@ -525,3 +525,44 @@ def test_dua_di_kiem_khac_voi_xe_da_dong_het_phieu(run_db, now_clock, store) -> 
             assert (j["reports"], j["checking"]) == ([], False)
 
     run_db(body)
+
+
+@pytest.mark.req("FR-25")
+def test_hoan_tac_dua_di_kiem_khong_de_lai_khoang_bao_tri(run_db, now_clock, store) -> None:
+    async def body(sm):
+        hr, ha, hb = await _setup(sm)
+        v = await _vid(sm)
+        url = f"/api/v1/staff/vehicles/{v}/repair"
+        check = {"action": "send", "report_ids": []}
+
+        async def count() -> int:
+            async with sm() as s:
+                q = select(MaintenancePeriod).where(MaintenancePeriod.vehicle_id == v)
+                return len((await s.execute(q)).scalars().all())
+
+        async with client_for(sm) as c:
+            at = (await c.post(url, json=check, headers=ha)).json()["at"]
+            [j] = (await c.get(JOBS, headers=ha)).json()
+            assert (j["action"], j["checking"]) == ("finish_repair", True)
+            # Người khác bấm trùng: không mở thêm, và hoàn tác của họ không đụng khoảng này.
+            other = (await c.post(url, json=check, headers=hb)).json()["at"]
+            r = await c.post(f"{url}/undo", json={"since": other}, headers=hb)
+            assert (r.status_code, await count()) == (409, 1)
+            r = await c.post(f"{url}/undo", json={"since": at}, headers=ha)
+            assert r.status_code == 200, r.text
+            assert (await c.get(JOBS, headers=ha)).json() == []
+            assert await count() == 0
+
+            # Đang kiểm mà có báo hỏng nặng: hoàn tác không mở cho thuê lại.
+            at = (await c.post(url, json=check, headers=ha)).json()["at"]
+            rid = await _report(c, hr, "brake")
+            async with sm() as s, s.begin():
+                await s.execute(
+                    update(DamageReport)
+                    .where(DamageReport.id == uuid.UUID(rid))
+                    .values(severity="major")
+                )
+            r = await c.post(f"{url}/undo", json={"since": at}, headers=ha)
+            assert (r.status_code, r.json()["error"]["code"]) == (409, "MAINTENANCE_BLOCKED")
+
+    run_db(body)

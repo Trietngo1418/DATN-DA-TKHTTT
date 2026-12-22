@@ -154,15 +154,24 @@ async function startStep(
         ),
     };
   }
-  const move = (action: "enter" | "exit") =>
-    unwrap(
-      api.POST("/api/v1/staff/vehicles/{vehicle_id}/maintenance", {
-        params: { path },
-        body: { action },
-      }),
-    );
-  await move("enter");
-  return { text: T.did.stopped(v.code), undo: () => move("exit") };
+  // Đi đường "Đưa đi sửa" với danh sách phiếu rỗng: hoàn tác bỏ hẳn khoảng bảo trì, không để lại một
+  // lần sửa rỗng làm sai số liệu nguy cơ hỏng.
+  const { at } = await unwrap(
+    api.POST("/api/v1/staff/vehicles/{vehicle_id}/repair", {
+      params: { path },
+      body: { action: "send", report_ids: [] },
+    }),
+  );
+  return {
+    text: T.did.stopped(v.code),
+    undo: () =>
+      unwrap(
+        api.POST("/api/v1/staff/vehicles/{vehicle_id}/repair/undo", {
+          params: { path },
+          body: { since: at },
+        }),
+      ),
+  };
 }
 
 /** Làm bước kế tiếp của một việc. */

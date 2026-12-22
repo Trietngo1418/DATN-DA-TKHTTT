@@ -45,7 +45,8 @@ export function VehicleDialog({
 }) {
   const qc = useQueryClient();
   const stations = useStations();
-  const editing = mode.kind === "edit" ? mode.vehicle : null;
+  // Giữ bản lúc mở form: dữ liệu làm mới giữa chừng không được biến ô chưa sửa thành ô đã sửa.
+  const [editing] = useState(mode.kind === "edit" ? mode.vehicle : null);
   const [draft, setDraft] = useState<VehicleDraft>(
     editing
       ? {

@@ -2,7 +2,7 @@
 // cột là loại xe; mỗi ô xe ghi phần trăm pin, chỉ xe có chuyện mới mang nhãn màu (`lib/stateTag`). Lọc
 // thì xe khác mờ đi tại chỗ, không đổi bố cục. Bấm một xe: khung phải nói xe đang bị gì và một nút của
 // bước kế tiếp. Bộ lọc và xe đang mở nằm trên URL.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
@@ -83,8 +83,9 @@ export function Vehicles() {
   // Chưa chọn xe: mở sẵn xe có việc gấp nhất. Ghi lại lựa chọn để làm xong việc không nhảy sang xe khác.
   const [first, setFirst] = useState("");
   useEffect(() => {
-    if (first || !vehicles?.length || jobs.isPending) return;
+    if (!vehicles?.length || jobs.isPending) return;
     const ids = new Set(vehicles.map((v) => v.id));
+    if (ids.has(first)) return; // xe vừa bị xóa thì chọn lại
     setFirst(jobs.data?.find((j) => ids.has(j.vehicle_id))?.vehicle_id ?? ordered[0]?.id ?? "");
   }, [first, vehicles, jobs.isPending, jobs.data, ordered]);
 
@@ -129,7 +130,7 @@ export function Vehicles() {
               ...shown.map((m) => ({
                 value: m,
                 label: T.mood[m],
-                count: vehicles && !jobs.isPending ? counts[m] : undefined,
+                count: vehicles && jobs.data ? counts[m] : undefined,
                 icon: (
                   <span
                     aria-hidden
@@ -141,14 +142,10 @@ export function Vehicles() {
             className="flex-nowrap gap-1"
           />
         </div>
-        <input
-          type="search"
-          value={params.get("q") ?? ""}
-          placeholder={T.search}
-          aria-label={T.search}
-          onChange={(e) => set({ q: e.target.value })}
-          className="h-11 w-[150px] rounded-nav border-0 bg-card px-[18px] text-body-md text-ink uppercase num placeholder:normal-case placeholder:text-ink-tertiary"
-        />
+        <CodeSearch value={f.q} onChange={(q) => set({ q })} />
+        <span className="sr-only" aria-live="polite">
+          {vehicles && (f.q || f.mood || f.type || f.station) ? T.found(hits(f).length) : null}
+        </span>
         {canEdit ? (
           <Button variant="ghost" size="md" onClick={() => setAdding(true)}>
             {T.add}
@@ -214,6 +211,7 @@ export function Vehicles() {
                         <CarChip
                           key={v.id}
                           car={v}
+                          station={r.name}
                           tag={carTag(v, byCar.get(v.id) ?? [], now)}
                           mood={moodOf(v)}
                           selected={v.id === picked?.id}
@@ -235,16 +233,15 @@ export function Vehicles() {
               station={stationLabel(
                 fleet.data?.stations.find((s) => s.id === picked.station_id)?.name,
               )}
-              jobs={byCar.get(picked.id) ?? []}
+              jobs={jobs.data ? (byCar.get(picked.id) ?? []) : undefined}
+              jobsError={jobs.isError}
+              onRetryJobs={() => void jobs.refetch()}
               now={now}
               onDone={() => {
                 setFlash(null);
                 window.requestAnimationFrame(() => setFlash(picked.id));
               }}
-              onRemoved={() => {
-                setFirst("");
-                set({ car: "" });
-              }}
+              onRemoved={() => set({ car: "" })}
             />
           ) : null}
         </div>
@@ -263,8 +260,32 @@ export function Vehicles() {
   );
 }
 
+/** Ô tìm giữ chữ đang gõ ở máy: URL đổi chậm hơn phím bấm, lấy lại từ URL thì rơi chữ. */
+function CodeSearch({ value, onChange }: { value: string; onChange: (q: string) => void }) {
+  const [typed, setTyped] = useState(value);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (document.activeElement !== ref.current) setTyped(value);
+  }, [value]);
+  return (
+    <input
+      ref={ref}
+      type="search"
+      value={typed}
+      placeholder={T.search}
+      aria-label={T.search}
+      onChange={(e) => {
+        setTyped(e.target.value);
+        onChange(e.target.value);
+      }}
+      className="h-11 w-[150px] rounded-nav border-0 bg-card px-[18px] text-body-md text-ink uppercase num placeholder:normal-case placeholder:text-ink-tertiary"
+    />
+  );
+}
+
 function CarChip({
   car,
+  station,
   tag,
   mood,
   selected,
@@ -273,6 +294,7 @@ function CarChip({
   onPick,
 }: {
   car: StaffVehicle;
+  station: string;
   tag: ReturnType<typeof carTag>;
   mood: Mood;
   selected: boolean;
@@ -286,7 +308,7 @@ function CarChip({
     <button
       type="button"
       aria-pressed={selected}
-      aria-label={T.carLabel(car.code, tag && mood === "low" ? `${state} ${tag.text}` : state)}
+      aria-label={T.carLabel(car.code, station, state, ...(tag ? [tag.text] : []))}
       onClick={onPick}
       className={cn(
         "flex h-8 min-w-0 cursor-pointer items-center justify-between gap-1 whitespace-nowrap rounded-sm px-2 text-body-sm text-ink-secondary num transition-opacity hover:bg-line",

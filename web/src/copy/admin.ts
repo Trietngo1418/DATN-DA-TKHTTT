@@ -716,7 +716,8 @@ export const VEHICLES_TEXT = {
     days: (n: number) => `${n} ngày`,
   },
   table: "Xe theo bãi và loại xe",
-  carLabel: (code: string, state: string) => `${code}, ${state}`,
+  carLabel: (code: string, ...rest: string[]) => [code, ...rest].join(", "),
+  found: (n: number) => `${n} xe`,
   panel: (code: string) => `Xe ${code}`,
   ready: "Sẵn sàng cho thuê",
   readyMeta: (pct: number | null) =>
