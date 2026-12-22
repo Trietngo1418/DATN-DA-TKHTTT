@@ -23,6 +23,7 @@ import { TrackMap } from "../money/TrackMap";
 import { ADMIN_PATHS } from "../nav";
 import { AdminToolbar, usePerms } from "../shell";
 import { linkClass as backLinkClass, Card, CardTitle } from "../ui";
+import { tripKey, useTrip } from "./queries";
 import {
   type TripDetail as Detail,
   minutesOf,
@@ -32,7 +33,6 @@ import {
   verdictText,
 } from "./tripData";
 
-const tripKey = (id: string) => ["staff", "trip", id] as const;
 const PHOTO_KINDS: readonly PhotoKind[] = ["return", "helmet"];
 
 function at(iso: string): string {
@@ -42,11 +42,7 @@ function at(iso: string): string {
 export function TripDetail() {
   const { id = "" } = useParams();
   const perms = usePerms();
-  const trip = useQuery({
-    queryKey: tripKey(id),
-    queryFn: (): Promise<Detail> =>
-      unwrap(api.GET("/api/v1/staff/trips/{trip_id}", { params: { path: { trip_id: id } } })),
-  });
+  const trip = useTrip(id);
 
   return (
     <>

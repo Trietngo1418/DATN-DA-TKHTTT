@@ -35,11 +35,9 @@ export const ALERT_STATUS_TEXT: Record<AlertStatus, string> = {
 
 export const ALERT_TEXT = {
   screen: "Cảnh báo",
-  filters: "Lọc cảnh báo",
   show: "Hiện",
-  open: "Chưa xử lý",
+  open: "Cần xử lý",
   resolved: "Đã xử lý",
-  all: "Tất cả",
   kind: "Loại cảnh báo",
   allKinds: "Tất cả loại",
   vehicle: "Xe",
@@ -55,21 +53,28 @@ export const ALERT_TEXT = {
     vehicle: "Xe",
     alert: "Cảnh báo",
     opened: "Mở lúc",
-    status: "Trạng thái",
+    took: "Xong sau",
     assignee: "Người nhận việc",
-    action: "Việc tiếp theo",
   },
   battery: (pct: number) => `pin ${pct}%`,
+  /** Tiêu đề việc gấp nhất khi xe mất kết nối mà chuyến chưa kết thúc. */
+  offlineInTrip: (code: string) => `${code} mất kết nối giữa chuyến`,
+  forgotten: "Có thể người thuê quên trả xe.",
+  fact: {
+    ran: "Chuyến đã chạy",
+    distance: "Quãng đường",
+    renter: "Người thuê",
+    place: "Vị trí cuối",
+  },
+  openTrip: "Mở chuyến",
+  openVehicle: (code: string) => `Mở ${code}`,
+  /** Nhóm xe pin yếu theo bãi; `place` đã viết thường chữ đầu ("bãi ký túc xá"). */
+  charge: (n: number, place: string | null) => `${n} xe cần sạc${place ? ` ở ${place}` : ""}`,
+  reported: (age: string) => `báo ${age} trước`,
   /** Nhóm cảnh báo đã hết điều kiện (xe đã dựng lại, đã về vùng): chờ người đóng, không tô đỏ. */
   canClose: "Có thể đóng",
-  severity: { low: "mức thấp", medium: "mức vừa", high: "mức cao" },
-  wait: (age: string) => `chờ ${age}`,
-  claimedAt: (time: string) => `nhận lúc ${time}`,
   claim: "Nhận việc",
   resolve: "Đã xử lý",
-  // Tên người nhận đã có ở cột Người nhận việc, cột việc tiếp theo không nhắc lại.
-  otherHas: "Người khác đang xử lý",
-  done: "Xong",
   /** Thông báo nổi trên bản đồ đội xe. */
   toastMap: (code: string) => `Mở ${code}`,
   toastScene: (code: string) => `Bay tới ${code}`,
