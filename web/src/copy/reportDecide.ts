@@ -159,6 +159,8 @@ export const BEH_TEXT = {
   legendRevenue: "Phần doanh thu",
   colTodo: "Việc nên làm",
   otherRow: "Nhóm dưới 5 người",
+  // Có đi trong 30 ngày nhưng chưa đủ 3 chuyến để K-means xếp nhóm.
+  fewRow: "Đi dưới 3 chuyến",
   dumbLabel: "Phần người và phần doanh thu của mỗi nhóm",
   checksTitle: (ok: number, all: number) =>
     // Ba kiểu người thuê do Trình giả lập cài sẵn: biết trước đáp án nên đo được mô hình chia đúng chưa.

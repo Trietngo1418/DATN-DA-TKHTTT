@@ -10354,6 +10354,18 @@
             },
             "type": "array",
             "title": "Groups"
+          },
+          "unassigned_renters": {
+            "type": "integer",
+            "title": "Unassigned Renters",
+            "description": "Người có Chuyến trong 30 ngày nhưng dưới 3 Chuyến nên chưa xếp nhóm",
+            "default": 0
+          },
+          "unassigned_trips": {
+            "type": "integer",
+            "title": "Unassigned Trips",
+            "description": "Số Chuyến của những người đó",
+            "default": 0
           }
         },
         "type": "object",

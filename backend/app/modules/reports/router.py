@@ -382,6 +382,10 @@ class BehaviorOut(BaseModel):
     trips: int
     revenue: int
     groups: list[BehaviorGroupOut]
+    unassigned_renters: int = Field(
+        0, description="Người có Chuyến trong 30 ngày nhưng dưới 3 Chuyến nên chưa xếp nhóm"
+    )
+    unassigned_trips: int = Field(0, description="Số Chuyến của những người đó")
 
 
 @staff.get(
@@ -405,6 +409,8 @@ async def behavior_report(
         trips=r.trips,
         revenue=r.revenue,
         groups=[BehaviorGroupOut(**asdict(g)) for g in r.groups],
+        unassigned_renters=r.unassigned_renters,
+        unassigned_trips=r.unassigned_trips,
     )
 
 

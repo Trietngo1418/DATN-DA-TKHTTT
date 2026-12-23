@@ -40,6 +40,8 @@ function report(groups: Group[]): Behavior {
     trips: 1,
     revenue: 1,
     groups,
+    unassigned_renters: 0,
+    unassigned_trips: 0,
   };
 }
 

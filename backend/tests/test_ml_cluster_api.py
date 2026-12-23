@@ -231,9 +231,69 @@ def test_ten_goi_y_nhom_it_khi_thue() -> None:
         "weekend_share": 0.08,
     }
     assert suggest_name(pd.Series({**base, "active_days": 4.25})) == "Ít khi thuê"
-    assert suggest_name(pd.Series({**base, "active_days": 20})) == "Đi ngắn trong khuôn viên"
+    often = {**base, "active_days": 20, "peak_share": 0.3}
+    assert suggest_name(pd.Series(often)) == "Đi ngắn trong khuôn viên"
     # Kiểu đã biết đứng trước: liên cơ sở, cuối tuần không bị đổi thành "Ít khi thuê".
     assert (
         suggest_name(pd.Series({**base, "weekend_share": 0.9, "active_days": 4}))
-        == "Dùng cuối tuần"
+        == "Đi ngắn cuối tuần"
     )
+
+
+def test_ten_goi_y_phu_het_moi_tam_cum() -> None:
+    import itertools
+
+    import pandas as pd
+
+    from app.ml.models.cluster import suggest_name
+
+    def name(inter, peak, weekend, days, km):  # noqa: ANN001, ANN202
+        return suggest_name(
+            pd.Series(
+                {
+                    "inter_campus_share": inter,
+                    "peak_share": peak,
+                    "weekend_share": weekend,
+                    "active_days": days,
+                    "avg_distance_km": km,
+                }
+            )
+        )
+
+    # Khách đi đều 26 ngày giờ cao điểm từng bị gọi là "Đi lẻ tẻ".
+    assert name(0, 0.9, 0, 26, 4) == "Đi quãng vừa giờ cao điểm"
+    assert name(0, 0.9, 0, 26, 0.5) == "Đi ngắn giờ cao điểm"
+    assert name(0.6, 0.1, 0.8, 8, 10) == "Đi liên cơ sở cuối tuần"
+    shares = [0, 0.2, 0.4, 0.5, 0.8, 1]
+    grid = itertools.product(shares, shares, shares, [1, 6, 7, 20, 30], [0.3, 1.5, 4, 12, 20])
+    for inter, peak, weekend, days, km in grid:
+        got = name(inter, peak, weekend, days, km)
+        assert ("liên cơ sở" in got) == (inter >= 0.5)
+        assert ("cuối tuần" in got) == (weekend >= 0.5)
+        if "ngoài giờ cao điểm" in got:
+            assert peak < 0.5
+        elif "giờ cao điểm" in got:
+            assert peak >= 0.5
+
+
+def test_hai_nhom_trung_ten_thi_them_diem_khac_nhau() -> None:
+    import pandas as pd
+
+    from app.ml.features import CLUSTER_FEATURES
+    from app.ml.models.cluster import unique_names
+
+    rows = [
+        [0, 0.5, 4, 0.1, 0, 20, 30],
+        [0, 0.6, 4, 0.1, 0, 9, 10],
+        [0, 1.4, 4, 0.1, 0, 20, 8],
+        [0, 0.5, 4, 0.1, 0, 20, 5],
+    ]
+    centers = pd.DataFrame(rows, columns=[*CLUSTER_FEATURES, "size"])
+    centers["name"] = "Đi ngắn trong khuôn viên"
+    # Cột theo thứ tự CLUSTER_FEATURES: liên cơ sở, km, phút, cao điểm, cuối tuần, số ngày.
+    spread = pd.Series([0.4, 1.0, 10.0, 0.3, 0.3, 5.0], index=list(CLUSTER_FEATURES))
+    names = unique_names(centers, spread)
+    assert names[0] == "Đi ngắn trong khuôn viên"
+    assert names[1] == "Đi ngắn trong khuôn viên, đi thưa hơn"
+    assert names[2] == "Đi ngắn trong khuôn viên, quãng dài hơn"
+    assert len(set(names.values())) == 4  # giống hệt nhau thì đánh số

@@ -20,6 +20,8 @@ K_RANGE = range(2, 9)
 MIN_GROUP = 5  # nhóm dưới 5 người gộp vào "Khác" ở API tổng hợp
 TARGET_PURITY = 0.8
 RARE_ACTIVE_DAYS = 6
+SHORT_KM = 1.5
+LONG_KM = 12
 MAIN_PERSONAS = {
     "inter_campus_peak": "Đi liên cơ sở giờ cao điểm",
     "short_on_campus": "Đi ngắn trong khuôn viên",
@@ -28,21 +30,71 @@ MAIN_PERSONAS = {
 
 
 def suggest_name(center: pd.Series) -> str:
-    """Tên gợi ý từ tâm cụm (đơn vị gốc, chưa chuẩn hóa)."""
-    if center.inter_campus_share >= 0.5:
-        if center.peak_share >= 0.5:
-            return "Đi liên cơ sở giờ cao điểm"
-        return "Đi liên cơ sở ngoài giờ cao điểm"
+    """Tên gợi ý từ tâm cụm (đơn vị gốc, chưa chuẩn hóa): đi bao xa ghép với đi lúc nào.
+
+    Hai trục phủ hết mọi tâm cụm nên không cần tên chung chung kiểu "Khác". Ba kiểu quen của PRD
+    giữ nguyên chữ. Các mốc do nhóm phát triển chọn, chỉ đổi tên gọi, không đổi ai thuộc nhóm nào.
+    """
+    inter = center.inter_campus_share >= 0.5
+    short = center.avg_distance_km <= SHORT_KM
+    long = center.avg_distance_km >= LONG_KM
+    peak = center.peak_share >= 0.5
     if center.weekend_share >= 0.5:
-        return "Dùng cuối tuần"
+        if inter:
+            return "Đi liên cơ sở cuối tuần"
+        if long:
+            return "Đi đường dài cuối tuần"
+        return "Đi ngắn cuối tuần" if short else "Dùng cuối tuần"
+    if inter:
+        return f"Đi liên cơ sở {'giờ cao điểm' if peak else 'ngoài giờ cao điểm'}"
     # Dưới khoảng 1,5 ngày thuê mỗi tuần (30 ngày): nhịp thưa nói rõ hơn quãng đi.
     if center.active_days <= RARE_ACTIVE_DAYS:
         return "Ít khi thuê"
-    if center.avg_distance_km >= 12 and center.peak_share < 0.3:
-        return "Đi đường dài ngoài giờ cao điểm"
-    if center.avg_distance_km <= 1.5:
-        return "Đi ngắn trong khuôn viên"
-    return "Đi lẻ tẻ"
+    if long:
+        if peak:
+            return "Đi đường dài giờ cao điểm"
+        return "Đi đường dài ngoài giờ cao điểm" if center.peak_share < 0.3 else "Đi đường dài"
+    if short:
+        return "Đi ngắn giờ cao điểm" if peak else "Đi ngắn trong khuôn viên"
+    return "Đi quãng vừa giờ cao điểm" if peak else "Đi quãng vừa trong ngày thường"
+
+
+# Chữ thêm vào tên khi hai nhóm trùng tên: đặc trưng lệch nhau nhiều nhất, (nhiều hơn, ít hơn).
+COMPARE = {
+    "inter_campus_share": ("liên cơ sở nhiều hơn", "liên cơ sở ít hơn"),
+    "avg_distance_km": ("quãng dài hơn", "quãng ngắn hơn"),
+    "avg_duration_min": ("chuyến lâu hơn", "chuyến nhanh hơn"),
+    "peak_share": ("hay đi giờ cao điểm hơn", "ít đi giờ cao điểm hơn"),
+    "weekend_share": ("hay đi cuối tuần hơn", "ít đi cuối tuần hơn"),
+    "active_days": ("đi đều hơn", "đi thưa hơn"),
+}
+
+
+def unique_names(centers: pd.DataFrame, spread: pd.Series) -> dict[int, str]:
+    """Tên không trùng trong một lần chạy, để đổi tên và mang tên sang tuần sau khớp đúng một nhóm.
+
+    Nhóm đông nhất giữ tên gốc; nhóm sau thêm điểm khác nó nhiều nhất (tính theo độ lệch chuẩn
+    `spread` của cả tập). Hết điểm khác biệt chưa dùng thì mới đánh số.
+    """
+    names: dict[int, str] = {}
+    first: dict[str, pd.Series] = {}
+    for no, c in centers.sort_values("size", ascending=False, kind="stable").iterrows():
+        base = str(c["name"])
+        if base not in first:
+            first[base] = c
+            names[int(no)] = base
+            continue
+        gap = {
+            f: float(c[f] - first[base][f]) / (float(spread[f]) or 1.0) for f in CLUSTER_FEATURES
+        }
+        options = [
+            f"{base}, {COMPARE[f][0 if gap[f] > 0 else 1]}"
+            for f in sorted(gap, key=lambda f: -abs(gap[f]))
+            if gap[f] != 0
+        ]
+        free = [o for o in options if o not in names.values()]
+        names[int(no)] = free[0] if free else f"{base} {len(names) + 1}"
+    return names
 
 
 def cluster(features: pd.DataFrame, seed: int) -> tuple[pd.Series, pd.DataFrame, dict[int, float]]:
@@ -127,13 +179,7 @@ def evaluate(frames: HistoryFrames, seed: int) -> Evaluation:
 def fit(frames: HistoryFrames, seed: int) -> Fitted:
     feats = renter_features(frames, frames.end)
     labels, centers, scores = cluster(feats, seed)
-    # Tên gợi ý duy nhất trong một lần chạy (nhóm đông hơn giữ tên gốc, nhóm sau thêm " 2", " 3"),
-    # để đổi tên và mang tên sang tuần sau khớp đúng một nhóm.
-    seen: dict[str, int] = {}
-    unique: dict[int, str] = {}
-    for no, c in centers.sort_values("size", ascending=False, kind="stable").iterrows():
-        seen[c["name"]] = seen.get(c["name"], 0) + 1
-        unique[int(no)] = c["name"] if seen[c["name"]] == 1 else f"{c['name']} {seen[c['name']]}"
+    unique = unique_names(centers, feats[list(CLUSTER_FEATURES)].std())
     outputs = [
         {
             "cluster_no": int(no),

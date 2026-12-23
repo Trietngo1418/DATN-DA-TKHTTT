@@ -52,6 +52,9 @@ class Behavior:
     trips: int
     revenue: int
     groups: list[GroupStats]
+    # Người có Chuyến trong cửa sổ nhưng chưa đủ 3 Chuyến nên không được phân cụm.
+    unassigned_renters: int = 0
+    unassigned_trips: int = 0
 
 
 def _share(part: int, whole: int) -> float:
@@ -98,6 +101,24 @@ async def behavior(
         stmt = stmt.where(HistRenter.renter_kind == renter_kind.value)
     if vehicle_type is not None:
         stmt = stmt.where(HistTrip.vehicle_type == vehicle_type.value)
+    rest = (
+        select(func.count(func.distinct(HistTrip.renter_id)), func.count(HistTrip.id))
+        .join(HistRenter, HistRenter.id == HistTrip.renter_id)
+        .where(
+            HistTrip.started_at >= start,
+            HistTrip.started_at < end,
+            HistTrip.renter_id.not_in(
+                select(ClusterMember.renter_id).where(
+                    ClusterMember.cluster_id.in_([c.id for c in clusters])
+                )
+            ),
+        )
+    )
+    if renter_kind is not None:
+        rest = rest.where(HistRenter.renter_kind == renter_kind.value)
+    if vehicle_type is not None:
+        rest = rest.where(HistTrip.vehicle_type == vehicle_type.value)
+    left_renters, left_trips = (await session.execute(rest)).one()
     rows = {cid: tuple(int(v) for v in vals) for cid, *vals in (await session.execute(stmt)).all()}
 
     # Gộp nhóm nhỏ vào "Khác"; giữ thứ tự nhóm theo cỡ giảm dần như GET /behavior-clusters.
@@ -138,4 +159,14 @@ async def behavior(
                 standout=rs > 0 and ts >= STANDOUT * rs,
             )
         )
-    return Behavior(run.run_id, start, end, total_r, total_t, total_v, groups)
+    return Behavior(
+        run.run_id,
+        start,
+        end,
+        total_r,
+        total_t,
+        total_v,
+        groups,
+        unassigned_renters=int(left_renters),
+        unassigned_trips=int(left_trips),
+    )

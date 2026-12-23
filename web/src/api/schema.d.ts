@@ -2811,6 +2811,18 @@ export interface components {
             revenue: number;
             /** Groups */
             groups: components["schemas"]["BehaviorGroupOut"][];
+            /**
+             * Unassigned Renters
+             * @description Người có Chuyến trong 30 ngày nhưng dưới 3 Chuyến nên chưa xếp nhóm
+             * @default 0
+             */
+            unassigned_renters: number;
+            /**
+             * Unassigned Trips
+             * @description Số Chuyến của những người đó
+             * @default 0
+             */
+            unassigned_trips: number;
         };
         /** Body_create_damage_report_api_v1_me_damage_reports_post */
         Body_create_damage_report_api_v1_me_damage_reports_post: {

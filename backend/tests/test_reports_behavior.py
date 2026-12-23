@@ -106,7 +106,20 @@ def test_so_theo_nhom_khop_tinh_tay_loc_loai_xe_va_chi_quan_tri_vien(
                 g["renter_share"] > 0 and g["trip_share"] >= 2 * g["renter_share"]
             )
 
+    def few(payload, pred):  # noqa: ANN001, ANN202
+        rest = [
+            t
+            for t in trips
+            if start <= t.started_at < end and t.renter_id not in by_renter and pred(t)
+        ]
+        assert payload["unassigned_renters"] == len({t.renter_id for t in rest})
+        assert payload["unassigned_trips"] == len(rest)
+
     check(r, lambda t: True)
+    few(r, lambda t: True)
+    few(bike.json(), lambda t: t.vehicle_type == "e_bike")
+    few(staff.json(), lambda t: kinds[t.renter_id] == "staff")
+    assert r["unassigned_renters"] > 0
     check(bike.json(), lambda t: t.vehicle_type == "e_bike")
     check(staff.json(), lambda t: kinds[t.renter_id] == "staff")
     assert bike.json()["trips"] < r["trips"]

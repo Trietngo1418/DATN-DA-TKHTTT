@@ -257,6 +257,15 @@ export function Behavior() {
                     <td className={cn(tdClass, "text-ink-tertiary")}>—</td>
                   </tr>
                 ) : null}
+                {r.unassigned_renters > 0 ? (
+                  <tr className="h-14 text-ink-secondary">
+                    <td className={cn(tdClass, "text-body-lg")}>{H.fewRow}</td>
+                    <td className={cn(tdClass, "text-right text-body-lg num")}>
+                      {r.unassigned_renters}
+                    </td>
+                    <td colSpan={4} className={tdClass} />
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           </div>
