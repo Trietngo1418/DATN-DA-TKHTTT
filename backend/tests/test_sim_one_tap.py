@@ -172,6 +172,36 @@ def test_xe_di_trong_co_so_n_dung_yen_cho_nguoi_thue_tu_lai(
     assert {m.json()["code"] for m in rec.on("sim/control/drive_end")} == {v.code}
 
 
+def test_nhan_vien_mo_khoa_tu_xa_thi_xe_ao_dung_yen(run_db, now_clock, rec) -> None:
+    """Không ai lên xe: Xe ảo không được tự chạy đi rồi mở cảnh báo chạy khi không có chuyến."""
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        sim_mqtt.install(_NoBridge(), sm)
+        try:
+            admin = await make_user(sm, "ql@ueh.edu.vn", role=UserRole.ADMIN)
+            v, *_ = await _two_stations(sm)
+            sent = []
+            async with client_for(sm) as c:
+                for kind in ("unlock", "lock"):
+                    r = await c.post(
+                        f"/api/v1/staff/vehicles/{v.id}/commands",
+                        json={"kind": kind},
+                        headers=bearer(admin),
+                    )
+                    assert r.status_code < 300, r.text
+                    await _ack_last(sm, rec, v)
+                    await asyncio.sleep(0.3)
+                    sent.append(len(rec.on("sim/control/drive_end")))
+        finally:
+            sim_mqtt.uninstall()
+        return v, sent
+
+    v, sent = run_db(body)
+    assert sent == [1, 1]  # mở khóa thì bảo đứng yên, khóa lại thì không cần
+    assert rec.on("sim/control/drive_end")[0].json()["code"] == v.code
+
+
 def test_tuyen_dung_ngoai_bai_thi_xe_van_chay_han_vao_bai(
     run_db, now_clock, rec, fake_routes
 ) -> None:
