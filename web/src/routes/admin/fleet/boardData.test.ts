@@ -199,6 +199,9 @@ describe("ghim bãi và thẻ mã xe", () => {
       line: "15h cần 9",
       short: true,
     });
+    const none = plan && { ...plan, lots: plan.lots.map((l) => ({ ...l, need: 0, gap: 0 })) };
+    expect(stationBoard(st, none, 0, [], null).short).toBe(false);
+    expect(stationBoard(st, null, 0, [], null).short).toBe(true);
     expect(stationBoard(st, plan, 1, [], { count: 3, label: "Đang hỏng" })).toMatchObject({
       count: 3,
       line: "đang hỏng",

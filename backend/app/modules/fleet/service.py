@@ -202,6 +202,15 @@ async def rent_vehicle(
     return await repo.rent_vehicle(session, code=code, qr_token=qr_token)
 
 
+async def vehicle_code_station(
+    session: AsyncSession, vehicle_id: uuid.UUID
+) -> tuple[str, uuid.UUID | None]:
+    v = await session.get(Vehicle, vehicle_id)
+    if v is None:
+        raise KeyError(vehicle_id)
+    return v.code, v.station_id
+
+
 async def vehicle_code(session: AsyncSession, vehicle_id: uuid.UUID) -> str:
     v = await session.get(Vehicle, vehicle_id)
     if v is None:

@@ -7,7 +7,7 @@ Hàm ghép được dùng giao dịch của người gọi; các hàm cho endpoi
 """
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from sqlalchemy.exc import IntegrityError
@@ -180,12 +180,13 @@ class ReservationView:
     vehicle_code: str
     expires_at: datetime
     seconds_left: int
+    station_id: uuid.UUID | None
 
 
 async def _view(session: AsyncSession, row: Reservation) -> ReservationView:
-    v = await fleet.vehicle_code(session, row.vehicle_id)
+    code, station_id = await fleet.vehicle_code_station(session, row.vehicle_id)
     left = max(0, int((row.expires_at - clock.now()).total_seconds()))
-    return ReservationView(row.id, v, row.expires_at, left)
+    return ReservationView(row.id, code, row.expires_at, left, station_id)
 
 
 async def create_reservation(
@@ -211,7 +212,7 @@ async def cancel_reservation(session: AsyncSession, user: CurrentUser) -> Reserv
     async with session.begin():
         row = await cancel_current(session, user.id)
         view = await _view(session, row)
-    return ReservationView(view.id, view.vehicle_code, view.expires_at, 0)
+    return replace(view, seconds_left=0)
 
 
 async def unlock_check(

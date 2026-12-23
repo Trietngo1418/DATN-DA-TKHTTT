@@ -70,6 +70,10 @@ def test_giu_xe_an_khoi_ban_do_nguoi_thu_hai_409_huy_thi_hien_lai(run_db, now_cl
             second = await c.post(RES, json={"vehicle_code": v.code}, headers=bearer(b))
             two = await c.post(RES, json={"vehicle_code": other.code}, headers=bearer(a))
             cur = await c.get(f"{RES}/current", headers=bearer(a))
+            # Trang công khai ẩn bãi của Xe đang giữ, nhưng người giữ phải biết để đi tới.
+            shown = await c.get(f"/api/v1/public/vehicles/{v.code}")
+            assert shown.json()["station_id"] is None
+            assert cur.json()["station_id"] == str(v.station_id)
             cancel = await c.delete(f"{RES}/current", headers=bearer(a))
             status_cancel = await _status(sm, v.code)
             none = await c.get(f"{RES}/current", headers=bearer(a))
@@ -77,6 +81,7 @@ def test_giu_xe_an_khoi_ban_do_nguoi_thu_hai_409_huy_thi_hien_lai(run_db, now_cl
 
     code, made, st, on_map, second, two, cur, cancel, st2, none = run_db(body)
     assert made.status_code == 201 and made.json()["seconds_left"] == 600
+
     assert st == VehicleStatus.RESERVED
     assert code not in {x["code"] for x in on_map.json()["vehicles"]}
     assert (second.status_code, second.json()["error"]["code"]) == (409, "VEHICLE_UNAVAILABLE")

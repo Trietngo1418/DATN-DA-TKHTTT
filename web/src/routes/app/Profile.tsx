@@ -16,8 +16,10 @@ import { RENTER_KIND_TEXT, PROFILE_TEXT as T } from "@/copy/account";
 import { errorText } from "@/copy/errors";
 import { DRIVING_TEXT } from "@/copy/trip";
 import { formatAverage } from "@/lib/driving";
+import { cn } from "@/lib/utils";
 import { FormAlert, FormNote } from "@/routes/account/AccountLayout";
 import { AppPage, useAccountBack } from "./AppPage";
+import { TABS_BOTTOM } from "./RenterTabs";
 
 function ProfileForm({ user }: { user: ProfileOut }) {
   const update = useUpdateProfile(useQueryClient());
@@ -104,7 +106,12 @@ function ProfileForm({ user }: { user: ProfileOut }) {
         <>
           {/* Chừa chỗ cho thanh nút dính đáy để dòng cuối không bị che. */}
           <div aria-hidden className="h-16 md:hidden" />
-          <div className="fixed inset-x-0 bottom-0 z-20 border-line border-t bg-card px-gutter-mobile pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:static md:z-auto md:border-0 md:bg-transparent md:p-0">
+          <div
+            className={cn(
+              "fixed inset-x-0 z-20 border-line border-t bg-card px-gutter-mobile pt-3 pb-3 md:static md:z-auto md:border-0 md:bg-transparent md:p-0",
+              TABS_BOTTOM,
+            )}
+          >
             <Button type="submit" disabled={update.isPending} className="w-full">
               {update.isPending ? T.saving : T.save}
             </Button>

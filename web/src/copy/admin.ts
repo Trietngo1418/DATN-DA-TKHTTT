@@ -222,6 +222,7 @@ export const AUDIT_TEXT = {
     trip: "Chuyến",
     complaint: "Khiếu nại",
     user_account: "Tài khoản",
+    behavior_cluster: "Nhóm người thuê",
   } as Record<string, string>,
   actions: {
     "tariff.create": "Thêm dòng giá",
@@ -251,6 +252,7 @@ export const AUDIT_TEXT = {
     "staff.update": "Sửa tài khoản nhân viên",
     "staff.disable": "Vô hiệu tài khoản",
     "staff.enable": "Bật lại tài khoản",
+    "behavior_cluster.rename": "Đổi tên nhóm",
   } as Record<string, string>,
   fields: {
     renter_kind: "Người thuê",
@@ -281,6 +283,9 @@ export const AUDIT_TEXT = {
     code: "Mã xe",
     station_id: "Bãi xe",
     station_name: "Bãi xe",
+    is_simulated: "Xe giả lập",
+    device_code: "Mã thiết bị",
+    account_locked: "Trạng thái",
   } as Record<string, string>,
   // Giá trị mã trong nhật ký (trạng thái tài khoản, trạng thái vi phạm) đổi sang chữ Việt.
   values: {
@@ -292,6 +297,8 @@ export const AUDIT_TEXT = {
       disabled: "Vô hiệu",
       locked: "Đã khóa",
     },
+    account_locked: { true: "Đã khóa", false: "Hoạt động" },
+    is_simulated: { true: "Có", false: "Không" },
     violation_status: { pending: "Chưa xét", confirmed: "Đã xác nhận", dismissed: "Đã bỏ cờ" },
   } as Record<string, Record<string, string>>,
 } as const;

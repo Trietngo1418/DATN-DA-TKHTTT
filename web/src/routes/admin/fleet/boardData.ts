@@ -227,7 +227,8 @@ export function stationBoard(
     name: name.charAt(0).toUpperCase() + name.slice(1),
     count: usable,
     line: plan && lot ? T.needAt(plan.when, lot.need) : null,
-    short: short || usable === 0,
+    // Bãi không cần xe nào (vừa thêm, chưa ai thuê) thì hết xe cũng không phải thiếu.
+    short: short || (usable === 0 && lot?.need !== 0),
     worst: plan?.worst?.id === station.id,
     tags,
   };

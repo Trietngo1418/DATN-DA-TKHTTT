@@ -97,14 +97,15 @@ function Pick({ renter }: { renter: boolean }) {
     () =>
       lots
         ? (pickOrigin(lots, {
-            chosen: onlyVehicle?.station_id ?? params.get("tu"),
+            // Xe đang giữ thì trang công khai ẩn bãi, chỉ lượt giữ của mình mới có.
+            chosen: hold?.station_id ?? onlyVehicle?.station_id ?? params.get("tu"),
             at:
               onlyVehicle?.lon != null && onlyVehicle.lat != null
                 ? [onlyVehicle.lon, onlyVehicle.lat]
                 : null,
           })?.lot ?? null)
         : null,
-    [lots, onlyVehicle, params],
+    [lots, hold?.station_id, onlyVehicle, params],
   );
   const loop = !!dest && dest.id === origin?.id;
   // Xe ở Cơ sở N: đi tới xe trong cảnh 3D rồi quét, laptop cũng vậy.

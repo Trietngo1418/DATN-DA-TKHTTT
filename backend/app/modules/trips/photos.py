@@ -227,7 +227,7 @@ async def return_photo(
         trip_id, vehicle_id = trip.id, trip.vehicle_id
     key, verdict = await _store_and_check(file, PhotoKind.RETURN, simulated=virtual)
     async with session.begin():
-        trip = await session.get(Trip, trip_id, with_for_update=True)
+        trip = await session.get(Trip, trip_id, with_for_update={"key_share": True})
         assert trip is not None
         session.add(
             _row(

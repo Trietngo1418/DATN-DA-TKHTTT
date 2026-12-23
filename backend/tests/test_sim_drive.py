@@ -8,15 +8,17 @@ from datetime import timedelta
 import pytest
 from authutil import bearer, client_for, make_user
 from fleetutil import KEY
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 
 from app.core import clock
 from app.core.enums import UserRole, VehicleStatus
 from app.integrations import mqtt as mqtt_port
 from app.modules.catalog.models import Tariff
+from app.modules.fleet import repo as fleet_repo
 from app.modules.fleet.models import Vehicle
 from app.modules.simcontrol import drive
-from app.modules.trips.models import Trip
+from app.modules.trips import repo as trips_repo
+from app.modules.trips.models import Trip, TripPhoto
 from app.seed.catalog import seed_all
 
 INFO = "/api/v1/me/trips/current/drive"
@@ -322,7 +324,7 @@ def test_su_kien_gui_lai_khong_tinh_hai_lan_va_khung_tre_khong_mo_lai_phien(
     assert events == [["hard_brake"], [], ["hard_brake"], []]
 
 
-def test_khong_lai_xe_bao_tri_hay_khi_het_chuyen(run_db) -> None:
+def test_bao_hong_giua_chuyen_van_dua_xe_toi_bai_het_chuyen_thi_thoi(run_db) -> None:
     rec = mqtt_port.RecordingPublisher()
     mqtt_port.set_publisher(rec)
 
@@ -347,11 +349,11 @@ def test_khong_lai_xe_bao_tri_hay_khi_het_chuyen(run_db) -> None:
         return out
 
     out = run_db(body)
-    assert out["fixed"].status_code == 409
-    assert out["fixed"].json()["error"]["code"] == "DRIVE_MAINTENANCE"
-    assert out["fixed_info"].json()["blocked"] == "DRIVE_MAINTENANCE"
+    # Báo hỏng nặng giữa Chuyến: Xe đã sang bảo trì mà không cho đi tiếp thì không bao giờ trả được.
+    assert out["fixed"].status_code == 202 and out["fixed"].json()["accepted"] is True
+    assert out["fixed_info"].json()["blocked"] is None
     assert out["over"].status_code == 404
-    assert rec.on(drive.DRIVE_TOPIC) == []
+    assert len(rec.on(drive.DRIVE_TOPIC)) == 1
 
 
 def test_lai_chung_thay_nguoi_khac_khong_lo_ten(run_db, fake_clock) -> None:
@@ -464,3 +466,37 @@ def test_hai_xe_chong_mot_o_bi_chan_xe_da_doi_di_thi_thoi(run_db, fake_clock) ->
 
     two, out = run_db(body)
     assert out == {"same": two, "next": None, "left": two, "moved": None}
+
+
+def test_ban_tin_va_anh_tra_xe_khong_khoa_cheo(run_db) -> None:
+    """23/12: bản tin khóa Xe rồi Chuyến, ảnh trả xe khóa Chuyến rồi tham chiếu Xe; hai bên gặp nhau
+    thì Postgres hủy một bên (deadlock), người thuê thấy lỗi lúc trả xe."""
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        u = await make_user(sm, "sv@st.ueh.edu.vn")
+        code = (await _codes(sm))["scooter"]
+        await _open_trip(sm, u, code)
+        async with sm() as fix, sm() as shot, fix.begin(), shot.begin():
+            device_code = await fix.scalar(select(Vehicle.device_code).where(Vehicle.code == code))
+            v = await fleet_repo.vehicle_by_device(fix, device_code, for_update=True)
+            assert v is not None
+            await shot.execute(text("SET LOCAL lock_timeout = '1500ms'"))
+            trip = await trips_repo.open_trip_for_renter(shot, u.id, for_update=True)
+            assert trip is not None
+            shot.add(
+                TripPhoto(
+                    media_key="k",
+                    kind="return",
+                    renter_id=u.id,
+                    vehicle_id=v.id,
+                    trip_id=trip.id,
+                    attempt=1,
+                    verdict="pass",
+                    created_at=clock.now(),
+                )
+            )
+            await shot.flush()
+            return True
+
+    assert run_db(body)

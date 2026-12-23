@@ -19,7 +19,9 @@ from app.modules.fleet.models import MaintenancePeriod, Vehicle
 async def lock_vehicle(session: AsyncSession, vehicle_id: uuid.UUID) -> Vehicle:
     """Khóa dòng Xe (`FOR UPDATE`) trong giao dịch của người gọi; không có thì 404."""
     v = (
-        await session.execute(select(Vehicle).where(Vehicle.id == vehicle_id).with_for_update())
+        await session.execute(
+            select(Vehicle).where(Vehicle.id == vehicle_id).with_for_update(key_share=True)
+        )
     ).scalar_one_or_none()
     if v is None:
         raise AppError("VEHICLE_NOT_FOUND", "vehicle not found", status_code=404)

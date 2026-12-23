@@ -91,7 +91,7 @@ const MONEY = new Set([
   "per_km",
 ]);
 /** Mã nội bộ, người đọc không dùng được. */
-const HIDDEN = new Set(["txn"]);
+const HIDDEN = new Set(["txn", "run_id", "cluster_no", "suggested_name"]);
 
 const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
@@ -107,7 +107,7 @@ export function formatAuditValue(key: string, value: unknown): string {
       ? formatNumber(value)
       : value.toLocaleString("vi-VN", { maximumFractionDigits: 6 });
   }
-  if (typeof value === "boolean") return String(value);
+  if (typeof value === "boolean") return T.values[key]?.[String(value)] ?? String(value);
   if (typeof value === "string") {
     if (key === "vehicle_type" && value in VEHICLE_TYPE_TEXT) {
       return VEHICLE_TYPE_TEXT[value as keyof typeof VEHICLE_TYPE_TEXT];
@@ -138,11 +138,15 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-/** Trường đã đổi giữa giá trị cũ và mới. Thêm mới (cũ rỗng) hay xóa (mới rỗng) thì hiện đủ trường.
+/** `lots`: tên bãi theo id, để nhật ký thêm, sửa xe ghi tên bãi thay cho mã nội bộ.
+ *  Trường đã đổi giữa giá trị cũ và mới. Thêm mới (cũ rỗng) hay xóa (mới rỗng) thì hiện đủ trường.
  *  Giá trị đơn (như một mục cấu hình) thành một dòng, nhãn lấy từ `entityId`. */
 export function changeLines(
   row: Pick<AuditRow, "entity" | "entity_id" | "old_value" | "new_value">,
+  lots: ReadonlyMap<string, string> = new Map(),
 ): ChangeLine[] {
+  const say = (k: string, v: unknown) =>
+    (k === "station_id" && lots.get(String(v))) || formatAuditValue(k, v);
   const { old_value: o, new_value: n } = row;
   if (isRecord(o) || isRecord(n)) {
     const before = isRecord(o) ? o : {};
@@ -158,8 +162,8 @@ export function changeLines(
         key: k,
         label: T.fields[k] ?? k,
         // Trường chỉ có ở một bên (số tiền của lần nạp) thì không có gì để so.
-        old: isRecord(o) && k in before ? formatAuditValue(k, before[k]) : null,
-        new: isRecord(n) && k in after ? formatAuditValue(k, after[k]) : null,
+        old: isRecord(o) && k in before ? say(k, before[k]) : null,
+        new: isRecord(n) && k in after ? say(k, after[k]) : null,
       }));
   }
   const label = row.entity === "system_setting" ? settingLabel(row.entity_id) : "";

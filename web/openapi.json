@@ -16292,6 +16292,18 @@
             "type": "integer",
             "title": "Seconds Left",
             "description": "Số giây còn giữ, tính ở server lúc trả"
+          },
+          "station_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Station Id",
+            "description": "Bãi Xe đang đỗ; chỉ người giữ thấy, trang công khai thì ẩn"
           }
         },
         "type": "object",

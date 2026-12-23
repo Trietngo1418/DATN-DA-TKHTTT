@@ -2,6 +2,7 @@
 // có ai, làm gì, trên đối tượng nào, giá trị cũ, giá trị mới, lúc nào. Chỉ đọc: không có nút sửa, xóa.
 // Bộ lọc nằm trên URL để mở lại hay gửi link vẫn đúng chỗ. 50 dòng một trang.
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { api, unwrap } from "@/api/client";
 import { Button } from "@/components/Button";
@@ -21,6 +22,7 @@ import {
   tdClass,
   thClass,
 } from "../ui";
+import { useStations } from "../vehicles/hooks";
 import {
   type AuditFilter,
   type AuditRow,
@@ -51,6 +53,9 @@ export function AuditLog() {
     enabled: !badRange,
     placeholderData: keepPreviousData,
   });
+
+  const stations = useStations().data;
+  const lots = useMemo(() => new Map((stations ?? []).map((l) => [l.id, l.name])), [stations]);
 
   const update = (patch: Partial<AuditFilter>) => {
     const next = { ...filter, page: 1, ...patch };
@@ -158,7 +163,7 @@ export function AuditLog() {
             }
           >
             {data?.items.map((r) => (
-              <AuditLine key={r.id} row={r} />
+              <AuditLine key={r.id} row={r} lots={lots} />
             ))}
           </ListBody>
         )}
@@ -189,7 +194,7 @@ function Change({ line: l }: { line: ChangeLine }) {
   );
 }
 
-function AuditLine({ row }: { row: AuditRow }) {
+function AuditLine({ row, lots }: { row: AuditRow; lots: ReadonlyMap<string, string> }) {
   const at = new Date(row.at);
   return (
     <tr>
@@ -209,7 +214,7 @@ function AuditLine({ row }: { row: AuditRow }) {
         )}
       </td>
       <td className={cn(tdClass, "align-top")}>
-        {changeLines(row).map((l) => (
+        {changeLines(row, lots).map((l) => (
           <Change key={l.key} line={l} />
         ))}
       </td>

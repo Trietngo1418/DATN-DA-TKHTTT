@@ -111,6 +111,31 @@ describe("giá trị cũ và mới", () => {
     expect(gone[0]).toMatchObject({ label: "Bãi xe", old: "69c10159" });
   });
 
+  it("không để lọt mã nội bộ: khóa tài khoản, xe giả lập, bãi, đổi tên nhóm", () => {
+    const row = (entity: string, old_value: unknown, new_value: unknown) => ({
+      entity,
+      entity_id: "x",
+      old_value: old_value as never,
+      new_value: new_value as never,
+    });
+    expect(
+      changeLines(row("user_account", { account_locked: false }, { account_locked: true })),
+    ).toEqual([{ key: "account_locked", label: "Trạng thái", old: "Hoạt động", new: "Đã khóa" }]);
+    const car = changeLines(
+      row("vehicle", null, { station_id: "b1", is_simulated: true, device_code: "sim-n90" }),
+      new Map([["b1", "Bãi giảng đường"]]),
+    );
+    expect(car.map((l) => [l.label, l.new])).toEqual([
+      ["Bãi xe", "Bãi giảng đường"],
+      ["Xe giả lập", "Có"],
+      ["Mã thiết bị", "sim-n90"],
+    ]);
+    const old = { run_id: "r", cluster_no: 1, suggested_name: "A", name: "A" };
+    expect(
+      changeLines(row("behavior_cluster", old, { ...old, name: "B" })).map((l) => l.label),
+    ).toEqual(["Tên"]);
+  });
+
   it("nạp, hoàn tiền: bỏ mã giao dịch, tiền có đơn vị; loại khiếu nại ra chữ", () => {
     const wallet = changeLines({
       entity: "wallet",

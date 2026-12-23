@@ -239,15 +239,18 @@ async def my_vehicle(session: AsyncSession, renter: uuid.UUID) -> str:
 
 async def _blocked(session: AsyncSession, v: _Row, renter: uuid.UUID) -> str | None:
     """Mã lý do Người thuê không lái được Xe lúc này, hoặc None. Xe vừa hết Chuyến của họ (khung tới
-    trễ sau khi khóa) thì không nhận nữa."""
-    if v.status == VehicleStatus.MAINTENANCE.value:
-        return "DRIVE_MAINTENANCE"
+    trễ sau khi khóa) thì không nhận nữa. Báo hỏng nặng giữa Chuyến đưa Xe sang bảo trì (FR-42)
+    nhưng Chuyến còn mở: họ vẫn phải đưa Xe tới Bãi mới trả được (FR-13)."""
     mine = await session.scalar(
         select(Trip.id).where(
             Trip.vehicle_id == v.id, Trip.renter_id == renter, Trip.ended_at.is_(None)
         )
     )
-    return None if mine is not None else "DRIVE_TRIP_OTHER"
+    if mine is not None:
+        return None
+    if v.status == VehicleStatus.MAINTENANCE.value:
+        return "DRIVE_MAINTENANCE"
+    return "DRIVE_TRIP_OTHER"
 
 
 async def _in_area(session: AsyncSession, lon: float, lat: float) -> bool:

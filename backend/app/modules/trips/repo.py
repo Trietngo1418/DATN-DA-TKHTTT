@@ -63,7 +63,7 @@ async def open_trip_for_vehicle(
 ) -> Trip | None:
     stmt = select(Trip).where(Trip.vehicle_id == vehicle_id, Trip.ended_at.is_(None))
     if for_update:
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update(key_share=True)
     return (await session.execute(stmt)).scalar_one_or_none()
 
 
@@ -87,7 +87,7 @@ async def open_trip_for_renter(
 ) -> Trip | None:
     stmt = select(Trip).where(Trip.renter_id == renter_id, Trip.ended_at.is_(None))
     if for_update:
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update(key_share=True)
     return (await session.execute(stmt)).scalar_one_or_none()
 
 

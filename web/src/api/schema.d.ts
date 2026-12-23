@@ -5395,6 +5395,11 @@ export interface components {
              * @description Số giây còn giữ, tính ở server lúc trả
              */
             seconds_left: number;
+            /**
+             * Station Id
+             * @description Bãi Xe đang đỗ; chỉ người giữ thấy, trang công khai thì ẩn
+             */
+            station_id?: string | null;
         };
         /** ResetCheckOut */
         ResetCheckOut: {

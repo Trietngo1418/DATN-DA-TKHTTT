@@ -140,7 +140,7 @@ export function Vehicles() {
     <>
       <title>{SHELL_TEXT.title(T.screen)}</title>
       <h1 className="sr-only">{T.screen}</h1>
-      <AdminToolbar>
+      <AdminToolbar className="gap-2 max-[1535px]:[&>div:last-child]:hidden">
         <div className="rounded-nav bg-card p-1">
           <FilterChips
             selected="ring"
@@ -178,7 +178,7 @@ export function Vehicles() {
                 ),
               })),
             ]}
-            className="gap-1 max-xl:[&_button]:px-2.5 xl:flex-nowrap"
+            className="gap-1 max-[1439px]:[&_button]:px-2.5 xl:flex-nowrap"
           />
         </div>
         <CodeSearch value={f.q} onChange={(q) => set({ q })} />

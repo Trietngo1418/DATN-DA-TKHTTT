@@ -62,6 +62,7 @@ def _out(v: service.ReservationView) -> ReservationOut:
         vehicle_code=v.vehicle_code,
         expires_at=v.expires_at,
         seconds_left=v.seconds_left,
+        station_id=str(v.station_id) if v.station_id else None,
     )
 
 

@@ -2,7 +2,8 @@
 
 Dựng lại từ bản tin thiết bị: ở mỗi mốc giờ, Xe không trong Chuyến và có tọa độ gần nhất nằm trong
 bán kính bãi là đang đỗ ở bãi đó. Chỉ xét 6–22 giờ. Mốc mà dưới 80% số Xe đã có bản tin thì bỏ, để
-ngày đầu chạy hệ thống không bị đọc thành "bãi trống".
+ngày đầu chạy hệ thống không bị đọc thành "bãi trống". Bãi mới thêm trong kỳ thì tính từ mốc
+đầu tiên có Xe; chưa có Xe nào thì chưa có số liệu, không phải "hết xe 100%".
 """
 
 from dataclasses import dataclass
@@ -37,12 +38,13 @@ _SQL = text(
               AND (t.ended_at IS NULL OR t.ended_at > f.at)
         )
     )
-    SELECT st.id, s.at, count(p.vehicle)::int
+    SELECT st.id, s.at, count(p.vehicle)::int, st.created_at
     FROM seen s CROSS JOIN station st
     LEFT JOIN parked p ON p.at = s.at
         AND ST_DWithin(st.location, p.location, st.radius_m + :slack)
     WHERE s.n >= :share * (SELECT count(*) FROM vehicle)
-    GROUP BY st.id, s.at
+    GROUP BY st.id, s.at, st.created_at
+    ORDER BY s.at
     """
 )
 
@@ -76,7 +78,9 @@ async def lot_hours(
         await session.execute(_SQL, {"slots": slots, "slack": SLACK_M, "share": MIN_FLEET_SEEN})
     ).all()
     seen: dict[str, list[tuple[int, int]]] = {}
-    for sid, at, n in rows:
+    for sid, at, n, created_at in rows:
+        if n == 0 and created_at > slots[0] and str(sid) not in seen:
+            continue
         seen.setdefault(str(sid), []).append((at.astimezone(TZ).hour, n))
     out: dict[str, LotHours] = {}
     for sid, points in seen.items():

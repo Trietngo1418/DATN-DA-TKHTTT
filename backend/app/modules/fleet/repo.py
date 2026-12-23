@@ -66,7 +66,9 @@ async def vehicle_by_device(
 ) -> Vehicle | None:
     stmt = select(Vehicle).where(Vehicle.device_code == device_code)
     if for_update:
-        stmt = stmt.with_for_update()
+        # `key_share`: không chặn dòng khác tham chiếu tới Xe. Bản tin khóa Xe rồi Chuyến, còn ảnh
+        # trả xe khóa Chuyến rồi tham chiếu Xe: khóa cứng thì hai bên chờ nhau (deadlock).
+        stmt = stmt.with_for_update(key_share=True)
     return (await session.execute(stmt)).scalar_one_or_none()
 
 

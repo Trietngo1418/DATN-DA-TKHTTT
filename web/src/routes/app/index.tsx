@@ -104,14 +104,15 @@ function Home({ renter }: { renter: boolean }) {
 
   const chosenLot = params.get("tu");
   const guess = useOrigin(lots, chosenLot, renter);
-  // Xe đứng ở đâu thì đi từ đó.
+  // Xe đứng ở đâu thì đi từ đó. Xe đang giữ thì trang công khai ẩn bãi, chỉ lượt giữ của mình mới có.
+  const heldAt = heldThis ? hold.station_id : null;
   const origin = useMemo(() => {
     if (!car || !lots) return guess;
     return pickOrigin(lots, {
-      chosen: car.station_id,
+      chosen: heldAt ?? car.station_id,
       at: car.lon != null && car.lat != null ? [car.lon, car.lat] : null,
     });
-  }, [car, lots, guess]);
+  }, [car, heldAt, lots, guess]);
   const lot = origin?.lot ?? null;
   const ways = useStationWays(lot?.id ?? null).data;
   const places = useMemo(

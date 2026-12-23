@@ -71,7 +71,9 @@ def test_bai_het_xe_het_cho_theo_ban_tin(run_db) -> None:
         await seed_all(sm, "k" * 64)
         async with sm() as s, s.begin():
             lots = list((await s.execute(select(Station).order_by(Station.name))).scalars())
-            home, empty = lots[0], lots[1]
+            home, empty, added = lots[:3]
+            empty.created_at = datetime(2026, 10, 1, tzinfo=VN)
+            added.created_at = datetime(2026, 11, 5, 20, tzinfo=VN)
             home.capacity = 5
             wkt = await s.scalar(
                 select(func.ST_AsText(Station.location)).where(Station.id == home.id)
@@ -96,10 +98,11 @@ def test_bai_het_xe_het_cho_theo_ban_tin(run_db) -> None:
             caps = {str(x.id): x.capacity for x in (await s.execute(select(Station))).scalars()}
             r = await lot_hours(s, p, caps, datetime(2026, 11, 5, 23, tzinfo=VN))
             before = await lot_hours(s, p, caps, datetime(2026, 11, 5, 11, tzinfo=VN))
-        return r, before, str(home.id), str(empty.id)
+        return r, before, str(home.id), str(empty.id), str(added.id)
 
-    r, before, home, empty = run_db(go)
+    r, before, home, empty, added = run_db(go)
     assert before == {}  # chưa xe nào có bản tin: không đọc thành "bãi trống"
     assert r[home].by_hour[0] is None and r[home].by_hour[12 - 6] == 50
     assert (r[home].full_share, r[home].empty_share) == (1.0, 0.0)
     assert (r[empty].full_share, r[empty].empty_share) == (0.0, 1.0)
+    assert added not in r  # bãi vừa thêm, chưa có xe nào: chưa có số liệu

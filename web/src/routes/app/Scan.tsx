@@ -118,8 +118,12 @@ export default function Scan() {
   const cars = useMemo<ParkedCar[]>(() => {
     if (!lot || !map.data) return [];
     const list = carsAt(map.data.vehicles, lot.id);
-    // Xe mình đang giữ chỗ không còn trong danh sách xe trống.
-    const all = mine && !list.some((v) => v.code === mine.code) ? [mine, ...list] : list;
+    // Xe mình đang giữ chỗ không còn trong danh sách xe trống, và máy chủ giấu vị trí của nó với mọi
+    // người; nó vẫn nằm ở bãi lúc giữ.
+    const own = mine && !list.some((v) => v.code === mine.code) ? mine : null;
+    const all = own
+      ? [own.station_id ? own : { ...own, station_id: lot.id, lon: lot.lon, lat: lot.lat }, ...list]
+      : list;
     return idleCars(all).filter((c) => c.lot === lot.id);
   }, [lot, map.data, mine]);
   // Danh sách xe đổi giữa chừng (có người thuê mất một chiếc) không dựng lại cảnh đang đi.

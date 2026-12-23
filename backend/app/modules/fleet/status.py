@@ -212,7 +212,9 @@ async def recompute_status(session: AsyncSession, vehicle_id: uuid.UUID) -> Vehi
     một dòng `vehicle_status_history` và phát `fleet.vehicle_status_changed` sau commit.
     """
     v = (
-        await session.execute(select(Vehicle).where(Vehicle.id == vehicle_id).with_for_update())
+        await session.execute(
+            select(Vehicle).where(Vehicle.id == vehicle_id).with_for_update(key_share=True)
+        )
     ).scalar_one()
     now = clock.now()
     facts = await gather_facts(session, v, now=now, limits=await offline_limits(session))

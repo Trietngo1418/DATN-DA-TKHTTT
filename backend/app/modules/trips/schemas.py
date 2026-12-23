@@ -24,6 +24,9 @@ class ReservationOut(BaseModel):
     vehicle_code: str
     expires_at: datetime
     seconds_left: int = Field(description="Số giây còn giữ, tính ở server lúc trả")
+    station_id: str | None = Field(
+        default=None, description="Bãi Xe đang đỗ; chỉ người giữ thấy, trang công khai thì ẩn"
+    )
 
 
 class UnlockCheckIn(BaseModel):
