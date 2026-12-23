@@ -55,21 +55,21 @@
   },
   {
     "file": "campus-n.glb",
-    "triangles": 240686,
-    "drawn": 993214,
-    "kb": 4062
+    "triangles": 246321,
+    "drawn": 998849,
+    "kb": 4098.6
   },
   {
     "file": "ktx.glb",
-    "triangles": 127890,
-    "drawn": 151304,
-    "kb": 1581.8
+    "triangles": 128866,
+    "drawn": 152280,
+    "kb": 1586.9
   },
   {
     "file": "lienket.glb",
-    "triangles": 105488,
-    "drawn": 253400,
-    "kb": 866.1
+    "triangles": 105522,
+    "drawn": 253434,
+    "kb": 867.2
   },
   {
     "file": "phone.glb",

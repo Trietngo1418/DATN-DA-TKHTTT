@@ -42,6 +42,7 @@ const lin = (hex: string): Rgb => {
   return [c.r, c.g, c.b];
 };
 const WHITE: Rgb = [1, 1, 1];
+const zip = (v: number[]) => v.slice(1).map((b, i): [number, number] => [v[i], b]);
 /** Mép hai đầu cầu và hè cầu. */
 const DECK: [number, number] = [-30, 6];
 export const WATER_LEVEL = -1.35;
@@ -53,6 +54,8 @@ export function groundGeometry(): {
   geos: Record<NenMat, BufferGeometry>;
   lamps: [number, number][];
   trees: [number, number, number][];
+  /** Khúc hàng rào 2 m trên dải phân cách: (s, d). */
+  hedges: [number, number][];
 } {
   const names: NenMat[] = [
     "duong",
@@ -129,8 +132,10 @@ export function groundGeometry(): {
   ) => {
     let s = s0;
     while (s < s1 - 1e-6) {
-      const hump = s >= 412 && s < 560;
-      const e = Math.min(s1, s + (hump ? 4 : 24));
+      // Mốc chia đoạn chung cho mọi dải (tính từ S_FROM): vạch sơn gãy đúng chỗ mặt đường gãy nên không chìm.
+      const step = s >= 412 - 1e-6 && s < 560 ? 4 : 24;
+      const k = Math.floor((s - S_FROM) / step + 1e-6) + 1;
+      const e = Math.min(s1, S_FROM + k * step, s < 412 ? 412 : s < 560 ? 560 : s1);
       const [a, b] = [roadY(s), roadY(e)];
       quad(
         m,
@@ -379,10 +384,10 @@ export function groundGeometry(): {
       quad(
         "co",
         [
-          [a, p + 0.2, ya + 0.005],
-          [b, q + 0.2, yb + 0.005],
-          [b, ROAD_R[1] + 0.2, yb + 0.005],
-          [a, ROAD_R[1] + 0.2, ya + 0.005],
+          [a, p + 0.2, ya + 0.02],
+          [b, q + 0.2, yb + 0.02],
+          [b, ROAD_R[1] + 0.2, yb + 0.02],
+          [a, ROAD_R[1] + 0.2, ya + 0.02],
         ],
         [0, 1, 0],
       );
@@ -668,6 +673,12 @@ export function groundGeometry(): {
     for (const o of [1, -1])
       for (let d = 18; d < 330; d += 15 + r() * 8)
         trees.push([edge - dir * (8 + r() * 5), o > 0 ? d : -d - 26, 9 + r() * 5]);
+  // Hàng rào hoa trang giữa các gốc cây; chừa hai đầu dải và chỗ băng qua đường.
+  const hedges: [number, number][] = [];
+  for (const [a, b] of zip(trees.filter((t) => t[1] === mid).map((t) => t[0]))) {
+    if (b - a > 16) continue;
+    for (let s = a + 2.6; s < b - 2.4; s += 2) hedges.push([s, mid]);
+  }
   // Lề phải trước cầu và bãi cỏ cuối lòng đường đối diện.
   for (let s = S_FROM + 6; s < 436; s += 10) {
     trees.push([s, 16 + r() * 6, 9 + r() * 4]);
@@ -686,5 +697,5 @@ export function groundGeometry(): {
     g.setIndex(b.idx);
     geos[n] = g;
   }
-  return { geos, lamps, trees };
+  return { geos, lamps, trees, hedges };
 }

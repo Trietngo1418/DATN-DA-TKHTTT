@@ -1694,8 +1694,10 @@ function ground(): Part[] {
   });
   // Vạch tim đường màu vàng đứt nét như ở Cơ sở N.
   const centerLines = [
-    ...dashes([258, 165], [396, 165], 3.4, 3.4, 0.16 / PX, L.line),
-    ...dashes([418, 165], [512, 165], 3.4, 3.4, 0.16 / PX, L.line),
+    // Nghỉ ở chỗ vạch qua đường: nét vàng không đè lên vạch trắng.
+    ...dashes([258, 165], [335, 165], 3.4, 3.4, 0.16 / PX, L.line),
+    ...dashes([345, 165], [392, 165], 3.4, 3.4, 0.16 / PX, L.line),
+    ...dashes([421, 165], [510, 165], 3.4, 3.4, 0.16 / PX, L.line),
     ...dashes([406.5, 184], [406.5, 276], 3.4, 3.4, 0.16 / PX, L.line),
     ...dashes([406.5, 296], [406.5, 350], 3.4, 3.4, 0.16 / PX, L.line),
     ...dashes([524.5, 184], [524.5, 276], 3.4, 3.4, 0.16 / PX, L.line),

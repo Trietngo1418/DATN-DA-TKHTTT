@@ -29,10 +29,10 @@ import {
   windowIn,
 } from "../campus/detail.ts";
 import { Frame, hash, Mb, type Rgb, type V3 } from "../campus/kit.ts";
-import { LECH_3_7 } from "../campus/plan.ts";
+import { LECH_3_7, SOUTH_EDGE_Z } from "../campus/plan.ts";
 import { palmGeometry, rng, treeGeometry } from "../campus/props.ts";
 import { at, type ModelSpec, type Part, type PbrMaterial, type SceneNode } from "../gltf.ts";
-import { merge, roundedBox, tube } from "../lib/shapes.ts";
+import { clipZ, merge, roundedBox, tube } from "../lib/shapes.ts";
 import {
   BANK,
   BW,
@@ -42,6 +42,8 @@ import {
   CANAL,
   canalDist,
   deckY,
+  fillet,
+  JOIN,
   linkGround,
   linkRoadY,
   ROAD_N,
@@ -50,6 +52,7 @@ import {
   WATER_HALF,
 } from "./canal.ts";
 import { add, type Bag, bagParts, M, mat, quad, TEX } from "./ktx.ts";
+import { type Corner, EAST, LINE, LINK_BEND, LINK_START, LINK_W, WEST, YARD } from "./ngaba.ts";
 
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
 
@@ -167,28 +170,14 @@ function water(): BufferGeometry {
   return g;
 }
 
-/** Bo các góc của đường gấp khúc bằng cung bậc hai, cách góc tối đa `r` mét mỗi bên. */
-function fillet(p: [number, number][], r: number): [number, number][] {
-  const out: [number, number][] = [p[0]];
-  for (let i = 1; i + 1 < p.length; i++) {
-    const [a, b, c] = [p[i - 1], p[i], p[i + 1]];
-    const l1 = Math.hypot(a[0] - b[0], a[1] - b[1]);
-    const l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
-    const d1 = Math.min(r, l1 * 0.45);
-    const d2 = Math.min(r, l2 * 0.45);
-    const s = [b[0] + ((a[0] - b[0]) * d1) / l1, b[1] + ((a[1] - b[1]) * d1) / l1];
-    const e = [b[0] + ((c[0] - b[0]) * d2) / l2, b[1] + ((c[1] - b[1]) * d2) / l2];
-    const N = 7;
-    for (let j = 0; j <= N; j++) {
-      const t = j / N;
-      out.push([
-        (1 - t) ** 2 * s[0] + 2 * t * (1 - t) * b[0] + t * t * e[0],
-        (1 - t) ** 2 * s[1] + 2 * t * (1 - t) * b[1] + t * t * e[1],
-      ]);
-    }
-  }
-  out.push(p[p.length - 1]);
-  return out;
+/** Mép nối với mặt bằng Cơ sở N (khung cũ). */
+const EDGE_N = SOUTH_EDGE_Z - LECH_3_7[1];
+/** Phần còn lại phía nam mặt z = `z0`. */
+function keepSouth(g: BufferGeometry, z0: number): BufferGeometry {
+  // `clipZ` giữ phía z nhỏ: xoay nửa vòng quanh trục đứng, cắt, rồi xoay lại.
+  const turn = new Matrix4().makeRotationY(Math.PI);
+  const c = clipZ(g.clone().applyMatrix4(turn), -z0);
+  return c.applyMatrix4(turn);
 }
 
 /**
@@ -201,9 +190,17 @@ function road(
   raw: [number, number][],
   w: number,
   y: (x: number, z: number) => number,
-  ends: { start?: number; end?: number; trim0?: number; trim1?: number } = {},
+  ends: {
+    start?: number;
+    end?: number;
+    trim0?: number;
+    trim1?: number;
+    joinZ?: number;
+    open?: [number, number];
+    bend?: number;
+  } = {},
 ): void {
-  const pts = fillet(raw, 9);
+  const pts = fillet(raw, ends.bend ?? 9);
   // Pháp tuyến vát tại mỗi đỉnh gốc (dài vát tối đa gấp 2): mép và vạch là đường thẳng song song tim trên từng
   // đoạn, nối vát ở góc. Bản trước lấy pháp tuyến theo dây cung giữa hai điểm mẫu kề nhau nên vạch ở góc trong
   // gập thành móc chữ T.
@@ -227,8 +224,14 @@ function road(
     const [ax, az] = pts[i];
     const [bx, bz] = pts[i + 1];
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.5));
-    for (let k = 0; k < n; k++) {
-      const t = k / n;
+    const ts = Array.from({ length: n }, (_, k) => k / n);
+    // Chỗ vạch bắt đầu sau góc bo: thêm đúng một điểm mẫu.
+    if (i === 0 && ends.open) {
+      const l = Math.hypot(bx - ax, bz - az);
+      ts.push(...ends.open.map((s) => s / l));
+      ts.sort((p, q) => p - q);
+    }
+    for (const t of ts) {
       dense.push([ax + (bx - ax) * t, az + (bz - az) * t]);
       offs.push([
         miter[i][0] + (miter[i + 1][0] - miter[i][0]) * t,
@@ -254,20 +257,30 @@ function road(
       h = ends.end / 2 + (w / 2 - ends.end / 2) * ((total - along[i]) / TAPER);
     return h;
   };
+  /** Gần mép nối với khuôn viên (4 m cuối): nhựa nở ra và nâng lên cho khớp bó vỉa, mặt đường bên kia. */
+  const near = (z: number): number => {
+    if (ends.joinZ === undefined) return 0;
+    const t = Math.max(0, Math.min(1, 1 - (z - ends.joinZ) / 4));
+    return t * t * (3 - 2 * t);
+  };
+  const ew = (i: number): number => hw(i) + JOIN.wide * near(dense[i][1]);
+  const lift0 = (z: number): number => JOIN.up * near(z);
   const strip = (
     half0: (i: number) => number,
     half1: (i: number) => number,
     lift: number,
+    from = 0,
   ): BufferGeometry => {
     const pos: number[] = [];
     const uv: number[] = [];
     const edge = dense.map(([x, z], i) => ({ x, z, ox: offs[i][0], oz: offs[i][1] }));
     for (let i = 0; i < edge.length - 1; i++) {
+      if (along[i] < from - 1e-6) continue;
       const a = edge[i];
       const b = edge[i + 1];
       const p = (e: typeof a, h: number) => [
         e.x + e.ox * h,
-        y(e.x + e.ox * h, e.z + e.oz * h) + lift,
+        y(e.x + e.ox * h, e.z + e.oz * h) + lift0(e.z + e.oz * h) + lift,
         e.z + e.oz * h,
       ];
       const q = [
@@ -310,8 +323,8 @@ function road(
     bag,
     MW.asphalt,
     strip(
-      (i) => -hw(i),
-      (i) => hw(i),
+      (i) => -ew(i),
+      (i) => ew(i),
       0.05,
     ),
   );
@@ -319,18 +332,20 @@ function road(
     bag,
     MW.lineWhite,
     strip(
-      (i) => hw(i) - 0.35,
-      (i) => hw(i) - 0.22,
+      (i) => hw(i) - LINE[1],
+      (i) => hw(i) - LINE[0],
       0.06,
+      ends.open?.[1],
     ),
   );
   add(
     bag,
     MW.lineWhite,
     strip(
-      (i) => -hw(i) + 0.22,
-      (i) => -hw(i) + 0.35,
+      (i) => -hw(i) + LINE[0],
+      (i) => -hw(i) + LINE[1],
       0.06,
+      ends.open?.[0],
     ),
   );
   // Bó vỉa bê tông thấp hai mép: đoạn đúc 1 m, mép vát, nhô 4 cm trên cỏ; bỏ ở chỗ đường nhập vào đường khác và
@@ -338,11 +353,12 @@ function road(
   const pos = (i: number, off: number): V3 => {
     const x = dense[i][0] + offs[i][0] * off;
     const z = dense[i][1] + offs[i][1] * off;
-    return [x, y(x, z), z];
+    return [x, y(x, z) + lift0(z), z];
   };
   for (const s of [-1, 1])
     for (let i = 0; i + 1 < dense.length; i++) {
-      if (along[i] < (ends.trim0 ?? 0) || total - along[i + 1] < (ends.trim1 ?? 0)) continue;
+      const from = ends.open ? ends.open[s < 0 ? 0 : 1] - 1e-6 : (ends.trim0 ?? 0);
+      if (along[i] < from || total - along[i + 1] < (ends.trim1 ?? 0)) continue;
       const sec: [number, number][] = [
         [0, 0.045],
         [0.015, 0.1],
@@ -354,7 +370,7 @@ function road(
       const v = 0.8 + 0.12 * hash(i, s + 3, 9);
       for (let q = 0; q + 1 < sec.length; q++) {
         const at = (ii: number, k0: number): V3 => {
-          const c = pos(ii, s * (hw(ii) + sec[k0][0]));
+          const c = pos(ii, s * (ew(ii) + sec[k0][0]));
           return [c[0], c[1] + sec[k0][1], c[2]];
         };
         const uv: [number, number][] = [
@@ -371,6 +387,93 @@ function road(
         if (fwd) k.stone.quad(P[0], P[1], P[2], P[3], { c, uv });
         else k.stone.quad(P[3], P[2], P[1], P[0], { c, uv: [uv[3], uv[2], uv[1], uv[0]] });
       }
+    }
+}
+
+/**
+ * Góc bo ở ngã ba với đường bao ký túc xá: nhựa lấp phần giữa góc nhọn cũ và cung bo, vạch mép chạy đồng tâm với cung nên
+ * tiếp tuyến với vạch thẳng ở cả hai đầu. `kerb`: bó vỉa nổi như đường ra cầu, hạ dần về dải viền phẳng của đường bao;
+ * không thì chỉ có dải viền phẳng.
+ */
+function cornerPatch(bag: Bag, k: Kit, c: Corner, kerb: boolean): void {
+  const flat = (a: [number, number][], y: number) => {
+    const pos: number[] = [];
+    for (let t = 0; t + 2 < a.length; t += 3) {
+      const [p, q, r] = [a[t], a[t + 1], a[t + 2]];
+      const up = (q[1] - p[1]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1]);
+      for (const [x, z] of up > 0 ? [p, q, r] : [p, r, q]) pos.push(x, y, z);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+    const uv: number[] = [];
+    for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] / 5, pos[i + 2] / 5);
+    g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+    g.computeVertexNormals();
+    return g;
+  };
+  /** Điểm thứ i của cung, dịch `d` mét về phía lòng đường (âm là vào cỏ). */
+  const at = (i: number, d: number): [number, number] => {
+    const f = (c.r + d) / c.r;
+    return [c.c[0] + (c.arc[i][0] - c.c[0]) * f, c.c[1] + (c.arc[i][1] - c.c[1]) * f];
+  };
+  const n = c.arc.length - 1;
+  const band = (d0: number, d1: number) =>
+    Array.from({ length: n }, (_, i) => [
+      at(i, d0),
+      at(i + 1, d0),
+      at(i + 1, d1),
+      at(i, d0),
+      at(i + 1, d1),
+      at(i, d1),
+    ]).flat();
+  add(
+    bag,
+    MW.asphalt,
+    flat(
+      Array.from({ length: n }, (_, i) => [c.p, c.arc[i], c.arc[i + 1]]).flat() as [
+        number,
+        number,
+      ][],
+      0.052,
+    ),
+  );
+  add(bag, MW.lineWhite, flat(band(LINE[0], LINE[1]), 0.06));
+  if (!kerb) {
+    k.stone.add(flat(band(-0.25, 0), 0.053), [0.78, 0.77, 0.73]);
+    return;
+  }
+  const sec: [number, number][] = [
+    [0, 0.045],
+    [0.015, 0.1],
+    [0.04, 0.12],
+    [0.17, 0.12],
+    [0.2, 0.09],
+    [0.21, -0.12],
+  ];
+  for (let i = 0; i < n; i++)
+    for (let q = 0; q + 1 < sec.length; q++) {
+      // Một phần ba cuối cung: bó vỉa thấp dần về dải viền phẳng.
+      const low = (j: number) => 1 - 0.62 * Math.max(0, (j / n - 0.62) / 0.38);
+      const v = (j: number, s: number): V3 => {
+        const [x, z] = at(j, -sec[s][0]);
+        return [x, sec[s][1] > 0 ? sec[s][1] * low(j) + 0.01 * (1 - low(j)) : sec[s][1], z];
+      };
+      const P = [v(i, q), v(i + 1, q), v(i + 1, q + 1), v(i, q + 1)];
+      const e1 = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]];
+      const e2 = [P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]];
+      const f = [
+        e1[1] * e2[2] - e1[2] * e2[1],
+        e1[2] * e2[0] - e1[0] * e2[2],
+        e1[0] * e2[1] - e1[1] * e2[0],
+      ];
+      // Mặt trước quay ra lòng đường, mặt trên ngửa, mặt sau quay vào cỏ.
+      const [ox, oz] = [c.arc[i][0] - c.c[0], c.arc[i][1] - c.c[1]];
+      const back = q === sec.length - 2 ? -1 : 1;
+      const good = q === 0 || back < 0 ? (f[0] * ox + f[2] * oz) * back > 0 : f[1] > 0;
+      const tone = 0.8 + 0.12 * hash(i, q, 5);
+      const col: Rgb = [tone, tone, tone * 0.98];
+      if (good) k.stone.quad(P[0], P[1], P[2], P[3], { c: col });
+      else k.stone.quad(P[3], P[2], P[1], P[0], { c: col });
     }
 }
 
@@ -1117,8 +1220,20 @@ export function lienketModel(): ModelSpec {
   const yRoad = linkRoadY;
   const k = newKit();
   const tin = new Mb();
-  road(bag, k, ROAD_S, 7, yRoad, { end: BW - 1.8, trim0: 9, trim1: 1.5 });
-  road(bag, k, ROAD_N, 7, yRoad, { start: BW - 1.8, trim0: 1.5, trim1: 9 });
+  road(bag, k, ROAD_S, LINK_W, yRoad, {
+    end: BW - 1.8,
+    trim1: 1.5,
+    open: [LINK_START(-1), LINK_START(1)],
+    bend: LINK_BEND,
+  });
+  for (const c of [WEST, EAST]) cornerPatch(bag, k, c, true);
+  cornerPatch(bag, k, YARD, false);
+  // Phía N1: đường dừng đúng mép nam của campus-n, nơi nhựa đường của khuôn viên nối tiếp (`LINK` ở street.ts).
+  const north: Bag = new Map();
+  const kn = newKit();
+  road(north, kn, ROAD_N, 7, yRoad, { start: BW - 1.8, trim0: 1.5, joinZ: EDGE_N });
+  for (const [m, list] of north) for (const g of list) add(bag, m, keepSouth(g, EDGE_N));
+  k.stone.add(keepSouth(kn.stone.geo(), EDGE_N));
   bridge(bag, k);
   for (const q of SHEDS) shedHouse(k, tin, q);
   for (const [x, z, yaw] of LAMPS) {

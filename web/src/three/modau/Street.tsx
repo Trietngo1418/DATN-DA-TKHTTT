@@ -2,18 +2,18 @@
 // đặt mô hình Cơ sở B, trồng cây, đỗ xe, chạy xe đạp điện và xe buýt, bật đèn khi trời chập tối (`dusk`). Mọi thứ đổi theo
 // `live.u` trong useFrame, không render lại React.
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AdditiveBlending,
-  type BufferGeometry,
+  BufferGeometry,
   CanvasTexture,
   Color,
   type DirectionalLight,
   DoubleSide,
+  Float32BufferAttribute,
   type Fog,
   Group,
   type HemisphereLight,
-  InstancedMesh,
   type Material,
   Matrix4,
   Mesh,
@@ -33,6 +33,7 @@ import {
   campusHidden,
   dusk,
   KERB,
+  MEDIAN,
   PARK,
   ROAD_R,
   riderAt,
@@ -43,13 +44,14 @@ import {
   YAW,
 } from "./chang";
 import { cutRiver } from "./Earth";
+import { AVENUE, RoadGrass } from "./grass";
 import { rippleNormalMap, seeded } from "./Life";
 import { live } from "./live";
 import { dressAll } from "./look";
 import { groundGeometry, type NenMat, WATER_LEVEL } from "./phimTruong";
 import { type PhoMat, SIGNS, streetGeometry, WALK_Y } from "./pho";
-import { addStand, Stand, type StandPart } from "./stand";
-import { plantTrees } from "./trees";
+import { addStand, Stand, type StandPart, smallScreen } from "./stand";
+import { plantHedges, plantTrees } from "./trees";
 
 function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): CanvasTexture {
   const c = document.createElement("canvas");
@@ -278,7 +280,14 @@ function nenMaterials(pave: CanvasTexture): Record<NenMat, MeshStandardMaterial>
   // Tên "c-…" khớp bảng DRESS của look.tsx: nhựa đường, đá, cỏ cùng lớp vân với khuôn viên.
   return {
     duong: mk("c-road", {}),
-    vach: mk("pho-vach", { roughness: 0.75, color: "#efeeea" }),
+    // Nhấc vạch về phía máy trong bộ đệm độ sâu: nhìn xa ở góc thấp vạch không bị mặt đường ăn thành nét đứt.
+    vach: mk("pho-vach", {
+      roughness: 0.75,
+      color: "#efeeea",
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -8,
+    }),
     bovia: mk("c-curb", { color: "#b9b5ab" }),
     viahe: mk("c-pave", { map: pave }),
     co: mk("c-lawn", { color: "#7d8f4e" }),
@@ -298,6 +307,7 @@ function pools(
   spots: readonly [s: number, d: number, y: number, rs: number, rd: number][],
   tex: CanvasTexture,
   color: string,
+  drape = false,
 ) {
   const m = new MeshBasicMaterial({
     map: tex,
@@ -310,16 +320,49 @@ function pools(
     polygonOffset: true,
     polygonOffsetFactor: -4,
   });
-  const geo = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const im = new InstancedMesh(geo, m, spots.length);
-  const q = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), YAW);
-  spots.forEach(([s, d, y, rs, rd], i) => {
-    const [x, z] = at(s, d);
-    im.setMatrixAt(i, new Matrix4().compose(new Vector3(x, y, z), q, new Vector3(rs, 1, rd)));
-  });
-  im.renderOrder = 3;
-  im.computeBoundingSphere();
-  return im;
+  // Tấm sáng phủ theo mặt đường: chia lưới dọc đường để ôm độ vồng của cầu, và nhấc lên ở dải phân cách. Tấm phẳng thì
+  // bị dốc cầu cắt thành mép nhọn.
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  for (const [s, d, y, rs, rd] of spots) {
+    const flat = Math.abs(roadY(s - rs / 2) - roadY(s + rs / 2)) < 0.002;
+    const cols = flat ? [0, 1] : Array.from({ length: 9 }, (_, i) => i / 8);
+    const [d0, d1] = [d - rd / 2, d + rd / 2];
+    const lift = (e: number) =>
+      drape && e > MEDIAN[0] - 0.01 && e < MEDIAN[1] + 0.01 ? KERB + 0.07 : 0;
+    const rows = drape
+      ? [
+          d0,
+          ...[MEDIAN[0] - 0.02, MEDIAN[0], MEDIAN[1], MEDIAN[1] + 0.02].filter(
+            (e) => e > d0 && e < d1,
+          ),
+          d1,
+        ]
+      : [d0, d1];
+    const base = pos.length / 3;
+    for (const a of cols)
+      for (const e of rows) {
+        const t = s + (a - 0.5) * rs;
+        const [x, z] = at(t, e);
+        pos.push(x, y + roadY(t) - roadY(s) + lift(e), z);
+        uv.push(a, (e - d0) / rd);
+      }
+    const n = rows.length;
+    for (let i = 0; i + 1 < cols.length; i++)
+      for (let j = 0; j + 1 < n; j++) {
+        const q = base + i * n + j;
+        idx.push(q, q + 1, q + n, q + 1, q + n + 1, q + n);
+      }
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  m.side = DoubleSide;
+  const mesh = new Mesh(geo, m);
+  mesh.renderOrder = 3;
+  return mesh;
 }
 
 /** Quầng đèn xe: tấm nhỏ cộng sáng. */
@@ -538,6 +581,15 @@ async function buildSet(wind: { value: number } | null): Promise<Built> {
     wind,
   );
 
+  await plantHedges(
+    root,
+    ground.hedges.map(([s, d]) => {
+      const [x, z] = at(s, d);
+      return { x, y: roadY(s) + KERB + 0.05, z, yaw: YAW };
+    }),
+    wind,
+  );
+
   // Vệt sáng dưới đèn đường, trước cửa hàng.
   const glowTex = canvas(128, 128, (g) => {
     const k = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -552,6 +604,7 @@ async function buildSet(wind: { value: number } | null): Promise<Built> {
     ground.lamps.map(([s, d]) => [s, d, roadY(s) + 0.03, 23, 15]),
     glowTex,
     "#ffc98a",
+    true,
   );
   const shops = pools(
     street.glow.map(([s, F, w]) => [s, F > 0 ? F - 1.6 : F + 1.6, WALK_Y + 0.02, w * 1.5, 5.6]),
@@ -576,15 +629,29 @@ async function buildSet(wind: { value: number } | null): Promise<Built> {
   const tail = lampSprite(glowTex, "#ff3b20", 0.34);
   tail.position.set(-0.8, 0.62, 0);
   tail.rotation.y = -Math.PI / 2;
-  const beam = lampSprite(glowTex, "#ffedc4", 1);
+  // Vệt đèn trên mặt đường: hẹp ở bánh trước, xòe dần và nhạt dần về phía trước.
+  const beamTex = canvas(256, 128, (g) => {
+    const px = g.createImageData(256, 128);
+    for (let y = 0; y < 128; y++)
+      for (let x = 0; x < 256; x++) {
+        const t = x / 255;
+        const half = 0.1 + 0.8 * t;
+        const o = Math.abs(y / 63.5 - 1) / half;
+        const side = Math.max(0, 1 - o * o) ** 1.5;
+        const along = Math.min(1, t / 0.12) * (1 - t) ** 1.4;
+        px.data.set([253, 253, 252, 255 * side * along], (y * 256 + x) * 4);
+      }
+    g.putImageData(px, 0, 0);
+  });
+  const beam = lampSprite(beamTex, "#ffedc4", 1);
   beam.rotation.x = -Math.PI / 2;
-  beam.scale.set(9, 2, 1);
-  beam.position.set(4.3, 0.035, 0);
+  beam.scale.set(9, 3.4, 1);
+  beam.position.set(5.1, 0.035, 0);
   rider.add(eb, front, tail, beam);
   dim.push((k) => {
     (front.material as MeshBasicMaterial).opacity = 0.25 + 0.75 * k;
     (tail.material as MeshBasicMaterial).opacity = 0.2 + 0.8 * k;
-    (beam.material as MeshBasicMaterial).opacity = 0.2 * k;
+    (beam.material as MeshBasicMaterial).opacity = 0.32 * k;
   });
 
   // Hai xe buýt chạy ngược chiều ở lòng đường bên kia.
@@ -612,6 +679,7 @@ const BUS_MEET: readonly [number, number][] = [
 export function FilmSet({ ready, wind }: { ready: number; wind: { value: number } | null }) {
   const [set, setSet] = useState<Built | null>(null);
   const due = ready >= chapterOf("coso-b.glb");
+  const small = useMemo(smallScreen, []);
   const last = useRef(-1);
   useEffect(() => {
     if (!due) return;
@@ -657,7 +725,12 @@ export function FilmSet({ ready, wind }: { ready: number; wind: { value: number 
       set.ripple.offset.y += dt * 0.02;
     }
   });
-  return set ? <primitive object={set.root} /> : null;
+  return set ? (
+    <>
+      <primitive object={set.root} />
+      <RoadGrass ready={2} density={small ? 0.25 : 0.7} path={AVENUE} />
+    </>
+  ) : null;
 }
 
 /* ---------- trời chập tối ---------- */

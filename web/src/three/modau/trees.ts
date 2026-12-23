@@ -40,6 +40,11 @@ function translucent(mat: MeshStandardMaterial): void {
   const key = `${mat.customProgramCacheKey()}|la`;
   mat.onBeforeCompile = (sh, gl) => {
     prev.call(mat, sh, gl);
+    // Hai mặt thẻ lá sáng như nhau, theo hình khối của tán: lật pháp tuyến theo mặt nhìn thì tán vỡ thành từng mảng.
+    sh.fragmentShader = sh.fragmentShader.replace(
+      "#include <normal_fragment_begin>",
+      "#include <normal_fragment_begin>\nnormal = normalize(vNormal);",
+    );
     sh.fragmentShader = sh.fragmentShader.replace(
       "#include <lights_fragment_end>",
       `#include <lights_fragment_end>
@@ -69,7 +74,7 @@ export async function swapTrees(root: Object3D, wind: { value: number } | null):
   });
   if (!sets.size) return;
   const kinds = await treeKinds();
-  const poses: { m: Matrix4; c: Color }[][] = [[], [], []];
+  const poses: Pose[][] = [[], [], []];
   const m = new Matrix4();
   const box = new Box3();
   const foot = new Box3();
@@ -117,7 +122,7 @@ export async function swapTrees(root: Object3D, wind: { value: number } | null):
         const spread = [0.86, 0.98, 0.7][k];
         const wide = Math.max(size.x, size.z) / (spread * h);
         const w = h * Math.min(1.25, Math.max(0.85, wide));
-        const tone = 0.7 + rnd() * 0.22;
+        const tone = 0.86 + rnd() * 0.24;
         poses[k].push({
           m: new Matrix4().compose(
             new Vector3(mid.x, y0, mid.z),
@@ -135,20 +140,25 @@ export async function swapTrees(root: Object3D, wind: { value: number } | null):
   place(root, kinds, poses, wind);
 }
 
-/** Ba dáng cây, mỗi dáng ba bản chi tiết (đủ lá, vừa, xa). */
-async function treeKinds(): Promise<Group[][]> {
+type Pose = { m: Matrix4; c: Color };
+
+/** Các dáng trong cay.glb, mỗi dáng ba bản chi tiết (đủ lá, vừa, xa). */
+async function kindsOf(...names: string[]): Promise<Group[][]> {
   const src = await loadModel(modelUrl("cay.glb"));
-  return [0, 1, 2].map((i) =>
-    ["", "_b1", "_b2"].map((b) => src.scene.getObjectByName(`cay_${i}${b}`) as Group),
+  return names.map((n) =>
+    ["", "_b1", "_b2"].map((b) => src.scene.getObjectByName(`${n}${b}`) as Group),
   );
 }
+/** Ba dáng cây bóng mát. */
+const treeKinds = () => kindsOf("cay_a", "cay_b", "cay_c");
 
 /** Gắn các cây vào cảnh: mỗi dáng một nhóm, mỗi khung tự chọn bản chi tiết theo cỡ cây trên màn (`stand.ts`). */
 function place(
   root: Object3D,
   kinds: Group[][],
-  poses: { m: Matrix4; c: Color }[][],
+  poses: Pose[][],
   wind: { value: number } | null,
+  cuts = treeCuts(),
 ): void {
   kinds.forEach((levels, k) => {
     const list = poses[k];
@@ -174,7 +184,7 @@ function place(
       return out;
     });
     // Bóng nắng lốm đốm dưới tán: máy bàn dùng bản vừa, màn nhỏ dùng bản xa là đủ.
-    const stand = new Stand(parts, list, { shade: smallScreen() ? 2 : 1, cuts: treeCuts() });
+    const stand = new Stand(parts, list, { shade: smallScreen() ? 2 : 1, cuts });
     for (const im of stand.levels.flat()) {
       if (!im.name.startsWith("tree_leaves")) continue;
       if (wind) addWind(im, wind);
@@ -191,9 +201,9 @@ export async function plantTrees(
   wind: { value: number } | null,
 ): Promise<void> {
   const kinds = await treeKinds();
-  const poses: { m: Matrix4; c: Color }[][] = [[], [], []];
+  const poses: Pose[][] = [[], [], []];
   spots.forEach((s, i) => {
-    const t = 0.88 + ((i * 7) % 10) * 0.02;
+    const t = 0.96 + ((i * 7) % 10) * 0.022;
     poses[i % 3].push({
       m: new Matrix4().compose(
         new Vector3(s.x, s.y, s.z),
@@ -204,4 +214,25 @@ export async function plantTrees(
     });
   });
   place(root, kinds, poses, wind);
+}
+
+/** Đặt hàng rào hoa trang: mỗi điểm là tâm một khúc dài 2 m, `yaw` là hướng của hàng. */
+export async function plantHedges(
+  root: Object3D,
+  spots: readonly { x: number; y: number; z: number; yaw: number }[],
+  wind: { value: number } | null,
+): Promise<void> {
+  const poses = spots.map((s, i): Pose => {
+    const t = 0.94 + ((i * 7) % 10) * 0.012;
+    return {
+      // Lật đầu xen kẽ và cao thấp chút ít: nối dài không lộ khúc lặp.
+      m: new Matrix4().compose(
+        new Vector3(s.x, s.y, s.z),
+        new Quaternion().setFromAxisAngle(UP, s.yaw + (i % 2) * Math.PI),
+        new Vector3(1.03, 0.94 + ((i * 5) % 7) * 0.02, 1),
+      ),
+      c: new Color(t, t, t * 0.95),
+    };
+  });
+  place(root, await kindsOf("hang_rao"), [poses], wind, smallScreen() ? [150, 50] : [95, 34]);
 }

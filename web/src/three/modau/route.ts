@@ -23,14 +23,14 @@ const CORNERS: readonly Corner[] = [
   ktx(47.05, 74.8, 7),
   ktx(32, 83, 3),
   // Đường nhựa xuống cầu, làn phải (cách tim 1,2 m).
-  old(-34, 236, 6),
+  old(-34.7, 234, 6),
   old(-42.8, 229.3, 5),
   old(-42.8, 182, 30),
   old(-43.3, 164, 30),
-  // Hết cầu: đường cong trước chân tòa N1, nối vào đường nội bộ Cơ sở N.
-  [-0.5, 112, 16],
-  [-6.5, 95, 12],
-  [-14.6, 81.8, 12],
+  // Hết cầu: giữ làn phải của đường nhựa cong cạnh chân tòa N1 (`LINK` ở street.ts), vào đường nội bộ Cơ sở N.
+  [-0.3, 112, 20],
+  [-4.6, 98.2, 20],
+  [-17.1, 82.4, 12],
   // Ngã tư dưới quảng trường: rẽ phải, chạy đông bắc giữa quảng trường và sảnh N1, qua ngã tư giảng đường.
   [-34.7, 58.8, 6],
   // Rẽ trái vào Bãi giảng đường, dừng ở ô 5.
@@ -142,10 +142,8 @@ const TREAD: readonly [s: number, y: number][] = [
   [3.4, 0.042],
   [42, 0.042],
   [44, 0.05],
-  [171.6, 0.051],
-  [172.4, 0.14],
-  [194.4, 0.14],
-  [195.2, 0.08],
+  [167.6, 0.051],
+  [172, 0.079],
   [340.6, 0.08],
   [341.4, 0.14],
   [348, 0.14],

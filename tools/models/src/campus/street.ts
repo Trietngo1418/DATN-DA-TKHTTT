@@ -2,8 +2,19 @@
 // từng viên có mép vát, rãnh thoát nước bê tông, vạch mép đường, ta-luy cỏ sau bó vỉa, nắp thu nước.
 // Tọa độ vào là điểm ảnh mặt bằng (plan.ts), hình dựng ra theo hệ cảnh (mét).
 import { BufferAttribute, BufferGeometry, ShapeUtils, Vector2 } from "three";
+import { fillet, JOIN, ROAD_N } from "../ktx/canal.ts";
 import { hash, Mb, type Rgb } from "./kit.ts";
-import { JUNCTION, PAVED, PX, planToScene, ROADS, type V2 } from "./plan.ts";
+import {
+  JUNCTION,
+  LECH_3_7,
+  PAVED,
+  PX,
+  planToScene,
+  ROADS,
+  SOUTH_EDGE_Z,
+  sceneToPlan,
+  type V2,
+} from "./plan.ts";
 
 /** Cao độ các lớp mặt đất (m). */
 export const LV = { road: 0.08, line: 0.095, walk: 0.14, curb: 0.155, lawn: 0.19 };
@@ -104,6 +115,47 @@ const CORNERS: [V2, number, number, number][] = [
   [[532, 383.5], 1, -1, 5],
 ];
 
+/**
+ * Đoạn nhựa nối đường từ cầu (`ROAD_N` ở canal.ts) với đầu nam đường vào trường, qua sân lát cạnh N1: tim đường
+ * tiếp tuyến với cả hai đầu, bề rộng đổi dần. Trả về tim (điểm ảnh mặt bằng) và nửa bề rộng (điểm ảnh).
+ */
+export const LINK: { p: V2; h: number }[] = (() => {
+  const road = fillet(ROAD_N as [number, number][], 9).map(
+    ([x, z]): V2 => [x + LECH_3_7[0], z + LECH_3_7[1]],
+  );
+  const i = road.findIndex(([, z]) => z < SOUTH_EDGE_Z);
+  const [a, b] = [road[i - 1], road[i]];
+  const t = (a[1] - SOUTH_EDGE_Z) / (a[1] - b[1]);
+  const p0: V2 = [a[0] + (b[0] - a[0]) * t, SOUTH_EDGE_Z];
+  const l0 = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const d0: V2 = [(b[0] - a[0]) / l0, (b[1] - a[1]) / l0];
+  const rd = ROADS[2];
+  const p1 = planToScene(rd.pts[0]);
+  const q = planToScene(rd.pts[1]);
+  const l1 = Math.hypot(q[0] - p1[0], q[1] - p1[1]);
+  const d1: V2 = [(q[0] - p1[0]) / l1, (q[1] - p1[1]) / l1];
+  const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+  const [h0, h1] = [3.5 + JOIN.wide, (rd.w * PX) / 2];
+  const out: { p: V2; h: number }[] = [
+    // Đầu nam thò qua mép 3 m rồi bị cắt đúng mép cùng mọi mặt đất khác.
+    { p: sceneToPlan([p0[0] - d0[0] * 3, p0[1] - d0[1] * 3]), h: h0 / PX },
+  ];
+  const N = 16;
+  for (let k = 0; k <= N; k++) {
+    const u = k / N;
+    const [u2, u3] = [u * u, u * u * u];
+    const [a0, b0, a1, b1] = [
+      2 * u3 - 3 * u2 + 1,
+      (u3 - 2 * u2 + u) * L,
+      -2 * u3 + 3 * u2,
+      (u3 - u2) * L,
+    ];
+    const at = (j: 0 | 1) => p0[j] * a0 + d0[j] * b0 + p1[j] * a1 + d1[j] * b1;
+    out.push({ p: sceneToPlan([at(0), at(1)]), h: (h0 + (h1 - h0) * u * u * (3 - 2 * u)) / PX });
+  }
+  return out;
+})();
+
 /** Các mảnh nhựa đường (lồi): từng đoạn đường, nút giao phía nam, bốn góc bo. */
 export function asphaltPieces(): V2[][] {
   const out: V2[][] = [];
@@ -140,6 +192,19 @@ export function asphaltPieces(): V2[][] {
     });
     for (let i = 0; i < N; i++) out.push([c, arc[i], arc[i + 1]]);
   }
+  // Đoạn nối từ cầu: tứ giác chung cạnh, pháp tuyến theo tiếp tuyến tại điểm nên mép liền.
+  const rib = LINK.map(({ p, h }, i): [V2, V2] => {
+    const a = LINK[Math.max(0, i - 1)].p;
+    const b = i === LINK.length - 1 ? ROADS[2].pts[1] : LINK[i + 1].p;
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const n: V2 = i === LINK.length - 1 ? [-1, 0] : [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+    return [
+      [p[0] + n[0] * h, p[1] + n[1] * h],
+      [p[0] - n[0] * h, p[1] - n[1] * h],
+    ];
+  });
+  for (let i = 1; i < rib.length; i++)
+    out.push([rib[i - 1][0], rib[i - 1][1], rib[i][1], rib[i][0]]);
   return out;
 }
 
@@ -206,13 +271,34 @@ export function street(kind: (q: V2) => "none" | "low" | "full"): Street {
       const n: V2 = [u[1] * s, -u[0] * s]; // ra ngoài mảnh nhựa
       const k = Math.max(1, Math.round(L / block));
       for (let i = 0; i < k; i++) {
-        const t0 = (L * i) / k;
-        const t1 = (L * (i + 1)) / k;
-        const m: V2 = [
-          a[0] + (u[0] * (t0 + t1)) / 2 + n[0] * 0.25,
-          a[1] + (u[1] * (t0 + t1)) / 2 + n[1] * 0.25,
+        let t0 = (L * i) / k;
+        let t1 = (L * (i + 1)) / k;
+        const out = (t: number): V2 => [
+          a[0] + u[0] * t + n[0] * 0.25,
+          a[1] + u[1] * t + n[1] * 0.25,
         ];
-        if (pieces.some((q) => q !== p && inside(m, q))) continue;
+        const bare = (t: number) => {
+          const q0 = out(t);
+          return !pieces.some((q) => q !== p && inside(q0, q));
+        };
+        const e = (t1 - t0) * 0.01;
+        // Mép ngắn (góc bo, đoạn cong) xét ở giữa viên; mép thẳng xét cả hai đầu.
+        const long = L > 6;
+        const [b0, b1] = long ? [bare(t0 + e), bare(t1 - e)] : [true, bare((t0 + t1) / 2)];
+        if (long ? !b0 && !b1 : !b1) continue;
+        // Viên nằm vắt qua chỗ mép thẳng nhập vào góc bo: cắt đúng điểm nhập, vạch không thò ra lòng đường.
+        if (long && b0 !== b1) {
+          let [x, y] = [t0 + e, t1 - e];
+          for (let j = 0; j < 12; j++) {
+            const mid = (x + y) / 2;
+            if (bare(mid) === b0) x = mid;
+            else y = mid;
+          }
+          if (b0) t1 = x;
+          else t0 = x;
+          if (t1 - t0 < 0.1) continue;
+        }
+        const m = out((t0 + t1) / 2);
         if (m[0] < 253.5 || m[1] > 399.6) continue;
         const kd = kind(m);
         if (kd === "none") continue;
@@ -247,8 +333,10 @@ export function street(kind: (q: V2) => "none" | "low" | "full"): Street {
           ca: Rgb,
           cb: Rgb,
           uv = 1.2,
+          ext = 0,
         ) => {
-          const q = [P(s0, d0, y0), P(s1, d0, y0), P(s1, d1, y1), P(s0, d1, y1)];
+          const [e0, e1x] = [s0 - ext, s1 + ext];
+          const q = [P(e0, d0, y0), P(e1x, d0, y0), P(e1x, d1, y1), P(e0, d1, y1)];
           const ids = [
             mb.v(q[0], na, [(t0 * PX) / uv, d0 / uv], ca),
             mb.v(q[1], na, [(t1 * PX) / uv, d0 / uv], ca),
@@ -288,7 +376,20 @@ export function street(kind: (q: V2) => "none" | "low" | "full"): Street {
           !inside(m, HEX_ZONE) &&
           !junction.some((q) => Math.hypot(q[0] - m[0], q[1] - m[1]) < 2)
         )
-          strip(o.line, -0.66, LV.line, -0.54, LV.line, top, top, [1, 1, 1], [1, 1, 1]);
+          // Đoạn ngắn ở chỗ cong: vạch chồm sang nhau vài cm cho liền nét.
+          strip(
+            o.line,
+            -0.66,
+            LV.line,
+            -0.54,
+            LV.line,
+            top,
+            top,
+            [1, 1, 1],
+            [1, 1, 1],
+            1.2,
+            (L < 4 ? 0.09 : 0.008) / PX,
+          );
         if (!paved) {
           // Ta-luy cỏ sau bó vỉa đổ dần về nền.
           const w = 0.86 + 0.14 * hash(serial, 1, 8);

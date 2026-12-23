@@ -63,6 +63,7 @@ import { merge, rod, roundedBox, tube } from "../lib/shapes.ts";
 import { blossomCard, leafCard, solarPanels, surfaceTexture } from "../lib/textures.ts";
 import { BANK, canalDistScene, canalSideScene } from "./canal.ts";
 import { bougainvilleaPot, fernClump, youngTree } from "./flora.ts";
+import { LINE, RING, RING_GAP, RING_W } from "./ngaba.ts";
 import {
   BAY_LEAD,
   KTX_BAY_NAME,
@@ -279,6 +280,7 @@ export const M = {
   paver: mat("k-paver", "#c2bdb3", 0.92, 0, { map: TEX.tiles }),
   lane: mat("k-lane", "#b9b6ae", 0.95, 0, { map: TEX.speckle }),
   // Cùng màu, cùng vân với đường ra cầu (`l-asphalt` của lienket.glb): hai đường nhập vào nhau không lộ mối nối.
+  ringLine: mat("k-line", "#e9e7e1", 0.7),
   road: mat("k-asphalt", "#55575a", 0.92, 0, { map: TEX.speckle }),
   grass: mat("k-grass", "#ffffff", 1, 0, { map: TEX.grassMottle }),
   soil: mat("k-soil", "#7b6450", 1),
@@ -1793,16 +1795,6 @@ function roof(bag: Bag): void {
 }
 
 // ---------- sân trong ----------
-/** Tim đường bao nội bộ (u, v): góc đông nam, mép đông bắc, mép tây bắc (chỗ đường từ cầu vào), mép tây. */
-const RING: [number, number][] = [
-  [92, -10],
-  [100, 46],
-  [30, 84],
-  [-20, 92],
-  [-22, 20],
-];
-const RING_W = 6;
-
 /** Lối lát đá (u, v), bề rộng, độ nâng trên mặt đất. Mỗi lối một độ nâng: chỗ hai lối chồng nhau không nhấp nháy. */
 type PaverPath = {
   a: [number, number];
@@ -1987,6 +1979,64 @@ function paverStrip(pts: [number, number][], w: number, lift: number): BufferGeo
   return g;
 }
 
+/**
+ * Vạch trắng hai mép đường bao, song song mép nhựa, vát ở góc gãy. Nghỉ ở ngã ba với đường ra cầu (`RING_GAP`: góc bo và
+ * vạch lượn ở đó thuộc lienket.glb) và ở miệng các lối lát nhập vào đường.
+ */
+function ringLines(): BufferGeometry {
+  const pos: number[] = [];
+  const seg = RING.slice(1).map((b, i) => {
+    const a = RING[i];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return { l, n: [-(b[1] - a[1]) / l, (b[0] - a[0]) / l] as [number, number] };
+  });
+  const miter = RING.map((_, i): [number, number] => {
+    const n0 = seg[Math.max(0, i - 1)].n;
+    const n1 = seg[Math.min(seg.length - 1, i)].n;
+    const m = [n0[0] + n1[0], n0[1] + n1[1]];
+    const l = Math.hypot(m[0], m[1]);
+    const k = l / (m[0] * n1[0] + m[1] * n1[1]);
+    return [(m[0] / l) * k, (m[1] / l) * k];
+  });
+  for (const side of [1, -1] as const)
+    seg.forEach(({ l, n }, i) => {
+      const [a, b] = [RING[i], RING[i + 1]];
+      const at = (off: number, s: number): [number, number] => {
+        const [m0, m1] = [miter[i], miter[i + 1]];
+        // Điểm trên mép ứng với quãng s đo trên tim; đầu đoạn dừng ở đường vát.
+        const d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+        const lo = (m0[0] * d[0] + m0[1] * d[1]) * off;
+        const hi = l + (m1[0] * d[0] + m1[1] * d[1]) * off;
+        const q = s <= 0 ? lo : s >= l ? hi : Math.max(lo, Math.min(hi, s));
+        return [a[0] + d[0] * q + n[0] * off, a[1] + d[1] * q + n[1] * off];
+      };
+      // Phía cầu là phía v lớn hơn.
+      const gap = n[1] * side > 0 ? RING_GAP.link : RING_GAP.yard;
+      const s0 = i === 2 ? gap.west : 0;
+      const s1 = i === 1 ? l - gap.east : l;
+      const N = Math.ceil(s1 - s0);
+      for (let k = 0; k < N; k++) {
+        const [t0, t1] = [s0 + ((s1 - s0) * k) / N, s0 + ((s1 - s0) * (k + 1)) / N];
+        const h = RING_W / 2;
+        const mid = at(side * h, (t0 + t1) / 2);
+        if (PATHS.some((p) => segDist(mid[0], mid[1], p.a, p.b) < p.w / 2)) continue;
+        const q = [
+          at(side * (h - LINE[1]), t0),
+          at(side * (h - LINE[1]), t1),
+          at(side * (h - LINE[0]), t1),
+          at(side * (h - LINE[0]), t0),
+        ];
+        for (const j of side > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2])
+          pos.push(q[j][0], groundHeight(q[j][0], q[j][1]) + 0.057, -q[j][1]);
+      }
+    });
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("uv", new BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.computeVertexNormals();
+  return g;
+}
+
 function courtyard(bag: Bag, parts: Part[]): void {
   // Lưới mặt đất có màu theo đỉnh: cỏ xanh vàng, mảng úa, lối mòn.
   const u0 = -25;
@@ -2142,6 +2192,7 @@ function courtyard(bag: Bag, parts: Part[]): void {
   for (const p of PATHS) add(bag, M.paver, paverStrip([p.a, p.b], p.w, p.lift));
   add(bag, M.lane, paverStrip(RING, RING_W + 0.5, 0.04));
   add(bag, M.road, paverStrip(RING, RING_W, 0.045));
+  add(bag, M.ringLine, ringLines());
 
   // Bãi ký túc xá: trước sảnh trái, dọc mặt trong cánh đông bắc (chỗ ảnh thật có xe máy đỗ). Ô đỗ vuông góc
   // với mặt nhà, vạch sơn trắng. Tâm, số ô, chiều dài hàng theo dữ liệu nạp (`ktxBay`): hàng bắt đầu ngay ngoài

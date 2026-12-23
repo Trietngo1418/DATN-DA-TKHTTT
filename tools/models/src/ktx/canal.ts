@@ -101,7 +101,7 @@ export function deckY(z: number): number {
  */
 export const ROAD_S: [number, number][] = [
   [-22, 246],
-  [-34, 236],
+  [-35.6, 234.67],
   [BX, BZ1 + 6],
   [BX, BZ1],
 ];
@@ -115,6 +115,12 @@ export const ROAD_N: [number, number][] = [
   [-58, 131],
 ];
 
+/**
+ * Chỗ đường từ cầu nối vào nhựa đường của Cơ sở N (mép nam campus-n): bên này nở nửa bề rộng thêm `wide` và nâng
+ * `up` mét trong 4 m cuối, để bó vỉa, vạch mép và mặt nhựa hai mô hình gặp nhau.
+ */
+export const JOIN = { wide: 0.315, up: 0.03 };
+
 /** Cao độ mặt đường nhựa (hệ cũ): mặt cầu, dốc 3 m hai đầu cầu, ngoài cầu là mặt đất. Trang mở đầu dùng cho làn xe. */
 export function linkRoadY(x: number, z: number): number {
   if (Math.abs(x - BX) < BW) {
@@ -123,4 +129,28 @@ export function linkRoadY(x: number, z: number): number {
     if (z > BZ1 && z < BZ1 + RAMP) return deckY(BZ1) * (1 - (z - BZ1) / RAMP);
   }
   return Math.max(0, linkGround(x, z));
+}
+
+/** Bo các góc của đường gấp khúc bằng cung bậc hai, cách góc tối đa `r` mét mỗi bên. */
+export function fillet(p: [number, number][], r: number): [number, number][] {
+  const out: [number, number][] = [p[0]];
+  for (let i = 1; i + 1 < p.length; i++) {
+    const [a, b, c] = [p[i - 1], p[i], p[i + 1]];
+    const l1 = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const l2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    const d1 = Math.min(r, l1 * 0.45);
+    const d2 = Math.min(r, l2 * 0.45);
+    const s = [b[0] + ((a[0] - b[0]) * d1) / l1, b[1] + ((a[1] - b[1]) * d1) / l1];
+    const e = [b[0] + ((c[0] - b[0]) * d2) / l2, b[1] + ((c[1] - b[1]) * d2) / l2];
+    const N = 7;
+    for (let j = 0; j <= N; j++) {
+      const t = j / N;
+      out.push([
+        (1 - t) ** 2 * s[0] + 2 * t * (1 - t) * b[0] + t * t * e[0],
+        (1 - t) ** 2 * s[1] + 2 * t * (1 - t) * b[1] + t * t * e[1],
+      ]);
+    }
+  }
+  out.push(p[p.length - 1]);
+  return out;
 }

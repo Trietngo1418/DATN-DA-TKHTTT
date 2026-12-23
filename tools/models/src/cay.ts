@@ -1,7 +1,8 @@
 // Cây bóng mát cận cảnh cho trang mở đầu: thân và cành dựng bằng ống thuôn, tán ghép từ nhiều cụm lá, mỗi cụm là
 // thẻ cành con mang chừng ba chục chiếc lá thật cỡ. Pháp tuyến lá hướng ra ngoài tán để tán bắt nắng mềm như khối lá
-// thật, trong ruột tán sẫm dần. Ba dáng khác nhau; lúc chạy thay cho cây tròn cũ ở đúng chỗ.
-import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Vector3 } from "three";
+// thật, trong ruột tán sẫm dần. Ba dáng khác nhau; lúc chạy thay cho cây tròn cũ ở đúng chỗ. Cùng tệp có
+// khúc hàng rào cắt tỉa (trang đỏ) cho dải phân cách.
+import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, Vector3 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { ModelSpec, PbrMaterial, Tex } from "./gltf.ts";
 import { makePng } from "./lib/textures.ts";
@@ -39,44 +40,44 @@ function twigCard(name: string, seed: number): Tex {
   for (let i = 0; i < 14; i++) twigs.push([...stem(i / 14), ...stem((i + 1) / 14)]);
   const add = (x: number, y: number, a: number, len: number) => {
     const k = r();
-    const young = r() < 0.16;
-    const dark: [number, number, number] = [52, 84, 30];
-    const lite: [number, number, number] = young ? [150, 170, 62] : [104, 138, 48];
+    const young = r() < 0.09;
+    const dark: [number, number, number] = [46, 78, 28];
+    const lite: [number, number, number] = young ? [138, 160, 62] : [100, 134, 50];
     leaves.push({
       x,
       y,
       a,
       len,
-      w: len * (0.21 + r() * 0.06),
+      w: len * (0.19 + r() * 0.05),
       c: [0, 1, 2].map((i) => dark[i] + (lite[i] - dark[i]) * k) as [number, number, number],
       z: r(),
     });
   };
   for (let side = -1; side <= 1; side += 2)
-    for (let i = 0; i < 6; i++) {
-      // Nhánh phụ mang ba, bốn lá.
-      const t = 0.12 + (i + (side > 0 ? 0.5 : 0)) * 0.14;
+    for (let i = 0; i < 8; i++) {
+      // Nhánh phụ mang năm lá. Thẻ to chừng 1,2 m ngoài đời nên lá dài 10–14 cm.
+      const t = 0.08 + (i + (side > 0 ? 0.5 : 0)) * 0.108;
       const [x, y] = stem(t);
       const a = -Math.PI / 2 + side * (0.75 + r() * 0.35);
       const L = 0.3 * (1 - t * 0.45) + r() * 0.04;
       const ex = x + Math.cos(a) * L;
       const ey = y + Math.sin(a) * L;
       twigs.push([x, y, ex, ey]);
-      for (let k = 1; k <= 3; k++) {
-        const q = k / 3;
+      for (let k = 1; k <= 5; k++) {
+        const q = 0.15 + (k / 5) * 0.85;
         const px = x + (ex - x) * q;
         const py = y + (ey - y) * q;
         add(
           px,
           py,
-          a + (k === 3 ? (r() - 0.5) * 0.5 : (k % 2 ? 0.85 : -0.85) + (r() - 0.5) * 0.4),
-          0.15 + r() * 0.05,
+          a + (k === 5 ? (r() - 0.5) * 0.5 : (k % 2 ? 0.8 : -0.8) + (r() - 0.5) * 0.4),
+          0.092 + r() * 0.034,
         );
       }
     }
-  for (let i = 0; i < 5; i++) {
-    const [x, y] = stem(0.82 + i * 0.045);
-    add(x, y, -Math.PI / 2 + (i - 2) * 0.42 + (r() - 0.5) * 0.3, 0.14 + r() * 0.04);
+  for (let i = 0; i < 8; i++) {
+    const [x, y] = stem(0.78 + i * 0.03);
+    add(x, y, -Math.PI / 2 + ((i % 5) - 2) * 0.42 + (r() - 0.5) * 0.3, 0.095 + r() * 0.03);
   }
   leaves.sort((a, b) => b.z - a.z);
   const at = (u: number, v: number): [number, number, number] | null => {
@@ -91,7 +92,7 @@ function twigCard(name: string, seed: number): Tex {
       if (Math.abs(w) > half) continue;
       const q = Math.abs(w) / half;
       const vein =
-        Math.abs(w) < 0.0035 ? 1.28 : Math.abs(((s * 9 + q * 1.6) % 1) - 0.5) < 0.06 ? 0.9 : 1;
+        Math.abs(w) < 0.0024 ? 1.25 : Math.abs(((s * 9 + q * 1.6) % 1) - 0.5) < 0.06 ? 0.9 : 1;
       // Nửa lá hứng sáng, nửa kia khuất: lá có nếp gấp.
       const k = vein * (0.82 + 0.26 * s) * (w > 0 ? 1.08 : 0.88);
       return [l.c[0] * k, l.c[1] * k, l.c[2] * k];
@@ -100,7 +101,7 @@ function twigCard(name: string, seed: number): Tex {
       const vx = x1 - x0;
       const vy = y1 - y0;
       const t = Math.max(0, Math.min(1, ((u - x0) * vx + (v - y0) * vy) / (vx * vx + vy * vy)));
-      if (Math.hypot(x0 + vx * t - u, y0 + vy * t - v) < 0.0042) return [92, 84, 58];
+      if (Math.hypot(x0 + vx * t - u, y0 + vy * t - v) < 0.0034) return [92, 84, 58];
     }
     return null;
   };
@@ -189,8 +190,8 @@ function limb(
  */
 const LEVELS = [
   { every: 1, grow: 1, flat: false },
-  { every: 2, grow: 1.32, flat: false },
-  { every: 5, grow: 1.95, flat: true },
+  { every: 2, grow: 1.24, flat: false },
+  { every: 6, grow: 1.9, flat: true },
 ] as const;
 
 /** Một cây cao 1 đơn vị (gốc ở y = 0), tán rộng `spread`. */
@@ -231,10 +232,11 @@ function tree(
     const y = 1 - (2 * (i + 0.5)) / o.blobs;
     const ring = Math.sqrt(1 - y * y);
     const a = i * 2.39996 + r() * 0.5;
-    const k = 0.62 + r() * 0.16;
+    // Khối lá lệch cỡ, có khối nhô hẳn ra: đường viền tán lồi lõm như cây thật, không tròn như quả bóng.
+    const k = 0.58 + r() * 0.34;
     blobs.push({
       c: new Vector3(Math.cos(a) * ring * R * k, cy + y * ry * 0.66, Math.sin(a) * ring * R * k),
-      s: R * (0.4 + r() * 0.14),
+      s: R * (0.32 + r() * 0.17),
     });
   }
   blobs.push({ c: new Vector3(0, cy + 0.02, 0), s: R * 0.55 });
@@ -309,9 +311,8 @@ function tree(
         .sub(core)
         .multiply(new Vector3(1 / R, 1 / ry, 1 / R));
       const depth = Math.min(1, out.length());
-      const nn = out.normalize().multiplyScalar(0.9).add(dir).addScaledVector(fn, 0.35).normalize();
-      const lum =
-        (0.42 + 0.62 * depth ** 1.6) * (0.86 + r() * 0.26) * (0.86 + 0.2 * Math.max(0, dir.y));
+      const nn = out.normalize().multiplyScalar(0.9).add(dir).addScaledVector(fn, 0.22).normalize();
+      const lum = (0.42 + 0.62 * depth ** 1.6) * (0.86 + r() * 0.26) * (0.8 + 0.26 * dir.y);
       const warm = r();
       LEVELS.forEach((l, k) => {
         if (card % l.every) return;
@@ -359,6 +360,149 @@ function tree(
   });
 }
 
+/** Cụm hoa trang đỏ nhìn từ trên: mấy chục bông bốn cánh chụm lại, kẽ hở trong suốt. */
+function bloomCard(name: string): Tex {
+  const S = 128;
+  const r = rng(3);
+  const f = Array.from({ length: 46 }, () => {
+    const a = r() * 6.283;
+    const d = Math.sqrt(r()) * 0.42;
+    return {
+      x: 0.5 + Math.cos(a) * d,
+      y: 0.5 + Math.sin(a) * d,
+      t: r() * 1.57,
+      k: 0.78 + r() * 0.3,
+      w: r(),
+    };
+  });
+  return makePng(name, S, S, (x, y) => {
+    const [u, v] = [(x + 0.5) / S, (y + 0.5) / S];
+    for (const p of f) {
+      const [dx, dy] = [u - p.x, v - p.y];
+      const d = Math.hypot(dx, dy);
+      if (d > 0.075) continue;
+      const a = Math.atan2(dy, dx) + p.t;
+      if (d > 0.075 * (0.42 + 0.58 * Math.abs(Math.cos(a * 2)))) continue;
+      const k = p.k * (d < 0.014 ? 1.25 : 0.86 + d * 2.4);
+      return [Math.min(255, 214 * k), (58 + 34 * p.w) * k, 40 * k, 255];
+    }
+    return [190, 52, 36, 0];
+  });
+}
+
+/**
+ * Một khúc hàng rào cắt tỉa dài 2 m theo trục x, rộng 1 m, cao 0,62 m: lõi tối, mặt ngoài phủ thẻ cành con nhỏ nên lá
+ * chỉ 2–3 cm; mặt trên nhấp nhô, điểm cụm hoa trang. Đặt nối tiếp nhau thành hàng.
+ */
+function hedge(seed: number, bark: PbrMaterial, leaf: PbrMaterial, bloom: PbrMaterial) {
+  const [LX, H, W] = [2, 0.62, 1];
+  return LEVELS.slice(0, 3).map((_, lv) => {
+    const r = rng(seed);
+    const n = [290, 96, 32][lv];
+    const size = [0.3, 0.46, 0.78][lv];
+    const pos: number[] = [];
+    const nor: number[] = [];
+    const uv: number[] = [];
+    const col: number[] = [];
+    const idx: number[] = [];
+    const fpos: number[] = [];
+    const fnor: number[] = [];
+    const fuv: number[] = [];
+    const fidx: number[] = [];
+    const up = new Vector3(0, 1, 0);
+    const card = (
+      out: [number[], number[], number[], number[]],
+      p: Vector3,
+      nn: Vector3,
+      grow: Vector3,
+      s: number,
+    ) => {
+      const side = new Vector3().crossVectors(grow, nn).normalize();
+      const b = out[0].length / 3;
+      for (const [a, c] of [
+        [-0.5, -0.4],
+        [0.5, -0.4],
+        [0.5, 0.6],
+        [-0.5, 0.6],
+      ]) {
+        const q = p
+          .clone()
+          .addScaledVector(side, a * s)
+          .addScaledVector(grow, c * s);
+        out[0].push(q.x, Math.max(0.01, q.y), q.z);
+        out[1].push(nn.x, nn.y, nn.z);
+        out[2].push(a + 0.5, 0.6 - c);
+      }
+      out[3].push(b, b + 1, b + 2, b, b + 2, b + 3);
+    };
+    for (let i = 0; i < n; i++) {
+      // Phân đều theo diện tích: mặt trên 45%, hai sườn 55%.
+      const x = (r() - 0.5) * LX;
+      const top = r() < 0.45;
+      const s = r() < 0.5 ? 1 : -1;
+      const z = top ? (r() - 0.5) * W * 0.86 : s * W * (0.42 + r() * 0.07);
+      const y = top
+        ? H * (0.86 + 0.1 * r() + 0.04 * Math.sin(x * 5 + seed))
+        : H * (0.1 + 0.8 * r());
+      const nn = new Vector3(
+        (r() - 0.5) * 0.7,
+        top ? 1 : 0.35 + (y / H) * 0.4,
+        top ? z * 0.9 + (r() - 0.5) * 0.5 : s * 0.9,
+      ).normalize();
+      const grow = new Vector3(r() - 0.5, top ? 0.35 : 0.8, r() - 0.5 + (top ? 0 : s * 0.4))
+        .addScaledVector(nn, -0.2)
+        .normalize();
+      card([pos, nor, uv, idx], new Vector3(x, y, z), nn, grow, size * (0.8 + r() * 0.4));
+      const l = (0.5 + 0.62 * (y / H)) * (0.82 + r() * 0.3);
+      for (let k = 0; k < 4; k++) col.push(l * 0.96, l * 1.02, l * 0.9);
+    }
+    const blooms = [26, 15, 8][lv];
+    for (let i = 0; i < blooms; i++) {
+      const x = (r() - 0.5) * LX;
+      const z = (r() - 0.5) * W * 0.9;
+      const edge = Math.abs(z) / (W / 2);
+      const nn = new Vector3((r() - 0.5) * 0.4, 1, z * 1.6).normalize();
+      card(
+        [fpos, fnor, fuv, fidx],
+        new Vector3(x, H * (1.03 - 0.16 * edge ** 3), z),
+        nn,
+        new Vector3(Math.cos(i * 2.4), 0, Math.sin(i * 2.4)).cross(up).normalize(),
+        [0.13, 0.17, 0.24][lv] * (0.8 + r() * 0.5),
+      );
+    }
+    const geo = (p: number[], q: number[], t: number[], j: number[], c?: number[]) => {
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(new Float32Array(p), 3));
+      g.setAttribute("normal", new BufferAttribute(new Float32Array(q), 3));
+      g.setAttribute("uv", new BufferAttribute(new Float32Array(t), 2));
+      if (c) g.setAttribute("color", new BufferAttribute(new Float32Array(c), 3));
+      g.setIndex(j);
+      return g;
+    };
+    const core = new BoxGeometry(LX, H * 0.84, W * 0.8).translate(0, H * 0.42, 0);
+    core.setAttribute(
+      "color",
+      new BufferAttribute(
+        new Float32Array(
+          Array.from({ length: core.getAttribute("position").count }, () => [
+            0.16, 0.26, 0.08,
+          ]).flat(),
+        ),
+        3,
+      ),
+    );
+    const name = lv ? `hang_rao_b${lv}` : "hang_rao";
+    return {
+      name,
+      parts: [
+        { name: `${name}_loi`, geometry: core, material: bark },
+        { name: `${name}_la`, geometry: geo(pos, nor, uv, idx, col), material: leaf },
+        { name: `${name}_hoa`, geometry: geo(fpos, fnor, fuv, fidx), material: bloom },
+      ],
+    };
+  });
+}
+
 export function cayModel(): ModelSpec {
   const M_BARK: PbrMaterial = {
     name: "cay-vo",
@@ -370,32 +514,46 @@ export function cayModel(): ModelSpec {
   const M_LEAF: PbrMaterial = {
     name: "cay-la",
     color: "#ffffff",
-    roughness: 0.62,
+    roughness: 0.86,
     metalness: 0,
     map: twigCard("cay-la", 5),
-    alphaTest: 0.4,
+    alphaTest: 0.52,
     doubleSided: true,
   };
+  const M_BLOOM: PbrMaterial = {
+    name: "cay-hoa",
+    color: "#ffffff",
+    roughness: 0.7,
+    metalness: 0,
+    map: bloomCard("cay-hoa"),
+    alphaTest: 0.45,
+    doubleSided: true,
+  };
+  const M_CORE: PbrMaterial = { name: "cay-loi", color: "#ffffff", roughness: 1, metalness: 0 };
   const shapes = [
-    tree(11, { spread: 0.86, fork: 0.34, blobs: 13, cards: 1500, card: 0.125 }),
-    tree(29, { spread: 0.98, fork: 0.3, blobs: 15, cards: 1700, card: 0.125 }),
-    tree(47, { spread: 0.7, fork: 0.32, blobs: 12, cards: 1300, card: 0.12 }),
+    tree(11, { spread: 0.86, fork: 0.34, blobs: 13, cards: 2060, card: 0.103 }),
+    tree(29, { spread: 0.98, fork: 0.3, blobs: 15, cards: 2300, card: 0.103 }),
+    tree(47, { spread: 0.7, fork: 0.32, blobs: 12, cards: 1820, card: 0.099 }),
   ];
   return {
     name: "cay",
     maxTriangles: 75_000,
-    // `cay_0` đủ lá, `cay_0_b1` bản vừa, `cay_0_b2` bản xa.
-    roots: shapes.flatMap((levels, i) =>
-      levels.map((s, k) => {
-        const name = k ? `cay_${i}_b${k}` : `cay_${i}`;
-        return {
-          name,
-          parts: [
-            { name: `${name}_go`, geometry: s.wood, material: M_BARK },
-            { name: `${name}_la`, geometry: s.leaves, material: M_LEAF },
-          ],
-        };
-      }),
-    ),
+    // `cay_a` đủ lá, `cay_a_b1` bản vừa, `cay_a_b2` bản xa. Không đánh số: GLTFLoader đổi tên nút gốc
+    // trùng tên cảnh thành `cay_1`, lấy theo tên sẽ ra cả bộ cây chồng lên nhau.
+    roots: [
+      ...shapes.flatMap((levels, i) =>
+        levels.map((s, k) => {
+          const name = `cay_${"abc"[i]}${k ? `_b${k}` : ""}`;
+          return {
+            name,
+            parts: [
+              { name: `${name}_go`, geometry: s.wood, material: M_BARK },
+              { name: `${name}_la`, geometry: s.leaves, material: M_LEAF },
+            ],
+          };
+        }),
+      ),
+      ...hedge(8, M_CORE, M_LEAF, M_BLOOM),
+    ],
   };
 }

@@ -21,16 +21,54 @@ import {
   Vector3,
   WebGLRenderTarget,
 } from "three";
+import { at, DIR, LANE, S_START } from "./chang";
 import { seeded } from "./Life";
 import { GRASS_NAMES } from "./look";
 import { headingAt, pointAt, ROUTE_LEN } from "./route";
 
-/** Vùng chụp mặt đất (m): x0, z0, rộng, sâu; phủ hết tuyến và hai bên đường. */
-const AREA = [-72, -64, 184, 366] as const;
+/** Đường để rải cỏ dọc theo, và vùng chụp mặt đất quanh nó (m): x0, z0, rộng, sâu. */
+export type GrassPath = {
+  at: (s: number) => [number, number];
+  head: (s: number) => readonly [number, number];
+  from: number;
+  to: number;
+  area: readonly [number, number, number, number];
+  /** Rải thêm quanh điểm đầu (bãi xe lúc mở trang). */
+  round?: boolean;
+};
+const HOME: GrassPath = {
+  at: pointAt,
+  head: (s) => headingAt(s, 4),
+  from: 0,
+  to: ROUTE_LEN,
+  area: [-72, -64, 184, 366],
+  round: true,
+};
+/** Đại lộ xe đạp điện chạy qua, từ cổng trường tới chân cầu. */
+export const AVENUE: GrassPath = (() => {
+  const [a, b] = [S_START - 20, 452];
+  const c = [at(a, -20), at(a, 26), at(b, -20), at(b, 26)];
+  const x0 = Math.min(...c.map((p) => p[0]));
+  const z0 = Math.min(...c.map((p) => p[1]));
+  return {
+    at: (s) => at(s, LANE),
+    head: () => DIR,
+    from: a,
+    to: b,
+    area: [
+      x0,
+      z0,
+      Math.max(...c.map((p) => p[0])) - x0,
+      Math.max(...c.map((p) => p[1])) - z0,
+    ] as const,
+  };
+})();
 const PX = 5.6;
 
+const hidden = (o: Object3D | null): boolean => !!o && (!o.visible || hidden(o.parent));
+
 /** Bản đồ mặt đất: 1 ở chỗ cỏ lộ ra trời, và cao độ (m). */
-function survey(gl: import("three").WebGLRenderer, world: Object3D) {
+function survey(gl: import("three").WebGLRenderer, world: Object3D, AREA: GrassPath["area"]) {
   const w = Math.round(AREA[2] * PX);
   const h = Math.round(AREA[3] * PX);
   const mat = (grass: boolean) =>
@@ -49,6 +87,10 @@ function survey(gl: import("three").WebGLRenderer, world: Object3D) {
     if (!m.isMesh || !m.visible || (m as InstancedMesh).isInstancedMesh) return;
     const x = Array.isArray(m.material) ? m.material[0] : m.material;
     if (!x || (x as ShaderMaterial).isShaderMaterial) return;
+    // Lớp phủ trong suốt (vệt sáng đèn đường, vạch vùng) không che cỏ.
+    if (x.transparent && !x.depthWrite) return;
+    // Vệt tuyến của chương bản đồ treo trên đường, đang ẩn (vật liệu không tên).
+    if (!x.name && hidden(o)) return;
     const c = new Mesh(m.geometry, GRASS_NAMES.test(x.name) ? yes : no);
     c.matrixAutoUpdate = false;
     c.matrix.copy(m.matrixWorld);
@@ -129,11 +171,20 @@ function tuft(): BufferGeometry {
 }
 
 const CHUNK = 30;
-const START = pointAt(0);
+/** Ngọn cỏ xa hơn chừng này (m) nhỏ hơn một điểm ảnh: khỏi vẽ. */
+const FAR = 70;
 const A = new Color("#4d6a30");
 const B = new Color("#7a8a45");
 
-export function RoadGrass({ ready, density }: { ready: number; density: number }) {
+export function RoadGrass({
+  ready,
+  density,
+  path = HOME,
+}: {
+  ready: number;
+  density: number;
+  path?: GrassPath;
+}) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const [chunks, setChunks] = useState<InstancedMesh[]>([]);
@@ -174,11 +225,16 @@ export function RoadGrass({ ready, density }: { ready: number; density: number }
     [geo, mat],
   );
   const built = useRef(false);
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dt) => {
+    for (const c of chunks) {
+      const b = c.boundingSphere;
+      c.visible = !b || b.center.distanceTo(camera.position) - b.radius < FAR;
+    }
     wind.value += Math.min(dt, 0.1);
     if (built.current || wait.current === 0 || --wait.current > 0) return;
     built.current = true;
-    const at = survey(gl, scene);
+    const ground = survey(gl, scene, path.area);
+    const start = path.at(path.from);
     const r = seeded(31);
     const m = new Matrix4();
     const q = new Quaternion();
@@ -187,21 +243,21 @@ export function RoadGrass({ ready, density }: { ready: number; density: number }
     const up = new Vector3(0, 1, 0);
     const c = new Color();
     const out: InstancedMesh[] = [];
-    for (let from = 0; from < ROUTE_LEN; from += CHUNK) {
+    for (let from = path.from; from < path.to; from += CHUNK) {
       const list: Matrix4[] = [];
       const tint: Color[] = [];
       const n = Math.round(15000 * density);
       for (let i = 0; i < n; i++) {
         const at0 = from + r() * CHUNK;
-        const [x0, z0] = pointAt(at0);
-        const [hx, hz] = headingAt(at0, 4);
+        const [x0, z0] = path.at(at0);
+        const [hx, hz] = path.head(at0);
         // Dày ở sát đường, thưa dần tới 20 m; đoạn đầu rải thêm quanh bãi (cảnh mở trang nhìn sang cỏ sau hàng xe).
-        const round = from === 0 && i % 2 === 0;
+        const round = path.round && from === path.from && i % 2 === 0;
         const a = r() * Math.PI * 2;
         const d = (1.2 + 19 * r() ** 1.7) * (r() < 0.5 ? -1 : 1);
-        const x = round ? START[0] + Math.cos(a) * Math.abs(d) : x0 - hz * d;
-        const z = round ? START[1] + Math.sin(a) * Math.abs(d) : z0 + hx * d;
-        const y = at(x, z);
+        const x = round ? start[0] + Math.cos(a) * Math.abs(d) : x0 - hz * d;
+        const z = round ? start[1] + Math.sin(a) * Math.abs(d) : z0 + hx * d;
+        const y = ground(x, z);
         if (y === null) continue;
         const k = 0.8 + r() * 0.7;
         q.setFromAxisAngle(up, r() * 6.283);
