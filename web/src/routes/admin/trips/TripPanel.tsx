@@ -232,12 +232,12 @@ function Photos({ t }: { t: Detail }) {
     ) : null;
   return (
     <div className="mt-3.5">
-      <div className="grid h-[214px] place-items-center overflow-hidden rounded-md bg-mist">
+      <div className="flex h-[280px] items-center justify-center overflow-hidden rounded-md bg-mist">
         {shot.url ? (
           <img
             src={shot.url}
             alt={T.photoAlt(T.photoKind[shot.kind], shot.attempt)}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
           />
         ) : (
           <span className="text-body-md text-ink-secondary">{T.photoDeleted}</span>

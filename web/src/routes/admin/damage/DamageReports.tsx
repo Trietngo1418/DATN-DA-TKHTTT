@@ -228,7 +228,7 @@ function Photos({ photos, code }: { photos: string[]; code: string }) {
         <img
           src={src}
           alt={T.photo(i + 1, photos.length, code)}
-          className="h-60 w-full rounded-lg bg-mist object-cover"
+          className="h-72 w-full rounded-lg bg-mist object-contain"
         />
       </a>
       {photos.length > 1 ? (
