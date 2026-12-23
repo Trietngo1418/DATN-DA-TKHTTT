@@ -568,3 +568,98 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 - e. So với các chuyến cùng loại xe và cùng quãng đường, 30 ngày qua.
 
 **R73–R77 chờ duyệt: trang chạy theo ★.**
+
+## App người thuê: một luồng, cảnh 3D và lái chung (23/12/2026)
+
+### R78. Lối đi một vòng
+- ★ a. Đi một vòng rồi trả lại đây
+- b. Đi một vòng, trả ở bãi này
+- c. Chạy một vòng rồi về lại
+- d. Đi dạo rồi trả ở đây
+- e. Đi rồi quay về bãi này
+
+### R79. Khi đi một vòng, chưa có giá chắc chắn
+- ★ a. Cước tính theo đường đi thật
+- b. Đi bao xa thì tính tiền bấy nhiêu
+- c. Giá tùy bạn đi bao xa
+- d. Cước tính khi trả xe
+- e. Chưa báo trước được giá
+
+### R80. Đổi bãi lấy xe
+- ★ a. Đổi bãi / Lấy xe ở bãi nào? / Tìm bãi gần tôi nhất
+- b. Bãi khác / Bạn lấy xe ở đâu? / Bãi gần tôi
+- c. Chọn bãi / Bạn đang ở bãi nào? / Tìm giúp tôi
+- d. Đổi / Chọn bãi lấy xe / Bãi nào gần nhất?
+- e. Xem bãi khác / Bạn muốn lấy xe ở đâu? / Tìm bãi gần đây
+
+### R81. Bãi hết xe lúc đang chọn
+- ★ a. Bãi này vừa hết xe, bạn lấy xe ở bãi khác nhé.
+- b. Xe ở bãi này vừa được thuê hết, bạn xem bãi khác nhé.
+- c. Hết xe ở bãi này rồi, bạn chọn bãi khác nhé.
+- d. Có người vừa lấy chiếc cuối, bạn thử bãi bên cạnh nhé.
+- e. Bãi này không còn xe nào, bạn đổi bãi nhé.
+
+### R82. Quay lại chọn nơi đến
+- ★ a. Đổi nơi đến
+- b. Chọn nơi khác
+- c. Đi nơi khác
+- d. Đổi điểm đến
+- e. Sửa nơi đến
+
+### R83. Nút sau khi nhập mã xe
+- ★ a. Đi tiếp
+- b. Tiếp tục
+- c. Xong
+- d. Chọn nơi đến
+- e. Dùng xe này
+
+### R84. Màn Chuyến khi chưa có chuyến
+- ★ a. Bạn chưa đi chuyến nào.
+- b. Chưa có chuyến nào ở đây.
+- c. Chuyến đầu tiên của bạn sẽ hiện ở đây.
+- d. Bạn chưa thuê xe lần nào.
+- e. Đi một chuyến thì xem lại ở đây.
+
+### R85. Màn Khiếu nại khi trống
+- ★ a. Thấy cước lạ hay xe hỏng thì mở chuyến đó ra để gửi.
+- b. Muốn gửi thì mở chuyến có vấn đề.
+- c. Bạn mở chuyến bị sai rồi gửi từ đó.
+- d. Gửi khiếu nại từ trang của từng chuyến.
+- e. Có chuyện gì thì mở chuyến đó ra báo.
+
+### R86. Xe ra ngoài vùng
+- ★ a. Xe đang ra ngoài vùng được đi / Bạn quay lại nhé.
+- b. Bạn đi quá vùng cho phép rồi / Bạn quay xe lại nhé.
+- c. Chỗ này xe không được chạy / Bạn quay lại nhé.
+- d. Xe vừa ra khỏi vùng / Bạn đi về phía trường nhé.
+- e. Ngoài vùng chạy của xe này / Bạn quay đầu nhé.
+
+### R87. Lái chung
+- ★ a. Vẫy tay / N-04 vẫy tay chào bạn / và 2 người khác
+- b. Chào / N-04 chào bạn / và 2 người nữa
+- c. Vẫy chào / N-04 vừa vẫy tay / cùng 2 người khác
+- d. Gửi lời chào / N-04 gửi lời chào / thêm 2 người
+- e. Giơ tay chào / N-04 giơ tay chào bạn / 2 người khác nữa
+
+### R88. Quét mã trong cảnh 3D
+- ★ a. Đi tới xe / Tới N-02 / Dùng máy ảnh
+- b. Bắt đầu đi / Đang tới N-02 / Quét bằng máy ảnh
+- c. Ra lấy xe / Còn đi tới N-02 / Mở máy ảnh
+- d. Đi lấy xe / Đi về phía N-02 / Quét mã thật
+- e. Vào bãi / N-02 ở phía trước / Dùng camera
+
+### R89. Ô đỗ đã có xe
+- ★ a. Ô này đang có xe khác rồi, bạn dời xe sang một ô còn trống nhé.
+- b. Có xe đỗ ở đây trước rồi, bạn chọn ô khác nhé.
+- c. Xe bạn đang chồng lên xe khác, bạn lái sang ô bên cạnh nhé.
+- d. Ô này vừa có người đỗ, bạn sang ô kế bên nhé.
+- e. Bạn đỗ trúng ô có xe, dời qua ô trống nhé.
+
+### R90. Chuyến không có ảnh đội mũ, tab quản trị
+- ★ a. Không có ảnh
+- b. Chưa chụp ảnh
+- c. Không chụp
+- d. Thiếu ảnh
+- e. Không thấy ảnh
+
+**R78–R90 chờ duyệt: app chạy theo ★.** Các chữ khác của luồng này đã duyệt trên bản thử bấm được ngày 23/12.

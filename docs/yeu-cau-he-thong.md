@@ -65,8 +65,8 @@ Nguyên tắc phân quyền: nhân viên vận hành làm việc với xe nhưng
 
 - **Dữ liệu xe đến từ trình giả lập.** Một script gửi vị trí, tốc độ, trạng thái khóa, gia tốc, góc nghiêng (và % pin với xe điện) qua API, cho cả 3 loại xe. Khi xe thật hoàn thiện, thiết bị trên xe gọi cùng API đó. Trình giả lập có bảng điều khiển kịch bản cho quản trị viên dùng khi demo; đây là công cụ của trình giả lập, không thuộc danh sách yêu cầu.
 - **Sự kiện lái phát hiện ngay trên xe.** Phanh gấp, tăng tốc gấp, đổ xe do thiết bị (trong môn học là trình giả lập) tự phát hiện rồi gửi kèm bản tin, vì chu kỳ gửi 10 giây quá thưa để bắt một lần phanh gấp; quá tốc độ do hệ thống tính từ tốc độ xe gửi lên.
-- **Vùng chạy theo loại xe.** Scooter điện chỉ được chạy trong khuôn viên từng cơ sở (Luật TTATGT 36/2024, NĐ 168/2024); xe đạp điện và xe đạp thường được chạy giữa các cơ sở A, B và N. Ra khỏi vùng thì hệ thống cảnh báo, không chặn bằng phần cứng.
-- **Công thức cước:** cước = phí mở khóa + đơn giá/phút × số phút thực tế + đơn giá/km × km tính cước. Km tính cước bằng độ dài tuyến gợi ý nếu đi đúng tuyến và trả xe ở bãi tại điểm đến; còn lại (lệch tuyến, không chọn điểm đến, trả ở bãi khác) dùng km thực tế. Lệch tuyến là cách tuyến gợi ý hơn 100 m liên tục quá 60 giây.
+- **Vùng chạy theo loại xe.** Scooter điện chỉ được chạy trong khuôn viên từng cơ sở (Luật TTATGT 36/2024, NĐ 168/2024); xe đạp điện và xe đạp thường được chạy giữa các cơ sở A, B và N. Ra khỏi vùng thì hệ thống cảnh báo cho nhân viên và nhắc người thuê quay lại, không chặn bằng phần cứng.
+- **Công thức cước:** cước = phí mở khóa + đơn giá/phút × số phút thực tế + đơn giá/km × km tính cước. Km tính cước bằng độ dài tuyến gợi ý nếu đi đúng tuyến và trả xe ở bãi tại điểm đến; còn lại (lệch tuyến, đi một vòng rồi trả lại bãi cũ, trả ở bãi khác) dùng km thực tế. Lệch tuyến là cách tuyến gợi ý hơn 100 m liên tục quá 60 giây.
 - **Số dư và nợ cước.** Cần tối thiểu 10.000đ để mở khóa. Cước vượt số dư thì số dư về 0, phần thiếu ghi thành nợ cước; còn nợ thì không thuê được, lần nạp sau trả nợ trước.
 - **Thanh toán dùng VNPay môi trường sandbox**, không dùng tiền thật. Nếu tích hợp không kịp, quản trị viên nạp tiền thủ công (FR-33).
 - **Loại người thuê xác định từ đuôi email**: @st.ueh.edu.vn là Sinh viên, @ueh.edu.vn là Giảng viên/Nhân viên.
@@ -101,7 +101,7 @@ Phía người thuê có 23 FR và 6 NFR, xoay quanh luồng đăng ký, thuê x
 | FR-08 | Đặt giữ xe trong 10 phút, quá hạn tự hủy | Vừa | Xe đã giữ biến mất với người khác, hết hạn thì hiện lại |
 | FR-09 | Mở khóa bằng quét QR hoặc nhập mã xe | Vừa | Quét QR in sẵn, xe chuyển sang "đang chạy" |
 | FR-10 ⟳ | Từ chối mở khóa khi: số dư dưới 10.000đ; có nợ cước; xe điện có pin dưới 20%; xe có báo hỏng mức nặng chưa xong; đang có chuyến khác; tài khoản bị khóa | Dễ | Thử từng tình huống, mỗi tình huống có thông báo riêng |
-| FR-11 ⟳ | Chọn điểm đến, hiện tuyến gợi ý kèm thời gian và cước ước tính | Khó | Tuyến vẽ trên bản đồ kèm thời gian; cước ước tính khớp công thức với độ dài tuyến gợi ý |
+| FR-11 ⟳ | Chọn điểm đến (bắt buộc trước khi mở khóa), hiện tuyến gợi ý kèm thời gian và cước ước tính | Khó | Không có điểm đến thì không mở khóa được; tuyến vẽ trên bản đồ kèm thời gian; cước ước tính khớp công thức với độ dài tuyến gợi ý |
 | FR-12 ⟳ | Xem chuyến đang chạy: thời gian, quãng đường, cước tạm tính, vị trí xe; hiện thông báo nhắc khi cước tạm tính đạt 80% số dư | Vừa | Các số tăng dần, xe di chuyển trên bản đồ; nạp ít tiền rồi đi lâu thì thông báo nhắc hiện ra |
 | FR-13 ⟳ | Kết thúc chuyến khi xe ở trong bán kính bãi; ngoài bán kính thì báo lỗi kèm bãi gần nhất; hệ thống khóa xe, tính cước, trừ ví | Vừa | Ngoài bãi báo lỗi và chỉ bãi gần nhất; trong bãi thì số dư giảm đúng số cước tính tay theo công thức |
 | FR-14 ⟳ | Tính cước theo tuyến gợi ý; lệch tuyến thì tính theo km thực tế | Khó | Giả lập 2 chuyến cùng điểm đi, điểm đến (đúng tuyến và lệch tuyến): cước mỗi chuyến khớp công thức tính tay |

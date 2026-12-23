@@ -180,4 +180,8 @@ Khung thường QoS 0, khung có sự kiện QoS 1 (Trình giả lập bỏ tin 
 
 Ngưỡng màn lái dùng (`GET /api/v1/me/trips/current/drive`): phanh gấp −6,5 m/s², tăng tốc gấp +4,5 m/s² (như kịch bản trên); đổ khi góc nghiêng vượt phân vị 99 của đặc trưng `max_tilt_deg` trong mô hình bất thường đang dùng (mặc định 20°). Sự kiện vẫn đi theo `events` của `telemetry` nên Điểm lái và Cảnh báo đổ xe là của hệ thống thật.
 
+Lái chung: mỗi lần nhận khung, backend trả danh sách người khác đang ở gần (`others`: mã Xe, vị trí, hướng, tốc độ, `walker` khi người đó đã xuống xe đi bộ, `away` khi người đó thoát giữa chừng và Xe còn nằm lại, tối đa 30 phút), lượt vẫy tay (`waves`) và `out_of_zone`. Bình thường 4 khung mỗi giây, có người khác trong 25 m thì 8 khung mỗi giây. Danh sách không có tên hay thông tin cá nhân.
+
+Ảnh trả xe chụp trong cảnh 3D mà Xe chồng lên một scooter khác thì bị từ chối `409 PARKING_SPOT_TAKEN`, không gọi AI và không mất lượt chụp.
+
 Phiên lái gắn với người lái: mỗi khung mang `session_id` do trình duyệt tạo; khung của tài khoản hay phiên khác trong 10 giây sau khung cuối bị từ chối `409 DRIVE_BUSY`. Backend bỏ khung có vị trí suy ra tốc độ quá 40 km/h so với khung nhận trước, gạt sự kiện cùng loại lặp lại trong 1 giây. Không lái Xe đang bảo trì (`409 DRIVE_MAINTENANCE`) hay Xe đang trong Chuyến của người thuê khác tài khoản demo `lananh.nguyen@st.ueh.edu.vn` (`409 DRIVE_TRIP_OTHER`); `GET` trả lý do ở trường `blocked`.

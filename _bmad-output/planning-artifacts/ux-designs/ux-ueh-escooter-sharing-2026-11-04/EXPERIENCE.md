@@ -118,7 +118,7 @@ Phần này ghi hành vi. Hình thức của cùng linh kiện nằm ở `DESIGN
 
 | Linh kiện | Dùng ở | Luật hành vi |
 | --- | --- | --- |
-| Thẻ xe | App người thuê (bản đồ), chương bản đồ xe của trang mở đầu | Mở khi chạm một chấm xe; trên điện thoại là bảng trượt, trên laptop là thẻ cạnh bản đồ và danh sách xe thu thành dải hẹp. Giá hiện trước nút quét. Ba lối: giữ xe 10 phút, chọn điểm đến (tùy chọn), quét để mở khóa. Với Khách, nút chính là "Đăng nhập để thuê xe" và dẫn tới màn đăng nhập. Trên laptop, nút chính là "Mở khóa" bằng ô nhập mã xe [ASSUMPTION, xem cổng 1]. Mô hình xe 3D trong thẻ xoay chậm, dừng khi bật giảm chuyển động. |
+| Thẻ xe | App người thuê (bản đồ), chương bản đồ xe của trang mở đầu | Từ 23/12 là màn Chọn xe: mở sau khi chọn nơi đến, ba loại xe hiện cùng lúc kèm giá của đúng chuyến đó. Hai lối: giữ xe 10 phút, quét để mở khóa. Với Khách, nút chính là "Đăng nhập để thuê xe" và dẫn tới màn đăng nhập. Ở Cơ sở N, điện thoại và laptop đều đi bộ tới xe trong cảnh 3D rồi quét mã; nhập mã xe và máy ảnh thật vẫn dùng được. Ở Cơ sở A và B, laptop mở khóa bằng mã xe. Mô hình xe 3D trong thẻ xoay chậm, dừng khi bật giảm chuyển động. |
 | Panel xe | Bản đồ đội xe 2D và cảnh 3D | Cùng một nội dung ở cả hai chế độ: trạng thái, chuyến hiện tại, tốc độ và pin, bản tin gần nhất, các lệnh khóa, mở, bật còi, vào và ra bảo trì. Mỗi lệnh chờ xe xác nhận tối đa 30 giây, quá hạn thì báo thất bại ngay trong panel. Khóa xe đang chạy thì mở bước hỏi lại tại chỗ. Vào bảo trì bị chặn khi xe đang có chuyến; ra bảo trì bị chặn khi còn phiếu báo hỏng nặng. |
 | Panel bãi | Cảnh 3D | Mở khi bấm ghim bãi: đang đỗ trên sức chứa, số sẵn sàng và thời gian hết xe, dự báo cao điểm kế tiếp, danh sách xe ở bãi. Lối duy nhất ra ngoài là "Xem bảng bãi ở tab Vận hành". |
 | Bảng nổi số liệu | Bản đồ đội xe, cảnh 3D | Ba ô có ngưỡng (xem mục "Dashboard và KPI"). Mỗi ô bấm được tới đúng danh sách cần xử lý. Khối "Trước cao điểm" mở sẵn đầu ca và 30 phút trước mỗi cao điểm, thu thành một dòng khi đã xem. |
@@ -171,7 +171,7 @@ Hình tham chiếu: ba hộp thoại và hai màn thất bại ở `mockups/app-
 - Ở mọi chương, thanh trên có nút "Xem bản đồ xe" để bỏ qua phim; nút này chạy cùng cú máy tới chương bản đồ xe.
 - Danh sách chương và mã URL nằm ở mục "Trang mở đầu: kịch bản điện ảnh".
 
-**Bản đồ là nhà (app người thuê).** Bản đồ phủ toàn màn là màn chủ. Chạm chấm xe thì mở thẻ xe; chạm ghim bãi thì xem bãi. Nút "Quét để mở khóa" lớn ở đáy, ngay trên đó là thẻ số dư có lối nạp tiền. Mọi màn ngoài luồng thuê xe vào từ menu ảnh đại diện. Từ bản đồ tới lúc mở khóa không quá 3 thao tác, riêng xe đạp điện không quá 4 vì có bước chụp ảnh đội mũ; bước chọn điểm đến là tùy chọn và không tính vào số thao tác. Màn chuyến đang chạy được thiết kế để liếc: vài khối chữ to, không có thao tác nhỏ.
+**Một luồng thuê xe (app người thuê, từ 23/12).** Mọi chuyến đi đúng năm bước: chọn nơi đến, chọn xe, quét mã mở khóa, đi tới bãi, chụp ảnh trả xe. Màn chủ hiện bãi đang đứng, từng xe trong bãi và câu "Bạn muốn đi đâu?". Quét mã trước thì app vẫn hỏi nơi đến rồi mới mở khóa. Bốn mục cố định ở đáy: Đi xe, Chuyến, Ví, Tài khoản. Xe đạp điện thêm bước chụp ảnh đội mũ. Màn chuyến đang chạy được thiết kế để liếc: vài khối chữ to, không có thao tác nhỏ.
 
 **Công tắc 2D/3D (web quản trị).** Cùng dữ liệu, cùng bảng nổi, chỉ đổi cách hiển thị. Ở chế độ 3D có thanh máy quay với các góc dựng sẵn (Toàn cảnh, Ký túc xá, Giảng đường, Tòa N1, Quảng trường) và nút xoay, phóng to, thu nhỏ. Góc "Ký túc xá" nhìn từ đầu cầu về phía sân trong, thấy Bãi ký túc xá và đường qua cầu; cảnh giám sát dùng chung mô hình KTX với trang mở đầu. Bấm xe hoặc ghim bãi trong cảnh thì mở panel; bấm thông báo nổi thì máy quay bay tới xe. Vị trí xe trên bản đồ làm mới mỗi 10 giây.
 
@@ -599,11 +599,11 @@ Lỗi: đăng ký bằng Gmail thì bị từ chối kèm lời nhắc dùng ema
 
 Lan đi hai chuyến. Chuyến 1 bằng scooter N-05, trang mở đầu kể ở chương 0–4. Chuyến 2 bằng xe đạp điện, trang mở đầu kể ở chương 5–6. Màn mẫu `mockups/app-flow.html` và `mockups/app-desktop.html` còn vẽ chuyến cũ Bãi giảng đường → Bãi tòa N1 (0,5 km, 3.500đ) lúc 7:52; spine thắng, màn mẫu chỉ để tham khảo bố cục. Số dư đầu ngày là 44.600đ.
 
-**Chuyến 1, buổi sáng: Bãi ký túc xá → Bãi giảng đường, không chọn điểm đến**
+**Chuyến 1, buổi sáng: Bãi ký túc xá → Bãi giảng đường**
 
 1. 7:52, Lan xuống sảnh ký túc xá và mở app. Bản đồ xe hiện bốn bãi có ghim P và số xe. Ghim Bãi ký túc xá ghi 4: N-03 pin 14% không hiện.
-2. Lan chạm chấm N-05, cách khoảng 30 m. Thẻ xe hiện "Pin 82% · còn khoảng 21 km" và giá "2.000đ mở khóa, 500đ/phút · 1.000đ/km".
-3. Lan không chọn điểm đến mà bấm luôn "Quét để mở khóa". Nhãn QR bị trầy, nên Lan nhập mã N-05 in ngay dưới nhãn.
+2. Lan chọn nơi đến là Giảng đường. Màn Chọn xe để sẵn N-05, hiện "Pin 82% · còn khoảng 21 km" và giá "2.000đ mở khóa, 500đ/phút · 1.000đ/km".
+3. Lan bấm "Quét để mở khóa". Nhãn QR bị trầy, nên Lan nhập mã N-05 in ngay dưới nhãn.
 4. Màn "Đang mở khóa N-05" chờ xe xác nhận, tối đa 30 giây; đèn trên xe chuyển từ đỏ sang bạc hà.
 5. Lan đi theo đường bao, qua cầu, lên đường bắc. Màn chuyến hiện cước tạm tính cỡ lớn, tăng theo thời gian và mét đã đi: 2.500đ ngay sau khi mở khóa, 3.300đ khi vào bãi (01:15, 0,3 km).
 6. Tới Bãi giảng đường, Lan bấm "Kết thúc chuyến", chụp ảnh xe đã dựng ngay ngắn. Màn "Đang khóa xe" chờ xe xác nhận.
@@ -614,7 +614,7 @@ Lan đi hai chuyến. Chuyến 1 bằng scooter N-05, trang mở đầu kể ở
 
    Lan vào lớp kịp giờ.
 
-**Chuyến 2, buổi chiều: Bãi quảng trường → Bãi cổng chính B, có chọn điểm đến**
+**Chuyến 2, buổi chiều: Bãi quảng trường → Bãi cổng chính B**
 
 8. Buổi chiều, Lan có tiết ở Cơ sở B. Lan mở app ở quảng trường. Scooter điện chỉ chạy trong khuôn viên, nên Lan chạm vào một xe đạp điện ở Bãi quảng trường. Thẻ xe hiện "Pin 82% · còn khoảng 33 km" và giá "1.000đ mở khóa, 250đ/phút · 500đ/km".
 9. Lan bấm "Chọn điểm đến", chọn Bãi cổng chính B. Bản đồ vẽ tuyến gợi ý. Cước ước tính 13.800đ hiện cỡ lớn, kèm "8,1 km · khoảng 35 phút" và câu "Đi đúng đường này và trả ở Bãi cổng chính B thì km tính theo đường gợi ý."
