@@ -472,6 +472,37 @@ def test_dung_thi_khach_dang_di_van_di_het_chuyen(
     assert len(run.npcs) == 1 and run.count(NpcState.DONE) == 1 and still_open == 0
 
 
+def test_lai_rai_luon_co_nguoi_di_toi_khi_bam_dung(run_db, now_clock, rec, fake_routes) -> None:
+    async def body(sm):
+        await _setup(sm)
+        h = bearer(await make_user(sm, "qt@ueh.edu.vn", UserRole.ADMIN))
+        run = await npc.start(NpcScenario.STEADY, pace=10, seed=4, autorun=False)
+        pump = Pump(sm, rec, now_clock, arrive=60)
+        riding = []
+        for i in range(420):
+            await pump.step(run)
+            if i > 90:
+                riding.append(sum(n.state not in npc._ENDED for n in run.npcs))
+        async with client_for(sm) as c:
+            st = (await c.get(f"{NPC}/runs/current", headers=h)).json()
+        arrived, pace = run.arrived, run.pace
+        run.stop()
+        await pump.until_done(run)
+        async with client_for(sm) as c:
+            end = (await c.get(f"{NPC}/runs/current", headers=h)).json()
+        return run, riding, st, end, arrived, pace, await _count(sm, Trip, Trip.ended_at.is_(None))
+
+    run, riding, st, end, arrived, pace, still_open = run_db(body)
+    assert pace == 1 and run.pace == 10  # dừng thì xe đang đi được tua nhanh về bãi
+    assert min(riding) >= 1 and max(riding) <= model.STEADY_HIGH
+    assert sum(riding) / len(riding) >= 2.5
+    assert st["endless"] and st["status"] == "running" and st["curve"] == []
+    c = st["counters"]
+    assert c["arrived"] == arrived == c["lost"] + c["failed"] + c["active"] + c["done"]
+    assert c["failed"] == 0 and len(run.npcs) < arrived  # khách đã xong được bỏ khỏi bộ nhớ
+    assert run.arrived == arrived and end["status"] == "done" and still_open == 0
+
+
 def test_khach_mo_phong_khong_vao_bao_cao_danh_sach_va_xoa_sach(
     run_db, now_clock, rec, fake_routes, monkeypatch
 ) -> None:

@@ -19,10 +19,12 @@ import {
   chartPaths,
   eventLine,
   hourText,
+  type Line,
   type NpcRun,
   type NpcScenario,
   people,
   stationLabel,
+  steadyFirst,
 } from "./npcData";
 import { isLive, useNpcActions, useNpcRun, useNpcScenarios } from "./npcQueries";
 
@@ -82,11 +84,12 @@ export function NpcView({ campus }: { campus: CampusKey }) {
   if (JSON.stringify(kept.current) !== JSON.stringify(next)) kept.current = next;
 
   const r = run.data;
-  const list = scenarios.data ?? [];
+  // Kịch bản chạy mãi là thứ hay dùng nhất nên đứng đầu và được chọn sẵn.
+  const list = steadyFirst(scenarios.data ?? []);
   const live = isLive(r);
   // Lượt chỉ đưa xe về bãi sau khi máy chủ khởi động lại thì không có kịch bản: vẫn cho chọn lượt mới.
-  const showRun = r?.scenario && r.status !== "idle" && (live || !choosing);
-  const chosen = list.find((s) => s.code === (picked ?? r?.scenario ?? "cao_diem_sang")) ?? list[0];
+  const showRun = r?.scenario && r.status !== "idle" && (live || (!choosing && !r.endless));
+  const chosen = list.find((s) => s.code === (picked ?? r?.scenario)) ?? list[0];
   const begin = (code: NpcScenario["code"]) => {
     act.start.mutate(code, { onSuccess: () => setChoosing(false) });
   };
@@ -244,10 +247,14 @@ function PickCard({
             >
               <span className="flex justify-between gap-3 text-ink">
                 <span className="font-semibold">{s.label}</span>
-                <span className="shrink-0 num">{T.minutes(s.minutes)}</span>
+                <span className="shrink-0 num">
+                  {s.endless ? T.steadyMinutes : T.minutes(s.minutes)}
+                </span>
               </span>
               <span className="block text-ink-secondary num">
-                {T.row(hourText(s.start), hourText(s.end), Math.round(s.people))}
+                {s.endless
+                  ? T.steadyRow(s.riding[0], s.riding[1])
+                  : T.row(hourText(s.start), hourText(s.end), Math.round(s.people))}
               </span>
             </button>
           </li>
@@ -325,6 +332,28 @@ function RunCard({
   const done = run.status === "done";
   const rows = busyStations(run.stations);
   const worst = rows[0]?.lost ? rows[0] : null;
+  if (run.endless) {
+    return (
+      <section aria-label={run.label ?? T.pick} className={CARD}>
+        <p className="m-0 text-body-md text-ink-secondary">{run.label}</p>
+        <h2
+          aria-live="polite"
+          className="m-0 mt-1 text-balance font-display-type text-[34px] uppercase leading-[1.04] num"
+        >
+          {T.riding(c.active)}
+        </h2>
+        <p className="m-0 mt-2.5 text-body-md text-ink num">
+          {T.since(c.served, hourText(run.start ?? "00:00"))}
+        </p>
+        {run.status === "running" ? (
+          <Button variant="ghost" size="md" className="mt-4" disabled={stopping} onClick={onStop}>
+            {T.stop}
+          </Button>
+        ) : null}
+        <ErrorLine error={error} />
+      </section>
+    );
+  }
   return (
     <section aria-label={run.label ?? T.pick} className={cn(CARD, "min-h-0 overflow-y-auto")}>
       {done ? (
@@ -423,16 +452,53 @@ function RunCard({
 const W = 284;
 const H = 96;
 
-function SideCard({ run }: { run: NpcRun }) {
-  const p = chartPaths(run.curve, run.total_minutes, W, H);
-  const { low, high } = run.expected;
-  const inside = run.counters.arrived >= low && run.counters.arrived <= high;
-  const lines = run.events
+type FeedLine = { id: number; at: string } & Line;
+
+function feedLines(run: NpcRun): FeedLine[] {
+  return run.events
     .flatMap((e) => {
       const line = eventLine(e);
       return line ? [{ id: e.id, at: e.at, ...line }] : [];
     })
     .slice(0, EVENTS_SHOWN);
+}
+
+function FeedList({ lines }: { lines: readonly FeedLine[] }) {
+  return (
+    <ul className="m-0 min-h-0 list-none overflow-y-auto p-0">
+      {lines.map((l) => (
+        <li
+          key={l.id}
+          className="flex gap-2.5 py-1 text-body-md motion-safe:animate-[drop-in_240ms_ease-out]"
+        >
+          <span className="shrink-0 text-ink-secondary num">{l.at}</span>
+          <span className={l.bad ? "text-danger-strong" : "text-ink"}>
+            {l.code ? <b className="font-semibold">{l.code} </b> : null}
+            {l.text}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Kịch bản chạy mãi không có số dự kiến để so: thẻ phải chỉ kể việc vừa xảy ra. */
+function Feed({ run }: { run: NpcRun }) {
+  const lines = feedLines(run);
+  return lines.length ? (
+    <section className={cn(CARD, "flex min-h-0 flex-col")}>
+      <h2 className="m-0 mb-2 font-semibold text-body-lg text-ink">{T.feed}</h2>
+      <FeedList lines={lines} />
+    </section>
+  ) : null;
+}
+
+function SideCard({ run }: { run: NpcRun }) {
+  if (run.endless) return <Feed run={run} />;
+  const p = chartPaths(run.curve, run.total_minutes, W, H);
+  const { low, high } = run.expected;
+  const inside = run.counters.arrived >= low && run.counters.arrived <= high;
+  const lines = feedLines(run);
   return (
     <section className={cn(CARD, "flex min-h-0 flex-col")}>
       <h2 className="m-0 font-semibold text-body-lg text-ink">{T.chart}</h2>
@@ -477,20 +543,7 @@ function SideCard({ run }: { run: NpcRun }) {
       {lines.length ? (
         <>
           <h3 className="m-0 mt-4 mb-1 font-semibold text-body-md text-ink">{T.feed}</h3>
-          <ul className="m-0 min-h-0 list-none overflow-y-auto p-0">
-            {lines.map((l) => (
-              <li
-                key={l.id}
-                className="flex gap-2.5 py-1 text-body-md motion-safe:animate-[drop-in_240ms_ease-out]"
-              >
-                <span className="shrink-0 text-ink-secondary num">{l.at}</span>
-                <span className={l.bad ? "text-danger-strong" : "text-ink"}>
-                  {l.code ? <b className="font-semibold">{l.code} </b> : null}
-                  {l.text}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <FeedList lines={lines} />
         </>
       ) : null}
     </section>

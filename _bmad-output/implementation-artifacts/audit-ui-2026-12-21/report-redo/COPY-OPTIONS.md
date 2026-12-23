@@ -679,3 +679,26 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 - e. Chạy tới
 
 **R91–R92 chờ duyệt: app chạy theo ★.**
+
+### R93. Tên kịch bản chạy mãi, tab Trình giả lập
+- ★ a. Khách ra vào lai rai
+- b. Khách ra vào liên tục
+- c. Luôn có người đi xe
+- d. Người thuê đi lại đều đều
+- e. Chạy suốt, không theo giờ
+
+### R94. Dòng dưới tên kịch bản đó
+- ★ a. Lúc nào cũng có 4 đến 7 người đang đi (bên phải: tới khi bấm dừng)
+- b. Khoảng 4 đến 7 người đi cùng lúc
+- c. Trên bản đồ luôn có 4 đến 7 xe chạy
+- d. 4 đến 7 người đi cùng lúc, chạy tới khi dừng
+- e. Người này trả xe thì có người khác thuê
+
+### R95. Thẻ khi đang chạy
+- ★ a. 4 người đang đi / 23 lượt thuê từ 20h15.
+- b. 4 xe đang chạy / Đã có 23 lượt thuê từ 20h15.
+- c. Đang có 4 người đi xe / 23 lượt từ lúc 20h15.
+- d. 4 người trên đường / 23 người đã thuê từ 20h15.
+- e. 4 chuyến đang đi / Tính từ 20h15 có 23 chuyến.
+
+**R93–R95 chờ duyệt: web chạy theo ★.**

@@ -16,8 +16,8 @@ import math
 import random
 from bisect import bisect_right
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Collection, Iterable, Mapping
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from enum import StrEnum
 from functools import lru_cache
@@ -36,6 +36,17 @@ MIN_KMH = 6.0
 REPLICATIONS = 30
 _TYPES = tuple(t.value for t in VehicleType)
 
+# --- Khách ra vào lai rai: giữ số người đang đi trong khoảng này, để bản đồ luôn có xe chạy.
+STEADY_LOW, STEADY_HIGH = 4, 7
+# Nhiều nhất chừng này người đi sang cơ sở khác: chuyến dài giữ xe lâu.
+STEADY_INTER = 2
+# Chừa lại cho người thuê thật ở mỗi bãi: hai scooter để hai người lái chung được.
+STEADY_KEEP = {VehicleType.E_SCOOTER.value: 2}
+# Không lấy xe dưới mức pin này, để chạy lâu cũng không sinh việc "pin yếu" cho nhân viên.
+STEADY_BATTERY = 40.0
+# Hai bãi gần nhau hơn chừng này (đường chim bay) thì chuyến ngắn quá, không kịp thấy xe chạy.
+STEADY_MIN_M = 150.0
+
 
 class NpcScenario(StrEnum):
     WEEKDAY = "ngay_thuong"
@@ -44,6 +55,7 @@ class NpcScenario(StrEnum):
     RAIN = "mua"
     EVENT_B = "su_kien_b"
     EVENING = "buoi_toi"
+    STEADY = "lai_rai"  # chạy tới khi bấm dừng, không theo khung giờ
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,6 +188,7 @@ class ScenarioSpec:
     weight: Weight = _same
     max_weight: float = 1.0
     sources: tuple[SourceNote, ...] = field(default_factory=lambda: _COMMON)
+    endless: bool = False  # không có khung giờ: khách do `next_guest` chọn, không do `arrivals`
 
     @property
     def minutes(self) -> float:
@@ -228,6 +241,20 @@ _EVENT_NOTES = (
     ),
 )
 
+_STEADY_NOTES = (
+    SourceNote("Khách đi từ bãi nào, tới bãi nào, bằng xe gì", _HISTORY),
+    SourceNote(
+        f"Lúc nào cũng có khoảng {STEADY_LOW} đến {STEADY_HIGH} người đang đi",
+        "Chọn để bản đồ có xe chạy, không phải nhu cầu đo được",
+        assumed=True,
+    ),
+    SourceNote(
+        "Khách xem app trước nên chỉ tới bãi còn xe",
+        "Không dùng lượt này để kết luận bãi nào thiếu xe",
+        assumed=True,
+    ),
+)
+
 SCENARIOS: dict[NpcScenario, ScenarioSpec] = {
     s.code: s
     for s in (
@@ -247,6 +274,14 @@ SCENARIOS: dict[NpcScenario, ScenarioSpec] = {
             _EVENT_NOTES + _COMMON,
         ),
         ScenarioSpec(NpcScenario.EVENING, "Buổi tối", 17.5, 22.5),
+        ScenarioSpec(
+            NpcScenario.STEADY,
+            "Khách ra vào lai rai",
+            0,
+            0,
+            sources=_STEADY_NOTES,
+            endless=True,
+        ),
     )
 }
 
@@ -429,6 +464,57 @@ def offered(units: Iterable[Unit], hold_back: int) -> list[Unit]:
     for group in by_kind.values():
         out += sorted(group, key=lambda u: (-(u.battery or 0.0), u.code))[hold_back:]
     return sorted(out, key=lambda u: u.code)
+
+
+def steady_offer(units: Iterable[Unit], hold_back: int) -> list[Unit]:
+    """Xe của một bãi mà khách lai rai được lấy: chừa phần của người thuê thật, bỏ xe pin vơi."""
+    by_kind: dict[str, list[Unit]] = defaultdict(list)
+    for u in units:
+        by_kind[u.kind].append(u)
+    out: list[Unit] = []
+    for kind, group in by_kind.items():
+        out += offered(group, max(hold_back, STEADY_KEEP.get(kind, 1)))
+    return sorted(
+        (u for u in out if u.battery is None or u.battery >= STEADY_BATTERY), key=lambda u: u.code
+    )
+
+
+def next_guest(
+    t: float,
+    offers: Mapping[str, list[Unit]],
+    parked: Mapping[str, int],
+    rng: random.Random,
+    *,
+    inter_ok: bool = True,
+    closed: Collection[str] = (),
+) -> Arrival | None:
+    """Khách lai rai kế tiếp, hoặc None khi không bãi nào còn xe hợp chuyến.
+
+    Bãi đi theo tỉ lệ nhu cầu ngày thường, chỉ tính bãi còn xe; bãi đến theo các chuyến cũ, giảm dần
+    khi bãi đó đã đông xe để chạy lâu không dồn cả đội xe về một chỗ. `closed` là bãi đang nằm
+    trong Vùng cấm đỗ, tới đó không trả được."""
+    p = profile()
+    weight = dict.fromkeys(p.stations, 0.0)
+    for (s, _), v in p.rate.items():
+        weight[s] += v
+    origins = [s for s in p.stations if offers.get(s) and weight[s] > 0]
+    if not origins:
+        return None
+    fair = max(1.0, sum(parked.values()) / len(p.stations))
+    for _ in range(24):
+        origin = rng.choices(origins, [weight[s] for s in origins])[0]
+        drawn = rng.choice(p.dests_all[origin])
+        a = _person(p, f"lai-rai:{rng.random()}", t, origin, drawn)
+        a = replace(a, strict=False, walk_u=1.0)
+        if a.dest in closed or p.distance_m(origin, a.dest) < STEADY_MIN_M:
+            continue
+        if p.inter(origin, a.dest) and not inter_ok:
+            continue
+        if rng.random() > fair / max(fair, parked.get(a.dest, 0)):
+            continue
+        if choose(a, lambda s: offers.get(s, []), random.Random(a.key)) is not None:
+            return a
+    return None
 
 
 def need_battery(kind: str, metres: float) -> float:

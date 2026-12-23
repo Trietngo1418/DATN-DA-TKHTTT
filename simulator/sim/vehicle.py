@@ -125,6 +125,7 @@ class VirtualVehicle:
         self.ride: Ride | None = None
         self.ride_at: datetime | None = None
         self.pace = 1
+        self.dense = False  # đi đúng tốc độ thật nhưng báo vị trí dày
         self.events: list[dict[str, Any]] = []
         # Gia tốc của phanh gấp / tăng tốc gấp chờ áp vào bước kế tiếp.
         self.impulse: float | None = None
@@ -162,7 +163,7 @@ class VirtualVehicle:
     def interval(self) -> timedelta:
         if self.manual:
             return timedelta(seconds=MANUAL_INTERVAL_S)
-        if self.running and self.pace > 1:
+        if self.running and (self.pace > 1 or self.dense):
             # Tua nhanh thì 10 giây đã đi cả trăm mét: gửi dày hơn để xe không nhảy cóc trên bản đồ.
             return min(self.moving_interval, timedelta(seconds=FAST_INTERVAL_S))
         return self.moving_interval if self.running else self.parked_interval
@@ -375,6 +376,7 @@ class VirtualVehicle:
             ):
                 return False
             self.pace = factor
+            self.dense = params.get("dense") is True
         elif name == "battery_drop":
             if not self.electric:
                 return False
@@ -406,6 +408,7 @@ class VirtualVehicle:
             self.manual_tilt = None
             self.ride_at = None
             self.pace = 1
+            self.dense = False
             self.stop()
             self.fallen = False
             self.impulse = None

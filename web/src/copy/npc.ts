@@ -9,6 +9,11 @@ export const NPC_TEXT = {
   row: (from: string, to: string, people: number) => `${from} đến ${to}, khoảng ${people} người`,
   /** Quãng vắng người được tua nhanh nên thường xong sớm hơn. */
   minutes: (n: number) => `dưới ${n} phút`,
+  /** Kịch bản không có khung giờ. */
+  steadyRow: (low: number, high: number) => `Lúc nào cũng có ${low} đến ${high} người đang đi`,
+  steadyMinutes: "tới khi bấm dừng",
+  riding: (n: number) => `${n} người đang đi`,
+  since: (rides: number, from: string) => `${rides} lượt thuê từ ${from}.`,
   start: "Chạy kịch bản",
   starting: "Đang chuẩn bị",
   stop: "Dừng",

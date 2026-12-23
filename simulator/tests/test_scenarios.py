@@ -224,6 +224,11 @@ def test_tua_nhanh_di_xa_gap_muoi_lan_nhung_bao_toc_do_thuong(routes) -> None:
     assert not fast.scenario("pace", {"factor": 50}, T0)
     assert not fast.scenario("pace", {"factor": True}, T0)
     assert fast.scenario("reset", {}, T0 + timedelta(seconds=6)) and fast.pace == 1
+    # `dense`: đúng tốc độ thật mà vẫn báo dày; gửi lại hệ số không kèm `dense` thì về nhịp thường.
+    slow.lock = "unlocked"
+    assert slow.scenario("pace", {"factor": 1, "dense": True}, T0) and slow.pace == 1
+    assert slow.interval() == timedelta(seconds=2)
+    assert slow.scenario("pace", {"factor": 1}, T0) and slow.interval() > timedelta(seconds=2)
 
 
 def test_fleet_bao_xe_dang_tua_nhanh(routes) -> None:

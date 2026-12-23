@@ -14473,6 +14473,12 @@
               }
             ]
           },
+          "endless": {
+            "type": "boolean",
+            "title": "Endless",
+            "description": "Chạy tới khi bấm dừng",
+            "default": false
+          },
           "label": {
             "anyOf": [
               {
@@ -14626,7 +14632,8 @@
           "tan_lop",
           "mua",
           "su_kien_b",
-          "buoi_toi"
+          "buoi_toi",
+          "lai_rai"
         ],
         "title": "NpcScenario"
       },
@@ -14661,7 +14668,20 @@
           "people": {
             "type": "number",
             "title": "People",
-            "description": "Số khách đến dự kiến"
+            "description": "Số khách đến dự kiến; 0 khi `endless`"
+          },
+          "endless": {
+            "type": "boolean",
+            "title": "Endless",
+            "description": "Không có khung giờ, chạy tới khi bấm dừng"
+          },
+          "riding": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Riding",
+            "description": "Khoảng số người đang đi cùng lúc, chỉ có khi `endless`"
           },
           "sources": {
             "items": {
@@ -14679,6 +14699,8 @@
           "end",
           "minutes",
           "people",
+          "endless",
+          "riding",
           "sources"
         ],
         "title": "NpcScenarioOut"

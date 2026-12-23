@@ -11,6 +11,7 @@ from app.modules.simcontrol import npc_model as m
 from app.modules.simcontrol.npc_model import NpcScenario as S
 
 RUNS = 30
+TIMED = [c for c in S if not m.SCENARIOS[c].endless]
 
 
 def _bin(code: S, t: float) -> int:
@@ -25,7 +26,8 @@ def _chi_critical(df: int) -> float:
 
 def test_cung_hat_giong_cung_khach_va_khong_ai_den_ngoai_khung_gio() -> None:
     p = m.profile()
-    for code, sc in m.SCENARIOS.items():
+    for code in TIMED:
+        sc = m.SCENARIOS[code]
         a = m.arrivals(code, 7)
         assert a == m.arrivals(code, 7) and a != m.arrivals(code, 8)
         assert [x.t for x in a] == sorted(x.t for x in a)
@@ -37,13 +39,13 @@ def test_cung_hat_giong_cung_khach_va_khong_ai_den_ngoai_khung_gio() -> None:
 
 
 def test_so_khach_trung_binh_khop_du_kien() -> None:
-    for code in S:
+    for code in TIMED:
         want = m.expected(code).total
         got = mean(len(m.arrivals(code, i)) for i in range(200))
         assert abs(got - want) < 3 * math.sqrt(want / 200), code
 
 
-@pytest.mark.parametrize("code", list(S))
+@pytest.mark.parametrize("code", TIMED)
 def test_khach_den_theo_bai_va_15_phut_qua_khi_binh_phuong_va_ks(code: S) -> None:
     e = m.expected(code)
     seen: Counter[tuple[str, int]] = Counter()
@@ -129,7 +131,7 @@ def test_chay_kho_can_bang_so_dem_va_nhieu_khach_hon_thi_mat_nhieu_hon() -> None
     assert all(0 <= r.lost <= r.arrived and r.lost == r.lost_by.total() for r in rush)
     # Đội xe truyền vào không bị đổi.
     assert fleet == m.home_fleet()
-    lost = {c: mean(r.lost for r in m.replicate(c, fleet, RUNS)) for c in S}
+    lost = {c: mean(r.lost for r in m.replicate(c, fleet, RUNS)) for c in TIMED}
     assert lost[S.RAIN] < lost[S.CLASS_END] < lost[S.EVENT_B]
     # Buổi sáng thiếu Xe rõ nhất ở Cơ sở B.
     by = sum((r.lost_by for r in rush), Counter())
@@ -139,7 +141,7 @@ def test_chay_kho_can_bang_so_dem_va_nhieu_khach_hon_thi_mat_nhieu_hon() -> None
 
 
 def test_duong_du_kien_tang_dan_va_dai_95() -> None:
-    for code in S:
+    for code in TIMED:
         c = m.curve(code)
         assert len(c) == m.CURVE_POINTS + 1
         assert c[0].expected == 0 and c[-1].t == m.SCENARIOS[code].minutes
@@ -163,3 +165,37 @@ def test_khong_co_duong_thi_doi_sang_bai_co_tuyen_luu_san() -> None:
     assert m.stored_destination(a, n1, "bike") == "Bãi quảng trường"
     # Scooter không có tuyến ra khỏi Cơ sở B.
     assert m.stored_destination(b, a, "e_scooter") is None
+
+
+def test_khach_lai_rai_chi_toi_bai_con_xe_chua_phan_cho_nguoi_thue_that() -> None:
+    fleet = [m.Unit(u.code, u.kind, u.station, u.battery) for u in m.home_fleet()]
+    rng = random.Random(3)
+    seen: Counter[str] = Counter()
+    for i in range(600):
+        by = {s: [u for u in fleet if u.station == s] for s in m.profile().stations}
+        offers = {s: m.steady_offer(us, 1) for s, us in by.items()}
+        a = m.next_guest(12.0, offers, {s: len(us) for s, us in by.items()}, rng)
+        if a is None:
+            continue
+        got = m.choose(a, lambda s, o=offers: o[s], random.Random(i))
+        assert got is not None and got.walked_m == 0 and got.station == a.origin
+        same = [u for u in by[a.origin] if u.kind == got.unit.kind]
+        assert len(same) > (2 if got.unit.kind == "e_scooter" else 1)
+        assert got.unit.battery is None or got.unit.battery >= m.STEADY_BATTERY
+        got.unit.station = a.dest
+        seen[a.dest] += 1
+    # Chạy lâu mà xe vẫn rải ở mọi bãi, không dồn về một chỗ.
+    left = Counter(u.station for u in fleet)
+    assert set(left) == set(m.profile().stations) and max(left.values()) <= len(fleet) * 0.4
+    assert seen.total() > 500
+
+
+def test_khach_lai_rai_het_xe_thi_khong_ai_toi_va_chan_chuyen_lien_co_so() -> None:
+    p, rng = m.profile(), random.Random(1)
+    assert m.next_guest(9.0, {s: [] for s in p.stations}, {}, rng) is None
+    offers = {s: [m.Unit(f"{s}-{i}", "bike", s, None) for i in range(3)] for s in p.stations}
+    got = [m.next_guest(9.0, offers, {}, rng, inter_ok=False) for _ in range(80)]
+    assert any(got) and not any(p.inter(a.origin, a.dest) for a in got if a)
+    assert all(p.distance_m(a.origin, a.dest) >= m.STEADY_MIN_M for a in got if a)
+    shut = [m.next_guest(9.0, offers, {}, rng, closed={"Bãi tòa N1"}) for _ in range(80)]
+    assert any(shut) and not any(a.dest == "Bãi tòa N1" for a in shut if a)

@@ -28,7 +28,9 @@ class NpcScenarioOut(BaseModel):
     start: str = Field(examples=["06:30"])
     end: str = Field(examples=["07:30"])
     minutes: int = Field(description="Số phút thật khi chạy nhanh ×10")
-    people: float = Field(description="Số khách đến dự kiến")
+    people: float = Field(description="Số khách đến dự kiến; 0 khi `endless`")
+    endless: bool = Field(description="Không có khung giờ, chạy tới khi bấm dừng")
+    riding: list[int] = Field(description="Khoảng số người đang đi cùng lúc, chỉ có khi `endless`")
     sources: list[NpcSourceOut]
 
 
@@ -103,6 +105,7 @@ class NpcRunOut(BaseModel):
         default=False, description="Lượt trước bị ngắt vì api khởi động lại, đang đưa xe về bãi"
     )
     scenario: NpcScenario | None = None
+    endless: bool = Field(default=False, description="Chạy tới khi bấm dừng")
     label: str | None = None
     pace: int = 10
     seed: int | None = None
@@ -141,12 +144,12 @@ def _counters(run: npc.Run | None) -> NpcCountersOut:
         return NpcCountersOut(arrived=0, served=0, walked=0, lost=0, failed=0, active=0, done=0)
     lost, failed, done = (run.count(s) for s in (NpcState.LOST, NpcState.FAILED, NpcState.DONE))
     return NpcCountersOut(
-        arrived=len(run.npcs),
+        arrived=run.arrived,
         served=run.served,
         walked=run.walked,
         lost=lost,
         failed=failed,
-        active=len(run.npcs) - lost - failed - done + run.pending_adopted(),
+        active=run.arrived - lost - failed - done + run.pending_adopted(),
         done=done,
     )
 
@@ -172,13 +175,15 @@ async def _state(run: npc.Run | None, session: SessionDep) -> NpcRunOut:
     if run.code is None or run.spec is None:
         return out
     t, spec = run.t(), run.spec
+    out.endless = run.endless
     seen_until = min(t, run.until)  # sau mốc này không nhận khách nữa
     exp = model.expected(run.code)
     now = model.arrived_range(exp.at(seen_until))
     out.scenario, out.label = run.code, spec.label
     out.seed, out.hold_back = run.seed, run.hold_back
-    out.start, out.end, out.clock = _hhmm(spec.start), _hhmm(spec.end), _hhmm(t)
-    out.minute, out.total_minutes = round((t - spec.start) * 60, 1), spec.minutes
+    out.start, out.clock = _hhmm(run.start), _hhmm(t)
+    out.end = None if run.endless else _hhmm(spec.end)
+    out.minute, out.total_minutes = round((t - run.start) * 60, 1), spec.minutes
     out.expected = NpcExpectedOut(
         total=round(exp.total, 1), now=now.mean, low=now.low, high=now.high
     )
@@ -197,6 +202,7 @@ async def _state(run: npc.Run | None, session: SessionDep) -> NpcRunOut:
         for s, n in ((s, run.tally[s.name]) for s in run.stations.values())
     ]
     seen = (seen_until - spec.start) * 60 + 1e-6
+    points = () if run.endless else model.curve(run.code)
     out.curve = [
         NpcCurvePointOut(
             t=p.t,
@@ -207,7 +213,7 @@ async def _state(run: npc.Run | None, session: SessionDep) -> NpcRunOut:
             if p.t <= seen
             else None,
         )
-        for p in model.curve(run.code)
+        for p in points
     ]
 
     def ref(name: str | None) -> uuid.UUID | None:
@@ -247,6 +253,8 @@ def npc_scenarios() -> list[NpcScenarioOut]:
             end=_hhmm(s.end),
             minutes=round(s.minutes / service.PACE_FAST),
             people=round(model.expected(s.code).total, 1),
+            endless=s.endless,
+            riding=[model.STEADY_LOW, model.STEADY_HIGH] if s.endless else [],
             sources=[
                 NpcSourceOut(what=n.what, source=n.source, url=n.url, assumed=n.assumed)
                 for n in s.sources

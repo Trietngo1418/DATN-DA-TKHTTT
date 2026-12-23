@@ -17,6 +17,10 @@ export function hourText(t: string): string {
   return `${Number(h)}h${m === "00" ? "" : m}`;
 }
 
+/** Kịch bản chạy mãi lên đầu, còn lại giữ thứ tự máy chủ. */
+export const steadyFirst = (list: readonly NpcScenario[]): NpcScenario[] =>
+  [...list].sort((a, b) => Number(b.endless) - Number(a.endless));
+
 /** Bãi có người bỏ đi nhiều nhất lên đầu, rồi tới bãi đông; bãi chưa có ai thì không hiện. */
 export function busyStations(stations: readonly NpcStation[]): NpcStation[] {
   return stations

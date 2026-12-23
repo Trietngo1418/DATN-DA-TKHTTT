@@ -4577,6 +4577,12 @@ export interface components {
              */
             interrupted: boolean;
             scenario?: components["schemas"]["NpcScenario"] | null;
+            /**
+             * Endless
+             * @description Chạy tới khi bấm dừng
+             * @default false
+             */
+            endless: boolean;
             /** Label */
             label?: string | null;
             /**
@@ -4644,7 +4650,7 @@ export interface components {
          * NpcScenario
          * @enum {string}
          */
-        NpcScenario: "ngay_thuong" | "cao_diem_sang" | "tan_lop" | "mua" | "su_kien_b" | "buoi_toi";
+        NpcScenario: "ngay_thuong" | "cao_diem_sang" | "tan_lop" | "mua" | "su_kien_b" | "buoi_toi" | "lai_rai";
         /** NpcScenarioOut */
         NpcScenarioOut: {
             code: components["schemas"]["NpcScenario"];
@@ -4667,9 +4673,19 @@ export interface components {
             minutes: number;
             /**
              * People
-             * @description Số khách đến dự kiến
+             * @description Số khách đến dự kiến; 0 khi `endless`
              */
             people: number;
+            /**
+             * Endless
+             * @description Không có khung giờ, chạy tới khi bấm dừng
+             */
+            endless: boolean;
+            /**
+             * Riding
+             * @description Khoảng số người đang đi cùng lúc, chỉ có khi `endless`
+             */
+            riding: number[];
             /** Sources */
             sources: components["schemas"]["NpcSourceOut"][];
         };

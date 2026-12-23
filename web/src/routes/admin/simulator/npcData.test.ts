@@ -5,8 +5,10 @@ import {
   eventLine,
   hourText,
   type NpcEvent,
+  type NpcScenario,
   type NpcStation,
   people,
+  steadyFirst,
 } from "./npcData";
 
 const st = (over: Partial<NpcStation>): NpcStation => ({
@@ -80,4 +82,10 @@ describe("kịch bản người thuê ảo", () => {
     expect(p.last).toEqual({ x: 142, y: 0 });
     expect(p.band.startsWith("M0.0,96.0")).toBe(true);
   });
+});
+
+it("kịch bản chạy mãi đứng đầu, còn lại giữ nguyên thứ tự", () => {
+  const of = (code: string, endless = false) => ({ code, endless }) as unknown as NpcScenario;
+  const list = [of("ngay_thuong"), of("mua"), of("lai_rai", true)];
+  expect(steadyFirst(list).map((s) => s.code)).toEqual(["lai_rai", "ngay_thuong", "mua"]);
 });

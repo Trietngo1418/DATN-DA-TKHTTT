@@ -8,18 +8,22 @@
 - Một tiến trình một lượt chạy (AD-1), giữ trong bộ nhớ. Đồng hồ kịch bản chạy nhanh `pace` lần; mọi
   mốc ghi CSDL vẫn là giờ thật. Mỗi giây `tick` đẩy từng khách tới hạn đi một bước, mỗi bước vài
   giao dịch ngắn, tối đa `MAX_STEPS` bước cùng lúc để web còn kết nối CSDL.
+- Lượt "lai rai" không có khung giờ: giữ vài người luôn đang đi tới khi bấm dừng (`_invite`), bấm
+  dừng thì xe đang đi được tua nhanh về bãi.
 - api khởi động lại giữa chừng: `recover` nhận các Chuyến còn mở và đưa về bãi đích.
 """
 
 import asyncio
 import logging
+import math
 import random
 import uuid
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -75,6 +79,12 @@ STEP_ERRORS = 5
 # Không có khách nào đang đi thì đồng hồ kịch bản chạy nhanh thêm từng này lần tới khách kế tiếp.
 IDLE_SPEEDUP = 6
 RETRY = timedelta(seconds=5)
+# Lượt lai rai chạy đúng tốc độ thật; Xe báo vị trí mỗi 2 giây (`dense`) để chấm trượt liền mạch.
+STEADY_PACE = 1
+# Giây trung bình giữa hai khách: lúc còn vắng, và lúc đã đủ người đang đi.
+STEADY_GAP_LOW, STEADY_GAP = 6.0, 40.0
+STEADY_TIDY = timedelta(minutes=5)
+_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 ACK_GRACE = timedelta(seconds=10)
 FALL_PAUSE = timedelta(seconds=10)
 # Xe đứng yên ngoài bãi đích lâu chừng này sau khi đã gửi đường: lệnh lạc (Trình giả lập vừa khởi
@@ -184,6 +194,7 @@ class Npc:
     rerouted: bool = False
     went_at: datetime | None = None  # lần gửi đường gần nhất
     resent: int = 0
+    hurry: bool = False  # bấm dừng lượt lai rai: tua nhanh về bãi
     moments: list[tuple[datetime, str]] = field(default_factory=list)
 
 
@@ -217,6 +228,14 @@ class Run:
         self.status = RunStatus.RUNNING if code is not None else RunStatus.DRAINING
         self.start = self.spec.start if self.spec else 0.0
         self.until = self.spec.end if self.spec else 0.0  # sau mốc này không nhận khách nữa
+        self.endless = self.spec is not None and self.spec.endless
+        if self.endless:  # đồng hồ là giờ thật
+            at = self.started_at.astimezone(_TZ)
+            self.start, self.until = at.hour + at.minute / 60 + at.second / 3600, math.inf
+        self._guests = random.Random(f"lai-rai:{seed}")
+        self._next_guest = self.started_at
+        self._next_tidy = self.started_at + STEADY_TIDY
+        self._retired: Counter[NpcState] = Counter()  # khách đã xong, bỏ khỏi `npcs`
         self.ended_t: float | None = None
         self.skipping = False
         self._skipped = 0.0  # số giờ đã tua qua lúc vắng khách
@@ -247,7 +266,7 @@ class Run:
         if self.ended_t is not None:
             return self.ended_t
         real = (clock.now() - self.started_at).total_seconds()
-        return self.start + real * self.pace / 3600 + self._skipped
+        return self.start + real * (1 if self.endless else self.pace) / 3600 + self._skipped
 
     def _skip_idle(self, now: datetime) -> None:
         """Vắng khách khi đang tua nhanh: đẩy đồng hồ tới gần khách kế tiếp (hết khách thì cuối
@@ -256,7 +275,7 @@ class Run:
         self.skipping = False
         # Xe của lượt trước đang về bãi không tính: đồng hồ của lượt này không ảnh hưởng tới Xe đó.
         waiting = any(n.state not in _ENDED for n in self.npcs)
-        if self.pace <= 1 or self.status != RunStatus.RUNNING or waiting:
+        if self.endless or self.pace <= 1 or self.status != RunStatus.RUNNING or waiting:
             return
         target = min(self._arrivals[0].t, self.until) if self._arrivals else self.until
         gap = target - self.t()
@@ -268,7 +287,11 @@ class Run:
         return any(n.state not in _ENDED for n in (*self.npcs, *self.adopted))
 
     def count(self, *states: NpcState) -> int:
-        return sum(n.state in states for n in self.npcs)
+        return sum(n.state in states for n in self.npcs) + sum(self._retired[s] for s in states)
+
+    @property
+    def arrived(self) -> int:
+        return len(self.npcs) + self._retired.total()
 
     def pending_adopted(self) -> int:
         """Chuyến nhận lại từ lượt trước còn chưa về bãi."""
@@ -281,6 +304,11 @@ class Run:
             self._arrivals.clear()
             self.skipping = False
             self.status = RunStatus.DRAINING
+            if self.endless:
+                # Chuyến liên cơ sở còn cả chục phút: tua nhanh để người bấm dừng khỏi chờ.
+                self.pace = service.PACE_FAST
+                for n in (*self.npcs, *self.adopted):
+                    n.hurry = n.state not in _ENDED
 
     # --- vòng chính ---
 
@@ -308,10 +336,13 @@ class Run:
         t = self.t()
         while self._arrivals and self._arrivals[0].t <= min(t, self.until):
             self._admit(self._arrivals.popleft(), now)
+        if self.endless and self.status == RunStatus.RUNNING:
+            await self._keep_going(now)
         if self.status == RunStatus.RUNNING and t >= self.until:
             self.status = RunStatus.DRAINING
         for n in (*self.npcs, *self.adopted):
-            if n.state not in _ENDED and not n.busy and n.next_at <= now:
+            due = n.next_at <= now or (n.hurry and n.state == NpcState.RIDING)
+            if n.state not in _ENDED and not n.busy and due:
                 n.busy = True
                 task = asyncio.create_task(self._step(n))
                 self._tasks.add(task)
@@ -323,7 +354,57 @@ class Run:
         if self.status == RunStatus.DRAINING and not self._anyone():
             self.ended_t = t
             self.status = RunStatus.DONE
-            log.info("npc run done", extra={"scenario": self.code, "arrived": len(self.npcs)})
+            log.info("npc run done", extra={"scenario": self.code, "arrived": self.arrived})
+
+    async def _keep_going(self, now: datetime) -> None:
+        """Lượt lai rai: mời khách kế tiếp khi tới giờ; định kỳ nạp Ví và nhận lại Chuyến lỗi dở."""
+        for n in [n for n in self.npcs if n.state in _ENDED and not n.busy]:
+            self.npcs.remove(n)
+            self._retired[n.state] += 1
+        if now >= self._next_tidy:
+            self._next_tidy = now + STEADY_TIDY
+            await self._tidy()
+        if now < self._next_guest:
+            return
+        # Chuyến dở của lượt trước đang về bãi không tính, để bật lên là có khách mới ngay.
+        live = [n for n in self.npcs if n.state not in _ENDED]
+        gap = STEADY_GAP_LOW if len(live) < model.STEADY_LOW else STEADY_GAP
+        self._next_guest = now + timedelta(seconds=min(self._guests.expovariate(1 / gap), 3 * gap))
+        if len(live) >= model.STEADY_HIGH or not self._pool:
+            return
+        async with self.sm() as s, s.begin():
+            fleet = await free_fleet(s)
+            closed = {
+                x.name
+                for x in self.stations.values()
+                if await catalog_service.in_no_parking_zone(s, x.lon, x.lat)
+            }
+        units = [u for vid, u in fleet.items() if vid not in self._claimed]
+        offers = {
+            name: model.steady_offer((u for u in units if u.station == name), self.hold_back)
+            for name in self.stations
+        }
+        p = model.profile()
+        away = sum(p.inter(n.arrival.origin, n.dest) for n in live)
+        guest = model.next_guest(
+            self.t(),
+            offers,
+            Counter(u.station for u in fleet.values()),
+            self._guests,
+            inter_ok=away < model.STEADY_INTER,
+            closed=closed,
+        )
+        if guest is not None and self.status == RunStatus.RUNNING:
+            self._admit(guest, now)
+
+    async def _tidy(self) -> None:
+        live = [n for n in (*self.npcs, *self.adopted) if n.state not in _ENDED]
+        holding = {n.account.user.id for n in live if n.account is not None}
+        async with self.sm() as s, s.begin():
+            await _top_up(s, list(self._pool))
+            left = await _open_trips(s, self.stations, self.pace)
+        self.adopted = [n for n in self.adopted if n.state not in _ENDED]
+        self.adopted += [n for n in left if n.account and n.account.user.id not in holding]
 
     def _admit(self, a: model.Arrival, now: datetime) -> None:
         n = Npc(
@@ -335,7 +416,8 @@ class Run:
             next_at=now,
         )
         self.npcs.append(n)
-        self.arrived_at.append(a.t)
+        if not self.endless:
+            self.arrived_at.append(a.t)
         self.tally[a.origin].arrived += 1
         self._log(n, NpcEventKind.ARRIVE, at=a.t)
 
@@ -389,6 +471,10 @@ class Run:
     def _lose(self, n: Npc) -> None:
         n.state = NpcState.LOST
         n.vehicle_id = n.vehicle_code = None
+        if self.endless:
+            # Xe vừa bị người khác lấy, không phải bãi thiếu xe: bản đồ không báo đỏ.
+            self._release(n)
+            return
         tally = self.tally[n.arrival.origin]
         tally.lost += 1
         if n.walked:  # đã đi bộ sang bãi khác mà vẫn không có Xe: chỉ tính là bỏ đi
@@ -434,9 +520,10 @@ class Run:
             for vid, u in fleet.items()
             if vid not in self._claimed and u.code not in n.refused and u.station in self.stations
         ]
+        offer = model.steady_offer if self.endless else model.offered
         got = model.choose(
             n.arrival,
-            lambda name: model.offered((u for u in units if u.station == name), self.hold_back),
+            lambda name: offer((u for u in units if u.station == name), self.hold_back),
             n.rng,
             at=n.at,
         )
@@ -507,7 +594,10 @@ class Run:
         n.eta = cmd.deadline_at + ACK_GRACE
         # Gửi sau khi đã giữ được Xe, để không tua nhanh Xe vừa bị người khác lấy; Xe chỉ bắt đầu
         # chạy khi Chuyến đã tạo.
-        await self._scenario(n, Scenario.PACE, {"factor": self.pace})
+        await self._scenario(n, Scenario.PACE, self._pace())
+
+    def _pace(self) -> dict[str, object]:
+        return {"factor": self.pace, "dense": True} if self.endless else {"factor": self.pace}
 
     async def _check_route(self, n: Npc) -> bool:
         """Đi sang Cơ sở khác cần Tuyến gợi ý. Dịch vụ tìm đường không trả lời thì đổi sang bãi có
@@ -557,6 +647,8 @@ class Run:
         n.moments = [
             (now + travel * part, kind)
             for part, kind in model.driving_events(n.arrival, n.metres, n.rng)
+            # Đổ xe sinh việc cho nhân viên; lượt lai rai chỉ để bản đồ sống động.
+            if not (self.endless and kind == Scenario.FALL.value)
         ]
         self._next_look(n, now)
 
@@ -578,6 +670,11 @@ class Run:
 
     async def _ride(self, n: Npc) -> None:
         now = clock.now()
+        if n.hurry:
+            n.hurry = False
+            n.moments = []
+            await self._go(n)
+            return
         if n.resume_at is not None:
             if now >= n.resume_at:
                 n.resume_at = None
@@ -626,7 +723,7 @@ class Run:
 
     async def _go(self, n: Npc) -> None:
         """Tua nhanh và gửi lại đường tới bãi đích từ chỗ Xe đang đứng."""
-        await self._scenario(n, Scenario.PACE, {"factor": self.pace})
+        await self._scenario(n, Scenario.PACE, self._pace())
         await self._scenario(n, Scenario.ROUTE, {"to": n.dest})
         now = clock.now()
         n.tries = 0
@@ -777,6 +874,17 @@ async def ensure_accounts(session: AsyncSession) -> None:
     await session.execute(insert(UserAccount).values(rows).on_conflict_do_nothing())
 
 
+async def _top_up(session: AsyncSession, accounts: list[Account]) -> None:
+    """Đưa Ví khách mô phỏng về `TOPUP_TO` khi đã vơi quá nửa."""
+    for a in accounts:
+        b = await wallet.balance_of(session, a.user.id)
+        short = TOPUP_TO - b.balance + b.debt
+        if short > TOPUP_TO // 2:
+            await wallet.apply_txn(
+                session, a.user.id, WalletTxnKind.TOPUP, short, f"npc:topup:{uuid.uuid4().hex}"
+            )
+
+
 async def _accounts(session: AsyncSession) -> list[Account]:
     """Tài khoản dùng được: chưa bị khóa, không có Chuyến mở."""
     open_trip = select(Trip.id).where(Trip.renter_id == UserAccount.id, Trip.ended_at.is_(None))
@@ -901,7 +1009,9 @@ def _active_error() -> AppError:
 
 def _dry_runs(
     code: NpcScenario, seed: int, fleet: list[model.Unit], hold_back: int
-) -> tuple[list[model.Arrival], model.Range]:
+) -> tuple[list[model.Arrival], model.Range | None]:
+    if model.SCENARIOS[code].endless:
+        return [], None
     model.curve(code)  # tính sẵn cho màn hình
     runs = model.replicate(code, fleet, seed=f"{seed}-khô", hold_back=hold_back)
     return model.arrivals(code, seed), model.lost_range(runs)
@@ -918,6 +1028,8 @@ async def start(
     global _run, _starting
     if _busy():
         raise _active_error()
+    if model.SCENARIOS[code].endless:
+        pace = STEADY_PACE
     if not service.current_status().online:
         raise AppError("MQTT_UNAVAILABLE", "simulator is offline", status_code=503)
     _starting = True
