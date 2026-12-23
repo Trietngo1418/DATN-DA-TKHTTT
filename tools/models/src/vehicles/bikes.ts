@@ -605,13 +605,19 @@ function buildBike(
 
   // --- Giò đạp rèn đen, bàn đạp khung nhôm răng cưa, phản quang hổ phách.
   const ca = -0.5; // góc đùi đĩa bên phải (rad)
-  const refl: BufferGeometry[] = [];
+  // Đùi đĩa và bàn đạp là nút riêng (`crank`, `pedal_r`, `pedal_l`), gốc ở trục quay, để đạp xe thì quay được.
+  const crankBlack: BufferGeometry[] = [];
+  const crankAlloy: BufferGeometry[] = [];
+  const pedals: SceneNode[] = [];
   for (const s of [1, -1]) {
     const zi = s > 0 ? 0.0965 : 0.06;
     const zo = s > 0 ? 0.104 : 0.088;
     const e = v(BB.x + Math.cos(ca) * 0.165 * s, BB.y + Math.sin(ca) * 0.165 * s, zo * s);
     const b0 = v(BB.x, BB.y, zi * s);
-    black.push(
+    const padBlack: BufferGeometry[] = [];
+    const padAlloy: BufferGeometry[] = [];
+    const refl: BufferGeometry[] = [];
+    crankBlack.push(
       polyTube(
         [b0, b0.clone().lerp(e, 0.12), b0.clone().lerp(e, 0.5), b0.clone().lerp(e, 0.9), e],
         (t) => 0.0125 - 0.0035 * Math.sin(Math.PI * Math.min(1, t * 0.95 + 0.05)),
@@ -622,16 +628,16 @@ function buildBike(
       drum(b0, Z, 0.0185, 0.022, 20, 0.003),
       drum(e, Z, 0.0135, 0.017, 16, 0.003),
     );
-    alloy.push(drum(b0.clone().setZ((zi + 0.0115) * s), Z, 0.0095, 0.002, 14, 0.0005));
+    crankAlloy.push(drum(b0.clone().setZ((zi + 0.0115) * s), Z, 0.0095, 0.002, 14, 0.0005));
     const pz = (zo + 0.058) * s;
-    alloy.push(drum(v(e.x, e.y, (zo + 0.02) * s), Z, 0.0065, 0.035, 10));
+    crankAlloy.push(drum(v(e.x, e.y, (zo + 0.02) * s), Z, 0.0065, 0.035, 10));
     // Khung bàn đạp: hai má dọc, hai thanh ngang có răng.
     for (const f of [1, -1]) {
-      alloy.push(softBox(0.0055, 0.021, 0.088, 0.002, 1).translate(e.x + 0.046 * f, e.y, pz));
-      alloy.push(softBox(0.094, 0.021, 0.0055, 0.002, 1).translate(e.x, e.y, pz + 0.043 * f));
+      padAlloy.push(softBox(0.0055, 0.021, 0.088, 0.002, 1).translate(e.x + 0.046 * f, e.y, pz));
+      padAlloy.push(softBox(0.094, 0.021, 0.0055, 0.002, 1).translate(e.x, e.y, pz + 0.043 * f));
       if (fine())
         for (let i = 0; i < 5; i++)
-          alloy.push(
+          padAlloy.push(
             new BoxGeometry(0.004, 0.005, 0.006).translate(
               e.x + 0.046 * f,
               e.y + 0.0122,
@@ -640,11 +646,39 @@ function buildBike(
           );
       refl.push(softBox(0.004, 0.0135, 0.052, 0.0018, 1).translate(e.x + 0.0505 * f, e.y, pz));
     }
-    black.push(
+    padBlack.push(
       softBox(0.05, 0.023, 0.078, 0.007, 1).translate(e.x, e.y, pz),
       drum(v(e.x, e.y, pz), Z, 0.0115, 0.084, 14),
     );
+    const side = s > 0 ? "r" : "l";
+    const own = (list: BufferGeometry[]) => merge(list).translate(-e.x, -e.y, 0);
+    pedals.push({
+      name: `pedal_${side}`,
+      matrix: tr(e.x - BB.x, e.y - BB.y, 0),
+      parts: [
+        { name: `pedal_body_${side}`, geometry: own(padBlack), material: blackSatin },
+        { name: `pedal_frame_${side}`, geometry: own(padAlloy), material: silver },
+        { name: `pedal_reflectors_${side}`, geometry: own(refl), material: amber },
+      ],
+    });
   }
+  const crank: SceneNode = {
+    name: "crank",
+    matrix: tr(BB.x, BB.y, 0),
+    parts: [
+      {
+        name: "crank_arms",
+        geometry: merge(crankBlack).translate(-BB.x, -BB.y, 0),
+        material: blackSatin,
+      },
+      {
+        name: "crank_caps",
+        geometry: merge(crankAlloy).translate(-BB.x, -BB.y, 0),
+        material: silver,
+      },
+    ],
+    children: pedals,
+  };
 
   // --- Chân chống nhôm bên trái: má kẹp, khớp đen, ống hai cỡ, đế cao su.
   const k0 = v(BB.x - 0.13, BB.y + 0.0, -0.056);
@@ -1060,13 +1094,13 @@ function buildBike(
     { name: "ctrl_face", geometry: face, material: screen },
     { name: "ctrl_led", geometry: led, material: mint },
     { name: "head_lamp", geometry: lampGlass, material: glass },
-    { name: "pedal_reflectors", geometry: merge(refl), material: amber },
     { name: "tail_reflector", geometry: lens, material: redLens },
     { name: "code_plate", geometry: merge([tealPlate, plateMark]), material: M.teal },
   ];
   const children: SceneNode[] = [
     wheel("wheel_front", FRONT, false),
     wheel("wheel_rear", REAR, true),
+    crank,
   ];
   if (labels) {
     const codeW = 0.118;

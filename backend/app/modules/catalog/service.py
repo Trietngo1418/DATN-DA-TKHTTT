@@ -362,6 +362,17 @@ async def operating_rings(
     return await repo.operating_rings(session, vehicle_type.value)
 
 
+async def near_operating_zone(
+    session: AsyncSession, vehicle_type: VehicleType, lon: float, lat: float, within_m: float
+) -> bool:
+    """Điểm nằm trong hay sát (`within_m`) Vùng hoạt động của Loại xe; chưa có vùng thì có."""
+    return await repo.near_operating_zone(session, vehicle_type.value, lon, lat, within_m)
+
+
+async def station_point(session: AsyncSession, station_id: uuid.UUID) -> tuple[float, float] | None:
+    return await repo.station_point(session, station_id)
+
+
 async def nearest_parkable_station(
     session: AsyncSession, lon: float, lat: float
 ) -> repo.NearestStation | None:

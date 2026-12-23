@@ -59,7 +59,7 @@ async def _codes(sm) -> dict[str, str]:
     codes = sorted(rows)
     return {
         "scooter": next(c for c, t in codes if t == "e_scooter" and c.startswith("N-")),
-        "ebike": next(c for c, t in codes if t == "e_bike"),
+        "ebike": next(c for c, t in codes if t == "e_bike" and c.startswith("N-")),
         "far": next(c for c, t in codes if t == "e_scooter" and c.startswith("A-")),
     }
 
@@ -95,7 +95,8 @@ def test_thong_tin_man_lai_theo_chuyen_dang_mo(run_db) -> None:
     assert d["speed_limit_kmh"] == 15
     assert d["trip"]["driving_score"] == 100 and d["open_alerts"] == [] and d["driving"] is False
     assert d["blocked"] is None
-    assert out["ebike"].json()["error"]["code"] == "DRIVE_SCOOTER_ONLY"
+    assert out["ebike"].json()["in_area"] is True
+    assert out["ebike"].json()["speed_limit_kmh"] == 25
     assert out["far"].status_code == 200 and out["far"].json()["in_area"] is False
 
 
@@ -394,6 +395,7 @@ def test_lai_chung_thay_nguoi_khac_khong_lo_ten(run_db, fake_clock) -> None:
     [seen] = out["a"]["others"]
     assert seen == {
         "vehicle_code": two,
+        "vehicle_type": "e_scooter",
         "lon": N[0],
         "lat": N[1],
         "heading": 45,

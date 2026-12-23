@@ -93,7 +93,6 @@ export const ERROR_TEXT = {
   MEDIA_NOT_FOUND: "Ảnh này không còn trên máy chủ.",
   NOTIFICATION_NOT_FOUND: "Thông báo này không còn nữa.",
   // Lái xe trong cảnh 3D (22/12)
-  DRIVE_SCOOTER_ONLY: "Chỉ lái được scooter ở Cơ sở N.",
   DRIVE_OUT_OF_AREA: "Xe đã ra khỏi Cơ sở N, bạn quay đầu lại nhé.",
   DRIVE_BUSY: "Xe này đang được lái trên máy khác. Bạn chờ 10 giây rồi thử lại.",
   DRIVE_MAINTENANCE: "Xe đang được sửa nên chưa lái được.",

@@ -40,18 +40,15 @@ export const STEP_DOWN = 0.8;
 const SUNK = -0.5;
 /** Khe hở giữa hai mảng mặt đất mà bánh xe lướt qua được (m). */
 const CRACK = 0.25;
-/** Thân xe: bán kính, chỗ ba hình tròn dọc thân, tầm cao trên mặt đất (m). */
+/** Thân xe: bán kính, tầm cao trên mặt đất (m). */
 const ROUND = 0.19;
-const ALONG = [0.35, -0.35, 0] as const;
 const BODY_TOP = 1.1;
-/** Bánh trước, bánh sau cách giữa xe (m). */
-const WHEEL = 0.42;
 /** Người đi bộ: bán kính, tầm cao tính va chạm (m). */
 const WAIST = 0.2;
 /** Mặt nghiêng hơn chừng này so với phương ngang (|ny| nhỏ hơn) mới là tường. */
 const STEEP = 0.6;
 /** Gom vật cản rộng ra ngần này quanh xe để dùng lại cho nhiều bước (m). */
-const REACH = 1.6;
+const REACH = 1.7;
 const MARGIN = 0.8;
 const Y_SLACK = 0.04;
 const NEAR_R = 30;
@@ -146,6 +143,9 @@ export function deepest(
 
 export class World {
   private readonly items: Item[] = [];
+  /** Chỗ ba hình tròn dọc thân xe, và trục bánh cách giữa xe bao xa (m). */
+  private readonly along: readonly number[];
+  private readonly axle: number;
   readonly posts = new Posts();
   /** Lưới mặt đất, cho phần đặt vạch và xe. */
   readonly ground: Mesh[] = [];
@@ -161,7 +161,9 @@ export class World {
   };
 
   /** Gom lưới của mô hình nền, dựng BVH một lần (vài trăm mili giây, trước khi bắt đầu lái). */
-  constructor(root: Object3D, skip: Object3D | null) {
+  constructor(root: Object3D, skip: Object3D | null, size = { reach: 0.35, axle: 0.42 }) {
+    this.along = [size.reach, -size.reach, 0];
+    this.axle = size.axle;
     (this.ray as Raycaster & { firstHitOnly?: boolean }).firstHitOnly = true;
     root.updateMatrixWorld(true);
     root.traverseVisible((o) => {
@@ -233,7 +235,7 @@ export class World {
     from: { x: number; z: number },
     to: { x: number; z: number },
     y: number,
-    lead = WHEEL,
+    lead = this.axle,
   ): number | null {
     const len = Math.hypot(to.x - from.x, to.z - from.z);
     if (len < 1e-9) return y;
@@ -311,7 +313,7 @@ export class World {
       let at = 0;
       const c = Math.cos(s.yaw);
       const k = -Math.sin(s.yaw);
-      for (const a of ALONG)
+      for (const a of this.along)
         if (deepest(edges, s.x + c * a, s.z + k * a, ROUND, pen) && pen.d > best) {
           best = pen.d;
           bx = pen.x;

@@ -1,13 +1,13 @@
 // Bước 4 của luồng thuê xe: đang đi (NT-10, làm lại 23/12 theo bản thử user duyệt). Cùng khung với hai
 // bước trước: bản đồ ở trên, thẻ ở dưới với nơi đến, cước tạm tính là số to nhất, thời gian và quãng
 // đường còn lại, ba dòng số (giá báo trước, ví, pin) và một nút chính. Nút đổi theo chỗ xe đang đứng:
-// "Lái xe" với scooter giả lập ở Cơ sở N, mờ khi chưa vào bãi, "Trả xe" khi đã tới nơi. Chỉ tới đúng
+// "Lái xe" với xe giả lập đi trong Cơ sở N, mờ khi chưa vào bãi, "Trả xe" khi đã tới nơi. Chỉ tới đúng
 // nơi đến mới ghi "Đã tới"; đi ngang bãi khác thì không báo, muốn trả ở đó thì "Kết thúc chuyến".
 // Mọi con số là số server gửi (`GET /me/trips/current`): SSE `trips.trip_updated` tới thì hỏi lại,
 // mất SSE thì hỏi theo nhịp bản tin 10 giây; app không tự đếm giờ hay cộng km. Số cước không đặt
 // trong vùng aria-live để trình đọc màn hình không đọc lại mỗi 10 giây.
 // Laptop: kết thúc chuyến cần chụp ảnh xe trong bãi nên chỉ chỉ đường sang điện thoại (story 4.18),
-// trừ scooter lái được trong cảnh 3D.
+// trừ xe lái được trong cảnh 3D.
 // Bấm kết thúc: Xe chưa trong bãi (số server) thì hộp thoại NT-11, trong bãi thì sang màn chụp Ảnh trả
 // xe (story 9.5), màn đó gửi lệnh khóa. "Đổi" mở danh sách nơi đến (`PUT /me/trips/current/destination`).
 // "Chỉ đường tới <bãi>" (hộp chưa trả xe, yêu cầu trả xe) chỉ vẽ thêm đường nét đứt tới bãi đó
@@ -189,7 +189,7 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   const location = useLocation();
   const qc = useQueryClient();
   const change = useChangeDestination(qc);
-  const drive = useDriveInfo(trip.vehicle_type === "e_scooter").data;
+  const drive = useDriveInfo(true).data;
   const drivable = !!drive?.in_area && !drive.blocked && hasWebGL();
   const [stop, setStop] = useState<Stop | null>(null);
   const [guideTo, setGuideTo] = useState<GuideTo | null>(
@@ -351,7 +351,7 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
       {T.returnVehicle}
     </Button>
   ) : drivable ? (
-    // Scooter giả lập ở Cơ sở N: lái, đỗ và chụp ảnh trả xe ngay trong cảnh 3D (22/12).
+    // Xe giả lập đi trong Cơ sở N: lái, đỗ và chụp ảnh trả xe ngay trong cảnh 3D (22/12).
     <Button asChild size="lg" className="w-full">
       <Link to={APP_PATHS.tripDrive}>{DRIVE_TEXT.open}</Link>
     </Button>

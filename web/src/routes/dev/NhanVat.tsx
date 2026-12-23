@@ -1,4 +1,4 @@
-// Studio xem nhân vật đất nặn (chỉ bản dev). ?goc=truoc|sau|ngang|mat|chan, ?dang=lai|di|dung|vay|nga, ?ma=N-05.
+// Studio xem nhân vật đất nặn (chỉ bản dev). ?goc=truoc|sau|ngang|mat|chan, ?dang=lai|di|dung|vay|nga, ?ma=N-05, ?xe=bike|e_bike.
 import { useEffect, useRef } from "react";
 import {
   ACESFilmicToneMapping,
@@ -15,8 +15,9 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { loadModel } from "@/three/models";
+import type { VehicleType } from "@/lib/vehicleDot";
 import { lookOf, Rider, type RiderMotion } from "@/three/nhanvat/rider";
+import { loadMachine } from "../app/drive/machine";
 
 const VIEW: Record<string, [number, number, number, number, number, number]> = {
   truoc: [2.1, 1.25, 1.25, 0, 0.85, 0],
@@ -60,22 +61,23 @@ export default function NhanVat() {
     floor.receiveShadow = true;
     scene.add(sun, floor);
     const cam = new PerspectiveCamera(32, el.clientWidth / el.clientHeight, 0.05, 60);
-    cam.position.set(v[0], v[1], v[2]);
-    cam.lookAt(v[3], v[4], v[5]);
+    // Người ngồi xe đạp cao hơn: lùi máy ra.
+    const far = q.get("xe") ? 1.45 : 1;
+    cam.position.set(v[0] * far, v[1] * far, v[2] * far);
+    cam.lookAt(v[3], v[4] * (far > 1 ? 1.08 : 1), v[5]);
     const bike = new Group();
     scene.add(bike);
     let raf = 0;
     let alive = true;
     void (async () => {
+      const type = (q.get("xe") ?? "e_scooter") as VehicleType;
+      let car: Awaited<ReturnType<typeof loadMachine>> | null = null;
       const riding = pose !== "di" && pose !== "dung";
       if (riding) {
-        const g = (await loadModel("/models/scooter-n05.glb")).scene.clone(true);
-        g.traverse((o) => {
-          o.castShadow = true;
-        });
-        bike.add(g);
+        car = await loadMachine(type);
+        bike.add(car.root);
       }
-      const r = await Rider.create(lookOf(q.get("ma") ?? "N-05"));
+      const r = await Rider.create(lookOf(q.get("ma") ?? "N-05"), type);
       if (!alive) return;
       bike.add(r.root);
       if (pose === "vay") r.wave();
@@ -86,6 +88,7 @@ export default function NhanVat() {
       const loop = (now: number) => {
         if (!alive) return;
         r.update(Math.min(0.05, (now - last) / 1000), motion);
+        car?.crank(r.crank);
         last = now;
         gl.render(scene, cam);
         document.documentElement.dataset.ready = "1";

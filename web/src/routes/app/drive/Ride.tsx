@@ -42,6 +42,7 @@ import { Crowd } from "./crowd";
 import { Arrow, CIRCLE, EventFlash, HUD_CARD, KeyRows, Speed } from "./hud";
 import { idleCars, parkCars } from "./layout";
 import { DriveLink, type FrameBody, newSid, SEND_MS } from "./link";
+import { SPEC } from "./machine";
 import { HoldPad, LookLayer, SteerPad, WalkPad } from "./pads";
 import { along } from "./path";
 import {
@@ -169,9 +170,7 @@ export default function Ride() {
   const d = info.data;
   const stop =
     info.error && !d
-      ? codeOf(info.error) === "DRIVE_SCOOTER_ONLY"
-        ? D.onlyN
-        : errorText(codeOf(info.error))
+      ? errorText(codeOf(info.error))
       : d && (!d.in_area || d.blocked || d.lon == null || d.lat == null)
         ? d.blocked
           ? errorText(d.blocked)
@@ -291,7 +290,7 @@ function Game({
     const p = geoToScene(info.lon ?? 0, info.lat ?? 0);
     const lot = lotAt(lots, p.x, p.z);
     if (kept || trip.actual_m > SEAT_M || !lot) return null;
-    const me = { code: trip.vehicle_code, type: "e_scooter" as const, lot: lot.id, ...p };
+    const me = { code: trip.vehicle_code, type: trip.vehicle_type, lot: lot.id, ...p };
     const others = idleCars(vehicles).filter((c) => c.code !== me.code);
     return parkCars([lot], [...others, me]).find((c) => c.code === me.code)?.slot ?? null;
   });
@@ -304,7 +303,8 @@ function Game({
   });
   const [limits] = useState<Limits>(() => ({
     // Dưới giới hạn tốc độ 1 km/h: màn lái chỉ tạo ba sự kiện phanh gấp, tăng tốc gấp, đổ.
-    maxKmh: Math.max(5, info.speed_limit_kmh - 1),
+    maxKmh: Math.min(SPEC[trip.vehicle_type].topKmh, Math.max(5, info.speed_limit_kmh - 1)),
+    feel: SPEC[trip.vehicle_type].feel,
     hardBrake: info.hard_brake_ms2,
     hardAccel: info.hard_accel_ms2,
     fallTilt: info.fall_tilt_deg,
@@ -695,6 +695,7 @@ function Game({
             crowd={crowd}
             parked={parkedCars}
             code={trip.vehicle_code}
+            type={trip.vehicle_type}
             effects={!touch}
             leaveXr={leaveXr}
             onEvent={onEvent}
@@ -736,6 +737,7 @@ function Game({
               running={phase === "drive"}
               rode={parked || trip.actual_m > RODE_M}
               start={start}
+              go={trip.vehicle_type === "bike" ? D.keys.pedal : D.keys.throttle}
               touch={touch}
               onExit={exit}
               onPark={park}
@@ -909,6 +911,7 @@ function LiveHud({
   running,
   rode,
   start,
+  go,
   touch,
   onExit,
   onPark,
@@ -929,6 +932,8 @@ function LiveHud({
   running: boolean;
   rode: boolean;
   start: DriveState;
+  /** Tên nút chạy tới: ga, hay đạp với xe đạp. */
+  go: string;
   touch: boolean;
   onExit: () => void;
   onPark: () => void;
@@ -1123,10 +1128,10 @@ function LiveHud({
                 </HoldPad>
                 <HoldPad
                   big
-                  label={D.keys.throttle}
+                  label={go}
                   onHold={(throttle, boost) => onPress({ throttle, boost: throttle && boost })}
                 >
-                  {D.keys.throttle}
+                  {go}
                 </HoldPad>
               </div>
             </>
@@ -1134,10 +1139,13 @@ function LiveHud({
             <KeyRows
               className="absolute right-0 bottom-0"
               rows={[
-                [["W", "↑"], D.keys.throttle],
+                [["W", "↑"], go],
                 [["S", "↓"], D.keys.brake],
                 [["A", "D"], D.keys.steer],
-                [["Shift"], DRIVING_TEXT.kind.hard_accel],
+                // Sức người đạp không tới ngưỡng tăng tốc gấp.
+                ...(go === D.keys.pedal
+                  ? []
+                  : ([[["Shift"], DRIVING_TEXT.kind.hard_accel]] as const)),
                 [["Space"], DRIVING_TEXT.kind.hard_brake],
                 ...(hud.mate ? ([[["E"], D.wave]] as const) : []),
               ]}

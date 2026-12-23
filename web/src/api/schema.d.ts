@@ -4806,6 +4806,7 @@ export interface components {
         OtherDriverOut: {
             /** Vehicle Code */
             vehicle_code: string;
+            vehicle_type: components["schemas"]["VehicleType"];
             /** Lon */
             lon: number;
             /** Lat */

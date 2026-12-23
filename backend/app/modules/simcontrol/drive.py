@@ -86,6 +86,8 @@ MAX_LEFT = 20
 LEFT_MOVED_M = 3.0
 LEFT_CHECK = timedelta(seconds=3)
 # Tâm hai scooter gần nhau hơn mốc này là chồng lên nhau trong một ô.
+# Xe đạp ra khỏi ranh giới Cơ sở N quá chừng này (m) là đang đi ngoài phố, không còn trong cảnh 3D.
+CAMPUS_EDGE_M = 120
 CLASH_M = 0.5
 
 
@@ -147,6 +149,8 @@ class _State:
     # Xe bỏ lại giữa chừng: tư thế cuối, và lần cuối đối chiếu với CSDL.
     left: dict[str, tuple[Frame, datetime]] = field(default_factory=dict)
     left_checked: datetime | None = None
+    # Loại xe theo mã Xe đã từng lái, để máy người khác vẽ đúng xe.
+    kinds: dict[str, str] = field(default_factory=dict)
 
 
 _state = _State()
@@ -218,8 +222,6 @@ async def _vehicle(session: AsyncSession, code: str) -> _Row:
     r = _Row(*row)
     if not r.is_simulated:
         raise _err("VEHICLE_NOT_SIMULATED", "only simulated vehicles can be driven", 409, code=code)
-    if r.vehicle_type != VehicleType.E_SCOOTER.value:
-        raise _err("DRIVE_SCOOTER_ONLY", "only e-scooters can be driven", 422, code=code)
     return r
 
 
@@ -251,6 +253,23 @@ async def _blocked(session: AsyncSession, v: _Row, renter: uuid.UUID) -> str | N
 async def _in_area(session: AsyncSession, lon: float, lat: float) -> bool:
     c = await _center(session)
     return distance_m(c[0], c[1], lon, lat) <= RADIUS_M
+
+
+async def _stays_home(session: AsyncSession, v: _Row) -> bool:
+    """Chuyến đang mở của Xe đi tới một Bãi trong Cơ sở N. Cảnh 3D chỉ dựng Cơ sở N, nên xe đạp,
+    xe đạp điện sang Cơ sở khác vẫn tự chạy. Xe đang tự chạy ngoài phố mà đổi nơi đến về lại Cơ
+    sở N thì chạy tiếp cho tới nơi."""
+    goal = await session.scalar(
+        select(Trip.destination_station_id).where(Trip.vehicle_id == v.id, Trip.ended_at.is_(None))
+    )
+    at = await catalog_service.station_point(session, goal) if goal is not None else None
+    if at is not None and not await _in_area(session, *at):
+        return False
+    if v.vehicle_type == VehicleType.E_SCOOTER.value or v.lon is None or v.lat is None:
+        return True
+    return await catalog_service.near_operating_zone(
+        session, VehicleType.E_SCOOTER, v.lon, v.lat, CAMPUS_EDGE_M
+    )
 
 
 async def fall_tilt_deg(session: AsyncSession) -> float:
@@ -303,7 +322,13 @@ async def info(session: AsyncSession, vehicle_code: str, renter: uuid.UUID) -> D
     đang mở của Xe. Màn lái hỏi lại vài giây một lần để thấy điểm và Cảnh báo đổi theo cách lái."""
     code = vehicle_code.strip().upper()
     v = await _vehicle(session, code)
-    in_area = v.lon is not None and v.lat is not None and await _in_area(session, v.lon, v.lat)
+    in_area = (
+        v.lon is not None
+        and v.lat is not None
+        and await _in_area(session, v.lon, v.lat)
+        and await _stays_home(session, v)
+    )
+    kind = VehicleType(v.vehicle_type)
     weights = await driving.current_weights(session)
     trip = (
         await session.execute(
@@ -333,8 +358,8 @@ async def info(session: AsyncSession, vehicle_code: str, renter: uuid.UUID) -> D
         lon=v.lon,
         lat=v.lat,
         in_area=in_area,
-        zone=await catalog_service.operating_rings(session, VehicleType.E_SCOOTER),
-        speed_limit_kmh=await catalog_settings.get(session, "speed_limit_kmh_e_scooter"),
+        zone=await catalog_service.operating_rings(session, kind),
+        speed_limit_kmh=await catalog_settings.get(session, f"speed_limit_kmh_{kind.value}"),
         hard_brake_ms2=HARD_BRAKE_MS2,
         hard_accel_ms2=HARD_ACCEL_MS2,
         fall_tilt_deg=await fall_tilt_deg(session),
@@ -374,6 +399,7 @@ async def _session_for(session: AsyncSession, code: str, owner: uuid.UUID, sid: 
             raise _err(reason, "vehicle cannot be driven now", 409, code=code)
         if s is None:
             s = _Session(v.device_code, now, owner, sid, now)
+            _state.kinds[code] = v.vehicle_type
             if v.lon is not None and v.lat is not None:
                 s.origin = (v.lon, v.lat)
             _state.sessions[code] = s
@@ -461,6 +487,7 @@ class Other:
     code: str
     pose: Frame
     age_ms: int
+    vehicle_type: str
     # Không còn ai lái: chỉ chiếc xe đứng đó.
     away: bool = False
 
@@ -493,19 +520,23 @@ async def _left_behind(session: AsyncSession) -> dict[str, tuple[Frame, datetime
     return left
 
 
+def _kind(code: str) -> str:
+    return _state.kinds.get(code, VehicleType.E_SCOOTER.value)
+
+
 async def others(session: AsyncSession, vehicle_code: str) -> list[Other]:
     """Tư thế mới nhất của những người khác đang lái, gần đây nhất trước; rồi tới Xe bỏ lại."""
     mine, now = vehicle_code.strip().upper(), clock.now()
     left = await _left_behind(session)
     seen = [
-        Other(code, s.pose, max(0, int((now - s.pose_at).total_seconds() * 1000)))
+        Other(code, s.pose, max(0, int((now - s.pose_at).total_seconds() * 1000)), _kind(code))
         for code, s in _state.sessions.items()
         if code != mine and s.pose and s.pose_at and now - s.pose_at < OTHERS_TTL
     ]
     seen = sorted(seen, key=lambda o: o.age_ms)[:MAX_OTHERS]
     live = {o.code for o in seen}
     gone = [
-        Other(code, pose, 0, away=True)
+        Other(code, pose, 0, _kind(code), away=True)
         for code, (pose, _) in left.items()
         if code != mine and code not in live
     ]
@@ -513,7 +544,7 @@ async def others(session: AsyncSession, vehicle_code: str) -> list[Other]:
 
 
 async def clash(session: AsyncSession, vehicle_code: str) -> str | None:
-    """Mã scooter khác đang nằm chồng lên Xe này trong cảnh lái chung, hoặc None."""
+    """Mã xe khác đang nằm chồng lên Xe này trong cảnh lái chung, hoặc None."""
     code = vehicle_code.strip().upper()
     s = _state.sessions.get(code)
     if s is None or s.pose is None:
@@ -528,31 +559,43 @@ async def hold(session: AsyncSession, vehicle_code: str, owner: uuid.UUID, sid: 
     """Mở màn lái: giữ Xe đứng tại chỗ chờ người lái, kể cả Xe đang chạy theo kịch bản."""
     code = vehicle_code.strip().upper()
     v = await _vehicle(session, code)
-    if v.lon is None or v.lat is None or not await _in_area(session, v.lon, v.lat):
+    if (
+        v.lon is None
+        or v.lat is None
+        or not await _in_area(session, v.lon, v.lat)
+        or not await _stays_home(session, v)
+    ):
         raise _err("DRIVE_OUT_OF_AREA", "vehicle is outside campus N", 422, code=code)
     _state.ended.pop((code, sid), None)
     await send_frame(session, code, Frame(v.lon, v.lat, 0.0, 0.0, 0.0, 0.0, 0.0), owner, sid)
 
 
 async def renter_drives(session: AsyncSession, trip_id: uuid.UUID) -> str | None:
-    """Mã Xe nếu Chuyến này do người thuê tự lái trong app: scooter ảo đang ở Cơ sở N, không phải
-    khách mô phỏng. Xe như vậy không bao giờ tự chạy; điểm đến chỉ để vẽ đường."""
-    geom = func.ST_GeomFromWKB(func.ST_AsBinary(Vehicle.last_location))
-    row = (
-        await session.execute(
-            select(Vehicle.code, func.ST_X(geom), func.ST_Y(geom))
-            .join(Trip, Trip.vehicle_id == Vehicle.id)
-            .where(
-                Trip.id == trip_id,
-                Trip.ended_at.is_(None),
-                Vehicle.is_simulated.is_(True),
-                Vehicle.vehicle_type == VehicleType.E_SCOOTER.value,
-                Vehicle.last_location.is_not(None),
-                ~is_npc_id(Trip.renter_id),
-            )
+    """Mã Xe nếu Chuyến này do người thuê tự lái trong app: Xe ảo đang ở Cơ sở N, đi trong Cơ sở
+    N, không phải khách mô phỏng. Xe như vậy không tự chạy; điểm đến chỉ để vẽ đường."""
+    code = await session.scalar(
+        select(Vehicle.code)
+        .join(Trip, Trip.vehicle_id == Vehicle.id)
+        .where(
+            Trip.id == trip_id,
+            Trip.ended_at.is_(None),
+            Vehicle.is_simulated.is_(True),
+            Vehicle.last_location.is_not(None),
+            ~is_npc_id(Trip.renter_id),
         )
-    ).first()
-    return row[0] if row is not None and await _in_area(session, row[1], row[2]) else None
+    )
+    if code is None:
+        return None
+    v = await _vehicle(session, code)
+    if v.lon is None or v.lat is None or not await _in_area(session, v.lon, v.lat):
+        return None
+    return code if await _stays_home(session, v) else None
+
+
+def being_driven(vehicle_code: str) -> bool:
+    """Có người đang cầm lái Xe này ngay lúc này."""
+    s = _state.sessions.get(vehicle_code)
+    return s is not None and clock.now() - s.seen_at() < BUSY_TTL
 
 
 async def stand_still(session: AsyncSession, vehicle_code: str) -> None:

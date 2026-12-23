@@ -91,7 +91,7 @@ export function useDriveInfo(enabled: boolean, refetchMs: number | false = false
   });
 }
 
-/** Xe vừa mở có tự lái được không (scooter giả lập đang ở Cơ sở N). Hỏi không được thì coi như không. */
+/** Xe vừa mở có tự lái được không (xe giả lập đi trong Cơ sở N). Hỏi không được thì coi như không. */
 export async function canDrive(qc: QueryClient): Promise<boolean> {
   try {
     const d = await qc.fetchQuery({ queryKey: tripKeys.drive, queryFn: driveInfo, retry: false });

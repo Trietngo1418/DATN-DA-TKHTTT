@@ -14,6 +14,7 @@ export const DRIVE_TEXT = {
   /** Bảng phím: tên việc của từng phím. */
   keys: {
     throttle: "Ga",
+    pedal: "Đạp",
     brake: "Phanh, lùi",
     steer: "Lái",
     stand: "Dựng xe",
@@ -42,8 +43,8 @@ export const DRIVE_TEXT = {
   /** Kết quả chấm. */
   pass: "Xe đỗ đúng rồi",
   fail: "Chưa đạt",
-  /** Xe không ở Cơ sở N hay không phải scooter. */
-  onlyN: "Chỉ lái được scooter ở Cơ sở N.",
+  /** Xe không ở Cơ sở N, hay chuyến đi sang Cơ sở khác. */
+  onlyN: "Chỉ lái được chuyến đi trong Cơ sở N.",
   /** Nhãn cho trình đọc màn hình. */
   steerPad: "Cần lái",
   walkPad: "Cần đi bộ",

@@ -25,6 +25,16 @@ export type Limits = {
   hardAccel: number;
   /** Góc nghiêng coi là đổ (độ). */
   fallTilt: number;
+  /** Cách tăng tốc, vào cua của loại xe; bỏ trống là scooter. */
+  feel?: Feel;
+};
+
+export type Feel = {
+  /** Ga thường, vặn hết ga (m/s²). */
+  throttle: number;
+  boost: number;
+  /** Tốc độ bắt đầu bớt nhạy tay lái (m/s): thấp hơn thì cua êm hơn khi chạy nhanh. */
+  grip: number;
 };
 
 export type Input = {
@@ -143,8 +153,8 @@ const toward = (from: number, to: number, step: number) =>
   from < to ? Math.min(to, from + step) : Math.max(to, from - step);
 
 /** Độ cong tối đa ở vận tốc `v`: chạy nhanh thì tay lái bớt nhạy. */
-export function maxCurve(v: number): number {
-  return CURVE / (1 + (v / CURVE_VREF) ** 2);
+export function maxCurve(v: number, grip = CURVE_VREF): number {
+  return CURVE / (1 + (v / grip) ** 2);
 }
 
 /** Góc nghiêng cân bằng (độ) cho gia tốc ngang `ay`. */
@@ -225,7 +235,9 @@ export function step(
     cmd = s.v > -REVERSE_MS ? -REVERSE_ACC : 0;
   } else if (input.throttle && forward) {
     const r = clamp(s.v / vmax, 0, 1);
-    cmd = input.boost ? BOOST * (1 - r * r) : THROTTLE * (1 - r);
+    cmd = input.boost
+      ? (limits.feel?.boost ?? BOOST) * (1 - r * r)
+      : (limits.feel?.throttle ?? THROTTLE) * (1 - r);
   } else if (s.v < 0) {
     // Hãm về đúng 0: để sót một tí vận tốc âm thì ga không ăn, xe đứng im luôn.
     cmd = REVERSE_ACC;
@@ -253,7 +265,7 @@ export function step(
     (s.steer === 0 || Math.sign(want) === Math.sign(s.steer)) &&
     Math.abs(want) >= Math.abs(s.steer);
   s.steer = toward(s.steer, want, (outward ? STEER_IN : STEER_OUT) * dt);
-  const k = s.steer * maxCurve(Math.abs(v));
+  const k = s.steer * maxCurve(Math.abs(v), limits.feel?.grip);
   let yaw = s.yaw + v * k * dt;
   let nx = s.x + Math.cos(yaw) * v * dt;
   let nz = s.z - Math.sin(yaw) * v * dt;

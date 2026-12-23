@@ -6,6 +6,7 @@ import { compassHeading } from "./physics";
 
 const other = (x: number, over: Partial<OtherDriver> = {}): OtherDriver => ({
   vehicle_code: "N-30",
+  vehicle_type: "e_scooter",
   ...sceneToGeo(x, 5),
   heading: compassHeading(0),
   speed_kmh: 14.4,

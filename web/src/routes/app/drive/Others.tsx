@@ -1,17 +1,18 @@
 // Những người khác đang lái trong cùng cảnh: xe, nhân vật đất nặn, nhãn mã xe. Vị trí do `Crowd` nội suy.
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { type Group, MathUtils, type Mesh, type Object3D, type Sprite, Vector3 } from "three";
-import { loadModel } from "@/three/models";
+import { type Group, MathUtils, type Sprite, Vector3 } from "three";
+import type { VehicleType } from "@/lib/vehicleDot";
 import { lookOf, Rider } from "@/three/nhanvat/rider";
 import type { Crowd } from "./crowd";
+import { loadMachine, type Machine } from "./machine";
 import { codeTag, dropTag, sizeTag } from "./tag";
 
 type HeightAt = (x: number, z: number) => number | null;
 const eye = new Vector3();
 /** Dò lại mặt đất dưới xe người khác mỗi bấy nhiêu giây. */
 const FEEL_S = 0.12;
-const TAG_UP = 1.75;
+const TAG_UP: Record<VehicleType, number> = { e_scooter: 1.75, e_bike: 2.15, bike: 2.2 };
 
 export function Others({ crowd, heightAt }: { crowd: Crowd; heightAt: HeightAt }) {
   const codes = useSyncExternalStore(crowd.watch, crowd.codes);
@@ -24,26 +25,16 @@ export function Others({ crowd, heightAt }: { crowd: Crowd; heightAt: HeightAt }
   );
 }
 
-type Kit = { car: Group; wheels: Object3D[]; rider: Rider; tag: Sprite };
+type Kit = { car: Machine; rider: Rider; tag: Sprite };
 
 /** Xe và người, dùng chung hình học với xe của mình; chỉ vật liệu của người là riêng. */
-async function build(code: string): Promise<Kit> {
-  const [gltf, rider] = await Promise.all([
-    loadModel("/models/scooter-n05.glb"),
-    Rider.create(lookOf(code)),
-  ]);
-  const car = gltf.scene.clone(true);
-  car.traverse((o) => {
-    const m = o as Mesh;
-    if (m.isMesh) m.castShadow = true;
-  });
-  const wheels = ["wheel_front", "wheel_rear"]
-    .map((n) => car.getObjectByName(n))
-    .filter((o): o is Object3D => !!o);
-  return { car, wheels, rider, tag: codeTag(code) };
+async function build(code: string, type: VehicleType): Promise<Kit> {
+  const [car, rider] = await Promise.all([loadMachine(type), Rider.create(lookOf(code), type)]);
+  return { car, rider, tag: codeTag(code) };
 }
 
 function Other({ code, crowd, heightAt }: { code: string; crowd: Crowd; heightAt: HeightAt }) {
+  const type = crowd.typeOf(code);
   const [kit, setKit] = useState<Kit | null>(null);
   const bike = useRef<Group>(null);
   const seat = useRef<Group>(null);
@@ -54,7 +45,7 @@ function Other({ code, crowd, heightAt }: { code: string; crowd: Crowd; heightAt
   useEffect(() => {
     let alive = true;
     let made: Kit | null = null;
-    build(code)
+    build(code, type)
       .then((k) => {
         made = k;
         if (alive) setKit(k);
@@ -69,7 +60,7 @@ function Other({ code, crowd, heightAt }: { code: string; crowd: Crowd; heightAt
       alive = false;
       if (made) drop(made);
     };
-  }, [code]);
+  }, [code, type]);
 
   useFrame(({ camera }, delta) => {
     const b = bike.current;
@@ -95,7 +86,7 @@ function Other({ code, crowd, heightAt }: { code: string; crowd: Crowd; heightAt
     const tilt = MathUtils.degToRad(p.tilt);
     b.position.set(p.x, y + Math.abs(Math.sin(tilt)) * 0.22, p.z);
     b.rotation.set(-tilt, p.yaw, 0, "YXZ");
-    for (const w of kit.wheels) w.rotation.z -= (p.v * dt) / 0.1;
+    kit.car.roll(p.v * dt);
 
     const waves = crowd.wavesOf(code);
     if (waves > last.current.waves) kit.rider.wave();
@@ -112,9 +103,10 @@ function Other({ code, crowd, heightAt }: { code: string; crowd: Crowd; heightAt
     } else {
       const steer = MathUtils.clamp(p.turn / 1.2, -1, 1);
       kit.rider.update(dt, { kind: "ride", steer, speed: p.v, ax, fallen: p.tilt > 60 });
+      kit.car.crank(kit.rider.crank);
     }
     const at = p.walker ?? p;
-    kit.tag.position.set(at.x, (p.walker ? g.foot : y) + TAG_UP, at.z);
+    kit.tag.position.set(at.x, (p.walker ? g.foot : y) + TAG_UP[type], at.z);
     camera.getWorldPosition(eye);
     sizeTag(kit.tag, eye.distanceTo(kit.tag.position));
   });
@@ -123,7 +115,7 @@ function Other({ code, crowd, heightAt }: { code: string; crowd: Crowd; heightAt
   return (
     <>
       <group ref={bike}>
-        <primitive object={kit.car} />
+        <primitive object={kit.car.root} />
         <group ref={seat} />
       </group>
       <group ref={feet} />

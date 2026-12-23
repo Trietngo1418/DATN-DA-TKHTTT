@@ -342,6 +342,27 @@ async def operating_rings(
     return [[(p[0], p[1]) for p in poly[0]] for poly in json.loads(raw)["coordinates"]]
 
 
+async def near_operating_zone(
+    session: AsyncSession, vehicle_type: str, lon: float, lat: float, within_m: float
+) -> bool:
+    near = await session.scalar(
+        select(func.ST_DWithin(Zone.area, _point_from(lon, lat), within_m)).where(
+            Zone.kind == "operating", Zone.vehicle_type == vehicle_type
+        )
+    )
+    return near is not False
+
+
+async def station_point(session: AsyncSession, station_id: uuid.UUID) -> tuple[float, float] | None:
+    geom = func.ST_GeomFromWKB(func.ST_AsBinary(Station.location))
+    row = (
+        await session.execute(
+            select(func.ST_X(geom), func.ST_Y(geom)).where(Station.id == station_id)
+        )
+    ).first()
+    return (float(row[0]), float(row[1])) if row is not None else None
+
+
 async def nearest_parkable_station(
     session: AsyncSession, lon: float, lat: float
 ) -> NearestStation | None:

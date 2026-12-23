@@ -252,6 +252,7 @@ class OtherDriverOut(BaseModel):
     """Một người khác đang lái ở Cơ sở N, chỉ có mã Xe."""
 
     vehicle_code: str
+    vehicle_type: VehicleType
     lon: float
     lat: float
     heading: float
@@ -349,6 +350,7 @@ def _other(o: drive.Other) -> OtherDriverOut:
     p = o.pose
     return OtherDriverOut(
         vehicle_code=o.code,
+        vehicle_type=VehicleType(o.vehicle_type),
         lon=p.lon,
         lat=p.lat,
         heading=p.heading,

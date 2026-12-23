@@ -13,6 +13,7 @@ import {
   Quaternion,
   Vector3,
 } from "three";
+import type { VehicleType } from "@/lib/vehicleDot";
 import { loadModel } from "@/three/models";
 import { makeClay } from "./clay";
 
@@ -31,6 +32,41 @@ const ANKLE = 0.06;
 const BAR = { x: 0.2, y: 0.992, z: 0.152 };
 const DECK_Y = 0.16;
 const STAND_X = -0.085;
+
+/** Ngồi trên xe đạp, xe đạp điện, hệ của mô hình xe (m). Người phóng lên cỡ người lớn cho vừa yên. */
+type Seat = {
+  scale: number;
+  /** Ống chân kéo dài mấy lần để tới bàn đạp, tới sàn. */
+  leg: number;
+  hips: { x: number; y: number };
+  lean: number;
+  bar: { x: number; y: number; z: number };
+  /** Sàn để chân, hay bàn đạp quay quanh trục giữa. */
+  deck?: { x: number; y: number; z: number };
+  crank?: { x: number; y: number; r: number; z: number };
+};
+const SEAT: Partial<Record<VehicleType, Seat>> = {
+  e_bike: {
+    scale: 1.3,
+    leg: 1.28,
+    hips: { x: -0.285, y: 0.885 },
+    lean: 0.16,
+    bar: { x: 0.15, y: 1.155, z: 0.345 },
+    deck: { x: 0.08, y: 0.385, z: 0.095 },
+  },
+  bike: {
+    scale: 1.3,
+    leg: 1.45,
+    hips: { x: -0.25, y: 0.91 },
+    lean: 0.42,
+    bar: { x: 0.205, y: 1.012, z: 0.272 },
+    crank: { x: -0.08, y: 0.27, r: 0.165, z: 0.162 },
+  },
+};
+/** Góc đùi đĩa bên phải lúc xe mới dựng (rad), khớp `ca` của tools/models/src/vehicles/bikes.ts. */
+const CRANK_AT = -0.5;
+/** Xe đi bấy nhiêu mét thì bàn đạp quay một vòng. */
+const PER_TURN = 4.2;
 
 export type RiderLook = { helmet: string; skin: string; hair: string };
 /** Vài màu mũ, da, tóc để nhìn là phân biệt được từng người; áo UEH thì ai cũng mặc. */
@@ -161,12 +197,20 @@ export class Rider {
   private panic = 0;
   private pace = 0;
 
-  static async create(look: RiderLook): Promise<Rider> {
-    return new Rider((await base()).clone(true), look);
+  /** Góc đùi đĩa (rad) tính từ lúc mới dựng, để xe quay bàn đạp theo chân. */
+  crank = 0;
+  private push = 0;
+  private leg = 1;
+  private readonly seat: Seat | null;
+
+  static async create(look: RiderLook, type: VehicleType = "e_scooter"): Promise<Rider> {
+    return new Rider((await base()).clone(true), look, SEAT[type] ?? null);
   }
 
-  private constructor(root: Group, look: RiderLook) {
+  private constructor(root: Group, look: RiderLook, seat: Seat | null) {
     this.root = root;
+    this.seat = seat;
+    root.scale.setScalar(seat?.scale ?? 1);
     this.n = {};
     const mats = new Map<string, MeshStandardMaterial>();
     root.traverse((o) => {
@@ -213,20 +257,26 @@ export class Rider {
     const w = this.waveMix;
     const breath = Math.sin(t * 2.1);
 
+    const bar = this.seat ? this.seat.bar : BAR;
+    const size = this.seat?.scale ?? 1;
+    this.stretch(m.kind === "ride" ? (this.seat?.leg ?? 1) : 1);
     if (m.kind === "ride") {
       this.turn = damp(this.turn, m.steer, 7, dt);
       this.sway = damp(this.sway, Math.max(-1, Math.min(1, m.ax / 6)), 6, dt);
       this.panic = damp(this.panic, m.fallen ? 1 : 0, 10, dt);
       // Đường gồ nhẹ: nhún theo tốc độ.
       const bump = Math.sin(t * 19) * 0.0022 * Math.min(1, m.speed / 3);
-      hips.position.set(STAND_X - 0.03 * this.sway, DECK_Y + 0.418 + bump, 0);
-      hips.rotation.set(0, 0, 0);
-      torso.rotation.set(0, this.turn * 0.16, -0.1 - 0.16 * this.sway, "YZX");
-      torso.scale.set(1 + breath * 0.006, 1, 1 + breath * 0.006);
-      head.rotation.set(-this.turn * 0.12, this.turn * 0.42, 0.06 + 0.14 * this.sway, "YZX");
-      // Chân trái trước, chân phải sau, cả hai trên sàn.
-      this.foot("l", STAND_X + 0.105, DECK_Y, -0.036, 0.12);
-      this.foot("r", STAND_X - 0.085, DECK_Y, 0.042, -0.3);
+      if (this.seat) this.sit(this.seat, m, dt, bump, breath);
+      else {
+        hips.position.set(STAND_X - 0.03 * this.sway, DECK_Y + 0.418 + bump, 0);
+        hips.rotation.set(0, 0, 0);
+        torso.rotation.set(0, this.turn * 0.16, -0.1 - 0.16 * this.sway, "YZX");
+        torso.scale.set(1 + breath * 0.006, 1, 1 + breath * 0.006);
+        head.rotation.set(-this.turn * 0.12, this.turn * 0.42, 0.06 + 0.14 * this.sway, "YZX");
+        // Chân trái trước, chân phải sau, cả hai trên sàn.
+        this.foot("l", STAND_X + 0.105, DECK_Y, -0.036, 0.12);
+        this.foot("r", STAND_X - 0.085, DECK_Y, 0.042, -0.3);
+      }
     } else {
       this.pace = damp(this.pace, m.speed, 8, dt);
       const go = Math.min(1, this.pace / 0.5);
@@ -256,7 +306,10 @@ export class Rider {
       from.copy(SHOULDER);
       from.z *= s;
       if (m.kind === "ride") {
-        target.set(BAR.x, BAR.y, BAR.z * s).sub(hips.position);
+        target
+          .set(bar.x, bar.y, bar.z * s)
+          .divideScalar(size)
+          .sub(hips.position);
         inv.copy(torso.quaternion).invert();
         target.applyQuaternion(inv);
       } else {
@@ -287,7 +340,68 @@ export class Rider {
     this.eyes(dt, m.kind === "ride" ? this.turn : 0);
   }
 
-  private foot(side: "l" | "r", x: number, y: number, z: number, yaw: number): void {
+  /** Ngồi yên: chân để trên sàn, hoặc đạp theo quãng đường xe đi; thả trôi, phanh thì chân nghỉ. */
+  private sit(
+    seat: Seat,
+    m: { speed: number; ax: number; fallen: boolean },
+    dt: number,
+    bump: number,
+    breath: number,
+  ): void {
+    const k = seat.scale;
+    const hips = this.at("hips");
+    const torso = this.at("torso");
+    const { deck, crank } = seat;
+    const lean = seat.lean + 0.12 * this.sway;
+    hips.position.set(seat.hips.x / k, seat.hips.y / k + bump, 0);
+    hips.rotation.set(0, 0, 0);
+    if (deck) {
+      this.foot("l", deck.x / k, deck.y / k, -deck.z / k, 0.1);
+      this.foot("r", (deck.x - 0.04) / k, deck.y / k, deck.z / k, -0.1);
+    } else if (crank) {
+      this.push = damp(this.push, m.ax > -0.15 && !m.fallen ? 1 : 0, 6, dt);
+      this.crank -= ((m.speed * dt) / PER_TURN) * Math.PI * 2 * this.push;
+      const a = CRANK_AT + this.crank;
+      // Người lắc nhẹ sang bên chân đang đạp xuống.
+      hips.rotation.x = Math.cos(a) * 0.05 * this.push * Math.min(1, m.speed);
+      for (const s of [1, -1]) {
+        const x = crank.x + Math.cos(a) * crank.r * s;
+        const y = crank.y + Math.sin(a) * crank.r * s;
+        // Chân xuống thấp thì mũi chân chúi xuống.
+        const low = Math.max(0, -Math.sin(a) * s);
+        this.foot(
+          s > 0 ? "r" : "l",
+          (x - 0.05) / k,
+          (y + 0.014) / k + low * 0.035,
+          (crank.z * s) / k,
+          0,
+          -0.12 - low * 0.32,
+        );
+      }
+    }
+    torso.rotation.set(-hips.rotation.x, this.turn * 0.14, -lean, "YZX");
+    torso.scale.set(1 + breath * 0.006, 1, 1 + breath * 0.006);
+    this.at("head").rotation.set(
+      -this.turn * 0.12,
+      this.turn * 0.42,
+      lean * 0.85 + 0.1 * this.sway,
+      "YZX",
+    );
+  }
+
+  /** Kéo dài đùi và ống chân, giữ nguyên bàn chân. */
+  private stretch(k: number): void {
+    if (this.leg === k) return;
+    this.leg = k;
+    for (const s of ["l", "r"]) {
+      this.at(`thigh_${s}`).scale.y = k;
+      this.at(`calf_${s}`).scale.y = k;
+      this.at(`shin_${s}`).position.y = -THIGH * k;
+      this.at(`foot_${s}`).position.y = -SHIN * k;
+    }
+  }
+
+  private foot(side: "l" | "r", x: number, y: number, z: number, yaw: number, pitch = 0): void {
     const hips = this.at("hips");
     const s = side === "r" ? 1 : -1;
     from.set(HIP.x, HIP.y, HIP.z * s);
@@ -296,9 +410,10 @@ export class Rider {
     target.applyQuaternion(inv);
     const leg = this.at(`leg_${side}`);
     const shin = this.at(`shin_${side}`);
-    reach(leg, shin, from, target, THIGH, SHIN, POLE_KNEE);
-    // Bàn chân luôn bằng với mặt đất, xoay theo `yaw`.
+    reach(leg, shin, from, target, THIGH * this.leg, SHIN * this.leg, POLE_KNEE);
+    // Bàn chân bằng với mặt đất, xoay theo `yaw`, chúi theo `pitch`.
     qa.setFromAxisAngle(Y.set(0, 1, 0), yaw);
+    if (pitch) qa.multiply(qb.setFromAxisAngle(SIDE, pitch));
     qb.copy(hips.quaternion).multiply(leg.quaternion).multiply(shin.quaternion).invert();
     this.at(`foot_${side}`).quaternion.copy(qb.multiply(qa));
   }

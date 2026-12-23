@@ -31,7 +31,9 @@ export const roll =
     const ap = [x - a[0], y - a[1], z - a[2]];
     const l = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2 || 1e-9;
     const t = Math.min(1, Math.max(0, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / l));
-    return Math.hypot(ap[0] - ab[0] * t, ap[1] - ab[1] * t, ap[2] - ab[2] * t) - (ra + (rb - ra) * t);
+    return (
+      Math.hypot(ap[0] - ab[0] * t, ap[1] - ab[1] * t, ap[2] - ab[2] * t) - (ra + (rb - ra) * t)
+    );
   };
 
 /** Con lăn đất đi qua nhiều điểm, thuôn dần từ ra tới rb. */

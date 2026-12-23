@@ -131,7 +131,7 @@ Mỗi 10 giây: `{ "v": 1, "at": "…", "vehicles": 50, "connected": 50, "moving
 ### Hành vi Xe ảo
 
 - Khởi động lại: khóa, đứng yên, gửi một bản tin ngay; chu kỳ như bảng FR-39.
-- Scooter điện ở Cơ sở N do người thuê tự lái trong app: Chuyến vừa bắt đầu thì backend gửi `sim/control/drive_end`, Xe đứng yên tới khi có khung lái, đổi điểm đến cũng không tự chạy. Các ý dưới đây áp dụng cho Xe không có màn lái (xe đạp, xe đạp điện, Xe ở Cơ sở khác) và khách mô phỏng.
+- Xe đi tới một Bãi trong Cơ sở N (cả ba loại) do người thuê tự lái trong app: Chuyến vừa bắt đầu thì backend gửi `sim/control/drive_end`, Xe đứng yên tới khi có khung lái, đổi sang Bãi khác trong Cơ sở N cũng không tự chạy. Các ý dưới đây áp dụng cho Chuyến sang Cơ sở khác (xe đạp, xe đạp điện), Xe ở Cơ sở khác và khách mô phỏng. Đang tự chạy sang Cơ sở khác mà đổi điểm đến về Cơ sở N khi Xe còn trong sân trường thì Xe dừng lại, chờ người lái.
 - Mở khóa: sau 5 giây Xe tự chạy theo một tuyến lưu sẵn (`simulator/sim/routes/routes.json`, sinh bằng `uv run python -m app.cli export-sim-routes --out ../simulator/sim/routes/routes.json`) xuất phát cách Xe dưới 80 m: scooter điện khoảng 13 km/h, xe đạp điện 17 km/h, xe đạp 12 km/h. Xe điện hao pin theo quãng đường (4 và 2,5 %/km). Không gọi dịch vụ tìm đường.
 - Khóa: dừng ngay. Hết tuyến: dừng ở Bãi xe đích, vẫn mở khóa tới khi có lệnh khóa.
 
@@ -167,7 +167,7 @@ Xe ảo đứng yên ở chỗ mới và gửi `telemetry` ngay. Xe thật khôn
 
 ### `sim/control/drive`, `sim/control/drive_end`: lái xe trong app (21/12, chuyển sang người thuê 22/12)
 
-Màn lái xe của Người thuê (`/app/chuyen/lai`, chỉ scooter ảo ở Cơ sở N, chỉ Xe của Chuyến đang mở) gửi khoảng 4 khung mỗi giây qua `POST /api/v1/me/trips/current/drive`; backend kiểm (Chuyến của người gửi, Xe ảo, scooter, trong 700 m quanh tâm Cơ sở N, các trường trong khoảng), bỏ khung tới sát khung trước dưới 100 ms (trừ khung có sự kiện) rồi publish:
+Màn lái xe của Người thuê (`/app/chuyen/lai`, chỉ Xe ảo ở Cơ sở N đi tới Bãi trong Cơ sở N, chỉ Xe của Chuyến đang mở) gửi khoảng 4 khung mỗi giây qua `POST /api/v1/me/trips/current/drive`; backend kiểm (Chuyến của người gửi, Xe ảo, trong 700 m quanh tâm Cơ sở N, các trường trong khoảng), bỏ khung tới sát khung trước dưới 100 ms (trừ khung có sự kiện) rồi publish:
 
 ```json
 { "v": 1, "id": "…", "at": "…", "code": "N-05", "device_code": "dev-0123456789ab",
@@ -182,6 +182,6 @@ Ngưỡng màn lái dùng (`GET /api/v1/me/trips/current/drive`): phanh gấp �
 
 Lái chung: mỗi lần nhận khung, backend trả danh sách người khác đang ở gần (`others`: mã Xe, vị trí, hướng, tốc độ, `walker` khi người đó đã xuống xe đi bộ, `away` khi người đó thoát giữa chừng và Xe còn nằm lại, tối đa 30 phút), lượt vẫy tay (`waves`) và `out_of_zone`. Bình thường 4 khung mỗi giây, có người khác trong 25 m thì 8 khung mỗi giây. Danh sách không có tên hay thông tin cá nhân.
 
-Ảnh trả xe chụp trong cảnh 3D mà Xe chồng lên một scooter khác thì bị từ chối `409 PARKING_SPOT_TAKEN`, không gọi AI và không mất lượt chụp.
+Ảnh trả xe chụp trong cảnh 3D mà Xe chồng lên một xe khác thì bị từ chối `409 PARKING_SPOT_TAKEN`, không gọi AI và không mất lượt chụp.
 
 Phiên lái gắn với người lái: mỗi khung mang `session_id` do trình duyệt tạo; khung của tài khoản hay phiên khác trong 10 giây sau khung cuối bị từ chối `409 DRIVE_BUSY`. Backend bỏ khung có vị trí suy ra tốc độ quá 40 km/h so với khung nhận trước, gạt sự kiện cùng loại lặp lại trong 1 giây. Không lái Xe đang bảo trì (`409 DRIVE_MAINTENANCE`) hay Xe đang trong Chuyến của người thuê khác tài khoản demo `lananh.nguyen@st.ueh.edu.vn` (`409 DRIVE_TRIP_OTHER`); `GET` trả lý do ở trường `blocked`.

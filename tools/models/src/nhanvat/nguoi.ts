@@ -181,11 +181,7 @@ const helmet: Sdf = blend(
     0.012,
   ),
   // Lưỡi trai: miếng đất dẹt dán trước trán.
-  cut(
-    egg([0.16, 1.302, 0], [0.105, 0.02, 0.135]),
-    (x, _y, z) => 0.1 + 0.9 * z * z - x,
-    0.012,
-  ),
+  cut(egg([0.16, 1.302, 0], [0.105, 0.02, 0.135]), (x, _y, z) => 0.1 + 0.9 * z * z - x, 0.012),
 );
 /** Viền kem chạy quanh vành mũ. */
 const stripes: Sdf = (x, y, z) => {
@@ -329,7 +325,12 @@ export function riderModel(): ModelSpec {
                 part(
                   `hand_grip_${side}`,
                   C.skin,
-                  mold(flip(kneaded(hand(false), 0.6)), [-0.08, -0.29, -0.09], [0.08, 0.05, 0.09], 0.0068),
+                  mold(
+                    flip(kneaded(hand(false), 0.6)),
+                    [-0.08, -0.29, -0.09],
+                    [0.08, 0.05, 0.09],
+                    0.0068,
+                  ),
                 ),
               ],
             },
@@ -339,7 +340,12 @@ export function riderModel(): ModelSpec {
                 part(
                   `hand_open_${side}`,
                   C.skin,
-                  mold(flip(kneaded(hand(true), 0.6)), [-0.08, -0.32, -0.1], [0.08, 0.05, 0.1], 0.0068),
+                  mold(
+                    flip(kneaded(hand(true), 0.6)),
+                    [-0.08, -0.32, -0.1],
+                    [0.08, 0.05, 0.1],
+                    0.0068,
+                  ),
                 ),
               ],
             },
@@ -419,7 +425,11 @@ export function riderModel(): ModelSpec {
                   C.sole,
                   mold(
                     kneaded(
-                      cut(egg([0.036, -0.045, 0], [0.112, 0.03, 0.062]), (_x, y) => -0.06 - y, 0.006),
+                      cut(
+                        egg([0.036, -0.045, 0], [0.112, 0.03, 0.062]),
+                        (_x, y) => -0.06 - y,
+                        0.006,
+                      ),
                       0.6,
                     ),
                     [-0.1, -0.08, -0.08],
@@ -508,7 +518,11 @@ export function riderModel(): ModelSpec {
   };
 
   const headParts = [
-    part("face", C.skin, mold(kneaded(face), [-0.24, 0.83, -0.26], [0.28, 1.4, 0.26], 0.0092, neck, blush)),
+    part(
+      "face",
+      C.skin,
+      mold(kneaded(face), [-0.24, 0.83, -0.26], [0.28, 1.4, 0.26], 0.0092, neck, blush),
+    ),
     part(
       "mouth",
       C.mouth,
@@ -526,7 +540,8 @@ export function riderModel(): ModelSpec {
       mold(
         cut(
           (x, y, z) => skull(x + 0.012, y, z),
-          (x, y, z) => Math.max(Math.abs(y - (1.081 + 3.4 * z * z)) - 0.0105, Math.abs(z) - 0.06, 0.1 - x),
+          (x, y, z) =>
+            Math.max(Math.abs(y - (1.081 + 3.4 * z * z)) - 0.0105, Math.abs(z) - 0.06, 0.1 - x),
           0.004,
         ),
         [0.08, 1.04, -0.09],
@@ -538,7 +553,13 @@ export function riderModel(): ModelSpec {
     part(
       "tongue",
       C.tongue,
-      mold(egg([0.163, 1.046, 0.004], [0.026, 0.016, 0.036]), [0.12, 1.01, -0.05], [0.2, 1.07, 0.05], 0.0062, neck),
+      mold(
+        egg([0.163, 1.046, 0.004], [0.026, 0.016, 0.036]),
+        [0.12, 1.01, -0.05],
+        [0.2, 1.07, 0.05],
+        0.0062,
+        neck,
+      ),
     ),
     part(
       "brows",
@@ -566,13 +587,25 @@ export function riderModel(): ModelSpec {
         neck,
       ),
     ),
-    part("hair", C.hair, mold(kneaded(hair, 0.8), [-0.32, 0.97, -0.26], [0.25, 1.31, 0.26], 0.0085, neck)),
+    part(
+      "hair",
+      C.hair,
+      mold(kneaded(hair, 0.8), [-0.32, 0.97, -0.26], [0.25, 1.31, 0.26], 0.0085, neck),
+    ),
   ];
   const helmetNode: SceneNode = {
     name: "helmet",
     parts: [
-      part("helmet_shell", C.helmet, mold(kneaded(helmet), [-0.27, 1.1, -0.27], [0.32, 1.44, 0.27], 0.0105, neck)),
-      part("helmet_stripes", C.stripe, mold(kneaded(stripes, 0.3), [-0.27, 1.11, -0.25], [0.26, 1.35, 0.25], 0.0085, neck)),
+      part(
+        "helmet_shell",
+        C.helmet,
+        mold(kneaded(helmet), [-0.27, 1.1, -0.27], [0.32, 1.44, 0.27], 0.0105, neck),
+      ),
+      part(
+        "helmet_stripes",
+        C.stripe,
+        mold(kneaded(stripes, 0.3), [-0.27, 1.11, -0.25], [0.26, 1.35, 0.25], 0.0085, neck),
+      ),
       part(
         "helmet_strap",
         C.strap,
@@ -631,21 +664,43 @@ export function riderModel(): ModelSpec {
           {
             name: "torso",
             parts: [
-              part("shirt", C.shirt, mold(kneaded(torso), [-0.19, 0.44, -0.21], [0.19, 0.97, 0.21], 0.0105, hips)),
+              part(
+                "shirt",
+                C.shirt,
+                mold(kneaded(torso), [-0.19, 0.44, -0.21], [0.19, 0.97, 0.21], 0.0105, hips),
+              ),
               part(
                 "ueh_front",
                 C.letters,
-                mold(kneaded(letters(1, 0.745, 0.088, 0.0098), 0.4), [0.04, 0.66, -0.16], [0.18, 0.83, 0.16], 0.0055, hips),
+                mold(
+                  kneaded(letters(1, 0.745, 0.088, 0.0098), 0.4),
+                  [0.04, 0.66, -0.16],
+                  [0.18, 0.83, 0.16],
+                  0.0055,
+                  hips,
+                ),
               ),
               part(
                 "ueh_back",
                 C.letters,
-                mold(kneaded(letters(-1, 0.735, 0.15, 0.0135), 0.5), [-0.19, 0.62, -0.19], [-0.01, 0.85, 0.19], 0.0065, hips),
+                mold(
+                  kneaded(letters(-1, 0.735, 0.15, 0.0135), 0.5),
+                  [-0.19, 0.62, -0.19],
+                  [-0.01, 0.85, 0.19],
+                  0.0065,
+                  hips,
+                ),
               ),
               part(
                 "collar",
                 C.trim,
-                mold(kneaded(ring([0, 0.915, 0], 0.062, 0.066, 0.0155), 0.7), [-0.1, 0.88, -0.1], [0.1, 0.95, 0.1], 0.0078, hips),
+                mold(
+                  kneaded(ring([0, 0.915, 0], 0.062, 0.066, 0.0155), 0.7),
+                  [-0.1, 0.88, -0.1],
+                  [0.1, 0.95, 0.1],
+                  0.0078,
+                  hips,
+                ),
               ),
             ],
             children: [

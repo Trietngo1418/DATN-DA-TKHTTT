@@ -663,3 +663,19 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 - e. Không thấy ảnh
 
 **R78–R90 chờ duyệt: app chạy theo ★.** Các chữ khác của luồng này đã duyệt trên bản thử bấm được ngày 23/12.
+
+### R91. Chuyến không lái được trong cảnh 3D
+- ★ a. Chỉ lái được chuyến đi trong Cơ sở N.
+- b. Chuyến này đi ra ngoài Cơ sở N nên không lái được.
+- c. Màn lái chỉ có đường trong Cơ sở N.
+- d. Chuyến sang cơ sở khác thì xe tự chạy.
+- e. Muốn lái, bạn chọn nơi đến trong Cơ sở N nhé.
+
+### R92. Tên phím chạy tới của xe đạp (scooter, xe đạp điện vẫn là "Ga")
+- ★ a. Đạp
+- b. Đạp xe
+- c. Đạp tới
+- d. Đi tới
+- e. Chạy tới
+
+**R91–R92 chờ duyệt: app chạy theo ★.**

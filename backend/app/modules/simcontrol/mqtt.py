@@ -52,19 +52,21 @@ def install(bridge: MqttBridge, sm: async_sessionmaker[AsyncSession]) -> None:
             service.publish_place(ev.data)
 
     async def on_trip_destination(ev: events.Event) -> None:
-        # Chuyến của Xe ảo vừa bắt đầu hoặc vừa đổi điểm đến. Scooter ở Cơ sở N do người thuê tự
-        # lái nên đứng yên; Xe không có màn lái (xe đạp, Cơ sở khác) và khách mô phỏng thì tự chạy.
+        # Chuyến của Xe ảo vừa bắt đầu hoặc vừa đổi điểm đến. Xe đi trong Cơ sở N do người thuê
+        # tự lái nên đứng yên; Xe đi giữa các Cơ sở, ở Cơ sở khác và khách mô phỏng thì tự chạy.
         trip_id = getattr(ev.data, "id", None)
         if trip_id is None:
             return
         async with sm() as s:
             code = await drive.renter_drives(s, trip_id)
             if code is not None:
-                if ev.name == "trips.trip_started":
-                    try:
-                        await drive.stand_still(s, code)
-                    except AppError as e:
-                        log.warning("sim hold skipped", extra={"code": code, "err": e.code})
+                # Đang tự chạy sang Cơ sở khác mà đổi nơi đến về Cơ sở N thì cũng dừng lại.
+                if ev.name != "trips.trip_started" and drive.being_driven(code):
+                    return
+                try:
+                    await drive.stand_still(s, code)
+                except AppError as e:
+                    log.warning("sim hold skipped", extra={"code": code, "err": e.code})
                 return
         await service.route_to_destination(sm, trip_id)
 

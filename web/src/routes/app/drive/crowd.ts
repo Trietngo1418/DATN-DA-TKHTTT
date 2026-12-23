@@ -1,6 +1,7 @@
 // Lái chung (23/12): tư thế những người khác đang lái, máy chủ kèm trong lời đáp của mỗi khung lái. Khung tới
 // thưa (khoảng 4 lần mỗi giây) và lệch nhịp, nên cảnh vẽ chậm lại nửa giây rồi nội suy cho mượt.
 // Chỉ có mã xe, không có tên người lái. Lớp này không dính React hay three, có test.
+import type { VehicleType } from "@/lib/vehicleDot";
 import { geoToScene } from "@/three/geo";
 import type { OtherDriver } from "./link";
 import { yawOfCompass } from "./physics";
@@ -45,6 +46,7 @@ export class Crowd {
   private readonly tracks = new Map<string, Sample[]>();
   private readonly waves = new Map<string, number>();
   private readonly gone = new Set<string>();
+  private readonly kinds = new Map<string, VehicleType>();
   /** Xe đã có trong danh sách xe đỗ ở bãi: không vẽ thêm chiếc bỏ lại. */
   settled: ReadonlySet<string> = new Set();
   private readonly watchers = new Set<() => void>();
@@ -63,6 +65,7 @@ export class Crowd {
   take(list: readonly OtherDriver[], now: number): void {
     const all = list.filter((o) => !(o.away && this.settled.has(o.vehicle_code)));
     for (const o of all) {
+      this.kinds.set(o.vehicle_code, o.vehicle_type);
       if (o.away) this.gone.add(o.vehicle_code);
       else this.gone.delete(o.vehicle_code);
       const t = now - o.age_ms;
@@ -99,6 +102,10 @@ export class Crowd {
     if (here.join() === this.list.join()) return;
     this.list = here;
     for (const fn of this.watchers) fn();
+  }
+
+  typeOf(code: string): VehicleType {
+    return this.kinds.get(code) ?? "e_scooter";
   }
 
   wavesOf(code: string): number {

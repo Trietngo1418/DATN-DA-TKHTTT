@@ -57,7 +57,7 @@ export default function Unlocking() {
   useEffect(() => {
     if (c?.status === "succeeded" && c.trip_id) {
       const fresh = fetchCurrentTrip(qc).catch(() => null);
-      // Scooter giả lập ở Cơ sở N, máy vẽ được 3D: vào thẳng màn lái; còn lại sang màn Chuyến.
+      // Xe giả lập đi trong Cơ sở N, máy vẽ được 3D: vào thẳng màn lái; còn lại sang màn Chuyến.
       const next = hasWebGL() ? canDrive(qc) : Promise.resolve(false);
       let left = false;
       const id = window.setTimeout(async () => {

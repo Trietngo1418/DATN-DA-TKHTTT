@@ -11,13 +11,11 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   type Group,
-  type Mesh,
-  type Object3D,
   type PerspectiveCamera,
   Quaternion,
   Vector3,
 } from "three";
-import { loadModel } from "@/three/models";
+import type { VehicleType } from "@/lib/vehicleDot";
 import { lookOf, Rider } from "@/three/nhanvat/rider";
 import { CampusScene, type CampusView } from "@/three/scene/CampusScene";
 import { type Body, bump, HALF, overlap, PERSON, WIDE } from "./bodies";
@@ -25,6 +23,7 @@ import { between, boom } from "./boom";
 import type { Controls, Live } from "./controls";
 import type { Crowd } from "./crowd";
 import type { Placed } from "./layout";
+import { loadMachine, type Machine, SPEC } from "./machine";
 import { Others } from "./Others";
 import { Parked } from "./Parked";
 import { along, type Cell, remember, type Spot, searchPath, spreads } from "./path";
@@ -73,9 +72,11 @@ const CAM_FOLLOW = 4.5;
 /** Tường ở sau lưng thì máy quay tiến lên trước tường chừng này (m), gần nhất cách xe chừng kia. */
 const CAM_SKIN = 0.3;
 const CAM_MIN = 0.9;
+/** Cần thu hết cỡ thì nhấc máy lên thêm chừng này (m); người ngồi xe đạp cao hơn. */
+const CAM_OVER: Record<VehicleType, number> = { e_scooter: 1.1, e_bike: 1.9, bike: 1.9 };
 // Người đi bộ: tầm mắt, tốc độ (m/s), chỗ đứng lúc xuống xe và xa xe nhất (m), khoảng không đi xuyên qua xe.
 /** Xuống xe thì đứng cách xe chừng này (m); giữa thân xe cao bao nhiêu: máy nhìn thẳng vào đó. */
-const STAND_OFF = 2.8;
+const STAND_OFF: Record<VehicleType, number> = { e_scooter: 2.8, e_bike: 3.2, bike: 3.3 };
 const BODY_MID = 0.5;
 /** Vạch chỉ đường: nửa bề rộng, cao hơn mặt đất bao nhiêu, cách bao xa thì lấy một điểm (m). */
 const LINE_HALF = 0.22;
@@ -88,7 +89,7 @@ const STUCK_S = 2.5;
 /** Ảnh gửi đi: cạnh dài nhất (px). */
 const PHOTO_MAX = 1280;
 /** Cỏ và bồn cây: chạy được nhưng đường chỉ dẫn tránh; sát tường cũng vậy. */
-const GREEN = /green|grass|lawn|soil|k-(green|leaf)/;
+const GREEN = /green|grass|lawn|soil|k-(green|leaf)|^ktx_ground$/;
 const SHY = 25;
 /** Tìm lại đường khi xe lệch khỏi vạch quá xa (m), nhiều nhất mỗi bấy nhiêu giây một lần. */
 const LOST_M = 7;
@@ -166,13 +167,13 @@ function carAt(cars: readonly Body[], x: number, z: number): boolean {
 }
 
 /** Đi thẳng từ a tới b có quệt xe đang đỗ nào không: coi cả đoạn là một thân dài. */
-function carOn(cars: readonly Body[], a: Spot, b: Spot): boolean {
+function carOn(cars: readonly Body[], a: Spot, b: Spot, half: number): boolean {
   const len = Math.hypot(b.x - a.x, b.z - a.z);
   const me = {
     x: (a.x + b.x) / 2,
     z: (a.z + b.z) / 2,
     yaw: yawToward(a.x, a.z, b.x, b.z),
-    half: len / 2 + HALF.e_scooter,
+    half: len / 2 + half,
     r: WIDE,
   };
   return cars.some(
@@ -219,6 +220,7 @@ function Rig({
   crowd,
   parked,
   code,
+  type,
   effects,
   leaveXr,
   onEvent,
@@ -237,12 +239,13 @@ function Rig({
   /** Tâm vùng bóng đổ, bám theo xe. */
   sun: RefObject<{ x: number; y: number; z: number; half: number }>;
   goal: { x: number; z: number; r: number } | null;
-  /** Vùng scooter được đi (tọa độ cảnh). */
+  /** Vùng xe được đi (tọa độ cảnh). */
   zone: Zone | null;
   /** Những người đang lái cùng lúc; xe đang đỗ sẵn trong các bãi; mã xe của mình. */
   crowd: Crowd;
   parked: readonly Placed[];
   code: string;
+  type: VehicleType;
   effects: boolean;
   /** Tăng lên là đóng phiên WebXR (lái lại). */
   leaveXr: number;
@@ -259,8 +262,7 @@ function Rig({
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const body = useRef<Group>(null);
   const dolly = useRef<Group>(null);
-  const [model, setModel] = useState<Group | null>(null);
-  const wheels = useRef<Object3D[]>([]);
+  const [model, setModel] = useState<Machine | null>(null);
   const world = useRef<World | null>(null);
   const [built, setBuilt] = useState(false);
   const zoneRef = useRef(zone);
@@ -283,39 +285,28 @@ function Rig({
 
   useEffect(() => {
     let alive = true;
-    loadModel("/models/scooter-n05.glb")
-      .then((gltf) => {
+    loadMachine(type)
+      .then((m) => {
         if (!alive) return;
-        const root = gltf.scene.clone(true);
-        root.traverse((o) => {
-          const m = o as Mesh;
-          if (m.isMesh) {
-            m.castShadow = true;
-            m.receiveShadow = true;
-          }
-        });
-        wheels.current = ["wheel_front", "wheel_rear"]
-          .map((n) => root.getObjectByName(n))
-          .filter((o): o is Object3D => !!o);
-        setModel(root);
+        setModel(m);
         onModelRef.current();
       })
       .catch((e: unknown) => {
-        console.error("Không tải được scooter-n05.glb", e);
+        console.error("Không tải được mô hình xe", e);
         // Không có xe trong cảnh thì ảnh trả xe nào cũng rớt: báo lỗi, không cho bắt đầu.
         if (alive) onFailedRef.current(e);
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [type]);
 
   // Nhân vật của mình đứng trên xe. Tải hỏng thì vẫn lái được, chỉ thiếu người.
   const [rider, setRider] = useState<Rider | null>(null);
   useEffect(() => {
     let alive = true;
     let made: Rider | null = null;
-    Rider.create(lookOf(code))
+    Rider.create(lookOf(code), type)
       .then((r) => {
         made = r;
         if (alive) setRider(r);
@@ -326,7 +317,7 @@ function Rig({
       alive = false;
       made?.dispose();
     };
-  }, [code]);
+  }, [code, type]);
   const waved = useRef(0);
   const others = useRef<Group>(null);
   const herd = useRef<Group>(null);
@@ -344,14 +335,14 @@ function Rig({
   // Mô hình nền nạp xong: dựng BVH, đặt xe xuống mặt đất ở chỗ xuất phát.
   useEffect(() => {
     if (!ready) return;
-    world.current = new World(scene, body.current);
+    world.current = new World(scene, body.current, SPEC[type]);
     walker.world = world.current;
     ground.current = null;
     world.current.around(start.x, start.z);
     y.current = heightAt(start.x, start.z) ?? 0;
     live.current.state = start;
     setBuilt(true);
-  }, [ready, scene, start, live, heightAt, walker]);
+  }, [ready, scene, start, live, heightAt, walker, type]);
 
   // Thân của xe đang đỗ (đứng yên) và của mọi thứ trong tầm (dựng lại mỗi khung).
   const idle = useRef<Body[]>([]);
@@ -437,7 +428,7 @@ function Rig({
       const { cellAt: land, open: way } = ground.current;
       const cars = idle.current;
       const cell = (x: number, z: number) => (carAt(cars, x, z) ? null : land(x, z));
-      const open = (a: Spot, b: Spot) => !carOn(cars, a, b) && way(a, b);
+      const open = (a: Spot, b: Spot) => !carOn(cars, a, b, HALF[type]) && way(a, b);
       if (doors.current?.of !== slots)
         doors.current = { of: slots, list: yield* findSlots(slots, cell, open, 8) };
       const { busy } = live.current;
@@ -476,7 +467,7 @@ function Rig({
       const mesh = line && line.length > 1 ? yield* ribbon(line, LINE_HALF, heightAt) : null;
       return { line, slot, mesh };
     },
-    [goal, slots, cellAt, openWay, live, crowd, heightAt],
+    [goal, slots, cellAt, openWay, live, crowd, heightAt, type],
   );
   const show = useCallback(
     (r: Route) => {
@@ -561,7 +552,7 @@ function Rig({
     for (const code of crowd.codes()) {
       const p = crowd.pose(code);
       if (!p) continue;
-      list.push({ x: p.x, z: p.z, yaw: p.yaw, half: HALF.e_scooter, r: WIDE });
+      list.push({ x: p.x, z: p.z, yaw: p.yaw, half: HALF[crowd.typeOf(code)], r: WIDE });
       if (p.walker) list.push({ ...p.walker, half: 0, r: PERSON });
     }
     bodies.current = list;
@@ -570,7 +561,7 @@ function Rig({
     const w = world.current;
     const wall = w?.shove(x, z, yaw, groundY.current) ?? null;
     if (wall?.stuck) return wall;
-    const hit = bump(at.current, wall ?? { x, z, yaw }, HALF.e_scooter, bodies.current);
+    const hit = bump(at.current, wall ?? { x, z, yaw }, HALF[type], bodies.current);
     if (!hit) return wall;
     // Bị xe khác đẩy lại chạm tường: không còn chỗ.
     return w?.shove(hit.x, hit.z, hit.yaw, groundY.current) ? { ...hit, stuck: true } : hit;
@@ -579,11 +570,11 @@ function Rig({
   const at = useRef(start);
   const stepped = useRef<DriveState | null>(null);
   /** Chỗ máy quay muốn đứng (chưa tính tường) và độ dài cần đang có. */
-  const eye = useRef({ x: 0, y: 0, z: 0, reach: 1, set: false });
+  const eye = useRef({ x: 0, y: 0, z: 0, reach: 1, up: 0, set: false });
 
   /** Xuống xe: đứng chếch bên hông, cả chiếc xe trong tầm nhìn; bên nào vướng tường thì thử bên khác. */
   const getOff = (s: DriveState) =>
-    walker.approach(s, y.current, STAND_OFF, BODY_MID, [115, -115, 70, -70, 160, -160, 25]);
+    walker.approach(s, y.current, STAND_OFF[type], BODY_MID, [115, -115, 70, -70, 160, -160, 25]);
 
   // Máy quay về lại thế giới khi phiên WebXR đóng hay rời màn.
   useEffect(() => {
@@ -697,7 +688,7 @@ function Rig({
       const tilt = (bodyTilt(s) * Math.PI) / 180;
       g.position.set(see.x, y.current + Math.abs(Math.sin(tilt)) * 0.22, see.z);
       g.rotation.set(-tilt, see.yaw, 0, "YXZ");
-      for (const w of wheels.current) w.rotation.z -= (s.v * dt) / 0.1;
+      model?.roll(s.v * dt);
     }
     if (rider) {
       // Xuống xe thì mình là người cầm máy: không thấy chính mình.
@@ -712,6 +703,7 @@ function Rig({
           ax: s.realAx,
           fallen: s.down !== 0 || s.fall > 0,
         });
+      model?.crank(rider.crank);
     }
     // Ảnh trả xe chỉ có xe của mình, không lẫn xe người khác chạy ngang.
     if (others.current) others.current.visible = !c.shoot;
@@ -745,11 +737,16 @@ function Rig({
       const room = open < 1 ? Math.max(CAM_MIN / far, open - CAM_SKIN / far) : 1;
       e.reach = fresh ? room : boom(e.reach, room, dt);
       e.set = world.current !== null;
-      camera.position.set(
-        see.x + (e.x - see.x) * e.reach,
-        hy + (e.y - hy) * e.reach,
-        see.z + (e.z - see.z) * e.reach,
-      );
+      const cx = see.x + (e.x - see.x) * e.reach;
+      const cy = hy + (e.y - hy) * e.reach;
+      const cz = see.z + (e.z - see.z) * e.reach;
+      // Cần ngắn thì lưng người lái che hết đường: nhấc máy lên nhìn qua đầu, dưới mái thấp thì thôi.
+      const lift = (1 - e.reach) * CAM_OVER[type];
+      const free =
+        lift > 0.02 ? (world.current?.sight(cx, cy, cz, cx, cy + lift + CAM_SKIN, cz) ?? 1) : 1;
+      const up = free < 1 ? Math.max(0, free * (lift + CAM_SKIN) - CAM_SKIN) : lift;
+      e.up = fresh || up < e.up ? up : e.up + (up - e.up) * (1 - Math.exp(-dt * CAM_FOLLOW));
+      camera.position.set(cx, cy + e.up, cz);
       camera.lookAt(see.x + fx * CAM_LOOK, y.current + 0.8, see.z + fz * CAM_LOOK);
     } else {
       // Đi bộ không xuyên qua xe nào, kể cả xe người khác vừa dừng cạnh mình.
@@ -823,7 +820,7 @@ function Rig({
     <>
       <group ref={dolly} />
       <group ref={body}>
-        {model ? <primitive object={model} /> : null}
+        {model ? <primitive object={model.root} /> : null}
         {rider ? <primitive object={rider.root} /> : null}
       </group>
       <group ref={herd}>
@@ -894,13 +891,14 @@ type SceneProps = {
   live: RefObject<Live>;
   /** Vạch chỉ đường trên mặt đất và vòng của bãi cần tới. */
   goal: { x: number; z: number; r: number } | null;
-  /** Vùng scooter được đi (tọa độ cảnh). */
+  /** Vùng xe được đi (tọa độ cảnh). */
   zone: Zone | null;
   /** Những người đang lái cùng lúc; mã xe của mình. */
   crowd: Crowd;
   /** Xe đang đỗ sẵn trong các bãi. */
   parked: readonly Placed[];
   code: string;
+  type: VehicleType;
   /** Hậu kỳ (bóng tiếp xúc, khử răng cưa); điện thoại tắt cho mượt. */
   effects: boolean;
   /** Tăng lên là đóng phiên WebXR (lái lại). */
@@ -924,6 +922,7 @@ export default memo(function DriveScene({
   crowd,
   parked,
   code,
+  type,
   effects,
   leaveXr,
   onEvent,
@@ -965,6 +964,7 @@ export default memo(function DriveScene({
             crowd={crowd}
             parked={parked}
             code={code}
+            type={type}
             effects={effects}
             leaveXr={leaveXr}
             onEvent={onEvent}

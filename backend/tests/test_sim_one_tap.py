@@ -74,10 +74,10 @@ def test_xe_ao_cua_chuyen_tu_chay_toi_bai_dich_va_bai_moi_khi_doi(
             u = await make_user(sm, "sv@st.ueh.edu.vn")
             hu = bearer(u)
             await _fund(sm, u, 50_000)
-            _, here, there = await _two_stations(sm)
+            _, here, _ = await _two_stations(sm)
             async with sm() as s:
                 rows = await catalog_repo.list_stations(s)
-                # Xe đạp không có màn lái nên tự chạy tới bãi đích.
+                # Đi sang Cơ sở khác thì cảnh 3D không có đường: Xe tự chạy tới bãi đích.
                 v = (
                     await s.execute(
                         select(Vehicle)
@@ -89,9 +89,8 @@ def test_xe_ao_cua_chuyen_tu_chay_toi_bai_dich_va_bai_moi_khi_doi(
                         .limit(1)
                     )
                 ).scalar_one()
-            other = next(
-                r for r in rows if r.campus_code == "N" and r.id not in (here.id, there.id)
-            )
+            there = next(r for r in rows if r.campus_code == "A")
+            other = next(r for r in rows if r.campus_code == "B")
             async with client_for(sm) as c:
                 await c.post(
                     UNLOCK,
@@ -127,8 +126,9 @@ def test_xe_ao_cua_chuyen_tu_chay_toi_bai_dich_va_bai_moi_khi_doi(
     assert both[0]["params"]["path"][-1] != both[1]["params"]["path"][-1]
 
 
-def test_scooter_co_so_n_dung_yen_cho_nguoi_thue_tu_lai(
-    run_db, now_clock, rec, fake_routes
+@pytest.mark.parametrize("kind", ["e_scooter", "bike"])
+def test_xe_di_trong_co_so_n_dung_yen_cho_nguoi_thue_tu_lai(
+    run_db, now_clock, rec, fake_routes, kind
 ) -> None:
     """Một luồng duy nhất: mở khóa hay đổi điểm đến đều không làm Xe tự chạy tranh với người lái."""
 
@@ -139,6 +139,18 @@ def test_scooter_co_so_n_dung_yen_cho_nguoi_thue_tu_lai(
             u = await make_user(sm, "sv@st.ueh.edu.vn")
             await _fund(sm, u, 50_000)
             v, here, there = await _two_stations(sm)
+            async with sm() as s:
+                v = (
+                    await s.execute(
+                        select(Vehicle)
+                        .where(
+                            Vehicle.station_id == here.id,
+                            Vehicle.vehicle_type == kind,
+                            Vehicle.status == "available",
+                        )
+                        .limit(1)
+                    )
+                ).scalar_one()
             async with client_for(sm) as c:
                 await c.post(
                     UNLOCK,
@@ -157,7 +169,7 @@ def test_scooter_co_so_n_dung_yen_cho_nguoi_thue_tu_lai(
     v, held, changed = run_db(body)
     assert [(m["code"], m["device_code"]) for m in held] == [(v.code, v.device_code)]
     assert changed == 200 and rec.on("sim/control/route") == []
-    assert len(rec.on("sim/control/drive_end")) == 1
+    assert {m.json()["code"] for m in rec.on("sim/control/drive_end")} == {v.code}
 
 
 def test_tuyen_dung_ngoai_bai_thi_xe_van_chay_han_vao_bai(
@@ -371,3 +383,55 @@ def test_he_so_tua_nhanh_theo_ban_bao_va_lenh_vua_gui(now_clock, rec) -> None:
     # Mất bản báo (quá 30 giây): dùng lệnh gửi gần nhất.
     now_clock.advance(timedelta(seconds=40))
     assert simcontrol.pace_of("N-05") == 10
+
+
+def test_dang_sang_co_so_khac_doi_ve_co_so_n_thi_dung_lai_cho_nguoi_lai(
+    run_db, now_clock, rec, fake_routes
+) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        sim_mqtt.install(_NoBridge(), sm)
+        try:
+            u = await make_user(sm, "sv@st.ueh.edu.vn")
+            await _fund(sm, u, 50_000)
+            _, here, there = await _two_stations(sm)
+            async with sm() as s:
+                far = next(r for r in await catalog_repo.list_stations(s) if r.campus_code == "A")
+                v = (
+                    await s.execute(
+                        select(Vehicle)
+                        .where(
+                            Vehicle.station_id == here.id,
+                            Vehicle.vehicle_type == "bike",
+                            Vehicle.status == "available",
+                        )
+                        .limit(1)
+                    )
+                ).scalar_one()
+            info = "/api/v1/me/trips/current/drive"
+            async with client_for(sm) as c:
+                await c.post(
+                    UNLOCK,
+                    json={"vehicle_code": v.code, "destination_station_id": str(far.id)},
+                    headers=bearer(u),
+                )
+                await _ack_last(sm, rec, v)
+                await _routes_sent(rec, 1)
+                away = (await c.get(info, headers=bearer(u))).json()
+                start = await c.post(
+                    f"{info}/start", json={"session_id": "phien-0001"}, headers=bearer(u)
+                )
+                stopped = len(rec.on("sim/control/drive_end"))
+                await c.put(DEST, json={"station_id": str(there.id)}, headers=bearer(u))
+                await asyncio.sleep(0.3)
+                home = (await c.get(info, headers=bearer(u))).json()
+        finally:
+            sim_mqtt.uninstall()
+        return away, start, stopped, home
+
+    away, start, stopped, home = run_db(body)
+    assert away["in_area"] is False and home["in_area"] is True
+    assert start.status_code == 422 and start.json()["error"]["code"] == "DRIVE_OUT_OF_AREA"
+    assert stopped == 0 and len(rec.on("sim/control/drive_end")) == 1
+    assert len(rec.on("sim/control/route")) == 1
+    assert home["speed_limit_kmh"] == 25

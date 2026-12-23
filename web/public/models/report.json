@@ -33,7 +33,7 @@
     "file": "bike.glb",
     "triangles": 44692,
     "drawn": 44692,
-    "kb": 329
+    "kb": 331.4
   },
   {
     "file": "bike-lod.glb",
@@ -51,7 +51,7 @@
     "file": "bike-mid.glb",
     "triangles": 9355,
     "drawn": 9355,
-    "kb": 85.7
+    "kb": 90.5
   },
   {
     "file": "campus-n.glb",
