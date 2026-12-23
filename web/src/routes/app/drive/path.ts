@@ -1,6 +1,8 @@
 // Tìm đường xe đi được từ A tới B cho vạch chỉ đường của màn lái: hàm thuần, có test. Tuyến của máy chủ
 // là tuyến trên bản đồ, đi thẳng qua bậc thang và bồn cây, nên cảnh 3D tự tìm trên mặt đất thật.
 // A* trên lưới vuông, ô chỉ dò khi cần tới; xong thì kéo thẳng những đoạn nhìn thông nhau rồi bo góc.
+import { finish, type Work } from "./slices";
+
 export type Spot = { x: number; z: number };
 /** Mặt đất tại một điểm: cao độ và mức ngại đi (1 là đường, cao hơn là cỏ hay sát tường); null là không đi được. */
 export type Cell = { y: number; cost: number } | null;
@@ -102,12 +104,12 @@ export function remember(
 
 /** Quanh `from` có thông ra ngoài không: loang tới khi đủ `want` ô. Hụt nghĩa là hốc kín (sân trong, gầm
  * ban công) hay chỗ không đứng được, và biết sau vài chục ô thay vì để A* lục hết khuôn viên. */
-export function opensOut(
+export function* spreads(
   from: Spot,
   cellAt: (x: number, z: number) => Cell,
   open: (a: Spot, b: Spot) => boolean = () => true,
   want = 300,
-): boolean {
+): Work<boolean> {
   const first = cellAt(from.x, from.z);
   if (!first) return false;
   const ox = Math.round(from.x);
@@ -116,6 +118,7 @@ export function opensOut(
   const queue = [{ i: 0, k: 0, y: first.y }];
   for (let n = 0; n < queue.length; n++) {
     if (queue.length >= want) return true;
+    yield;
     const { i, k, y } = queue[n];
     const p = { x: ox + i * GRID, z: oz + k * GRID };
     for (const [di, dk] of NEXT.slice(0, 4)) {
@@ -131,15 +134,19 @@ export function opensOut(
   return false;
 }
 
-/** Đường từ `from` tới `to`; null là không tới được. `near` là coi như tới khi còn cách đích bấy nhiêu (m). */
-export function findPath(
+export const opensOut = (...a: Parameters<typeof spreads>): boolean => finish(spreads(...a));
+export const findPath = (...a: Parameters<typeof searchPath>): Spot[] | null =>
+  finish(searchPath(...a));
+
+/** Đường từ `from` tới `to`, tìm từng bước (`slices.ts`); null là không tới được. `near` là coi như tới khi còn cách đích bấy nhiêu (m). */
+export function* searchPath(
   from: Spot,
   to: Spot,
   cellAt: (x: number, z: number) => Cell,
   /** Đoạn a → b không có vật cản (thân cây, cọc, tường) trong bề ngang xe. */
   open: (a: Spot, b: Spot) => boolean = () => true,
   near = 1.5,
-): Spot[] | null {
+): Work<Spot[] | null> {
   // Lưới neo ở mét chẵn để lần tìm sau gặp lại đúng những ô đã dò (`remember`); mã ô gói hai số nguyên vào một.
   const W = 4096;
   const ox = Math.round(from.x);
@@ -171,6 +178,7 @@ export function findPath(
   while (queue.size && done.size < MAX_OPEN) {
     const n = queue.pop();
     if (done.has(n)) continue;
+    yield;
     done.add(n);
     const p = at(n);
     if (Math.hypot(p.x - to.x, p.z - to.z) <= near) {
@@ -202,15 +210,15 @@ export function findPath(
   path.reverse();
   path[0] = { ...from };
   if (cellAt(to.x, to.z)) path.push({ ...to });
-  return round(straighten(path, cellAt, open), cellAt, open);
+  return yield* round(yield* straighten(path, cellAt, open), cellAt, open);
 }
 
 /** Bỏ bớt điểm giữa khi hai điểm nhìn thông nhau, không đắt hơn đi theo lưới. */
-function straighten(
+function* straighten(
   path: readonly Spot[],
   cellAt: (x: number, z: number) => Cell,
   open: (a: Spot, b: Spot) => boolean,
-): Spot[] {
+): Work<Spot[]> {
   const seen = new Map<string, Cell>();
   const cell = (x: number, z: number) => {
     const k = `${Math.round(x * 2)},${Math.round(z * 2)}`;
@@ -238,7 +246,10 @@ function straighten(
   for (let i = 0; i < path.length - 1; ) {
     let j = i + 1;
     // Nhìn xa dần, tối đa 40 điểm: đủ cho một đoạn đường thẳng trong khuôn viên.
-    for (let k = i + 2; k < Math.min(path.length, i + 40); k++) if (clear(path[i], path[k])) j = k;
+    for (let k = i + 2; k < Math.min(path.length, i + 40); k++) {
+      if (clear(path[i], path[k])) j = k;
+      yield;
+    }
     out.push(path[j]);
     i = j;
   }
@@ -246,11 +257,11 @@ function straighten(
 }
 
 /** Bo góc hai lượt, giữ hai đầu. Góc nào cắt qua chỗ không đi được (sát mép tường) thì để nguyên. */
-function round(
+function* round(
   path: Spot[],
   cellAt: (x: number, z: number) => Cell,
   open: (a: Spot, b: Spot) => boolean,
-): Spot[] {
+): Work<Spot[]> {
   const toward = (a: Spot, b: Spot, cut: number): Spot => {
     const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
     const k = Math.min(0.3, cut / len);
@@ -267,6 +278,7 @@ function round(
       );
       if (free && open(a, b)) q.push(a, b);
       else q.push(p[i]);
+      yield;
     }
     if (p.length > 1) q.push(p[p.length - 1]);
     p = q;

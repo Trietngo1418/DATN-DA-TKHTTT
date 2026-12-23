@@ -2,7 +2,8 @@
 // Hình ô lấy từ `bays()`, cùng nguồn với vạch sơn trong mô hình. Hàm thuần, có test.
 
 import { type Bay, baySlots, bays, DOCK_CLEAR } from "@/three/scene/Fleet";
-import { type Cell, opensOut, type Spot } from "./path";
+import { type Cell, type Spot, spreads } from "./path";
+import { finish, type Work } from "./slices";
 
 type Pose = { x: number; z: number; yaw: number };
 export type Slot = {
@@ -115,19 +116,24 @@ export function mouthOf(s: Slot, back = 2): { x: number; z: number } {
 
 /** Những ô xe chạy vào được từ ngoài đường, tối đa `most` ô, giữ thứ tự. Bãi ký túc xá có nhiều ô quay miệng
  * vào nhà: mặt đất dò từ trên cao ở đó là ban công, hay là sân kín không có lối ra. */
-export function openSlots(
+export const openSlots = (...a: Parameters<typeof findSlots>): Slot[] => finish(findSlots(...a));
+export function* findSlots(
   slots: readonly Slot[],
   cellAt: (x: number, z: number) => Cell,
   open: (a: Spot, b: Spot) => boolean,
   most = 3,
-): Slot[] {
-  const seen = slots.map((s) => ({ s, y: cellAt(mouthOf(s).x, mouthOf(s).z)?.y }));
+): Work<Slot[]> {
+  const seen: { s: Slot; y: number | undefined }[] = [];
+  for (const s of slots) {
+    seen.push({ s, y: cellAt(mouthOf(s).x, mouthOf(s).z)?.y });
+    yield;
+  }
   // Bãi phẳng: miệng ô nào cao hơn hẳn miệng thấp nhất là dò trúng thứ nằm trên đầu.
   const low = Math.min(...seen.flatMap((o) => (o.y === undefined ? [] : [o.y])));
   const out: Slot[] = [];
   for (const { s, y } of seen) {
     if (out.length === most) break;
-    if (y !== undefined && y < low + 0.5 && opensOut(mouthOf(s), cellAt, open)) out.push(s);
+    if (y !== undefined && y < low + 0.5 && (yield* spreads(mouthOf(s), cellAt, open))) out.push(s);
   }
   return out;
 }
