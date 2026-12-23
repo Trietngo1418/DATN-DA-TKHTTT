@@ -24,6 +24,8 @@ export type Controls = {
   place: { x: number; y: number; z: number } | null;
   /** Phiên WebXR vừa mở, chờ cảnh nhận. */
   session: XRSession | null;
+  /** Số lần đã vẫy tay từ đầu chuyến. */
+  waves: number;
   /** Yêu cầu chụp: cảnh vẽ xong khung kế thì gọi với ảnh. */
   shoot: ((file: File | null) => void) | null;
 };
@@ -40,11 +42,14 @@ export const newControls = (): Controls => ({
   stepAt: Number.NEGATIVE_INFINITY,
   place: null,
   session: null,
+  waves: 0,
   shoot: null,
 });
 
 /** Trạng thái đọc ra cho HUD và đường gửi (ghi mỗi khung hình). */
 export type Live = {
+  /** Đã xuống xe: người đứng ở đâu, nhìn hướng nào (`yaw` của cảnh). */
+  walker?: { x: number; z: number; yaw: number } | null;
   /** Cao độ mặt đường dưới xe (m). */
   y?: number;
   state: DriveState;

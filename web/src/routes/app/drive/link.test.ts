@@ -18,9 +18,9 @@ function fakeLink() {
     (b, signal) => {
       sent.push(b);
       signals.push(signal);
-      return new Promise<void>((ok, bad) => {
+      return new Promise<undefined>((ok, bad) => {
         release = () =>
-          outcome === "ok" ? ok() : bad(outcome === "fail" ? new Error("x") : outcome);
+          outcome === "ok" ? ok(undefined) : bad(outcome === "fail" ? new Error("x") : outcome);
       });
     },
     { now: () => t },

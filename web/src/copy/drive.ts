@@ -23,6 +23,10 @@ export const DRIVE_TEXT = {
   },
   /** Đã vào bãi, xe đứng yên: sang chặng chụp ảnh. */
   park: "Đỗ xe, chụp ảnh",
+  /** Lái chung: thấy người khác đang chạy trong trường. */
+  wave: "Vẫy tay",
+  waved: (code: string) => `${code} vẫy tay chào bạn`,
+  others: (n: number) => `và ${n} người khác`,
   /** Trong bãi mà chưa đỗ đúng: xe nằm ngoài ô, hay đầu xe chưa quay vào trong. */
   parkMove: "Vào ô có mũi tên",
   parkTurn: "Quay đầu xe theo mũi tên",

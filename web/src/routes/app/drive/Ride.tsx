@@ -36,15 +36,17 @@ import { DRIVING_TEXT, PHOTO_TEXT, RETURN_PHOTO_TEXT, TRIP_TEXT } from "@/copy/t
 import { formatMoney, formatWalkDistance } from "@/lib/format";
 import { type CurrentTrip, tripPollMs } from "@/lib/trip";
 import { cn } from "@/lib/utils";
-import { geoToScene } from "@/three/geo";
+import { geoToScene, sceneToGeo } from "@/three/geo";
 import { APP_PATHS, lockingPath, tripDonePath } from "../paths";
 import { StatusScreen } from "../StatusScreen";
 import { type Controls, type Live, newControls } from "./controls";
+import { Crowd } from "./crowd";
 import { Arrow, EventFlash, HUD_CARD, KeyRows, Speed } from "./hud";
 import { DriveLink, type FrameBody, newSid, SEND_MS } from "./link";
 import { HoldPad, SteerPad, WalkPad } from "./pads";
 import { along } from "./path";
 import {
+  compassHeading,
   type DriveEvent,
   type DriveState,
   IDLE,
@@ -67,8 +69,8 @@ type Input = Controls["input"];
 const INFO_MS = 2_000;
 const FLASH_MS = 2_400;
 const HUD_MS = 50;
-/** Đang chụp ảnh thì xe đứng yên: gửi thưa hơn, đủ để Trình giả lập giữ xe ở chế độ lái. */
-const PHOTO_SEND_MS = 1_000;
+/** Đang chụp ảnh thì xe đứng yên: gửi thưa hơn chút, vẫn đủ dày để người lái cùng thấy mình đi bộ mượt. */
+const PHOTO_SEND_MS = 300;
 /** Xem kết quả đạt bao lâu rồi mới sang màn khóa xe. */
 const PASS_MS = 1_800;
 /** Đi được chừng này (m) mới mời đỗ xe: vừa mở khóa đã đứng sẵn trong bãi. */
@@ -298,6 +300,9 @@ function Game({
       ),
     [trip.id],
   );
+  const [crowd] = useState(() => new Crowd());
+  const [hello, setHello] = useState<{ id: number; code: string } | null>(null);
+  link.onOthers = (all) => crowd.take(all, performance.now());
   const ended = useRef(true);
   // Bản dev: cho kịch bản kiểm thử (Playwright) đọc tư thế xe, không có ở bản build.
   if (import.meta.env.DEV) {
@@ -334,6 +339,23 @@ function Game({
     },
     [link, later],
   );
+
+  useEffect(() => {
+    crowd.onWave = (code) => {
+      const id = performance.now();
+      navigator.vibrate?.(40);
+      setHello({ id, code });
+      later(FLASH_MS, () => setHello((h) => (h?.id === id ? null : h)));
+    };
+    return () => {
+      crowd.onWave = null;
+    };
+  }, [crowd, later]);
+  const wave = useCallback(() => {
+    controls.current.waves += 1;
+    link.waves = controls.current.waves;
+    void link.flush();
+  }, [link]);
 
   const end = useCallback(() => {
     controls.current.running = false;
@@ -376,6 +398,8 @@ function Game({
       const now = performance.now();
       if (ended.current || (controls.current.stage === "photo" && now < wait)) return;
       wait = now + PHOTO_SEND_MS;
+      const w = live.current.walker;
+      link.walker = w ? { ...sceneToGeo(w.x, w.z), heading: compassHeading(w.yaw) % 360 } : null;
       void link.flush();
     }, SEND_MS);
     let lock: WakeLockSentinel | null = null;
@@ -575,8 +599,8 @@ function Game({
   const [leaveXr, setLeaveXr] = useState(0);
 
   // ---- Bàn phím ----
-  const act = useRef({ exit, shoot, photo: false });
-  act.current = { exit, shoot, photo: phase === "photo" };
+  const act = useRef({ exit, shoot, wave, photo: false });
+  act.current = { exit, shoot, wave, photo: phase === "photo" };
   useEffect(() => {
     const held = new Set<string>();
     const walk = () => {
@@ -594,6 +618,10 @@ function Game({
       if (e.code === "KeyR" && on) {
         // Chỉ dựng khi khung mang góc nằm đã tới máy chủ, để Cảnh báo đổ có dữ liệu.
         if (link.canStand()) controls.current.stand = true;
+        return;
+      }
+      if (e.code === "KeyE" && on && !e.repeat && !act.current.photo) {
+        act.current.wave();
         return;
       }
       const k = KEYS[e.code];
@@ -653,6 +681,8 @@ function Game({
             live={live}
             goal={goal}
             zone={zone}
+            crowd={crowd}
+            code={trip.vehicle_code}
             effects={!touch}
             leaveXr={leaveXr}
             onEvent={onEvent}
@@ -686,6 +716,8 @@ function Game({
               link={link}
               lots={lots}
               zone={zone}
+              crowd={crowd}
+              onWave={wave}
               target={target}
               onTarget={setTarget}
               destination={trip.destination_station_id}
@@ -712,6 +744,7 @@ function Game({
                 </div>
               }
             >
+              {hello ? <EventFlash name={D.waved(hello.code)} points={0} /> : null}
               {flashes.map((f) => (
                 <EventFlash
                   key={f.id}
@@ -828,6 +861,11 @@ type HudState = {
   out: boolean;
   /** Dòng trạng thái gửi (lỗi theo mã, mất mạng); null là ổn. */
   status: string | null;
+  /** Người lái cùng gần nhất: mã xe, cách bao xa (m), ở hướng nào so với đầu xe; và còn mấy người nữa. */
+  mate: string | null;
+  mateLeft: number;
+  mateTurn: number;
+  mates: number;
 };
 
 const HUD_IDLE: HudState = {
@@ -842,6 +880,10 @@ const HUD_IDLE: HudState = {
   fix: null,
   out: false,
   status: null,
+  mate: null,
+  mateLeft: 0,
+  mateTurn: 0,
+  mates: 0,
 };
 
 function linkStatus(link: DriveLink): string | null {
@@ -850,12 +892,35 @@ function linkStatus(link: DriveLink): string | null {
   return null;
 }
 
+const NO_MATE = { mate: null, mateLeft: 0, mateTurn: 0, mates: 0 };
+/** Người lái cùng gần nhất, để HUD chỉ hướng. */
+function nearestMate(crowd: Crowd, s: DriveState): Pick<HudState, keyof typeof NO_MATE> {
+  const now = performance.now();
+  let best: Pick<HudState, keyof typeof NO_MATE> = NO_MATE;
+  for (const code of crowd.codes()) {
+    const p = crowd.at(code, now);
+    if (!p) continue;
+    const d = Math.hypot(p.x - s.x, p.z - s.z);
+    if (best.mate === null || d < best.mateLeft)
+      best = { mate: code, mateLeft: Math.round(d), mateTurn: turnTo(s, p), mates: 0 };
+  }
+  return best.mate === null
+    ? best
+    : {
+        ...best,
+        mateTurn: Math.round(best.mateTurn * 10) / 10,
+        mates: crowd.codes().length - 1,
+      };
+}
+
 /** Phần HUD đổi 20 lần mỗi giây: tự giữ state, không kéo màn và cảnh 3D vẽ lại. */
 function LiveHud({
   live,
   link,
   lots,
   zone,
+  crowd,
+  onWave,
   target,
   onTarget,
   destination,
@@ -874,6 +939,8 @@ function LiveHud({
   link: DriveLink;
   lots: readonly Lot[];
   zone: Zone | null;
+  crowd: Crowd;
+  onWave: () => void;
   target: Lot | null;
   onTarget: (l: Lot | null) => void;
   destination: string | null;
@@ -926,6 +993,7 @@ function LiveHud({
         canPark: left.current && Math.abs(s.v) < 0.15 && s.down === 0 && s.fall === 0,
         out: zone !== null && !inZone(zone, s.x, s.z),
         status: running ? linkStatus(link) : null,
+        ...(running ? nearestMate(crowd, s) : NO_MATE),
       };
       setHud((h) =>
         (Object.keys(next) as (keyof HudState)[]).every((k) => h[k] === next[k]) ? h : next,
@@ -934,7 +1002,7 @@ function LiveHud({
     read();
     const timer = setInterval(read, HUD_MS);
     return () => clearInterval(timer);
-  }, [live, link, lots, zone, target, onTarget, destination, running, start]);
+  }, [live, link, lots, zone, crowd, target, onTarget, destination, running, start]);
   // Web quản trị nhận Cảnh báo cùng lúc: người lái phải biết ngay, không cần nhìn vào góc màn.
   useEffect(() => {
     if (running && hud.out) navigator.vibrate?.([90, 60, 90]);
@@ -976,6 +1044,26 @@ function LiveHud({
             </div>
           ) : null}
         </div>
+        {hud.mate ? (
+          <div className={cn(HUD_CARD, "flex max-w-full items-center rounded-pill")}>
+            <span className="flex min-h-touch min-w-0 items-center gap-2.5 py-1.5 pl-4 font-semibold text-body-md leading-tight">
+              <Arrow turn={hud.mateTurn} />
+              <span className="min-w-0">
+                {hud.mate} <span className="whitespace-nowrap num">{hud.mateLeft} m</span>
+                {hud.mates > 0 ? (
+                  <span className="font-normal text-ink-secondary"> {D.others(hud.mates)}</span>
+                ) : null}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={onWave}
+              className="pointer-events-auto my-1 mr-1 ml-3 min-h-9 shrink-0 cursor-pointer rounded-pill bg-mint px-3.5 font-semibold text-body-md text-ink active:scale-95"
+            >
+              {D.wave}
+            </button>
+          </div>
+        ) : null}
         {hud.status ? (
           <p
             role="alert"
@@ -1066,6 +1154,7 @@ function LiveHud({
                 [["A", "D"], D.keys.steer],
                 [["Shift"], DRIVING_TEXT.kind.hard_accel],
                 [["Space"], DRIVING_TEXT.kind.hard_brake],
+                ...(hud.mate ? ([[["E"], D.wave]] as const) : []),
               ]}
             />
           )}

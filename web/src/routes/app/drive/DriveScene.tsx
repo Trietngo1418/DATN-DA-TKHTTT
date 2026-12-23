@@ -18,8 +18,11 @@ import {
   Vector3,
 } from "three";
 import { loadModel } from "@/three/models";
+import { lookOf, Rider } from "@/three/nhanvat/rider";
 import { CampusScene, type CampusView } from "@/three/scene/CampusScene";
 import type { Controls, Live } from "./controls";
+import type { Crowd } from "./crowd";
+import { Others } from "./Others";
 import { along, type Cell, findPath, opensOut, remember, type Spot } from "./path";
 import {
   bodyTilt,
@@ -48,9 +51,9 @@ const VIEW: CampusView = {
 
 // Máy quay: lùi sau xe, cao, nhìn tới trước đầu xe; độ bám (1/s).
 const FIXED = 1 / 120;
-const CAM_BACK = 3.6;
-const CAM_UP = 1.75;
-const CAM_LOOK = 2.4;
+const CAM_BACK = 3.9;
+const CAM_UP = 2.15;
+const CAM_LOOK = 3.4;
 const CAM_FOLLOW = 4.5;
 /** Tường ở sau lưng thì máy quay tiến lên trước tường chừng này (m), gần nhất cách xe chừng kia. */
 const CAM_SKIN = 0.3;
@@ -173,6 +176,8 @@ function Rig({
   sun,
   goal,
   zone,
+  crowd,
+  code,
   effects,
   leaveXr,
   onEvent,
@@ -193,6 +198,9 @@ function Rig({
   goal: { x: number; z: number; r: number } | null;
   /** Vùng scooter được đi (tọa độ cảnh). */
   zone: Zone | null;
+  /** Những người đang lái cùng lúc; mã xe của mình. */
+  crowd: Crowd;
+  code: string;
   effects: boolean;
   /** Tăng lên là đóng phiên WebXR (lái lại). */
   leaveXr: number;
@@ -262,6 +270,26 @@ function Rig({
       alive = false;
     };
   }, []);
+
+  // Nhân vật của mình đứng trên xe. Tải hỏng thì vẫn lái được, chỉ thiếu người.
+  const [rider, setRider] = useState<Rider | null>(null);
+  useEffect(() => {
+    let alive = true;
+    let made: Rider | null = null;
+    Rider.create(lookOf(code))
+      .then((r) => {
+        made = r;
+        if (alive) setRider(r);
+        else r.dispose();
+      })
+      .catch((e: unknown) => console.error("Không tải được nhân vật", e));
+    return () => {
+      alive = false;
+      made?.dispose();
+    };
+  }, [code]);
+  const waved = useRef(0);
+  const others = useRef<Group>(null);
 
   const heightAt = useCallback(
     (x: number, z: number): number | null => world.current?.heightAt(x, z) ?? null,
@@ -665,6 +693,22 @@ function Rig({
       g.rotation.set(-tilt, s.yaw, 0, "YXZ");
       for (const w of wheels.current) w.rotation.z -= (s.v * dt) / 0.1;
     }
+    if (rider) {
+      // Xuống xe thì mình là người cầm máy: không thấy chính mình.
+      rider.root.visible = riding;
+      if (c.waves > waved.current) rider.wave();
+      waved.current = c.waves;
+      if (riding)
+        rider.update(dt, {
+          kind: "ride",
+          steer: s.steer,
+          speed: Math.abs(s.v),
+          ax: s.realAx,
+          fallen: s.down !== 0 || s.fall > 0,
+        });
+    }
+    // Ảnh trả xe chỉ có xe của mình, không lẫn xe người khác chạy ngang.
+    if (others.current) others.current.visible = !c.shoot;
     sun.current.x = s.x;
     sun.current.y = y.current;
     live.current.y = y.current;
@@ -698,6 +742,7 @@ function Rig({
     } else {
       walkFrame(s, dt);
     }
+    live.current.walker = riding ? null : whereAmI();
     // Màn dọc hẹp ngang: mở góc nhìn để vẫn thấy đường hai bên.
     if (!gl.xr.isPresenting) {
       const fov = camera.aspect < 0.8 ? 72 : 55;
@@ -718,6 +763,15 @@ function Rig({
       f.n = 0;
     }
   });
+
+  /** Người đi bộ đang đứng đâu, nhìn đâu: ở WebXR thì lấy từ máy ảnh, còn lại lấy từ bước chân. */
+  const whereAmI = () => {
+    const f = foot.current;
+    if (!gl.xr.isPresenting) return { x: f.x, z: f.z, yaw: f.yaw + Math.PI / 2 };
+    camera.getWorldPosition(worldPos);
+    camera.getWorldQuaternion(worldQuat);
+    return { x: worldPos.x, z: worldPos.z, yaw: yawOf(worldQuat) + Math.PI / 2 };
+  };
 
   /** Vẽ một khung bằng máy ảnh thường rồi lấy ảnh; đang ở WebXR thì vẽ ra canvas của trang. */
   const shootPlain = () => {
@@ -760,7 +814,11 @@ function Rig({
   return (
     <>
       <group ref={dolly} />
-      <group ref={body}>{model ? <primitive object={model} /> : null}</group>
+      <group ref={body}>
+        {model ? <primitive object={model} /> : null}
+        {rider ? <primitive object={rider.root} /> : null}
+      </group>
+      <group ref={others}>{built ? <Others crowd={crowd} heightAt={heightAt} /> : null}</group>
       {/* Lúc xuống xe chụp ảnh thì ẩn: ảnh chỉ còn vạch sơn thật của bãi. */}
       <group ref={marks}>
         {zone ? <ZoneEdge zone={zone} live={live} /> : null}
@@ -827,6 +885,9 @@ type SceneProps = {
   goal: { x: number; z: number; r: number } | null;
   /** Vùng scooter được đi (tọa độ cảnh). */
   zone: Zone | null;
+  /** Những người đang lái cùng lúc; mã xe của mình. */
+  crowd: Crowd;
+  code: string;
   /** Hậu kỳ (bóng tiếp xúc, khử răng cưa); điện thoại tắt cho mượt. */
   effects: boolean;
   /** Tăng lên là đóng phiên WebXR (lái lại). */
@@ -847,6 +908,8 @@ export default memo(function DriveScene({
   live,
   goal,
   zone,
+  crowd,
+  code,
   effects,
   leaveXr,
   onEvent,
@@ -885,6 +948,8 @@ export default memo(function DriveScene({
             sun={sun}
             goal={goal}
             zone={zone}
+            crowd={crowd}
+            code={code}
             effects={effects}
             leaveXr={leaveXr}
             onEvent={onEvent}

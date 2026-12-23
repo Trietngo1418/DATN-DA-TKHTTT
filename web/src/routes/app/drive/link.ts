@@ -56,7 +56,7 @@ export function frameBody(
 export type Post = (
   body: FrameBody,
   signal: AbortSignal,
-) => Promise<{ others?: OtherDriver[] } | undefined | void>;
+) => Promise<{ others?: OtherDriver[] } | undefined>;
 
 export const newSid = () =>
   globalThis.crypto?.randomUUID?.() ?? `lai-${Date.now()}-${Math.random().toString(36).slice(2)}`;

@@ -158,6 +158,11 @@ export function compassHeading(yaw: number): number {
   return ((deg % 360) + 360) % 360;
 }
 
+/** Ngược lại: hướng la bàn (độ) ra `yaw` của cảnh. */
+export function yawOfCompass(heading: number): number {
+  return ((90 - heading) * Math.PI) / 180;
+}
+
 /** Hướng ban đầu (yaw) nhìn từ (x, z) về điểm (tx, tz). */
 export function yawToward(x: number, z: number, tx: number, tz: number): number {
   return Math.atan2(-(tz - z), tx - x);
