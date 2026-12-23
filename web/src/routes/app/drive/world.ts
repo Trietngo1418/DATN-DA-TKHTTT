@@ -18,7 +18,7 @@ import {
 } from "three";
 import { acceleratedRaycast, type ExtendedTriangle, MeshBVH } from "three-mesh-bvh";
 import type { Shove } from "./physics";
-import { addInstances, cornersOfPost, Posts } from "./posts";
+import { addInstances, cornersOfPost, Posts, trunkOnLine } from "./posts";
 
 /** Mặt chạy được (như cảnh giám sát 3D) và mặt nước. */
 export const GROUND =
@@ -366,7 +366,7 @@ export class World {
       mat.side = side;
       if (h && h.distance < d) d = h.distance;
     }
-    return d / len;
+    return Math.min(d / len, trunkOnLine(this.posts, x, z, tx, tz));
   }
 }
 

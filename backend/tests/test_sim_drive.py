@@ -402,5 +402,63 @@ def test_lai_chung_thay_nguoi_khac_khong_lo_ten(run_db, fake_clock) -> None:
         "walker": {"lon": N[0], "lat": N[1], "heading": 30},
         "waves": 2,
         "age_ms": 250,
+        "away": False,
     }
-    assert out["gone"]["others"] == []
+    # B rớt mạng: chiếc xe vẫn đứng đó cho A thấy và tránh, không còn người.
+    [left] = out["gone"]["others"]
+    assert (left["vehicle_code"], left["away"], left["walker"]) == (two, True, None)
+    assert left["speed_kmh"] == 0
+
+
+def test_hai_xe_chong_mot_o_bi_chan_xe_da_doi_di_thi_thoi(run_db, fake_clock) -> None:
+    mqtt_port.set_publisher(mqtt_port.RecordingPublisher())
+    aside = {"lon": N[0] + 0.00001}  # khoảng 1,1 m: ô bên cạnh
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        a = await make_user(sm, "a@st.ueh.edu.vn")
+        b = await make_user(sm, "b@st.ueh.edu.vn")
+        async with sm() as s:
+            rows = await s.execute(
+                select(Vehicle.code)
+                .where(Vehicle.vehicle_type == "e_scooter", Vehicle.code.like("N-%"))
+                .order_by(Vehicle.code)
+                .limit(2)
+            )
+            one, two = rows.scalars().all()
+            await s.execute(
+                update(Vehicle)
+                .where(Vehicle.code.in_([one, two]))
+                .values(last_location=f"SRID=4326;POINT({N[0]} {N[1]})")
+            )
+            await s.commit()
+        await _open_trip(sm, a, one)
+        await _open_trip(sm, b, two)
+        out = {}
+        async with client_for(sm) as h, sm() as s:
+            fake_clock.advance(timedelta(seconds=30))
+            sid = {"session_id": "phien-lai-0002"}
+            await h.post(FRAME, json=frame(speed_kmh=0), headers=bearer(a))
+            await h.post(FRAME, json=frame(**sid, speed_kmh=0), headers=bearer(b))
+            out["same"] = await drive.clash(s, one)
+            fake_clock.advance(timedelta(seconds=1))
+            await h.post(FRAME, json=frame(**aside, speed_kmh=0), headers=bearer(a))
+            out["next"] = await drive.clash(s, one)
+            fake_clock.advance(timedelta(seconds=1))
+            await h.post(FRAME, json=frame(speed_kmh=0), headers=bearer(a))
+            # B rời màn: xe còn đó, vẫn chắn ô.
+            await h.post(FRAME + "/end", json=sid, headers=bearer(b))
+            out["left"] = await drive.clash(s, one)
+            # Quản trị viên kéo xe B đi: ô trống lại.
+            await s.execute(
+                update(Vehicle)
+                .where(Vehicle.code == two)
+                .values(last_location=f"SRID=4326;POINT({N[0] + 0.001} {N[1]})")
+            )
+            await s.commit()
+            fake_clock.advance(drive.LEFT_CHECK)
+            out["moved"] = await drive.clash(s, one)
+        return two, out
+
+    two, out = run_db(body)
+    assert out == {"same": two, "next": None, "left": two, "moved": None}

@@ -56,6 +56,7 @@ export const ERROR_TEXT = {
   // Chuyến: mở khóa, trả xe, ảnh
   TRIP_NOT_FOUND: "Bạn không có chuyến nào đang đi.",
   COMMAND_NOT_FOUND: "Không tìm thấy lượt mở khóa hay khóa xe này.",
+  PARKING_SPOT_TAKEN: "Ô này đang có xe khác rồi, bạn dời xe sang một ô còn trống nhé.",
   OUTSIDE_STATION: "Xe đang ở ngoài bãi nên chưa trả được. Bạn dắt xe vào bãi gần nhất nhé.",
   IN_NO_PARKING_ZONE:
     "Xe đang trong vùng cấm đỗ nên chưa trả được. Bạn dắt xe tới bãi gần nhất nhé.",

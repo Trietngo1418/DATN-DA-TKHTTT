@@ -45,6 +45,7 @@ import { normalizeVehicleCode, rememberUnlock } from "@/lib/unlock";
 import { cn } from "@/lib/utils";
 import type { VehicleType } from "@/lib/vehicleDot";
 import { topupToRent } from "@/lib/wallet";
+import { hasWebGL } from "@/lib/webgl";
 import type { LngLat } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
 import { pricesFor } from "@/map/publicData";
@@ -106,6 +107,8 @@ function Pick({ renter }: { renter: boolean }) {
     [lots, onlyVehicle, params],
   );
   const loop = !!dest && dest.id === origin?.id;
+  // Xe ở Cơ sở N: đi tới xe trong cảnh 3D rồi quét, laptop cũng vậy.
+  const walk = origin?.campus === "N" && hasWebGL();
   const crossCampus = !!dest && !!origin && dest.campus !== origin.campus;
   const way = useStationWays(origin?.id ?? null).data?.get(stationId) ?? null;
 
@@ -253,7 +256,7 @@ function Pick({ renter }: { renter: boolean }) {
   ) : (
     <>
       <Button
-        className="w-full lg:hidden"
+        className={cn("w-full", !walk && "lg:hidden")}
         disabled={!online}
         aria-describedby={online ? undefined : OFFLINE_ID}
         onClick={() => navigate(scanPath(car.code, stationId, { from, held: heldThis }))}
@@ -262,7 +265,7 @@ function Pick({ renter }: { renter: boolean }) {
       </Button>
       {/* Laptop không có máy ảnh sau để quét: đã chọn xe nào trên màn thì mở khóa đúng chiếc đó. */}
       <Button
-        className="hidden w-full lg:inline-flex"
+        className={cn("hidden w-full", !walk && "lg:inline-flex")}
         disabled={!online || unlock.pending}
         onClick={() => unlockNow(car.code, car.battery_pct)}
       >

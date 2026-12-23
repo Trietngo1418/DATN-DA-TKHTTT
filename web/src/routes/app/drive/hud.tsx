@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 import { DRIVE_TEXT as D } from "@/copy/drive";
 import { cn } from "@/lib/utils";
 
+/** Nút tròn nổi trên cảnh. */
+export const CIRCLE =
+  "pointer-events-auto inline-flex size-touch shrink-0 cursor-pointer items-center justify-center rounded-full bg-card/90 text-ink backdrop-blur-md";
 export const HUD_CARD = "rounded-xl bg-card/90 text-ink backdrop-blur-md";
 
 /** Một phím. */

@@ -76,11 +76,12 @@ function Other({ code, crowd, heightAt }: { code: string; crowd: Crowd; heightAt
     const f = feet.current;
     if (!kit || !b || !f) return;
     const dt = Math.min(delta, 0.05);
-    const p = crowd.at(code, performance.now());
+    const p = crowd.pose(code);
     b.visible = p !== null;
     f.visible = p !== null;
-    kit.tag.visible = p !== null;
+    kit.tag.visible = p !== null && !p.away;
     if (!p) return;
+    kit.rider.root.visible = !p.away;
 
     const g = ground.current;
     g.due -= dt;

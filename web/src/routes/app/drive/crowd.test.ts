@@ -13,6 +13,7 @@ const other = (x: number, over: Partial<OtherDriver> = {}): OtherDriver => ({
   walker: null,
   waves: 0,
   age_ms: 0,
+  away: false,
   ...over,
 });
 
@@ -70,5 +71,40 @@ describe("Crowd", () => {
     const p = c.at("N-30", 1250 + DELAY_MS);
     expect(p?.walker?.x).toBeCloseTo(0.25, 2);
     expect(p?.walker?.v).toBeCloseTo(1, 1);
+  });
+
+  it("người lái rời màn: xe đứng yên tại chỗ, không còn người; đã vào danh sách xe đỗ thì thôi vẽ", () => {
+    const c = new Crowd();
+    c.take([other(0, { walker: { lon: 106.64, lat: 10.7, heading: 0 } })], 1000);
+    c.take([other(0, { away: true })], 1500);
+    const p = c.at("N-30", 9000);
+    expect(p).toMatchObject({ away: true, v: 0, walker: null });
+    expect(p?.x).toBeCloseTo(0, 2);
+    c.settled = new Set(["N-30"]);
+    c.take([other(0, { away: true })], 2000);
+    expect(c.codes()).toEqual([]);
+  });
+
+  it("ở gần thì vẽ chỗ người kia đang ở lúc này, không trễ; ở xa thì vẽ trễ cho mượt", () => {
+    const c = new Crowd();
+    c.take([other(0)], 1000);
+    c.take([other(1)], 1250);
+    c.tick(1 / 60, { x: 3, z: 5 }, 1350);
+    // 4 m/s, đã qua 0,1 giây.
+    expect(c.pose("N-30")?.x).toBeCloseTo(1.4, 1);
+    const far = new Crowd();
+    far.take([other(0)], 1000);
+    far.take([other(1)], 1250);
+    far.tick(1 / 60, { x: 60, z: 5 }, 1350);
+    expect(far.pose("N-30")?.x).toBeLessThan(0.3);
+  });
+
+  it("người kia đang phanh thì đoán tới chỗ dừng, không trôi quá", () => {
+    const c = new Crowd();
+    c.take([other(0, { speed_kmh: 14.4 })], 1000);
+    c.take([other(0.7, { speed_kmh: 7.2 })], 1250);
+    const p = c.ahead("N-30", 1850);
+    expect(p?.v).toBeCloseTo(0, 5);
+    expect(p?.x).toBeLessThan(1.1);
   });
 });

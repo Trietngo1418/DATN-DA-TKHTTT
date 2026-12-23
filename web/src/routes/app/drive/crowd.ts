@@ -13,6 +13,14 @@ const COAST_MS = 400;
 const JUMP_M = 12;
 const KEEP = 12;
 
+/** Ở gần thì đoán chỗ người kia đang ở ngay lúc này thay vì vẽ trễ, để hai xe không lọt qua nhau: gần hơn
+ * `CLOSE_M` đoán hẳn, xa hơn `FAR_M` vẽ trễ, ở giữa pha dần. Đoán tối đa `GUESS_S` giây. */
+const CLOSE_M = 9;
+const FAR_M = 16;
+const GUESS_S = 0.6;
+/** Độ bám của hình vẽ theo chỗ vừa đoán (1/s), che nhịp khung tới thưa. */
+const FOLLOW = 14;
+
 type Spot = { x: number; z: number; yaw: number };
 export type OtherPose = Spot & {
   /** Tốc độ (m/s), góc nghiêng (độ), tốc độ đổi hướng (rad/s, dương là rẽ trái). */
@@ -21,6 +29,8 @@ export type OtherPose = Spot & {
   turn: number;
   /** Đã xuống xe thì người đứng ở đây; tốc độ đi bộ tính từ hai khung. */
   walker: (Spot & { v: number }) | null;
+  /** Người lái đã rời màn: chỉ còn chiếc xe đứng đó. */
+  away: boolean;
 };
 type Sample = Spot & { t: number; v: number; tilt: number; walker: Spot | null };
 
@@ -34,6 +44,9 @@ const mix = (a: Spot, b: Spot, k: number): Spot => ({
 export class Crowd {
   private readonly tracks = new Map<string, Sample[]>();
   private readonly waves = new Map<string, number>();
+  private readonly gone = new Set<string>();
+  /** Xe đã có trong danh sách xe đỗ ở bãi: không vẽ thêm chiếc bỏ lại. */
+  settled: ReadonlySet<string> = new Set();
   private readonly watchers = new Set<() => void>();
   private list: readonly string[] = [];
   /** Có người vừa vẫy tay. */
@@ -47,8 +60,11 @@ export class Crowd {
     return () => this.watchers.delete(fn);
   };
 
-  take(all: readonly OtherDriver[], now: number): void {
+  take(list: readonly OtherDriver[], now: number): void {
+    const all = list.filter((o) => !(o.away && this.settled.has(o.vehicle_code)));
     for (const o of all) {
+      if (o.away) this.gone.add(o.vehicle_code);
+      else this.gone.delete(o.vehicle_code);
       const t = now - o.age_ms;
       const track = this.tracks.get(o.vehicle_code) ?? [];
       const last = track.at(-1);
@@ -78,6 +94,7 @@ export class Crowd {
       if (!here.includes(code)) {
         this.tracks.delete(code);
         this.waves.delete(code);
+        this.gone.delete(code);
       }
     if (here.join() === this.list.join()) return;
     this.list = here;
@@ -88,11 +105,70 @@ export class Crowd {
     return this.waves.get(code) ?? 0;
   }
 
+  /** Chỗ người kia đang ở lúc `now`, suy từ khung mới nhất: tốc độ, đang tăng hay hãm, đang rẽ. */
+  ahead(code: string, now: number): OtherPose | null {
+    const track = this.tracks.get(code);
+    const a = track?.at(-1);
+    if (!track || !a) return null;
+    const p = track.at(-2);
+    const span = p ? Math.max(0.05, (a.t - p.t) / 1000) : 1;
+    const gain = p ? Math.min(3, Math.max(-9, (a.v - p.v) / span)) : 0;
+    const turn = p ? Math.max(-2, Math.min(2, wrap(a.yaw - p.yaw) / span)) : 0;
+    let s = Math.min(GUESS_S, Math.max(0, (now - a.t) / 1000));
+    // Đang hãm thì tới 0 là dừng, không trôi ngược.
+    if (gain < 0 && a.v > 0) s = Math.min(s, -a.v / gain);
+    const go = a.v * s + (gain * s * s) / 2;
+    const yaw = a.yaw + (turn * s) / 2;
+    return {
+      x: a.x + Math.cos(yaw) * go,
+      z: a.z - Math.sin(yaw) * go,
+      yaw: a.yaw + turn * s,
+      v: a.v + gain * s,
+      tilt: a.tilt,
+      turn,
+      walker: a.walker ? { ...a.walker, v: 0 } : null,
+      away: this.gone.has(code),
+    };
+  }
+
+  private readonly drawn = new Map<string, OtherPose>();
+
+  /** Mỗi khung hình gọi một lần, trước vật lý: chốt chỗ vẽ của từng người. Va chạm dùng đúng chỗ này. */
+  tick(dt: number, me: { x: number; z: number }, now: number): void {
+    for (const code of [...this.drawn.keys()]) if (!this.tracks.has(code)) this.drawn.delete(code);
+    for (const code of this.tracks.keys()) {
+      const late = this.at(code, now);
+      const soon = this.ahead(code, now);
+      if (!late || !soon) continue;
+      const far = Math.hypot(soon.x - me.x, soon.z - me.z);
+      const k = Math.min(1, Math.max(0, (FAR_M - far) / (FAR_M - CLOSE_M)));
+      const to: OtherPose = {
+        ...late,
+        ...mix(late, soon, k),
+        v: late.v + (soon.v - late.v) * k,
+      };
+      const was = this.drawn.get(code);
+      const jump = !was || Math.hypot(to.x - was.x, to.z - was.z) > JUMP_M;
+      this.drawn.set(code, jump ? to : { ...to, ...mix(was, to, 1 - Math.exp(-dt * FOLLOW)) });
+    }
+  }
+
+  /** Chỗ đang vẽ của một người. */
+  pose(code: string): OtherPose | null {
+    return this.drawn.get(code) ?? null;
+  }
+
+  isAway(code: string): boolean {
+    return this.gone.has(code);
+  }
+
   /** Tư thế để vẽ lúc `now`. */
   at(code: string, now: number): OtherPose | null {
     const track = this.tracks.get(code);
     const last = track?.at(-1);
     if (!track || !last) return null;
+    const away = this.gone.has(code);
+    if (away) return { ...last, v: 0, turn: 0, walker: null, away };
     const t = now - DELAY_MS;
     let i = track.length - 1;
     while (i > 0 && track[i].t > t) i--;
@@ -110,6 +186,7 @@ export class Crowd {
         tilt: a.tilt,
         turn,
         walker: a.walker ? { ...a.walker, v: 0 } : null,
+        away,
       };
     }
     const span = (b.t - a.t) / 1000;
@@ -127,6 +204,7 @@ export class Crowd {
             ? Math.hypot(b.walker.x - a.walker.x, b.walker.z - a.walker.z) / span
             : 0,
       },
+      away,
     };
   }
 }

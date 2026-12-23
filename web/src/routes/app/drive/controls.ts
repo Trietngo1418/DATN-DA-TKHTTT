@@ -2,6 +2,7 @@
 import type { Quaternion } from "three";
 import type { Spot } from "./path";
 import { type DriveState, IDLE, type Input } from "./physics";
+import type { Slot } from "./slot";
 
 export type Stage = "drive" | "photo";
 
@@ -54,6 +55,8 @@ export type Live = {
   y?: number;
   state: DriveState;
   fps: number;
+  /** Những ô đang có xe khác: không chỉ vào, không tính là đỗ đúng. */
+  busy: ReadonlySet<Slot>;
   /** Đường xe đi được tới bãi đang chỉ, cảnh 3D tự tìm; null là chưa có. */
   path: readonly Spot[] | null;
 };

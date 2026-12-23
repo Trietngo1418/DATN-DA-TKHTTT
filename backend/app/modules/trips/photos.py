@@ -204,6 +204,18 @@ async def return_photo(
                 status_code=409,
                 details=details,
             )
+        # Lái chung: ảnh chỉ có xe của mình, nên hai xe chồng trong một ô phải do máy chủ chặn.
+        if virtual:
+            from app.modules.simcontrol import drive  # tránh vòng import như trên
+
+            code = await session.scalar(select(Vehicle.code).where(Vehicle.id == trip.vehicle_id))
+            if other := await drive.clash(session, code or ""):
+                raise AppError(
+                    "PARKING_SPOT_TAKEN",
+                    "another scooter is in this spot",
+                    status_code=409,
+                    details={"vehicle_code": other},
+                )
         done = await session.scalar(
             select(func.count())
             .select_from(TripPhoto)

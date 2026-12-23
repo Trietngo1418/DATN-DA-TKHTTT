@@ -25,7 +25,7 @@ CSDL."""
 import logging
 import math
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -78,6 +78,15 @@ SEEN_EVENTS = 60
 # Người lái không gửi khung quá mốc này thì người khác thôi thấy.
 OTHERS_TTL = timedelta(seconds=5)
 MAX_OTHERS = 12
+# Người lái rời màn giữa chừng: Xe vẫn đứng đó cho người khác thấy và tránh, tới khi có người lái
+# tiếp.
+LEFT_TTL = timedelta(minutes=30)
+MAX_LEFT = 20
+# CSDL nói Xe đã ở chỗ khác quá mốc này (khách mô phỏng thuê, quản trị viên kéo đi) thì quên chỗ cũ.
+LEFT_MOVED_M = 3.0
+LEFT_CHECK = timedelta(seconds=3)
+# Tâm hai scooter gần nhau hơn mốc này là chồng lên nhau trong một ô.
+CLASH_M = 0.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,6 +144,9 @@ class _State:
     ended: dict[tuple[str, str], datetime] = field(default_factory=dict)
     center: tuple[float, float] | None = None
     center_at: datetime | None = None
+    # Xe bỏ lại giữa chừng: tư thế cuối, và lần cuối đối chiếu với CSDL.
+    left: dict[str, tuple[Frame, datetime]] = field(default_factory=dict)
+    left_checked: datetime | None = None
 
 
 _state = _State()
@@ -365,6 +377,7 @@ async def _session_for(session: AsyncSession, code: str, owner: uuid.UUID, sid: 
             if v.lon is not None and v.lat is not None:
                 s.origin = (v.lon, v.lat)
             _state.sessions[code] = s
+            _state.left.pop(code, None)
         else:
             s.device_code, s.checked_at = v.device_code, now
     return s
@@ -448,17 +461,67 @@ class Other:
     code: str
     pose: Frame
     age_ms: int
+    # Không còn ai lái: chỉ chiếc xe đứng đó.
+    away: bool = False
 
 
-def others(vehicle_code: str) -> list[Other]:
-    """Tư thế mới nhất của những người khác đang lái, gần đây nhất trước."""
+def _still(pose: Frame) -> Frame:
+    return replace(pose, speed_kmh=0.0, ax=0.0, ay=0.0, walker=None, events=(), event_ids=())
+
+
+async def _left_behind(session: AsyncSession) -> dict[str, tuple[Frame, datetime]]:
+    """Xe người lái bỏ lại: rời màn, hay mất kết nối quá `OTHERS_TTL`. Vài giây đối chiếu CSDL
+    một lần."""
+    now = clock.now()
+    for code, s in _state.sessions.items():
+        if s.pose and s.pose_at and now - s.pose_at >= OTHERS_TTL:
+            _state.left[code] = (_still(s.pose), s.pose_at)
+    left = {c: p for c, p in _state.left.items() if now - p[1] < LEFT_TTL}
+    if left and (_state.left_checked is None or now - _state.left_checked >= LEFT_CHECK):
+        _state.left_checked = now
+        geom = func.ST_GeomFromWKB(func.ST_AsBinary(Vehicle.last_location))
+        rows = await session.execute(
+            select(Vehicle.code, func.ST_X(geom), func.ST_Y(geom)).where(Vehicle.code.in_(left))
+        )
+        at = {code: (lon, lat) for code, lon, lat in rows if lon is not None}
+        left = {
+            c: p
+            for c, p in left.items()
+            if c in at and distance_m(*at[c], p[0].lon, p[0].lat) <= LEFT_MOVED_M
+        }
+    _state.left = left
+    return left
+
+
+async def others(session: AsyncSession, vehicle_code: str) -> list[Other]:
+    """Tư thế mới nhất của những người khác đang lái, gần đây nhất trước; rồi tới Xe bỏ lại."""
     mine, now = vehicle_code.strip().upper(), clock.now()
+    left = await _left_behind(session)
     seen = [
         Other(code, s.pose, max(0, int((now - s.pose_at).total_seconds() * 1000)))
         for code, s in _state.sessions.items()
         if code != mine and s.pose and s.pose_at and now - s.pose_at < OTHERS_TTL
     ]
-    return sorted(seen, key=lambda o: o.age_ms)[:MAX_OTHERS]
+    seen = sorted(seen, key=lambda o: o.age_ms)[:MAX_OTHERS]
+    live = {o.code for o in seen}
+    gone = [
+        Other(code, pose, 0, away=True)
+        for code, (pose, _) in left.items()
+        if code != mine and code not in live
+    ]
+    return seen + gone[:MAX_LEFT]
+
+
+async def clash(session: AsyncSession, vehicle_code: str) -> str | None:
+    """Mã scooter khác đang nằm chồng lên Xe này trong cảnh lái chung, hoặc None."""
+    code = vehicle_code.strip().upper()
+    s = _state.sessions.get(code)
+    if s is None or s.pose is None:
+        return None
+    for o in await others(session, code):
+        if distance_m(s.pose.lon, s.pose.lat, o.pose.lon, o.pose.lat) < CLASH_M:
+            return o.code
+    return None
 
 
 async def hold(session: AsyncSession, vehicle_code: str, owner: uuid.UUID, sid: str) -> None:
@@ -521,6 +584,8 @@ async def end(session: AsyncSession, vehicle_code: str, owner: uuid.UUID, sid: s
     device_code = s.device_code if s is not None else (await _vehicle(session, code)).device_code
     _publish_end(code, device_code)
     _state.sessions.pop(code, None)
+    if s is not None and s.pose and s.pose_at:
+        _state.left[code] = (_still(s.pose), now)
     _state.ended = {k: at for k, at in _state.ended.items() if now - at < ENDED_TTL}
     _state.ended[(code, sid)] = now
     log.info("sim drive end", extra={"code": code})

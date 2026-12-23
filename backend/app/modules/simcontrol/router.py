@@ -260,6 +260,7 @@ class OtherDriverOut(BaseModel):
     walker: WalkerPose | None = None
     waves: int
     age_ms: int = Field(description="Tư thế này máy chủ nhận cách đây bao lâu")
+    away: bool = Field(False, description="Người lái đã rời màn, chỉ còn chiếc xe đứng đó")
 
 
 class DriveAckOut(BaseModel):
@@ -358,6 +359,7 @@ def _other(o: drive.Other) -> OtherDriverOut:
         else None,
         waves=p.waves,
         age_ms=o.age_ms,
+        away=o.away,
     )
 
 
@@ -400,7 +402,7 @@ async def drive_frame(body: DriveFrameIn, session: SessionDep, user: Driver) -> 
         user.id,
         body.session_id,
     )
-    return DriveAckOut(accepted=ok, others=[_other(o) for o in drive.others(code)])
+    return DriveAckOut(accepted=ok, others=[_other(o) for o in await drive.others(session, code)])
 
 
 @renter.post(

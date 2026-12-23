@@ -10,7 +10,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   lazy,
-  type PointerEvent,
   type ReactNode,
   type RefObject,
   Suspense,
@@ -21,7 +20,6 @@ import {
   useState,
 } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { Quaternion } from "three";
 import { ApiError, api, unwrap } from "@/api/client";
 import { usePublicMap } from "@/api/queries";
 import type { components } from "@/api/schema";
@@ -41,9 +39,10 @@ import { APP_PATHS, lockingPath, tripDonePath } from "../paths";
 import { StatusScreen } from "../StatusScreen";
 import { type Controls, type Live, newControls } from "./controls";
 import { Crowd } from "./crowd";
-import { Arrow, EventFlash, HUD_CARD, KeyRows, Speed } from "./hud";
+import { Arrow, CIRCLE, EventFlash, HUD_CARD, KeyRows, Speed } from "./hud";
+import { idleCars, parkCars } from "./layout";
 import { DriveLink, type FrameBody, newSid, SEND_MS } from "./link";
-import { HoldPad, SteerPad, WalkPad } from "./pads";
+import { HoldPad, LookLayer, SteerPad, WalkPad } from "./pads";
 import { along } from "./path";
 import {
   compassHeading,
@@ -54,10 +53,10 @@ import {
   type Limits,
   yawToward,
 } from "./physics";
+import { useSensing } from "./sensing";
 import { fitIn, slotNear, slotsAt } from "./slot";
 import { bearing, hasLeft, type Lot, lotAt, lotsOf, RODE_M, targetLot, turnTo } from "./target";
-import { trackPhone, warmTracker } from "./track";
-import { deviceQuaternion, EYE, StepDetector } from "./walk";
+import { warmTracker } from "./track";
 import { askMotion, canWalkForReal, openWalkSession } from "./xr";
 import { inZone, type Zone, zoneOf } from "./zone";
 
@@ -67,14 +66,18 @@ type Info = NonNullable<ReturnType<typeof useDriveInfo>["data"]>;
 type Input = Controls["input"];
 
 const INFO_MS = 2_000;
+const MAP_MS = 4_000;
 const FLASH_MS = 2_400;
 const HUD_MS = 50;
 /** Đang chụp ảnh thì xe đứng yên: gửi thưa hơn chút, vẫn đủ dày để người lái cùng thấy mình đi bộ mượt. */
 const PHOTO_SEND_MS = 300;
+const CLOSE_SEND_M = 25;
 /** Xem kết quả đạt bao lâu rồi mới sang màn khóa xe. */
 const PASS_MS = 1_800;
 /** Đi được chừng này (m) mới mời đỗ xe: vừa mở khóa đã đứng sẵn trong bãi. */
 const LEFT_START_M = 15;
+/** Đã chạy quá quãng này (m) thì xe không còn ở ô lúc mở khóa. */
+const SEAT_M = 3;
 const DRIVE_URL = "/api/v1/me/trips/current/drive";
 
 const KEYS: Record<string, "throttle" | "brake" | "left" | "right" | "panic" | "boost"> = {
@@ -145,7 +148,8 @@ export default function Ride() {
   const fetching = current.isFetching;
   const [stage, setStage] = useState<Phase>("ready");
   const info = useDriveInfo(!!trip, stage === "drive" ? INFO_MS : false);
-  const map = usePublicMap();
+  // Xe trong bãi đổi khi có người thuê, trả: cảnh lái phải theo kịp.
+  const map = usePublicMap({ refetchMs: MAP_MS });
   const stations = map.data?.stations;
 
   useStreamEvents((type, data) => {
@@ -217,7 +221,15 @@ export default function Ride() {
     );
   }
   return (
-    <Game key={trip.id} trip={trip} info={d} stations={stations} phase={stage} onPhase={setStage} />
+    <Game
+      key={trip.id}
+      trip={trip}
+      info={d}
+      stations={stations}
+      vehicles={map.data?.vehicles ?? []}
+      phase={stage}
+      onPhase={setStage}
+    />
   );
 }
 
@@ -227,6 +239,8 @@ type Flash = { id: number; kind: DriveEvent };
 type Shot = {
   state: "checking" | "pass" | "fail" | "error";
   text: string | null;
+  /** Chụp lại cũng không đạt, phải dời xe trước. */
+  move?: boolean;
 };
 
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
@@ -235,12 +249,14 @@ function Game({
   trip,
   info,
   stations,
+  vehicles,
   phase,
   onPhase,
 }: {
   trip: CurrentTrip;
   info: Info;
   stations: components["schemas"]["StationOut"][];
+  vehicles: components["schemas"]["PublicVehicleOut"][];
   phase: Phase;
   onPhase: (p: Phase) => void;
 }) {
@@ -270,9 +286,19 @@ function Game({
     const k = loadPose(trip.id);
     return k && Math.hypot(k.x - p.x, k.z - p.z) < KEEP_M ? k : null;
   });
+  /** Vừa mở khóa: xe đứng đúng ô đã thấy ở màn quét mã, đầu quay ra lối đi. */
+  const [seat] = useState(() => {
+    const p = geoToScene(info.lon ?? 0, info.lat ?? 0);
+    const lot = lotAt(lots, p.x, p.z);
+    if (kept || trip.actual_m > SEAT_M || !lot) return null;
+    const me = { code: trip.vehicle_code, type: "e_scooter" as const, lot: lot.id, ...p };
+    const others = idleCars(vehicles).filter((c) => c.code !== me.code);
+    return parkCars([lot], [...others, me]).find((c) => c.code === me.code)?.slot ?? null;
+  });
   const [start] = useState(() => {
     const p = geoToScene(info.lon ?? 0, info.lat ?? 0);
     if (kept) return initialState(kept.x, kept.z, kept.yaw);
+    if (seat) return initialState(seat.x, seat.z, seat.yaw + Math.PI);
     const to = targetLot(lots, trip.destination_station_id, p.x, p.z) ?? { x: 0, z: 0 };
     return initialState(p.x, p.z, yawToward(p.x, p.z, to.x, to.z));
   });
@@ -284,7 +310,7 @@ function Game({
     fallTilt: info.fall_tilt_deg,
   }));
   const controls = useRef<Controls>(newControls());
-  const live = useRef<Live>({ state: start, fps: 0, path: null });
+  const live = useRef<Live>({ state: start, fps: 0, path: null, busy: new Set() });
   const [ready, setReady] = useState(false);
   const [sceneError, setSceneError] = useState(false);
   const [flashes, setFlashes] = useState<Flash[]>([]);
@@ -301,6 +327,19 @@ function Game({
     [trip.id],
   );
   const [crowd] = useState(() => new Crowd());
+  // Xe đang đỗ trong bãi: chỉ xếp lại khi danh sách xe đổi, không theo từng khung lái.
+  const idleKey = vehicles
+    .filter((v) => v.code !== trip.vehicle_code && v.station_id)
+    .map((v) => `${v.code}:${v.station_id}:${v.lon}:${v.lat}`)
+    .sort()
+    .join();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `idleKey` đại diện cho `vehicles`
+  const parkedCars = useMemo(() => {
+    const held = crowd.codes().flatMap((c) => crowd.pose(c) ?? []);
+    const cars = idleCars(vehicles).filter((c) => c.code !== trip.vehicle_code);
+    crowd.settled = new Set(cars.map((c) => c.code));
+    return parkCars(lots, cars, [live.current.state, ...held]);
+  }, [idleKey, lots, crowd, trip.vehicle_code]);
   const [hello, setHello] = useState<{ id: number; code: string } | null>(null);
   link.onOthers = (all) => crowd.take(all, performance.now());
   const ended = useRef(true);
@@ -396,12 +435,20 @@ function Game({
     let wait = 0;
     const timer = setInterval(() => {
       const now = performance.now();
-      if (ended.current || (controls.current.stage === "photo" && now < wait)) return;
-      wait = now + PHOTO_SEND_MS;
+      if (ended.current || now < wait) return;
+      // Có người chạy sát bên thì gửi dày gấp đôi, để hai máy thấy cùng một chỗ khi suýt đụng nhau.
+      const me = live.current.state;
+      const close = crowd.codes().some((c) => {
+        const p = crowd.pose(c);
+        return p && !p.away && Math.hypot(p.x - me.x, p.z - me.z) < CLOSE_SEND_M;
+      });
+      const gap =
+        controls.current.stage === "photo" ? PHOTO_SEND_MS : close ? SEND_MS / 2 : SEND_MS;
+      wait = now + gap - 10;
       const w = live.current.walker;
       link.walker = w ? { ...sceneToGeo(w.x, w.z), heading: compassHeading(w.yaw) % 360 } : null;
       void link.flush();
-    }, SEND_MS);
+    }, SEND_MS / 2);
     let lock: WakeLockSentinel | null = null;
     void navigator.wakeLock
       ?.request("screen")
@@ -422,7 +469,7 @@ function Game({
       document.removeEventListener("visibilitychange", hidden);
       end();
     };
-  }, [started, link, end, onPhase]);
+  }, [started, link, end, onPhase, crowd]);
 
   const begin = () => {
     link.restart();
@@ -475,49 +522,9 @@ function Game({
   };
   const onWalkEnd = useCallback(() => setWalkHint(D.walkStick), []);
 
-  // Cảm biến xoay, đếm bước và vị trí thật tính từ camera (không ở WebXR: máy tự lo). Camera chưa bật xong,
-  // hay người chơi không cho, thì hai cái đầu vẫn chạy.
-  useEffect(() => {
-    if (phase !== "photo" || !sensing) return;
-    const c = controls.current;
-    const stop = trackPhone(
-      EYE,
-      (p) => {
-        if (!c.place) setWalkHint(D.walkReal);
-        c.device = p.q;
-        c.place = { x: p.x, y: p.y, z: p.z };
-        c.steps = 0;
-      },
-      () => {
-        c.place = null;
-        setWalkHint(D.walkSteps);
-      },
-    );
-    const q = new Quaternion();
-    const feet = new StepDetector();
-    const turn = (e: DeviceOrientationEvent) => {
-      if (c.place || e.alpha === null || e.beta === null || e.gamma === null) return;
-      const deg = screen.orientation?.angle ?? 0;
-      c.device = deviceQuaternion(q, e.alpha, e.beta, e.gamma, deg);
-    };
-    const shake = (e: DeviceMotionEvent) => {
-      const a = e.accelerationIncludingGravity;
-      if (c.place || !a || a.x === null || a.y === null || a.z === null) return;
-      const now = performance.now();
-      if (!feet.push(Math.hypot(a.x, a.y, a.z), now)) return;
-      c.steps = Math.min(3, c.steps + 1);
-      c.stepAt = now;
-    };
-    window.addEventListener("deviceorientation", turn);
-    window.addEventListener("devicemotion", shake);
-    return () => {
-      stop();
-      window.removeEventListener("deviceorientation", turn);
-      window.removeEventListener("devicemotion", shake);
-      c.device = null;
-      c.place = null;
-    };
-  }, [phase, sensing]);
+  useSensing(phase === "photo" && sensing, controls, (real) =>
+    setWalkHint(real ? D.walkReal : D.walkSteps),
+  );
 
   const photo = useReturnPhoto();
   const endTrip = useEndTrip();
@@ -567,9 +574,13 @@ function Game({
           },
           onError: (e) => {
             if (codeOf(e) !== "RETURN_PHOTO_LIMIT") {
-              // Đỗ ngoài bãi: ảnh bị từ chối ngay, không mất lượt chụp.
-              const outside = codeOf(e) === "OUTSIDE_STATION";
-              setShot({ state: outside ? "fail" : "error", text: errorText(codeOf(e)) });
+              // Đỗ ngoài bãi, đè lên xe người khác: ảnh bị từ chối ngay, không mất lượt chụp.
+              const outside = ["OUTSIDE_STATION", "PARKING_SPOT_TAKEN"].includes(codeOf(e) ?? "");
+              setShot({
+                state: outside ? "fail" : "error",
+                text: errorText(codeOf(e)),
+                move: outside,
+              });
               return;
             }
             setGraded(true);
@@ -675,13 +686,14 @@ function Game({
         <Suspense fallback={null}>
           <DriveScene
             start={start}
-            keep={!!kept}
+            keep={!!kept || !!seat}
             limits={limits}
             controls={controls}
             live={live}
             goal={goal}
             zone={zone}
             crowd={crowd}
+            parked={parkedCars}
             code={trip.vehicle_code}
             effects={!touch}
             leaveXr={leaveXr}
@@ -814,37 +826,6 @@ function Game({
   );
 }
 
-/** Kéo ngón tay hay chuột trên cảnh để nhìn quanh. */
-function LookLayer({ controls }: { controls: RefObject<Controls> }) {
-  const at = useRef<{ id: number; x: number; y: number } | null>(null);
-  const move = (e: PointerEvent) => {
-    const a = at.current;
-    if (!a || a.id !== e.pointerId) return;
-    controls.current.drag.yaw += (e.clientX - a.x) * 0.0045;
-    controls.current.drag.pitch += (e.clientY - a.y) * 0.0045;
-    a.x = e.clientX;
-    a.y = e.clientY;
-  };
-  const up = () => {
-    at.current = null;
-  };
-  return (
-    <div
-      className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        at.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      }}
-      onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={up}
-    />
-  );
-}
-
-const CIRCLE =
-  "pointer-events-auto inline-flex size-touch shrink-0 cursor-pointer items-center justify-center rounded-full bg-card/90 text-ink backdrop-blur-md";
-
 type HudState = {
   kmh: number;
   down: boolean;
@@ -895,11 +876,12 @@ function linkStatus(link: DriveLink): string | null {
 const NO_MATE = { mate: null, mateLeft: 0, mateTurn: 0, mates: 0 };
 /** Người lái cùng gần nhất, để HUD chỉ hướng. */
 function nearestMate(crowd: Crowd, s: DriveState): Pick<HudState, keyof typeof NO_MATE> {
-  const now = performance.now();
   let best: Pick<HudState, keyof typeof NO_MATE> = NO_MATE;
+  let mates = 0;
   for (const code of crowd.codes()) {
-    const p = crowd.at(code, now);
-    if (!p) continue;
+    const p = crowd.pose(code);
+    if (!p || p.away) continue;
+    mates += 1;
     const d = Math.hypot(p.x - s.x, p.z - s.z);
     if (best.mate === null || d < best.mateLeft)
       best = { mate: code, mateLeft: Math.round(d), mateTurn: turnTo(s, p), mates: 0 };
@@ -909,7 +891,7 @@ function nearestMate(crowd: Crowd, s: DriveState): Pick<HudState, keyof typeof N
     : {
         ...best,
         mateTurn: Math.round(best.mateTurn * 10) / 10,
-        mates: crowd.codes().length - 1,
+        mates: mates - 1,
       };
 }
 
@@ -973,7 +955,10 @@ function LiveHud({
           ? bearing(to, s)
           : { left: 0, turn: 0 };
       // Trong bãi thì mũi tên chỉ vào ô; đã nằm trong ô thì chỉ chiều đầu xe phải quay.
-      const slots = here && left.current ? slotsAt(here.x, here.z) : [];
+      const slots =
+        here && left.current
+          ? slotsAt(here.x, here.z).filter((o) => !live.current.busy.has(o))
+          : [];
       // Đi ngang bãi khác thì vẫn chỉ đường tới bãi cần tới; đỗ hẳn vào ô của bãi đó thì vẫn trả xe được.
       const there = here !== null && here.id === to?.id;
       const slot = slotNear(slots, s) ?? slots[0];
@@ -1295,10 +1280,17 @@ function Verdict({
           {shot.text ? <p className="m-0 text-pretty text-body-lg">{shot.text}</p> : null}
           {(shot.state === "fail" && !onLock) || shot.state === "error" ? (
             <div className="flex gap-3">
-              <Button className="flex-1" disabled={locking} onClick={onLock ?? onAgain}>
-                {onLock ? COMMON_TEXT.retry : PHOTO_TEXT.reshoot}
-              </Button>
-              <Button variant="ghost" className="flex-1" disabled={locking} onClick={onDrive}>
+              {shot.move ? null : (
+                <Button className="flex-1" disabled={locking} onClick={onLock ?? onAgain}>
+                  {onLock ? COMMON_TEXT.retry : PHOTO_TEXT.reshoot}
+                </Button>
+              )}
+              <Button
+                variant={shot.move ? undefined : "ghost"}
+                className="flex-1"
+                disabled={locking}
+                onClick={onDrive}
+              >
                 {D.back}
               </Button>
             </div>

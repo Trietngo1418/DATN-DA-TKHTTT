@@ -1,7 +1,8 @@
 // Điều khiển cảm ứng của màn lái: cần lái trượt ngang (tay trái), ga và phanh (tay phải), cần đi bộ. Mỗi nút
 // giữ con trỏ riêng nên bấm được nhiều ngón cùng lúc. Kéo ga hay phanh lên trên là vặn hết cỡ.
-import { type PointerEvent, type ReactNode, useRef, useState } from "react";
+import { type PointerEvent, type ReactNode, type RefObject, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import type { Controls } from "./controls";
 
 const PAD = "pointer-events-auto touch-none select-none bg-card/85 text-ink backdrop-blur-md";
 const clamp = (v: number) => Math.min(1, Math.max(-1, v));
@@ -163,5 +164,33 @@ export function WalkPad({
         }}
       />
     </div>
+  );
+}
+
+/** Kéo ngón tay hay chuột trên cảnh để nhìn quanh. */
+export function LookLayer({ controls }: { controls: RefObject<Controls> }) {
+  const at = useRef<{ id: number; x: number; y: number } | null>(null);
+  const move = (e: PointerEvent) => {
+    const a = at.current;
+    if (!a || a.id !== e.pointerId) return;
+    controls.current.drag.yaw += (e.clientX - a.x) * 0.0045;
+    controls.current.drag.pitch += (e.clientY - a.y) * 0.0045;
+    a.x = e.clientX;
+    a.y = e.clientY;
+  };
+  const up = () => {
+    at.current = null;
+  };
+  return (
+    <div
+      className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        at.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      }}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+    />
   );
 }

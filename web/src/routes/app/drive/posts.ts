@@ -24,6 +24,8 @@ const TRUNK = /trunk|shaft/;
 const TRUNK_LOW = 0.8;
 const TRUNK_TALL = 1.4;
 const THICK = 0.22;
+/** Máy quay cách thân cây ít nhất chừng này (m). */
+const TRUNK_CLEAR = 0.55;
 
 /** Khoảng cách từ một điểm tới mép vật (0 là ở trong). */
 export function away(p: Post, x: number, z: number): number {
@@ -93,6 +95,18 @@ export class Posts {
     }
     return best;
   }
+}
+
+/** Thân cây, trụ đèn chặn tầm nhìn từ (x, z) tới (tx, tz) ở phần thứ mấy (0…1)? Vật thấp thì nhìn qua được. */
+export function trunkOnLine(posts: Posts, x: number, z: number, tx: number, tz: number): number {
+  const len = Math.hypot(tx - x, tz - z);
+  for (let d = 0.3; d < len; d += 0.12) {
+    const px = x + ((tx - x) * d) / len;
+    const pz = z + ((tz - z) * d) / len;
+    for (const p of posts.around(px, pz))
+      if (TRUNK.test(p.name ?? "") && away(p, px, pz) < TRUNK_CLEAR) return d / len;
+  }
+  return 1;
 }
 
 const v = new Vector3();

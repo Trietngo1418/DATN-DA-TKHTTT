@@ -15003,6 +15003,12 @@
             "type": "integer",
             "title": "Age Ms",
             "description": "Tư thế này máy chủ nhận cách đây bao lâu"
+          },
+          "away": {
+            "type": "boolean",
+            "title": "Away",
+            "description": "Người lái đã rời màn, chỉ còn chiếc xe đứng đó",
+            "default": false
           }
         },
         "type": "object",

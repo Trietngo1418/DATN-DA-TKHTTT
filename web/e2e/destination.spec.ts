@@ -27,15 +27,13 @@ test("chọn nơi đến thì thấy giá trước, lệnh mở khóa mang nơi 
   // Loại không có xe ở bãi thì mờ, ghi lý do.
   await expect(page.getByRole("radio", { name: /Xe đạp điện.*Bãi này hết xe/ })).toBeDisabled();
   const sent = unlockRequest(page);
-  // Laptop không quét được: đã chọn N-05 trên màn thì mở khóa đúng chiếc đó.
-  if (isLaptop(page)) await page.getByRole("button", { name: "Mở khóa N-05" }).click();
-  else {
-    await page.getByRole("button", { name: "Quét để mở khóa" }).click();
-    await expect(page).toHaveURL(/\/app\/quet\?xe=N-05&den=st-2/);
-    await page.getByRole("button", { name: "Nhập mã xe" }).click();
-    await page.getByRole("dialog").getByRole("textbox").fill("n05");
-    await page.getByRole("dialog").getByRole("button", { name: "Mở khóa", exact: true }).click();
-  }
+  // Xe ở Cơ sở N: laptop cũng đi tới xe trong cảnh 3D rồi quét.
+  await page.getByRole("button", { name: "Quét để mở khóa" }).click();
+  await expect(page).toHaveURL(/\/app\/quet\?xe=N-05&den=st-2/);
+  await expect(page.getByRole("heading", { name: "N-05 ở bãi giảng đường" })).toBeVisible();
+  await page.getByRole("button", { name: "Nhập mã xe" }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill("n05");
+  await page.getByRole("dialog").getByRole("button", { name: "Mở khóa", exact: true }).click();
   expect((await sent).postDataJSON()).toEqual({
     vehicle_code: "N-05",
     destination_station_id: N1.id,

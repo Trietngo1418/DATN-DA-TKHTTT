@@ -65,11 +65,24 @@ export function slotsAt(x: number, z: number): Slot[] {
   return slots;
 }
 
+/** Mọi ô của bãi quanh (x, z), ở đâu trong bãi cũng được. */
+export function slotsNear(x: number, z: number): Slot[] {
+  return list
+    .filter((b) => Math.hypot(b.center.x - x, b.center.z - z) < b.length / 2 + 4)
+    .flatMap((b) => slotsAt(b.center.x, b.center.z));
+}
+
 /** Vị trí so với ô: `deep` dọc theo hướng vào ô, `side` ngang ô (m). */
 function within(s: Slot, p: { x: number; z: number }) {
   const x = p.x - s.x;
   const z = p.z - s.z;
   return { deep: x * s.dx + z * s.dz, side: z * s.dx - x * s.dz };
+}
+
+/** Tâm xe có nằm trong ô không. */
+export function inSlot(s: Slot, p: { x: number; z: number }): boolean {
+  const { deep, side } = within(s, p);
+  return Math.abs(deep) <= s.halfD && Math.abs(side) <= s.halfW;
 }
 
 /** Ô gần xe nhất khi xe đã ở trong hay sát hàng ô; còn xa thì null. */

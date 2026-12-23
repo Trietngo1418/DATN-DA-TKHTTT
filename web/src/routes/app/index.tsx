@@ -299,7 +299,7 @@ function Home({ renter }: { renter: boolean }) {
             {/* Đứng cạnh xe rồi thì quét luôn. Laptop bấm thẳng vào xe trong danh sách. */}
             {car || !renter ? null : (
               <Link
-                to={APP_PATHS.scan}
+                to={lot ? `${APP_PATHS.scan}?tu=${encodeURIComponent(lot.id)}` : APP_PATHS.scan}
                 className="inline-flex min-h-touch items-center gap-2 rounded-pill bg-mist px-4 text-button-md font-semibold text-ink no-underline hover:bg-line/60 lg:hidden"
               >
                 <Icon name="scan" size={18} />

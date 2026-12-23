@@ -20,9 +20,12 @@ import {
 import { loadModel } from "@/three/models";
 import { lookOf, Rider } from "@/three/nhanvat/rider";
 import { CampusScene, type CampusView } from "@/three/scene/CampusScene";
+import { type Body, bump, HALF, overlap, PERSON, WIDE } from "./bodies";
 import type { Controls, Live } from "./controls";
 import type { Crowd } from "./crowd";
+import type { Placed } from "./layout";
 import { Others } from "./Others";
+import { Parked } from "./Parked";
 import { along, type Cell, findPath, opensOut, remember, type Spot } from "./path";
 import {
   bodyTilt,
@@ -35,8 +38,18 @@ import {
   step,
   yawToward,
 } from "./physics";
-import { arrowOf, cornersOf, mouthOf, openSlots, type Slot, slotNear, slotsAt } from "./slot";
-import { carry, EYE, lookYaw, orbit, STEP_M, walkBy, wrap, yawOf } from "./walk";
+import {
+  arrowOf,
+  cornersOf,
+  inSlot,
+  mouthOf,
+  openSlots,
+  type Slot,
+  slotNear,
+  slotsAt,
+  slotsNear,
+} from "./slot";
+import { Walker } from "./walker";
 import { type Hit, NO_RIDE, WATER, World } from "./world";
 import { ZoneEdge } from "./ZoneEdge";
 import { inZone, type Zone } from "./zone";
@@ -59,21 +72,9 @@ const CAM_FOLLOW = 4.5;
 const CAM_SKIN = 0.3;
 const CAM_MIN = 0.9;
 // Người đi bộ: tầm mắt, tốc độ (m/s), chỗ đứng lúc xuống xe và xa xe nhất (m), khoảng không đi xuyên qua xe.
-/** Một lần đo mà máy dời quá ngần này (m) là bộ theo dõi định vị lại, không phải người đi. */
-const JUMP_M = 0.5;
-/** Độ bám khi trượt theo vị trí thật (1/s): trễ khoảng 1/18 giây, đủ che nhịp camera mà tay không thấy lì. */
-const GLIDE = 18;
-/** Đi vòng quanh xe khi chỉ có cảm biến: xe lệch giữa khung tối đa (rad), bước gần nhất cách tối đa (ms),
- * xoay nhanh hơn mức này (rad/s) thì bước đó là bước vòng, không phải bước tới. */
-const AIM = 0.6;
-const WALKING_MS = 1100;
-const TURNING = 0.25;
-const WALK_MS = 1.5;
+/** Xuống xe thì đứng cách xe chừng này (m); giữa thân xe cao bao nhiêu: máy nhìn thẳng vào đó. */
 const STAND_OFF = 2.8;
-/** Giữa thân xe cao bao nhiêu (m): lúc xuống xe máy nhìn thẳng vào đó. */
 const BODY_MID = 0.5;
-const LEASH = 9;
-const BODY_GAP = 0.75;
 /** Vạch chỉ đường: nửa bề rộng, cao hơn mặt đất bao nhiêu, cách bao xa thì lấy một điểm (m). */
 const LINE_HALF = 0.22;
 const LINE_UP = 0.07;
@@ -100,9 +101,6 @@ const ROOMY = 1.3;
 const hitTo: Hit = { name: "", y: 0 };
 const worldPos = new Vector3();
 const worldQuat = new Quaternion();
-const deviceQuat = new Quaternion();
-const lookTo = new Quaternion();
-const UP = new Vector3(0, 1, 0);
 /** Nền ô đỗ của một bãi. */
 
 export type Ground = { x: number; z: number };
@@ -166,6 +164,17 @@ function arrow(slot: Slot, heightAt: (x: number, z: number) => number | null): B
   return g;
 }
 
+/** Bao nhiêu người đang chạy tới cùng bãi mà gần hơn mình. */
+function aheadOf(crowd: Crowd, goal: Ground, me: Ground): number {
+  const mine = Math.hypot(goal.x - me.x, goal.z - me.z);
+  return crowd.codes().filter((code) => {
+    const p = crowd.pose(code);
+    if (!p || p.away || p.walker || Math.abs(p.v) < 0.3) return false;
+    const d = Math.hypot(goal.x - p.x, goal.z - p.z);
+    return d < 40 && d < mine;
+  }).length;
+}
+
 function Rig({
   ready,
   start,
@@ -177,6 +186,7 @@ function Rig({
   goal,
   zone,
   crowd,
+  parked,
   code,
   effects,
   leaveXr,
@@ -198,8 +208,9 @@ function Rig({
   goal: { x: number; z: number; r: number } | null;
   /** Vùng scooter được đi (tọa độ cảnh). */
   zone: Zone | null;
-  /** Những người đang lái cùng lúc; mã xe của mình. */
+  /** Những người đang lái cùng lúc; xe đang đỗ sẵn trong các bãi; mã xe của mình. */
   crowd: Crowd;
+  parked: readonly Placed[];
   code: string;
   effects: boolean;
   /** Tăng lên là đóng phiên WebXR (lái lại). */
@@ -226,17 +237,14 @@ function Rig({
   const y = useRef(0);
   const acc = useRef(0);
   const fps = useRef({ t: 0, n: 0 });
-  const foot = useRef({ on: false, x: 0, z: 0, y: 0, yaw: 0, pitch: 0, turn: 0, fresh: false });
-  /** Lần đo vị trí máy trước đó, và tầm mắt đang cao hơn mức đứng thẳng bao nhiêu (ngồi xuống thì âm). */
-  const was = useRef<{ x: number; y: number; z: number } | null>(null);
-  const rise = useRef(0);
-  const source = useRef<"drag" | "turn" | "place">("drag");
   const onEventRef = useRef(onEvent);
   onEventRef.current = onEvent;
   const onStepRef = useRef(onStep);
   onStepRef.current = onStep;
   const onWalkEndRef = useRef(onWalkEnd);
   onWalkEndRef.current = onWalkEnd;
+  const walker = useMemo(() => new Walker(gl, camera, controls.current), [gl, camera, controls]);
+  walker.onXrEnd = () => onWalkEndRef.current();
   const onFailedRef = useRef(onFailed);
   onFailedRef.current = onFailed;
   const onModelRef = useRef(onModel);
@@ -290,6 +298,12 @@ function Rig({
   }, [code]);
   const waved = useRef(0);
   const others = useRef<Group>(null);
+  const herd = useRef<Group>(null);
+
+  /** Các ô vào được của bãi đang chỉ, dò một lần cho mỗi bãi. */
+  const doors = useRef<{ of: readonly Slot[]; list: Slot[] } | null>(null);
+  /** Những chỗ đã dò, dùng lại cho mọi lần tìm đường tới khi xe trong bãi đổi. */
+  const grid = useRef<ReturnType<typeof remember> | null>(null);
 
   const heightAt = useCallback(
     (x: number, z: number): number | null => world.current?.heightAt(x, z) ?? null,
@@ -300,12 +314,44 @@ function Rig({
   useEffect(() => {
     if (!ready) return;
     world.current = new World(scene, body.current);
+    walker.world = world.current;
     grid.current = null;
     world.current.around(start.x, start.z);
     y.current = heightAt(start.x, start.z) ?? 0;
     live.current.state = start;
     setBuilt(true);
-  }, [ready, scene, start, live, heightAt]);
+  }, [ready, scene, start, live, heightAt, walker]);
+
+  // Thân của xe đang đỗ (đứng yên) và của mọi thứ trong tầm (dựng lại mỗi khung).
+  const idle = useRef<Body[]>([]);
+  const bodies = useRef<Body[]>([]);
+  useEffect(() => {
+    idle.current = parked.map((c) => ({
+      x: c.slot.x,
+      z: c.slot.z,
+      yaw: c.slot.yaw,
+      half: HALF[c.type],
+      r: WIDE,
+    }));
+    grid.current = null;
+    doors.current = null;
+  }, [parked]);
+  /** Ô đang có xe khác: xe đỗ sẵn, và xe người chơi khác đang dừng trong ô. */
+  const look = useRef(0);
+  /** Bãi đang ở gần: xe trong bãi này vẽ chi tiết. */
+  const [nearLot, setNearLot] = useState<string | null>(null);
+  const findBusyRef = useRef(() => {});
+  const findBusy = () => {
+    const taken = new Set(parked.map((c) => c.slot));
+    for (const code of crowd.codes()) {
+      const p = crowd.pose(code);
+      if (!p || Math.abs(p.v) > 0.3) continue;
+      for (const s of slotsNear(p.x, p.z)) if (inSlot(s, p)) taken.add(s);
+    }
+    const old = live.current.busy;
+    if (taken.size !== old.size || [...taken].some((s) => !old.has(s))) live.current.busy = taken;
+  };
+  findBusyRef.current = findBusy;
 
   /** Mặt đất cho phần tìm đường: đi được không, cao bao nhiêu, có phải cỏ hay sát vật cản không. */
   const cellAt = useCallback((x: number, z: number): Cell => {
@@ -317,6 +363,12 @@ function Rig({
     if (!top || NO_RIDE.test(top.name) || WATER.test(top.name)) return null;
     const room = w.gap(x, z, top.y, ROOMY);
     if (room < ROOM) return null;
+    for (const b of idle.current)
+      if (
+        Math.hypot(b.x - x, b.z - z) < 1.2 &&
+        overlap(b, { x, z, yaw: 0, half: 0, r: WIDE }).deep > 0
+      )
+        return null;
     let cost = GREEN.test(top.name) ? SHY : 1;
     if (room < ROOMY) cost = Math.max(cost, 3);
     if (zoneRef.current && !inZone(zoneRef.current, x, z)) cost = Math.max(cost, OUTSIDE);
@@ -338,6 +390,11 @@ function Rig({
       w.around(to.x, to.z);
       const next: number | null = w.roll(from, to, h, 0);
       if (next === null || w.shove(to.x, to.z, yaw, next)) return false;
+      const me = { ...to, yaw, half: HALF.e_scooter, r: WIDE };
+      if (
+        idle.current.some((b) => Math.hypot(b.x - to.x, b.z - to.z) < 2 && overlap(me, b).deep > 0)
+      )
+        return false;
       h = next;
       from = to;
     }
@@ -352,18 +409,19 @@ function Rig({
 
   // Đường tới bãi đang chỉ: tìm khi cảnh dựng xong, khi đổi bãi, và khi xe lệch xa khỏi vạch.
   const [path, setPath] = useState<readonly Spot[] | null>(null);
-  /** Các ô vào được của bãi đang chỉ, dò một lần cho mỗi bãi. */
-  const doors = useRef<{ of: readonly Slot[]; list: Slot[] } | null>(null);
-  /** Những chỗ đã dò, dùng lại cho mọi lần tìm đường trong cảnh này. */
-  const grid = useRef<ReturnType<typeof remember> | null>(null);
   const seek = useCallback(() => {
     const s = live.current.state;
     // Vạch dẫn tới miệng một ô ở giữa bãi rồi vào thẳng, để xe tới nơi là thuận đầu.
     grid.current ??= remember(cellAt, openWay);
     const { cellAt: cell, open } = grid.current;
     if (doors.current?.of !== slots)
-      doors.current = { of: slots, list: openSlots(slots, cell, open) };
-    const tries = doors.current.list;
+      doors.current = { of: slots, list: openSlots(slots, cell, open, 8) };
+    const { busy } = live.current;
+    const free = doors.current.list.filter((o) => !busy.has(o));
+    // Nhiều người cùng tới một bãi: ai gần hơn lấy ô đầu, người sau được chỉ ô kế tiếp.
+    const ahead = goal ? aheadOf(crowd, goal, s) : 0;
+    const tries = [...free.slice(ahead), ...free.slice(0, ahead)].slice(0, 4);
+    if (!tries.length) setAim(null);
     const way = (from: Spot): Spot[] | null => {
       for (const o of tries) {
         const p = findPath(from, mouthOf(o), cell, open, 1.2);
@@ -394,7 +452,7 @@ function Rig({
     live.current.path = found;
     setPath(found);
     return found;
-  }, [goal, slots, cellAt, openWay, live]);
+  }, [goal, slots, cellAt, openWay, live, crowd]);
   /** Vạch dẫn không bắt đầu ở chân xe (xe nằm trong bồn cây, hốc kín) thì đặt xe ra đầu vạch. */
   const putOut = useCallback(
     (found: readonly Spot[] | null) => {
@@ -416,6 +474,7 @@ function Rig({
   const stuck = useRef(0);
   useEffect(() => {
     if (!built) return;
+    findBusyRef.current();
     const found = seek();
     if (!controls.current.running && !keep) putOut(found);
     // Chưa chạy thì quay đầu xe theo hướng đường ra khỏi bãi.
@@ -454,66 +513,38 @@ function Rig({
     groundY.current = y;
     return true;
   };
-  const push: Push = (x, z, yaw) => world.current?.shove(x, z, yaw, groundY.current) ?? null;
-
-  /** Người đi bộ bước tới (x, z): không xuống nước, không xuyên tường, xuyên xe, không đi quá xa xe. */
-  const stepTo = (s: DriveState, x: number, z: number): boolean => {
+  /** Gom thân quanh xe: xe đỗ, xe người khác, người đi bộ. */
+  const surround = (s: { x: number; z: number }) => {
+    const list = idle.current.filter((b) => Math.hypot(b.x - s.x, b.z - s.z) < 5);
+    for (const code of crowd.codes()) {
+      const p = crowd.pose(code);
+      if (!p) continue;
+      list.push({ x: p.x, z: p.z, yaw: p.yaw, half: HALF.e_scooter, r: WIDE });
+      if (p.walker) list.push({ ...p.walker, half: 0, r: PERSON });
+    }
+    bodies.current = list;
+  };
+  const push: Push = (x, z, yaw) => {
     const w = world.current;
-    const f = foot.current;
-    if (!w) return false;
-    const far = Math.hypot(x - s.x, z - s.z);
-    const was = Math.hypot(f.x - s.x, f.z - s.z);
-    if (far > LEASH && far > was) return false;
-    if (far < BODY_GAP && far < was) return false;
-    w.around(x, z);
-    const p = w.shoveWalker(x, z, f.y);
-    if (!p) return false;
-    const at = w.surface(p.x, p.z, f.y, hitTo);
-    if (!at || WATER.test(at.name)) return false;
-    f.x = p.x;
-    f.z = p.z;
-    f.y = at.y;
-    return true;
+    const wall = w?.shove(x, z, yaw, groundY.current) ?? null;
+    if (wall?.stuck) return wall;
+    const hit = bump(at.current, wall ?? { x, z, yaw }, HALF.e_scooter, bodies.current);
+    if (!hit) return wall;
+    // Bị xe khác đẩy lại chạm tường: không còn chỗ.
+    return w?.shove(hit.x, hit.z, hit.yaw, groundY.current) ? { ...hit, stuck: true } : hit;
   };
-
-  /** Đi tới (x, z), vướng thì trượt theo từng trục. */
-  const goTo = (s: DriveState, x: number, z: number) => {
-    const f = foot.current;
-    if (!stepTo(s, x, z) && !stepTo(s, x, f.z)) stepTo(s, f.x, z);
-  };
+  /** Tư thế trước bước vật lý đang tính. */
+  const at = useRef(start);
 
   /** Xuống xe: đứng chếch bên hông, cả chiếc xe trong tầm nhìn; bên nào vướng tường thì thử bên khác. */
-  const getOff = (s: DriveState) => {
-    const w = world.current;
-    const f = foot.current;
-    f.on = true;
-    f.fresh = true;
-    was.current = null;
-    rise.current = 0;
-    f.pitch = -Math.atan2(EYE - BODY_MID, STAND_OFF);
-    for (const deg of [115, -115, 70, -70, 160, -160, 25]) {
-      const a = s.yaw + (deg * Math.PI) / 180;
-      const x = s.x + Math.cos(a) * STAND_OFF;
-      const z = s.z - Math.sin(a) * STAND_OFF;
-      f.x = x;
-      f.z = z;
-      f.y = y.current;
-      if (!w) break;
-      const at = w.surface(x, z, y.current, hitTo);
-      if (!at || WATER.test(at.name) || Math.abs(at.y - y.current) > 0.5) continue;
-      f.y = at.y;
-      const p = w.shoveWalker(x, z, at.y);
-      const clear = w.sight(s.x, y.current + 0.9, s.z, x, at.y + 0.9, z) === 1;
-      if (p && clear && Math.hypot(p.x - x, p.z - z) < 0.05) break;
-    }
-    f.yaw = lookYaw(f.x, f.z, s.x, s.z);
-  };
+  const getOff = (s: DriveState) =>
+    walker.approach(s, y.current, STAND_OFF, BODY_MID, [115, -115, 70, -70, 160, -160, 25]);
 
   // Máy quay về lại thế giới khi phiên WebXR đóng hay rời màn.
   useEffect(() => {
     const over = () => {
       dolly.current?.remove(camera);
-      foot.current.fresh = true;
+      walker.foot.fresh = true;
       onWalkEndRef.current();
     };
     gl.xr.addEventListener("sessionend", over);
@@ -521,123 +552,11 @@ function Rig({
       gl.xr.removeEventListener("sessionend", over);
       void gl.xr.getSession()?.end();
     };
-  }, [gl, camera]);
+  }, [gl, camera, walker]);
 
   useEffect(() => {
     if (leaveXr > 0) void gl.xr.getSession()?.end();
   }, [leaveXr, gl]);
-
-  const walkFrame = (s: DriveState, dt: number) => {
-    const c = controls.current;
-    const f = foot.current;
-    if (!f.on) getOff(s);
-    const inXr = gl.xr.isPresenting;
-    if (c.session && !inXr) {
-      const session = c.session;
-      c.session = null;
-      const d = dolly.current;
-      if (d) {
-        // Gốc của phiên là chỗ máy đang ở lúc mở: đặt nó đúng tầm mắt, mặt hướng về xe.
-        d.position.set(f.x, f.y + EYE, f.z);
-        d.rotation.set(0, f.yaw, 0);
-        camera.position.set(0, 0, 0);
-        camera.quaternion.identity();
-        d.add(camera);
-        gl.xr.setReferenceSpaceType("local");
-        gl.xr.setSession(session).catch(() => {
-          d.remove(camera);
-          void session.end().catch(() => {});
-          onWalkEndRef.current();
-        });
-      }
-    }
-    if (inXr) {
-      // Bước thật do máy lo; cần ảo vẫn đẩy được cả gốc khi phòng chật.
-      const d = dolly.current;
-      if (d && (c.walk.forward || c.walk.side)) {
-        camera.getWorldQuaternion(worldQuat);
-        const p = walkBy(
-          d.position,
-          yawOf(worldQuat),
-          c.walk.forward * WALK_MS * dt,
-          c.walk.side * WALK_MS * dt,
-        );
-        d.position.x = p.x;
-        d.position.z = p.z;
-      }
-      return;
-    }
-    // Đổi nguồn đo (kéo tay, cảm biến xoay, vị trí thật): giữ hướng đang nhìn, lấy mốc mới. Cảm biến lên
-    // tiếng sau lúc xuống xe vài nhịp, không lấy mốc lại thì màn nhảy sang hướng la bàn, xe văng khỏi khung.
-    const now = c.place ? "place" : c.device ? "turn" : "drag";
-    if (now !== source.current) f.fresh = true;
-    source.current = now;
-    const from = f.yaw;
-    // Hướng nhìn: cảm biến xoay (lấy hướng lúc xuống xe làm mốc), cộng phần kéo tay.
-    if (c.device) {
-      const q = yawOf(c.device);
-      if (f.fresh) f.turn = f.yaw - q;
-      f.turn += c.drag.yaw;
-      f.yaw = q + f.turn;
-      lookTo.setFromAxisAngle(UP, f.turn).multiply(deviceQuat.copy(c.device));
-      // Vị trí thật đo theo nhịp camera (khoảng 30 lần/giây), thưa hơn nhịp vẽ: trượt dần cho khỏi giật nấc.
-      if (c.place && !f.fresh) camera.quaternion.slerp(lookTo, 1 - Math.exp(-dt * GLIDE));
-      else camera.quaternion.copy(lookTo);
-    } else {
-      f.yaw += c.drag.yaw;
-      f.pitch = Math.min(1.2, Math.max(-1.3, f.pitch + c.drag.pitch));
-      camera.rotation.set(f.pitch, f.yaw, 0, "YXZ");
-    }
-    const turned = f.fresh ? 0 : wrap(f.yaw - from - c.drag.yaw);
-    f.fresh = false;
-    c.drag.yaw = 0;
-    c.drag.pitch = 0;
-    if (c.place) {
-      // Máy dời bao nhiêu ngoài đời thì người trong cảnh dời bấy nhiêu, kể cả đi ngang, lùi, ngồi xuống.
-      const p = was.current;
-      if (p) {
-        const d = carry(c.place.x - p.x, c.place.z - p.z, f.turn);
-        // Bộ theo dõi định vị lại thì nhảy một đoạn: bỏ qua, không kéo người đi theo.
-        if (Math.hypot(d.x, d.z) < JUMP_M && (d.x || d.z)) goTo(s, f.x + d.x, f.z + d.z);
-        if (Math.abs(c.place.y - p.y) < JUMP_M)
-          rise.current = Math.min(0.4, Math.max(-1.1, rise.current + c.place.y - p.y));
-        p.x = c.place.x;
-        p.y = c.place.y;
-        p.z = c.place.z;
-      } else was.current = { ...c.place };
-    } else {
-      was.current = null;
-      // Không có vị trí thật: đang bước mà máy vẫn chĩa về xe rồi xoay dần là đang đi vòng quanh xe.
-      const facing = Math.abs(wrap(lookYaw(f.x, f.z, s.x, s.z) - from)) < AIM;
-      if (turned && facing && performance.now() - c.stepAt < WALKING_MS) {
-        const p = orbit(f, s, turned);
-        goTo(s, p.x, p.z);
-        if (Math.abs(turned) > TURNING * dt) c.steps = 0;
-      }
-    }
-    let ahead = c.walk.forward * WALK_MS * dt;
-    if (c.steps > 0) {
-      // Một bước ngoài đời trải ra khoảng 0,3 giây cho êm.
-      const part = Math.min(c.steps, dt / 0.3);
-      c.steps -= part;
-      ahead += part * STEP_M;
-    }
-    const side = c.walk.side * WALK_MS * dt;
-    if (ahead || side) {
-      const p = walkBy(f, f.yaw, ahead, side);
-      goTo(s, p.x, p.z);
-    }
-    const eye = f.y + EYE + rise.current;
-    const k = Math.min(1, dt * 12);
-    const far = Math.hypot(f.x - camera.position.x, f.z - camera.position.z) > 1;
-    const g = c.place && !far ? 1 - Math.exp(-dt * GLIDE) : 1;
-    camera.position.set(
-      camera.position.x + (f.x - camera.position.x) * g,
-      camera.position.y + (eye - camera.position.y) * k,
-      camera.position.z + (f.z - camera.position.z) * g,
-    );
-    if (Math.abs(camera.position.y - eye) > 1) camera.position.y = eye;
-  };
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -648,12 +567,15 @@ function Rig({
       s = standUp(s);
     }
     const riding = c.stage === "drive";
+    crowd.tick(dt, s, performance.now());
     if (riding && c.running && world.current) {
       world.current.around(s.x, s.z);
       acc.current += dt;
       groundY.current = y.current;
+      surround(s);
       while (acc.current >= FIXED) {
         acc.current -= FIXED;
+        at.current = s;
         const r = step(s, c.input, FIXED, limits, probe, push);
         s = r.state;
         onStepRef.current(s);
@@ -672,8 +594,31 @@ function Rig({
     }
     if (marks.current) marks.current.visible = riding;
     if (riding) {
-      const o = slotNear(slots, s);
+      look.current -= dt;
+      if (look.current <= 0) {
+        look.current = 0.15;
+        findBusy();
+        let least = 40;
+        let id: string | null = null;
+        for (const c of parked) {
+          const d = Math.hypot(c.slot.x - s.x, c.slot.z - s.z);
+          if (d >= least) continue;
+          least = d;
+          id = c.lot;
+        }
+        if (id !== nearLot) setNearLot(id);
+      }
+      const { busy } = live.current;
+      const o = slotNear(
+        slots.filter((x) => !busy.has(x)),
+        s,
+      );
       if (o !== near) setNear(o);
+      // Ô đang chỉ vừa có người vào trước: chỉ ô khác ngay.
+      if (c.running && goal && !o && aim && busy.has(aim) && lost.current > 0.6) {
+        lost.current = 0;
+        seek();
+      }
     }
     if (riding && c.running && goal) {
       lost.current += dt;
@@ -709,6 +654,7 @@ function Rig({
     }
     // Ảnh trả xe chỉ có xe của mình, không lẫn xe người khác chạy ngang.
     if (others.current) others.current.visible = !c.shoot;
+    if (herd.current) herd.current.visible = !c.shoot;
     sun.current.x = s.x;
     sun.current.y = y.current;
     live.current.y = y.current;
@@ -719,8 +665,8 @@ function Rig({
       // Máy quay bám sau lưng, mượt theo thời gian thực. Vừa lên xe lại thì về chỗ sau xe ngay.
       const fx = Math.cos(s.yaw);
       const fz = -Math.sin(s.yaw);
-      const back = foot.current.on;
-      foot.current.on = false;
+      const back = walker.foot.on;
+      walker.foot.on = false;
       const k = back ? 1 : 1 - Math.exp(-dt * CAM_FOLLOW);
       camera.position.x += (s.x - fx * CAM_BACK - camera.position.x) * k;
       camera.position.z += (s.z - fz * CAM_BACK - camera.position.z) * k;
@@ -740,9 +686,14 @@ function Rig({
       }
       camera.lookAt(s.x + fx * CAM_LOOK, y.current + 0.8, s.z + fz * CAM_LOOK);
     } else {
-      walkFrame(s, dt);
+      // Đi bộ không xuyên qua xe nào, kể cả xe người khác vừa dừng cạnh mình.
+      surround(s);
+      walker.solid = [s, ...bodies.current.filter((b) => b.half > 0)];
+      if (!walker.foot.on) getOff(s);
+      walker.dolly = dolly.current;
+      walker.frame(s, dt);
     }
-    live.current.walker = riding ? null : whereAmI();
+    live.current.walker = riding ? null : walker.where();
     // Màn dọc hẹp ngang: mở góc nhìn để vẫn thấy đường hai bên.
     if (!gl.xr.isPresenting) {
       const fov = camera.aspect < 0.8 ? 72 : 55;
@@ -763,15 +714,6 @@ function Rig({
       f.n = 0;
     }
   });
-
-  /** Người đi bộ đang đứng đâu, nhìn đâu: ở WebXR thì lấy từ máy ảnh, còn lại lấy từ bước chân. */
-  const whereAmI = () => {
-    const f = foot.current;
-    if (!gl.xr.isPresenting) return { x: f.x, z: f.z, yaw: f.yaw + Math.PI / 2 };
-    camera.getWorldPosition(worldPos);
-    camera.getWorldQuaternion(worldQuat);
-    return { x: worldPos.x, z: worldPos.z, yaw: yawOf(worldQuat) + Math.PI / 2 };
-  };
 
   /** Vẽ một khung bằng máy ảnh thường rồi lấy ảnh; đang ở WebXR thì vẽ ra canvas của trang. */
   const shootPlain = () => {
@@ -817,6 +759,9 @@ function Rig({
       <group ref={body}>
         {model ? <primitive object={model} /> : null}
         {rider ? <primitive object={rider.root} /> : null}
+      </group>
+      <group ref={herd}>
+        {built ? <Parked cars={parked} near={nearLot} heightAt={heightAt} /> : null}
       </group>
       <group ref={others}>{built ? <Others crowd={crowd} heightAt={heightAt} /> : null}</group>
       {/* Lúc xuống xe chụp ảnh thì ẩn: ảnh chỉ còn vạch sơn thật của bãi. */}
@@ -887,6 +832,8 @@ type SceneProps = {
   zone: Zone | null;
   /** Những người đang lái cùng lúc; mã xe của mình. */
   crowd: Crowd;
+  /** Xe đang đỗ sẵn trong các bãi. */
+  parked: readonly Placed[];
   code: string;
   /** Hậu kỳ (bóng tiếp xúc, khử răng cưa); điện thoại tắt cho mượt. */
   effects: boolean;
@@ -909,6 +856,7 @@ export default memo(function DriveScene({
   goal,
   zone,
   crowd,
+  parked,
   code,
   effects,
   leaveXr,
@@ -949,6 +897,7 @@ export default memo(function DriveScene({
             goal={goal}
             zone={zone}
             crowd={crowd}
+            parked={parked}
             code={code}
             effects={effects}
             leaveXr={leaveXr}

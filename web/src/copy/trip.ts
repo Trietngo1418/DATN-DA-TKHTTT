@@ -8,6 +8,12 @@ export const SCAN_TEXT = {
   title: "Quét để mở khóa",
   close: "Đóng màn quét",
   hint: "Đưa mã QR trên xe vào khung",
+  /** Quét trong cảnh 3D (23/12): thẻ mở đầu và lời dặn lúc đi. */
+  walkTitle: (code: string | null, lot: string) =>
+    code ? `${code} ở ${lot[0].toLowerCase()}${lot.slice(1)}` : lot,
+  walkStart: "Đi tới xe",
+  walkTo: (code: string | null) => (code ? `Tới ${code}` : "Tới xe bạn thích"),
+  realCamera: "Dùng máy ảnh",
   torchOn: "Bật đèn pin",
   torchOff: "Tắt đèn pin",
   torchMissing: "Máy này không bật được đèn pin từ trình duyệt.",

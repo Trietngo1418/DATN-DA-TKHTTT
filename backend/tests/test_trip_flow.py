@@ -4,6 +4,7 @@ khi xe xác nhận mở, km cộng dồn ở server, trả xe trong Bãi xe, tr�
 MQTT thay bằng `RecordingPublisher`; bản tin và ack đi qua đúng bộ xử lý cầu nối MQTT dùng.
 """
 
+import asyncio
 import io
 import math
 import uuid
@@ -175,6 +176,36 @@ def test_chuyen_chi_bat_dau_khi_xe_xac_nhan_ack_trung_khong_tao_hai(
     assert st.json()["status"] == "succeeded" and st.json()["trip_id"] == str(trip.id)
     assert cur.status_code == 200 and cur.json()["fare"]["total"] == tariff.unlock_fee
     assert [e.name for e in seen] == ["trips.trip_started"]
+
+
+@pytest.mark.req("FR-09")
+def test_hai_nguoi_cung_quet_mot_xe_chi_mot_nguoi_mo_duoc(run_db, now_clock, rec) -> None:
+    async def body(sm):
+        await seed_all(sm, KEY)
+        a = await make_user(sm, "a@st.ueh.edu.vn")
+        b = await make_user(sm, "b@st.ueh.edu.vn")
+        await _fund(sm, a, 50_000)
+        await _fund(sm, b, 50_000)
+        v = await _vehicle(sm)
+        go = await _go(sm, v)
+        async with client_for(sm) as c:
+            both = await asyncio.gather(
+                c.post(UNLOCK, json=go, headers=bearer(a)),
+                c.post(UNLOCK, json=go, headers=bearer(b)),
+            )
+            sent = len(_cmds(rec, v))
+            await _ack_last(sm, rec, v)
+            late = await c.post(UNLOCK, json=go, headers=bearer(b))
+        async with sm() as s:
+            trips = (await s.execute(select(Trip.renter_id))).scalars().all()
+        return a.id, b.id, both, sent, late, trips
+
+    a, b, both, sent, late, trips = run_db(body)
+    assert sorted(r.status_code for r in both) == [202, 409]
+    assert sent == 1
+    # Chuyến thuộc về đúng người mở được.
+    assert trips == [a if both[0].status_code == 202 else b]
+    assert late.status_code in (202, 409)
 
 
 @pytest.mark.req("FR-40")

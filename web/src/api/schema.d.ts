@@ -4824,6 +4824,12 @@ export interface components {
              * @description Tư thế này máy chủ nhận cách đây bao lâu
              */
             age_ms: number;
+            /**
+             * Away
+             * @description Người lái đã rời màn, chỉ còn chiếc xe đứng đó
+             * @default false
+             */
+            away: boolean;
         };
         /** OtherGroupOut */
         OtherGroupOut: {
