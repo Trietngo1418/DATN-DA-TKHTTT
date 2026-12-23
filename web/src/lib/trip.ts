@@ -2,7 +2,7 @@
 // lại lệnh xe, đồng hồ chuyến, dòng cách tính Cước. App không tự đếm 30 giây để quyết thất bại:
 // chỉ server báo `failed`.
 import type { components } from "@/api/schema";
-import { formatFareBreakdown } from "./format";
+import { formatDuration, formatFareBreakdown } from "./format";
 import { qrTokenOf } from "./qr";
 import { normalizeVehicleCode } from "./unlock";
 
@@ -60,13 +60,10 @@ export function formatTripClock(seconds: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-/** Thời lượng trên màn chuyến (C-09): giờ:phút "0:20", "1:05". Không in giây để khỏi lẫn với giờ
- *  trong ngày kiểu "20:14". */
+/** Thời lượng trên màn chuyến: "20 phút", "37 giờ 31". Có đơn vị vì "37:31" bị đọc thành 37 phút
+ *  31 giây (audit 23/12). */
 export function formatTripDuration(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  return `${h}:${String(m).padStart(2, "0")}`;
+  return formatDuration(Math.floor(Math.max(0, seconds) / 60));
 }
 
 /** Nút "Xong" của màn Kết thúc chuyến: đã chấm sao mà chưa gửi và còn mạng thì gửi trước rồi rời

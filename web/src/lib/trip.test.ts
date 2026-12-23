@@ -353,9 +353,9 @@ describe("stationStatus khi chỉ đường tới bãi gần nhất", () => {
 
 describe("formatTripDuration", () => {
   it("giờ:phút như mẫu C-09, bỏ giây", () => {
-    expect(formatTripDuration(0)).toBe("0:00");
-    expect(formatTripDuration(20 * 60 + 14)).toBe("0:20");
-    expect(formatTripDuration(3672)).toBe("1:01");
+    expect(formatTripDuration(0)).toBe("0 phút");
+    expect(formatTripDuration(20 * 60 + 14)).toBe("20 phút");
+    expect(formatTripDuration(3672)).toBe("1 giờ 1");
   });
 });
 

@@ -167,7 +167,8 @@ export function Trips() {
     <>
       <title>{SHELL_TEXT.title(T.screen)}</title>
       <h1 className="sr-only">{T.screen}</h1>
-      <AdminToolbar>
+      {/* Dưới 1440px bỏ chuông (thanh bên đã có số việc) để hàng lọc nằm gọn một dòng. */}
+      <AdminToolbar className="gap-2 max-[1439px]:[&>div:last-child]:hidden">
         <div className="rounded-nav bg-card p-1">
           <FilterChips
             selected="ring"

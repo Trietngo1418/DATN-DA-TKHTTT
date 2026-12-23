@@ -277,6 +277,7 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   // Story 11.3: còn đường tới điểm đến mà pin (theo mô hình) không đủ thì nhắc trả ở bãi gần hơn.
   const left = trip.destination_name ? remainingAlong(route, position) : null;
   const short = rangeShort(trip.range_m, left);
+  const over = trip.fare.total - trip.balance;
   const basis = distanceBasis(trip);
   const here = stationStatus(
     trip.station,
@@ -452,7 +453,7 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
           size="lg"
           className={cn(stale && "opacity-60")}
         />
-        {/* Một dòng "0:20 · 120 m": số đã có đơn vị nên nhãn chỉ còn cho trình đọc màn hình. */}
+        {/* Một dòng "20 phút · 120 m": số đã có đơn vị nên nhãn chỉ còn cho trình đọc màn hình. */}
         <dl
           className={cn(
             "m-0 flex items-baseline gap-2 font-semibold text-body-lg text-ink num",
@@ -513,9 +514,12 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
         ) : null}
         {trip.fare_warned ? (
           <div className="flex flex-col gap-2 rounded-xl bg-yellow px-4 py-3 text-ink">
-            <p className="m-0 text-body-md font-semibold">{T.warnTitle}</p>
+            {/* Cước đã quá số dư thì nói số đang thiếu, không nhắc "tới 80%" nữa (audit 23/12). */}
+            <p className="m-0 text-body-md font-semibold">
+              {over > 0 ? T.overTitle(formatMoney(over)) : T.warnTitle}
+            </p>
             <p className="m-0 text-pretty text-body-sm">
-              {T.balance} {formatMoney(trip.balance)}. {T.warnBody}
+              {over > 0 ? T.overBody : `${T.balance} ${formatMoney(trip.balance)}. ${T.warnBody}`}
             </p>
             <Button asChild variant="ghost" size="md" className="self-start">
               <Link to={APP_PATHS.topup}>{T.topup}</Link>

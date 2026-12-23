@@ -63,6 +63,8 @@ export const TRIP_TEXT = {
     `Xe còn khoảng ${range}, đường còn lại dài ${route}. Bạn trả xe ở bãi gần hơn cho chắc nhé.`,
   warnTitle: "Cước đã tới 80% số dư",
   warnBody: "Đi tiếp quá số dư thì phần thiếu thành nợ cước, bạn nạp thêm cho chắc nhé.",
+  overTitle: (short: string) => `Cước đã vượt số dư ${short}`,
+  overBody: "Phần thiếu thành nợ cước, tiền nạp sẽ trả nợ này trước.",
   topup: "Nạp tiền",
   battery: (pct: number) => `Pin ${pct}%`,
   map: "Bản đồ chuyến đang đi",
