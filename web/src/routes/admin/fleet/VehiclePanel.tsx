@@ -161,7 +161,10 @@ function PanelContent({ p }: { p: VehiclePanelData }) {
               )
             : T.never}
         </Row>
-        <Row label={T.station}>{p.station_name ?? T.noStation}</Row>
+        {/* Đang có chuyến thì xe ở trên đường, bãi cũ không còn đúng. */}
+        {p.status === "in_trip" ? null : (
+          <Row label={T.station}>{p.station_name ?? T.noStation}</Row>
+        )}
         {p.maintenance.active && p.maintenance.since ? (
           <Row label={T.maintenance}>
             {T.inMaintenance(when(p.maintenance.since), p.maintenance.started_by_name)}

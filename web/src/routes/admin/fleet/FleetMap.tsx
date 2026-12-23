@@ -401,7 +401,7 @@ export function FleetMap() {
       <title>{SHELL_TEXT.title(T.screen)}</title>
       <h1 className="sr-only">{T.screen}</h1>
       {/* Dưới 1440 hàng lọc đã kín: bỏ chuông để bản đồ không mất một hàng, thanh bên vẫn đếm việc. */}
-      <AdminToolbar className="gap-2 max-[1439px]:[&>div:last-child]:hidden">
+      <AdminToolbar className="gap-2 max-[1535px]:[&>div:last-child]:hidden">
         <SegmentedToggle
           label={TB.campus}
           value={campus}
