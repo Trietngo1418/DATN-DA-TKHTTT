@@ -21,6 +21,7 @@ import { loadModel } from "@/three/models";
 import { lookOf, Rider } from "@/three/nhanvat/rider";
 import { CampusScene, type CampusView } from "@/three/scene/CampusScene";
 import { type Body, bump, HALF, overlap, PERSON, WIDE } from "./bodies";
+import { between, boom } from "./boom";
 import type { Controls, Live } from "./controls";
 import type { Crowd } from "./crowd";
 import type { Placed } from "./layout";
@@ -471,6 +472,8 @@ function Rig({
     },
     [live, heightAt],
   );
+  // Bản dev: kịch bản kiểm thử đo độ rung của máy quay.
+  if (import.meta.env.DEV) Object.assign(window, { __cam: camera, __car: body });
   const stuck = useRef(0);
   useEffect(() => {
     if (!built) return;
@@ -533,8 +536,11 @@ function Rig({
     // Bị xe khác đẩy lại chạm tường: không còn chỗ.
     return w?.shove(hit.x, hit.z, hit.yaw, groundY.current) ? { ...hit, stuck: true } : hit;
   };
-  /** Tư thế trước bước vật lý đang tính. */
+  /** Tư thế trước bước vật lý đang tính, và kết quả của bước gần nhất. */
   const at = useRef(start);
+  const stepped = useRef<DriveState | null>(null);
+  /** Chỗ máy quay muốn đứng (chưa tính tường) và độ dài cần đang có. */
+  const eye = useRef({ x: 0, y: 0, z: 0, reach: 1, set: false });
 
   /** Xuống xe: đứng chếch bên hông, cả chiếc xe trong tầm nhìn; bên nào vướng tường thì thử bên khác. */
   const getOff = (s: DriveState) =>
@@ -578,6 +584,7 @@ function Rig({
         at.current = s;
         const r = step(s, c.input, FIXED, limits, probe, push);
         s = r.state;
+        stepped.current = s;
         onStepRef.current(s);
         for (const e of r.events) onEventRef.current(e);
       }
@@ -630,12 +637,18 @@ function Rig({
       }
     }
 
+    // Vẽ xe ở giữa hai bước vật lý; vừa bị đặt sang chỗ khác thì vẽ ngay chỗ mới.
+    const see =
+      stepped.current === s && c.running
+        ? between(at.current, s, Math.min(1, acc.current / FIXED))
+        : { x: s.x, z: s.z, yaw: s.yaw };
+
     // Xe: quay theo hướng, nghiêng quanh trục dọc; nằm thì nhấc thân lên chút cho khỏi chìm đất.
     const g = body.current;
     if (g) {
       const tilt = (bodyTilt(s) * Math.PI) / 180;
-      g.position.set(s.x, y.current + Math.abs(Math.sin(tilt)) * 0.22, s.z);
-      g.rotation.set(-tilt, s.yaw, 0, "YXZ");
+      g.position.set(see.x, y.current + Math.abs(Math.sin(tilt)) * 0.22, see.z);
+      g.rotation.set(-tilt, see.yaw, 0, "YXZ");
       for (const w of wheels.current) w.rotation.z -= (s.v * dt) / 0.1;
     }
     if (rider) {
@@ -663,28 +676,33 @@ function Rig({
 
     if (riding) {
       // Máy quay bám sau lưng, mượt theo thời gian thực. Vừa lên xe lại thì về chỗ sau xe ngay.
-      const fx = Math.cos(s.yaw);
-      const fz = -Math.sin(s.yaw);
-      const back = walker.foot.on;
+      const fx = Math.cos(see.yaw);
+      const fz = -Math.sin(see.yaw);
+      const e = eye.current;
+      const fresh = walker.foot.on || !e.set;
       walker.foot.on = false;
-      const k = back ? 1 : 1 - Math.exp(-dt * CAM_FOLLOW);
-      camera.position.x += (s.x - fx * CAM_BACK - camera.position.x) * k;
-      camera.position.z += (s.z - fz * CAM_BACK - camera.position.z) * k;
-      camera.position.y += (y.current + CAM_UP - camera.position.y) * k;
-      // Lùi sát tường hay chạy dưới sảnh: kéo máy quay lên trước tường, không nhìn xuyên nhà.
-      const w = world.current;
-      if (w) {
-        const hy = y.current + 1.25;
-        const far = Math.hypot(camera.position.x - s.x, camera.position.z - s.z) || 1;
-        const see = w.sight(s.x, hy, s.z, camera.position.x, camera.position.y, camera.position.z);
-        if (see < 1) {
-          const to = Math.max(CAM_MIN / far, see - CAM_SKIN / far);
-          camera.position.x = s.x + (camera.position.x - s.x) * to;
-          camera.position.y = hy + (camera.position.y - hy) * to;
-          camera.position.z = s.z + (camera.position.z - s.z) * to;
-        }
-      }
-      camera.lookAt(s.x + fx * CAM_LOOK, y.current + 0.8, s.z + fz * CAM_LOOK);
+      const to = {
+        x: see.x - fx * CAM_BACK,
+        y: y.current + CAM_UP,
+        z: see.z - fz * CAM_BACK,
+      };
+      const k = fresh ? 1 : 1 - Math.exp(-dt * CAM_FOLLOW);
+      e.x += (to.x - e.x) * k;
+      e.y += (to.y - e.y) * k;
+      e.z += (to.z - e.z) * k;
+      // Lùi sát tường hay chạy dưới sảnh: thu cần máy quay lên trước tường, không nhìn xuyên nhà.
+      const hy = y.current + 1.25;
+      const far = Math.hypot(e.x - see.x, e.z - see.z) || 1;
+      const open = world.current?.sight(see.x, hy, see.z, e.x, e.y, e.z) ?? 1;
+      const room = open < 1 ? Math.max(CAM_MIN / far, open - CAM_SKIN / far) : 1;
+      e.reach = fresh ? room : boom(e.reach, room, dt);
+      e.set = world.current !== null;
+      camera.position.set(
+        see.x + (e.x - see.x) * e.reach,
+        hy + (e.y - hy) * e.reach,
+        see.z + (e.z - see.z) * e.reach,
+      );
+      camera.lookAt(see.x + fx * CAM_LOOK, y.current + 0.8, see.z + fz * CAM_LOOK);
     } else {
       // Đi bộ không xuyên qua xe nào, kể cả xe người khác vừa dừng cạnh mình.
       surround(s);
