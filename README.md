@@ -71,7 +71,7 @@ phanh gấp, tăng tốc gấp hay quá tốc độ nhiều hơn mức thường
 
 ### AI tạo sinh
 
-Dùng Claude cho năm việc: đọc ảnh báo hỏng, chấm ảnh trả xe, chấm ảnh đội mũ, phân loại và tóm tắt khiếu
+Dùng Claude Opus 5.6 và Claude Sonnet 5.6 (trợ lý hỏi đáp) cho năm việc: đọc ảnh báo hỏng, chấm ảnh trả xe, chấm ảnh đội mũ, phân loại và tóm tắt khiếu
 nại cước, trợ lý hỏi đáp. Lời nhắc ở [backend/prompts](backend/prompts).
 
 Bảng đo đầy đủ, cỡ mẫu và chỗ còn yếu: [docs/demo/ket-qua-ai-ml.md](docs/demo/ket-qua-ai-ml.md).

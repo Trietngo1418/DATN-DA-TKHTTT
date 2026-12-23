@@ -120,7 +120,7 @@ def test_lenh_report_khong_khoa_thi_cho_khoa_api(
     # Năm dòng AI và năm dòng thời gian phản hồi đều "Chưa đo", không có số của FakeLlm.
     assert ai.count("| Chưa đo |") == 10 and "100,0%" not in ai
     assert "FakeLlm không đo được AI" in capsys.readouterr().err
-    assert str(ML_SEED) in text and "`triage_complaint` v2" in text
+    assert str(ML_SEED) in text and "`triage_complaint` v3" in text
     assert eval_cli.main(["report", "--seeds", "1"]) == 1
 
 

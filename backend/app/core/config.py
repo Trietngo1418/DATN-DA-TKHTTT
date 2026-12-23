@@ -72,9 +72,9 @@ class Settings(BaseSettings):
     # (demo mất mạng, kiểm thử). Khóa chỉ nằm ở .env của server (NFR-19).
     ai_provider: Literal["auto", "anthropic", "fake"] = "auto"
     anthropic_api_key: str | None = None
-    ai_model: str = "claude-opus-5-5"
+    ai_model: str = "claude-opus-5-6"
     # Chatbot trả lời ngắn, gọi nhiều: dùng model rẻ và nhanh hơn. Bỏ trống thì theo `ai_model`.
-    ai_chat_model: str | None = "claude-sonnet-5-5"
+    ai_chat_model: str | None = "claude-sonnet-5-6"
     # Mỗi Người thuê hỏi chatbot tối đa bao nhiêu câu một ngày (giờ Việt Nam), để chặn lạm dụng.
     chat_daily_limit: int = 40
     ai_effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"

@@ -102,7 +102,7 @@ Khóa API chỉ đặt trong `.env` của server (NFR-19), không bao giờ vào
 
 ```
 ANTHROPIC_API_KEY=<khóa lấy ở console.anthropic.com, Settings > API Keys>
-AI_MODEL=claude-opus-5-5      # đổi model ở đây
+AI_MODEL=claude-opus-5-6      # đổi model ở đây
 AI_EFFORT=low
 ```
 
@@ -127,7 +127,7 @@ memlog kiến trúc; `--model` để đo model khác:
 
 ```
 uv run python -m app.integrations.ai.latency --memlog
-uv run python -m app.integrations.ai.latency --model claude-sonnet-5-5
+uv run python -m app.integrations.ai.latency --model claude-sonnet-5-6
 ```
 
 Đánh giá trên bộ mẫu gán nhãn (`tests/fixtures/ai/`, xem `CREDITS.md`), ghi kết quả vào `model_run`:

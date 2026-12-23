@@ -242,7 +242,7 @@ def test_chon_nha_cung_cap_theo_cau_hinh() -> None:
     assert resolve_provider(keyed) == "anthropic"
     assert isinstance(build_llm(Settings(_env_file=None, ai_provider="fake")), FakeLlm)
     llm = build_llm(keyed)
-    assert isinstance(llm, AnthropicLlm) and llm.model == "claude-opus-5-5"
+    assert isinstance(llm, AnthropicLlm) and llm.model == "claude-opus-5-6"
     assert llm._client.max_retries == 0
     with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
         build_llm(Settings(_env_file=None, ai_provider="anthropic"))
@@ -281,11 +281,11 @@ def _client(result):
 
 def test_anthropic_gui_dung_tham_so_va_doc_json() -> None:
     client, sent = _client(_response('{"parked_ok": false, "reason": "Xe đổ nghiêng"}'))
-    llm = AnthropicLlm(api_key="sk-test", model="claude-opus-5-5", client=client)
+    llm = AnthropicLlm(api_key="sk-test", model="claude-opus-5-6", client=client)
     v = run(llm.check_return_photo(photo("r16-fail.jpg")))
     assert v.verdict == "fail" and v.meta.provider == "anthropic"
     params = sent.calls[0]
-    assert params["model"] == "claude-opus-5-5"
+    assert params["model"] == "claude-opus-5-6"
     assert params["timeout"] == 10.0
     assert params["output_config"]["effort"] == "low"
     assert params["output_config"]["format"] == {

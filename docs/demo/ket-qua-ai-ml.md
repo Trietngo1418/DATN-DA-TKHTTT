@@ -1,7 +1,7 @@
 # Kết quả AI và học máy
 
 Bảng số liệu cho báo cáo đồ án (story 15.3, phần 15.4). Phần học máy điền từ lần chạy
-`report` ngày 15/12/2026. Phần AI tạo sinh đo cùng ngày bằng model thật, trừ dòng ảnh Báo hỏng còn
+`report` ngày 15/12/2026. Phần AI tạo sinh đo ngày 23/12/2026 bằng model thật, trừ dòng ảnh Báo hỏng còn
 chờ đủ ảnh chụp. Mỗi ô kèm `run_id`
 của lần chạy đó, để số trong báo cáo khớp với số trên màn quản trị.
 
@@ -64,17 +64,17 @@ Gammerman và Shafer, 2005; Lei và cộng sự, 2018). Lượt dự báo giữ 
 
 ## AI tạo sinh
 
-Đo ngày 15/12/2026 bằng `claude-opus-5-5`, mức suy luận `low`. Không có khóa thì `get_llm()` trả về
+Đo ngày 23/12/2026 bằng `claude-opus-5-6`, mức suy luận `low`, không ghi `model_run` (`--no-db`). Không có khóa thì `get_llm()` trả về
 `FakeLlm`, bản giả đọc nhãn từ tên tệp nên luôn được 100%: số đó không phải số đo AI, không điền vào
 đây.
 
 | Chỉ số | Yêu cầu | Ngưỡng | Số mẫu | Kết quả | Đạt | Model, phiên bản prompt | `run_id` |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Phân loại ảnh Báo hỏng đúng loại lỗi | FR-42, NFR-21 | ≥ 70% | 22/30 ảnh chụp, giấy phép mở | 95,5% (21/22) | Trên ngưỡng, còn thiếu 8 ảnh | `claude-opus-5-5`; prompt `classify_damage_photo` v1 | `eval:llm.damage:20261215T074826:f166a1` |
-| Chấm Ảnh trả xe đúng đạt/không đạt | FR-47, NFR-21 | ≥ 70% | 30 ảnh tổng hợp, không phải ảnh chụp | 100% (30/30) | Đạt trên ảnh tổng hợp | `claude-opus-5-5`; prompt `check_return_photo` v1 | `eval:llm.return:20261215T062941:354442` |
-| Chấm Ảnh đội mũ đúng có/không mũ | FR-48, NFR-21 | ≥ 70% | 30 ảnh tổng hợp, không phải ảnh chụp | 100% (30/30) | Đạt trên ảnh tổng hợp | `claude-opus-5-5`; prompt `check_helmet_photo` v1 | `eval:llm.helmet:20261215T062957:481f01` |
-| Phân loại khiếu nại Cước đúng loại | FR-50 | ≥ 70% | 30 khiếu nại soạn tay | 96,7% (29/30) | Đạt | `claude-opus-5-5`; prompt `triage_complaint` v2 | `eval:llm.complaint:20261215T062920:3aa926` |
-| Tóm tắt khiếu nại không bịa số | FR-50 | 30/30 | 30 khiếu nại soạn tay | 30/30 | Đạt | `claude-opus-5-5`; prompt `triage_complaint` v2 | `eval:llm.complaint:20261215T062920:3aa926` |
+| Phân loại ảnh Báo hỏng đúng loại lỗi | FR-42, NFR-21 | ≥ 70% | 22/30 ảnh chụp, giấy phép mở | 95,5% (21/22) | Trên ngưỡng, còn thiếu 8 ảnh | `claude-opus-5-6`; prompt `classify_damage_photo` v1 | không ghi |
+| Chấm Ảnh trả xe đúng đạt/không đạt | FR-47, NFR-21 | ≥ 70% | 30 ảnh tổng hợp, không phải ảnh chụp | 100% (30/30) | Đạt trên ảnh tổng hợp | `claude-opus-5-6`; prompt `check_return_photo` v1 | không ghi |
+| Chấm Ảnh đội mũ đúng có/không mũ | FR-48, NFR-21 | ≥ 70% | 30 ảnh tổng hợp, không phải ảnh chụp | 100% (30/30) | Đạt trên ảnh tổng hợp | `claude-opus-5-6`; prompt `check_helmet_photo` v1 | không ghi |
+| Phân loại khiếu nại Cước đúng loại | FR-50 | ≥ 70% | 30 khiếu nại soạn tay | 96,7% (29/30) | Đạt | `claude-opus-5-6`; prompt `triage_complaint` v3 | không ghi, ba lượt cho cùng kết quả |
+| Tóm tắt khiếu nại không bịa số | FR-50 | 30/30 | 30 khiếu nại soạn tay | 30/30 | Đạt | `claude-opus-5-6`; prompt `triage_complaint` v3 | không ghi, ba lượt cho cùng kết quả |
 
 Ảnh tổng hợp là hình vẽ đơn giản, dễ hơn ảnh chụp ngoài bãi. Vì vậy 100% ở hai dòng ảnh chỉ cho thấy
 đường gọi AI và cách chấm chạy đúng, chưa nói được độ đúng với ảnh người dùng chụp.
@@ -87,8 +87,8 @@ Gammerman và Shafer, 2005; Lei và cộng sự, 2018). Lượt dự báo giữ 
   gì về độ đúng với lỗi phanh.
 - Chỉ một ảnh là scooter điện, còn lại là xe đạp hoặc phụ tùng xe đạp, không phải xe của hệ thống.
 
-Ảnh chấm sai là `d25`: xe đạp bị xe buýt cán, nhãn gãy vỡ, AI xếp vào lốp và vành. Mức nặng nhẹ đúng
-19/22; ba ảnh lệch đều do AI báo nặng cho lỗi nhãn nhẹ.
+Ảnh chấm sai là `d05`: lỗi lốp nhẹ, AI xếp vào loại khác. Đúng cả loại lỗi lẫn mức nặng nhẹ 19/22; `d01` và `d18`
+đúng loại nhưng AI báo nặng cho lỗi nhãn nhẹ.
 
 Khiếu nại bị chấm khác nhãn là `kn-09`: "Tôi đã đỗ xe vào bãi và bấm kết thúc nhưng đồng hồ vẫn chạy
 thêm một lúc lâu". Nhãn là tính sai thời gian, AI xếp vào không kết thúc được chuyến. Câu này đọc theo
@@ -109,19 +109,19 @@ xe và Ảnh đội mũ chấm trên ảnh tổng hợp cho tới khi có ảnh 
 
 | Việc | Yêu cầu | Ngưỡng | Trung vị | Chậm nhất | Đạt |
 | --- | --- | --- | --- | --- | --- |
-| Chatbot trả lời | NFR-18 | ≤ 5 giây | 1,78 giây | p95 2,33 giây | Đạt |
-| Phân loại ảnh Báo hỏng | NFR-18 | ≤ 10 giây | 2,35 giây | 3,38 giây | Đạt |
-| Chấm Ảnh trả xe | NFR-18 | ≤ 10 giây | 1,96 giây | 3,79 giây | Đạt |
-| Chấm Ảnh đội mũ | NFR-18 | ≤ 10 giây | 1,77 giây | 3,01 giây | Đạt |
-| Phân loại và tóm tắt khiếu nại Cước | FR-50 | ≤ 10 giây | 2,21 giây | 3,34 giây | Đạt |
+| Chatbot trả lời | NFR-18 | ≤ 5 giây | 1,66 giây | p95 2,53 giây | Đạt |
+| Phân loại ảnh Báo hỏng | NFR-18 | ≤ 10 giây | 1,72 giây | 2,58 giây | Đạt |
+| Chấm Ảnh trả xe | NFR-18 | ≤ 10 giây | 1,43 giây | 1,80 giây | Đạt |
+| Chấm Ảnh đội mũ | NFR-18 | ≤ 10 giây | 1,52 giây | 2,00 giây | Đạt |
+| Phân loại và tóm tắt khiếu nại Cước | FR-50 | ≤ 10 giây | 1,97 giây | 2,78 giây | Đạt |
 
-Chatbot đo 20 câu hỏi mẫu. Chatbot đổi từ `claude-opus-5-5` sang `claude-sonnet-5-5` ngày 15/12/2026 theo quyết định của người
-làm đồ án. Cùng 20 câu hỏi với prompt v2, Opus cho trung vị 2,25 giây, p95 3,65 giây.
+Chatbot đo 20 câu hỏi mẫu bằng `claude-sonnet-5-6` ngày 23/12/2026. Lần đo 15/12/2026 bằng `claude-sonnet-5-5` cho trung
+vị 1,78 giây, p95 2,33 giây.
 
 ### Chi phí và chặn lạm dụng của chatbot
 
 Một câu hỏi tốn trung bình khoảng 2.265 token vào và 108 token ra (đo 3 câu, chưa có lịch sử trò
-chuyện). Theo giá `claude-sonnet-5-5` ngày 15/12/2026 là 2 USD và 10 USD một triệu token, một câu hết
+chuyện, đo ngày 15/12/2026 bằng `claude-sonnet-5-5`). `claude-sonnet-5-6` cùng giá, là 2 USD và 10 USD một triệu token, một câu hết
 khoảng 0,006 USD. Câu hỏi có kèm lịch sử trò chuyện tốn nhiều hơn.
 
 Các mức chặn: chỉ trả lời về việc thuê xe, câu ngoài lề nhận đúng một câu từ chối; mỗi câu hỏi tối đa
@@ -132,11 +132,11 @@ nhập bằng tài khoản Người thuê.
 
 | Mục | Giá trị |
 | --- | --- |
-| Ngày chạy | 15/12/2026 |
+| Ngày chạy | Học máy 15/12/2026, AI tạo sinh 23/12/2026 |
 | Seed dữ liệu, ngày kết thúc lịch sử | 20261214, kiểm lùi seed 20261214–20261223; lịch sử hồ sơ `ml` đến hết 13/12/2026 |
 | Seed mô hình | 20261214 |
-| Model AI, mức suy luận | `claude-opus-5-5` cho ảnh và khiếu nại (`AI_MODEL`), `claude-sonnet-5-5` cho chatbot (`AI_CHAT_MODEL`), mức `low` (`AI_EFFORT`) |
-| Phiên bản prompt từng tác vụ | `classify_damage_photo` v1, `check_return_photo` v1, `check_helmet_photo` v1, `triage_complaint` v2, `chat` v3 |
+| Model AI, mức suy luận | `claude-opus-5-6` cho ảnh và khiếu nại (`AI_MODEL`), `claude-sonnet-5-6` cho chatbot (`AI_CHAT_MODEL`), mức `low` (`AI_EFFORT`) |
+| Phiên bản prompt từng tác vụ | `classify_damage_photo` v1, `check_return_photo` v1, `check_helmet_photo` v1, `triage_complaint` v3, `chat` v3 |
 | Luật sinh dữ liệu | `docs/du-lieu-lich-su-hoc-may.md` |
 | Commit của mã | `7d03390` |
 | Lệnh | `uv run python -m app.ml.eval report --no-db` (18 giây). Chạy hai lần, số giống hệt |

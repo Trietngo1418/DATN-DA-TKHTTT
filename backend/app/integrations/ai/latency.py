@@ -1,6 +1,6 @@
 """Đo độ trễ thật của cổng AI (story 9.1; NFR-18, Câu hỏi mở 4 của spine).
 
-Chạy: `uv run python -m app.integrations.ai.latency [--model claude-sonnet-5-5] [--memlog]`
+Chạy: `uv run python -m app.integrations.ai.latency [--model claude-sonnet-5-6] [--memlog]`
 
 Gửi lần lượt 20 câu hỏi chatbot mẫu và 10 ảnh mẫu (trộn ba loại chấm ảnh) qua adapter thật,
 in trung vị và p95 của `chat` so với mốc 5 giây, của các hàm ảnh so với mốc 10 giây.

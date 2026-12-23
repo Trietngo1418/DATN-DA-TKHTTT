@@ -133,7 +133,7 @@ def thu_anthropic(key: str, env: dict[str, str]) -> str | None:
     code, _, body = goi(
         "https://api.anthropic.com/v1/messages",
         data={
-            "model": env.get("AI_MODEL") or "claude-opus-5-5",
+            "model": env.get("AI_MODEL") or "claude-opus-5-6",
             "max_tokens": 16,
             "messages": [{"role": "user", "content": "ping"}],
         },
