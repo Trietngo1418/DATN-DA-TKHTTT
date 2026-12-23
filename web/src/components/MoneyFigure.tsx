@@ -7,8 +7,9 @@ import { cn } from "@/lib/utils";
 
 type MoneyFigureProps = {
   amount: number;
-  /** Dòng cách tính, ví dụ từ `formatFareBreakdown`. Bắt buộc theo DESIGN.md. */
-  breakdown: string;
+  /** Dòng cách tính, ví dụ từ `formatFareBreakdown`. Bỏ trống khi cách tính là các dòng riêng ngay
+   *  bên dưới (màn Kết thúc chuyến) hoặc chuyến chưa xong. */
+  breakdown?: string;
   label?: string;
   /** Tên của số cho trình đọc màn hình khi không có nhãn hiện ra. */
   srLabel?: string;
@@ -43,15 +44,19 @@ export function MoneyFigure({
       ) : srLabel ? (
         <figcaption className="sr-only">{srLabel}</figcaption>
       ) : null}
-      <p className={cn("text-pretty text-body-sm text-ink-secondary num", label ? "mt-1" : "mt-3")}>
-        {breakdown.split(" + ").map((part, i) => (
-          // Chỗ ngắt dòng chỉ nằm giữa các vế, không giữa số và đơn vị.
-          <Fragment key={part}>
-            {i > 0 ? " + " : null}
-            <span className="whitespace-nowrap">{part}</span>
-          </Fragment>
-        ))}
-      </p>
+      {breakdown ? (
+        <p
+          className={cn("text-pretty text-body-sm text-ink-secondary num", label ? "mt-1" : "mt-3")}
+        >
+          {breakdown.split(" + ").map((part, i) => (
+            // Chỗ ngắt dòng chỉ nằm giữa các vế, không giữa số và đơn vị.
+            <Fragment key={part}>
+              {i > 0 ? " + " : null}
+              <span className="whitespace-nowrap">{part}</span>
+            </Fragment>
+          ))}
+        </p>
+      ) : null}
     </figure>
   );
 }

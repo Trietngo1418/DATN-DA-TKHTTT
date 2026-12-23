@@ -93,6 +93,17 @@ async def _route(
         return None
 
 
+async def _first_route(
+    session: AsyncSession, vehicle_id: uuid.UUID, st: catalog_repo.StationAdminRow
+) -> Route | None:
+    """Tuyến lúc chưa đi. Trả về đúng Bãi Xe đang đỗ là đi một vòng: không có tuyến gợi ý, km tính
+    theo thực tế (tuyến "tới chỗ đang đứng" chỉ dài vài mét, cước sẽ thiếu)."""
+    at = await session.scalar(select(Vehicle.station_id).where(Vehicle.id == vehicle_id))
+    if at == st.id:
+        return None
+    return await _route(session, await positions.vehicle_position(session, vehicle_id), st)
+
+
 async def _estimate_fare(
     session: AsyncSession, user: CurrentUser, vehicle_type: str, route: Route
 ) -> Fare | None:
@@ -111,7 +122,7 @@ async def estimate(
     """Tuyến và Cước ước tính từ Xe tới Bãi điểm đến. Không có tuyến thì `route`, `fare` là None."""
     v = await service._vehicle(session, vehicle_code, None)
     st = await destination(session, v.id, v.vehicle_type, station_id)
-    route = await _route(session, await positions.vehicle_position(session, v.id), st)
+    route = await _first_route(session, v.id, st)
     fare = await _estimate_fare(session, user, v.vehicle_type, route) if route else None
     return Plan(st.id, st.name, route, fare)
 
@@ -130,7 +141,7 @@ async def save_plan(
     route, fare = None, None
     if station_id is not None:
         st = await destination(session, vehicle.id, vehicle.vehicle_type, station_id)
-        route = await _route(session, await positions.vehicle_position(session, vehicle.id), st)
+        route = await _first_route(session, vehicle.id, st)
         if route is not None:
             fare = await _estimate_fare(session, user, vehicle.vehicle_type, route)
     session.add(

@@ -14,7 +14,7 @@ import { TOPUP_RESULT_TEXT as T } from "@/copy/wallet";
 import { nextPollMs, TOPUP_POLL_LIMIT_MS } from "@/lib/topup";
 import { topupAgainAfterPaid } from "@/lib/wallet";
 import { AppPage } from "./AppPage";
-import { TOPUP_PATH } from "./RenterDock";
+import { APP_PATHS } from "./paths";
 
 function Actions({ children }: { children: ReactNode }) {
   return <div className="mt-8 flex flex-col gap-3 sm:flex-row">{children}</div>;
@@ -117,7 +117,7 @@ export default function TopupResult() {
         />
         <Actions>
           {again !== null ? (
-            <LinkButton to={`${TOPUP_PATH}?so-tien=${again}`} variant="primary">
+            <LinkButton to={`${APP_PATHS.topup}?so-tien=${again}`} variant="primary">
               {T.again}
             </LinkButton>
           ) : (
@@ -138,7 +138,7 @@ export default function TopupResult() {
       T.failedHeadline,
       <span role="status">{T.failedLede(o.amount)}</span>,
       <Actions>
-        <LinkButton to={TOPUP_PATH} variant="primary">
+        <LinkButton to={APP_PATHS.topup} variant="primary">
           {T.again}
         </LinkButton>
         <LinkButton to="/app/vi" variant="ghost">

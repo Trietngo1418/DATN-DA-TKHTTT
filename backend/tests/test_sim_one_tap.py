@@ -191,7 +191,7 @@ def test_tuyen_dung_ngoai_bai_thi_xe_van_chay_han_vao_bai(
     assert len(near) == 2
 
 
-def test_chuyen_khong_chon_diem_den_thi_khong_gui_tuyen(run_db, now_clock, rec) -> None:
+def test_mo_khoa_thieu_diem_den_thi_bi_tu_choi_khong_gui_lenh(run_db, now_clock, rec) -> None:
     async def body(sm):
         await seed_all(sm, KEY)
         sim_mqtt.install(_NoBridge(), sm)
@@ -200,9 +200,10 @@ def test_chuyen_khong_chon_diem_den_thi_khong_gui_tuyen(run_db, now_clock, rec) 
             await _fund(sm, u, 50_000)
             v = await _vehicle(sm)
             async with client_for(sm) as c:
-                await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=bearer(u))
-                await _ack_last(sm, rec, v)
+                r = await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=bearer(u))
                 await asyncio.sleep(0.2)
+                assert r.status_code == 422
+                assert flow._cmds(rec, v) == []
         finally:
             sim_mqtt.uninstall()
 
@@ -253,7 +254,7 @@ def test_xe_ao_tua_nhanh_van_cong_du_km(run_db, now_clock, rec) -> None:
         lon, lat = await _station_of(sm, v)
         sim_mqtt.install(_NoBridge(), sm)
         async with client_for(sm) as c, api_client(sm, as_admin=True) as admin:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await flow._go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             # ~333 m mỗi 10 giây (120 km/h): chạy thường là bước nhảy GPS, bị bỏ.
             now_clock.advance(timedelta(seconds=10))

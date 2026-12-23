@@ -44,6 +44,8 @@ export type MapStation = {
   short?: boolean;
   /** Có thì ghim quản trị vẽ bảng số của bản đồ đội xe thay cho số đỗ trên sức chứa. */
   board?: StationBoard;
+  /** Có thì ghim là chấm mực kèm tên bãi bên cạnh (app người thuê): `me` chỗ lấy xe, `to` nơi đến. */
+  label?: { text: string; tone: "me" | "to" | "plain" };
 };
 
 export type MapViewState = { center: LngLat; zoom: number };

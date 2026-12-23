@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { stubRenter, tapCentre, unlockFromCard, vehicle } from "./renterStubs";
+import { goToN1, stubRenter, unlockRequest, vehicle } from "./renterStubs";
 
 // Story 9.4: xe đạp điện có thêm bước chụp Ảnh đội mũ nên được tới 4 lần chạm (EXPERIENCE.md).
 // Máy ảnh giả của Chromium cho màn chụp.
@@ -11,7 +11,7 @@ test.use({
 });
 
 test.describe("NFR-02 mở khóa xe đạp điện trong tối đa 4 lần chạm", () => {
-  test("mở khóa N-07 (e_bike) từ bản đồ trong tối đa 4 lần chạm", async ({ page }) => {
+  test("quét QR trên N-07 (e_bike) rồi mở khóa trong tối đa 4 lần chạm", async ({ page }) => {
     const v = vehicle("N-07", "e_bike");
     await stubRenter(page, v);
     await page.route("**/api/v1/me/unlock-checks", (r) =>
@@ -30,21 +30,13 @@ test.describe("NFR-02 mở khóa xe đạp điện trong tối đa 4 lần chạ
         },
       }),
     );
-    await page.goto("/app");
-    await expect(page.locator("html")).toHaveAttribute("data-map-idle", "1", { timeout: 30_000 });
-    const sent = page.waitForRequest(
-      (r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/v1/me/unlocks",
-    );
+    await page.goto("/app/x/ma-qr-tren-xe");
+    const sent = unlockRequest(page);
     let taps = 1;
-    await expect(async () => {
-      await tapCentre(page);
-      await expect(page.getByRole("region", { name: "Thẻ xe N-07" })).toBeVisible({
-        timeout: 800,
-      });
-    }).toPass({ timeout: 10_000 });
+    await goToN1(page);
     taps += 1;
-    await unlockFromCard(page, "N-07");
-    await expect(page).toHaveURL(/\/app\/mu\/N-07$/);
+    await page.getByRole("button", { name: "Mở khóa N-07" }).click();
+    await expect(page).toHaveURL(/\/app\/mu\/N-07\?den=st-2$/);
     // Chờ máy ảnh giả có khung hình (không phải một lần chạm).
     await page.waitForFunction(() => (document.querySelector("video")?.videoWidth ?? 0) > 0);
     taps += 1;

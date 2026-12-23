@@ -197,7 +197,11 @@ def test_vao_bao_tri_bi_chan_khi_xe_co_chuyen_hoac_lenh_mo_chuyen_dang_cho(
             st = next(x for x in await catalog_repo.list_stations(s) if x.id == v.station_id)
         url = f"/api/v1/staff/vehicles/{v.id}"
         async with client_for(sm) as c:
-            r = await c.post("/api/v1/me/unlocks", json={"vehicle_code": "N-05"}, headers=hu)
+            r = await c.post(
+                "/api/v1/me/unlocks",
+                json={"vehicle_code": "N-05", "destination_station_id": str(st.id)},
+                headers=hu,
+            )
             assert r.status_code == 202, r.text
             # Lệnh mở chuyến đang chờ: Xe đã giữ cho Người thuê.
             r = await c.post(f"{url}/maintenance", json={"action": "enter"}, headers=ho)

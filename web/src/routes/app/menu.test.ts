@@ -7,7 +7,7 @@ import { RENTER_MENU, RENTER_PATHS, sectionOf } from "./menu";
 describe("menu ảnh đại diện", () => {
   it("đủ 7 mục đúng thứ tự, Đăng xuất ở cuối", () => {
     expect([...RENTER_MENU.map((k) => RENTER_MENU_TEXT[k]), RENTER_MENU_TEXT.signOut]).toEqual([
-      "Lịch sử chuyến",
+      "Chuyến",
       "Ví",
       "Khiếu nại và báo hỏng",
       "Bảng giá",

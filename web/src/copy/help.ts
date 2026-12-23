@@ -4,7 +4,6 @@ import { ACCOUNT_BRAND } from "./account";
 export const HELP_TEXT = {
   documentTitle: `Trợ giúp · ${ACCOUNT_BRAND}`,
   headline: "Trợ giúp",
-  lede: "Hỏi về giá, cách thuê, trả xe, số dư hay chuyến gần đây.",
   suggestionsLabel: "Câu hỏi hay gặp",
   suggestions: [
     "Số dư của tôi bao nhiêu?",
@@ -21,6 +20,7 @@ export const HELP_TEXT = {
   rateLimited: "Bạn chờ một phút rồi hỏi tiếp nhé.",
   dailyLimited: "Hôm nay bạn hỏi đủ số câu rồi, mai hỏi tiếp nhé.",
   inputLabel: "Câu hỏi của bạn",
+  placeholder: "Hỏi về giá, ví, trả xe",
   remaining: (n: number) => `Còn ${n} ký tự`,
   send: "Gửi",
   /** Lối Báo hỏng khi câu trả lời hay câu hỏi nhắc mã xe. */

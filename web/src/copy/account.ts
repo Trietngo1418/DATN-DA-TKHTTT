@@ -154,8 +154,6 @@ export const SIGN_OUT_TEXT = {
 
 export const SHELL_TEXT = {
   signIn: "Đăng nhập",
-  openMenu: (name: string) => `Mở menu tài khoản của ${name}`,
-  menuTitle: "Menu tài khoản",
   close: "Đóng menu",
   bell: "Thông báo",
   unread: (n: number) => `${n} thông báo chưa đọc`,
@@ -166,7 +164,7 @@ export const SHELL_TEXT = {
 
 /** Bảy mục menu ảnh đại diện (UX-DR25, UX-DR28), đúng thứ tự trong EXPERIENCE.md. */
 export const RENTER_MENU_TEXT = {
-  trips: "Lịch sử chuyến",
+  trips: "Chuyến",
   wallet: "Ví",
   support: "Khiếu nại và báo hỏng",
   tariffs: "Bảng giá",
@@ -181,7 +179,6 @@ export const RAIL_TEXT = {
   nav: "Điều hướng app người thuê",
   home: "Về trang mở đầu",
   map: "Bản đồ xe",
-  riding: "Đang đi",
   profile: "Hồ sơ",
   balance: (money: string) => `số dư ${money}`,
   debt: (money: string) => `nợ ${money}`,
@@ -218,6 +215,5 @@ export const CHANGE_PASSWORD_TEXT = {
   submit: "Đổi mật khẩu",
   submitting: "Đang đổi",
   done: "Đã đổi mật khẩu. Máy này vẫn đăng nhập, các máy khác đã thoát.",
-  backProfile: "Về hồ sơ",
   backAdmin: "Về web quản trị",
 } as const;

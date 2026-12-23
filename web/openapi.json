@@ -67,6 +67,59 @@
         }
       }
     },
+    "/api/v1/public/stations/{station_id}/ways": {
+      "get": {
+        "tags": [
+          "discovery"
+        ],
+        "summary": "Đường từ một Bãi tới các Bãi khác, cho màn chọn nơi đến (FR-11)",
+        "operationId": "station_ways_api_v1_public_stations__station_id__ways_get",
+        "parameters": [
+          {
+            "name": "station_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Station Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StationWaysOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu sai kiểu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Lỗi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/tariffs": {
       "get": {
         "tags": [
@@ -11278,6 +11331,18 @@
             "title": "Destination Changed",
             "description": "Đã chọn hay đổi điểm đến giữa Chuyến"
           },
+          "estimated_fare": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Fare",
+            "description": "Cước app báo trước lúc mở khóa; null khi không có tuyến hay đã đổi điểm đến"
+          },
           "station": {
             "anyOf": [
               {
@@ -18588,6 +18653,65 @@
         ],
         "title": "StationSpotOut"
       },
+      "StationWayOut": {
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "title": "Station Id"
+          },
+          "length_m": {
+            "type": "integer",
+            "title": "Length M"
+          },
+          "duration_s": {
+            "type": "integer",
+            "title": "Duration S"
+          },
+          "line": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Line",
+            "description": "Toạ độ [lon, lat] theo thứ tự đi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "station_id",
+          "length_m",
+          "duration_s",
+          "line"
+        ],
+        "title": "StationWayOut"
+      },
+      "StationWaysOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StationWayOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "StationWaysOut",
+        "description": "Đường đi từ một Bãi tới các Bãi còn lại; Bãi nào chưa tìm được đường thì vắng mặt."
+      },
       "StepIn": {
         "properties": {
           "action": {
@@ -19247,6 +19371,18 @@
             ],
             "title": "End Station Name"
           },
+          "estimated_fare": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Fare",
+            "description": "Cước app báo trước lúc mở khóa; null khi không có tuyến hay đã đổi điểm đến"
+          },
           "billed_by_route": {
             "type": "boolean",
             "title": "Billed By Route",
@@ -19617,17 +19753,10 @@
             "title": "Qr Token"
           },
           "destination_station_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "format": "uuid",
             "title": "Destination Station Id",
-            "description": "Bãi điểm đến chọn trước (tùy chọn, FR-11)"
+            "description": "Bãi điểm đến; bắt buộc: chọn nơi đến rồi mới mở khóa (FR-11, 23/12)"
           },
           "helmet_check_id": {
             "anyOf": [
@@ -19644,6 +19773,9 @@
           }
         },
         "type": "object",
+        "required": [
+          "destination_station_id"
+        ],
         "title": "UnlockIn"
       },
       "UserRole": {

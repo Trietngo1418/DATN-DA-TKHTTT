@@ -26,7 +26,14 @@ import {
 import { type DropPlace, installVehicleDrag } from "./dragVehicle";
 import { Glide } from "./glide";
 import { ensureMapRuntime } from "./protocol";
-import { placePins, stationBoardPin, stationPin, vehicleTag } from "./stations";
+import {
+  labelPin,
+  placeLabels,
+  placePins,
+  stationBoardPin,
+  stationPin,
+  vehicleTag,
+} from "./stations";
 import { buildStyle, cssTokenColor, TILE_BOUNDS } from "./style";
 import type { MapStation, MapVehicle, MapViewState, StationTag } from "./types";
 import { addDotImages, nearestHit, vehicleFeatures } from "./vehicles";
@@ -460,9 +467,10 @@ export function MapView({
               (id) => onSelect.current?.(id),
               s.id,
             )
-          : stationPin(s, mode),
-        anchor: "bottom",
-        offset: [0, -16],
+          : s.label
+            ? labelPin(s, onStation.current ? () => onStation.current?.(s.id) : undefined)
+            : stationPin(s, mode),
+        ...(s.label ? { anchor: "center" as const } : { anchor: "bottom", offset: [0, -16] }),
       })
         .setLngLat(s.position)
         .addTo(map),
@@ -479,6 +487,20 @@ export function MapView({
     const boards = stations.some((s) => s.board);
     // Ghim nằm ngay trên vòng xe của bãi, không đè lên chấm: nhấc theo bán kính bãi đổi ra px ở mức phóng hiện tại.
     const lift = () => {
+      if (stations.some((s) => s.label)) {
+        const texts = markers.current.map((m) =>
+          m.getElement().querySelector<HTMLElement>("[data-pin-text]"),
+        );
+        const sides = placeLabels(
+          stations.map((s, i) => ({ ...map.project(s.position), w: texts[i]?.offsetWidth ?? 0 })),
+          map.getContainer().clientWidth,
+        );
+        texts.forEach((t, i) => {
+          t?.classList.toggle("left-5", sides[i] === "right");
+          t?.classList.toggle("right-5", sides[i] === "left");
+        });
+        return;
+      }
       const mPerPx =
         (40_075_016.686 * Math.cos((map.getCenter().lat * Math.PI) / 180)) /
         (512 * 2 ** map.getZoom());

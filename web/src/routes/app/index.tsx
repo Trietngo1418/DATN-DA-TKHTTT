@@ -1,576 +1,307 @@
-// Bản đồ xe (màn NT-01, NT-02): bản đồ phủ màn ở Cơ sở N, chấm theo Loại xe, ghim P kèm số xe sẵn sàng,
-// bộ lọc "Tất cả" + ba Loại xe kèm số xe, chạm chấm mở thẻ xe. Dữ liệu từ API công khai, làm mới mỗi
-// 10 giây. Thanh trên theo Nav Pill của style gốc: tên dịch vụ trên viên thuốc trắng, góc phải là
-// AccountBar. Khách (story 4.4): thẻ xe có nút "Đăng nhập để thuê xe". Người thuê (story 4.5): giá theo
-// loại của mình, thẻ số dư có lối nạp tiền ở đáy. Link QR trên xe `/app/x/<qr_token>` mở bản đồ với
-// thẻ của đúng xe đó (xe không còn cho thuê thì thẻ nói lý do và có nút "Chọn xe khác").
-// Thẻ xe của Người thuê (audit 21/12, quyết định 4): hai nút viền "Giữ xe 10 phút", "Chọn điểm đến"
-// và một nút tô đầy "Quét để mở khóa" mở màn quét; không còn nút mở khóa một chạm (mở khóa phải đứng
-// cạnh xe), kể cả xe đang giữ: màn quét khi đó chỉ nhận đúng xe đang giữ. Đáy bản đồ có dải Xe đang
-// giữ và nút lớn "Quét để mở khóa"; đang có Chuyến mở thì nút đưa về màn Chuyến. Mất mạng thì nút quét
-// tắt, thẻ kèm câu mất mạng.
-// Laptop từ 1024px (story 4.18): thanh bên trái thay menu, bản đồ trong khung bo lớn; cột trái là
-// danh sách xe gom theo bãi kèm ô nhập mã để mở khóa, mở thẻ xe thì cột thu thành dải hẹp; thẻ xe
-// nằm bên phải, nút chính của thẻ là ô nhập mã chỉ nhận mã của xe đang xem. Laptop không quét được nên
-// xe đang giữ có nút "Mở khóa N-05", không bắt gõ lại mã (audit C1).
+// Bước 1 của luồng thuê xe (23/12, bản thử user duyệt): mở app là gặp "Bạn muốn đi đâu?". Trên là bản
+// đồ với tên từng bãi (bấm bãi là chọn nơi đến), dưới là danh sách nơi đến kèm quãng đường, nơi ở Cơ
+// sở khác đứng riêng. Chọn xong sang bước chọn xe (`Pick.tsx`); không có đường nào mở khóa mà bỏ qua
+// nơi đến. Đứng cạnh xe thì quét trước: màn này hỏi tiếp nơi đến cho đúng chiếc đó (`?xe=`, link QR
+// trên xe `/app/x/<qr_token>`). Xe đang giữ cũng vậy. Đang có Chuyến thì mục "Đi xe" là chuyến đó.
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { useSession } from "@/api/account";
-import { ApiError } from "@/api/client";
-import { usePublicMap, usePublicTariffs } from "@/api/queries";
+import { usePublicMap } from "@/api/queries";
 import {
   refreshReservation,
   useCancelReservation,
   useCurrentReservation,
-  useReserve,
+  usePublicVehicle,
   useVehicleByQr,
 } from "@/api/renter";
-import { useCurrentTrip } from "@/api/trips";
-import { BrandMark } from "@/components/BrandMark";
+import { useCurrentTrip, useStationWays } from "@/api/trips";
 import { Button } from "@/components/Button";
-import { FilterChips } from "@/components/FilterChips";
 import { Icon } from "@/components/Icon";
-import { NavRow } from "@/components/NavRow";
-import { errorText } from "@/copy/errors";
-import { BRAND } from "@/copy/landing";
-import { GUEST_MAP_TEXT as T } from "@/copy/map";
+import { ListSkeleton, LoadError } from "@/components/LoadState";
+import { GUEST_MAP_TEXT } from "@/copy/map";
 import {
   DAMAGE_CARD_TEXT,
   QR_UNAVAILABLE_TEXT,
-  RENTER_MAP_TEXT as R,
+  RENTER_MAP_TEXT,
   RESERVE_TEXT,
   UNLOCK_TEXT,
 } from "@/copy/renter";
+import { RIDE_TEXT as T } from "@/copy/ride";
 import { MAP_TRIP_TEXT } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
-import { signInPath } from "@/lib/account";
-import { damageList } from "@/lib/damage";
-import { hasOpenDialog } from "@/lib/dialogStack";
-import { useOnline } from "@/lib/online";
-import { qrPath, qrTokenOf } from "@/lib/qr";
+import { formatWalkDistance } from "@/lib/format";
+import { qrTokenOf } from "@/lib/qr";
 import { formatCountdown } from "@/lib/reservation";
-import { takeRememberedUnlock } from "@/lib/unlock";
-import { cn } from "@/lib/utils";
-import type { VehicleType } from "@/lib/vehicleDot";
-import { vehicleGroups } from "@/lib/vehicleList";
+import { capFirst, type Lot, lotName, pickOrigin, placesFrom } from "@/lib/ride";
+import { normalizeVehicleCode, takeRememberedUnlock } from "@/lib/unlock";
 import { MapView } from "@/map/MapView";
-import {
-  countByType,
-  pricesFor,
-  toMapStations,
-  toMapVehicles,
-  toVehicleInfo,
-  vehicleInfo,
-} from "@/map/publicData";
-import { VehicleCard } from "@/map/VehicleCard";
-import { AccountBar, OFFLINE_ID } from "./AccountBar";
-import { APP_PATHS, damagePath, destinationPath, scanPath } from "./paths";
-import { BalanceCard, HeldPanel, useHoldCountdown } from "./RenterDock";
-import { RenterRail } from "./RenterRail";
-import { RenterVehicleCard } from "./RenterVehicleCard";
+import type { MapStation } from "@/map/types";
+import { AccountBar } from "./AccountBar";
+import { LotDialog } from "./LotDialog";
+import { APP_PATHS, homePath, pickPath } from "./paths";
+import { PlaceRow, RideShell } from "./RideShell";
 import { useUnlockFlow } from "./UnlockDialogs";
-import { prefetchVehicle3D, Vehicle3D } from "./Vehicle3D";
-import { CodeUnlock, VehicleListPanel, VehicleListStrip } from "./VehicleList";
+import { useArrive } from "./useArrive";
+import { useHoldCountdown } from "./useHoldCountdown";
+import { useOrigin } from "./useOrigin";
 
-type Filter = VehicleType | "all";
+const NO_VEHICLES: never[] = [];
 
-/** Chiều cao phần đầu trang đè lên bản đồ ở điện thoại (logo, chuông, bộ lọc Loại xe). */
-const TOP_CHROME_PX = 144;
+export default function RideHome() {
+  const renter = useSession().data?.role === "renter";
+  const trip = useCurrentTrip(renter).data ?? null;
+  if (trip) return <Navigate to={APP_PATHS.trip} replace />;
+  return <Home renter={renter} />;
+}
 
-export default function VehicleMap() {
+function Home({ renter }: { renter: boolean }) {
   const navigate = useNavigate();
-  const qrToken = qrTokenOf(useParams()["*"]);
-  const session = useSession();
-  const user = session.data;
-  const renter = user?.role === "renter" ? user : null;
-  const map = usePublicMap({ refetchMs: 10_000 });
-  const tariffs = usePublicTariffs();
-  const qr = useVehicleByQr(qrToken);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [selected, setSelected] = useState<string | null>(null);
-  const all = useMemo(() => (map.data ? toMapVehicles(map.data) : []), [map.data]);
-  const vehicles = useMemo(
-    () => (filter === "all" ? all : all.filter((v) => v.vehicleType === filter)),
-    [all, filter],
-  );
-  const stations = useMemo(() => (map.data ? toMapStations(map.data) : []), [map.data]);
-  const counts = useMemo(() => countByType(all), [all]);
-  const groups = useMemo(() => vehicleGroups(map.data?.vehicles ?? [], filter), [map.data, filter]);
-  const kind = renter?.renter_kind ?? "student";
-  const prices = useMemo(() => pricesFor(tariffs.data?.items ?? [], kind), [tariffs.data, kind]);
-
-  // Link QR: xe còn trên bản đồ thì chọn chấm của nó (một lần, khi đã có dữ liệu bản đồ); xe không còn
-  // cho thuê thì vẫn mở thẻ theo dữ liệu tra QR, kèm lý do. Đóng thẻ hay chọn xe khác thì về `/app`.
-  const qrApplied = useRef<string | null>(null);
-  useEffect(() => {
-    const code = qr.data?.code;
-    if (!code || !map.data || qrApplied.current === qrToken) return;
-    qrApplied.current = qrToken;
-    if (map.data.vehicles.some((v) => v.code === code && v.lon != null)) setSelected(code);
-  }, [qr.data, map.data, qrToken]);
-  // Quay về từ nạp tiền (hộp từ chối "Nạp 10.000đ"): mở lại thẻ của xe đang định mở, nếu xe còn
-  // trên bản đồ. Chỉ một lần mỗi lần vào bản đồ.
-  const restored = useRef(false);
-  useEffect(() => {
-    if (!renter || !map.data || qrToken || restored.current) return;
-    restored.current = true;
-    const code = takeRememberedUnlock();
-    if (code && map.data.vehicles.some((v) => v.code === code && v.lon != null)) setSelected(code);
-  }, [renter, map.data, qrToken]);
-  const leaveQr = () => {
-    if (qrToken) navigate("/app", { replace: true });
-  };
-  const select = (id: string | null) => {
-    setSelected(id);
-    if (id !== qr.data?.code) leaveQr();
-  };
-  const close = () => {
-    setSelected(null);
-    leaveQr();
-  };
-
-  // Đặt giữ (story 4.6): xe đã giữ biến mất khỏi bản đồ, panel ở đáy đếm ngược theo mốc server.
   const qc = useQueryClient();
-  const held = useCurrentReservation(!!renter);
+  const [params] = useSearchParams();
+  const qrToken = qrTokenOf(useParams()["*"]);
+  const map = usePublicMap({ refetchMs: 10_000 });
+  const lots = map.data?.stations;
+
+  // Nạp tiền xong thì về đúng bước chọn xe đang làm dở.
+  useEffect(() => {
+    if (!renter || qrToken) return;
+    const back = takeRememberedUnlock();
+    if (back?.startsWith("/app")) navigate(back, { replace: true });
+  }, [renter, qrToken, navigate]);
+
+  // Xe đã biết trước: vừa quét, hoặc đang giữ.
+  const qr = useVehicleByQr(qrToken);
+  const held = useCurrentReservation(renter);
   const hold = held.data ?? null;
-  const reserve = useReserve(qc);
   const cancel = useCancelReservation(qc);
   const left = useHoldCountdown(hold, held.dataUpdatedAt, () => refreshReservation(qc));
-  const unlock = useUnlockFlow({ enabled: !!renter, onPickOther: close });
-  const unlockHeld = (code: string, batteryPct?: number | null) => unlock.check(code, batteryPct);
-  const trip = useCurrentTrip(!!renter).data ?? null;
-  const online = useOnline();
-
-  const fromMap = selected && map.data ? vehicleInfo(map.data, selected) : null;
-  const qrVehicle = qrToken && qr.data && !selected ? qr.data : null;
-  const info = fromMap ?? (qrVehicle ? toVehicleInfo(qrVehicle) : null);
-  const heldThis = !!info && hold?.vehicle_code === info.code;
-  // Báo hỏng (story 7.3): lỗi nặng chưa xong thì xe vào bảo trì, thẻ mở từ QR nêu đúng lý do;
-  // lỗi nhẹ vẫn cho thuê, thẻ kèm ghi chú.
-  const raw = selected
-    ? map.data?.vehicles.find((v) => v.code === selected)
-    : (qrVehicle ?? undefined);
+  const asked = normalizeVehicleCode(params.get("xe") ?? "");
+  const code = qr.data?.code ?? asked ?? hold?.vehicle_code ?? "";
+  const byCode = usePublicVehicle(code);
+  const vehicle = code ? (qr.data ?? byCode.data ?? null) : null;
+  const heldThis = !!hold && hold.vehicle_code === code;
   const unavailable =
-    !fromMap && qrVehicle && !heldThis
-      ? qrVehicle.damage_major
+    vehicle && !heldThis && vehicle.status !== "available"
+      ? vehicle.damage_major
         ? DAMAGE_CARD_TEXT.major
-        : QR_UNAVAILABLE_TEXT[qrVehicle.status]
-      : "";
-  const minorDamage = damageList(raw?.damage_notes, DAMAGE_CARD_TEXT.kinds);
-  // Lỗi giữ xe chỉ thuộc về thẻ đang mở.
-  const reserveError =
-    reserve.error instanceof ApiError && reserve.variables === info?.code
-      ? errorText(reserve.error.code)
+        : QR_UNAVAILABLE_TEXT[vehicle.status]
       : null;
+  const notFound = (qrToken && qr.isError) || (!qrToken && !!asked && byCode.isError);
+  const car = vehicle && !unavailable ? vehicle : null;
 
-  // Điểm nhấn 3D của thẻ xe (story 13.7): nạp sẵn three.js lúc máy rảnh, sau khi bản đồ đã có dữ liệu.
-  const mapLoaded = !!map.data;
-  useEffect(() => (mapLoaded ? prefetchVehicle3D() : undefined), [mapLoaded]);
+  const chosenLot = params.get("tu");
+  const guess = useOrigin(lots, chosenLot, renter);
+  // Xe đứng ở đâu thì đi từ đó.
+  const origin = useMemo(() => {
+    if (!car || !lots) return guess;
+    return pickOrigin(lots, {
+      chosen: car.station_id,
+      at: car.lon != null && car.lat != null ? [car.lon, car.lat] : null,
+    });
+  }, [car, lots, guess]);
+  const lot = origin?.lot ?? null;
+  const ways = useStationWays(lot?.id ?? null).data;
+  const places = useMemo(
+    () => (lots && lot ? placesFrom(lots, lot, ways ?? new Map(), car?.vehicle_type) : null),
+    [lots, lot, ways, car?.vehicle_type],
+  );
 
-  // Esc đóng thẻ xe và trả tiêu điểm về chỗ cũ (nếu không có hộp thoại nào đang mở).
-  const returnFocus = useRef<Element | null>(null);
-  const open = info !== null;
-  useEffect(() => {
-    if (!open) return;
-    returnFocus.current = document.activeElement;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented || hasOpenDialog()) return;
-      setSelected(null);
-      if (qrToken) navigate("/app", { replace: true });
-      const back = returnFocus.current;
-      if (back instanceof HTMLElement && back.isConnected) back.focus();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, qrToken, navigate]);
+  const arrive = useArrive({ destination: null, code: null, held: false, from: null });
+  const unlock = useUnlockFlow({
+    enabled: renter,
+    onPickOther: () => navigate(APP_PATHS.map),
+    onCode: (c) => arrive.goCode(c, () => {}),
+  });
+  const [choosing, setChoosing] = useState(false);
 
-  // Xe đang chọn trượt vào phần bản đồ còn thấy được: điện thoại thì lên trên thẻ xe ở đáy, laptop
-  // thì sang trái thẻ ở góc phải (link QR mở thẻ ngay, chấm xe không bị thẻ che).
-  const cardRef = useRef<HTMLDivElement>(null);
-  const [cardBox, setCardBox] = useState<{ w: number; h: number } | null>(null);
-  useEffect(() => {
-    const el = cardRef.current;
-    if (!open || !el) return;
-    const measure = () => setCardBox({ w: el.offsetWidth, h: el.offsetHeight });
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [open]);
-  const followAt = selected ? (all.find((v) => v.id === selected)?.position ?? null) : null;
-  const followOffset = useMemo<readonly [number, number] | undefined>(() => {
-    if (!cardBox) return undefined;
-    // Điện thoại: giữa khoảng trống giữa đầu trang (logo, bộ lọc, khoảng 144px) và mép trên thẻ.
-    return window.innerWidth < 768
-      ? [0, (TOP_CHROME_PX - cardBox.h) / 2]
-      : [-(cardBox.w + 32) / 2, 0];
-  }, [cardBox]);
+  const to = (l: Lot) => pickPath(l.id, { from: lot?.id, xe: car && !heldThis ? car.code : null });
+  const canGo = useMemo(
+    () => new Set([...(places?.same ?? []), ...(places?.other ?? [])].map((l) => l.id)),
+    [places],
+  );
+  const atLot = origin?.here ?? false;
+  const stations = useMemo<MapStation[]>(
+    () =>
+      (lots ?? []).map((l) => {
+        const me = l.id === lot?.id;
+        return {
+          id: l.id,
+          name: l.name,
+          position: [l.lon, l.lat],
+          available: l.available,
+          parked: l.available,
+          capacity: l.capacity,
+          radiusM: l.radius_m,
+          label: {
+            text: me && atLot ? T.here : capFirst(lotName(l, lots ?? [])),
+            tone: me ? "me" : "plain",
+          },
+        };
+      }),
+    [lots, lot?.id, atLot],
+  );
+  const pickOnMap = (id: string) => {
+    const l = lots?.find((x) => x.id === id);
+    if (!l) return;
+    if (l.id === lot?.id && !car) setChoosing(true);
+    else if (canGo.has(l.id)) navigate(to(l));
+  };
 
-  // Dấu cho kiểm thử và chụp ảnh: bản đồ đã vẽ xong và đã có dữ liệu xe (không sớm hơn). Rời trang thì gỡ.
+  // Dấu cho kiểm thử và chụp ảnh: bản đồ đã vẽ xong và đã có dữ liệu.
   const [mapReady, setMapReady] = useState(false);
   useEffect(() => {
-    if (!mapReady || !map.data) return;
+    if (!mapReady || !places) return;
     document.documentElement.setAttribute("data-map-idle", "1");
     return () => document.documentElement.removeAttribute("data-map-idle");
-  }, [mapReady, map.data]);
+  }, [mapReady, places]);
 
-  const signInTo = qrToken ? signInPath(qrPath(qrToken)) : undefined;
-
-  const filterChips = (className: string) => (
-    <FilterChips
-      selected="ring"
-      label={T.filterLabel}
-      value={filter}
-      onValueChange={(v) => {
-        if (!v) return;
-        setFilter(v as Filter);
-        select(null);
-      }}
-      className={className}
-      options={[
-        { value: "all", label: T.all, count: counts.all },
-        ...(["e_scooter", "e_bike", "bike"] as const).map((t) => ({
-          value: t,
-          label: VEHICLE_TYPE_TEXT[t],
-          count: counts[t],
-        })),
-      ]}
+  const row = (l: Lot) => (
+    <PlaceRow
+      key={l.id}
+      name={l.id === lot?.id ? T.loop : capFirst(lotName(l, lots ?? []))}
+      detail={ways?.get(l.id) ? formatWalkDistance(ways.get(l.id)?.length_m ?? 0) : null}
+      to={to(l)}
     />
   );
 
   return (
-    <main
-      className={cn(
-        "relative h-dvh w-full overflow-hidden bg-map-base",
-        renter && "lg:bg-canvas lg:py-4 lg:pr-4 lg:pl-[280px]",
-      )}
-    >
-      <title>{T.documentTitle}</title>
-      {renter ? <RenterRail /> : null}
-      {/* Laptop của Người thuê: bản đồ và các lớp nổi nằm trong khung bo lớn cạnh thanh bên. */}
-      <div className={cn("relative h-full w-full", renter && "lg:overflow-hidden lg:rounded-2xl")}>
-        <MapView
-          className="h-full w-full rounded-none"
-          label={T.region}
-          zoomInLabel={T.zoomIn}
-          zoomOutLabel={T.zoomOut}
-          mode="renter"
-          vehicles={vehicles}
-          stations={stations}
-          selectedVehicleId={selected}
-          onSelectVehicle={select}
-          follow={followAt}
-          followOffset={followOffset}
-          controlsClassName={cn(
-            "top-[calc(10rem+var(--offline-gap,0px))] right-4 md:top-[calc(6rem+var(--offline-gap,0px))] md:right-8",
-            // Laptop: nút phóng to ở góc dưới phải; thẻ xe đang mở thì lùi sang trái thẻ.
-            renter && "lg:top-auto lg:bottom-12",
-            renter && (info ? "lg:right-[416px]" : "lg:right-6"),
-          )}
-          onReady={() => setMapReady(true)}
-        />
-        <header className="pointer-events-none absolute inset-x-0 top-[var(--offline-gap,0px)] flex flex-col gap-3 p-4 md:flex-row md:items-center md:gap-4 md:px-8 md:py-6">
-          <div className="flex items-center justify-between gap-3 md:contents">
-            <Link
-              to="/"
-              aria-label={T.home(BRAND)}
-              className={cn(
-                "pointer-events-auto inline-flex items-center gap-3 rounded-nav bg-card py-1.5 pr-1.5 pl-1.5 sm:pr-5 font-display-type text-[22px] uppercase leading-none text-ink no-underline",
-                renter && "lg:hidden",
-              )}
-            >
-              <BrandMark />
-              <span className="hidden sm:inline">{BRAND}</span>
-            </Link>
-            <AccountBar
-              className={cn("pointer-events-auto md:order-3", renter && "lg:ml-auto")}
-              offlineText={trip ? undefined : MAP_TRIP_TEXT.offline}
-            />
-          </div>
-          <div
-            className={cn(
-              "pointer-events-auto max-w-full self-start overflow-x-auto rounded-nav bg-card p-1.5 md:order-2 md:ml-auto",
-              renter && "lg:hidden",
-            )}
-          >
-            {filterChips("flex-nowrap gap-1")}
-          </div>
-        </header>
-        {info ? (
-          <div
-            ref={cardRef}
-            className={cn(
-              "absolute inset-x-0 bottom-0 z-10 flex max-h-[calc(100dvh-9rem)] flex-col md:inset-x-auto md:right-8 md:bottom-8 md:w-[380px]",
-              renter && "lg:top-24 lg:right-6 lg:bottom-auto lg:max-h-[calc(100%-13rem)]",
-            )}
-          >
-            {renter ? (
-              <RenterVehicleCard
-                vehicle={info}
-                price={prices[info.vehicleType]}
-                onClose={close}
-                muted={!!unavailable}
-                visual={<Vehicle3D type={info.vehicleType} className="size-full rounded-lg" />}
-                className="rounded-b-none md:rounded-b-xl"
-                note={
-                  unavailable ? (
-                    <p
-                      role="status"
-                      className="m-0 flex items-start gap-2 rounded-md bg-mist p-3 text-pretty text-body-md text-ink"
-                    >
-                      <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
-                      <span>{unavailable}</span>
-                    </p>
-                  ) : (
-                    <>
-                      {minorDamage ? (
-                        <p className="m-0 flex items-start gap-2 rounded-md bg-mist p-3 text-pretty text-body-md text-ink">
-                          <Icon name="alert" size={18} className="mt-0.5 shrink-0" />
-                          <span>{DAMAGE_CARD_TEXT.minor(minorDamage)}</span>
-                        </p>
-                      ) : null}
-                      {heldThis && left !== null && !trip ? (
-                        <p className="num m-0 rounded-md bg-mist p-3 text-body-md text-ink">
-                          {RESERVE_TEXT.heldThis(formatCountdown(left))}
-                        </p>
-                      ) : null}
-                      {reserveError ? (
-                        <p role="alert" className="m-0 text-body-md text-danger-strong">
-                          {reserveError}
-                        </p>
-                      ) : null}
-                    </>
-                  )
-                }
-                extra={
-                  // Lối phụ là dòng điều hướng (luật link 21/12): cả dòng bấm được, dấu › bên phải.
-                  <ul className="m-0 border-line border-t p-0">
-                    <NavRow to={damagePath(info.code)}>{DAMAGE_CARD_TEXT.report}</NavRow>
-                  </ul>
-                }
-                footer={
-                  trip ? (
-                    // Đang có chuyến: không giữ hay mở thêm xe, lối duy nhất là về chuyến đó.
-                    <Button asChild className="w-full">
-                      <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
-                    </Button>
-                  ) : unavailable ? (
-                    <Button className="w-full" onClick={close}>
-                      {UNLOCK_TEXT.otherVehicle}
-                    </Button>
-                  ) : (
-                    <>
-                      <div className="flex gap-2">
-                        {heldThis ? null : (
-                          <Button
-                            variant="ghost"
-                            className="flex-1 px-3"
-                            disabled={reserve.isPending}
-                            onClick={() => reserve.mutate(info.code, { onSuccess: close })}
-                          >
-                            {reserve.isPending ? RESERVE_TEXT.holding : RESERVE_TEXT.hold}
-                          </Button>
-                        )}
-                        {/* Bước tùy chọn (NT-05): không tính vào số lần chạm tới lúc mở khóa. */}
-                        <Button asChild variant="ghost" className="flex-1 px-3">
-                          <Link to={destinationPath(info.code)}>{UNLOCK_TEXT.destination}</Link>
-                        </Button>
-                      </div>
-                      {/* Điện thoại: luôn quét ở cạnh xe rồi mới mở khóa, kể cả xe đang giữ (quyết định
-                          4: không mở khóa một chạm từ xa); màn quét chỉ nhận đúng xe này. */}
-                      {online ? (
-                        <Button asChild className="w-full lg:hidden">
-                          <Link to={heldThis ? scanPath(info.code, null, "map") : APP_PATHS.scan}>
-                            {UNLOCK_TEXT.scan}
-                          </Link>
-                        </Button>
-                      ) : (
-                        <Button
-                          className="w-full lg:hidden"
-                          disabled
-                          aria-describedby={online ? undefined : OFFLINE_ID}
-                        >
-                          {UNLOCK_TEXT.scan}
-                        </Button>
-                      )}
-                      {heldThis ? (
-                        // Laptop, xe đang giữ: không bắt gõ lại mã của chính xe đó (audit C1).
-                        <Button
-                          className="hidden w-full lg:flex"
-                          disabled={unlock.pending || !online}
-                          onClick={() => unlockHeld(info.code, info.batteryPct)}
-                        >
-                          {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(info.code)}
-                        </Button>
-                      ) : (
-                        <>
-                          {/* Laptop không quét QR được: gõ mã in trên xe, chỉ nhận mã của xe này. */}
-                          <CodeUnlock
-                            className="hidden lg:flex"
-                            expectCode={info.code}
-                            pending={unlock.pending}
-                            disabled={!online}
-                            onUnlock={(code) => unlock.check(code, info.batteryPct)}
-                          />
-                        </>
-                      )}
-                    </>
-                  )
-                }
-              />
-            ) : (
-              <VehicleCard
-                vehicle={info}
-                price={prices[info.vehicleType]}
-                onClose={close}
-                visual={<Vehicle3D type={info.vehicleType} className="-mt-1 h-32 md:h-36" />}
-                className="min-h-0 overflow-y-auto rounded-b-none pb-[calc(24px+env(safe-area-inset-bottom))] md:rounded-b-xl md:pb-card"
-                note={
-                  unavailable ? (
-                    <p role="status" className="m-0 rounded-md bg-mist p-3 text-body-md text-ink">
-                      {unavailable}
-                    </p>
-                  ) : null
-                }
-                signInTo={signInTo}
-              />
-            )}
-          </div>
-        ) : (
-          <div
-            className={cn(
-              "pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-start gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:inset-x-auto md:bottom-8 md:left-8 md:w-[420px] md:p-0",
-              renter && "lg:bottom-6 lg:left-[408px]",
-            )}
-          >
-            {map.isPending ? (
-              <p
-                role="status"
-                className="pointer-events-auto m-0 rounded-tag bg-card px-4 py-2 text-body-md text-ink-secondary"
-              >
-                {T.loading}
-              </p>
-            ) : null}
-            {qrToken && qr.isPending ? (
-              <p
-                role="status"
-                className="pointer-events-auto m-0 rounded-tag bg-card px-4 py-2 text-body-md text-ink-secondary"
-              >
-                {R.qrLoading}
-              </p>
-            ) : null}
-            {qrToken && qr.isError ? (
-              <div
-                role="alert"
-                className="pointer-events-auto flex w-full items-center justify-between gap-4 rounded-xl bg-card p-panel"
-              >
-                <p className="m-0 text-body-md text-ink">{R.qrNotFound}</p>
-                <Button variant="ghost" size="md" onClick={leaveQr}>
-                  {R.closeNote}
-                </Button>
-              </div>
-            ) : null}
-            {map.data && all.length === 0 ? (
-              <p
-                role="status"
-                className="pointer-events-auto m-0 rounded-xl bg-card p-panel text-body-md text-ink"
-              >
-                {T.empty}
-              </p>
-            ) : null}
-            {/* Chỉ báo lỗi khi chưa có dữ liệu nào; lần làm mới hỏng thì giữ dữ liệu cũ, thử lại ở lượt sau. */}
-            {map.isError && !map.data ? (
-              <div
-                role="alert"
-                className="pointer-events-auto flex w-full items-center justify-between gap-4 rounded-xl bg-card p-panel"
-              >
-                <p className="m-0 text-body-md text-ink">{T.loadError}</p>
-                <Button variant="ghost" size="md" onClick={() => map.refetch()}>
-                  {T.retry}
-                </Button>
-              </div>
-            ) : null}
-            {renter ? (
-              <div className="pointer-events-auto flex w-full flex-col gap-2 md:w-[380px] lg:hidden">
-                {hold && left !== null ? (
-                  <HeldPanel
-                    reservation={hold}
-                    secondsLeft={left}
-                    cancelling={cancel.isPending}
-                    onCancel={() => cancel.mutate()}
-                  />
-                ) : null}
-                <BalanceCard />
-                {trip ? (
-                  <Button asChild className="w-full">
-                    <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
-                  </Button>
-                ) : (
-                  <>
-                    {/* Đang giữ xe: vẫn quét ở cạnh xe, màn quét chỉ nhận đúng xe đang giữ. */}
-                    <Button
-                      className="w-full"
-                      disabled={!online}
-                      aria-describedby={online ? undefined : OFFLINE_ID}
-                      onClick={() =>
-                        navigate(hold ? scanPath(hold.vehicle_code, null, "map") : APP_PATHS.scan)
-                      }
-                    >
-                      {UNLOCK_TEXT.scan}
-                    </Button>
-                  </>
-                )}
-              </div>
-            ) : null}
-          </div>
-        )}
-        {renter && info ? (
-          <VehicleListStrip code={info.code} vehicleType={info.vehicleType} onShowList={close} />
-        ) : renter ? (
-          <VehicleListPanel
-            groups={groups}
-            total={vehicles.length}
-            filters={filterChips("gap-1.5")}
-            onSelect={select}
-            footer={
-              <div className="flex flex-col gap-2 border-line border-t pt-4">
-                {hold && left !== null ? (
-                  <HeldPanel
-                    reservation={hold}
-                    secondsLeft={left}
-                    cancelling={cancel.isPending}
-                    onCancel={() => cancel.mutate()}
-                    className="bg-mist"
-                  />
-                ) : null}
-                {trip ? (
-                  <Button asChild className="w-full">
-                    <Link to={APP_PATHS.trip}>{MAP_TRIP_TEXT.current(trip.vehicle_code)}</Link>
-                  </Button>
-                ) : hold ? (
-                  // Đang giữ xe: không bắt gõ lại mã của chính xe đó (audit C1).
-                  <Button
-                    className="w-full"
-                    disabled={unlock.pending || !online}
-                    onClick={() => unlockHeld(hold.vehicle_code)}
-                  >
-                    {unlock.pending ? UNLOCK_TEXT.checking : UNLOCK_TEXT.unlock(hold.vehicle_code)}
-                  </Button>
-                ) : (
-                  <CodeUnlock
-                    className="flex"
-                    pending={unlock.pending}
-                    disabled={!online}
-                    onUnlock={(code) => unlock.check(code)}
-                  />
-                )}
-              </div>
-            }
+    <RideShell
+      title={T.documentTitle}
+      tabs
+      corner={<AccountBar offlineText={MAP_TRIP_TEXT.offline} />}
+      map={
+        lot ? (
+          <MapView
+            className="h-full w-full rounded-none"
+            label={T.map}
+            zoomInLabel={GUEST_MAP_TEXT.zoomIn}
+            zoomOutLabel={GUEST_MAP_TEXT.zoomOut}
+            mode="renter"
+            vehicles={NO_VEHICLES}
+            stations={stations}
+            onSelectStation={pickOnMap}
+            fitCampus={lot.campus}
+            controlsClassName="hidden lg:flex lg:right-4 lg:bottom-10"
+            onReady={() => setMapReady(true)}
           />
-        ) : null}
-      </div>
-      {unlock.dialogs}
-    </main>
+        ) : null
+      }
+      overlays={
+        <>
+          {unlock.dialogs}
+          {lots ? (
+            <LotDialog
+              open={choosing}
+              onOpenChange={setChoosing}
+              lots={lots}
+              current={lot?.id ?? null}
+              onPick={(id) => {
+                setChoosing(false);
+                navigate(homePath({ from: id }), { replace: true });
+              }}
+            />
+          ) : null}
+        </>
+      }
+    >
+      {map.isError && !map.data ? (
+        <LoadError text={GUEST_MAP_TEXT.loadError} onRetry={() => map.refetch()} />
+      ) : (
+        <>
+          {unavailable || notFound ? (
+            <div role="alert" className="mb-4 flex flex-col gap-3 rounded-xl bg-mist p-4">
+              <p className="m-0 text-pretty text-body-lg text-ink">
+                {unavailable ?? RENTER_MAP_TEXT.qrNotFound}
+              </p>
+              <Button asChild variant="ghost" size="md" className="self-start bg-card">
+                <Link to={APP_PATHS.map} replace>
+                  {UNLOCK_TEXT.otherVehicle}
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+          {car ? (
+            <div className="flex min-h-touch items-center justify-between gap-3 text-body-md text-ink-secondary">
+              <p className="m-0 min-w-0">
+                {T.scanned} <b className="whitespace-nowrap font-semibold text-ink">{car.code}</b>
+                {" · "}
+                {VEHICLE_TYPE_TEXT[car.vehicle_type]}
+                {heldThis && left !== null ? (
+                  <span className="num whitespace-nowrap">{` · còn ${formatCountdown(left)}`}</span>
+                ) : null}
+              </p>
+              {heldThis ? (
+                <Button
+                  variant="ghost"
+                  size="md"
+                  className="shrink-0"
+                  disabled={cancel.isPending}
+                  onClick={() => cancel.mutate()}
+                >
+                  {cancel.isPending ? RESERVE_TEXT.cancelling : RESERVE_TEXT.cancel}
+                </Button>
+              ) : null}
+            </div>
+          ) : lot ? (
+            <div className="flex min-h-touch items-center justify-between gap-3 text-body-md text-ink-secondary">
+              <p className="m-0 min-w-0">
+                {T.from}{" "}
+                <b className="font-semibold text-ink">{T.fromLot(lotName(lot, lots ?? []))}</b>
+                {" · "}
+                <span className="num whitespace-nowrap">{T.left(lot.available)}</span>
+              </p>
+              <button
+                type="button"
+                aria-label={T.changeLotLabel}
+                onClick={() => setChoosing(true)}
+                className="min-h-touch shrink-0 cursor-pointer rounded-md px-2 font-semibold text-ink hover:bg-mist"
+              >
+                {T.changeLot}
+              </button>
+            </div>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h1 className="m-0 font-semibold text-ink text-title-dialog">{T.ask}</h1>
+            {car || !renter ? null : (
+              <>
+                <Link
+                  to={APP_PATHS.scan}
+                  className="inline-flex min-h-touch items-center gap-2 rounded-pill bg-mist px-4 text-button-md font-semibold text-ink no-underline hover:bg-line/60 lg:hidden"
+                >
+                  <Icon name="scan" size={18} />
+                  {T.scan}
+                </Link>
+                {/* Laptop không quét được: gõ mã in trên xe. */}
+                <button
+                  type="button"
+                  onClick={unlock.enterCode}
+                  className="hidden min-h-touch cursor-pointer items-center rounded-pill bg-mist px-4 text-button-md font-semibold text-ink hover:bg-line/60 lg:inline-flex"
+                >
+                  {T.enterCode}
+                </button>
+              </>
+            )}
+          </div>
+          {places && !(code && !vehicle && !notFound) ? (
+            <>
+              <ul className="m-0 mt-2 p-0">{places.same.map(row)}</ul>
+              {places.other.length > 0 ? (
+                <>
+                  <h2 className="m-0 mt-4 font-normal text-body-md text-ink-secondary">
+                    {T.other}
+                  </h2>
+                  <ul className="m-0 p-0">{places.other.map(row)}</ul>
+                </>
+              ) : null}
+            </>
+          ) : (
+            <div className="mt-4">
+              <ListSkeleton label={GUEST_MAP_TEXT.loading} />
+            </div>
+          )}
+        </>
+      )}
+    </RideShell>
   );
 }

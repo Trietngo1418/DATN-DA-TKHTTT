@@ -1,28 +1,22 @@
-// Màn Trợ giúp (NT-24; story 9.8 và lối gọi đội vận hành của review app người thuê). Đang có chuyến
-// thì lối "Về chuyến đang đi" lên đầu. Giữa màn là trợ lý: người thuê hỏi, server lấy số liệu của
+// Màn Trợ giúp (NT-24; story 9.8, làm lại 23/12): ô hỏi trên cùng, câu trả lời mới nhất ngay dưới, rồi
+// câu hỏi hay gặp và số đội vận hành gọi được bằng một chạm. Người thuê hỏi, server lấy số liệu của
 // chính người đó rồi gọi dịch vụ AI; câu trả lời có thể kèm một lối mở màn; AI lỗi, quá hạn hay mất
-// mạng thì báo tạm bận, có nút hỏi lại; rời màn là mất cuộc trò chuyện. Dưới cùng là số đội vận
-// hành gọi được bằng một chạm. Ô hỏi bám đáy màn khi cuộc trò chuyện dài; laptop rộng (xl) thì
-// khối chuyến và số đội vận hành sang cột phải, cuộc trò chuyện chiếm cột trái.
-import { type FormEvent, useEffect, useRef, useState } from "react";
+// mạng thì báo tạm bận, có nút hỏi lại; rời màn là mất cuộc trò chuyện.
+import { type FormEvent, useRef, useState } from "react";
 import { Link } from "react-router";
 import { type ChatLink, useChat } from "@/api/chat";
 import { ApiError } from "@/api/client";
-import { useCurrentTrip } from "@/api/trips";
 import { Button } from "@/components/Button";
-import { TextField } from "@/components/TextField";
-import { SECTION_TEXT } from "@/copy/account";
 import { errorText } from "@/copy/errors";
 import { HELP_LINK_TEXT as L, HELP_TEXT as T } from "@/copy/help";
 import { HELP_TEXT as S } from "@/copy/support";
 import { HELP_HOTLINE } from "@/lib/hotline";
-import { cn } from "@/lib/utils";
 import { FormAlert } from "@/routes/account/AccountLayout";
-import { AppPage } from "./AppPage";
+import { AppPage, useAccountBack } from "./AppPage";
 import { historyOf, isBusyError, lastAnswer, type Turn, vehicleCodeOf } from "./helpChat";
 import { RENTER_PATHS } from "./menu";
-import { APP_PATHS, damagePath } from "./paths";
-import { withCode } from "./UnlockDialogs";
+import { damagePath } from "./paths";
+import { PlaceRow } from "./RideShell";
 
 const MAX_LENGTH = 500;
 
@@ -35,8 +29,6 @@ const LINK_PATHS: Record<Exclude<ChatLink, "none">, string> = {
   map: "/app",
 };
 
-const BUBBLE = "m-0 max-w-[85%] whitespace-pre-line text-pretty rounded-2xl px-4 py-3 text-body-lg";
-
 function linkOf(turn: Extract<Turn, { role: "assistant" }>): { to: string; label: string } | null {
   if (turn.link === "none") return null;
   if (turn.link === "damage_report" && turn.code) {
@@ -45,62 +37,47 @@ function linkOf(turn: Extract<Turn, { role: "assistant" }>): { to: string; label
   return { to: LINK_PATHS[turn.link], label: L[turn.link] };
 }
 
-function Bubble({ turn, onRetry }: { turn: Turn; onRetry?: () => void }) {
-  if (turn.role === "user") {
-    return (
-      <p className={`${BUBBLE} rounded-br-md bg-ink text-card`}>
-        <span className="sr-only">{T.you}: </span>
-        {turn.text}
-      </p>
-    );
-  }
-  if (turn.role === "busy") {
-    return (
-      <div className="flex flex-col items-start gap-2">
-        <p className={`${BUBBLE} rounded-bl-md bg-mist text-ink-secondary`}>
-          <span className="sr-only">{T.bot}: </span>
-          {T.busy}
-        </p>
-        {onRetry ? (
-          <Button variant="text" size="md" onClick={onRetry} className="-ml-1">
-            {T.retry}
-          </Button>
-        ) : null}
-      </div>
-    );
-  }
-  const link = linkOf(turn);
+function Answer({ turn, onRetry }: { turn: Turn; onRetry?: () => void }) {
+  if (turn.role === "user") return null;
+  const link = turn.role === "assistant" ? linkOf(turn) : null;
   return (
-    <div className="flex flex-col items-start gap-2">
-      <p className={`${BUBBLE} rounded-bl-md bg-mist text-ink`}>
+    <div className="flex flex-col items-start gap-3">
+      <p className="m-0 w-full whitespace-pre-line text-pretty rounded-xl bg-mist px-4 py-3 text-body-lg text-ink">
         <span className="sr-only">{T.bot}: </span>
-        {turn.text}
+        {turn.role === "busy" ? T.busy : turn.text}
       </p>
       {link ? (
         <Button asChild variant="ghost" size="md">
           <Link to={link.to}>{link.label}</Link>
         </Button>
       ) : null}
+      {onRetry ? (
+        <Button variant="ghost" size="md" onClick={onRetry}>
+          {T.retry}
+        </Button>
+      ) : null}
     </div>
   );
 }
 
+/** Câu hỏi kèm câu trả lời, câu mới nhất trước. Câu đang chờ thì chưa có câu trả lời. */
+export function pairsOf(turns: readonly Turn[]): { question: Turn; answer: Turn | null }[] {
+  const pairs: { question: Turn; answer: Turn | null }[] = [];
+  for (const t of turns) {
+    if (t.role === "user") pairs.unshift({ question: t, answer: null });
+    else if (pairs[0]) pairs[0].answer = t;
+  }
+  return pairs;
+}
+
 export default function Help() {
-  const trip = useCurrentTrip().data;
+  const back = useAccountBack();
   const chat = useChat();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [draft, setDraft] = useState("");
   const nextId = useRef(0);
-  const lastRef = useRef<HTMLLIElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const pending = chat.isPending;
-
-  // Có lượt mới thì cuộn cho lượt cuối vào khung nhìn; lúc mới mở màn thì không cuộn.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: chạy theo số lượt và lúc chờ trả lời.
-  useEffect(() => {
-    if (turns.length === 0) return;
-    lastRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [turns.length, pending]);
 
   function ask(question: string, previous: Turn[]) {
     const text = question.trim();
@@ -164,95 +141,20 @@ export default function Help() {
   const code = chat.error instanceof ApiError ? chat.error.code : null;
   const showError = chat.isError && !isBusyError(chat.error);
   const left = MAX_LENGTH - draft.length;
+  const asked = new Set(turns.map((t) => (t.role === "user" ? t.text : "")));
+  const suggestions = T.suggestions.filter((q) => !asked.has(q));
 
   return (
-    <AppPage
-      documentTitle={T.documentTitle}
-      headline={T.headline}
-      lede={T.lede}
-      back={{ to: "/app", label: SECTION_TEXT.back }}
-      wide
-    >
-      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,1fr)_300px] xl:grid-rows-[auto_auto_1fr] xl:items-start xl:gap-x-12">
-        {trip ? (
-          <section className="flex flex-col gap-3 border-line border-b pb-6 xl:col-start-2 xl:row-start-1 xl:border-b-0 xl:pb-0">
-            <p className="m-0 text-body-lg font-semibold text-ink">
-              {withCode(S.tripOpen(trip.vehicle_code), trip.vehicle_code)}
-            </p>
-            <p className="-mt-2 m-0 text-body-md text-ink-secondary">{S.tripNote}</p>
-            <Button asChild className="w-full">
-              <Link to={APP_PATHS.trip}>{S.toTrip}</Link>
-            </Button>
-          </section>
-        ) : null}
-        <div className="flex flex-col gap-6 xl:col-start-1 xl:row-span-3 xl:row-start-1">
-          <p className="sr-only" role="status" aria-live="polite">
-            {announce}
-          </p>
-          {turns.length === 0 ? (
-            <section aria-labelledby="help-suggestions" className="flex flex-col gap-3">
-              <h2 id="help-suggestions" className="m-0 text-body-md font-medium text-ink-secondary">
-                {T.suggestionsLabel}
-              </h2>
-              <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                {T.suggestions.map((q) => (
-                  <li key={q}>
-                    <button
-                      type="button"
-                      onClick={() => askFromButton(q, turns)}
-                      className="inline-flex min-h-touch cursor-pointer items-center rounded-pill bg-mist px-4 text-left text-button-md font-medium text-ink transition-colors hover:bg-line/50"
-                    >
-                      {q}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : (
-            <ol
-              ref={listRef}
-              tabIndex={-1}
-              aria-label={T.conversation}
-              className="m-0 flex list-none flex-col gap-4 p-0 outline-none"
-            >
-              {turns.map((t, i) => (
-                <li
-                  key={t.id}
-                  ref={i === turns.length - 1 && !pending ? lastRef : undefined}
-                  className={cn("scroll-mb-32", t.role === "user" && "flex justify-end")}
-                >
-                  <Bubble turn={t} onRetry={t === last ? retry : undefined} />
-                </li>
-              ))}
-              {pending ? (
-                <li ref={lastRef} className="scroll-mb-32" aria-hidden="true">
-                  <p
-                    className={`${BUBBLE} inline-block rounded-bl-md bg-mist text-ink-secondary motion-safe:animate-pulse`}
-                  >
-                    {T.thinking}…
-                  </p>
-                </li>
-              ) : null}
-            </ol>
-          )}
-          {showError ? (
-            <FormAlert>
-              {code === "CHAT_RATE_LIMITED"
-                ? T.rateLimited
-                : code === "CHAT_DAILY_LIMITED"
-                  ? T.dailyLimited
-                  : errorText(code)}
-            </FormAlert>
-          ) : null}
-          {/* Bám đáy màn khi cuộn qua cuộc trò chuyện dài; nền thẻ che các lượt chạy bên dưới. */}
-          <form
-            noValidate
-            onSubmit={onSubmit}
-            className="sticky bottom-0 z-10 -mx-card bg-card px-card pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:-mx-10 md:px-10 xl:-mx-0 xl:px-0"
-          >
-            <TextField
-              label={T.inputLabel}
-              hint={left <= 50 ? T.remaining(left) : undefined}
+    <AppPage documentTitle={T.documentTitle} headline={T.headline} back={back}>
+      <div className="flex flex-col gap-6">
+        <p className="sr-only" role="status" aria-live="polite">
+          {announce}
+        </p>
+        <div className="flex flex-col gap-2">
+          <form noValidate onSubmit={onSubmit} className="flex gap-2">
+            <input
+              aria-label={T.inputLabel}
+              placeholder={T.placeholder}
               maxLength={MAX_LENGTH}
               autoComplete="off"
               enterKeyHint="send"
@@ -261,33 +163,76 @@ export default function Help() {
                 setDraft(e.target.value);
                 if (chat.isError) chat.reset();
               }}
-              trailing={
-                // aria-disabled thay cho disabled: nút giữ tiêu điểm trong lúc chờ trả lời.
-                <button
-                  type="submit"
-                  aria-disabled={pending || !draft.trim() ? true : undefined}
-                  className="group flex min-h-touch cursor-pointer items-center px-1 aria-disabled:cursor-not-allowed"
-                >
-                  <span className="rounded-sm bg-ink px-4 py-1.5 text-button-md font-medium text-card transition-colors group-hover:bg-ink/85 group-aria-disabled:bg-mist group-aria-disabled:text-ink-tertiary">
-                    {T.send}
-                  </span>
-                </button>
-              }
+              className="h-14 min-w-0 flex-1 rounded-md border-[1.5px] border-line bg-card px-4 text-body-lg text-ink placeholder:text-ink-tertiary hover:border-ink-tertiary focus-visible:border-ink"
             />
+            {/* aria-disabled thay cho disabled: nút giữ tiêu điểm trong lúc chờ trả lời. */}
+            <Button type="submit" className="h-14 shrink-0" aria-disabled={pending || undefined}>
+              {T.send}
+            </Button>
           </form>
+          {left <= 50 ? (
+            <p className="num m-0 text-body-md text-ink-secondary">{T.remaining(left)}</p>
+          ) : null}
         </div>
+        {showError ? (
+          <FormAlert>
+            {code === "CHAT_RATE_LIMITED"
+              ? T.rateLimited
+              : code === "CHAT_DAILY_LIMITED"
+                ? T.dailyLimited
+                : errorText(code)}
+          </FormAlert>
+        ) : null}
+        {turns.length > 0 ? (
+          <ol
+            ref={listRef}
+            tabIndex={-1}
+            aria-label={T.conversation}
+            className="m-0 flex list-none flex-col gap-6 p-0 outline-none"
+          >
+            {pairsOf(turns).map(({ question, answer: a }) => (
+              <li key={question.id} className="flex flex-col gap-2.5">
+                <p className="m-0 text-pretty font-semibold text-body-lg text-ink">
+                  <span className="sr-only">{T.you}: </span>
+                  {question.role === "user" ? question.text : null}
+                </p>
+                {a ? (
+                  <Answer turn={a} onRetry={a === last ? retry : undefined} />
+                ) : (
+                  <p
+                    aria-hidden
+                    className="m-0 rounded-xl bg-mist px-4 py-3 text-body-lg text-ink-secondary motion-safe:animate-pulse"
+                  >
+                    {T.thinking}…
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        {suggestions.length > 0 ? (
+          <section aria-labelledby="help-suggestions">
+            <h2 id="help-suggestions" className="m-0 font-normal text-body-md text-ink-secondary">
+              {T.suggestionsLabel}
+            </h2>
+            <ul className="m-0 p-0">
+              {suggestions.map((q) => (
+                <PlaceRow key={q} name={q} onClick={() => askFromButton(q, turns)} />
+              ))}
+            </ul>
+          </section>
+        ) : null}
         <section
           aria-labelledby="tro-giup-goi"
-          className={cn(
-            "flex flex-col gap-3 border-line border-t pt-6 xl:col-start-2 xl:border-t-0 xl:pt-0",
-            trip ? "xl:row-start-2" : "xl:row-start-1",
-          )}
+          className="flex flex-wrap items-center justify-between gap-3 border-line border-t pt-5"
         >
-          <h2 id="tro-giup-goi" className="m-0 text-body-lg font-semibold text-ink">
-            {S.hotline}
-          </h2>
-          <p className="m-0 font-semibold text-ink text-title-page num">{HELP_HOTLINE.label}</p>
-          <Button asChild variant="ghost" className="w-full">
+          <div>
+            <h2 id="tro-giup-goi" className="m-0 font-normal text-body-md text-ink-secondary">
+              {S.hotline}
+            </h2>
+            <p className="num m-0 font-semibold text-ink text-title-dialog">{HELP_HOTLINE.label}</p>
+          </div>
+          <Button asChild variant="ghost">
             <a href={`tel:${HELP_HOTLINE.tel}`} aria-label={S.callLabel(HELP_HOTLINE.label)}>
               {S.call}
             </a>

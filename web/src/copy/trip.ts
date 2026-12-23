@@ -40,7 +40,6 @@ export const UNLOCKING_TEXT = {
 
 /** Nút ở đáy bản đồ khi đang có Chuyến mở. */
 export const MAP_TRIP_TEXT = {
-  current: (code: string) => `Về chuyến đang đi · ${code}`,
   offline: "Đang mất mạng, chưa mở khóa được xe.",
 } as const;
 
@@ -48,15 +47,20 @@ export const MAP_TRIP_TEXT = {
 export const TRIP_TEXT = {
   documentTitle: `Chuyến đang đi · ${ACCOUNT_BRAND}`,
   riding: (code: string) => `Đang đi · ${code}`,
-  offRoute: "Lệch tuyến",
   fare: "Cước tạm tính",
-  time: "thời gian",
   distance: "quãng đường",
   to: (name: string) => `Tới ${name}`,
+  arrived: (name: string) => `Đã tới ${name}`,
+  left: (distance: string) => `còn ${distance}`,
+  ridden: (distance: string) => `đã đi ${distance}`,
+  quoted: "Giá báo trước",
+  wallet: "Ví có",
+  stationInside: (name: string) => `Đã vào ${name}`,
+  returnVehicle: "Trả xe",
+  notYet: "Vào bãi mới trả xe được",
   offRouteNote: "Đã lệch đường gợi ý, km tính theo thực tế.",
   changedNote: "Đã đổi điểm đến giữa chuyến, km tính theo thực tế.",
   balance: "Số dư",
-  batteryLabel: "Pin",
   /** Story 11.3: đường còn lại tới điểm đến dài hơn quãng còn đi được. */
   shortTitle: (name: string) => `Pin có thể không đủ tới ${name}`,
   shortBody: (range: string, route: string) =>
@@ -78,9 +82,6 @@ export const TRIP_TEXT = {
   endOnPhone: "Kết thúc chuyến trên điện thoại",
   endOnPhoneNote: (email: string) =>
     `Đăng nhập ${email} trên điện thoại, chụp ảnh xe trong bãi để khóa.`,
-  /** Dòng trạng thái bãi dưới số cước, đổi theo vị trí xe (audit 21/12, C-10). */
-  stationLeft: (distance: string, name: string) => `Còn ${distance} tới ${name}`,
-  stationInside: (name: string) => `Đã vào ${name}`,
   /** Dải mất mạng của màn chuyến (C-11). */
   offline: "Đang mất mạng, chuyến vẫn đang tính cước.",
   none: "Bạn không có chuyến nào đang đi",
@@ -92,11 +93,9 @@ export const TRIP_TEXT = {
   returnTitle: (code: string) => `Trả ${code} ở bãi gần nhất`,
   returnBody: "Xe vừa bị báo hỏng nặng nên cần kiểm tra. Cước chỉ tính tới lúc bạn trả xe.",
   returnOk: "Đã hiểu",
-  choose: "Chọn điểm đến",
+  choose: "Đổi điểm đến",
   change: "Đổi",
-  chooseAsk: "Bạn định trả xe ở bãi nào?",
   chooseNote: "Chọn bãi giữa chuyến thì km tính theo đường đi thật.",
-  chooseGo: "Đi tới bãi này",
 } as const;
 
 /** Hộp thoại chưa trả xe được (NT-11): ngoài bãi, trong vùng cấm đỗ, chưa có vị trí mới. */
@@ -141,6 +140,9 @@ export const TRIP_DONE_TEXT = {
   byRoute: (km: string) => `Quãng đường tính cước ${km} theo đường app vẽ.`,
   byActual: (km: string) => `Quãng đường tính cước ${km} theo thực tế.`,
   balance: (amount: string) => `Ví còn ${amount}`,
+  asQuoted: (amount: string) => `Trả đúng số app đã báo, ví còn ${amount}`,
+  unlockFee: "Mở khóa",
+  minutes: (n: number) => `${n} phút`,
   debt: "Nợ cước",
   debtNote: "Phần thiếu thành nợ cước, tiền nạp sẽ trả nợ này trước.",
   topup: (amount: string) => `Nạp ${amount}`,
@@ -208,17 +210,14 @@ export const HELMET_TEXT = {
 
 /** Lịch sử chuyến (NT-16, story 4.16 phần 4.17). */
 export const TRIPS_TEXT = {
-  documentTitle: `Lịch sử chuyến · ${ACCOUNT_BRAND}`,
-  headline: "Lịch sử chuyến",
-  back: "Về bản đồ xe",
+  documentTitle: `Chuyến · ${ACCOUNT_BRAND}`,
+  headline: "Chuyến",
   list: "Các chuyến, mới nhất trước",
   loading: "Đang tải các chuyến.",
   error: "Chưa tải được lịch sử chuyến.",
   retry: "Thử lại",
-  empty: "Chưa có chuyến nào, quét QR trên xe để bắt đầu.",
-  toMap: "Về bản đồ xe",
+  empty: "Bạn chưa đi chuyến nào.",
   running: "Đang đi",
-  returnedAt: (station: string) => `trả ở ${station}`,
   page: (page: number, pages: number) => `Trang ${page}/${pages}`,
   prev: "Trang trước",
   next: "Trang sau",
@@ -277,11 +276,9 @@ export const DRIVING_TEXT = {
   points: (n: number) => `−${n}`,
   pointsLabel: (n: number) => `trừ ${n} điểm`,
   marker: (i: number, kind: string, time: string) => `Lần ${i}: ${kind} lúc ${time}`,
-  onMap: "Số trên lộ trình khớp với danh sách.",
   toDetail: "Xem trên lộ trình",
   average: "Điểm lái trung bình",
   averageOf: (n: number) => `${n} chuyến gần nhất`,
-  inRow: (n: number) => `điểm lái ${n}`,
 } as const;
 
 /** So cách lái 30 ngày qua với mức thường (FR-52): Lịch sử chuyến và hồ sơ bên quản trị. */
@@ -307,13 +304,7 @@ export const RIDING_TEXT = {
 /** Chọn điểm đến trước khi mở khóa (NT-05, tùy chọn): tuyến app vẽ và Cước ước tính. */
 export const DESTINATION_TEXT = {
   documentTitle: `Chọn điểm đến · ${ACCOUNT_BRAND}`,
-  title: "Chọn điểm đến",
   back: "Về bản đồ xe",
-  forCode: (code: string) => `Xe ${code}`,
-  estimating: "Đang vẽ đường và tính cước.",
-  estimateTo: (name: string) => `Tới ${name}`,
-  byRoute: (name: string) => `Trả xe ở ${name} theo đường này thì km giữ đúng ước tính.`,
-  noRoute: (name: string) => `Chưa có đường gợi ý tới ${name}, km sẽ tính theo thực tế.`,
   /** Story 11.3: quãng còn đi được theo mô hình ngắn hơn đường tới bãi. */
   short: (name: string) => `Pin có thể không đủ tới ${name}`,
   shortNote: (code: string, range: string, route: string) =>
@@ -322,7 +313,5 @@ export const DESTINATION_TEXT = {
   zoomIn: "Phóng to bản đồ",
   zoomOut: "Thu nhỏ bản đồ",
   loading: "Đang tải xe",
-  missing: "Không tìm thấy xe này",
   error: "Chưa tải được xe này, bạn kiểm tra mạng rồi thử lại nhé.",
-  retry: "Thử lại",
 } as const;

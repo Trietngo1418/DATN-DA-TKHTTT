@@ -1,20 +1,17 @@
-// Màn Chuyến đang chạy (NT-10, story 4.10 phần 4.11): thiết kế để liếc khi đang lái. Điện thoại:
-// bản đồ bám theo Xe ở trên (tối đa 56% màn, co lại tới 200px khi thẻ đáy nhiều dòng), thẻ đáy có
-// Cước tạm tính là số to nhất, dòng "0:20 · 0,8 km", dòng trạng thái bãi đổi theo vị trí (đã vào
-// bãi nào, còn bao xa) và một nút tô đầy "Kết thúc chuyến" dính đáy (audit 21/12). Báo hỏng, Trợ
-// giúp nằm trong menu ba chấm ở đầu thẻ để thẻ vừa khung đầu ở khổ 360x740.
+// Bước 4 của luồng thuê xe: đang đi (NT-10, làm lại 23/12 theo bản thử user duyệt). Cùng khung với hai
+// bước trước: bản đồ ở trên, thẻ ở dưới với nơi đến, cước tạm tính là số to nhất, thời gian và quãng
+// đường còn lại, ba dòng số (giá báo trước, ví, pin) và một nút chính. Nút đổi theo chỗ xe đang đứng:
+// "Lái xe" với scooter giả lập ở Cơ sở N, mờ khi chưa vào bãi, "Trả xe" khi đã tới nơi. Chỉ tới đúng
+// nơi đến mới ghi "Đã tới"; đi ngang bãi khác thì không báo, muốn trả ở đó thì "Kết thúc chuyến".
 // Mọi con số là số server gửi (`GET /me/trips/current`): SSE `trips.trip_updated` tới thì hỏi lại,
 // mất SSE thì hỏi theo nhịp bản tin 10 giây; app không tự đếm giờ hay cộng km. Số cước không đặt
 // trong vùng aria-live để trình đọc màn hình không đọc lại mỗi 10 giây.
-// Laptop: thanh bên trái, bản đồ trong khung bo lớn, các khối chữ trong thẻ trắng nổi bên trái
-// (mockup app-desktop B). Kết thúc chuyến cần chụp ảnh xe trong bãi nên laptop chỉ chỉ đường sang
-// điện thoại (story 4.18), nút kết thúc chỉ có dưới 1024px.
-// Bấm kết thúc: Xe chưa trong bãi (số server) thì hộp thoại NT-11, trong bãi thì sang màn chụp
-// Ảnh trả xe (story 9.5), màn đó gửi lệnh khóa. Nhãn điểm đến trên bản đồ là nút mở hộp chọn hoặc
-// đổi Bãi điểm đến (`PUT /me/trips/current/destination`, story 10.1 phần 10.2). "Chỉ đường tới
-// <bãi>" (hộp chưa trả xe, yêu cầu trả xe) chỉ vẽ thêm đường tới bãi đó (`POST /me/trips/current/guide`), không
-// đổi điểm đến nên km vẫn tính như cũ. Đường chỉ dẫn là nét đứt màu mực, tuyến tới điểm đến mờ đi;
-// nhãn trên bản đồ ghi bãi đang chỉ đường. Bỏ chỉ đường: mở "Đổi", giữ bãi điểm đến, bấm đi.
+// Laptop: kết thúc chuyến cần chụp ảnh xe trong bãi nên chỉ chỉ đường sang điện thoại (story 4.18),
+// trừ scooter lái được trong cảnh 3D.
+// Bấm kết thúc: Xe chưa trong bãi (số server) thì hộp thoại NT-11, trong bãi thì sang màn chụp Ảnh trả
+// xe (story 9.5), màn đó gửi lệnh khóa. "Đổi" mở danh sách nơi đến (`PUT /me/trips/current/destination`).
+// "Chỉ đường tới <bãi>" (hộp chưa trả xe, yêu cầu trả xe) chỉ vẽ thêm đường nét đứt tới bãi đó
+// (`POST /me/trips/current/guide`), không đổi nơi đến nên km vẫn tính như cũ.
 import { useQueryClient } from "@tanstack/react-query";
 import type { GeoJSONSource, Map as MapLibre } from "maplibre-gl";
 import { DropdownMenu } from "radix-ui";
@@ -31,45 +28,37 @@ import {
   useDriveInfo,
   useGuideRoute,
 } from "@/api/trips";
-import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
-import { Icon } from "@/components/Icon";
 import { MoneyFigure } from "@/components/MoneyFigure";
 import { DRIVE_TEXT } from "@/copy/drive";
 import { errorText } from "@/copy/errors";
-import { CARD_TEXT } from "@/copy/map";
 import { TRIP_TEXT as T } from "@/copy/trip";
-import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatDistance, formatMoney, formatWalkDistance } from "@/lib/format";
 import { useOnline } from "@/lib/online";
+import { capFirst, lotName, shortLot } from "@/lib/ride";
 import {
   type CurrentTrip,
   destinationOptions,
   distanceBasis,
-  fareBreakdown,
   formatTripDuration,
   notHereBefore,
   rangeShort,
   remainingAlong,
-  routeTag,
-  stationStatus,
   tripPollMs,
 } from "@/lib/trip";
 import { cn } from "@/lib/utils";
 import { hasWebGL } from "@/lib/webgl";
 import type { LngLat } from "@/map/campuses";
 import { MapView } from "@/map/MapView";
-import { toMapStations } from "@/map/publicData";
 import { cssTokenColor } from "@/map/style";
-import type { MapVehicle } from "@/map/types";
+import type { MapStation, MapVehicle } from "@/map/types";
 import { OfflineBanner } from "./AccountBar";
 import { RODE_M } from "./drive/target";
 import { RENTER_PATHS } from "./menu";
 import { NotHereDialog, type Stop } from "./NotHereDialog";
 import { APP_PATHS, damagePath, lockingPath, tripDonePath } from "./paths";
-import { RenterRail } from "./RenterRail";
-import { StationChips } from "./StationChips";
+import { PlaceRow, RideShell } from "./RideShell";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
 
@@ -202,8 +191,6 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   const change = useChangeDestination(qc);
   const drive = useDriveInfo(trip.vehicle_type === "e_scooter").data;
   const drivable = !!drive?.in_area && !drive.blocked && hasWebGL();
-  /** Đã chạy và đang đứng trong bãi: việc kế tiếp là đỗ xe, chụp ảnh. */
-  const toPark = !!trip.station?.inside && trip.actual_m > RODE_M;
   const [stop, setStop] = useState<Stop | null>(null);
   const [guideTo, setGuideTo] = useState<GuideTo | null>(
     () => (location.state as { guide?: GuideTo } | null)?.guide ?? null,
@@ -227,12 +214,23 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
     () => sessionStorage.getItem(DISMISSED_KEY(trip.id)) === "1",
   );
   const publicMap = usePublicMap({ refetchMs: 60_000 });
-  const stations = useMemo(
-    () => (publicMap.data ? toMapStations(publicMap.data) : []),
-    [publicMap.data],
+  const lots = publicMap.data?.stations;
+  const target = guideTo?.id ?? trip.destination_station_id;
+  const stations = useMemo<MapStation[]>(
+    () =>
+      (lots ?? []).map((l) => ({
+        id: l.id,
+        name: l.name,
+        position: [l.lon, l.lat],
+        available: l.available,
+        parked: l.available,
+        capacity: l.capacity,
+        radiusM: l.radius_m,
+        label: { text: capFirst(lotName(l, lots ?? [])), tone: l.id === target ? "to" : "plain" },
+      })),
+    [lots, target],
   );
-  // Hộp chọn điểm đến: null là đóng, chuỗi rỗng là mở mà chưa chọn Bãi nào.
-  const [choice, setChoice] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
   // Vị trí lúc mở hộp: xe vẫn chạy nhưng các Bãi không tự xếp lại dưới ngón tay.
   const [sortAt, setSortAt] = useState<[number, number] | null>(null);
   const options = useMemo(
@@ -245,7 +243,7 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   );
   const openChooser = () => {
     setSortAt(trip.lon !== null && trip.lat !== null ? [trip.lon, trip.lat] : null);
-    setChoice(trip.destination_station_id ?? "");
+    setChoosing(true);
   };
 
   const position: LngLat | null =
@@ -273,19 +271,29 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   useEffect(() => {
     if (map) drawGuide(map, guideLine);
   }, [map, guideLine]);
-  const tag = routeTag(trip);
   // Story 11.3: còn đường tới điểm đến mà pin (theo mô hình) không đủ thì nhắc trả ở bãi gần hơn.
   const left = trip.destination_name ? remainingAlong(route, position) : null;
   const short = rangeShort(trip.range_m, left);
   const over = trip.fare.total - trip.balance;
   const basis = distanceBasis(trip);
-  const here = stationStatus(
-    trip.station,
-    guideTo
-      ? { id: guideTo.id, name: guideTo.name, leftM: remainingAlong(guideLine, position) }
-      : null,
-    { name: trip.destination_name, leftM: left },
-  );
+  // Nơi đến: bãi đang chỉ đường, rồi bãi đã chọn. Chuyến cũ chưa có nơi đến thì tính theo bãi gần nhất.
+  const nameOf = (id: string | null | undefined, name: string | null | undefined) => {
+    const lot = lots?.find((l) => l.id === id);
+    return lot ? lotName(lot, lots ?? []) : name ? shortLot(name) : null;
+  };
+  const place = guideTo
+    ? nameOf(guideTo.id, guideTo.name)
+    : nameOf(trip.destination_station_id, trip.destination_name);
+  const inside = !!trip.station?.inside;
+  const rode = trip.actual_m > RODE_M;
+  const arrivedAt =
+    inside && rode && (!target || trip.station?.station_id === target)
+      ? nameOf(trip.station?.station_id, trip.station?.station_name)
+      : null;
+  const leftM = guideTo
+    ? (remainingAlong(guideLine, position) ??
+      (trip.station?.station_id === guideTo.id ? trip.station.distance_m : null))
+    : left;
 
   // Xe đã vào bãi đang chỉ đường: thôi vẽ đường phụ.
   const arrived = trip.station?.inside ? trip.station.station_id : null;
@@ -338,15 +346,30 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
   const failed = change.error ?? guideError;
   const actionError = failed ? errorText(failed instanceof ApiError ? failed.code : null) : null;
 
+  const primary = arrivedAt ? (
+    <Button size="lg" className={cn("w-full", !drivable && "lg:hidden")} onClick={startEnd}>
+      {T.returnVehicle}
+    </Button>
+  ) : drivable ? (
+    // Scooter giả lập ở Cơ sở N: lái, đỗ và chụp ảnh trả xe ngay trong cảnh 3D (22/12).
+    <Button asChild size="lg" className="w-full">
+      <Link to={APP_PATHS.tripDrive}>{DRIVE_TEXT.open}</Link>
+    </Button>
+  ) : inside || !trip.station ? (
+    <Button variant="ghost" size="lg" className="w-full lg:hidden" onClick={startEnd}>
+      {T.end}
+    </Button>
+  ) : (
+    <Button size="lg" className="w-full lg:hidden" disabled>
+      {T.notYet}
+    </Button>
+  );
+
   return (
-    <main className="flex h-dvh flex-col overflow-hidden bg-card lg:relative lg:block lg:bg-canvas">
-      <title>{T.documentTitle}</title>
-      <RenterRail />
-      {/* Bản đồ: điện thoại lấy phần màn thẻ đáy chừa lại, tối đa 56%, ít nhất 200px; laptop phủ cả màn. */}
-      <section
-        aria-label={T.map}
-        className="relative max-h-[56dvh] min-h-[200px] shrink-0 grow-[1000] basis-0 overflow-hidden lg:absolute lg:top-4 lg:right-4 lg:bottom-4 lg:left-[280px] lg:max-h-none lg:rounded-2xl"
-      >
+    <RideShell
+      title={T.documentTitle}
+      tabs
+      map={
         <MapView
           key={mapKey}
           onReady={(m) => setReady({ key: mapKey, map: m })}
@@ -360,291 +383,205 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
           routes={route ? [route] : undefined}
           follow={position}
           {...(position ? { initialView: { center: position, zoom: 17 } } : {})}
-          controlsClassName="top-[calc(0.75rem+var(--offline-gap,0px))] right-3 lg:top-6 lg:right-6"
+          controlsClassName="hidden lg:flex lg:right-4 lg:bottom-10"
         />
-        <div className="absolute top-[calc(0.75rem+var(--offline-gap,0px))] left-3 flex max-w-[calc(100%-5rem)] items-center gap-2 lg:top-6 lg:left-[500px]">
-          <Link
-            to={APP_PATHS.map}
-            aria-label={T.toMap}
-            className="inline-flex size-touch shrink-0 items-center justify-center rounded-full bg-card text-ink lg:hidden"
-          >
-            <Icon name="back" size={18} />
-          </Link>
-          <button
-            type="button"
-            onClick={openChooser}
-            className="group inline-flex min-h-touch min-w-0 cursor-pointer items-center gap-1.5 rounded-pill bg-card px-4 text-body-sm font-semibold text-ink focus-visible:[&>span:last-child]:underline"
-          >
-            {guideTo || trip.destination_name ? (
-              <>
-                {/* Đang chỉ đường thì nhãn ghi bãi đang chỉ đường, khớp dòng trạng thái bãi. */}
-                <span className="truncate font-medium">
-                  {T.to(guideTo?.name || trip.destination_name || "")}
-                </span>
-                <span className="shrink-0 font-semibold text-ink group-hover:underline">
-                  {T.change}
-                </span>
-              </>
-            ) : (
-              <>
-                <Icon name="plus" size={16} />
-                <span className="truncate">{T.choose}</span>
-              </>
-            )}
-          </button>
-        </div>
-      </section>
-
-      {/* Thẻ đáy trên điện thoại (đè mép bản đồ), thẻ trắng nổi bên trái trên laptop. */}
-      {/* Thẻ cao theo nội dung; quá cao thì bản đồ co lại, tới 200px thì thẻ tự cuộn (nút vẫn ở đáy). */}
-      <div className="relative z-10 -mt-6 flex min-h-0 flex-[1_1_auto] flex-col gap-4 overflow-y-auto rounded-t-3xl bg-card px-gutter-mobile pt-5 lg:absolute lg:top-8 lg:bottom-8 lg:left-[296px] lg:mt-0 lg:w-[460px] lg:flex-none lg:gap-5 lg:rounded-3xl lg:p-card">
-        <header className="flex items-center gap-3">
-          <p className="m-0 min-w-0 flex-1 truncate text-body-md text-ink-secondary">
-            {withCode(T.riding(trip.vehicle_code), trip.vehicle_code)}
-            <span className="hidden sm:inline">
-              {" · "}
-              {VEHICLE_TYPE_TEXT[trip.vehicle_type]}
-            </span>
-          </p>
-          {/* Đúng tuyến là bình thường nên không gắn nhãn; chỉ lệch tuyến mới hiện (audit 21/12). */}
-          {tag === "off" ? (
-            <Badge tone="warning" className="shrink-0">
-              {T.offRoute}
-            </Badge>
-          ) : null}
-          {/* Lối phụ trong menu ba chấm (luật link 21/12): thẻ đáy chỉ còn một nút. */}
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger
-              aria-label={`${T.report}, ${T.help}`}
-              className="-mr-2 grid size-touch shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-mist focus-visible:bg-mist data-[state=open]:bg-mist"
-            >
-              <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="currentColor">
-                <circle cx="5" cy="12" r="1.8" />
-                <circle cx="12" cy="12" r="1.8" />
-                <circle cx="19" cy="12" r="1.8" />
-              </svg>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Portal>
-              <DropdownMenu.Content
-                align="end"
-                sideOffset={4}
-                className="z-50 min-w-[180px] rounded-lg bg-card p-1 shadow-[0_8px_24px_rgba(13,13,12,0.12)]"
-              >
-                <DropdownMenu.Item asChild className={MENU_ITEM}>
-                  <Link to={damagePath(trip.vehicle_code)}>{T.report}</Link>
-                </DropdownMenu.Item>
-                <DropdownMenu.Item asChild className={MENU_ITEM}>
-                  <Link to={RENTER_PATHS.help}>{T.help}</Link>
-                </DropdownMenu.Item>
-              </DropdownMenu.Content>
-            </DropdownMenu.Portal>
-          </DropdownMenu.Root>
-        </header>
-
-        {trip.return_requested ? (
-          <p className="m-0 rounded-xl bg-danger-surface px-4 py-3 text-body-md font-semibold text-danger-strong">
-            {T.returnTitle(trip.vehicle_code)}
-          </p>
-        ) : null}
-        <MoneyFigure
-          amount={trip.fare.total}
-          breakdown={fareBreakdown(trip.fare)}
-          srLabel={T.fare}
-          size="lg"
-          className={cn(stale && "opacity-60")}
-        />
-        {/* Một dòng "20 phút · 120 m": số đã có đơn vị nên nhãn chỉ còn cho trình đọc màn hình. */}
-        <dl
-          className={cn(
-            "m-0 flex items-baseline gap-2 font-semibold text-body-lg text-ink num",
-            stale && "opacity-60",
-          )}
-        >
-          <div className="flex">
-            <dt className="sr-only">{T.time}</dt>
-            <dd className="m-0">{formatTripDuration(trip.seconds)}</dd>
-          </div>
-          <span aria-hidden className="text-ink-tertiary">
-            ·
-          </span>
-          <div className="flex">
-            <dt className="sr-only">{T.distance}</dt>
-            <dd className="m-0">{formatDistance(trip.actual_m)}</dd>
-          </div>
-        </dl>
-        {/* Dòng trạng thái bãi: trả lời "đã vào bãi chưa, còn bao xa" mà không cần bấm thử. */}
-        {here ? (
-          <p
-            className={cn(
-              "m-0 flex items-center gap-2 text-body-lg",
-              here.inside ? "font-semibold text-ink" : "text-ink-secondary",
-              stale && "opacity-60",
-            )}
-          >
-            {/* Số liệu cũ (mất mạng) thì không chấm xanh: chưa chắc xe còn trong bãi. */}
-            <span
-              aria-hidden
-              className={cn(
-                "size-2.5 shrink-0 rounded-full",
-                here.inside && !stale ? "bg-status-available" : "bg-ink-tertiary",
-              )}
-            />
-            <span className="min-w-0 text-pretty">
-              {here.inside
-                ? T.stationInside(here.name)
-                : T.stationLeft(walk(here.distanceM ?? 0), here.name)}
-            </span>
-          </p>
-        ) : null}
-        {basis ? (
-          <p className="m-0 text-pretty text-body-sm text-ink-secondary">
-            {basis === "off_route" ? T.offRouteNote : T.changedNote}
-          </p>
-        ) : null}
-        {short && trip.range_m != null && left != null && trip.destination_name ? (
-          <div
-            role="status"
-            className="flex flex-col gap-1 rounded-xl bg-yellow px-4 py-3 text-ink"
-          >
-            <p className="m-0 text-body-md font-semibold">{T.shortTitle(trip.destination_name)}</p>
-            <p className="m-0 text-pretty text-body-md">
-              {T.shortBody(formatWalkDistance(trip.range_m), formatDistance(left))}
-            </p>
-          </div>
-        ) : null}
-        {trip.fare_warned ? (
-          <div className="flex flex-col gap-2 rounded-xl bg-yellow px-4 py-3 text-ink">
-            {/* Cước đã quá số dư thì nói số đang thiếu, không nhắc "tới 80%" nữa (audit 23/12). */}
-            <p className="m-0 text-body-md font-semibold">
-              {over > 0 ? T.overTitle(formatMoney(over)) : T.warnTitle}
-            </p>
-            <p className="m-0 text-pretty text-body-sm">
-              {over > 0 ? T.overBody : `${T.balance} ${formatMoney(trip.balance)}. ${T.warnBody}`}
-            </p>
-            <Button asChild variant="ghost" size="md" className="self-start">
-              <Link to={APP_PATHS.topup}>{T.topup}</Link>
-            </Button>
-          </div>
-        ) : null}
-        <dl className="m-0 flex flex-col border-line border-t text-body-md text-ink-secondary">
-          {trip.battery_pct != null ? (
-            <div className="flex items-baseline justify-between gap-4 pt-3">
-              <dt>{T.batteryLabel}</dt>
-              <dd className="m-0 font-semibold text-ink num">
-                {CARD_TEXT.batteryValue(
-                  trip.battery_pct,
-                  trip.range_m == null ? null : formatWalkDistance(trip.range_m),
-                )}
-              </dd>
-            </div>
-          ) : null}
-          {trip.fare_warned ? null : (
-            <div className="flex items-baseline justify-between gap-4 pt-3">
-              <dt>{T.balance}</dt>
-              <dd className="m-0 font-semibold text-ink num">{formatMoney(trip.balance)}</dd>
-            </div>
-          )}
-        </dl>
-
-        <div
-          className={cn("hidden flex-col gap-1 border-line border-t pt-4", !drivable && "lg:flex")}
-        >
-          <p className="m-0 text-body-lg font-semibold text-ink">{T.endOnPhone}</p>
-          <p className="m-0 text-pretty text-body-md text-ink-secondary">
-            {T.endOnPhoneNote(email)}
-          </p>
-        </div>
-
-        {/* Nút tô đầy duy nhất "Kết thúc chuyến" dính đáy (điện thoại). */}
-        <div
-          className={cn(
-            "sticky bottom-0 -mx-gutter-mobile mt-auto flex flex-col gap-3 bg-card px-gutter-mobile pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] lg:static lg:mx-0 lg:p-0",
-            !actionError && !drivable && "lg:hidden",
-          )}
-        >
+      }
+      footer={
+        <div className={cn("flex flex-col gap-3", !actionError && !drivable && "lg:hidden")}>
           {actionError ? (
             <p role="alert" className="m-0 text-pretty text-body-md text-danger-strong">
               {actionError}
             </p>
           ) : null}
-          {/* Scooter giả lập ở Cơ sở N: lái, đỗ và chụp ảnh trả xe ngay trong cảnh 3D (22/12). */}
-          {drivable ? (
-            <Button asChild size="lg" className="w-full">
-              <Link to={APP_PATHS.tripDrive}>{toPark ? DRIVE_TEXT.park : DRIVE_TEXT.open}</Link>
-            </Button>
-          ) : null}
-          {drivable && toPark ? null : (
-            <Button
-              variant={drivable ? "ghost" : undefined}
-              size={drivable ? "md" : "lg"}
-              className={cn("w-full", !drivable && "lg:hidden")}
-              onClick={startEnd}
-            >
-              {T.end}
-            </Button>
-          )}
+          {primary}
         </div>
-      </div>
-
-      <NotHereDialog
-        stop={stop}
-        onClose={() => setStop(null)}
-        onGuide={guideTowards}
-        onRetry={() => {
-          setStop(null);
-          toReturn();
-        }}
-      />
-      <Dialog
-        open={askReturn && !stop}
-        onOpenChange={(o) => (o ? null : closeReturn())}
-        title={T.returnTitle(trip.vehicle_code)}
-        actions={
-          nearest ? (
-            <Button
-              className="w-full md:w-auto"
-              onClick={() => {
-                closeReturn();
-                guideTowards(nearest.station_id, nearest.station_name);
-              }}
-            >
-              {T.guide(nearest.station_name)}
-            </Button>
-          ) : (
-            <Button className="w-full md:w-auto" onClick={closeReturn}>
-              {T.returnOk}
-            </Button>
-          )
-        }
-      >
-        <p className="m-0 text-pretty text-body-md text-ink-secondary">{T.returnBody}</p>
-      </Dialog>
-      <Dialog
-        open={choice !== null && !stop}
-        onOpenChange={(o) => (o ? null : setChoice(null))}
-        title={T.choose}
-        description={T.chooseNote}
-        actions={
-          <Button
-            className="w-full md:w-auto"
-            disabled={!choice || change.isPending}
-            onClick={() => {
-              if (choice) goTo(choice);
-              setChoice(null);
+      }
+      overlays={
+        <>
+          <NotHereDialog
+            stop={stop}
+            onClose={() => setStop(null)}
+            onGuide={guideTowards}
+            onRetry={() => {
+              setStop(null);
+              toReturn();
             }}
+          />
+          <Dialog
+            open={askReturn && !stop}
+            onOpenChange={(o) => (o ? null : closeReturn())}
+            title={T.returnTitle(trip.vehicle_code)}
+            actions={
+              nearest ? (
+                <Button
+                  className="w-full md:w-auto"
+                  onClick={() => {
+                    closeReturn();
+                    guideTowards(nearest.station_id, nearest.station_name);
+                  }}
+                >
+                  {T.guide(nearest.station_name)}
+                </Button>
+              ) : (
+                <Button className="w-full md:w-auto" onClick={closeReturn}>
+                  {T.returnOk}
+                </Button>
+              )
+            }
           >
-            {T.chooseGo}
+            <p className="m-0 text-pretty text-body-md text-ink-secondary">{T.returnBody}</p>
+          </Dialog>
+          <Dialog
+            open={choosing && !stop}
+            onOpenChange={setChoosing}
+            title={T.choose}
+            description={T.chooseNote}
+          >
+            <ul className="m-0 p-0">
+              {options.map((o) => (
+                <PlaceRow
+                  key={o.id}
+                  name={capFirst(nameOf(o.id, o.name) ?? o.name)}
+                  current={o.id === trip.destination_station_id}
+                  onClick={() => {
+                    goTo(o.id);
+                    setChoosing(false);
+                  }}
+                />
+              ))}
+            </ul>
+          </Dialog>
+          <OfflineBanner text={T.offline} />
+        </>
+      }
+    >
+      <header className="flex items-center gap-1">
+        <h1 className="m-0 min-w-0 flex-1 text-pretty font-semibold text-ink text-title-dialog">
+          {arrivedAt
+            ? T.arrived(arrivedAt)
+            : place
+              ? T.to(place)
+              : withCode(T.riding(trip.vehicle_code), trip.vehicle_code)}
+        </h1>
+        {arrivedAt ? null : (
+          <button
+            type="button"
+            aria-label={T.choose}
+            onClick={openChooser}
+            className="min-h-touch shrink-0 cursor-pointer rounded-md px-2 font-semibold text-body-lg text-ink hover:bg-mist"
+          >
+            {T.change}
+          </button>
+        )}
+        {/* Lối phụ trong menu ba chấm (luật link 21/12): thẻ chỉ còn một nút. */}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger
+            aria-label={`${T.end}, ${T.report}, ${T.help}`}
+            className="-mr-2 grid size-touch shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-mist focus-visible:bg-mist data-[state=open]:bg-mist"
+          >
+            <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="currentColor">
+              <circle cx="5" cy="12" r="1.8" />
+              <circle cx="12" cy="12" r="1.8" />
+              <circle cx="19" cy="12" r="1.8" />
+            </svg>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              align="end"
+              sideOffset={4}
+              className="z-50 min-w-[180px] rounded-lg bg-card p-1 shadow-[0_8px_24px_rgba(13,13,12,0.12)]"
+            >
+              <DropdownMenu.Item
+                className={cn(MENU_ITEM, !drivable && "lg:hidden")}
+                onSelect={startEnd}
+              >
+                {T.end}
+              </DropdownMenu.Item>
+              <DropdownMenu.Item asChild className={MENU_ITEM}>
+                <Link to={damagePath(trip.vehicle_code)}>{T.report}</Link>
+              </DropdownMenu.Item>
+              <DropdownMenu.Item asChild className={MENU_ITEM}>
+                <Link to={RENTER_PATHS.help}>{T.help}</Link>
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      </header>
+
+      {trip.return_requested ? (
+        <p className="m-0 mt-2 rounded-xl bg-danger-surface px-4 py-3 text-body-md font-semibold text-danger-strong">
+          {T.returnTitle(trip.vehicle_code)}
+        </p>
+      ) : null}
+      <MoneyFigure
+        amount={trip.fare.total}
+        srLabel={T.fare}
+        size="lg"
+        className={cn("mt-3", stale && "opacity-60")}
+      />
+      <p className={cn("num m-0 mt-2 text-body-lg text-ink-secondary", stale && "opacity-60")}>
+        {[
+          // Cước tính tròn lên phút nên phút đầu ghi "1 phút", không ghi "0 phút".
+          formatTripDuration(Math.max(60, trip.seconds)),
+          arrivedAt || leftM === null
+            ? T.ridden(formatDistance(trip.actual_m))
+            : T.left(walk(leftM)),
+        ].join(" · ")}
+      </p>
+      {basis ? (
+        <p className="m-0 mt-2 text-pretty text-body-md text-ink-secondary">
+          {basis === "off_route" ? T.offRouteNote : T.changedNote}
+        </p>
+      ) : null}
+      {short && trip.range_m != null && left != null && place ? (
+        <div
+          role="status"
+          className="mt-4 flex flex-col gap-1 rounded-xl bg-yellow px-4 py-3 text-ink"
+        >
+          <p className="m-0 font-semibold text-body-md">{T.shortTitle(place)}</p>
+          <p className="m-0 text-pretty text-body-md">
+            {T.shortBody(formatWalkDistance(trip.range_m), formatDistance(left))}
+          </p>
+        </div>
+      ) : null}
+      {trip.fare_warned ? (
+        <div className="mt-4 flex flex-col gap-2 rounded-xl bg-yellow px-4 py-3 text-ink">
+          {/* Cước đã quá số dư thì nói số đang thiếu, không nhắc "tới 80%" nữa (audit 23/12). */}
+          <p className="m-0 font-semibold text-body-md">
+            {over > 0 ? T.overTitle(formatMoney(over)) : T.warnTitle}
+          </p>
+          <p className="m-0 text-pretty text-body-md">{over > 0 ? T.overBody : T.warnBody}</p>
+          <Button asChild variant="ghost" size="md" className="self-start">
+            <Link to={APP_PATHS.topup}>{T.topup}</Link>
           </Button>
-        }
-      >
-        <StationChips
-          legend={T.chooseAsk}
-          options={options}
-          value={choice || null}
-          onChange={setChoice}
-        />
-      </Dialog>
-      <OfflineBanner text={T.offline} />
-    </main>
+        </div>
+      ) : null}
+      <dl className="num m-0 mt-4 flex flex-col text-body-lg">
+        {trip.estimated_fare != null ? (
+          <Row label={T.quoted} value={formatMoney(trip.estimated_fare)} />
+        ) : null}
+        <Row label={T.wallet} value={formatMoney(trip.balance)} />
+        {trip.battery_pct != null && trip.vehicle_type !== "bike" ? (
+          <Row label={trip.vehicle_code} value={T.battery(trip.battery_pct)} />
+        ) : null}
+      </dl>
+      {drivable ? null : (
+        <div className="mt-4 hidden flex-col gap-1 border-line border-t pt-4 lg:flex">
+          <p className="m-0 font-semibold text-body-lg text-ink">{T.endOnPhone}</p>
+          <p className="m-0 text-pretty text-body-md text-ink-secondary">
+            {T.endOnPhoneNote(email)}
+          </p>
+        </div>
+      )}
+    </RideShell>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-line border-t py-2.5">
+      <dt className="text-ink-secondary">{label}</dt>
+      <dd className="m-0 font-semibold text-ink">{value}</dd>
+    </div>
   );
 }

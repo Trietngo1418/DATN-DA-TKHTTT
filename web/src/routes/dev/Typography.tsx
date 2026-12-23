@@ -34,6 +34,11 @@ const ICON_TEXT: Record<(typeof ICON_NAMES)[number], string> = {
   alert: "cảnh báo",
   lock: "khóa",
   search: "tìm",
+  pin: "ghim",
+  clock: "đồng hồ",
+  wallet: "ví",
+  user: "người",
+  scan: "quét mã",
 };
 
 const SWATCHES = [

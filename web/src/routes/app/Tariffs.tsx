@@ -13,9 +13,10 @@ import { formatMoney } from "@/lib/format";
 import { kindOrder } from "@/lib/tariffs";
 import { VEHICLE_TYPES } from "@/lib/vehicleDot";
 import { pricesFor } from "@/map/publicData";
-import { AppPage } from "./AppPage";
+import { AppPage, useAccountBack } from "./AppPage";
 
 export default function Tariffs() {
+  const back = useAccountBack();
   const session = useSession();
   const tariffs = usePublicTariffs();
   const own = session.data?.role === "renter" ? session.data.renter_kind : null;
@@ -25,12 +26,7 @@ export default function Tariffs() {
   }, [tariffs.data, own]);
 
   return (
-    <AppPage
-      documentTitle={T.documentTitle}
-      headline={T.headline}
-      lede={T.lede}
-      back={{ to: "/app", label: T.back }}
-    >
+    <AppPage documentTitle={T.documentTitle} headline={T.headline} lede={T.lede} back={back}>
       {tariffs.isPending ? (
         <p role="status" className="m-0 text-body-lg text-ink-secondary">
           {T.loading}

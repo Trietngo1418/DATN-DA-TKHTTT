@@ -138,6 +138,7 @@ def _trip(d: rides.TripDetail) -> TripOut:
         actual_m=t.actual_m,
         fare=_fare(d.fare) if d.fare else None,
         end_station_name=d.end_station_name,
+        estimated_fare=None if t.destination_changed else t.estimated_fare,
         billed_by_route=t.billed_by_route,
         off_route=t.off_route,
         rating=t.rating,
@@ -247,6 +248,7 @@ async def current_trip(session: SessionDep, user: Renter) -> CurrentTripOut:
         route=c.route,
         off_route=t.off_route,
         destination_changed=t.destination_changed,
+        estimated_fare=None if t.destination_changed else t.estimated_fare,
         station=StationSpotOut(
             station_id=c.spot.station_id,
             station_name=c.spot.station_name,

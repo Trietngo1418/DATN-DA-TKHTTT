@@ -90,13 +90,22 @@ export const routes: RouteObject[] = [
     loader: requireRole("renter"),
     lazy: () => import("./routes/app/Unlocking").then((m) => ({ Component: m.default })),
   },
-  // Chụp Ảnh đội mũ trước khi mở khóa xe đạp điện, xe đạp (story 9.4).
-  // Chọn điểm đến trước khi mở khóa (NT-05, story 10.1 phần 10.2), bước tùy chọn từ thẻ xe.
+  // Chọn xe cho nơi đến (NT-05, 23/12): bước 2 của luồng thuê xe; Khách cũng xem được giá.
+  {
+    path: "/app/di/:stationId",
+    lazy: () => import("./routes/app/Pick").then((m) => ({ Component: m.default })),
+  },
+  // Link cũ của màn Chọn điểm đến: về bước 1 với xe đó.
   {
     path: "/app/diem-den/:code",
-    loader: requireRole("renter"),
     lazy: () => import("./routes/app/Destination").then((m) => ({ Component: m.default })),
   },
+  {
+    path: "/app/tai-khoan",
+    loader: requireRole("renter"),
+    lazy: () => import("./routes/app/Account").then((m) => ({ Component: m.default })),
+  },
+  // Chụp Ảnh đội mũ trước khi mở khóa xe đạp điện, xe đạp (story 9.4).
   {
     path: "/app/mu/:code",
     loader: requireRole("renter"),

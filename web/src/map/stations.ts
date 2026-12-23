@@ -134,6 +134,57 @@ export function placePins(
   });
 }
 
+/** Ghim của app người thuê: chấm mực đúng chỗ bãi, tên bãi nằm cạnh (`placeLabels` chọn bên). Bấm
+ *  được thì là nút. */
+export function labelPin(s: MapStation, onPick?: () => void): HTMLElement {
+  const label = s.label ?? { text: s.name, tone: "plain" as const };
+  const root = el(
+    onPick ? "button" : "div",
+    "group block size-4 cursor-[inherit] border-0 bg-transparent p-0",
+  );
+  if (onPick) {
+    root.setAttribute("type", "button");
+    root.classList.replace("cursor-[inherit]", "cursor-pointer");
+    root.addEventListener("click", (e) => {
+      e.stopPropagation();
+      onPick();
+    });
+  }
+  root.setAttribute("aria-label", label.text);
+  if (!onPick) root.setAttribute("role", "img");
+  const strong = label.tone !== "plain";
+  const text = el(
+    "span",
+    `absolute top-1/2 left-5 flex h-8 -translate-y-1/2 items-center whitespace-nowrap rounded-full px-3 font-body text-[13px] font-semibold shadow-[0_2px_8px_rgba(13,13,12,0.16)] ${strong ? "bg-ink text-card" : "bg-card text-ink group-hover:bg-mist"}`,
+    label.text,
+  );
+  text.dataset.pinText = "";
+  root.append(el("span", "absolute inset-0 rounded-full border-[3px] border-card bg-ink"), text);
+  return root;
+}
+
+/** Tên bãi nằm bên phải hay bên trái chấm: bên nào không ra ngoài khung và ít đè tên khác hơn. */
+export function placeLabels(
+  pins: readonly { x: number; y: number; w: number }[],
+  width: number,
+): ("right" | "left")[] {
+  const placed: { x: number; y: number; w: number; h: number }[] = [];
+  return pins.map((p) => {
+    const boxes = (["right", "left"] as const).map((side) => {
+      const box = { x: side === "right" ? p.x + 12 : p.x - 12 - p.w, y: p.y - 16, w: p.w, h: 32 };
+      const out = Math.max(0, -box.x) + Math.max(0, box.x + box.w - width);
+      let hit = out * 100;
+      for (const b of placed) hit += overlap(box, b);
+      for (const q of pins)
+        if (q !== p) hit += overlap(box, { x: q.x - 8, y: q.y - 8, w: 16, h: 16 });
+      return { side, box, hit };
+    });
+    const best = boxes[1].hit < boxes[0].hit ? boxes[1] : boxes[0];
+    placed.push(best.box);
+    return best.side;
+  });
+}
+
 export function stationPin(s: MapStation, mode: DotMode): HTMLElement {
   const root = el(
     "div",

@@ -1,8 +1,8 @@
 // Màn Quét QR hoặc nhập mã xe (NT-06, story 4.8): máy ảnh sau mở ngay, khung quét, nút đèn pin,
 // lối nhập mã in trên xe và nút đóng. Quét được link QR trên xe (`/app/x/<qr_token>`) hoặc mã xe
-// thì đi tiếp luồng mở khóa (kiểm điều kiện, từ chối hay gửi lệnh mở khóa). Đi từ Chọn điểm đến
-// (`?xe=N-02&den=<bãi>`): chỉ nhận đúng xe đó, mở khóa kèm Bãi điểm đến; đóng màn thì về lại bước chọn.
-// Xe đang giữ mở từ bản đồ (`?xe=N-05&tu=ban-do`): cũng chỉ nhận đúng xe đó, đóng màn thì về bản đồ.
+// thì đi tiếp (`useArrive`): đã chọn nơi đến và xe (`?xe=N-02&den=<bãi>`) thì mở khóa đúng xe đó hoặc
+// chiếc cùng loại đứng cạnh; chưa có nơi đến thì về màn đầu hỏi "Bạn muốn đi đâu?" cho xe vừa quét.
+// Đang giữ xe (`&giu=1`) thì chỉ nhận đúng xe đó.
 // Thư viện quét: `qr-scanner` (nimiq, MIT): dùng BarcodeDetector khi trình duyệt có (Chrome
 // Android), còn lại giải mã trong Web Worker (Safari iOS); đèn pin qua ràng buộc `torch` của luồng
 // máy ảnh, Safari iOS chưa hỗ trợ nên nút đèn báo lý do.
@@ -14,15 +14,15 @@ import { api, unwrap } from "@/api/client";
 import { renterKeys } from "@/api/renter";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
-import { UNLOCK_TEXT } from "@/copy/renter";
 import { SCAN_TEXT as T } from "@/copy/trip";
 import { useOnline } from "@/lib/online";
 import { parseScanned } from "@/lib/trip";
 import { normalizeVehicleCode } from "@/lib/unlock";
 import { cn } from "@/lib/utils";
 import { OfflineBanner } from "./AccountBar";
-import { APP_PATHS, destinationPath } from "./paths";
+import { homePath, pickPath } from "./paths";
 import { useUnlockFlow } from "./UnlockDialogs";
+import { useArrive } from "./useArrive";
 
 type Camera = "starting" | "on" | "denied" | "missing" | "insecure";
 
@@ -41,24 +41,24 @@ export default function Scan() {
   const [busy, setBusy] = useState(false);
   const [params] = useSearchParams();
   const expect = normalizeVehicleCode(params.get("xe") ?? "");
-  const destination = expect ? params.get("den") : null;
-  // Xe đang giữ mở từ bản đồ (`&tu=ban-do`): đóng màn thì về bản đồ.
-  const closeTo =
-    expect && params.get("tu") !== "ban-do"
-      ? `${destinationPath(expect)}${destination ? `?bai=${encodeURIComponent(destination)}` : ""}`
-      : APP_PATHS.map;
+  const destination = params.get("den");
+  const from = params.get("tu");
+  const held = params.get("giu") === "1";
+  // Đóng màn: về đúng bước vừa rời.
+  const closeTo = destination ? pickPath(destination, { from }) : homePath({ from });
+  const arrive = useArrive({ destination, code: expect, held, from });
   const unlock = useUnlockFlow({
     enabled: true,
-    onPickOther: () => navigate(APP_PATHS.map),
-    expectCode: expect,
+    onPickOther: () => navigate(closeTo),
+    expectCode: held ? expect : null,
     destination,
+    from,
+    onCode: (code) => arrive.goCode(code, unlockNow),
   });
-  // Mã của xe khác với xe đã chọn điểm đến: báo chưa khớp, không mở khóa.
-  const mismatch = (code: string) => {
-    if (!expect || code === expect) return false;
-    setNote(UNLOCK_TEXT.codeMismatch(expect));
-    return true;
-  };
+  function unlockNow(code: string, batteryPct?: number | null) {
+    unlock.check(code, batteryPct);
+  }
+
   // Đọc trong hàm quét (đăng ký một lần) mà không phải dựng lại máy quét.
   const paused = useRef(false);
   paused.current = busy || unlock.pending || unlock.open || !online;
@@ -81,7 +81,7 @@ export default function Scan() {
     setNote(null);
     try {
       if ("vehicle_code" in target) {
-        if (!mismatch(target.vehicle_code)) unlock.check(target.vehicle_code);
+        setNote(await arrive.goCode(target.vehicle_code, unlockNow));
         return;
       }
       // Lấy mã xe và pin từ mã QR để hộp thoại từ chối có tên xe và số thật.
@@ -95,7 +95,7 @@ export default function Scan() {
           ),
         staleTime: 10_000,
       });
-      if (!mismatch(v.code)) unlock.check(v.code, v.battery_pct);
+      setNote(await arrive.go(v, unlockNow));
     } catch {
       setNote(T.qrNotFound);
     } finally {
@@ -235,7 +235,7 @@ export default function Scan() {
             "w-full max-w-[420px]",
             problem
               ? "bg-card text-ink hover:bg-card/90"
-              : "border-card text-card hover:bg-card/10",
+              : "border-card text-card hover:border-card hover:bg-card/10 hover:text-card",
           )}
           disabled={!online || unlock.pending}
           onClick={unlock.enterCode}

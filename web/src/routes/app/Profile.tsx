@@ -12,12 +12,12 @@ import { Button } from "@/components/Button";
 import { LoadError, SkeletonBar } from "@/components/LoadState";
 import { NavRow } from "@/components/NavRow";
 import { TextField } from "@/components/TextField";
-import { RENTER_KIND_TEXT, SECTION_TEXT, PROFILE_TEXT as T } from "@/copy/account";
+import { RENTER_KIND_TEXT, PROFILE_TEXT as T } from "@/copy/account";
 import { errorText } from "@/copy/errors";
 import { DRIVING_TEXT } from "@/copy/trip";
 import { formatAverage } from "@/lib/driving";
 import { FormAlert, FormNote } from "@/routes/account/AccountLayout";
-import { AppPage } from "./AppPage";
+import { AppPage, useAccountBack } from "./AppPage";
 
 function ProfileForm({ user }: { user: ProfileOut }) {
   const update = useUpdateProfile(useQueryClient());
@@ -152,14 +152,11 @@ function ProfileSkeleton() {
 }
 
 export default function Profile() {
+  const back = useAccountBack();
   const session = useSession();
   const view = profileView(session);
   return (
-    <AppPage
-      documentTitle={T.documentTitle}
-      headline={T.headline}
-      back={{ to: "/app", label: SECTION_TEXT.back }}
-    >
+    <AppPage documentTitle={T.documentTitle} headline={T.headline} back={back}>
       {view === "form" && session.data ? <ProfileForm user={session.data} /> : null}
       {view === "loading" ? <ProfileSkeleton /> : null}
       {view === "error" ? <LoadError text={T.loadError} onRetry={() => session.refetch()} /> : null}

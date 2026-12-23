@@ -57,7 +57,6 @@ export const TOPUP_RESULT_TEXT = {
 export const WALLET_TEXT = {
   documentTitle: `Ví · ${ACCOUNT_BRAND}`,
   headline: "Ví",
-  back: "Về bản đồ xe",
   balance: "Số dư",
   debt: "Nợ cước",
   loading: "Đang tải ví.",
@@ -86,7 +85,6 @@ export const WALLET_TEXT = {
   tripCharge: (code: string) => `Cước chuyến ${code}`,
   debtAdded: (n: number) => `${formatMoney(n)} thành nợ cước`,
   debtPaid: (n: number) => `trả nợ ${formatMoney(n)}`,
-  tripLink: "Xem chuyến",
   page: (page: number, pages: number) => `Trang ${page}/${pages}`,
   prev: "Trang trước",
   next: "Trang sau",

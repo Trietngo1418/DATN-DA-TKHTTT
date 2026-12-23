@@ -101,6 +101,18 @@ def _cmds(rec, v: Vehicle) -> list[dict]:
     return [m.json() for m in rec.on(device.cmd_topic(v.device_code))]
 
 
+async def _go(sm, v: Vehicle, **extra: str) -> dict:
+    """Thân lệnh mở khóa: điểm đến bắt buộc, lấy một Bãi khác cùng Cơ sở với Xe."""
+    async with sm() as s:
+        all_ = await catalog_repo.list_stations(s)
+    here = next(r for r in all_ if r.id == v.station_id)
+    other = next(
+        (r for r in all_ if r.id != here.id and r.campus_code == here.campus_code),
+        here,
+    )
+    return {"vehicle_code": v.code, "destination_station_id": str(other.id), **extra}
+
+
 async def _ack_last(sm, rec, v: Vehicle, *, ok: bool = True, lock: str = "unlocked") -> None:
     cmd = _cmds(rec, v)[-1]
     await ack_handler(sm)(
@@ -132,8 +144,8 @@ def test_chuyen_chi_bat_dau_khi_xe_xac_nhan_ack_trung_khong_tao_hai(
         v = await _vehicle(sm)
         async with client_for(sm) as c:
             await c.post("/api/v1/me/reservations", json={"vehicle_code": v.code}, headers=hu)
-            r = await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
-            again = await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            r = await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
+            again = await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             trips_before = await _count(sm, Trip)
             now_clock.advance(timedelta(seconds=3))
             acked_at = clock.now()
@@ -176,13 +188,13 @@ def test_xe_khong_xac_nhan_qua_30_giay_khong_co_chuyen_khong_tru_tien(
         await _fund(sm, u, 50_000)
         v = await _vehicle(sm, "bike")
         async with client_for(sm) as c:
-            r = await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            r = await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             now_clock.advance(timedelta(seconds=31))
             async with sm() as s, s.begin():
                 await commands.expire_overdue(s)
             st = await c.get(f"{UNLOCK}/{r.json()['command_id']}", headers=hu)
             cur = await c.get(CURRENT, headers=hu)
-            retry = await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            retry = await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
         return (
             r,
             st,
@@ -211,7 +223,7 @@ def test_mo_khoa_kiem_lai_dieu_kien_thieu_tien_thi_409_khong_gui_lenh(
         hu = bearer(u)
         v = await _vehicle(sm)
         async with client_for(sm) as c:
-            r = await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            r = await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
         return r, _cmds(rec, v)
 
     r, sent = run_db(body)
@@ -229,7 +241,7 @@ def test_km_cong_don_o_server_bo_buoc_nhay_va_nhac_80_mot_lan(run_db, now_clock,
         v = await _vehicle(sm)
         lon, lat = await _station_of(sm, v)
         async with client_for(sm) as c:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             # Đi về phía bắc 0,001° vĩ độ (~111 m) mỗi 10 giây: ~40 km/h là quá nhanh với
             # scooter; 0,0003° (~33 m / 10 s ≈ 12 km/h) là hợp lệ.
@@ -271,7 +283,7 @@ def test_tra_xe_ngoai_bai_bao_bai_gan_nhat_trong_bai_khoa_va_tru_dung_mot_lan(
         v = await _vehicle(sm)
         lon, lat = await _station_of(sm, v)
         async with client_for(sm) as c:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             now_clock.advance(timedelta(seconds=30))
             await _ping(sm, v, *FAR)
@@ -366,7 +378,7 @@ def test_cuoc_lon_hon_so_du_thi_so_du_ve_0_va_no_cuoc(run_db, now_clock, rec) ->
         v = await _vehicle(sm)
         lon, lat = await _station_of(sm, v)
         async with client_for(sm) as c:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             now_clock.advance(timedelta(hours=2))
             await _ping(sm, v, lon, lat)
@@ -394,7 +406,7 @@ def test_khoa_that_bai_chuyen_van_mo_khoa_lai_duoc(run_db, now_clock, rec, seen)
         v = await _vehicle(sm)
         lon, lat = await _station_of(sm, v)
         async with client_for(sm) as c:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             now_clock.advance(timedelta(minutes=3))
             await _ping(sm, v, lon, lat)
@@ -428,7 +440,7 @@ def test_ban_tin_cu_thi_coi_roi_bao_location_stale(run_db, now_clock, rec) -> No
         v = await _vehicle(sm)
         lon, lat = await _station_of(sm, v)
         async with client_for(sm) as c:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             await _ping(sm, v, lon, lat)
             now_clock.advance(timedelta(seconds=61))
@@ -472,7 +484,7 @@ def test_danh_gia_chuyen_da_ket_thuc_cua_minh(run_db, now_clock, rec) -> None:
         v = await _vehicle(sm)
         lon, lat = await _station_of(sm, v)
         async with client_for(sm) as c:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             trip_id = (await c.get(CURRENT, headers=hu)).json()["id"]
             early = await c.post(
@@ -513,7 +525,7 @@ def test_lo_trinh_chuyen_dung_tu_ban_tin_chi_chu_chuyen_xem_duoc(run_db, now_clo
         await _ping(sm, v, lon - 0.001, lat, lock="locked")
         now_clock.advance(timedelta(seconds=10))
         async with client_for(sm) as c:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             trip_id = (await c.get(CURRENT, headers=hu)).json()["id"]
             pts = [(lon, lat + 0.0002 * i) for i in (1, 2, 1, 0)]
@@ -558,7 +570,7 @@ def test_tra_xe_trong_vung_cam_do_bi_tu_choi_va_chi_bai_gan_nhat(run_db, now_clo
                 )
             )
         async with client_for(sm) as c:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             now_clock.advance(timedelta(seconds=30))
             await _ping(sm, v, plon, plat)
@@ -752,7 +764,7 @@ def test_scooter_chi_chon_bai_cung_co_so_xe_dap_dien_sang_co_so_khac(
         bike = await _vehicle(sm, "e_bike")
         async with sm() as s:
             far = next(r for r in await catalog_repo.list_stations(s) if r.campus_code == "A")
-        out = {}
+        out = {"here": str(here.id)}
         async with client_for(sm) as c:
             for name, code, st in (
                 ("scooter_far", scooter.code, far),
@@ -769,7 +781,11 @@ def test_scooter_chi_chon_bai_cung_co_so_xe_dap_dien_sang_co_so_khac(
                 json={"vehicle_code": scooter.code, "destination_station_id": str(far.id)},
                 headers=hu,
             )
-            await c.post(UNLOCK, json={"vehicle_code": scooter.code}, headers=hu)
+            await c.post(
+                UNLOCK,
+                json={"vehicle_code": scooter.code, "destination_station_id": str(here.id)},
+                headers=hu,
+            )
             await _ack_last(sm, rec, scooter)
             # Chỉ đường cũng theo luật Cơ sở: scooter không được chỉ sang Bãi Cơ sở khác.
             out["guide_far"] = await c.post(GUIDE, json={"station_id": str(far.id)}, headers=hu)
@@ -787,7 +803,7 @@ def test_scooter_chi_chon_bai_cung_co_so_xe_dap_dien_sang_co_so_khac(
         assert out[name].status_code == 200, (name, out[name].text)
     # Chỉ đường (kể cả bị từ chối) không đặt điểm đến cho Chuyến.
     after = out["after_guide"].json()
-    assert after["destination_station_id"] is None and not after["destination_changed"]
+    assert not after["destination_changed"] and after["destination_station_id"] == out["here"]
 
 
 @pytest.mark.req("FR-14")
@@ -841,7 +857,7 @@ def test_doi_diem_den_giua_chuyen_va_tim_duong_loi_deu_tinh_km_thuc_te(
         await _fund(sm, u, 50_000)
         v, here, there = await _two_stations(sm)
         async with client_for(sm) as c:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             now_clock.advance(timedelta(seconds=5))
             await _ping(sm, v, here.lon, here.lat)
@@ -879,7 +895,7 @@ def test_doi_diem_den_giua_chuyen_va_tim_duong_loi_deu_tinh_km_thuc_te(
     changed, trip, broken, unlock2 = run_db(body)
     assert changed.status_code == 200 and changed.json()["fare"] is None
     assert trip.destination_changed and not trip.billed_by_route
-    assert trip.billed_m == trip.actual_m and trip.estimated_fare is None
+    assert trip.billed_m == trip.actual_m
     assert broken.status_code == 200
     assert broken.json()["route"] is None and broken.json()["fare"] is None
     assert unlock2.status_code == 202
@@ -925,7 +941,7 @@ def test_xe_dap_dien_can_anh_doi_mu_dat_con_han_dung_nguoi_dung_xe(
         sc = await _vehicle(sm, "e_scooter")
         r: dict = {}
         async with client_for(sm) as c:
-            r["no_check"] = await c.post(UNLOCK, json={"vehicle_code": eb.code}, headers=hu)
+            r["no_check"] = await c.post(UNLOCK, json=await _go(sm, eb), headers=hu)
             r["scooter"] = await c.post(
                 HELMET, data={"vehicle_code": sc.code}, files=_file("mu.jpg"), headers=hu
             )
@@ -934,7 +950,7 @@ def test_xe_dap_dien_can_anh_doi_mu_dat_con_han_dung_nguoi_dung_xe(
             )
             r["with_fail"] = await c.post(
                 UNLOCK,
-                json={"vehicle_code": eb.code, "helmet_check_id": r["fail"].json()["id"]},
+                json=await _go(sm, eb, helmet_check_id=r["fail"].json()["id"]),
                 headers=hu,
             )
             r["error"] = await c.post(
@@ -945,7 +961,7 @@ def test_xe_dap_dien_can_anh_doi_mu_dat_con_han_dung_nguoi_dung_xe(
             )
             ok_id = r["ok"].json()["id"]
             r["stolen"] = await c.post(
-                UNLOCK, json={"vehicle_code": eb.code, "helmet_check_id": ok_id}, headers=ho
+                UNLOCK, json=await _go(sm, eb, helmet_check_id=ok_id), headers=ho
             )
             # Hết hạn 5 phút.
             r["old"] = await c.post(
@@ -954,7 +970,7 @@ def test_xe_dap_dien_can_anh_doi_mu_dat_con_han_dung_nguoi_dung_xe(
             now_clock.advance(timedelta(minutes=6))
             r["expired"] = await c.post(
                 UNLOCK,
-                json={"vehicle_code": eb.code, "helmet_check_id": r["old"].json()["id"]},
+                json=await _go(sm, eb, helmet_check_id=r["old"].json()["id"]),
                 headers=hu,
             )
             r["fresh"] = await c.post(
@@ -962,7 +978,7 @@ def test_xe_dap_dien_can_anh_doi_mu_dat_con_han_dung_nguoi_dung_xe(
             )
             fresh = r["fresh"].json()["id"]
             r["unlock"] = await c.post(
-                UNLOCK, json={"vehicle_code": eb.code, "helmet_check_id": fresh}, headers=hu
+                UNLOCK, json=await _go(sm, eb, helmet_check_id=fresh), headers=hu
             )
             await _ack_last(sm, rec, eb)
             r["own_media"] = None
@@ -1004,7 +1020,7 @@ def test_anh_chup_trong_man_lai_chi_nhan_cho_xe_ao_va_tra_ly_do(
         virtual = {"virtual": "true"}
         r: dict = {}
         async with client_for(sm) as c:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             now_clock.advance(timedelta(seconds=20))
             await _ping(sm, v, *await _station_of(sm, v))
@@ -1043,7 +1059,7 @@ def test_anh_tra_xe_ba_lan_khong_dat_van_khoa_duoc_gan_co_cho_xet(
         lon, lat = await _station_of(sm, v)
         r: dict = {}
         async with client_for(sm) as c:
-            await c.post(UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(UNLOCK, json=await _go(sm, v), headers=hu)
             await _ack_last(sm, rec, v)
             # Bản tin cũ quá 60 giây: không đoán vị trí, báo LOCATION_STALE.
             now_clock.advance(timedelta(minutes=2))

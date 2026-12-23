@@ -11,7 +11,7 @@ import { CASE_KIND_TEXT, CASE_STATE_TEXT, CASES_TEXT as T } from "@/copy/support
 import { caseOpen, caseSlug, caseState, resultAmount } from "@/lib/cases";
 import { cn } from "@/lib/utils";
 import { formatWhen } from "@/lib/when";
-import { AppPage } from "./AppPage";
+import { AppPage, useAccountBack } from "./AppPage";
 import { APP_PATHS, casePath } from "./paths";
 
 /** Nhãn trạng thái của một mục; khiếu nại được hoàn tiền thì kèm số tiền. */
@@ -81,13 +81,10 @@ function CaseRow({ c }: { c: CaseOut }) {
 }
 
 export default function Cases() {
+  const back = useAccountBack();
   const cases = useCases();
   return (
-    <AppPage
-      documentTitle={T.documentTitle}
-      headline={T.headline}
-      back={{ to: APP_PATHS.map, label: T.back }}
-    >
+    <AppPage documentTitle={T.documentTitle} headline={T.headline} back={back}>
       {cases.isPending ? (
         <ListSkeleton label={T.loading} />
       ) : cases.isError ? (

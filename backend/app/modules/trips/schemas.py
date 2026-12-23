@@ -46,8 +46,8 @@ class UnlockCheckOut(BaseModel):
 
 
 class UnlockIn(UnlockCheckIn):
-    destination_station_id: uuid.UUID | None = Field(
-        default=None, description="Bãi điểm đến chọn trước (tùy chọn, FR-11)"
+    destination_station_id: uuid.UUID = Field(
+        description="Bãi điểm đến; bắt buộc: chọn nơi đến rồi mới mở khóa (FR-11, 23/12)"
     )
     helmet_check_id: uuid.UUID | None = Field(
         default=None, description="Lượt Ảnh đội mũ đạt (bắt buộc với xe đạp điện, FR-48)"
@@ -179,6 +179,10 @@ class CurrentTripOut(BaseModel):
     route: list[tuple[float, float]] | None = Field(description="Tuyến gợi ý [lon, lat], nếu có")
     off_route: bool
     destination_changed: bool = Field(description="Đã chọn hay đổi điểm đến giữa Chuyến")
+    estimated_fare: int | None = Field(
+        default=None,
+        description="Cước app báo trước lúc mở khóa; null khi không có tuyến hay đã đổi điểm đến",
+    )
     station: StationSpotOut | None = Field(
         default=None,
         description="Bãi gần Xe nhất theo vị trí mới nhất; app xem `inside` trước khi mở màn chụp "
@@ -195,6 +199,10 @@ class TripOut(BaseModel):
     actual_m: int
     fare: FareOut | None
     end_station_name: str | None
+    estimated_fare: int | None = Field(
+        default=None,
+        description="Cước app báo trước lúc mở khóa; null khi không có tuyến hay đã đổi điểm đến",
+    )
     billed_by_route: bool = Field(
         description="Km tính cước theo đường app vẽ (true) hay theo thực tế (false)"
     )

@@ -504,7 +504,7 @@ def test_khach_mo_phong_khong_vao_bao_cao_danh_sach_va_xoa_sach(
             )
 
         async with client_for(sm) as c:
-            await c.post(flow.UNLOCK, json={"vehicle_code": v.code}, headers=hu)
+            await c.post(flow.UNLOCK, json=await flow._go(sm, v), headers=hu)
             await flow._ack_last(sm, rec, v)
             now_clock.advance(timedelta(minutes=5))
             await flow._ping(sm, v, lon, lat)

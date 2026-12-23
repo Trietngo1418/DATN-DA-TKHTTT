@@ -8,9 +8,11 @@ import { Button } from "@/components/Button";
 import { PasswordField, TextField } from "@/components/TextField";
 import { FIELD_TEXT as F, PASSWORD_PROBLEM_TEXT, CHANGE_PASSWORD_TEXT as T } from "@/copy/account";
 import { errorText } from "@/copy/errors";
+import { TABS_TEXT } from "@/copy/ride";
 import { type PasswordProblem, passwordProblem } from "@/lib/account";
 import { FormAlert, FormNote } from "@/routes/account/AccountLayout";
 import { AppPage } from "./AppPage";
+import { APP_PATHS } from "./paths";
 
 type Issues = { current?: boolean; next?: PasswordProblem; confirm?: boolean };
 
@@ -68,7 +70,9 @@ export default function ChangePassword() {
       headline={T.headline}
       lede={<p className="m-0">{T.lede}</p>}
       back={
-        renter ? { to: "/app/ho-so", label: T.backProfile } : { to: "/admin", label: T.backAdmin }
+        renter
+          ? { to: APP_PATHS.account, label: TABS_TEXT.account }
+          : { to: "/admin", label: T.backAdmin }
       }
       bar={renter}
     >

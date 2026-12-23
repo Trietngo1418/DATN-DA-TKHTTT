@@ -34,7 +34,7 @@ export function useStartUnlock() {
   return useMutation({
     mutationFn: (
       body: UnlockTarget & {
-        destination_station_id?: string | null;
+        destination_station_id: string;
         helmet_check_id?: string | null;
       },
     ) => unwrap(api.POST("/api/v1/me/unlocks", { body })),
@@ -150,8 +150,9 @@ export function refreshAfterTrip(qc: QueryClient) {
 }
 
 /** Lịch sử Chuyến, mới nhất trước, theo trang. */
-export function useTrips(page: number) {
+export function useTrips(page: number, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: tripKeys.list(page),
     queryFn: () =>
       unwrap(
@@ -187,6 +188,24 @@ export function useRouteEstimate(code: string, stationId: string | null) {
     staleTime: 60_000,
   });
 }
+
+/** Đường từ một Bãi tới các Bãi khác (công khai): quãng đường ở màn chọn nơi đến. */
+export function useStationWays(stationId: string | null) {
+  return useQuery({
+    queryKey: ["public", "station-ways", stationId] as const,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/public/stations/{station_id}/ways", {
+          params: { path: { station_id: stationId ?? "" } },
+        }),
+      ) as Promise<components["schemas"]["StationWaysOut"]>,
+    enabled: !!stationId,
+    staleTime: 10 * 60_000,
+    select: selectWays,
+  });
+}
+const selectWays = (d: components["schemas"]["StationWaysOut"]) =>
+  new Map(d.items.map((i) => [i.station_id, i]));
 
 /** Lộ trình một Chuyến của tôi dựng từ bản tin của Xe (màn Chi tiết chuyến). */
 export function useTripTrack(id: string, enabled = true) {

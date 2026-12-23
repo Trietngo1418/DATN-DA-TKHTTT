@@ -14,10 +14,7 @@ export const RENTER_MAP_TEXT = {
   balance: "Số dư",
   debt: "Nợ cước",
   topup: "Nạp tiền",
-  balanceLoading: "Đang tải số dư",
-  qrLoading: "Đang tìm xe theo mã QR",
   qrNotFound: "Mã QR này không khớp xe nào. Quét lại hoặc nhập mã in trên xe.",
-  closeNote: "Đóng",
 } as const;
 
 /** Danh sách xe bên trái bản đồ trên laptop (story 4.18). */
@@ -41,7 +38,6 @@ export const VEHICLE_LIST_TEXT = {
 export const DAMAGE_CARD_TEXT = {
   major: "Xe này đang chờ sửa một lỗi nặng nên chưa cho thuê.",
   minor: (list: string) => `Xe có lỗi nhẹ đang chờ sửa: ${list}. Xe vẫn đi được.`,
-  report: "Báo hỏng xe này",
   /** Tên loại lỗi viết thường để ghép vào câu ghi chú. */
   kinds: {
     tire: "lốp",
@@ -76,21 +72,14 @@ export const TARIFFS_TEXT = {
   loading: "Đang tải bảng giá",
   error: "Chưa tải được bảng giá, có thể mạng đang chập chờn.",
   retry: "Thử lại",
-  back: "Về bản đồ xe",
 } as const;
 
 /** Đặt giữ Xe (panel Xe đang giữ, NT-03) và nút giữ trên thẻ xe. */
 export const RESERVE_TEXT = {
   hold: "Giữ xe 10 phút",
   holding: "Đang giữ",
-  /** Dải giữ xe: xe nào, ở đâu, còn bao lâu. */
-  held: (code: string, station: string | null, time: string) =>
-    station ? `${code} · ${station} · còn ${time}` : `${code} · còn ${time}`,
-  until: (code: string, clock: string) => `Đang giữ ${code} tới ${clock}`,
-  heldThis: (time: string) => `Còn ${time}, hết giờ xe về lại bản đồ.`,
   cancel: "Hủy giữ xe",
   cancelling: "Đang hủy",
-  expired: (code: string) => `Hết giờ giữ ${code}, xe đã về lại bản đồ.`,
 } as const;
 
 /** Mở khóa: nhập mã xe, hộp thoại từ chối (NT-07) và kết quả kiểm điều kiện. */
@@ -107,6 +96,8 @@ export const UNLOCK_TEXT = {
   /** Laptop: ô mã trên thẻ xe chỉ nhận mã của xe đang xem. */
   codeMismatch: (code: string) => `Mã chưa khớp với ${code}, xem lại mã in trên thân xe.`,
   submit: "Mở khóa",
+  /** Mã nhập trước khi chọn nơi đến: chưa mở khóa ngay. */
+  next: "Đi tiếp",
   refusedTitle: (code: string) => `Chưa mở khóa được ${code}`,
   /** Tiêu đề hộp từ chối là việc cần làm có số: thiếu tiền, hoặc đang nợ. */
   shortTitle: (money: string, code: string) => `Thiếu ${money} để mở ${code}`,
@@ -116,7 +107,6 @@ export const UNLOCK_TEXT = {
   help: "Hỏi trợ giúp",
   toTrip: "Về chuyến đang đi",
   otherVehicle: "Chọn xe khác",
-  later: "Để sau",
   close: "Đóng",
   failedTitle: (code: string) => `Chưa thuê được ${code}`,
 } as const;

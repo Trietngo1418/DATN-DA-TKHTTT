@@ -199,7 +199,6 @@ export default function Wallet() {
       wide
       documentTitle={T.documentTitle}
       headline={T.headline}
-      back={{ to: APP_PATHS.map, label: T.back }}
       // Điện thoại, máy tính bảng: nút nạp dính đáy; khổ rộng đã có nút ở cột trái.
       footer={<TopupButton w={wallet.data} />}
       footerClassName="xl:hidden"

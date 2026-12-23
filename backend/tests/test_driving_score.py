@@ -86,7 +86,9 @@ class Rider:
 
     async def ride(self, headers: dict, kinds: list[str]) -> uuid.UUID:
         r = await self.c.post(
-            "/api/v1/me/unlocks", json={"vehicle_code": self.v.code}, headers=headers
+            "/api/v1/me/unlocks",
+            json={"vehicle_code": self.v.code, "destination_station_id": str(self.st.id)},
+            headers=headers,
         )
         assert r.status_code == 202, r.text
         await self._ack_last("unlocked")

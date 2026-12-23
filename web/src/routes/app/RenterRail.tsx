@@ -1,6 +1,6 @@
 // Thanh bên trái của app người thuê trên laptop (story 4.18, UX-DR28, mockup app-desktop): thay menu
 // ảnh đại diện từ 1024px. Thẻ trắng bo lớn nổi bên trái: tên dịch vụ, các mục menu (mục đang ở tô
-// mực, Ví kèm số dư, đang có Chuyến thì "Đang đi" lên đầu), ô người dùng ở đáy mở Hồ sơ và Đăng
+// mực, Ví kèm số dư, đang có Chuyến thì "Đi xe" là chuyến đó, kèm mã xe), ô người dùng ở đáy mở Hồ sơ và Đăng
 // xuất. Dưới 1024px thanh ẩn, menu ảnh đại diện vẫn như cũ. Chỉ Người thuê thấy thanh.
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -15,6 +15,7 @@ import {
   RAIL_TEXT as T,
 } from "@/copy/account";
 import { BRAND } from "@/copy/landing";
+import { TABS_TEXT } from "@/copy/ride";
 import { formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./AccountBar";
@@ -29,9 +30,11 @@ export function useHasRail(): boolean {
   return useSession().data?.role === "renter";
 }
 
-/** Mục đang ở: bản đồ xe là `/app` và link QR `/app/x/...`; mục khác là đường dẫn đó và màn con. */
+/** Mục đang ở: "Đi xe" là `/app`, link QR `/app/x/...` và bước chọn xe `/app/di/...`; mục khác là đường
+ *  dẫn đó và màn con. */
 export function railActive(pathname: string, to: string): boolean {
-  if (to === APP_PATHS.map) return pathname === to || pathname.startsWith("/app/x/");
+  if (to === APP_PATHS.map)
+    return pathname === to || pathname.startsWith("/app/x/") || pathname.startsWith("/app/di/");
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
@@ -49,8 +52,9 @@ function Rail({ user }: { user: ProfileOut }) {
   const name = user.full_name || user.email;
 
   const items: { to: string; label: string; extra?: string; danger?: boolean }[] = [
-    ...(trip ? [{ to: APP_PATHS.trip, label: T.riding, extra: trip.vehicle_code }] : []),
-    { to: APP_PATHS.map, label: T.map },
+    trip
+      ? { to: APP_PATHS.trip, label: TABS_TEXT.ride, extra: trip.vehicle_code }
+      : { to: APP_PATHS.map, label: TABS_TEXT.ride },
     ...RENTER_MENU.filter((k) => k !== "profile").map((k) => ({
       to: RENTER_PATHS[k],
       label: M[k],

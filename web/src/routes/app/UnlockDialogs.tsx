@@ -25,8 +25,9 @@ import {
   renterWayOut,
   type UnlockReason,
 } from "@/lib/unlock";
-import { helmetPath, unlockingPath } from "./paths";
-import { TOPUP_PATH } from "./RenterDock";
+import { APP_PATHS, helmetPath, homePath, pickPath, unlockingPath } from "./paths";
+
+const TOPUP_PATH = APP_PATHS.topup;
 
 type Flow =
   | { step: "idle" }
@@ -62,14 +63,20 @@ export function useUnlockFlow({
   onPickOther,
   expectCode = null,
   destination: defaultDestination = null,
+  from = null,
+  onCode,
 }: {
   /** Chỉ Người thuê (Khách không gọi API ví). */
   enabled: boolean;
   onPickOther: () => void;
-  /** Hộp nhập mã chỉ nhận mã của xe này (đi từ Chọn điểm đến sang màn quét). */
+  /** Hộp nhập mã chỉ nhận mã của xe này (xe đang giữ). */
   expectCode?: string | null;
-  /** Bãi điểm đến gửi kèm lệnh mở khóa khi lượt kiểm không tự nêu (màn quét sau Chọn điểm đến). */
+  /** Bãi điểm đến gửi kèm lệnh mở khóa. Chưa có thì app hỏi "Bạn muốn đi đâu?" trước. */
   destination?: string | null;
+  /** Bãi lấy xe, để nạp tiền xong quay lại đúng bước chọn xe. */
+  from?: string | null;
+  /** Nơi dùng tự xử lý mã gõ ở hộp "Nhập mã xe"; trả câu lỗi để hiện ngay dưới ô. */
+  onCode?: (code: string) => Promise<string | null>;
 }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -79,6 +86,7 @@ export function useUnlockFlow({
   const [flow, setFlow] = useState<Flow>({ step: "idle" });
   const [codeInput, setCodeInput] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
+  const [looking, setLooking] = useState(false);
   const close = () => setFlow({ step: "idle" });
 
   /** Lỗi của bước kiểm hay bước gửi lệnh: từ chối thì hộp thoại lý do, còn lại báo lỗi. */
@@ -111,11 +119,14 @@ export function useUnlockFlow({
 
   /** Kiểm một xe theo mã; đạt thì gửi lệnh mở khóa và sang màn Đang mở khóa. `batteryPct` đã
    *  biết (từ thẻ xe) thì câu pin yếu có số. `destination`: Bãi điểm đến chọn trước (NT-05). */
-  const run = (
-    code: string,
-    batteryPct?: number | null,
-    destination: string | null = defaultDestination,
-  ) => {
+  const run = (code: string, batteryPct?: number | null) => {
+    const destination = defaultDestination;
+    // Không mở khóa khi chưa biết đi đâu (23/12): về bước chọn nơi đến, giữ xe vừa quét.
+    if (!destination) {
+      close();
+      navigate(homePath({ xe: code }));
+      return;
+    }
     check.mutate(
       { vehicle_code: code },
       {
@@ -129,7 +140,7 @@ export function useUnlockFlow({
           start.mutate(
             {
               vehicle_code: r.vehicle_code,
-              ...(destination ? { destination_station_id: destination } : {}),
+              destination_station_id: destination,
             },
             {
               onSuccess: (cmd) => {
@@ -157,6 +168,17 @@ export function useUnlockFlow({
     }
     setCodeError(null);
     setCodeInput(code);
+    if (onCode) {
+      setLooking(true);
+      onCode(code)
+        .then((error) => {
+          setCodeError(error);
+          // Đi tiếp được thì đóng ô gõ mã: màn đầu ở lại chính nó, không tự tháo hộp thoại này.
+          if (error === null) setFlow((f) => (f.step === "code" ? { step: "idle" } : f));
+        })
+        .finally(() => setLooking(false));
+      return;
+    }
     run(code);
   };
 
@@ -177,9 +199,13 @@ export function useUnlockFlow({
             type="submit"
             form="nhap-ma-xe"
             className="w-full"
-            disabled={check.isPending || start.isPending}
+            disabled={looking || check.isPending || start.isPending}
           >
-            {check.isPending || start.isPending ? T.checking : T.submit}
+            {looking || check.isPending || start.isPending
+              ? T.checking
+              : defaultDestination
+                ? T.submit
+                : T.next}
           </Button>
         }
       >
@@ -236,7 +262,12 @@ export function useUnlockFlow({
                   to={renterAction.to}
                   onClick={
                     vehicleOk && (way === "topup" || way === "debt")
-                      ? () => rememberUnlock(refusedCode)
+                      ? () =>
+                          rememberUnlock(
+                            defaultDestination
+                              ? pickPath(defaultDestination, { from })
+                              : homePath({ xe: refusedCode }),
+                          )
                       : undefined
                   }
                 >

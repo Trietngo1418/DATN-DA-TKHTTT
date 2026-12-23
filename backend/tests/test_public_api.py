@@ -150,3 +150,34 @@ def test_xe_theo_ma_qr_tren_nhan(run_db) -> None:
         assert field not in ok.text
     assert missing.status_code == 404
     assert missing.json()["error"]["code"] == "VEHICLE_NOT_FOUND"
+
+
+@pytest.mark.req("FR-11")
+def test_duong_giua_cac_bai_cho_man_chon_noi_den(run_db) -> None:
+    """Màn "Bạn muốn đi đâu?" cần quãng đường tới từng Bãi khác; Bãi lạ thì 404."""
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        app = create_app()
+
+        async def session_override():
+            async with sm() as s:
+                yield s
+
+        app.dependency_overrides[get_session] = session_override
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            stations = (await client.get("/api/v1/public/map")).json()["stations"]
+            here = next(s for s in stations if s["campus"] == "N")
+            ways = await client.get(f"/api/v1/public/stations/{here['id']}/ways")
+            missing = await client.get(
+                f"/api/v1/public/stations/{'0' * 8}-0000-4000-8000-{'0' * 12}/ways"
+            )
+        return stations, here, ways, missing
+
+    stations, here, ways, missing = run_db(body)
+    assert ways.status_code == 200
+    items = ways.json()["items"]
+    assert {i["station_id"] for i in items} == {s["id"] for s in stations} - {here["id"]}
+    assert all(i["length_m"] > 0 and i["duration_s"] > 0 and len(i["line"]) > 1 for i in items)
+    assert missing.status_code == 404

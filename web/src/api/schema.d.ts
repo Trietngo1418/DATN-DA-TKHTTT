@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/stations/{station_id}/ways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đường từ một Bãi tới các Bãi khác, cho màn chọn nơi đến (FR-11) */
+        get: operations["station_ways_api_v1_public_stations__station_id__ways_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/tariffs": {
         parameters: {
             query?: never;
@@ -3254,6 +3271,11 @@ export interface components {
              * @description Đã chọn hay đổi điểm đến giữa Chuyến
              */
             destination_changed: boolean;
+            /**
+             * Estimated Fare
+             * @description Cước app báo trước lúc mở khóa; null khi không có tuyến hay đã đổi điểm đến
+             */
+            estimated_fare?: number | null;
             /** @description Bãi gần Xe nhất theo vị trí mới nhất; app xem `inside` trước khi mở màn chụp Ảnh trả xe, server vẫn kiểm lại khi kết thúc */
             station?: components["schemas"]["StationSpotOut"] | null;
         };
@@ -6402,6 +6424,31 @@ export interface components {
              */
             inside: boolean;
         };
+        /** StationWayOut */
+        StationWayOut: {
+            /** Station Id */
+            station_id: string;
+            /** Length M */
+            length_m: number;
+            /** Duration S */
+            duration_s: number;
+            /**
+             * Line
+             * @description Toạ độ [lon, lat] theo thứ tự đi
+             */
+            line: [
+                number,
+                number
+            ][];
+        };
+        /**
+         * StationWaysOut
+         * @description Đường đi từ một Bãi tới các Bãi còn lại; Bãi nào chưa tìm được đường thì vắng mặt.
+         */
+        StationWaysOut: {
+            /** Items */
+            items: components["schemas"]["StationWayOut"][];
+        };
         /** StepIn */
         StepIn: {
             /**
@@ -6702,6 +6749,11 @@ export interface components {
             /** End Station Name */
             end_station_name: string | null;
             /**
+             * Estimated Fare
+             * @description Cước app báo trước lúc mở khóa; null khi không có tuyến hay đã đổi điểm đến
+             */
+            estimated_fare?: number | null;
+            /**
              * Billed By Route
              * @description Km tính cước theo đường app vẽ (true) hay theo thực tế (false)
              */
@@ -6859,9 +6911,10 @@ export interface components {
             qr_token?: string | null;
             /**
              * Destination Station Id
-             * @description Bãi điểm đến chọn trước (tùy chọn, FR-11)
+             * Format: uuid
+             * @description Bãi điểm đến; bắt buộc: chọn nơi đến rồi mới mở khóa (FR-11, 23/12)
              */
-            destination_station_id?: string | null;
+            destination_station_id: string;
             /**
              * Helmet Check Id
              * @description Lượt Ảnh đội mũ đạt (bắt buộc với xe đạp điện, FR-48)
@@ -7829,6 +7882,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicMapOut"];
+                };
+            };
+            /** @description Lỗi */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    station_ways_api_v1_public_stations__station_id__ways_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                station_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationWaysOut"];
+                };
+            };
+            /** @description Dữ liệu sai kiểu */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Lỗi */

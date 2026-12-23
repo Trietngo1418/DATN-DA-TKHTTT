@@ -68,7 +68,7 @@ test.describe("trang mở đầu: đường lùi", () => {
   });
 
   test("mô hình chương 0 tải hỏng thì lùi về bản tĩnh", async ({ page }) => {
-    await page.route("**/models/ktx.glb", (r) => r.fulfill({ status: 404, body: "" }));
+    await page.route("**/models/ktx.glb*", (r) => r.fulfill({ status: 404, body: "" }));
     await page.goto("/");
     await expect(page.locator(".md-static")).toHaveCount(1, { timeout: 60_000 });
     await expect(page.getByRole("heading", { level: 1, name: HEADLINE })).toBeVisible();

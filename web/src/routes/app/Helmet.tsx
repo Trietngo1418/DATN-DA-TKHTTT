@@ -3,7 +3,7 @@
 // không qua màn này. Máy ảnh trước, khung bầu dục. AI chấm ≤ 10 giây: đạt thì gửi lệnh mở khóa
 // kèm `helmet_check_id` và sang màn Đang mở khóa; chưa thấy mũ hay AI lỗi thì mời chụp lại.
 import { useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { usePublicVehicle } from "@/api/renter";
 import { useHelmetCheck, useStartUnlock } from "@/api/trips";
@@ -12,12 +12,12 @@ import { errorText } from "@/copy/errors";
 import { PHOTO_TEXT, HELMET_TEXT as T } from "@/copy/trip";
 import { normalizeVehicleCode } from "@/lib/unlock";
 import { PhotoShot } from "./PhotoShot";
-import { APP_PATHS, unlockingPath } from "./paths";
+import { homePath, pickPath, unlockingPath } from "./paths";
 
 export default function Helmet() {
   const navigate = useNavigate();
   const code = normalizeVehicleCode(useParams().code ?? "") ?? "";
-  const destination = useSearchParams()[0].get("den");
+  const destination = useSearchParams()[0].get("den") ?? "";
   const vehicle = usePublicVehicle(code);
   const helmet = useHelmetCheck();
   const start = useStartUnlock();
@@ -30,7 +30,7 @@ export default function Helmet() {
       {
         vehicle_code: code,
         ...(helmetCheckId ? { helmet_check_id: helmetCheckId } : {}),
-        ...(destination ? { destination_station_id: destination } : {}),
+        destination_station_id: destination,
       },
       {
         onSuccess: (cmd) => navigate(unlockingPath(cmd.command_id, destination), { replace: true }),
@@ -54,6 +54,8 @@ export default function Helmet() {
   };
 
   const busy = helmet.isPending || start.isPending;
+  // Vào thẳng bằng link cũ, chưa có nơi đến: hỏi nơi đến trước.
+  if (!destination) return <Navigate to={homePath({ xe: code })} replace />;
   return (
     <PhotoShot
       documentTitle={T.documentTitle}
@@ -61,7 +63,11 @@ export default function Helmet() {
       facing="user"
       frame="helmet"
       hint={T.hint}
-      leave={{ label: T.close, icon: "x", onClick: () => navigate(APP_PATHS.map) }}
+      leave={{
+        label: T.close,
+        icon: "x",
+        onClick: () => navigate(pickPath(destination, { xe: code })),
+      }}
       chip={code ? T.forCode(code) : null}
       busy={busy}
       busyText={start.isPending ? T.unlocking : PHOTO_TEXT.checking}
@@ -73,7 +79,7 @@ export default function Helmet() {
         optional ? (
           <Button
             variant="ghost"
-            className="w-full max-w-[420px] border-card text-card hover:bg-card/10"
+            className="w-full max-w-[420px] border-card text-card hover:border-card hover:bg-card/10 hover:text-card"
             disabled={busy}
             onClick={() => unlock(null)}
           >

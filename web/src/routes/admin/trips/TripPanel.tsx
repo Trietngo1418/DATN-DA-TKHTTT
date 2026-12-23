@@ -306,6 +306,7 @@ function Facts({ t, pending }: { t: Detail; pending: boolean }) {
         </Fact>
       ) : null}
       {t.reviewed_at ? <Fact label={T.fields.reviewed}>{when(t.reviewed_at)}</Fact> : null}
+      {t.vehicle_type === "e_bike" ? <HelmetFact id={t.id} /> : null}
       <Driving t={t} />
       {t.rating !== null ? <Fact label={T.fields.rating}>{T.stars(t.rating)}</Fact> : null}
       {t.fare != null ? <Fare t={t} fare={t.fare} /> : null}
@@ -313,6 +314,16 @@ function Facts({ t, pending }: { t: Detail; pending: boolean }) {
         <p className="m-0 border-line border-t pt-2.5 text-body-md text-ink">“{t.comment}”</p>
       ) : null}
     </dl>
+  );
+}
+
+/** Xe đạp điện phải có Ảnh đội mũ (FR-48): luôn có dòng này, chuyến không có ảnh thì nói rõ. */
+function HelmetFact({ id }: { id: string }) {
+  const photos = useTripPhotos(id).data;
+  if (!photos) return null;
+  const shot = shotsOf(photos).find((p) => p.kind === "helmet");
+  return (
+    <Fact label={T.photoKind.helmet}>{shot ? T.verdict[shot.ai_verdict] : T.noHelmetPhoto}</Fact>
   );
 }
 

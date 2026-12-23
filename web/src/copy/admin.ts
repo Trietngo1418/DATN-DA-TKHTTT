@@ -810,6 +810,7 @@ export const TRIP_TEXT = {
   count: (n: number) => `${n.toLocaleString("vi-VN")} chuyến`,
   failedPhotos: (n: number) => `Ảnh trả xe chưa đạt ${n} lần`,
   noReturnPhoto: "Không có ảnh trả xe",
+  noHelmetPhoto: "Không có ảnh",
   late: (span: string) => `Chưa trả ${span}`,
   running: "Đang chạy",
   starsShort: (n: number) => `${n} sao`,

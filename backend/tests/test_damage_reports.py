@@ -370,7 +370,11 @@ def test_nang_giua_chuyen_yeu_cau_tra_xe_mot_lan_tra_xong_xe_van_bao_tri(
             )
 
         async with client_for(sm) as c:
-            r = await c.post("/api/v1/me/unlocks", json={"vehicle_code": "N-05"}, headers=hu)
+            r = await c.post(
+                "/api/v1/me/unlocks",
+                json={"vehicle_code": "N-05", "destination_station_id": str(st.id)},
+                headers=hu,
+            )
             assert r.status_code == 202, r.text
             await ack_last("unlocked")
             async with sm() as s:

@@ -18,6 +18,29 @@ export const vehicle = (code: string, vehicle_type: string) => ({
   station_name: "Bãi giảng đường",
 });
 
+const lot = (id: string, name: string, dLat: number, available: number) => ({
+  id,
+  campus: "N",
+  name,
+  lon: CENTRE[0],
+  lat: CENTRE[1] + dLat,
+  radius_m: 20,
+  capacity: 20,
+  available,
+});
+/** Bãi lấy xe và bãi đến của mọi kiểm thử. */
+export const LECTURE_HALL = lot("st-1", "Bãi giảng đường", 0.0004, 1);
+export const N1 = lot("st-2", "Bãi tòa N1", -0.0005, 0);
+const WAY = { line: [CENTRE, [N1.lon, N1.lat]], length_m: 500, duration_s: 110 };
+export const FARE = {
+  unlock_fee: 2000,
+  minutes: 2,
+  minute_fee: 1000,
+  billed_m: 500,
+  distance_fee: 500,
+  total: 3500,
+};
+
 export async function stubRenter(page: Page, v: ReturnType<typeof vehicle>) {
   const json = (body: unknown, status = 200) => ({ status, json: body });
   await page.route("**/api/v1/stream", (r) => r.abort());
@@ -37,22 +60,21 @@ export async function stubRenter(page: Page, v: ReturnType<typeof vehicle>) {
     r.fulfill(
       json({
         vehicles: [v],
-        stations: [
-          {
-            id: "st-1",
-            campus: "N",
-            name: "Bãi giảng đường",
-            lon: CENTRE[0],
-            lat: CENTRE[1] + 0.0004,
-            radius_m: 20,
-            capacity: 20,
-            available: 1,
-          },
-        ],
+        stations: [LECTURE_HALL, N1],
       }),
     ),
   );
   await page.route(`**/api/v1/public/vehicles/${v.code}`, (r) => r.fulfill(json(v)));
+  await page.route("**/api/v1/public/qr/*", (r) => r.fulfill(json(v)));
+  await page.route("**/api/v1/public/stations/*/ways", (r) =>
+    r.fulfill(json({ items: [{ station_id: N1.id, ...WAY }] })),
+  );
+  await page.route("**/api/v1/me/route-estimates", (r) =>
+    r.fulfill(json({ station_id: N1.id, station_name: N1.name, route: WAY, fare: FARE })),
+  );
+  await page.route("**/api/v1/me/trips?*", (r) =>
+    r.fulfill(json({ items: [], total: 0, page: 1, page_size: 20 })),
+  );
   await page.route("**/api/v1/public/tariffs", (r) => r.fulfill(json({ items: [] })));
   await page.route("**/api/v1/me/wallet", (r) => r.fulfill(json({ balance: 50_000, debt: 0 })));
   await page.route("**/api/v1/me/notifications", (r) => r.fulfill(json({ items: [], unread: 0 })));
@@ -78,22 +100,17 @@ export async function stubRenter(page: Page, v: ReturnType<typeof vehicle>) {
   await page.route("**/api/v1/me/unlocks/*", (r) => r.fulfill(json(command)));
 }
 
-export async function tapCentre(page: Page) {
-  const box = await page.locator(".maplibregl-canvas").boundingBox();
-  if (!box) throw new Error("chưa có canvas bản đồ");
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-}
-
-/** Laptop từ 1024px (story 4.18): thẻ xe mở khóa bằng ô nhập mã in trên xe thay cho nút "Mở khóa N-05". */
+/** Laptop từ 1024px (story 4.18): không quét được nên gõ mã in trên xe. */
 export const isLaptop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
 
-/** Một lần chạm mở khóa trên thẻ xe: điện thoại bấm "Mở khóa <mã>", laptop gõ mã rồi bấm "Mở khóa". */
-export async function unlockFromCard(page: Page, code: string) {
-  const card = page.getByRole("region", { name: `Thẻ xe ${code}` });
-  if (isLaptop(page)) {
-    await card.getByRole("textbox", { name: "Mã in trên xe" }).fill(code);
-    await card.getByRole("button", { name: "Mở khóa", exact: true }).click();
-  } else {
-    await card.getByRole("button", { name: `Mở khóa ${code}` }).click();
-  }
+/** Bước 1: chọn "Tòa N1" làm nơi đến, một lần chạm. */
+export async function goToN1(page: Page) {
+  await page.getByRole("link", { name: /Tòa N1/ }).click();
+  await page.getByRole("heading", { name: "Tới tòa N1" }).waitFor();
 }
+
+/** Lời gọi mở khóa mà app gửi đi. */
+export const unlockRequest = (page: Page) =>
+  page.waitForRequest(
+    (r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/v1/me/unlocks",
+  );

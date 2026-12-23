@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { isLaptop, stubRenter, tapCentre, vehicle } from "./renterStubs";
+import { isLaptop, stubRenter, vehicle } from "./renterStubs";
 
 // Story 7.1, 7.3 (NT-22, thẻ xe): thiếu loại lỗi hay ảnh thì báo tại chỗ, không gửi; đủ thì gửi form
 // multipart và sang mục vừa gửi. Xe có Báo hỏng nhẹ vẫn thuê được, thẻ xe hiện ghi chú.
@@ -83,21 +83,11 @@ test("thiếu loại lỗi và ảnh thì báo tại chỗ, đủ thì gửi mul
   await expect(page.getByText("Báo hỏng đã gửi, app sẽ báo bạn khi xe sửa xong.")).toBeVisible();
 });
 
-test("xe có Báo hỏng nhẹ vẫn mở khóa được, thẻ xe hiện ghi chú và lối báo hỏng", async ({
-  page,
-}) => {
+test("xe có Báo hỏng nhẹ vẫn chọn được, bước chọn xe ghi rõ lỗi", async ({ page }) => {
   await setup(page);
-  await page.goto("/app");
-  await page.waitForSelector("html[data-map-idle]");
-  await tapCentre(page);
+  await page.goto("/app/di/st-2");
   await expect(page.getByText("Xe có lỗi nhẹ đang chờ sửa: phanh. Xe vẫn đi được.")).toBeVisible();
-  const card = page.getByRole("region", { name: "Thẻ xe N-05" });
   await expect(
-    isLaptop(page)
-      ? card.getByRole("button", { name: "Mở khóa", exact: true })
-      : card.getByRole("button", { name: "Mở khóa N-05" }),
+    page.getByRole("button", { name: isLaptop(page) ? "Nhập mã xe" : "Quét để mở khóa" }),
   ).toBeEnabled();
-  await page.getByRole("link", { name: "Báo hỏng xe này" }).click();
-  await expect(page).toHaveURL(/\/app\/bao-hong\/N-05$/);
-  await expect(page.getByRole("heading", { name: "Báo hỏng xe N-05" })).toBeVisible();
 });

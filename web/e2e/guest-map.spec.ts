@@ -1,11 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
 import { campusBounds } from "../src/map/campuses";
 
-// Bản đồ xe cho Khách (`/app`, phần Khách của story 4.4) và lớp bản đồ hạ cánh ở nhịp 6 (story 14.7).
+// Màn đầu cho Khách (`/app`, làm lại 23/12) và lớp bản đồ hạ cánh ở nhịp 6 (story 14.7).
 // API công khai được giả lập: bản dựng preview không có proxy tới backend.
 
 const [[w, s], [e, n]] = campusBounds("N");
-/** Tâm khung Cơ sở N: bản đồ mở bằng fitBounds lề đều nên điểm này nằm giữa khung. */
+/** Tâm khung Cơ sở N: chỗ đặt các bãi và xe giả lập. */
 const CENTRE: [number, number] = [(w + e) / 2, (s + n) / 2];
 
 const MAP = {
@@ -82,87 +82,57 @@ const TARIFFS = {
   })),
 };
 
-async function clickCentre(page: Page) {
-  const box = await page.locator(".maplibregl-canvas").boundingBox();
-  if (!box) throw new Error("chưa có canvas bản đồ");
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-}
-async function clickEmpty(page: Page) {
-  const box = await page.locator(".maplibregl-canvas").boundingBox();
-  if (!box) throw new Error("chưa có canvas bản đồ");
-  await page.mouse.click(box.x + 30, box.y + box.height * 0.38);
-}
-
 async function stubApi(page: Page) {
   await page.route("**/api/v1/public/map", (r) => r.fulfill({ json: MAP }));
   await page.route("**/api/v1/public/tariffs", (r) => r.fulfill({ json: TARIFFS }));
+  await page.route("**/api/v1/public/stations/*/ways", (r) =>
+    r.fulfill({
+      json: {
+        items: [
+          {
+            station_id: "st-1",
+            length_m: 500,
+            duration_s: 110,
+            line: [CENTRE, [CENTRE[0] + 0.0015, CENTRE[1]]],
+          },
+        ],
+      },
+    }),
+  );
 }
 
-test.describe("FR-06, FR-07 bản đồ xe cho Khách", () => {
+test.describe("FR-06, FR-07 màn đầu cho Khách", () => {
   test.beforeEach(async ({ page }) => {
     await stubApi(page);
     await page.goto("/app");
     await expect(page.locator("html")).toHaveAttribute("data-map-idle", "1", { timeout: 30_000 });
   });
 
-  test("bộ lọc có số xe từng Loại xe và lọc chấm thật", async ({ page }) => {
-    await expect(page.getByRole("radio", { name: /Tất cả\s*3/ })).toBeChecked();
-    await expect(page.getByRole("radio", { name: /Scooter điện\s*1/ })).toBeVisible();
-    await page.getByRole("radio", { name: /Xe đạp\s*1$/ }).click();
-    await expect(page.getByRole("radio", { name: /Xe đạp\s*1$/ })).toBeChecked();
-    // Chỗ chấm N-05 (scooter) giờ trống: bấm vào không mở thẻ nào.
-    await clickCentre(page);
-    await expect(page.getByRole("region", { name: /Thẻ xe/ })).toHaveCount(0);
-    await page.getByRole("radio", { name: /Scooter điện\s*1/ }).click();
-    // Lớp chấm cập nhật bất đồng bộ (worker của MapLibre): bấm lại tới khi chấm đã vẽ.
-    await expect(async () => {
-      await clickCentre(page);
-      await expect(page.getByRole("region", { name: "Thẻ xe N-05" })).toBeVisible({ timeout: 800 });
-    }).toPass({ timeout: 10_000 });
+  test("hỏi nơi đến, ghi rõ lấy xe ở bãi nào và còn mấy xe", async ({ page }) => {
+    await expect(page.getByRole("heading", { name: "Bạn muốn đi đâu?" })).toBeVisible();
+    await expect(page.getByText("Lấy xe ở bãi tòa N1 · còn 2 xe")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Giảng đường/ })).toContainText("500 m");
   });
 
-  test("ghim bãi có số xe sẵn sàng", async ({ page }) => {
-    await expect(page.getByRole("img", { name: "Bãi tòa N1, 2 xe sẵn sàng" })).toBeVisible();
-    await expect(page.getByRole("img", { name: "Bãi giảng đường, 1 xe sẵn sàng" })).toBeVisible();
+  test("đổi bãi lấy xe thì danh sách nơi đến đổi theo", async ({ page }) => {
+    await page.getByRole("button", { name: "Đổi bãi lấy xe" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /Giảng đường/ })
+      .click();
+    await expect(page.getByText("Lấy xe ở bãi giảng đường · còn 1 xe")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Tòa N1/ })).toBeVisible();
   });
 
-  test("chạm chấm xe mở thẻ xe, nút chính dẫn tới đăng nhập", async ({ page }) => {
-    const canvas = page.locator(".maplibregl-canvas");
-    const box = await canvas.boundingBox();
-    if (!box) throw new Error("chưa có canvas bản đồ");
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    const card = page.getByRole("region", { name: "Thẻ xe N-05" });
-    await expect(card).toBeVisible();
-    await expect(card).toContainText("82% · còn khoảng 24 km");
-    await expect(card).toContainText("2.000đ mở khóa");
-    await expect(card).toContainText("500đ/phút · 1.000đ/km");
-    await card.getByRole("link", { name: "Đăng nhập để thuê xe" }).click();
-    await expect(page).toHaveURL(/\/app\/dang-nhap$/);
-    await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
-  });
-
-  test("chọn Loại xe khác thì thẻ xe đang mở đóng lại", async ({ page }) => {
-    const box = await page.locator(".maplibregl-canvas").boundingBox();
-    if (!box) throw new Error("chưa có canvas bản đồ");
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(page.getByRole("region", { name: "Thẻ xe N-05" })).toBeVisible();
-    await page.getByRole("radio", { name: /Xe đạp\s*1$/ }).click();
-    await expect(page.getByRole("region", { name: "Thẻ xe N-05" })).toHaveCount(0);
-  });
-
-  test("chạm nền bản đồ thì đóng thẻ xe, vẫn ở bản đồ", async ({ page }) => {
-    await clickCentre(page);
-    await expect(page.getByRole("region", { name: "Thẻ xe N-05" })).toBeVisible();
-    await clickEmpty(page);
-    await expect(page.getByRole("region", { name: "Thẻ xe N-05" })).toHaveCount(0);
-    await expect(page).toHaveURL(/\/app$/);
-  });
-
-  test("nút đóng thẻ xe", async ({ page }) => {
-    await clickCentre(page);
-    const card = page.getByRole("region", { name: "Thẻ xe N-05" });
-    await card.getByRole("button", { name: "Đóng thẻ xe" }).click();
-    await expect(card).toHaveCount(0);
+  test("Khách thấy giá theo Bảng giá, nút chính dẫn tới đăng nhập", async ({ page }) => {
+    await page.getByRole("link", { name: /Giảng đường/ }).click();
+    await expect(page.getByRole("heading", { name: "Tới giảng đường" })).toBeVisible();
+    // Xe đạp điện: 1.000 + 2 phút x 250 + 0,5 km x 500.
+    await expect(page.getByText("1.750đ", { exact: true })).toBeVisible();
+    await expect(page.getByText("Bãi này hết xe")).toHaveCount(1);
+    await page.getByRole("link", { name: "Đăng nhập để thuê xe" }).click();
+    await expect(page).toHaveURL(/\/app\/dang-nhap/);
+    await expect(page.getByRole("button", { name: "Đăng nhập" })).toBeVisible();
   });
 
   test("làm mới vị trí xe trong tối đa 10 giây", async ({ page }) => {
@@ -185,7 +155,7 @@ test.describe("FR-06, FR-07 bản đồ xe cho Khách", () => {
     await page.route("**/api/v1/public/map", (r) => r.fulfill({ json: MAP }));
     await page.getByRole("button", { name: "Thử lại" }).click();
     await expect(page.getByRole("alert")).toHaveCount(0, { timeout: 15_000 });
-    await expect(page.getByRole("radio", { name: /Tất cả\s*3/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Giảng đường/ })).toBeVisible();
   });
 });
 

@@ -23,7 +23,7 @@ import { Icon } from "@/components/Icon";
 import { errorText } from "@/copy/errors";
 import { UNLOCKING_TEXT as T } from "@/copy/trip";
 import { hasWebGL } from "@/lib/webgl";
-import { APP_PATHS, helmetPath, unlockingPath } from "./paths";
+import { APP_PATHS, helmetPath, homePath, pickPath, unlockingPath } from "./paths";
 import { StatusScreen } from "./StatusScreen";
 import { withCode } from "./UnlockDialogs";
 import { useCommandStuck } from "./useCommandStuck";
@@ -71,12 +71,17 @@ export default function Unlocking() {
     }
   }, [c?.status, c?.trip_id, navigate, qc]);
 
+  const other = destination ? pickPath(destination) : APP_PATHS.map;
   const again = () => {
     if (!c) return;
+    if (!destination) {
+      navigate(homePath({ xe: c.vehicle_code }));
+      return;
+    }
     retry.mutate(
       {
         vehicle_code: c.vehicle_code,
-        ...(destination ? { destination_station_id: destination } : {}),
+        destination_station_id: destination,
       },
       {
         onSuccess: (n) => navigate(unlockingPath(n.command_id, destination), { replace: true }),
@@ -125,7 +130,7 @@ export default function Unlocking() {
             <Button className="w-full" disabled={retry.isPending} onClick={again}>
               {retry.isPending ? T.retrying : T.retry}
             </Button>
-            <Button variant="ghost" className="w-full" onClick={() => navigate(APP_PATHS.map)}>
+            <Button variant="ghost" className="w-full" onClick={() => navigate(other)}>
               {T.other}
             </Button>
           </>
@@ -159,7 +164,7 @@ export default function Unlocking() {
       error={cmd.isError ? T.error : null}
       actions={
         stuck ? (
-          <Button variant="ghost" className="w-full" onClick={() => navigate(APP_PATHS.map)}>
+          <Button variant="ghost" className="w-full" onClick={() => navigate(other)}>
             {T.other}
           </Button>
         ) : null

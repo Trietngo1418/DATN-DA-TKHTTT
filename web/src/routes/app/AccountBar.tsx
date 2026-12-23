@@ -1,24 +1,22 @@
 // Góc trên của app người thuê (UX-DR28): Khách thấy nút "Đăng nhập"; Người thuê thấy chuông (số
-// chưa đọc) và ảnh đại diện mở menu toàn màn 7 mục; nhân viên thấy lối sang web quản trị. Kèm dải
-// báo mất mạng và đăng ký service worker của vỏ app.
+// chưa đọc), các mục khác nằm ở thanh đáy (`RenterTabs`) hay thanh bên (`RenterRail`); nhân viên thấy
+// lối sang web quản trị. Kèm dải báo mất mạng và đăng ký service worker của vỏ app.
 import { useQueryClient } from "@tanstack/react-query";
-import { Dialog } from "radix-ui";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router";
-import { type ProfileOut, useLogout, useSession } from "@/api/account";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { Link } from "react-router";
+import { type ProfileOut, useSession } from "@/api/account";
 import { ApiError } from "@/api/client";
 import { renterKeys, setUnread, useNotifications } from "@/api/renter";
 import { useStreamEvents } from "@/api/stream";
 import { BadgeCount } from "@/components/BadgeCount";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
-import { NavRow } from "@/components/NavRow";
-import { RENTER_MENU_TEXT as M, RENTER_KIND_TEXT, SHELL_TEXT as T } from "@/copy/account";
+import { SHELL_TEXT as T } from "@/copy/account";
 import { initials } from "@/lib/account";
 import { useOnline } from "@/lib/online";
 import { cn } from "@/lib/utils";
 import { registerAppShell } from "@/pwa";
-import { RENTER_MENU, RENTER_PATHS } from "./menu";
+import { RENTER_PATHS } from "./menu";
 
 const ROUND =
   "grid size-11 shrink-0 place-items-center rounded-full border border-line bg-card text-ink";
@@ -63,73 +61,6 @@ export function Avatar({ user, className }: { user: ProfileOut; className?: stri
     <span aria-hidden className={cn(ROUND, "font-semibold text-[13px]", className)}>
       {initials(user.full_name, user.email)}
     </span>
-  );
-}
-
-function RenterMenu({ user }: { user: ProfileOut }) {
-  const [open, setOpen] = useState(false);
-  const navigate = useNavigate();
-  const logout = useLogout(useQueryClient());
-  const name = user.full_name || user.email;
-
-  return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>
-        <button type="button" aria-label={T.openMenu(name)} className="cursor-pointer rounded-full">
-          <Avatar user={user} />
-        </button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 hidden bg-ink/40 md:block" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-card px-gutter-mobile pt-4 pb-10 md:right-auto md:w-[400px] md:px-8 md:pt-6"
-        >
-          <Dialog.Title className="sr-only">{T.menuTitle}</Dialog.Title>
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <Avatar user={user} className="size-12 text-[15px]" />
-              <div className="min-w-0">
-                <p className="m-0 truncate text-body-lg font-semibold text-ink">{name}</p>
-                {user.renter_kind ? (
-                  <p className="m-0 text-body-md text-ink-secondary">
-                    {RENTER_KIND_TEXT[user.renter_kind]}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-            <Dialog.Close asChild>
-              <button type="button" aria-label={T.close} className={cn(ROUND, "cursor-pointer")}>
-                <Icon name="x" />
-              </button>
-            </Dialog.Close>
-          </div>
-          <nav aria-label={T.menuTitle} className="mt-8">
-            <ul className="m-0 list-none p-0">
-              {RENTER_MENU.map((key) => (
-                <NavRow key={key} to={RENTER_PATHS[key]} onClick={() => setOpen(false)}>
-                  {M[key]}
-                </NavRow>
-              ))}
-              <li className="border-line border-t">
-                <button
-                  type="button"
-                  disabled={logout.isPending}
-                  onClick={() =>
-                    logout.mutate(undefined, {
-                      onSettled: () => navigate("/app/dang-nhap", { replace: true }),
-                    })
-                  }
-                  className="flex min-h-touch w-full cursor-pointer items-center py-3 text-left text-body-lg text-ink-secondary hover:text-ink"
-                >
-                  {M.signOut}
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
   );
 }
 
@@ -191,15 +122,7 @@ export function AccountBar({
       </Button>
     );
   } else {
-    body = (
-      <div className="flex items-center gap-2">
-        <RenterBell />
-        {/* Từ 1024px menu nằm ở thanh bên trái (RenterRail), góc trên chỉ còn chuông. */}
-        <span className="contents lg:hidden">
-          <RenterMenu user={user} />
-        </span>
-      </div>
-    );
+    body = <RenterBell />;
   }
 
   return (

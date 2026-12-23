@@ -78,7 +78,7 @@ export const CASES_TEXT = {
   error: "Chưa tải được danh sách, bạn kiểm tra mạng rồi thử lại nhé.",
   retry: "Thử lại",
   empty: "Bạn chưa gửi khiếu nại hay báo hỏng nào.",
-  emptyNote: "Thấy cước lạ thì gửi khiếu nại từ chi tiết chuyến, xe hỏng thì báo từ thẻ xe.",
+  emptyNote: "Thấy cước lạ hay xe hỏng thì mở chuyến đó ra để gửi.",
   toTrips: "Xem lịch sử chuyến",
 } as const;
 

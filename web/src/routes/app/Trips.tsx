@@ -1,7 +1,7 @@
-// Lịch sử chuyến (NT-16, story 4.16 phần 4.17): chuyến mới nhất trước, mỗi dòng có ngày giờ, mã và
-// Loại xe, quãng đường, Bãi trả xe, Cước; chạm một dòng mở Chi tiết chuyến. Chuyến còn chạy dẫn về
+// Mục Chuyến (NT-16, story 4.16 phần 4.17): chuyến mới nhất trước, mỗi dòng là nơi đã đến, ngày giờ,
+// Loại xe, quãng đường và Cước; chạm một dòng mở Chi tiết chuyến. Chuyến còn chạy dẫn về
 // màn Chuyến đang đi. Trống thì một câu và nút quét để mở khóa. Theo trang (`?trang=`). Đầu danh sách
-// có Điểm lái trung bình 10 chuyến gần nhất, mỗi dòng có Điểm lái của chuyến đó (story 10.4).
+// có Điểm lái trung bình 10 chuyến gần nhất; điểm từng chuyến nằm ở Chi tiết chuyến (story 10.4).
 import { Link, useSearchParams } from "react-router";
 import { TRIP_PAGE_SIZE, type TripOut, useMyDrivingScore, useTrips } from "@/api/trips";
 import { Badge } from "@/components/Badge";
@@ -9,10 +9,12 @@ import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { ListSkeleton, LoadError } from "@/components/LoadState";
 import { type Riding, RidingCompare, usualText } from "@/components/RidingCompare";
-import { DRIVING_TEXT, RIDING_TEXT as R, SCAN_TEXT, TRIPS_TEXT as T } from "@/copy/trip";
+import { TABS_TEXT } from "@/copy/ride";
+import { DRIVING_TEXT, RIDING_TEXT as R, TRIPS_TEXT as T } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatAverage } from "@/lib/driving";
 import { formatDistance, formatMoney } from "@/lib/format";
+import { capFirst, shortLot } from "@/lib/ride";
 import { cn } from "@/lib/utils";
 import { pageCount, pageFromParam } from "@/lib/wallet";
 import { formatWhen } from "@/lib/when";
@@ -21,31 +23,25 @@ import { APP_PATHS } from "./paths";
 
 function TripRow({ t }: { t: TripOut }) {
   const running = !t.ended_at;
-  const notes = [
-    formatDistance(t.actual_m),
-    t.end_station_name ? T.returnedAt(t.end_station_name) : null,
-  ].filter(Boolean);
+  const vehicle = VEHICLE_TYPE_TEXT[t.vehicle_type];
   return (
     <li className="border-line border-t first:border-t-0">
       <Link
         to={running ? APP_PATHS.trip : APP_PATHS.tripDetail(t.id)}
-        className="-mx-3 flex min-h-touch items-center justify-between gap-4 rounded-lg px-3 py-3 text-ink no-underline hover:bg-mist focus-visible:bg-mist"
+        className="-mx-3 flex min-h-[72px] items-center justify-between gap-4 rounded-lg px-3 py-3 text-ink no-underline hover:bg-mist focus-visible:bg-mist"
       >
         <div className="min-w-0">
-          <p className="m-0 text-body-sm text-ink-tertiary num">{formatWhen(t.started_at)}</p>
-          <p className="m-0 mt-0.5 text-body-lg font-medium text-ink">
-            <span className="whitespace-nowrap">{t.vehicle_code}</span>
-            {" · "}
-            {VEHICLE_TYPE_TEXT[t.vehicle_type]}
+          <p className="m-0 text-pretty font-semibold text-body-lg text-ink">
+            {t.end_station_name ? capFirst(shortLot(t.end_station_name)) : vehicle}
           </p>
-          <p className="m-0 mt-0.5 text-pretty text-body-md text-ink-secondary num">
-            {notes.join(" · ")}
-            {t.driving_score != null ? (
-              <>
-                {" · "}
-                <span className="whitespace-nowrap">{DRIVING_TEXT.inRow(t.driving_score)}</span>
-              </>
-            ) : null}
+          <p className="num m-0 mt-0.5 text-pretty text-body-md text-ink-secondary">
+            {[
+              formatWhen(t.started_at),
+              t.end_station_name ? vehicle : null,
+              formatDistance(t.actual_m),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -54,7 +50,7 @@ function TripRow({ t }: { t: TripOut }) {
               {T.running}
             </Badge>
           ) : (
-            <span className="text-body-lg font-semibold text-ink num">
+            <span className="num font-semibold text-body-lg text-ink">
               {t.fare ? formatMoney(t.fare.total) : null}
             </span>
           )}
@@ -69,21 +65,14 @@ function TripRow({ t }: { t: TripOut }) {
 function AverageScore() {
   const score = useMyDrivingScore().data;
   if (!score || score.average == null) return null;
-  const D = DRIVING_TEXT;
   return (
     <div className="mb-2 border-line border-b pb-5">
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <p className="m-0 text-body-md font-semibold text-ink">{D.average}</p>
-          <p className="m-0 text-body-sm text-ink-secondary">{D.averageOf(score.trips.length)}</p>
-        </div>
-        <p className="m-0 flex shrink-0 items-baseline gap-1">
-          <span className="font-display-type text-display-xs leading-none text-ink num">
-            {formatAverage(score.average)}
-          </span>
-          <span className="text-body-sm text-ink-secondary">{D.outOf}</span>
-        </p>
-      </div>
+      <p className="m-0 flex items-center justify-between gap-4 text-body-lg text-ink">
+        {DRIVING_TEXT.average}
+        <span className="num shrink-0 font-display-type text-[44px] leading-none">
+          {formatAverage(score.average)}
+        </span>
+      </p>
       {score.compare ? <MyRiding riding={score.compare} /> : null}
     </div>
   );
@@ -119,11 +108,7 @@ export default function Trips() {
   };
 
   return (
-    <AppPage
-      documentTitle={T.documentTitle}
-      headline={T.headline}
-      back={{ to: APP_PATHS.map, label: T.back }}
-    >
+    <AppPage documentTitle={T.documentTitle} headline={T.headline}>
       {trips.isPending ? (
         <ListSkeleton label={T.loading} />
       ) : trips.isError ? (
@@ -164,9 +149,8 @@ export default function Trips() {
       ) : (
         <div className="flex flex-col items-start gap-4">
           <p className="m-0 text-pretty text-body-lg text-ink-secondary">{T.empty}</p>
-          {/* Nút quay lại đã về bản đồ; lối tạo nội dung là quét QR trên xe. */}
           <Button asChild>
-            <Link to={APP_PATHS.scan}>{SCAN_TEXT.title}</Link>
+            <Link to={APP_PATHS.map}>{TABS_TEXT.ride}</Link>
           </Button>
         </div>
       )}
