@@ -1,9 +1,10 @@
-"""Khung học máy (story 11.1): năm mô hình đạt mục tiêu trên dữ liệu gài sẵn, script đánh giá."""
+"""Khung học máy (story 11.1): sáu mô hình đạt mục tiêu trên dữ liệu gài sẵn, script đánh giá."""
 
 from datetime import date, timedelta
 
 import pytest
 
+from app.ml import riding
 from app.ml.data import HistoryFrames, frames_from_history
 from app.ml.eval.__main__ import main as eval_main
 from app.ml.factors import RISK_FEATURE_LABELS, RISK_FEATURE_UNITS, RISK_FEATURES
@@ -20,8 +21,9 @@ def frames() -> HistoryFrames:
 
 
 # Mỗi mô hình kiểm ở đúng một hàm, để mã yêu cầu chỉ gắn cho mô hình kiểm chứng nó:
-# NFR-21 là MAPE dự báo, NFR-22 là bất thường và quãng đường, FR-49 và FR-51 là xếp hạng, nhóm.
-_BY_REQ = {"forecast": "NFR-21", "anomaly": "NFR-22", "range": "NFR-22"}
+# NFR-21 là MAPE dự báo, NFR-22 là bất thường và quãng đường, FR-49 và FR-51 là xếp hạng, nhóm,
+# FR-52 là mức lái thường gặp.
+_BY_REQ = {"forecast": "NFR-21", "anomaly": "NFR-22", "range": "NFR-22", "riding": "FR-52"}
 _RANKED = ["risk", "cluster"]
 
 
@@ -53,6 +55,36 @@ def test_mo_hinh_dat_muc_tieu_tren_tap_kiem_thu(frames: HistoryFrames, name: str
 @pytest.mark.req("FR-49", "FR-51")
 def test_xep_hang_va_nhom_dat_muc_tieu(frames: HistoryFrames, name: str) -> None:
     _dat_muc_tieu(frames, name)
+
+
+@pytest.mark.req("FR-52")
+def test_muc_lai_thuong_dat_muc_tieu(frames: HistoryFrames) -> None:
+    _dat_muc_tieu(frames, "riding")
+
+
+@pytest.mark.req("FR-52")
+def test_muc_lai_thuong_di_xa_thi_thuong_nhieu_lan_hon(frames: HistoryFrames) -> None:
+    coef = MODELS["riding"].fit(frames, ML_SEED).params["coef"]
+    for kind in riding.KINDS:
+        near = riding.usual(coef[kind], riding.terms(1000, 6, "e_scooter"))
+        far = riding.usual(coef[kind], riding.terms(8000, 30, "e_scooter"))
+        assert 0 < near < far
+
+
+@pytest.mark.req("FR-52")
+def test_so_muc_thuong_it_chuyen_hoac_it_lan_thi_khong_ket_luan() -> None:
+    def one(trips: int, *n: tuple[int, float]) -> riding.RidingCompare:
+        kinds = zip(riding.KINDS, n, strict=True)
+        return riding.RidingCompare(trips, tuple(riding.KindCompare(k, *v) for k, v in kinds))
+
+    hard = one(20, (23, 9.3), (12, 6.3), (16, 5.4))
+    assert hard.rough and hard.worst is not None and hard.worst.kind == "overspeed"
+    assert not one(4, (23, 9.3), (12, 6.3), (16, 5.4)).rough  # dưới 5 Chuyến
+    assert one(20, (2, 0.6), (1, 0.5), (0, 0.4)).worst is None  # 2 lần có thể chỉ là ngẫu nhiên
+    calm = one(40, (10, 11.0), (7, 8.0), (3, 4.0))
+    assert not calm.rough and calm.worst is None
+    assert riding.chance_at_least(0, 2.0) == 1.0
+    assert abs(riding.chance_at_least(3, 2.0) - 0.3233) < 1e-3
 
 
 @pytest.mark.req("FR-49")

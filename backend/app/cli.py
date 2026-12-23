@@ -152,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     sync.add_argument("--apply", action="store_true", help="ghi CSDL; bỏ trống thì chỉ liệt kê")
     init = commands.add_parser(
         "demo-init",
-        help="khởi tạo stack demo: migrate, danh mục, tài khoản, Chuyến mẫu, lịch sử, năm mô hình",
+        help="khởi tạo stack demo: migrate, danh mục, tài khoản, Chuyến mẫu, lịch sử, sáu mô hình",
     )
     init.add_argument("--skip-trips", action="store_true", help="không ghi Chuyến mẫu")
     init.add_argument(

@@ -7,7 +7,7 @@ khác nên nhập bên trong hàm.
 
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
@@ -18,6 +18,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
 from app.core.enums import RenterKind, UserRole, ViolationStatus
+from app.ml import riding
+from app.ml.riding import KindCompare, RidingCompare
 from app.modules.accounts.models import UserAccount
 from app.modules.simcontrol.npc_marks import is_npc_id
 
@@ -30,11 +32,13 @@ _REAL = ~is_npc_id(UserAccount.id)
 
 
 class RenterGroup(StrEnum):
-    """Ba nhóm rời nhau của danh sách; cộng lại là mọi Người thuê."""
+    """`repeat`, `locked`, `other` rời nhau, cộng lại là mọi Người thuê. `rough` là một cách lọc
+    khác (lái mạnh tay hơn hẳn mức thường, chưa khóa), có thể trùng với `repeat`."""
 
     REPEAT = "repeat"
     LOCKED = "locked"
     OTHER = "other"
+    ROUGH = "rough"
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +57,7 @@ class RenterRow:
     violations_30d: int
     last_violation_at: datetime | None
     last_violation_station: str | None
+    riding: KindCompare | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +76,13 @@ class RenterCounts:
     total: int
     repeat: int
     locked: int
+    rough: int
+
+
+async def _rough(session: AsyncSession) -> dict[uuid.UUID, RidingCompare]:
+    """Người lái mạnh tay hơn hẳn mức thường 30 ngày qua, nặng nhất trước (FR-52)."""
+    found = [(rid, c) for rid, c in (await riding.compare(session)).items() if c.rough]
+    return dict(sorted(found, key=lambda x: (-x[1].ratio, x[0])))
 
 
 class _Stats:
@@ -174,12 +186,19 @@ async def page(
     """Vi phạm nhiều lần trước (gần nhất trước), rồi số Chuyến 30 ngày, rồi tổng số Chuyến."""
     s = _Stats()
     where = [*s.where(f), _REAL]
+    rough = await _rough(session) if f.group is RenterGroup.ROUGH else {}
+    first: list[ColumnElement[Any]] = []
+    if f.group is RenterGroup.ROUGH:
+        where += [UserAccount.id.in_(rough), not_(UserAccount.account_locked)]
+        if rough:
+            first = [case({rid: i for i, rid in enumerate(rough)}, value=UserAccount.id)]
     total = await session.scalar(s.join(select(func.count())).where(*where))
     rows = await _rows(
         session,
         s.rows()
         .where(*where)
         .order_by(
+            *first,
             s.repeat.desc(),
             case((s.repeat, s.t.c.last_violation_at)).desc().nulls_last(),
             s.recent.desc(),
@@ -190,6 +209,8 @@ async def page(
         .offset(offset)
         .limit(limit),
     )
+    if rough:
+        rows = [replace(r, riding=rough[r.account.id].worst) for r in rows]
     return rows, int(total or 0)
 
 
@@ -201,11 +222,13 @@ async def one(session: AsyncSession, renter_id: uuid.UUID) -> RenterRow:
 
 async def counts(session: AsyncSession) -> RenterCounts:
     s = _Stats()
+    rough = await _rough(session)
     stmt = s.join(
         select(
             func.count(),
             func.count().filter(s.repeat),
             func.count().filter(UserAccount.account_locked),
+            func.count().filter(and_(UserAccount.id.in_(rough), not_(UserAccount.account_locked))),
         )
     ).where(_REAL)
     return RenterCounts(*(await session.execute(stmt)).one())

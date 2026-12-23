@@ -41,7 +41,8 @@ class ModelRun(Base):
     )
 
     run_id: Mapped[str] = mapped_column(Text, primary_key=True)
-    # Tên mô hình: range, anomaly, risk, forecast, cluster; đánh giá AI: llm.damage, llm.return...
+    # Tên mô hình: range, anomaly, risk, forecast, cluster, riding; đánh giá AI:
+    # llm.damage, llm.return...
     model: Mapped[str] = mapped_column(Text, nullable=False)
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False)

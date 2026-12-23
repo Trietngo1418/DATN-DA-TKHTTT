@@ -7,6 +7,7 @@ import { ApiError } from "@/api/client";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { ListSkeleton, LoadError } from "@/components/LoadState";
+import { RidingCompare } from "@/components/RidingCompare";
 import { StateTag } from "@/components/StateTag";
 import { SHELL_TEXT, RENTER_TEXT as T, TRIP_TEXT } from "@/copy/admin";
 import { DRIVING_TEXT } from "@/copy/driving";
@@ -152,6 +153,7 @@ function Profile({
       {perms.has("renters.lock") ? <LockStep r={r} lock={lock} quiet={adjusting} /> : null}
 
       <div className="mt-4">
+        <DrivingLine id={r.id} />
         <Fold
           label={T.tripsShort}
           value={r.trips_total.toLocaleString("vi-VN")}
@@ -179,7 +181,6 @@ function Profile({
             onAdjusting={setAdjusting}
           />
         ) : null}
-        <DrivingLine id={r.id} />
         <Line label={T.created}>{formatDate(r.created_at)}</Line>
         {activated ? <Line label={T.activated}>{activated}</Line> : null}
       </div>
@@ -260,5 +261,12 @@ function DrivingLine({ id }: { id: string }) {
       />
     );
   if (q.data?.average == null) return null;
-  return <Line label={T.score}>{TRIP_TEXT.score(scoreText(q.data.average))}</Line>;
+  const score = TRIP_TEXT.score(scoreText(q.data.average));
+  const riding = q.data.compare;
+  if (!riding) return <Line label={T.score}>{score}</Line>;
+  return (
+    <Fold label={T.score} value={score} start={riding.rough}>
+      <RidingCompare riding={riding} className="pt-1 pb-4" />
+    </Fold>
+  );
 }

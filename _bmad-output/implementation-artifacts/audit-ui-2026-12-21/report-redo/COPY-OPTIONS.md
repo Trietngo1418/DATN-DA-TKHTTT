@@ -529,3 +529,42 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 - e. Xe ổn sau khi kiểm
 
 **R29–R72 đã duyệt 22/12/2026: theo ★ hết.**
+
+## So cách lái với mức thường (23/12/2026)
+
+### R73. Nút lọc và câu đầu trang Người thuê
+- ★ a. Lái mạnh tay / 11 người lái mạnh tay hơn hẳn mức thường
+- b. Lái ẩu / 11 người lái ẩu hơn người khác
+- c. Hay phanh, vượt tốc độ / 11 người vi phạm nhiều hơn mức thường
+- d. Lái gắt / 11 người lái gắt hơn mức thường
+- e. Cần nhắc lái / 11 người cần nhắc cách lái
+
+### R74. Câu đầu khối so sánh trong app
+- ★ a. Phanh gấp 14 lần, mức thường là 5
+- b. Bạn phanh gấp 14 lần, người khác khoảng 5
+- c. 14 lần phanh gấp, thường chỉ 5
+- d. Phanh gấp nhiều hơn mức thường: 14 so với 5
+- e. Đi như vậy thường phanh gấp 5 lần, bạn 14 lần
+
+### R75. Khi không lỗi nào vượt
+- ★ a. Không lỗi nào nhiều hơn mức thường
+- b. Bạn lái êm như mọi người
+- c. Mọi thứ đều ở mức thường
+- d. Bạn lái ổn, không lỗi nào vượt mức
+- e. Số lần vi phạm bằng hoặc ít hơn mức thường
+
+### R76. Lời khuyên theo lỗi
+- ★ a. Giảm tốc sớm khi sắp rẽ hoặc tới bãi. / Tăng tốc từ từ khi xe vừa lăn bánh. / Giữ tốc độ dưới giới hạn của xe.
+- b. Nhìn xa hơn để phanh từ từ. / Bắt đầu chạy thật chậm. / Để ý tốc độ trên màn hình.
+- c. Phanh nhẹ từ sớm. / Đừng tăng tốc đột ngột. / Đừng chạy quá giới hạn.
+- d. Tới gần bãi thì chậm lại trước. / Nhích ga từng chút. / Chạy chậm hơn một chút.
+- e. Giữ khoảng cách để khỏi phanh gấp. / Cho xe lăn vài mét rồi mới tăng tốc. / Thấy đường trống cũng giữ tốc độ.
+
+### R77. Dòng giải thích vạch đứng
+- ★ a. Mức thường của những chuyến cùng loại xe, cùng quãng đường trong 30 ngày qua.
+- b. Vạch là mức thường khi đi cùng loại xe, cùng quãng đường.
+- c. Người khác đi quãng như bạn thường bị chừng này lần.
+- d. Mức thường tính từ các chuyến giống chuyến của bạn trong 30 ngày.
+- e. So với các chuyến cùng loại xe và cùng quãng đường, 30 ngày qua.
+
+**R73–R77 chờ duyệt: trang chạy theo ★.**

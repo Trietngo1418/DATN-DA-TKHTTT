@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from app.ml.data import HistoryFrames
-from app.ml.models import anomaly, cluster, forecast, remaining_range, risk
+from app.ml.models import anomaly, cluster, forecast, remaining_range, riding, risk
 from app.ml.models.base import Evaluation, Fitted
 
 Cadence = Literal["daily", "weekly"]
@@ -40,5 +40,6 @@ MODELS: dict[str, ModelSpec] = {
         ModelSpec("risk", "ml.risk.run", "score", "daily", risk.fit, risk.evaluate),
         ModelSpec("forecast", "ml.forecast.run", "score", "daily", forecast.fit, forecast.evaluate),
         ModelSpec("cluster", "ml.cluster.run", "score", "weekly", cluster.fit, cluster.evaluate),
+        ModelSpec("riding", "ml.riding.train", "train", "weekly", riding.fit, riding.evaluate),
     )
 }

@@ -7,8 +7,11 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { Button } from "@/components/Button";
 import { FilterChips } from "@/components/FilterChips";
 import { ListSkeleton, LoadError } from "@/components/LoadState";
+import { usualText } from "@/components/RidingCompare";
 import { StateTag } from "@/components/StateTag";
 import { SHELL_TEXT, RENTER_TEXT as T } from "@/copy/admin";
+import { DRIVING_KIND_TEXT } from "@/copy/driving";
+import { RIDING_TEXT } from "@/copy/trip";
 import { cn } from "@/lib/utils";
 import { ADMIN_PATHS } from "../nav";
 import { AdminToolbar } from "../shell";
@@ -71,14 +74,16 @@ export function Renters() {
   const set = (next: Partial<RenterFilter>) => open("", { ...f, ...next });
 
   const counts = useRenterCounts();
-  const repeat = useGroup("repeat", f, f.group !== "locked");
-  const locked = useGroup("locked", f, f.group !== "repeat");
+  const repeat = useGroup("repeat", f, !f.group || f.group === "repeat");
+  // Lái mạnh tay là một cách lọc riêng, có thể trùng người với nhóm đỗ sai: chỉ hiện khi bấm lọc.
+  const rough = useGroup("rough", f, f.group === "rough");
+  const locked = useGroup("locked", f, !f.group || f.group === "locked");
   const others = useGroup("other", f, !f.group);
-  const groups = [repeat, locked, others];
+  const groups = [repeat, rough, locked, others];
   const failed = groups.some((g) => g.failed);
   const settled = groups.every((g) => g.settled);
   const none = groups.every((g) => !g.rows.length);
-  const first = (repeat.rows[0] ?? locked.rows[0] ?? others.rows[0])?.id ?? "";
+  const first = (repeat.rows[0] ?? rough.rows[0] ?? locked.rows[0] ?? others.rows[0])?.id ?? "";
 
   // Mở khóa người cuối cùng thì nút "Đã khóa" mất theo: về danh sách đủ, vẫn giữ người đang mở.
   const noneLocked = f.group === "locked" && counts.data?.locked === 0;
@@ -129,7 +134,7 @@ export function Renters() {
       // Trong lúc chờ đã mở người khác thì không kéo đi nữa.
       if (shownId.current !== r.id) return;
       // Đang lọc một nhóm thì người này vừa rời nhóm: mở người kế tiếp. Xem mọi người thì ở lại.
-      const list = f.group === "repeat" ? repeat.rows : f.group === "locked" ? locked.rows : [];
+      const list = f.group ? { repeat, rough, locked }[f.group].rows : [];
       const listed = list.some((x) => x.id === r.id);
       live.current?.jump(listed ? nextPending(list, r.id) : null);
     },
@@ -145,10 +150,9 @@ export function Renters() {
 
   const c = counts.data;
   const row = { selected: shownId.current, flash, today, onOpen: open };
-  const found =
-    repeat.total * Number(f.group !== "locked") +
-    locked.total * Number(f.group !== "repeat") +
-    others.total * Number(!f.group);
+  const found = f.group
+    ? { repeat, rough, locked }[f.group].total
+    : repeat.total + locked.total + others.total;
 
   return (
     <>
@@ -160,10 +164,13 @@ export function Renters() {
             selected="ring"
             label={T.group}
             value={f.group || "all"}
-            onValueChange={(v) => set({ group: v === "repeat" || v === "locked" ? v : "" })}
+            onValueChange={(v) => set({ group: v === "all" ? "" : (v as RenterFilter["group"]) })}
             options={[
               { value: "all", label: T.all, count: c?.total },
               { value: "repeat", label: T.groups.repeat, count: c?.repeat },
+              ...(c?.rough || f.group === "rough"
+                ? [{ value: "rough", label: T.groups.rough, count: c?.rough }]
+                : []),
               ...(c?.locked || f.group === "locked"
                 ? [{ value: "locked", label: T.groups.locked, count: c?.locked }]
                 : []),
@@ -209,13 +216,18 @@ export function Renters() {
           ) : (
             <div className={cn("transition-opacity", !settled && "opacity-60")}>
               {repeat.rows.length ? (
-                <Lead n={repeat.total} />
+                <Lead text={T.repeating(repeat.total)} />
+              ) : rough.rows.length ? (
+                <Lead text={T.rough(rough.total)} />
               ) : f.group === "repeat" && !narrowed(f) && settled && !failed ? (
                 <h2 className={leadClass}>{T.noneRepeating}</h2>
+              ) : f.group === "rough" && !narrowed(f) && settled && !failed ? (
+                <h2 className={leadClass}>{T.noneRough}</h2>
               ) : settled && !failed && none ? (
                 <h2 className={leadClass}>{narrowed(f) ? T.notFound : T.empty}</h2>
               ) : null}
               <Rows group={repeat} {...row} />
+              <Rows group={rough} {...row} />
               {locked.rows.length ? (
                 <Section
                   title={T.groups.locked}
@@ -243,8 +255,7 @@ export function Renters() {
   );
 }
 
-function Lead({ n }: { n: number }) {
-  const [count, rest] = T.repeating(n);
+function Lead({ text: [count, rest] }: { text: readonly [string, string] }) {
   return (
     <h2 className={cn(leadClass, "text-balance")}>
       <span className="text-danger-strong">{count}</span> {rest}
@@ -332,6 +343,15 @@ function Row({ r, selected, flash, today, onOpen }: RowProps & { r: RenterRow })
       </span>
       <span className="flex flex-wrap justify-end gap-1">
         <StatusTag r={r} />
+        {r.riding ? (
+          <StateTag tone="ai">
+            {RIDING_TEXT.tag(
+              DRIVING_KIND_TEXT[r.riding.kind],
+              r.riding.count,
+              usualText(r.riding.usual),
+            )}
+          </StateTag>
+        ) : null}
         {r.violations_30d > 0 && !r.account_locked ? (
           <StateTag tone="low">{T.violationsShort(r.violations_30d)}</StateTag>
         ) : null}

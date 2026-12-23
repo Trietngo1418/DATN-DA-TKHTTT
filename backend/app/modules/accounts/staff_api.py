@@ -32,6 +32,7 @@ from app.modules.accounts.schemas import (
     RenterPage,
     RenterRowOut,
     RenterTripOut,
+    RidingWorstOut,
 )
 
 staff = APIRouter(prefix="/staff", tags=["renters"])
@@ -59,6 +60,10 @@ def _row(r: renters.RenterRow) -> RenterRowOut:
         violations_30d=r.violations_30d,
         last_violation_at=r.last_violation_at,
         last_violation_station=r.last_violation_station,
+        riding=r.riding
+        and RidingWorstOut(
+            kind=r.riding.kind, count=r.riding.count, usual=round(r.riding.usual, 1)
+        ),
     )
 
 
@@ -116,7 +121,10 @@ async def list_renters(
     renter_kind: RenterKind | None = None,
     group: Annotated[
         renters.RenterGroup | None,
-        Query(description="repeat: từ 2 vi phạm trong 30 ngày, chưa khóa; locked: đã khóa"),
+        Query(
+            description="repeat: từ 2 vi phạm trong 30 ngày, chưa khóa; locked: đã khóa; "
+            "rough: lái mạnh tay hơn hẳn mức thường, nặng nhất trước"
+        ),
     ] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=PAGE_MAX)] = PAGE_SIZE,
@@ -141,7 +149,7 @@ async def list_renters(
 async def count_renters(session: SessionDep, _: Viewer) -> RenterCountsOut:
     async with session.begin():
         c = await renters.counts(session)
-    return RenterCountsOut(total=c.total, repeat=c.repeat, locked=c.locked)
+    return RenterCountsOut(total=c.total, repeat=c.repeat, locked=c.locked, rough=c.rough)
 
 
 @staff.get(

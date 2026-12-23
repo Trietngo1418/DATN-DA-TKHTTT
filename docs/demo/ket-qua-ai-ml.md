@@ -35,6 +35,8 @@ image.
 | Xe hỏng thật trong 10 xe Nguy cơ cao nhất | FR-49, SM-C2 | ≥ 5/10 và hơn mốc | Kiểm sau mỗi N km (10 xe chạy nhiều km nhất từ lần bảo trì); chọn ngẫu nhiên (tỉ lệ nền × 10) | 5,71/10 (trung bình 7 mốc chấm) | Luật N km 4,14/10; ngẫu nhiên 2,80/10 | Đạt | `eval:risk:seed20261214:2026-12-14` |
 | AUC Nguy cơ hỏng | FR-49 | Ghi số | | 0,752 | — | Không xét | `eval:risk:seed20261214:2026-12-14` |
 | Ba kiểu người thuê rơi đúng một nhóm (mỗi kiểu) | FR-51 | ≥ 80%, tên nhóm khớp | Không có mốc, chấm theo kiểu gài sẵn | Đi liên cơ sở giờ cao điểm 100%; Đi ngắn trong khuôn viên 100%; Dùng cuối tuần 100%; tên khớp, ba nhóm riêng | Không có mốc | Đạt | `eval:cluster:seed20261214:2026-12-14` |
+| Sai số đoán số lần vi phạm mỗi Chuyến (Poisson deviance) | FR-52 | Thấp hơn mốc | Coi mọi Chuyến như trung bình | 0,79 | 1,24 | Đạt | `eval:riding:seed20261214:2026-12-14` |
+| Kết quả so cách lái phụ thuộc quãng đường (tương quan hạng) | FR-52 | Thấp hơn mốc | Điểm lái trung bình | 0,04 | 0,84 | Đạt | `eval:riding:seed20261214:2026-12-14` |
 
 Cách chấm: ngưỡng lấy đúng bảng, không nới. Dòng kiểm lùi đạt khi cận trên khoảng tin cậy 95%
 không quá 30%. Độ phủ đạt khi lệch 80% không quá 3 điểm. Dòng "Ghi số" không có ngưỡng nên ghi

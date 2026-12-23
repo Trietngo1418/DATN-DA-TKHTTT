@@ -2316,6 +2316,8 @@ export interface components {
              * @description Bãi trả xe của vi phạm gần nhất
              */
             last_violation_station: string | null;
+            /** @description Loại vượt mức thường nhiều nhất; chỉ có khi lọc `group=rough` */
+            riding?: components["schemas"]["RidingWorstOut"] | null;
             /** Activated At */
             activated_at: string | null;
             /** Consented At */
@@ -5069,6 +5071,11 @@ export interface components {
              * @description Đang bị khóa tài khoản
              */
             locked: number;
+            /**
+             * Rough
+             * @description Lái mạnh tay hơn hẳn mức thường 30 ngày qua, chưa bị khóa
+             */
+            rough: number;
         };
         /**
          * RenterDetailOut
@@ -5125,6 +5132,8 @@ export interface components {
              * @description Bãi trả xe của vi phạm gần nhất
              */
             last_violation_station: string | null;
+            /** @description Loại vượt mức thường nhiều nhất; chỉ có khi lọc `group=rough` */
+            riding?: components["schemas"]["RidingWorstOut"] | null;
             /** Activated At */
             activated_at: string | null;
             /** Consented At */
@@ -5162,13 +5171,16 @@ export interface components {
              * @description Các Chuyến đã tính, mới nhất trước
              */
             trips: components["schemas"]["ScoredTripOut"][];
+            /** @description So với mức thường; dưới 5 Chuyến trong 30 ngày hoặc mô hình chưa học thì null */
+            compare: components["schemas"]["RidingCompareOut"] | null;
         };
         /**
          * RenterGroup
-         * @description Ba nhóm rời nhau của danh sách; cộng lại là mọi Người thuê.
+         * @description `repeat`, `locked`, `other` rời nhau, cộng lại là mọi Người thuê. `rough` là một cách lọc
+         *     khác (lái mạnh tay hơn hẳn mức thường, chưa khóa), có thể trùng với `repeat`.
          * @enum {string}
          */
-        RenterGroup: "repeat" | "locked" | "other";
+        RenterGroup: "repeat" | "locked" | "other" | "rough";
         /**
          * RenterKind
          * @enum {string}
@@ -5240,6 +5252,8 @@ export interface components {
              * @description Bãi trả xe của vi phạm gần nhất
              */
             last_violation_station: string | null;
+            /** @description Loại vượt mức thường nhiều nhất; chỉ có khi lọc `group=rough` */
+            riding?: components["schemas"]["RidingWorstOut"] | null;
         };
         /** RenterTripOut */
         RenterTripOut: {
@@ -5489,6 +5503,57 @@ export interface components {
              * @description Phần Cước từ số km
              */
             distance_fares: number;
+        };
+        /** RidingCompareOut */
+        RidingCompareOut: {
+            /**
+             * Trips
+             * @description Số Chuyến 30 ngày qua dùng để so
+             */
+            trips: number;
+            /**
+             * Rough
+             * @description Lái mạnh tay hơn hẳn mức thường
+             */
+            rough: boolean;
+            /**
+             * Kinds
+             * @description Loại vượt nhiều nhất đứng trước
+             */
+            kinds: components["schemas"]["RidingKindOut"][];
+        };
+        /** RidingKindOut */
+        RidingKindOut: {
+            kind: components["schemas"]["DrivingEventKind"];
+            /**
+             * Count
+             * @description Số lần thật trong 30 ngày qua
+             */
+            count: number;
+            /**
+             * Usual
+             * @description Số lần thường gặp ở những Chuyến như vậy (mô hình)
+             */
+            usual: number;
+            /**
+             * High
+             * @description Nhiều hơn mức thường rõ rệt, khó là ngẫu nhiên
+             */
+            high: boolean;
+        };
+        /** RidingWorstOut */
+        RidingWorstOut: {
+            kind: components["schemas"]["DrivingEventKind"];
+            /**
+             * Count
+             * @description Số lần thật trong 30 ngày qua
+             */
+            count: number;
+            /**
+             * Usual
+             * @description Số lần thường gặp ở những Chuyến như vậy (mô hình)
+             */
+            usual: number;
         };
         /** RiskEvaluationOut */
         RiskEvaluationOut: {
@@ -11040,7 +11105,7 @@ export interface operations {
                 /** @description Một phần họ tên hoặc email */
                 q?: string | null;
                 renter_kind?: components["schemas"]["RenterKind"] | null;
-                /** @description repeat: từ 2 vi phạm trong 30 ngày, chưa khóa; locked: đã khóa */
+                /** @description repeat: từ 2 vi phạm trong 30 ngày, chưa khóa; locked: đã khóa; rough: lái mạnh tay hơn hẳn mức thường, nặng nhất trước */
                 group?: components["schemas"]["RenterGroup"] | null;
                 page?: number;
                 page_size?: number;

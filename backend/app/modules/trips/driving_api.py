@@ -5,6 +5,8 @@ QT-12, QT-14).
   trí, điểm bị trừ) của Chuyến của mình; Chuyến của người khác 403.
 - `GET /me/driving-score`: điểm trung bình 10 Chuyến gần nhất của chính mình (tóm tắt ở Lịch sử
   chuyến, hồ sơ).
+  Cả hai điểm trung bình kèm `compare`: số lần vi phạm 30 ngày qua đặt cạnh mức thường của những
+  Chuyến cùng quãng đường, thời lượng, Loại xe (`app.ml.riding`). Chỉ để đọc, không đổi điểm.
 - `GET /staff/trips/{id}/driving`, `GET /staff/renters/{id}/driving-score` (quyền
   `driving_score.view`): Sự kiện lái trong chi tiết Chuyến bên quản trị, điểm trung bình 10 Chuyến
   gần nhất trong hồ sơ Người thuê.
@@ -18,10 +20,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import SessionDep
 from app.core.enums import DrivingEventKind, DrivingEventSource
 from app.core.permissions import CurrentUser, Perm, require
+from app.ml import riding
 from app.modules.trips import scoring
 
 me = APIRouter(prefix="/me", tags=["trips"])
@@ -61,10 +65,26 @@ class ScoredTripOut(BaseModel):
     driving_score: int
 
 
+class RidingKindOut(BaseModel):
+    kind: DrivingEventKind
+    count: int = Field(description="Số lần thật trong 30 ngày qua")
+    usual: float = Field(description="Số lần thường gặp ở những Chuyến như vậy (mô hình)")
+    high: bool = Field(description="Nhiều hơn mức thường rõ rệt, khó là ngẫu nhiên")
+
+
+class RidingCompareOut(BaseModel):
+    trips: int = Field(description="Số Chuyến 30 ngày qua dùng để so")
+    rough: bool = Field(description="Lái mạnh tay hơn hẳn mức thường")
+    kinds: list[RidingKindOut] = Field(description="Loại vượt nhiều nhất đứng trước")
+
+
 class RenterDrivingScoreOut(BaseModel):
     renter_id: uuid.UUID
     average: float | None = Field(description="Trung bình 10 Chuyến gần nhất; chưa có thì null")
     trips: list[ScoredTripOut] = Field(description="Các Chuyến đã tính, mới nhất trước")
+    compare: RidingCompareOut | None = Field(
+        description="So với mức thường; dưới 5 Chuyến trong 30 ngày hoặc mô hình chưa học thì null"
+    )
 
 
 def _out(v: scoring.TripDriving) -> TripDrivingOut:
@@ -107,12 +127,28 @@ async def my_trip_driving(trip_id: uuid.UUID, session: SessionDep, user: Owner) 
     summary="Điểm lái trung bình 10 Chuyến gần nhất của mình",
 )
 async def my_driving_score(session: SessionDep, user: Owner) -> RenterDrivingScoreOut:
-    return _average(user.id, *await scoring.renter_average(session, user.id))
+    return await _average(session, user.id)
 
 
-def _average(
-    renter_id: uuid.UUID, average: float | None, trips: list[scoring.ScoredTrip]
-) -> RenterDrivingScoreOut:
+def _compare(c: riding.RidingCompare | None) -> RidingCompareOut | None:
+    if c is None or not c.enough:
+        return None
+    return RidingCompareOut(
+        trips=c.trips,
+        rough=c.rough,
+        kinds=[
+            RidingKindOut(
+                kind=DrivingEventKind(k.kind), count=k.count, usual=round(k.usual, 1), high=k.high
+            )
+            for k in sorted(c.kinds, key=lambda k: (not k.high, -k.ratio))
+        ],
+    )
+
+
+async def _average(session: AsyncSession, renter_id: uuid.UUID) -> RenterDrivingScoreOut:
+    average, trips = await scoring.renter_average(session, renter_id)
+    async with session.begin():
+        compare = (await riding.compare(session, renter_id)).get(renter_id)
     return RenterDrivingScoreOut(
         renter_id=renter_id,
         average=average,
@@ -120,6 +156,7 @@ def _average(
             ScoredTripOut(trip_id=t.trip_id, ended_at=t.ended_at, driving_score=t.driving_score)
             for t in trips
         ],
+        compare=_compare(compare),
     )
 
 
@@ -140,4 +177,4 @@ async def trip_driving(trip_id: uuid.UUID, session: SessionDep, _: ScoreViewer) 
 async def renter_driving_score(
     renter_id: uuid.UUID, session: SessionDep, _: ScoreViewer
 ) -> RenterDrivingScoreOut:
-    return _average(renter_id, *await scoring.renter_average(session, renter_id))
+    return await _average(session, renter_id)

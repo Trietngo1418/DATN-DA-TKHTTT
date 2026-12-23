@@ -141,8 +141,11 @@ def test_job_du_bao_ghi_bang_va_api_tra_goi_y(
     assert unknown.status_code == 404
     assert unknown.json()["error"]["code"] == "STATION_NOT_FOUND"
     assert admin_rerun.status_code == 202 and rerun.json()["status"] == "succeeded"
-    # Lần chạy theo lịch mang giờ giả 23/12 nên vẫn là lần mới nhất; lần chạy tay có đủ dòng.
-    assert latest.json()["run_id"] == RUN_ID
+    # Màn hình đọc lần bắt đầu muộn nhất. Lần theo lịch mang giờ giả 23/12, lần chạy tay mang giờ
+    # thật, nên lần nào mới nhất tùy ngày chạy kiểm thử.
+    by_hand = admin_rerun.json()["run_id"]
+    later = datetime.fromisoformat(rerun.json()["started_at"]) > record.started_at
+    assert latest.json()["run_id"] == (by_hand if later else RUN_ID)
     body = listed.json()
     assert body["run_id"] == RUN_ID and body["evaluation"]["passed"] is True
     assert body["evaluation"]["mape"] <= 0.30

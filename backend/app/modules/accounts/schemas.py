@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.core.enums import AccountStatus, RenterKind, UserRole
+from app.core.enums import AccountStatus, DrivingEventKind, RenterKind, UserRole
 from app.core.permissions import Perm
 from app.core.security import Password
 
@@ -111,6 +111,12 @@ class ChangePasswordIn(BaseModel):
 # --- Nhân viên tra cứu Người thuê (story 5.11) -------------------------------------------------
 
 
+class RidingWorstOut(BaseModel):
+    kind: DrivingEventKind
+    count: int = Field(description="Số lần thật trong 30 ngày qua")
+    usual: float = Field(description="Số lần thường gặp ở những Chuyến như vậy (mô hình)")
+
+
 class RenterRowOut(BaseModel):
     """Một Người thuê trong danh sách (QT-13), kèm số Chuyến và số vi phạm đã xác nhận."""
 
@@ -128,6 +134,9 @@ class RenterRowOut(BaseModel):
     violations_30d: int = Field(description="Số vi phạm đã xác nhận trong 30 ngày qua")
     last_violation_at: datetime | None = Field(description="Vi phạm gần nhất, không kể 30 ngày")
     last_violation_station: str | None = Field(description="Bãi trả xe của vi phạm gần nhất")
+    riding: RidingWorstOut | None = Field(
+        default=None, description="Loại vượt mức thường nhiều nhất; chỉ có khi lọc `group=rough`"
+    )
 
 
 class RenterPage(BaseModel):
@@ -141,6 +150,7 @@ class RenterCountsOut(BaseModel):
     total: int = Field(description="Mọi Người thuê")
     repeat: int = Field(description="Từ 2 vi phạm trong 30 ngày qua, chưa bị khóa")
     locked: int = Field(description="Đang bị khóa tài khoản")
+    rough: int = Field(description="Lái mạnh tay hơn hẳn mức thường 30 ngày qua, chưa bị khóa")
 
 
 class RenterTripOut(BaseModel):

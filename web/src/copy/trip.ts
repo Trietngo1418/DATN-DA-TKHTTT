@@ -284,6 +284,26 @@ export const DRIVING_TEXT = {
   inRow: (n: number) => `điểm lái ${n}`,
 } as const;
 
+/** So cách lái 30 ngày qua với mức thường (FR-52): Lịch sử chuyến và hồ sơ bên quản trị. */
+export const RIDING_TEXT = {
+  list: "Số lần 30 ngày qua",
+  /** Câu đầu của khối, nêu lỗi vượt mức thường nhiều nhất. */
+  lead: (kind: string, n: number, usual: string) => `${kind} ${n} lần, mức thường là ${usual}`,
+  calm: "Không lỗi nào nhiều hơn mức thường",
+  /** Lần sau nên lái thế nào, theo lỗi ở câu đầu. */
+  tip: {
+    hard_brake: "Giảm tốc sớm khi sắp rẽ hoặc tới bãi.",
+    hard_accel: "Tăng tốc từ từ khi xe vừa lăn bánh.",
+    overspeed: "Giữ tốc độ dưới giới hạn của xe.",
+    fall: "Gạt chân chống chắc rồi mới buông xe.",
+  },
+  legend: "Mức thường của những chuyến cùng loại xe, cùng quãng đường trong 30 ngày qua.",
+  versus: (n: number, usual: string) => `${n} lần, mức thường ${usual}`,
+  nearZero: "gần 0",
+  /** Nhãn trong danh sách Người thuê. */
+  tag: (kind: string, n: number, usual: string) => `${kind} ${n}, thường ${usual}`,
+} as const;
+
 /** Chọn điểm đến trước khi mở khóa (NT-05, tùy chọn): tuyến app vẽ và Cước ước tính. */
 export const DESTINATION_TEXT = {
   documentTitle: `Chọn điểm đến · ${ACCOUNT_BRAND}`,

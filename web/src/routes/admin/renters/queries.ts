@@ -25,7 +25,12 @@ import {
 const RENTERS = ["staff", "renters"] as const;
 const POLL_MS = 30_000;
 /** Người vi phạm nhiều lần hiện hết một lượt (trần của API); nhóm khác 20 người một lượt. */
-const PAGE_SIZE: Record<RenterGroup, number> = { repeat: 50, locked: 20, other: 20 };
+const PAGE_SIZE: Record<RenterGroup, number> = {
+  repeat: 50,
+  rough: 50,
+  locked: 20,
+  other: 20,
+};
 
 const renterKey = (id: string) => [...RENTERS, "detail", id] as const;
 const txnKey = (id: string) => ["staff", "renter-transactions", id] as const;

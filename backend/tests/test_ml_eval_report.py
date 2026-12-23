@@ -23,7 +23,7 @@ FIXTURES = Path(__file__).parent / "fixtures" / "ai"
 
 @pytest.fixture(scope="module")
 def run() -> report.MlRun:
-    # Cỡ nhỏ: 2 seed × 1 tuần thử cho phần kiểm lùi; năm mô hình vẫn chạy đủ trên seed chính.
+    # Cỡ nhỏ: 2 seed × 1 tuần thử cho phần kiểm lùi; sáu mô hình vẫn chạy đủ trên seed chính.
     return report.measure_ml(DEFAULT_SEED, END, seeds=2, folds=1)
 
 
@@ -137,7 +137,7 @@ def test_ghi_model_run_dung_run_id_lenh_all(
     monkeypatch.setattr(report, "record", fake_record)
     assert report.main([]) == 0
     assert seen == [f"eval:{name}:seed{DEFAULT_SEED}:{END}" for name in MODELS]
-    assert "Đã ghi 5 dòng" in capsys.readouterr().out
+    assert "Đã ghi 6 dòng" in capsys.readouterr().out
 
     async def broken(ev, run_id, seed):
         raise RuntimeError("Thiếu DATABASE_URL")

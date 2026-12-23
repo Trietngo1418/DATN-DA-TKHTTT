@@ -1,7 +1,7 @@
 # Khởi tạo stack demo bằng một lệnh
 
 Một lệnh đưa stack mới tinh tới trạng thái trình diễn được: có danh mục, tài khoản mẫu, lịch sử
-cho học máy, khoảng 6.400 Chuyến mẫu trong 63 ngày kèm một tuần vận hành, đủ năm mô hình đã học, và
+cho học máy, khoảng 6.400 Chuyến mẫu trong 63 ngày kèm một tuần vận hành, đủ sáu mô hình đã học, và
 đã thử kịch bản đổ xe mở Cảnh báo. Chạy lại nhiều lần vẫn an toàn.
 
 Ở gốc repo (Windows: mở Git Bash):
@@ -67,7 +67,7 @@ dưới gộp lại thành tám bước.
 | 4 | `seed-accounts`: tài khoản mẫu ba vai trò | Tài khoản đã có giữ nguyên, kể cả mật khẩu đã đổi |
 | 5 | `seed-history --profile ml --demo`: lịch sử 9 tuần trong các bảng `hist_*`, thêm nhóm "tan lớp ở tòa N1" lấy xe lúc 16–17 giờ ngày thường | Ghi đè các bảng `hist_*`; cùng ngày chạy ra cùng dữ liệu |
 | 6 | `seed-trips --demo`: Chuyến mẫu 63 ngày từ cùng trình sinh với bước 5, kèm một tuần vận hành tính theo lúc chạy (bảo trì, Báo hỏng, khiếu nại, cờ vi phạm, Xe pin yếu, Xe mất kết nối) | Cùng ngày thì không đổi gì. Mẫu của ngày khác, hay 1.000 Chuyến mẫu của bản trước, thì xóa dữ liệu mẫu rồi ghi lại và tính lại Ví |
-| 7 | Huấn luyện năm mô hình: quãng đường còn lại (`range`), bất thường (`anomaly`), nguy cơ hỏng (`risk`), dự báo nhu cầu (`forecast`), nhóm hành vi (`cluster`) | Mỗi lần thêm một lần chạy mới; màn hình dùng lần chạy thành công mới nhất |
+| 7 | Huấn luyện sáu mô hình: quãng đường còn lại (`range`), bất thường (`anomaly`), nguy cơ hỏng (`risk`), dự báo nhu cầu (`forecast`), nhóm hành vi (`cluster`), mức lái thường gặp (`riding`) | Mỗi lần thêm một lần chạy mới; màn hình dùng lần chạy thành công mới nhất |
 | 8 | `demo-check`: chờ Xe ảo nối EMQX, gửi kịch bản "Đổ xe" cho Xe ảo sẵn sàng đầu tiên qua đúng API của màn Trình giả lập, chờ bản tin đổ nghiêng và Cảnh báo đổ xe, rồi gửi "Về bình thường" | Cảnh báo đổ xe còn mở của Xe đó được cập nhật, không mở trùng. Cảnh báo đã xử lý thì xem mục cuối |
 
 Lệnh không xóa dữ liệu người dùng tạo ra (tài khoản, Chuyến, phiếu). Bước 5 ghi đè các bảng

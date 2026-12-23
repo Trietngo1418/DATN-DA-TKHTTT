@@ -287,7 +287,7 @@ def test_danh_sach_vi_pham_nhieu_lan_truoc_dem_chuyen_30_ngay(run_db, now_clock)
     assert who("repeat_q") == ["moi"]
     assert who("page2") == who("all")[3:6] and out["page2"].json()["total"] == 7
     assert out["bad"].status_code == 422
-    assert out["counts"].json() == {"total": 7, "repeat": 2, "locked": 1}
+    assert out["counts"].json() == {"total": 7, "repeat": 2, "locked": 1, "rough": 0}
     assert out["renter"].status_code == 403
 
     rows = {i["email"].split("@")[0]: i for i in out["all"].json()["items"]}

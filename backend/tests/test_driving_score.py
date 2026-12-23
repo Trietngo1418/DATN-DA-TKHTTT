@@ -263,7 +263,12 @@ def test_quyen_xem_diem_lai_va_trung_binh_10_chuyen(run_db, now_clock, rec) -> N
         await _fund(sm, a.id)
         async with client_for(sm) as c:
             r = await c.get(f"/api/v1/staff/renters/{a.id}/driving-score", headers=ho)
-            assert r.json() == {"renter_id": str(a.id), "average": None, "trips": []}
+            assert r.json() == {
+                "renter_id": str(a.id),
+                "average": None,
+                "trips": [],
+                "compare": None,
+            }
 
             rider = await _rider(sm, c, rec, now_clock)
             # 92 (một phanh gấp), 100, 75 (đổ xe và tăng tốc gấp).

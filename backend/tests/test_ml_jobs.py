@@ -26,7 +26,14 @@ from app.seed.history_db import CatalogMissing, write_history
 
 KEY = "k" * 64
 TZ = ZoneInfo("Asia/Ho_Chi_Minh")
-ML_JOBS = {"ml.range.train", "ml.anomaly.train", "ml.risk.run", "ml.forecast.run", "ml.cluster.run"}
+ML_JOBS = {
+    "ml.range.train",
+    "ml.anomaly.train",
+    "ml.risk.run",
+    "ml.forecast.run",
+    "ml.cluster.run",
+    "ml.riding.train",
+}
 
 
 @pytest.fixture(scope="module")

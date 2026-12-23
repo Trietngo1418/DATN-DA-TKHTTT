@@ -8,7 +8,8 @@ import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { ListSkeleton, LoadError } from "@/components/LoadState";
-import { DRIVING_TEXT, SCAN_TEXT, TRIPS_TEXT as T } from "@/copy/trip";
+import { type Riding, RidingCompare, usualText } from "@/components/RidingCompare";
+import { DRIVING_TEXT, RIDING_TEXT as R, SCAN_TEXT, TRIPS_TEXT as T } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatAverage } from "@/lib/driving";
 import { formatDistance, formatMoney } from "@/lib/format";
@@ -70,18 +71,39 @@ function AverageScore() {
   if (!score || score.average == null) return null;
   const D = DRIVING_TEXT;
   return (
-    <div className="mb-2 flex items-center justify-between gap-4 border-line border-b pb-5">
-      <div className="min-w-0">
-        <p className="m-0 text-body-md font-semibold text-ink">{D.average}</p>
-        <p className="m-0 text-body-sm text-ink-secondary">{D.averageOf(score.trips.length)}</p>
+    <div className="mb-2 border-line border-b pb-5">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="m-0 text-body-md font-semibold text-ink">{D.average}</p>
+          <p className="m-0 text-body-sm text-ink-secondary">{D.averageOf(score.trips.length)}</p>
+        </div>
+        <p className="m-0 flex shrink-0 items-baseline gap-1">
+          <span className="font-display-type text-display-xs leading-none text-ink num">
+            {formatAverage(score.average)}
+          </span>
+          <span className="text-body-sm text-ink-secondary">{D.outOf}</span>
+        </p>
       </div>
-      <p className="m-0 flex shrink-0 items-baseline gap-1">
-        <span className="font-display-type text-display-xs leading-none text-ink num">
-          {formatAverage(score.average)}
-        </span>
-        <span className="text-body-sm text-ink-secondary">{D.outOf}</span>
-      </p>
+      {score.compare ? <MyRiding riding={score.compare} /> : null}
     </div>
+  );
+}
+
+/** Lỗi nhiều hơn mức thường nhất và cách sửa; không lỗi nào vượt thì nói vậy. */
+function MyRiding({ riding }: { riding: Riding }) {
+  const worst = riding.kinds.find((k) => k.high);
+  return (
+    <section className="mt-5">
+      <h2 className="m-0 text-balance font-semibold text-body-lg text-ink num">
+        {worst
+          ? R.lead(DRIVING_TEXT.kind[worst.kind], worst.count, usualText(worst.usual))
+          : R.calm}
+      </h2>
+      {worst ? (
+        <p className="m-0 mt-1 text-pretty text-body-lg text-ink-secondary">{R.tip[worst.kind]}</p>
+      ) : null}
+      <RidingCompare riding={riding} className="mt-4" />
+    </section>
   );
 }
 

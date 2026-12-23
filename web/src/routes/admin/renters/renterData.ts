@@ -39,18 +39,22 @@ export function displayName(r: Pick<RenterRow, "full_name" | "email">): string {
   return r.full_name?.trim() || r.email.split("@")[0] || r.email;
 }
 
-/** Bộ lọc trên URL: `?q=&nhom=vi-pham|khoa&loai=student|staff`; người đang mở nằm ở đường dẫn. */
-export type RenterFilter = { q: string; kind: RenterKind | ""; group: "repeat" | "locked" | "" };
+/** Bộ lọc trên URL: `?q=&nhom=vi-pham|manh-tay|khoa&loai=student|staff`; người đang mở nằm ở đường dẫn. */
+export type RenterFilter = {
+  q: string;
+  kind: RenterKind | "";
+  group: "repeat" | "rough" | "locked" | "";
+};
 
 export const RENTER_KINDS: readonly RenterKind[] = ["student", "staff"];
-const GROUP_PARAM = { repeat: "vi-pham", locked: "khoa" } as const;
+const GROUP_PARAM = { repeat: "vi-pham", rough: "manh-tay", locked: "khoa" } as const;
 
 export function readFilter(params: URLSearchParams): RenterFilter {
   const group = params.get("nhom");
   return {
     q: (params.get("q") ?? "").trim(),
     kind: RENTER_KINDS.find((k) => k === params.get("loai")) ?? "",
-    group: group === "vi-pham" ? "repeat" : group === "khoa" ? "locked" : "",
+    group: (["repeat", "rough", "locked"] as const).find((g) => GROUP_PARAM[g] === group) ?? "",
   };
 }
 

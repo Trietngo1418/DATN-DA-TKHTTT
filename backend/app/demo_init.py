@@ -11,8 +11,9 @@
    và ngày với bước 4. Chạy lại cùng ngày thì không đổi gì; mẫu cũ của ngày khác (hay của lệnh
    trước B0) thì xóa dữ liệu mẫu rồi ghi lại, như `seed-trips --reset`. Dữ liệu người dùng tạo
    giữ nguyên.
-6. Huấn luyện đủ năm mô hình (`range`, `anomaly`, `risk`, `forecast`, `cluster`), mỗi mô hình một
-   dòng `model_run` mới; màn hình và bước chấm của `alerts.scan` dùng lần chạy thành công mới nhất.
+6. Huấn luyện đủ sáu mô hình (`range`, `anomaly`, `risk`, `forecast`, `cluster`, `riding`), mỗi mô
+   hình một dòng `model_run` mới; màn hình và bước chấm của `alerts.scan` dùng lần
+   chạy thành công mới nhất.
 
 `demo-check` kiểm trên stack đang chạy (api có lịch chạy, Trình giả lập đã nối): gửi kịch bản "đổ
 xe" cho một Xe ảo qua đúng API của màn Trình giả lập, chờ bản tin đổ nghiêng của Xe đó tới và Cảnh
@@ -32,7 +33,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     import httpx
 
-ML_ORDER = ("range", "anomaly", "risk", "forecast", "cluster")
+ML_ORDER = ("range", "anomaly", "risk", "forecast", "cluster", "riding")
 # Xe đỗ gửi bản tin 5 phút/lần (FR-39); chờ Xe ảo nối broker tối đa 90 giây.
 FRESH = timedelta(minutes=6)
 READY_WAIT = 90
@@ -93,7 +94,7 @@ def seed_demo_trips(*, refresh: bool) -> int:
 
 
 async def train_all(stamp: str) -> list[tuple[str, str, str]]:
-    """Huấn luyện lần lượt năm mô hình trong một vòng asyncio. Trả (mô hình, run_id, trạng thái)."""
+    """Huấn luyện lần lượt sáu mô hình trong một vòng asyncio. Trả (mô hình, run_id, trạng thái)."""
     from app.core.db import dispose_engine, get_sessionmaker
     from app.ml.runner import run_model, shutdown_executor
 
@@ -138,7 +139,7 @@ def run_init(*, trips: bool, history: bool, models: bool, refresh_trips: bool = 
         _say("5/6 bỏ qua Chuyến mẫu (--skip-trips)")
     failed: list[str] = []
     if models:
-        _say("6/6 huấn luyện năm mô hình học máy")
+        _say("6/6 huấn luyện sáu mô hình học máy")
         from app.core import clock
 
         stamp = clock.now().strftime("%Y%m%d%H%M%S")

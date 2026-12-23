@@ -117,6 +117,18 @@ ML_SPECS: dict[str, tuple[str, str, str, str]] = {
         "≥ 80%, tên nhóm khớp",
         "Không có mốc, chấm theo kiểu gài sẵn",
     ),
+    "riding": (
+        "Sai số đoán số lần vi phạm mỗi Chuyến (Poisson deviance)",
+        "FR-52",
+        "Thấp hơn mốc",
+        "Coi mọi Chuyến như trung bình",
+    ),
+    "riding_bias": (
+        "Kết quả so cách lái phụ thuộc quãng đường (tương quan hạng)",
+        "FR-52",
+        "Thấp hơn mốc",
+        "Điểm lái trung bình",
+    ),
 }
 
 # Bảng "AI tạo sinh": (khóa, tác vụ, chỉ số, yêu cầu, ngưỡng).
@@ -338,6 +350,19 @@ def ml_rows(run: MlRun) -> list[MlRow]:
         ),
         MlRow(ML_SPECS["auc"], _num(auc.model, 3), "—", NOTE_ONLY, run.run_id("risk")),
         _cluster_row(run),
+        *(
+            MlRow(
+                ML_SPECS[spec],
+                _num(m.model, 2),
+                _num(m.baseline, 2),
+                _verdict(m.passed),
+                run.run_id("riding"),
+            )
+            for spec, m in (
+                ("riding", _metric(ev["riding"], "deviance")),
+                ("riding_bias", _metric(ev["riding"], "distance_bias")),
+            )
+        ),
     ]
 
 
