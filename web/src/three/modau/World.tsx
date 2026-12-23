@@ -19,7 +19,7 @@ import {
 } from "three";
 import { loadModel } from "@/three/models";
 import type { GroundRect } from "@/three/scene/FarFields";
-import { chapterOf, modelUrl } from "./assets";
+import { chapterOf, modelUrl, WATER_Y } from "./assets";
 import { Earth } from "./Earth";
 import { HeroN05 } from "./Hero";
 import { addWind, FallingLeaves, type LeafZone, rippleNormalMap, useTraffic, Wind } from "./Life";
@@ -141,7 +141,6 @@ function Piece({
 // ---------------------------------------------------------------- Mặt rạch
 
 /** Cao độ mặt nước rạch (m), như bản thử cổng b. */
-const WATER_Y = -0.85;
 
 /**
  * Mặt rạch của lienket.glb chỉ phản chiếu bầu trời nên trông như nền đất xám: thay bằng mặt phản chiếu thật (cây, lan

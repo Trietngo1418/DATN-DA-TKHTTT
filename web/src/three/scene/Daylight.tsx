@@ -31,6 +31,8 @@ export type DaylightProps = {
   shadowFocus?: React.RefObject<{ x: number; y: number; z: number; half: number }>;
   /** Thêm đèn tấm studio vào ánh môi trường (kính điện thoại, sơn xe phản chiếu tấm sáng như ảnh sản phẩm). */
   studio?: boolean;
+  /** Cạnh bản đồ bóng (điểm ảnh). */
+  shadowSize?: number;
 };
 
 /** Hướng tới mặt trời trong hệ cảnh (x đông, y lên, z nam). */
@@ -145,6 +147,7 @@ export function Daylight({
   fogFar = 2600,
   shadowFocus,
   studio = false,
+  shadowSize = 4096,
 }: DaylightProps) {
   const light = useRef<DirectionalLight>(null);
   const gl = useThree((s) => s.gl);
@@ -217,7 +220,7 @@ export function Daylight({
         color={SKY.sun}
         intensity={6.2}
         castShadow
-        shadow-mapSize={[4096, 4096]}
+        shadow-mapSize={[shadowSize, shadowSize]}
         shadow-bias={-0.0003}
         shadow-normalBias={0.05}
         shadow-radius={2.5}

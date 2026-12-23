@@ -14,6 +14,7 @@ import {
   Group,
   type HemisphereLight,
   InstancedMesh,
+  type Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -47,6 +48,7 @@ import { live } from "./live";
 import { dressAll } from "./look";
 import { groundGeometry, type NenMat, WATER_LEVEL } from "./phimTruong";
 import { type PhoMat, SIGNS, streetGeometry, WALK_Y } from "./pho";
+import { addStand, Stand, type StandPart } from "./stand";
 import { plantTrees } from "./trees";
 
 function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): CanvasTexture {
@@ -366,8 +368,10 @@ const NIGHT_B: readonly [RegExp, string, number][] = [
 ];
 
 async function buildSet(wind: { value: number } | null): Promise<Built> {
-  const [moped, bus, coso] = await Promise.all(
-    ["ebike-mid.glb", "xebuyt.glb", "coso-b.glb"].map((f) => loadModel(modelUrl(f))),
+  const [moped, far, bus, coso] = await Promise.all(
+    ["ebike-mid.glb", "ebike-lod.glb", "xebuyt.glb", "coso-b.glb"].map((f) =>
+      loadModel(modelUrl(f)),
+    ),
   );
   const root = new Group();
   const dim: Dimmer[] = [];
@@ -483,19 +487,29 @@ async function buildSet(wind: { value: number } | null): Promise<Built> {
   );
   for (const k of [6.5, 7.5, 8.5, 12.5, 14.5])
     poses.push(pose(S_B + k, ROAD_R[1] + PARK[1], WALK_Y, YAW - Math.PI / 2));
-  moped.scene.updateMatrixWorld(true);
-  const m4 = new Matrix4();
-  moped.scene.traverse((o) => {
-    const s = o as Mesh;
-    if (!s.isMesh) return;
-    const im = new InstancedMesh(s.geometry, s.material, poses.length);
-    poses.forEach((p, i) => {
-      im.setMatrixAt(i, m4.multiplyMatrices(p, s.matrixWorld));
+  const levels = [moped, far].map(({ scene }) => {
+    const parts: StandPart[] = [];
+    scene.updateMatrixWorld(true);
+    scene.traverse((o) => {
+      const s = o as Mesh;
+      if (s.isMesh)
+        parts.push({
+          geometry: s.geometry,
+          material: s.material as Material,
+          at: s.matrixWorld,
+          name: "xe_do",
+        });
     });
-    im.castShadow = true;
-    im.receiveShadow = true;
-    root.add(im);
+    return parts;
   });
+  addStand(
+    root,
+    new Stand(
+      levels,
+      poses.map((m) => ({ m })),
+      { shade: 1, cuts: [70] },
+    ),
+  );
 
   // Cây: dải phân cách, ven sông, hè phố, trước Cơ sở B.
   const spots = [

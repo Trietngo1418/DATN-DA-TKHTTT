@@ -183,24 +183,44 @@ function limb(
   return g;
 }
 
+/**
+ * Ba bản của cùng một cây: đủ lá cho cây sát máy; bản vừa còn nửa số thẻ lá; bản xa còn một phần năm, thẻ
+ * phẳng. Thẻ giữ lại phóng to để tán vẫn kín; cành mảnh thì bớt cạnh, bản xa bỏ cành phụ.
+ */
+const LEVELS = [
+  { every: 1, grow: 1, flat: false },
+  { every: 2, grow: 1.32, flat: false },
+  { every: 5, grow: 1.95, flat: true },
+] as const;
+
 /** Một cây cao 1 đơn vị (gốc ở y = 0), tán rộng `spread`. */
 function tree(
   seed: number,
   o: { spread: number; fork: number; blobs: number; cards: number; card: number },
 ) {
   const r = rng(seed);
-  const wood: BufferGeometry[] = [];
+  const wood: BufferGeometry[][] = [[], [], []];
+  /** Một khúc gỗ ở cả ba bản: số cạnh và số đốt của từng bản, 0 là bản đó bỏ khúc này. */
+  const branch = (pts: Vector3[], r0: number, r1: number, cut: readonly [number, number][]) =>
+    cut.forEach(([sides, rings], i) => {
+      if (sides) wood[i].push(limb(pts, r0, r1, sides, rings));
+    });
   const top = new Vector3((r() - 0.5) * 0.05, o.fork, (r() - 0.5) * 0.05);
   // Gốc loe, thân hơi cong.
-  wood.push(limb([new Vector3(0, -0.01, 0), new Vector3(0.004, 0.03, 0)], 0.024, 0.0145, 12, 4));
-  wood.push(
-    limb(
-      [new Vector3(0, 0.01, 0), new Vector3(top.x * 1.8, o.fork * 0.5, top.z * 0.4), top],
-      0.0155,
-      0.0115,
-      12,
-      10,
-    ),
+  branch([new Vector3(0, -0.01, 0), new Vector3(0.004, 0.03, 0)], 0.024, 0.0145, [
+    [12, 4],
+    [8, 2],
+    [5, 1],
+  ]);
+  branch(
+    [new Vector3(0, 0.01, 0), new Vector3(top.x * 1.8, o.fork * 0.5, top.z * 0.4), top],
+    0.0155,
+    0.0115,
+    [
+      [12, 10],
+      [8, 5],
+      [5, 3],
+    ],
   );
   const cy = (o.fork + 1) / 2 + 0.03;
   const ry = (1 - o.fork) / 2 + 0.02;
@@ -221,30 +241,36 @@ function tree(
   for (const b of blobs) {
     const mid = top.clone().lerp(b.c, 0.5);
     mid.y += 0.03 + r() * 0.03;
-    wood.push(
-      limb(
-        [top.clone().add(new Vector3(0, -0.03 * r(), 0)), mid, b.c],
-        0.013 + r() * 0.005,
-        0.003,
-        7,
-        7,
-      ),
+    branch(
+      [top.clone().add(new Vector3(0, -0.03 * r(), 0)), mid, b.c],
+      0.013 + r() * 0.005,
+      0.003,
+      [
+        [7, 7],
+        [4, 4],
+        [3, 2],
+      ],
     );
     for (let k = 0; k < 3; k++) {
       const d = new Vector3(r() - 0.5, r() * 0.7 - 0.15, r() - 0.5)
         .normalize()
         .multiplyScalar(b.s * 0.8);
       const from = mid.clone().lerp(b.c, 0.3 + r() * 0.6);
-      wood.push(
-        limb([from, from.clone().addScaledVector(d, 0.5), b.c.clone().add(d)], 0.005, 0.0012, 5, 3),
-      );
+      branch([from, from.clone().addScaledVector(d, 0.5), b.c.clone().add(d)], 0.005, 0.0012, [
+        [5, 3],
+        [3, 2],
+        [0, 0],
+      ]);
     }
   }
-  const pos: number[] = [];
-  const nor: number[] = [];
-  const uv: number[] = [];
-  const col: number[] = [];
-  const idx: number[] = [];
+  const crowns = LEVELS.map(() => ({
+    pos: [] as number[],
+    nor: [] as number[],
+    uv: [] as number[],
+    col: [] as number[],
+    idx: [] as number[],
+  }));
+  let card = 0;
   const core = new Vector3(0, cy, 0);
   const total = blobs.reduce((a, b) => a + b.s ** 2, 0);
   const up = new Vector3(0, 1, 0);
@@ -287,40 +313,50 @@ function tree(
       const lum =
         (0.42 + 0.62 * depth ** 1.6) * (0.86 + r() * 0.26) * (0.86 + 0.2 * Math.max(0, dir.y));
       const warm = r();
-      const base = pos.length / 3;
-      // Thẻ gập đôi theo sống (hai mảnh nghiêng 24°) cho cành con có bề dày.
-      const fold = 0.21 * s;
-      const put = (su: number, sv: number, lift: number) => {
-        const q = p
-          .clone()
-          .addScaledVector(side, su * s * 0.5)
-          .addScaledVector(grow, (sv - 0.3) * s)
-          .addScaledVector(fn, lift - 0.12 * s * sv * sv);
-        pos.push(q.x, q.y, q.z);
-        nor.push(nn.x, nn.y, nn.z);
-        uv.push(su * 0.5 + 0.5, 1 - sv);
-        col.push(lum * (0.96 + 0.12 * warm), lum, lum * (1.02 - 0.16 * warm));
-      };
-      put(-1, 0, -fold);
-      put(0, 0, 0);
-      put(1, 0, -fold);
-      put(-1, 1, -fold);
-      put(0, 1, 0);
-      put(1, 1, -fold);
-      for (const [a, c] of [
-        [0, 1],
-        [1, 2],
-      ])
-        idx.push(base + a, base + c, base + a + 3, base + c, base + c + 3, base + a + 3);
+      LEVELS.forEach((l, k) => {
+        if (card % l.every) return;
+        const { pos, nor, uv, col, idx } = crowns[k];
+        const base = pos.length / 3;
+        const w = s * l.grow;
+        // Thẻ gập đôi theo sống (hai mảnh nghiêng 24°) cho cành con có bề dày.
+        const fold = l.flat ? 0 : 0.21 * w;
+        const put = (su: number, sv: number, lift: number) => {
+          const q = p
+            .clone()
+            .addScaledVector(side, su * w * 0.5)
+            .addScaledVector(grow, (sv - 0.3) * w)
+            .addScaledVector(fn, lift - 0.12 * w * sv * sv);
+          pos.push(q.x, q.y, q.z);
+          nor.push(nn.x, nn.y, nn.z);
+          uv.push(su * 0.5 + 0.5, 1 - sv);
+          col.push(lum * (0.96 + 0.12 * warm), lum, lum * (1.02 - 0.16 * warm));
+        };
+        const across = l.flat ? [-1, 1] : [-1, 0, 1];
+        for (const sv of [0, 1]) for (const su of across) put(su, sv, su ? -fold : 0);
+        const n3 = across.length;
+        for (let a = 0; a < n3 - 1; a++)
+          idx.push(
+            base + a,
+            base + a + 1,
+            base + a + n3,
+            base + a + 1,
+            base + a + 1 + n3,
+            base + a + n3,
+          );
+      });
+      card++;
     }
   }
-  const leaves = new BufferGeometry();
-  leaves.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
-  leaves.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3));
-  leaves.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
-  leaves.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
-  leaves.setIndex(idx);
-  return { wood: mergeGeometries(wood), leaves };
+  return LEVELS.map((_, k) => {
+    const { pos, nor, uv, col, idx } = crowns[k];
+    const leaves = new BufferGeometry();
+    leaves.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+    leaves.setAttribute("normal", new BufferAttribute(new Float32Array(nor), 3));
+    leaves.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2));
+    leaves.setAttribute("color", new BufferAttribute(new Float32Array(col), 3));
+    leaves.setIndex(idx);
+    return { wood: mergeGeometries(wood[k]), leaves };
+  });
 }
 
 export function cayModel(): ModelSpec {
@@ -347,13 +383,19 @@ export function cayModel(): ModelSpec {
   ];
   return {
     name: "cay",
-    maxTriangles: 60_000,
-    roots: shapes.map((s, i) => ({
-      name: `cay_${i}`,
-      parts: [
-        { name: `cay_${i}_go`, geometry: s.wood, material: M_BARK },
-        { name: `cay_${i}_la`, geometry: s.leaves, material: M_LEAF },
-      ],
-    })),
+    maxTriangles: 75_000,
+    // `cay_0` đủ lá, `cay_0_b1` bản vừa, `cay_0_b2` bản xa.
+    roots: shapes.flatMap((levels, i) =>
+      levels.map((s, k) => {
+        const name = k ? `cay_${i}_b${k}` : `cay_${i}`;
+        return {
+          name,
+          parts: [
+            { name: `${name}_go`, geometry: s.wood, material: M_BARK },
+            { name: `${name}_la`, geometry: s.leaves, material: M_LEAF },
+          ],
+        };
+      }),
+    ),
   };
 }

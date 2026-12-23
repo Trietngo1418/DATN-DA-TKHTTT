@@ -84,3 +84,6 @@ export function useChapterLoading(current: number | null): { ready: number; brok
   }, [current]);
   return { ready, broken };
 }
+
+/** Cao độ mặt nước rạch (m). */
+export const WATER_Y = -0.85;

@@ -4,7 +4,7 @@ import {
   Box3,
   Color,
   type Group,
-  InstancedMesh,
+  type InstancedMesh,
   Matrix4,
   type Mesh,
   type MeshStandardMaterial,
@@ -17,11 +17,14 @@ import { modelUrl } from "./assets";
 import { toRoad } from "./chang";
 import { addWind } from "./Life";
 import { nearRoute } from "./route";
+import { addStand, Stand, type StandPart, smallScreen } from "./stand";
 
 const LEAVES = /tree_leaves/;
 const PART = /tree_(leaves|core|trunk)/;
 /** Cây cách tuyến dưới chừng này (m) thì thay. */
 const REACH = 95;
+/** Cây cao chừng này điểm ảnh trên màn thì dùng bản đủ lá, bản vừa; thấp hơn nữa là bản xa. */
+const treeCuts = () => (smallScreen() ? [650, 200] : [380, 140]);
 
 /** Cây dọc đại lộ trước trường, chỗ xe đạp điện chạy qua (chương 6). */
 function nearAvenue(x: number, z: number): boolean {
@@ -65,8 +68,7 @@ export async function swapTrees(root: Object3D, wind: { value: number } | null):
     sets.set(key, [...(sets.get(key) ?? []), im]);
   });
   if (!sets.size) return;
-  const src = await loadModel(modelUrl("cay.glb"));
-  const kinds = [0, 1, 2].map((i) => src.scene.getObjectByName(`cay_${i}`) as Group);
+  const kinds = await treeKinds();
   const poses: { m: Matrix4; c: Color }[][] = [[], [], []];
   const m = new Matrix4();
   const box = new Box3();
@@ -133,38 +135,52 @@ export async function swapTrees(root: Object3D, wind: { value: number } | null):
   place(root, kinds, poses, wind);
 }
 
-/** Gắn các bản cây vào cảnh: mỗi dáng một lưới gỗ, một lưới lá, vẽ nhiều bản. */
+/** Ba dáng cây, mỗi dáng ba bản chi tiết (đủ lá, vừa, xa). */
+async function treeKinds(): Promise<Group[][]> {
+  const src = await loadModel(modelUrl("cay.glb"));
+  return [0, 1, 2].map((i) =>
+    ["", "_b1", "_b2"].map((b) => src.scene.getObjectByName(`cay_${i}${b}`) as Group),
+  );
+}
+
+/** Gắn các cây vào cảnh: mỗi dáng một nhóm, mỗi khung tự chọn bản chi tiết theo cỡ cây trên màn (`stand.ts`). */
 function place(
   root: Object3D,
-  kinds: Group[],
+  kinds: Group[][],
   poses: { m: Matrix4; c: Color }[][],
   wind: { value: number } | null,
 ): void {
-  const m = new Matrix4();
-  kinds.forEach((g, k) => {
+  kinds.forEach((levels, k) => {
     const list = poses[k];
-    if (!g || !list.length) return;
-    g.updateMatrixWorld(true);
-    g.traverse((o) => {
-      const s = o as Mesh;
-      if (!s.isMesh) return;
-      const mat = (s.material as MeshStandardMaterial).clone();
-      const leaf = mat.name === "cay-la";
-      const im = new InstancedMesh(s.geometry, mat, list.length);
-      // Tên khớp bộ lọc gió của Life.tsx (tán lá lay, thân đứng yên).
-      im.name = leaf ? `tree_leaves_cay_${k}` : `cay_go_${k}`;
-      list.forEach((p, i) => {
-        im.setMatrixAt(i, m.multiplyMatrices(p.m, s.matrixWorld));
-        if (leaf) im.setColorAt(i, p.c);
+    if (!list.length) return;
+    const parts = levels.map((g) => {
+      const out: StandPart[] = [];
+      g.updateMatrixWorld(true);
+      g.traverse((o) => {
+        const s = o as Mesh;
+        if (!s.isMesh) return;
+        const material = (s.material as MeshStandardMaterial).clone();
+        if (material.map) material.map.anisotropy = 8;
+        const leaf = material.name === "cay-la";
+        out.push({
+          geometry: s.geometry,
+          material,
+          at: s.matrixWorld,
+          // Tên khớp bộ lọc gió của Life.tsx (tán lá lay, thân đứng yên).
+          name: leaf ? `tree_leaves_cay_${k}` : `cay_go_${k}`,
+          tinted: leaf,
+        });
       });
-      im.castShadow = true;
-      im.receiveShadow = true;
-      if (mat.map) mat.map.anisotropy = 8;
-      root.add(im);
-      if (!leaf) return;
+      return out;
+    });
+    // Bóng nắng lốm đốm dưới tán: máy bàn dùng bản vừa, màn nhỏ dùng bản xa là đủ.
+    const stand = new Stand(parts, list, { shade: smallScreen() ? 2 : 1, cuts: treeCuts() });
+    for (const im of stand.levels.flat()) {
+      if (!im.name.startsWith("tree_leaves")) continue;
       if (wind) addWind(im, wind);
       translucent(im.material as MeshStandardMaterial);
-    });
+    }
+    addStand(root, stand);
   });
 }
 
@@ -174,8 +190,7 @@ export async function plantTrees(
   spots: readonly { x: number; y: number; z: number; h: number; w: number }[],
   wind: { value: number } | null,
 ): Promise<void> {
-  const src = await loadModel(modelUrl("cay.glb"));
-  const kinds = [0, 1, 2].map((i) => src.scene.getObjectByName(`cay_${i}`) as Group);
+  const kinds = await treeKinds();
   const poses: { m: Matrix4; c: Color }[][] = [[], [], []];
   spots.forEach((s, i) => {
     const t = 0.88 + ((i * 7) % 10) * 0.02;

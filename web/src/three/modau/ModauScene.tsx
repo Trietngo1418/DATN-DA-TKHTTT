@@ -15,7 +15,7 @@ import {
 } from "@react-three/postprocessing";
 import type { BloomEffect, DepthOfFieldEffect } from "postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type Fog,
   HalfFloatType,
@@ -46,6 +46,7 @@ import {
   lensAt,
   rideRate,
 } from "./rig";
+import { clearStands, smallScreen, updateStands } from "./stand";
 import { clamp, craneMix, lerp, stepProgress } from "./story";
 import { World } from "./World";
 
@@ -139,6 +140,7 @@ function CameraRig({
 }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const scene = useThree((s) => s.scene);
+  const gl = useThree((s) => s.gl);
   useFrame(({ clock }, delta) => {
     const dt = Math.min(0.1, delta);
     const f = live.flight;
@@ -193,8 +195,10 @@ function CameraRig({
     }
     // Quầng sáng quanh đèn chỉ có lúc trời chập tối.
     if (bloom.current) bloom.current.intensity = 0.85 * dusk(live.u);
+    updateStands(camera, gl.domElement.height, shadow, !portrait);
     onTick(live.u);
   });
+  useEffect(() => clearStands, []);
   return null;
 }
 
@@ -293,7 +297,7 @@ function Warmup({ ready }: { ready: number }) {
 export type FrameStats = { fps: number; frames: number };
 
 /**
- * Đếm FPS trượt 1 giây, ghi vào `stats` (không đổi trạng thái React mỗi khung). `onSlow`: báo một lần khi bốn giây
+ * Đếm FPS trượt 1 giây, ghi vào `stats` (không đổi trạng thái React mỗi khung). `onSlow`: báo một lần khi ba giây
  * liền dưới 40 FPS (một giây lẻ tụt vì đang tải mô hình thì bỏ qua).
  */
 function FpsMeter({ stats, onSlow }: { stats: FrameStats; onSlow: () => void }) {
@@ -309,11 +313,24 @@ function FpsMeter({ stats, onSlow }: { stats: FrameStats; onSlow: () => void }) 
       win.current = { t0: t, n: 0 };
       // Thẻ trình duyệt ẩn thì không có khung nào: khoảng nghỉ dài không tính là máy yếu.
       low.current = stats.fps < 40 && stats.fps > 2 ? low.current + 1 : 0;
-      if (low.current === 4) onSlow();
+      if (low.current === 3) onSlow();
     }
   });
   return null;
 }
+
+/** Nắng đổi 64 bậc trong cú lướt 4 → 5: chỉ đèn và màu trời dựng lại, cả thế giới thì không. */
+const StillWorld = memo(World);
+const StillGrass = memo(RoadGrass);
+
+const RESIZE = { scroll: false } as const;
+
+/** AO trên điện thoại: khỏi vẽ riêng các vật trong suốt thêm một lượt mỗi khung (kính, quầng đèn). */
+const plainAo = (pass: { configuration: Record<string, unknown> } | null) => {
+  if (!pass) return;
+  pass.configuration.autoDetectTransparency = false;
+  pass.configuration.transparencyAware = false;
+};
 
 export function ModauScene({
   portrait,
@@ -344,9 +361,9 @@ export function ModauScene({
   children?: React.ReactNode;
 }) {
   const s = useMemo(() => sunAt(sun), [sun]);
-  // Màn nhỏ (điện thoại): tỉ lệ điểm ảnh tối đa 1,5 và AO mức vừa, vì GPU điện thoại tầm trung yếu hơn laptop nhiều
-  // (đo 14.11: khổ 390 với CPU chậm 4 lần còn 31–49 FPS ở tỉ lệ 2 và AO cao).
-  const small = Math.min(window.innerWidth, window.innerHeight) < 600;
+  // Màn nhỏ (điện thoại): tỉ lệ điểm ảnh tối đa 1,5, AO mức nhẹ, bỏ độ sâu trường ảnh, bản đồ bóng nhỏ hơn, vì GPU
+  // điện thoại yếu hơn laptop nhiều. Vẫn dưới 40 FPS thì giảm tiếp tỉ lệ điểm ảnh và bỏ AO.
+  const small = useMemo(smallScreen, []);
   // Khử răng cưa 4 mẫu cho nét mảnh hơn một điểm ảnh (gờ mái, lam chắn nắng, lan can, đường trong phố nhìn từ cao):
   // riêng SMAA không cứu được, nét đứt đoạn và lấp lánh khi máy chạy. Màn mật độ 2 và điện thoại đã đủ mịn thì thôi;
   // máy yếu (dưới 40 FPS) thì tắt hẳn.
@@ -359,10 +376,12 @@ export function ModauScene({
   const first = useMemo(() => frameAt(live.u, portrait), [portrait]);
   return (
     <Canvas
+      // Khung vẽ nằm cố định: cuộn trang không đổi chỗ nó, khỏi đo lại ở mỗi sự kiện cuộn.
+      resize={RESIZE}
       frameloop={paused ? "never" : "always"}
       flat
       shadows="percentage"
-      dpr={[1, small ? 1.5 : 2]}
+      dpr={[1, small ? (slow ? 1.2 : 1.5) : 2]}
       gl={{ antialias: false, powerPreference: "high-performance" }}
       camera={{ fov: first.fov, near: 0.1, far: 4000, position: first.pos }}
       // Hỏi lỗi biên dịch bắt trình duyệt chờ card xong từng shader: bản chạy thật không cần.
@@ -376,11 +395,12 @@ export function ModauScene({
         shadowFocus={shadowRef}
         fogNear={420}
         fogFar={2600}
+        shadowSize={small ? 2048 : 4096}
       />
       <SunTint mix={sun} />
       <Look ready={ready} sun={sun} />
-      <RoadGrass ready={ready} density={slow ? 0 : small ? 0.4 : 1} />
-      <World ready={ready} motion={motion} chapter={chapter} portrait={portrait} />
+      <StillGrass ready={ready} density={slow ? 0 : small ? 0.4 : 1} />
+      <StillWorld ready={ready} motion={motion} chapter={chapter} portrait={portrait} />
       <CameraRig
         portrait={portrait}
         shadow={shadowRef.current}
@@ -393,19 +413,20 @@ export function ModauScene({
       {children}
       <Probe />
       <EffectComposer multisampling={off.includes("msaa") ? 0 : msaa}>
-        {off.includes("ao") ? (
+        {off.includes("ao") || (small && slow) ? (
           <></>
         ) : (
           <N8AO
+            ref={small ? plainAo : undefined}
             aoRadius={1.6}
             distanceFalloff={1}
             intensity={2.4}
             color="#23262e"
-            quality={small ? "medium" : "high"}
+            quality={small ? "low" : "high"}
             halfRes
           />
         )}
-        {off.includes("dof") ? (
+        {off.includes("dof") || small ? (
           <></>
         ) : (
           <DepthOfField ref={dof} worldFocusDistance={10} worldFocusRange={14} bokehScale={0} />

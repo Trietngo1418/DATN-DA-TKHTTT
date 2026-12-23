@@ -9,6 +9,7 @@
 import "./modau.css";
 import {
   Component,
+  memo,
   type ReactNode,
   useCallback,
   useEffect,
@@ -72,9 +73,17 @@ declare global {
   }
 }
 
+/** Lớp chữ, bản đồ, phần cuối trang không phụ thuộc bậc nắng: khỏi dựng lại khi nắng đổi. */
+const StillChapters = memo(Chapters);
+const StillMap = memo(ModauMap);
+const StillAfter = memo(After);
+
 /** Số bậc nắng trong cú lướt 4 → 5: mỗi bậc xoay nắng chừng 1,8° (16 bậc cũ xoay 7,4°, bóng giật thấy rõ). */
 const SUN_STEPS = 64;
 
+/** Chiều cao khung 3D (px): không đổi khi thanh địa chỉ điện thoại co giãn, nên phim không nhảy theo. */
+const stageH = () =>
+  document.querySelector<HTMLElement>(".modau > .stage")?.offsetHeight ?? window.innerHeight;
 /** Chiều cao rãnh cuộn của phim (px): tiến độ chạy trên rãnh này, phần cuộn thường sau chương 7 nằm ngoài nó. */
 const trackH = () =>
   document.querySelector<HTMLElement>(".modau > .track")?.offsetHeight ??
@@ -83,7 +92,7 @@ const isChapterId = (id: string) => (CHAPTER_IDS as readonly string[]).includes(
 
 /** Cuộn tức thì tới tiến độ u (không dùng cuộn mượt của trình duyệt: máy quay tự làm mượt). */
 function scrollToProgress(u: number) {
-  window.scrollTo({ top: scrollFor(u, trackH(), window.innerHeight), behavior: "instant" });
+  window.scrollTo({ top: scrollFor(u, trackH(), stageH()), behavior: "instant" });
 }
 
 /** Tiến độ mở trang: `?u=` (dò), `?c=` hoặc `#<mã chương>`; không có thì 0. */
@@ -231,10 +240,10 @@ function Film({ params }: { params: URLSearchParams }) {
   const poster = useMemo(() => chapterAt(start) === 0, [start]);
   // Bản đồ chương 7 phủ kín: dừng vẽ cảnh 3D phía dưới (soát 14.15: vẫn vẽ 17 triệu tam giác mỗi khung).
   const [covered, setCovered] = useState(false);
-  // Lớp bản đồ dựng một lần từ chương 6 rồi giữ lại (qua lại 5 ↔ 6 không dựng lại MapLibre và context WebGL mới).
+  // Lớp bản đồ dựng một lần từ chương 5 rồi giữ lại (qua lại 5 ↔ 6 không dựng lại MapLibre và context WebGL mới).
   const [mapOn, setMapOn] = useState(false);
   useEffect(() => {
-    if (shown < 6 || mapOn) return;
+    if (shown < 5 || mapOn) return;
     // Dựng MapLibre mất chừng 0,15 giây: chờ lúc người xem ngừng cuộn; muộn nhất là khi xe đã đỗ ở Cơ sở B.
     let last = -1;
     let still = 0;
@@ -314,13 +323,16 @@ function Film({ params }: { params: URLSearchParams }) {
   useEffect(() => {
     let chapter = -1;
     const onScroll = () => {
-      live.goal = scrollProgress(window.scrollY, trackH(), window.innerHeight);
+      const film = trackH();
+      live.goal = scrollProgress(window.scrollY, film, stageH());
       if (live.goal < MAP_AT) setHold(false);
       const h = window.innerHeight;
-      const past = window.scrollY + h * 0.5 > trackH();
+      const past = window.scrollY + h * 0.5 > film;
       // Hỏi đáp thành mục đang xem khi đầu mục lên tới phần ba trên màn (hay đã cuộn hết trang): bảng giá ngắn, nhảy
       // tới bảng giá thì đầu mục hỏi đáp đã lọt vào nửa trên mà người xem vẫn đang đọc bảng giá.
-      const help = document.getElementById("hoi-dap")?.getBoundingClientRect().top ?? h;
+      const help = past
+        ? (document.getElementById("hoi-dap")?.getBoundingClientRect().top ?? h)
+        : h;
       const end = window.scrollY + h >= document.documentElement.scrollHeight - 2;
       setAfterAt(past ? (help < h * 0.35 || end ? "help" : "prices") : null);
       const ch = chapterAt(live.goal);
@@ -458,17 +470,17 @@ function Film({ params }: { params: URLSearchParams }) {
         ) : null}
       </div>
       <Clouds />
-      <Chapters
+      <StillChapters
         numbers={numbers}
         phone={phone}
         portrait={portrait}
         onViewMap={toMap}
         signInHref="/app/dang-nhap"
       />
-      {/* Bản đồ chương 7 dựng sẵn từ chương 6 cho kịp tải nền bản đồ trước khi máy chúc xuống. */}
-      {mapOn ? <ModauMap portrait={portrait} onCover={setCovered} /> : null}
+      {/* Bản đồ chương 7 dựng sẵn từ chương 5 cho kịp tải nền bản đồ trước khi máy chúc xuống. */}
+      {mapOn ? <StillMap portrait={portrait} onCover={setCovered} /> : null}
       <div className="track" style={{ height: `${TRACK_VH}vh` }} aria-hidden />
-      <After numbers={numbers} student={student} staff={staff} onViewMap={toMap} />
+      <StillAfter numbers={numbers} student={student} staff={staff} onViewMap={toMap} />
       {hud ? (
         <pre className="fixed bottom-3 left-3 z-10 m-0 rounded-md bg-ink/80 px-2.5 py-2 font-mono text-card text-xs">
           {`FPS ${stats.fps} · u ${live.u.toFixed(3)} · chương ${chapterAt(live.u)} · đã tải ${ready} · GLB ${window.__modau?.kb.files ?? 0} tệp, ${window.__modau?.kb.body ?? 0} KB (qua mạng ${window.__modau?.kb.transfer ?? 0} KB)${motion ? "" : " · đứng yên"}`}
