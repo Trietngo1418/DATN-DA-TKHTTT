@@ -40,18 +40,35 @@ export const scanPath = (
   { from, held = false }: { from?: string | null; held?: boolean } = {},
 ) =>
   `/app/quet?xe=${encodeURIComponent(code)}&den=${encodeURIComponent(destination)}${from ? `&tu=${encodeURIComponent(from)}` : ""}${held ? "&giu=1" : ""}`;
+/** `pick` là xe bấm chọn trong danh sách: chưa đứng cạnh xe nên vẫn phải quét mới mở khóa. */
+const query = ({
+  from,
+  xe,
+  pick,
+}: {
+  from?: string | null;
+  xe?: string | null;
+  pick?: string | null;
+}) =>
+  new URLSearchParams({
+    ...(from ? { tu: from } : {}),
+    ...(xe ? { xe } : {}),
+    ...(pick ? { chon: pick } : {}),
+  }).toString();
 /** Bước 1, "Bạn muốn đi đâu?": `xe` là xe đã quét trước, `from` là bãi lấy xe đã chọn. */
-export const homePath = ({ from, xe }: { from?: string | null; xe?: string | null } = {}) => {
-  const q = new URLSearchParams({ ...(from ? { tu: from } : {}), ...(xe ? { xe } : {}) });
-  return q.size ? `/app?${q}` : "/app";
+export const homePath = (
+  by: { from?: string | null; xe?: string | null; pick?: string | null } = {},
+) => {
+  const q = query(by);
+  return q ? `/app?${q}` : "/app";
 };
 /** Bước 2, chọn xe cho một nơi đến. */
 export const pickPath = (
   destination: string,
-  { from, xe }: { from?: string | null; xe?: string | null } = {},
+  by: { from?: string | null; xe?: string | null; pick?: string | null } = {},
 ) => {
-  const q = new URLSearchParams({ ...(from ? { tu: from } : {}), ...(xe ? { xe } : {}) });
-  return `/app/di/${encodeURIComponent(destination)}${q.size ? `?${q}` : ""}`;
+  const q = query(by);
+  return `/app/di/${encodeURIComponent(destination)}${q ? `?${q}` : ""}`;
 };
 /** Gửi khiếu nại cước một Chuyến (NT-18). */
 export const complaintPath = (tripId: string) =>

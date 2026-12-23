@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bestVehicle,
+  carsAt,
   type FreeVehicle,
   guestFare,
   type Lot,
@@ -29,6 +30,19 @@ const car = (code: string, over: Partial<FreeVehicle> = {}): FreeVehicle =>
     damage_notes: [],
     ...over,
   }) as FreeVehicle;
+
+describe("carsAt", () => {
+  it("chỉ xe thuê được ở đúng bãi, xếp theo loại rồi pin nhiều trước", () => {
+    const all = [
+      car("N-01", { battery_pct: 30 }),
+      car("N-11", { vehicle_type: "bike" }),
+      car("N-02", { battery_pct: 90 }),
+      car("N-03", { station_id: "gd" }),
+      car("N-04", { status: "reserved" as FreeVehicle["status"] }),
+    ];
+    expect(carsAt(all, "ktx").map((v) => v.code)).toEqual(["N-02", "N-01", "N-11"]);
+  });
+});
 
 describe("pickOrigin", () => {
   it("bãi tự chọn thắng, rồi vị trí thật, rồi bãi trả xe lần trước, rồi bãi N nhiều xe nhất", () => {

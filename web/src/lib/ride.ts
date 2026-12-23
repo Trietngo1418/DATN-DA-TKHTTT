@@ -101,6 +101,15 @@ export function bestVehicle(
   );
 }
 
+/** Xe đang cho thuê ở một bãi, xếp theo loại rồi pin nhiều trước. */
+export function carsAt(vehicles: readonly FreeVehicle[], stationId: string): FreeVehicle[] {
+  return VEHICLE_TYPES.flatMap((t) =>
+    vehicles
+      .filter((v) => v.station_id === stationId && v.vehicle_type === t && v.status === "available")
+      .sort((a, b) => b.battery_pct - a.battery_pct || a.code.localeCompare(b.code)),
+  );
+}
+
 /** Giá báo cho Khách chưa đăng nhập, cùng công thức với `compute_fare` ở server. Người thuê thì lấy
  *  thẳng số server trả. */
 export function guestFare(p: Price, way: { length_m: number; duration_s: number }): number {

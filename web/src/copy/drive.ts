@@ -26,6 +26,9 @@ export const DRIVE_TEXT = {
   /** Trong bãi mà chưa đỗ đúng: xe nằm ngoài ô, hay đầu xe chưa quay vào trong. */
   parkMove: "Vào ô có mũi tên",
   parkTurn: "Quay đầu xe theo mũi tên",
+  /** Xe ra khỏi Vùng hoạt động: web quản trị có cảnh báo cùng lúc. */
+  outZone: "Xe đang ra ngoài vùng được đi",
+  outZoneDo: "Bạn quay lại nhé.",
   /** Từ chặng chụp ảnh về lại tay lái. */
   back: "Lái lại",
   /** Cách đi quanh xe, theo từng loại máy. */

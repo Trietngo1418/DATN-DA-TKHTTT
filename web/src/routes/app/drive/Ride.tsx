@@ -57,10 +57,11 @@ import { bearing, hasLeft, type Lot, lotAt, lotsOf, RODE_M, targetLot, turnTo } 
 import { trackPhone, warmTracker } from "./track";
 import { deviceQuaternion, EYE, StepDetector } from "./walk";
 import { askMotion, canWalkForReal, openWalkSession } from "./xr";
+import { inZone, type Zone, zoneOf } from "./zone";
 
 const DriveScene = lazy(() => import("./DriveScene"));
 
-type Info = components["schemas"]["DriveInfoOut"];
+type Info = NonNullable<ReturnType<typeof useDriveInfo>["data"]>;
 type Input = Controls["input"];
 
 const INFO_MS = 2_000;
@@ -632,6 +633,8 @@ function Game({
   const press = (over: Partial<Input>) => {
     controls.current.input = { ...controls.current.input, ...over };
   };
+  // Vùng hoạt động không đổi trong lúc lái; đọc một lần để cảnh 3D không dựng lại.
+  const [zone] = useState(() => (info.zone.length > 0 ? zoneOf(info.zone) : null));
   const goal = useMemo(() => (target ? { x: target.x, z: target.z, r: target.r } : null), [target]);
 
   return (
@@ -649,6 +652,7 @@ function Game({
             controls={controls}
             live={live}
             goal={goal}
+            zone={zone}
             effects={!touch}
             leaveXr={leaveXr}
             onEvent={onEvent}
@@ -681,6 +685,7 @@ function Game({
               live={live}
               link={link}
               lots={lots}
+              zone={zone}
               target={target}
               onTarget={setTarget}
               destination={trip.destination_station_id}
@@ -819,6 +824,8 @@ type HudState = {
   inLot: boolean;
   /** Trong bãi mà xe chưa đỗ thuận đầu trong ô: việc còn phải làm. */
   fix: "turn" | "move" | null;
+  /** Đã ra ngoài Vùng hoạt động. */
+  out: boolean;
   /** Dòng trạng thái gửi (lỗi theo mã, mất mạng); null là ổn. */
   status: string | null;
 };
@@ -833,6 +840,7 @@ const HUD_IDLE: HudState = {
   canPark: false,
   inLot: false,
   fix: null,
+  out: false,
   status: null,
 };
 
@@ -847,6 +855,7 @@ function LiveHud({
   live,
   link,
   lots,
+  zone,
   target,
   onTarget,
   destination,
@@ -864,6 +873,7 @@ function LiveHud({
   live: RefObject<Live>;
   link: DriveLink;
   lots: readonly Lot[];
+  zone: Zone | null;
   target: Lot | null;
   onTarget: (l: Lot | null) => void;
   destination: string | null;
@@ -914,6 +924,7 @@ function LiveHud({
         inLot: here !== null,
         // Như ngoài đời: dừng ở đâu cũng xuống chụp được; ngoài bãi hay đỗ lệch thì máy chủ và AI từ chối.
         canPark: left.current && Math.abs(s.v) < 0.15 && s.down === 0 && s.fall === 0,
+        out: zone !== null && !inZone(zone, s.x, s.z),
         status: running ? linkStatus(link) : null,
       };
       setHud((h) =>
@@ -923,7 +934,11 @@ function LiveHud({
     read();
     const timer = setInterval(read, HUD_MS);
     return () => clearInterval(timer);
-  }, [live, link, lots, target, onTarget, destination, running, start]);
+  }, [live, link, lots, zone, target, onTarget, destination, running, start]);
+  // Web quản trị nhận Cảnh báo cùng lúc: người lái phải biết ngay, không cần nhìn vào góc màn.
+  useEffect(() => {
+    if (running && hud.out) navigator.vibrate?.([90, 60, 90]);
+  }, [running, hud.out]);
 
   return (
     <>
@@ -973,6 +988,15 @@ function LiveHud({
       <div className="absolute top-0 right-0">{aside}</div>
 
       <div className="-translate-x-1/2 absolute top-[72px] left-1/2 flex w-max flex-col items-center gap-2">
+        {running && hud.out ? (
+          <div
+            role="alert"
+            className="max-w-[88vw] rounded-xl bg-yellow px-5 py-3 text-center text-ink motion-safe:animate-[fade-in_160ms_ease-out]"
+          >
+            <p className="m-0 font-semibold text-title-dialog leading-tight">{D.outZone}</p>
+            <p className="m-0 mt-0.5 text-body-md">{D.outZoneDo}</p>
+          </div>
+        ) : null}
         {children}
         {running && hud.down ? (
           <Button

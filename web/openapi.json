@@ -11331,6 +11331,11 @@
             "title": "Destination Changed",
             "description": "Đã chọn hay đổi điểm đến giữa Chuyến"
           },
+          "out_of_zone": {
+            "type": "boolean",
+            "title": "Out Of Zone",
+            "description": "Xe đang ngoài Vùng hoạt động của Loại xe: app nhắc người thuê quay lại, cùng lúc web quản trị có Cảnh báo"
+          },
           "estimated_fare": {
             "anyOf": [
               {
@@ -11375,7 +11380,8 @@
           "destination_name",
           "route",
           "off_route",
-          "destination_changed"
+          "destination_changed",
+          "out_of_zone"
         ],
         "title": "CurrentTripOut"
       },
@@ -12118,6 +12124,14 @@
             "type": "boolean",
             "title": "Accepted",
             "description": "Khung lái: False khi khung bị bỏ (quá sát khung trước, vị trí nhảy quá xa)"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/OtherDriverOut"
+            },
+            "type": "array",
+            "title": "Others",
+            "description": "Những người khác đang lái, để vẽ trong cảnh 3D"
           }
         },
         "type": "object",
@@ -12204,6 +12218,24 @@
             "maxItems": 3,
             "title": "Event Ids",
             "description": "Mã từng sự kiện, cùng thứ tự: khung gửi lại không tính hai lần"
+          },
+          "walker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WalkerPose"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waves": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Waves",
+            "description": "Số lần đã vẫy tay trong phiên",
+            "default": 0
           }
         },
         "type": "object",
@@ -12269,6 +12301,27 @@
             "type": "boolean",
             "title": "In Area",
             "description": "Xe đang ở Cơ sở N (lái thử chỉ ở Cơ sở N)"
+          },
+          "zone": {
+            "items": {
+              "items": {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Zone",
+            "description": "Biên Vùng hoạt động của scooter, từng mảnh [lon, lat]: màn lái nhắc ngay khi xe ra ngoài và chỉ đường quay lại"
           },
           "speed_limit_kmh": {
             "type": "integer",
@@ -12348,6 +12401,7 @@
           "lon",
           "lat",
           "in_area",
+          "zone",
           "speed_limit_kmh",
           "hard_brake_ms2",
           "hard_accel_ms2",
@@ -14904,6 +14958,66 @@
           "unlock_failures"
         ],
         "title": "OperationsOut"
+      },
+      "OtherDriverOut": {
+        "properties": {
+          "vehicle_code": {
+            "type": "string",
+            "title": "Vehicle Code"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "heading": {
+            "type": "number",
+            "title": "Heading"
+          },
+          "speed_kmh": {
+            "type": "number",
+            "title": "Speed Kmh"
+          },
+          "tilt_deg": {
+            "type": "number",
+            "title": "Tilt Deg"
+          },
+          "walker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WalkerPose"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waves": {
+            "type": "integer",
+            "title": "Waves"
+          },
+          "age_ms": {
+            "type": "integer",
+            "title": "Age Ms",
+            "description": "Tư thế này máy chủ nhận cách đây bao lâu"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vehicle_code",
+          "lon",
+          "lat",
+          "heading",
+          "speed_kmh",
+          "tilt_deg",
+          "waves",
+          "age_ms"
+        ],
+        "title": "OtherDriverOut",
+        "description": "Một người khác đang lái ở Cơ sở N, chỉ có mã Xe."
       },
       "OtherGroupOut": {
         "properties": {
@@ -20837,6 +20951,37 @@
           "Message"
         ],
         "title": "VnpayIpnOut"
+      },
+      "WalkerPose": {
+        "properties": {
+          "lon": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon"
+          },
+          "lat": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat"
+          },
+          "heading": {
+            "type": "number",
+            "maximum": 360.0,
+            "minimum": 0.0,
+            "title": "Heading",
+            "description": "Hướng nhìn, độ theo chiều kim đồng hồ từ bắc"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lon",
+          "lat",
+          "heading"
+        ],
+        "title": "WalkerPose",
+        "description": "Người lái đã xuống xe, đang đi bộ quanh xe."
       },
       "WalletAdjustmentIn": {
         "properties": {

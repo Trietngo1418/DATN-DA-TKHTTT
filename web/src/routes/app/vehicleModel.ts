@@ -16,6 +16,13 @@ export const VEHICLE_STILL: Record<VehicleType, string> = {
   bike: "/images/xe/bike.webp",
 };
 
+/** Ảnh cắt sát xe, nền trong: danh sách chọn xe. */
+export const VEHICLE_PICTURE: Record<VehicleType, string> = {
+  e_scooter: "/images/xe/e_scooter-gon.webp",
+  e_bike: "/images/xe/e_bike-gon.webp",
+  bike: "/images/xe/bike-gon.webp",
+};
+
 /** Góc xoay ban đầu quanh trục đứng (rad): xe nghiêng ba phần tư về phía người xem. */
 export const START_ANGLE = -0.6;
 /** Tốc độ xoay chậm (rad/giây): khoảng 20 giây một vòng. */

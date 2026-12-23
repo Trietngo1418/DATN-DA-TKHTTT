@@ -248,6 +248,7 @@ async def current_trip(session: SessionDep, user: Renter) -> CurrentTripOut:
         route=c.route,
         off_route=t.off_route,
         destination_changed=t.destination_changed,
+        out_of_zone=c.out_of_zone,
         estimated_fare=None if t.destination_changed else t.estimated_fare,
         station=StationSpotOut(
             station_id=c.spot.station_id,

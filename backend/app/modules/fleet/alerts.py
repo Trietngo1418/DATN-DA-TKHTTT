@@ -294,6 +294,21 @@ async def _in_trip(session: AsyncSession, vehicle_id: uuid.UUID) -> bool:
     )
 
 
+async def out_of_zone(
+    session: AsyncSession, vehicle_id: uuid.UUID, kind: VehicleType, lon: float, lat: float
+) -> bool:
+    """Xe đang ngoài Vùng hoạt động. Cảnh báo cho nhân viên và lời nhắc trên app người thuê cùng
+    hỏi hàm này, nên hai bên luôn báo giống nhau."""
+    # Loại xe chưa có Vùng hoạt động thì coi là trong vùng (catalog quyết), không báo.
+    if await catalog.in_operating_zone(session, kind, lon, lat):
+        return False
+    # Xe đạp, xe đạp điện được đi giữa các Cơ sở (FR-30): theo đúng Tuyến gợi ý mà hệ thống
+    # chỉ thì không phải ra khỏi vùng, dù tuyến lệch hành lang vẽ sẵn của Vùng hoạt động.
+    return kind == VehicleType.E_SCOOTER or not await status.on_trip_route(
+        session, vehicle_id, lon, lat
+    )
+
+
 async def check_on_ingest(session: AsyncSession, v: Vehicle, lon: float, lat: float) -> None:
     """Kiểm "di chuyển khi không có Chuyến" và "ra khỏi Vùng hoạt động" cho bản tin vừa lưu."""
     held = await status.in_maintenance(session, v.id)
@@ -311,13 +326,7 @@ async def check_on_ingest(session: AsyncSession, v: Vehicle, lon: float, lat: fl
             )
     else:
         cleared.append(AlertKind.MOVING_WITHOUT_TRIP)
-    # Loại xe chưa có Vùng hoạt động thì coi là trong vùng (catalog quyết), không báo.
-    kind = VehicleType(v.vehicle_type)
-    if not await catalog.in_operating_zone(session, kind, lon, lat) and not (
-        # Xe đạp, xe đạp điện được đi giữa các Cơ sở (FR-30): theo đúng Tuyến gợi ý mà hệ thống
-        # chỉ thì không phải ra khỏi vùng, dù tuyến lệch hành lang vẽ sẵn của Vùng hoạt động.
-        kind != VehicleType.E_SCOOTER and await status.on_trip_route(session, v.id, lon, lat)
-    ):
+    if await out_of_zone(session, v.id, VehicleType(v.vehicle_type), lon, lat):
         if not held:
             await _open(
                 session,

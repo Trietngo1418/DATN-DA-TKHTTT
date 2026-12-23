@@ -528,6 +528,12 @@ function Riding({ trip, stale }: { trip: CurrentTrip; stale: boolean }) {
             : T.left(walk(leftM)),
         ].join(" · ")}
       </p>
+      {trip.out_of_zone ? (
+        <div role="alert" className="mt-4 rounded-xl bg-yellow px-4 py-3 text-ink">
+          <p className="m-0 font-semibold text-body-lg">{DRIVE_TEXT.outZone}</p>
+          <p className="m-0 text-body-md">{DRIVE_TEXT.outZoneDo}</p>
+        </div>
+      ) : null}
       {basis ? (
         <p className="m-0 mt-2 text-pretty text-body-md text-ink-secondary">
           {basis === "off_route" ? T.offRouteNote : T.changedNote}

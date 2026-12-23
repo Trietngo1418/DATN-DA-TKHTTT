@@ -3272,6 +3272,11 @@ export interface components {
              */
             destination_changed: boolean;
             /**
+             * Out Of Zone
+             * @description Xe đang ngoài Vùng hoạt động của Loại xe: app nhắc người thuê quay lại, cùng lúc web quản trị có Cảnh báo
+             */
+            out_of_zone: boolean;
+            /**
              * Estimated Fare
              * @description Cước app báo trước lúc mở khóa; null khi không có tuyến hay đã đổi điểm đến
              */
@@ -3555,6 +3560,11 @@ export interface components {
              * @description Khung lái: False khi khung bị bỏ (quá sát khung trước, vị trí nhảy quá xa)
              */
             accepted: boolean;
+            /**
+             * Others
+             * @description Những người khác đang lái, để vẽ trong cảnh 3D
+             */
+            others?: components["schemas"]["OtherDriverOut"][];
         };
         /** DriveFrameIn */
         DriveFrameIn: {
@@ -3599,6 +3609,13 @@ export interface components {
              * @description Mã từng sự kiện, cùng thứ tự: khung gửi lại không tính hai lần
              */
             event_ids?: string[];
+            walker?: components["schemas"]["WalkerPose"] | null;
+            /**
+             * Waves
+             * @description Số lần đã vẫy tay trong phiên
+             * @default 0
+             */
+            waves: number;
         };
         /** DriveInfoOut */
         DriveInfoOut: {
@@ -3618,6 +3635,14 @@ export interface components {
              * @description Xe đang ở Cơ sở N (lái thử chỉ ở Cơ sở N)
              */
             in_area: boolean;
+            /**
+             * Zone
+             * @description Biên Vùng hoạt động của scooter, từng mảnh [lon, lat]: màn lái nhắc ngay khi xe ra ngoài và chỉ đường quay lại
+             */
+            zone: [
+                number,
+                number
+            ][][];
             /**
              * Speed Limit Kmh
              * @description Giới hạn tốc độ scooter điện (cấu hình)
@@ -4773,6 +4798,32 @@ export interface components {
              * @description Tối đa 3 Xe mở khóa hỏng 24 giờ
              */
             unlock_failures: components["schemas"]["VehicleFlagOut"][];
+        };
+        /**
+         * OtherDriverOut
+         * @description Một người khác đang lái ở Cơ sở N, chỉ có mã Xe.
+         */
+        OtherDriverOut: {
+            /** Vehicle Code */
+            vehicle_code: string;
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /** Heading */
+            heading: number;
+            /** Speed Kmh */
+            speed_kmh: number;
+            /** Tilt Deg */
+            tilt_deg: number;
+            walker?: components["schemas"]["WalkerPose"] | null;
+            /** Waves */
+            waves: number;
+            /**
+             * Age Ms
+             * @description Tư thế này máy chủ nhận cách đây bao lâu
+             */
+            age_ms: number;
         };
         /** OtherGroupOut */
         OtherGroupOut: {
@@ -7312,6 +7363,21 @@ export interface components {
             RspCode: string;
             /** Message */
             Message: string;
+        };
+        /**
+         * WalkerPose
+         * @description Người lái đã xuống xe, đang đi bộ quanh xe.
+         */
+        WalkerPose: {
+            /** Lon */
+            lon: number;
+            /** Lat */
+            lat: number;
+            /**
+             * Heading
+             * @description Hướng nhìn, độ theo chiều kim đồng hồ từ bắc
+             */
+            heading: number;
         };
         /**
          * WalletAdjustmentIn

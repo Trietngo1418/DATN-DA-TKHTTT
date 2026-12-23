@@ -5,18 +5,20 @@ import { ACCOUNT_BRAND } from "./account";
 export const RIDE_TEXT = {
   documentTitle: `Đi xe · ${ACCOUNT_BRAND}`,
   ask: "Bạn muốn đi đâu?",
-  /** Bãi lấy xe: `parts` để tô đậm tên bãi. */
-  from: "Lấy xe ở",
-  fromLot: (name: string) => (name.startsWith("Cơ sở") ? name : `bãi ${name}`),
   left: (n: number) => (n > 0 ? `còn ${n} xe` : "hết xe"),
+  /** Tiêu đề phần xe đang có: "Bãi ký túc xá", "Cơ sở B". */
+  lot: (name: string) => (name.startsWith("Cơ sở") ? name : `Bãi ${name}`),
+  /** Nhãn bãi trên bản đồ kèm số xe đang có. */
+  lotCount: (name: string, n: number) => `${name} · ${n > 0 ? `${n} xe` : "hết xe"}`,
+  cars: "Xe đang có ở bãi",
+  battery: (pct: number) => `Pin ${pct}%`,
   scanned: "Đi bằng",
   scan: "Quét mã xe",
-  enterCode: "Nhập mã xe",
   other: "Sang cơ sở khác",
   loop: "Đi một vòng rồi trả lại đây",
   here: "Bạn ở đây",
   map: "Bản đồ các bãi xe",
-  changeLot: "Đổi",
+  changeLot: "Đổi bãi",
   changeLotLabel: "Đổi bãi lấy xe",
   lotTitle: "Lấy xe ở bãi nào?",
   nearest: "Tìm bãi gần tôi nhất",

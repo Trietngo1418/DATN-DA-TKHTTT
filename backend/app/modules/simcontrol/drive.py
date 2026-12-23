@@ -16,7 +16,11 @@ dọc −6,5 / +4,5 m/s², cùng số với kịch bản của Trình giả lậ
 Phiên lái gắn với người lái (tài khoản và mã phiên trình duyệt tạo): người khác lái cùng Xe
 trong 10 giây sau khung cuối thì bị từ chối (mở game ở hai máy cùng lúc). Khung nhảy vị trí quá
 40 km/h bị bỏ; mỗi loại sự kiện tối đa một lần mỗi giây. Xe luôn là Xe của Chuyến đang mở của
-người gọi."""
+người gọi.
+
+Lái chung (23/12): mỗi khung trả về tư thế mới nhất của những người khác đang lái ở Cơ sở N, để
+cảnh 3D vẽ được họ. Chỉ kèm mã Xe, không kèm tên người lái. Tư thế nằm trong bộ nhớ, không ghi
+CSDL."""
 
 import logging
 import math
@@ -32,6 +36,7 @@ from app.core import clock
 from app.core.enums import AlertStatus, VehicleStatus, VehicleType
 from app.core.errors import AppError
 from app.integrations import mqtt as mqtt_port
+from app.modules.catalog import service as catalog_service
 from app.modules.catalog import settings as catalog_settings
 from app.modules.catalog.models import Campus
 from app.modules.fleet import driving
@@ -70,6 +75,9 @@ FIRST_SLACK_M = 40.0
 ENDED_TTL = timedelta(seconds=2)
 # Số mã sự kiện gần nhất nhớ trong phiên để bỏ lần gửi lại.
 SEEN_EVENTS = 60
+# Người lái không gửi khung quá mốc này thì người khác thôi thấy.
+OTHERS_TTL = timedelta(seconds=5)
+MAX_OTHERS = 12
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +91,10 @@ class Frame:
     tilt_deg: float
     events: tuple[str, ...] = ()
     event_ids: tuple[str, ...] = ()
+    # Người lái đã xuống xe, đang đi bộ: kinh độ, vĩ độ, hướng nhìn. Chỉ dùng cho lái chung.
+    walker: tuple[float, float, float] | None = None
+    # Số lần đã vẫy tay từ đầu phiên.
+    waves: int = 0
 
     def payload(self) -> dict[str, Any]:
         return {
@@ -110,6 +122,8 @@ class _Session:
     seen_events: list[str] = field(default_factory=list)
     origin: tuple[float, float] | None = None
     frames: int = 0
+    pose: Frame | None = None
+    pose_at: datetime | None = None
 
     def seen_at(self) -> datetime:
         return self.last_frame_at or self.started_at
@@ -260,6 +274,7 @@ class DriveInfo:
     lon: float | None
     lat: float | None
     in_area: bool
+    zone: list[list[tuple[float, float]]]
     speed_limit_kmh: int
     hard_brake_ms2: float
     hard_accel_ms2: float
@@ -306,6 +321,7 @@ async def info(session: AsyncSession, vehicle_code: str, renter: uuid.UUID) -> D
         lon=v.lon,
         lat=v.lat,
         in_area=in_area,
+        zone=await catalog_service.operating_rings(session, VehicleType.E_SCOOTER),
         speed_limit_kmh=await catalog_settings.get(session, "speed_limit_kmh_e_scooter"),
         hard_brake_ms2=HARD_BRAKE_MS2,
         hard_accel_ms2=HARD_ACCEL_MS2,
@@ -405,7 +421,10 @@ async def send_frame(
         frame.ay,
         frame.tilt_deg,
         events,
+        walker=frame.walker,
+        waves=frame.waves,
     )
+    s.pose, s.pose_at = frame, now
     s.last_frame_at = now
     s.last_pos = (frame.lon, frame.lat)
     s.frames += 1
@@ -422,6 +441,24 @@ async def send_frame(
     if s.frames == 1 or events:
         log.info("sim drive frame", extra={"code": code, "events": list(events)})
     return True
+
+
+@dataclass(frozen=True, slots=True)
+class Other:
+    code: str
+    pose: Frame
+    age_ms: int
+
+
+def others(vehicle_code: str) -> list[Other]:
+    """Tư thế mới nhất của những người khác đang lái, gần đây nhất trước."""
+    mine, now = vehicle_code.strip().upper(), clock.now()
+    seen = [
+        Other(code, s.pose, max(0, int((now - s.pose_at).total_seconds() * 1000)))
+        for code, s in _state.sessions.items()
+        if code != mine and s.pose and s.pose_at and now - s.pose_at < OTHERS_TTL
+    ]
+    return sorted(seen, key=lambda o: o.age_ms)[:MAX_OTHERS]
 
 
 async def hold(session: AsyncSession, vehicle_code: str, owner: uuid.UUID, sid: str) -> None:

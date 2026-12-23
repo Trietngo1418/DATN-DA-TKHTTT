@@ -1,5 +1,6 @@
 """Truy vấn bảng của catalog. Repo không commit (spine). Phép không gian chỉ bằng PostGIS (AD-5)."""
 
+import json
 import math
 import uuid
 from dataclasses import dataclass
@@ -323,6 +324,22 @@ async def in_operating(session: AsyncSession, vehicle_type: str, lon: float, lat
         )
     ).scalar_one()
     return True if covered is None else bool(covered)
+
+
+async def operating_rings(
+    session: AsyncSession, vehicle_type: str
+) -> list[list[tuple[float, float]]]:
+    """Vòng ngoài từng mảnh của Vùng hoạt động, [lon, lat]; chưa có vùng thì rỗng."""
+    raw = (
+        await session.execute(
+            select(func.ST_AsGeoJSON(Zone.area, 7)).where(
+                Zone.kind == "operating", Zone.vehicle_type == vehicle_type
+            )
+        )
+    ).scalar_one_or_none()
+    if raw is None:
+        return []
+    return [[(p[0], p[1]) for p in poly[0]] for poly in json.loads(raw)["coordinates"]]
 
 
 async def nearest_parkable_station(

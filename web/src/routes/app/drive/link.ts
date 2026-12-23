@@ -9,6 +9,9 @@ import { sceneToGeo } from "@/three/geo";
 import { bodyTilt, compassHeading, type DriveEvent, type DriveState, peak } from "./physics";
 
 export type FrameBody = components["schemas"]["DriveFrameIn"];
+/** Chỗ người đứng khi đã xuống xe. */
+export type WalkerPose = components["schemas"]["WalkerPose"];
+export type OtherDriver = components["schemas"]["OtherDriverOut"];
 
 export const SEND_MS = 250;
 /** Một khung chờ quá mốc này thì bỏ, khung sau đi tiếp. */
@@ -30,6 +33,8 @@ export function frameBody(
   events: readonly DriveEvent[],
   /** Mã từng lần xảy ra, cùng thứ tự: gửi lại sau khi mạng chậm thì máy chủ không trừ điểm hai lần. */
   ids: readonly string[] = [],
+  walker: WalkerPose | null = null,
+  waves = 0,
 ): FrameBody {
   const { lon, lat } = sceneToGeo(s.x, s.z);
   return {
@@ -43,10 +48,15 @@ export function frameBody(
     tilt_deg: r(clamp(tilt, 0, 90), 1),
     events: [...new Set(events)].slice(0, 3),
     event_ids: [...ids].slice(0, 3),
+    walker,
+    waves,
   };
 }
 
-export type Post = (body: FrameBody, signal: AbortSignal) => Promise<unknown>;
+export type Post = (
+  body: FrameBody,
+  signal: AbortSignal,
+) => Promise<{ others?: OtherDriver[] } | undefined | void>;
 
 export const newSid = () =>
   globalThis.crypto?.randomUUID?.() ?? `lai-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -65,6 +75,12 @@ export class DriveLink {
   private readonly timeoutMs: number;
   lastOk = 0;
   sent = 0;
+  /** Người đã xuống xe thì đứng ở đâu; đang lái thì null. */
+  walker: WalkerPose | null = null;
+  /** Số lần đã vẫy tay từ đầu chuyến: máy người khác thấy số này tăng thì cho nhân vật vẫy. */
+  waves = 0;
+  /** Máy chủ trả những người đang lái cùng lúc. */
+  onOthers: ((all: readonly OtherDriver[]) => void) | null = null;
   /** Lỗi của lần gửi gần nhất (xóa khi gửi được). */
   lastError: unknown = null;
 
@@ -142,13 +158,16 @@ export class DriveLink {
       tilt,
       events.map((e) => e.kind),
       events.map((e) => e.id),
+      this.walker,
+      this.waves,
     );
     const lying = this.latest.down !== 0 && body.tilt_deg >= LYING_SENT_DEG;
     this.busy = true;
     this.peakAx = null;
     this.peakTilt = Math.abs(bodyTilt(this.latest));
     try {
-      await this.post(body, AbortSignal.timeout(this.timeoutMs));
+      const ack = await this.post(body, AbortSignal.timeout(this.timeoutMs));
+      this.onOthers?.(ack?.others ?? []);
       this.pending = this.pending.filter((e) => !events.includes(e));
       if (lying && this.latest.down !== 0) this.lyingSent = true;
       this.lastOk = this.now();

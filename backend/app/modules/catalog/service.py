@@ -355,6 +355,13 @@ async def in_operating_zone(
     return await repo.in_operating(session, vehicle_type.value, lon, lat)
 
 
+async def operating_rings(
+    session: AsyncSession, vehicle_type: VehicleType
+) -> list[list[tuple[float, float]]]:
+    """Đường biên Vùng hoạt động của Loại xe, để màn lái báo ngay lúc xe ra khỏi vùng."""
+    return await repo.operating_rings(session, vehicle_type.value)
+
+
 async def nearest_parkable_station(
     session: AsyncSession, lon: float, lat: float
 ) -> repo.NearestStation | None:

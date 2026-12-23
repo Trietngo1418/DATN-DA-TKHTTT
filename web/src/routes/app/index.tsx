@@ -1,5 +1,6 @@
 // Bước 1 của luồng thuê xe (23/12, bản thử user duyệt): mở app là gặp "Bạn muốn đi đâu?". Trên là bản
-// đồ với tên từng bãi (bấm bãi là chọn nơi đến), dưới là danh sách nơi đến kèm quãng đường, nơi ở Cơ
+// đồ với tên và số xe từng bãi (bấm bãi nào là xem xe của bãi đó), dưới là từng chiếc xe đang có ở bãi lấy xe
+// (bấm để đi đúng chiếc đó) rồi tới danh sách nơi đến kèm quãng đường, nơi ở Cơ
 // sở khác đứng riêng. Chọn xong sang bước chọn xe (`Pick.tsx`); không có đường nào mở khóa mà bỏ qua
 // nơi đến. Đứng cạnh xe thì quét trước: màn này hỏi tiếp nơi đến cho đúng chiếc đó (`?xe=`, link QR
 // trên xe `/app/x/<qr_token>`). Xe đang giữ cũng vậy. Đang có Chuyến thì mục "Đi xe" là chuyến đó.
@@ -27,24 +28,32 @@ import {
   RESERVE_TEXT,
   UNLOCK_TEXT,
 } from "@/copy/renter";
-import { RIDE_TEXT as T } from "@/copy/ride";
+import { PICK_TEXT, RIDE_TEXT as T } from "@/copy/ride";
 import { MAP_TRIP_TEXT } from "@/copy/trip";
 import { VEHICLE_TYPE_TEXT } from "@/copy/vehicle";
 import { formatWalkDistance } from "@/lib/format";
 import { qrTokenOf } from "@/lib/qr";
 import { formatCountdown } from "@/lib/reservation";
-import { capFirst, type Lot, lotName, pickOrigin, placesFrom } from "@/lib/ride";
+import {
+  capFirst,
+  carsAt,
+  type FreeVehicle,
+  type Lot,
+  lotName,
+  pickOrigin,
+  placesFrom,
+} from "@/lib/ride";
 import { normalizeVehicleCode, takeRememberedUnlock } from "@/lib/unlock";
+import { cn } from "@/lib/utils";
 import { MapView } from "@/map/MapView";
 import type { MapStation } from "@/map/types";
 import { AccountBar } from "./AccountBar";
 import { LotDialog } from "./LotDialog";
 import { APP_PATHS, homePath, pickPath } from "./paths";
 import { PlaceRow, RideShell } from "./RideShell";
-import { useUnlockFlow } from "./UnlockDialogs";
-import { useArrive } from "./useArrive";
 import { useHoldCountdown } from "./useHoldCountdown";
 import { useOrigin } from "./useOrigin";
+import { VEHICLE_PICTURE } from "./vehicleModel";
 
 const NO_VEHICLES: never[] = [];
 
@@ -89,6 +98,9 @@ function Home({ renter }: { renter: boolean }) {
       : null;
   const notFound = (qrToken && qr.isError) || (!qrToken && !!asked && byCode.isError);
   const car = vehicle && !unavailable ? vehicle : null;
+  // Xe bấm chọn trong danh sách của bãi: còn đang rảnh mới giữ lựa chọn.
+  const picked = normalizeVehicleCode(params.get("chon") ?? "");
+  const liked = car ? null : (map.data?.vehicles.find((v) => v.code === picked) ?? null);
 
   const chosenLot = params.get("tu");
   const guess = useOrigin(lots, chosenLot, renter);
@@ -103,19 +115,26 @@ function Home({ renter }: { renter: boolean }) {
   const lot = origin?.lot ?? null;
   const ways = useStationWays(lot?.id ?? null).data;
   const places = useMemo(
-    () => (lots && lot ? placesFrom(lots, lot, ways ?? new Map(), car?.vehicle_type) : null),
-    [lots, lot, ways, car?.vehicle_type],
+    () =>
+      lots && lot ? placesFrom(lots, lot, ways ?? new Map(), (car ?? liked)?.vehicle_type) : null,
+    [lots, lot, ways, car, liked],
   );
 
-  const arrive = useArrive({ destination: null, code: null, held: false, from: null });
-  const unlock = useUnlockFlow({
-    enabled: renter,
-    onPickOther: () => navigate(APP_PATHS.map),
-    onCode: (c) => arrive.goCode(c, () => {}),
-  });
   const [choosing, setChoosing] = useState(false);
 
-  const to = (l: Lot) => pickPath(l.id, { from: lot?.id, xe: car && !heldThis ? car.code : null });
+  const here = useMemo(
+    () => (lot && map.data ? carsAt(map.data.vehicles, lot.id) : []),
+    [lot, map.data],
+  );
+  const like = (c: string) =>
+    navigate(homePath({ from: lot?.id, pick: liked?.code === c ? null : c }), { replace: true });
+
+  const to = (l: Lot) =>
+    pickPath(l.id, {
+      from: lot?.id,
+      xe: car && !heldThis ? car.code : null,
+      pick: liked?.code,
+    });
   const canGo = useMemo(
     () => new Set([...(places?.same ?? []), ...(places?.other ?? [])].map((l) => l.id)),
     [places],
@@ -134,7 +153,7 @@ function Home({ renter }: { renter: boolean }) {
           capacity: l.capacity,
           radiusM: l.radius_m,
           label: {
-            text: me && atLot ? T.here : capFirst(lotName(l, lots ?? [])),
+            text: T.lotCount(me && atLot ? T.here : capFirst(lotName(l, lots ?? [])), l.available),
             tone: me ? "me" : "plain",
           },
         };
@@ -144,7 +163,8 @@ function Home({ renter }: { renter: boolean }) {
   const pickOnMap = (id: string) => {
     const l = lots?.find((x) => x.id === id);
     if (!l) return;
-    if (l.id === lot?.id && !car) setChoosing(true);
+    // Chưa có xe: bấm bãi nào là xem xe của bãi đó. Đã quét xe rồi thì bãi bấm là nơi đến.
+    if (!car) navigate(homePath({ from: l.id }), { replace: true });
     else if (canGo.has(l.id)) navigate(to(l));
   };
 
@@ -189,7 +209,6 @@ function Home({ renter }: { renter: boolean }) {
       }
       overlays={
         <>
-          {unlock.dialogs}
           {lots ? (
             <LotDialog
               open={choosing}
@@ -244,43 +263,48 @@ function Home({ renter }: { renter: boolean }) {
               ) : null}
             </div>
           ) : lot ? (
-            <div className="flex min-h-touch items-center justify-between gap-3 text-body-md text-ink-secondary">
-              <p className="m-0 min-w-0">
-                {T.from}{" "}
-                <b className="font-semibold text-ink">{T.fromLot(lotName(lot, lots ?? []))}</b>
-                {" · "}
-                <span className="num whitespace-nowrap">{T.left(lot.available)}</span>
-              </p>
-              <button
-                type="button"
-                aria-label={T.changeLotLabel}
-                onClick={() => setChoosing(true)}
-                className="min-h-touch shrink-0 cursor-pointer rounded-md px-2 font-semibold text-ink hover:bg-mist"
-              >
-                {T.changeLot}
-              </button>
-            </div>
+            <section aria-label={T.cars} className="mb-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="m-0 min-w-0 text-balance font-semibold text-ink text-title-dialog">
+                  {T.lot(lotName(lot, lots ?? []))}
+                </h2>
+                <Button
+                  variant="ghost"
+                  size="md"
+                  className="shrink-0"
+                  aria-label={T.changeLotLabel}
+                  onClick={() => setChoosing(true)}
+                >
+                  {T.changeLot}
+                </Button>
+              </div>
+              {here.length ? (
+                <ul className="-mx-5 m-0 mt-2 flex snap-x scroll-px-5 gap-1.5 overflow-x-auto px-5 py-1 md:-mx-8 md:px-8 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+                  {here.map((v) => (
+                    <CarTile
+                      key={v.code}
+                      car={v}
+                      on={liked?.code === v.code}
+                      onPick={() => like(v.code)}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className="m-0 mt-1 text-body-lg text-ink-secondary">{PICK_TEXT.none}</p>
+              )}
+            </section>
           ) : null}
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <h1 className="m-0 font-semibold text-ink text-title-dialog">{T.ask}</h1>
+            {/* Đứng cạnh xe rồi thì quét luôn. Laptop bấm thẳng vào xe trong danh sách. */}
             {car || !renter ? null : (
-              <>
-                <Link
-                  to={APP_PATHS.scan}
-                  className="inline-flex min-h-touch items-center gap-2 rounded-pill bg-mist px-4 text-button-md font-semibold text-ink no-underline hover:bg-line/60 lg:hidden"
-                >
-                  <Icon name="scan" size={18} />
-                  {T.scan}
-                </Link>
-                {/* Laptop không quét được: gõ mã in trên xe. */}
-                <button
-                  type="button"
-                  onClick={unlock.enterCode}
-                  className="hidden min-h-touch cursor-pointer items-center rounded-pill bg-mist px-4 text-button-md font-semibold text-ink hover:bg-line/60 lg:inline-flex"
-                >
-                  {T.enterCode}
-                </button>
-              </>
+              <Link
+                to={APP_PATHS.scan}
+                className="inline-flex min-h-touch items-center gap-2 rounded-pill bg-mist px-4 text-button-md font-semibold text-ink no-underline hover:bg-line/60 lg:hidden"
+              >
+                <Icon name="scan" size={18} />
+                {T.scan}
+              </Link>
             )}
           </div>
           {places && !(code && !vehicle && !notFound) ? (
@@ -303,5 +327,36 @@ function Home({ renter }: { renter: boolean }) {
         </>
       )}
     </RideShell>
+  );
+}
+
+/** Một chiếc xe đang có ở bãi: hình đúng loại, mã in trên xe, pin. Bấm để đi chiếc đó, bấm lại để thôi. */
+function CarTile({ car, on, onPick }: { car: FreeVehicle; on: boolean; onPick: () => void }) {
+  const type = VEHICLE_TYPE_TEXT[car.vehicle_type];
+  const note = car.vehicle_type === "bike" ? type : T.battery(car.battery_pct);
+  return (
+    <li className="shrink-0 snap-start list-none">
+      <button
+        type="button"
+        aria-pressed={on}
+        aria-label={`${car.code}, ${type}${car.vehicle_type === "bike" ? "" : `, ${note}`}`}
+        onClick={onPick}
+        className={cn(
+          "flex w-[92px] cursor-pointer flex-col items-center rounded-xl px-1 pt-1.5 pb-2 lg:w-full",
+          on ? "bg-card shadow-[inset_0_0_0_2px_var(--color-ink)]" : "bg-mist hover:bg-line/60",
+        )}
+      >
+        <img
+          src={VEHICLE_PICTURE[car.vehicle_type]}
+          alt=""
+          draggable={false}
+          className="h-[62px] w-[80px] object-contain mix-blend-multiply"
+        />
+        <span className="mt-1 whitespace-nowrap font-semibold text-body-lg text-ink">
+          {car.code}
+        </span>
+        <span className="num whitespace-nowrap text-body-md text-ink-secondary">{note}</span>
+      </button>
+    </li>
   );
 }

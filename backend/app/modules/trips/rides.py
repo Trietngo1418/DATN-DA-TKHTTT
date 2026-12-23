@@ -45,7 +45,7 @@ from app.modules.catalog import repo as catalog_repo
 from app.modules.catalog import service as catalog_service
 from app.modules.catalog.models import Tariff
 from app.modules.catalog.pricing import Fare, compute_fare, select_tariff
-from app.modules.fleet import commands, device, parking, positions
+from app.modules.fleet import alerts, commands, device, parking, positions
 from app.modules.fleet import status as fleet_status
 from app.modules.fleet.models import Vehicle, VehicleCommand
 from app.modules.support import service as support
@@ -648,6 +648,7 @@ class CurrentTrip:
     destination_name: str | None
     route: list[tuple[float, float]] | None
     spot: Spot | None
+    out_of_zone: bool
 
 
 async def current(session: AsyncSession, user: CurrentUser) -> CurrentTrip:
@@ -682,6 +683,10 @@ async def current(session: AsyncSession, user: CurrentUser) -> CurrentTrip:
             destination_name=dest,
             route=await plan.route_line(session, trip),
             spot=await station_spot(session, pos[0], pos[1]) if pos else None,
+            out_of_zone=pos is not None
+            and await alerts.out_of_zone(
+                session, v.id, VehicleType(v.vehicle_type), pos[0], pos[1]
+            ),
         )
 
 

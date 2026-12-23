@@ -179,6 +179,10 @@ class CurrentTripOut(BaseModel):
     route: list[tuple[float, float]] | None = Field(description="Tuyến gợi ý [lon, lat], nếu có")
     off_route: bool
     destination_changed: bool = Field(description="Đã chọn hay đổi điểm đến giữa Chuyến")
+    out_of_zone: bool = Field(
+        description="Xe đang ngoài Vùng hoạt động của Loại xe: app nhắc người thuê quay lại, cùng "
+        "lúc web quản trị có Cảnh báo"
+    )
     estimated_fare: int | None = Field(
         default=None,
         description="Cước app báo trước lúc mở khóa; null khi không có tuyến hay đã đổi điểm đến",

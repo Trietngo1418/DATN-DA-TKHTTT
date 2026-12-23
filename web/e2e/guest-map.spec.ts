@@ -108,19 +108,22 @@ test.describe("FR-06, FR-07 màn đầu cho Khách", () => {
     await expect(page.locator("html")).toHaveAttribute("data-map-idle", "1", { timeout: 30_000 });
   });
 
-  test("hỏi nơi đến, ghi rõ lấy xe ở bãi nào và còn mấy xe", async ({ page }) => {
+  test("hỏi nơi đến, thấy bãi lấy xe và từng xe ở đó", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "Bạn muốn đi đâu?" })).toBeVisible();
-    await expect(page.getByText("Lấy xe ở bãi tòa N1 · còn 2 xe")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Bãi tòa N1" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /N-07.*70%/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /N-11/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Giảng đường/ })).toContainText("500 m");
   });
 
   test("đổi bãi lấy xe thì danh sách nơi đến đổi theo", async ({ page }) => {
-    await page.getByRole("button", { name: "Đổi bãi lấy xe" }).click();
+    await page.getByRole("button", { name: "Đổi bãi" }).click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: /Giảng đường/ })
       .click();
-    await expect(page.getByText("Lấy xe ở bãi giảng đường · còn 1 xe")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Bãi giảng đường" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /N-05.*82%/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Tòa N1/ })).toBeVisible();
   });
 

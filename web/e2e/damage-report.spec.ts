@@ -88,6 +88,6 @@ test("xe có Báo hỏng nhẹ vẫn chọn được, bước chọn xe ghi rõ 
   await page.goto("/app/di/st-2");
   await expect(page.getByText("Xe có lỗi nhẹ đang chờ sửa: phanh. Xe vẫn đi được.")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: isLaptop(page) ? "Nhập mã xe" : "Quét để mở khóa" }),
+    page.getByRole("button", { name: isLaptop(page) ? "Mở khóa N-05" : "Quét để mở khóa" }),
   ).toBeEnabled();
 });

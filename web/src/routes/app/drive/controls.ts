@@ -45,6 +45,8 @@ export const newControls = (): Controls => ({
 
 /** Trạng thái đọc ra cho HUD và đường gửi (ghi mỗi khung hình). */
 export type Live = {
+  /** Cao độ mặt đường dưới xe (m). */
+  y?: number;
   state: DriveState;
   fps: number;
   /** Đường xe đi được tới bãi đang chỉ, cảnh 3D tự tìm; null là chưa có. */

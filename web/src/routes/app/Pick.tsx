@@ -55,12 +55,8 @@ import { RideShell } from "./RideShell";
 import { topupAmountPath, useUnlockFlow, withCode } from "./UnlockDialogs";
 import { useArrive } from "./useArrive";
 import { useHoldCountdown } from "./useHoldCountdown";
+import { VEHICLE_PICTURE } from "./vehicleModel";
 
-const PICTURE: Record<VehicleType, string> = {
-  e_scooter: "/images/xe/e_scooter-gon.webp",
-  e_bike: "/images/xe/e_bike-gon.webp",
-  bike: "/images/xe/bike-gon.webp",
-};
 const NO_VEHICLES: never[] = [];
 
 /** "22 km" cho pin: quãng còn đi được là ước tính, không cần số lẻ. */
@@ -93,6 +89,8 @@ function Pick({ renter }: { renter: boolean }) {
   const only = hold?.vehicle_code ?? scanned;
   const onlyVehicle = usePublicVehicle(only ?? "").data ?? null;
   const heldThis = !!hold;
+  // Bấm chọn ở danh sách xe của bãi: chiếc đó thay cho chiếc pin nhiều nhất cùng loại.
+  const picked = normalizeVehicleCode(params.get("chon") ?? "");
 
   const origin = useMemo(
     () =>
@@ -121,11 +119,13 @@ function Pick({ renter }: { renter: boolean }) {
             ? onlyVehicle
             : null
           : origin
-            ? bestVehicle(free, origin.id, t)
+            ? (free.find(
+                (v) => v.code === picked && v.vehicle_type === t && v.station_id === origin.id,
+              ) ?? bestVehicle(free, origin.id, t))
             : null,
       ]),
     ) as Record<VehicleType, FreeVehicle | null>;
-  }, [map.data, only, onlyVehicle, origin]);
+  }, [map.data, only, onlyVehicle, origin, picked]);
   const shown = only ? VEHICLE_TYPES.filter((t) => cars[t]) : VEHICLE_TYPES;
   const blocked = (t: VehicleType): string | null => {
     const v = cars[t];
@@ -136,7 +136,8 @@ function Pick({ renter }: { renter: boolean }) {
     return null;
   };
   const [wanted, setWanted] = useState<VehicleType | null>(null);
-  const type = wanted && !blocked(wanted) ? wanted : (shown.find((t) => !blocked(t)) ?? null);
+  const first = wanted ?? shown.find((t) => picked && cars[t]?.code === picked) ?? null;
+  const type = first && !blocked(first) ? first : (shown.find((t) => !blocked(t)) ?? null);
   const car = type ? cars[type] : null;
 
   // Cước: Người thuê lấy số server tính cho từng xe; Khách tính từ Bảng giá sinh viên.
@@ -208,7 +209,11 @@ function Pick({ renter }: { renter: boolean }) {
     unlock.check(code, batteryPct);
   }
 
-  const back = homePath({ from: only ? null : from, xe: heldThis ? null : scanned });
+  const back = homePath({
+    from: only ? null : from,
+    xe: heldThis ? null : scanned,
+    pick: only ? null : picked,
+  });
   if (map.data && !dest) return <Navigate to={APP_PATHS.map} replace />;
 
   const damage = damageList(car?.damage_notes, DAMAGE_CARD_TEXT.kinds);
@@ -255,17 +260,13 @@ function Pick({ renter }: { renter: boolean }) {
       >
         {UNLOCK_TEXT.scan}
       </Button>
-      {/* Laptop không quét được: xe đang giữ thì mở luôn, còn lại gõ mã in trên xe. */}
+      {/* Laptop không có máy ảnh sau để quét: đã chọn xe nào trên màn thì mở khóa đúng chiếc đó. */}
       <Button
         className="hidden w-full lg:inline-flex"
         disabled={!online || unlock.pending}
-        onClick={() => (heldThis ? unlockNow(car.code, car.battery_pct) : unlock.enterCode())}
+        onClick={() => unlockNow(car.code, car.battery_pct)}
       >
-        {unlock.pending
-          ? UNLOCK_TEXT.checking
-          : heldThis
-            ? withCode(UNLOCK_TEXT.unlock(car.code), car.code)
-            : UNLOCK_TEXT.codeTitle}
+        {unlock.pending ? UNLOCK_TEXT.checking : withCode(UNLOCK_TEXT.unlock(car.code), car.code)}
       </Button>
     </>
   );
@@ -480,7 +481,7 @@ function VehicleOption({
         className="sr-only"
       />
       <img
-        src={PICTURE[type]}
+        src={VEHICLE_PICTURE[type]}
         alt=""
         draggable={false}
         className={cn("h-[76px] w-[84px] object-contain", reason && "opacity-40 grayscale")}

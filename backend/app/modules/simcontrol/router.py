@@ -215,6 +215,14 @@ SESSION_ID = Field(
 )
 
 
+class WalkerPose(BaseModel):
+    """Người lái đã xuống xe, đang đi bộ quanh xe."""
+
+    lon: float = Field(ge=-180, le=180)
+    lat: float = Field(ge=-90, le=90)
+    heading: float = Field(ge=0, le=360, description="Hướng nhìn, độ theo chiều kim đồng hồ từ bắc")
+
+
 class DriveFrameIn(BaseModel):
     session_id: str = SESSION_ID
     lon: float = Field(ge=-180, le=180)
@@ -236,11 +244,30 @@ class DriveFrameIn(BaseModel):
         max_length=3,
         description="Mã từng sự kiện, cùng thứ tự: khung gửi lại không tính hai lần",
     )
+    walker: WalkerPose | None = None
+    waves: int = Field(default=0, ge=0, le=100_000, description="Số lần đã vẫy tay trong phiên")
+
+
+class OtherDriverOut(BaseModel):
+    """Một người khác đang lái ở Cơ sở N, chỉ có mã Xe."""
+
+    vehicle_code: str
+    lon: float
+    lat: float
+    heading: float
+    speed_kmh: float
+    tilt_deg: float
+    walker: WalkerPose | None = None
+    waves: int
+    age_ms: int = Field(description="Tư thế này máy chủ nhận cách đây bao lâu")
 
 
 class DriveAckOut(BaseModel):
     accepted: bool = Field(
         description="Khung lái: False khi khung bị bỏ (quá sát khung trước, vị trí nhảy quá xa)"
+    )
+    others: list[OtherDriverOut] = Field(
+        default_factory=list, description="Những người khác đang lái, để vẽ trong cảnh 3D"
     )
 
 
@@ -263,6 +290,10 @@ class DriveInfoOut(BaseModel):
     lon: float | None
     lat: float | None
     in_area: bool = Field(description="Xe đang ở Cơ sở N (lái thử chỉ ở Cơ sở N)")
+    zone: list[list[tuple[float, float]]] = Field(
+        description="Biên Vùng hoạt động của scooter, từng mảnh [lon, lat]: màn lái nhắc ngay khi "
+        "xe ra ngoài và chỉ đường quay lại"
+    )
     speed_limit_kmh: int = Field(description="Giới hạn tốc độ scooter điện (cấu hình)")
     hard_brake_ms2: float = Field(description="Ngưỡng phanh gấp, gia tốc dọc âm (m/s²)")
     hard_accel_ms2: float = Field(description="Ngưỡng tăng tốc gấp (m/s²)")
@@ -291,6 +322,7 @@ async def drive_info(session: SessionDep, user: Driver) -> DriveInfoOut:
         lon=i.lon,
         lat=i.lat,
         in_area=i.in_area,
+        zone=i.zone,
         speed_limit_kmh=i.speed_limit_kmh,
         hard_brake_ms2=i.hard_brake_ms2,
         hard_accel_ms2=i.hard_accel_ms2,
@@ -312,6 +344,23 @@ async def drive_info(session: SessionDep, user: Driver) -> DriveInfoOut:
     )
 
 
+def _other(o: drive.Other) -> OtherDriverOut:
+    p = o.pose
+    return OtherDriverOut(
+        vehicle_code=o.code,
+        lon=p.lon,
+        lat=p.lat,
+        heading=p.heading,
+        speed_kmh=p.speed_kmh,
+        tilt_deg=p.tilt_deg,
+        walker=WalkerPose(lon=p.walker[0], lat=p.walker[1], heading=p.walker[2])
+        if p.walker
+        else None,
+        waves=p.waves,
+        age_ms=o.age_ms,
+    )
+
+
 @renter.post(
     "/start",
     response_model=DriveAckOut,
@@ -330,9 +379,11 @@ async def drive_start(body: DriveSessionIn, session: SessionDep, user: Driver) -
     summary="Một khung lái: Xe ảo gửi bản tin như cảm biến đọc được",
 )
 async def drive_frame(body: DriveFrameIn, session: SessionDep, user: Driver) -> DriveAckOut:
+    code = await drive.my_vehicle(session, user.id)
+    w = body.walker
     ok = await drive.send_frame(
         session,
-        await drive.my_vehicle(session, user.id),
+        code,
         drive.Frame(
             lon=body.lon,
             lat=body.lat,
@@ -343,11 +394,13 @@ async def drive_frame(body: DriveFrameIn, session: SessionDep, user: Driver) -> 
             tilt_deg=body.tilt_deg,
             events=tuple(dict.fromkeys(body.events)),
             event_ids=tuple(body.event_ids),
+            walker=(w.lon, w.lat, w.heading) if w else None,
+            waves=body.waves,
         ),
         user.id,
         body.session_id,
     )
-    return DriveAckOut(accepted=ok)
+    return DriveAckOut(accepted=ok, others=[_other(o) for o in drive.others(code)])
 
 
 @renter.post(

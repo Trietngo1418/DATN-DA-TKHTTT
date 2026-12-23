@@ -99,6 +99,33 @@ def test_thong_tin_man_lai_theo_chuyen_dang_mo(run_db) -> None:
     assert out["far"].status_code == 200 and out["far"].json()["in_area"] is False
 
 
+def test_nguoi_thue_cung_biet_xe_ra_khoi_vung(run_db) -> None:
+    """Web quản trị báo ra khỏi vùng thì app người thuê cũng phải báo (23/12)."""
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        c = await _codes(sm)
+        u = await make_user(sm, "lai@st.ueh.edu.vn")
+        await _open_trip(sm, u, c["scooter"])
+        tok = bearer(u)
+        async with client_for(sm) as h:
+            info = (await h.get(INFO, headers=tok)).json()
+            inside = (await h.get("/api/v1/me/trips/current", headers=tok)).json()
+            async with sm() as s, s.begin():
+                await s.execute(
+                    update(Vehicle)
+                    .where(Vehicle.code == c["scooter"])
+                    .values(last_location=func.ST_GeogFromText("POINT(106.66 10.72)"))
+                )
+            outside = (await h.get("/api/v1/me/trips/current", headers=tok)).json()
+        return info, inside, outside
+
+    info, inside, outside = run_db(body)
+    assert info["zone"] and all(r[0] == r[-1] and len(r) >= 4 for r in info["zone"])
+    assert inside["out_of_zone"] is False
+    assert outside["out_of_zone"] is True
+
+
 def test_khung_lai_chuyen_qua_mqtt_dung_ma_thiet_bi(run_db, fake_clock) -> None:
     rec = mqtt_port.RecordingPublisher()
     mqtt_port.set_publisher(rec)
@@ -139,10 +166,13 @@ def test_khung_lai_chuyen_qua_mqtt_dung_ma_thiet_bi(run_db, fake_clock) -> None:
 
     code, dev, pos, out = run_db(body)
     assert out["start"].status_code == 202, out["start"].text
-    assert out["first"].status_code == 202 and out["first"].json() == {"accepted": True}
-    assert out["fast"].json() == {"accepted": False}
-    assert out["event"].json() == {"accepted": True}
-    assert out["later"].json() == {"accepted": True}
+    assert out["first"].status_code == 202 and out["first"].json() == {
+        "accepted": True,
+        "others": [],
+    }
+    assert out["fast"].json() == {"accepted": False, "others": []}
+    assert out["event"].json() == {"accepted": True, "others": []}
+    assert out["later"].json() == {"accepted": True, "others": []}
     assert out["outside"].status_code == 422
     assert out["outside"].json()["error"]["code"] == "DRIVE_OUT_OF_AREA"
     assert out["bad_event"].status_code == 422 and out["tilt"].status_code == 422
@@ -243,15 +273,15 @@ def test_mot_phien_moi_chuyen_bo_khung_nhay_va_su_kien_day(run_db, fake_clock) -
         return out
 
     out = run_db(body)
-    assert out["a"].json() == {"accepted": True}
+    assert out["a"].json() == {"accepted": True, "others": []}
     for k in ("other_tab", "other_start", "other_end", "old_end"):
         assert out[k].status_code == 409, k
         assert out[k].json()["error"]["code"] == "DRIVE_BUSY"
-    assert out["jump"].json() == {"accepted": False}
-    assert out["e1"].json() == {"accepted": True}
-    assert out["e2"].json() == {"accepted": True}
-    assert out["takeover_far"].json() == {"accepted": False}
-    assert out["takeover"].json() == {"accepted": True}
+    assert out["jump"].json() == {"accepted": False, "others": []}
+    assert out["e1"].json() == {"accepted": True, "others": []}
+    assert out["e2"].json() == {"accepted": True, "others": []}
+    assert out["takeover_far"].json() == {"accepted": False, "others": []}
+    assert out["takeover"].json() == {"accepted": True, "others": []}
     events = [m.json()["frame"]["events"] for m in rec.on(drive.DRIVE_TOPIC)]
     # Phanh gấp thứ hai sau 0,25 giây bị gạt, đổ vẫn đi; sau 1 giây phanh gấp lại được báo.
     assert events == [[], ["hard_brake"], ["fall"], ["hard_brake"], []]
@@ -283,7 +313,10 @@ def test_su_kien_gui_lai_khong_tinh_hai_lan_va_khung_tre_khong_mo_lai_phien(
             return late, await h.post(FRAME, json=frame(), headers=a)
 
     late, resumed = run_db(body)
-    assert late.json() == {"accepted": False} and resumed.json() == {"accepted": True}
+    assert late.json() == {"accepted": False, "others": []} and resumed.json() == {
+        "accepted": True,
+        "others": [],
+    }
     events = [m.json()["frame"]["events"] for m in rec.on(drive.DRIVE_TOPIC)]
     assert events == [["hard_brake"], [], ["hard_brake"], []]
 
@@ -318,3 +351,56 @@ def test_khong_lai_xe_bao_tri_hay_khi_het_chuyen(run_db) -> None:
     assert out["fixed_info"].json()["blocked"] == "DRIVE_MAINTENANCE"
     assert out["over"].status_code == 404
     assert rec.on(drive.DRIVE_TOPIC) == []
+
+
+def test_lai_chung_thay_nguoi_khac_khong_lo_ten(run_db, fake_clock) -> None:
+    mqtt_port.set_publisher(mqtt_port.RecordingPublisher())
+
+    async def body(sm):
+        await seed_all(sm, KEY)
+        a = await make_user(sm, "a@st.ueh.edu.vn")
+        b = await make_user(sm, "b@st.ueh.edu.vn")
+        async with sm() as s:
+            rows = await s.execute(
+                select(Vehicle.code)
+                .where(Vehicle.vehicle_type == "e_scooter", Vehicle.code.like("N-%"))
+                .order_by(Vehicle.code)
+                .limit(2)
+            )
+            one, two = rows.scalars().all()
+        await _open_trip(sm, a, one)
+        await _open_trip(sm, b, two)
+        out = {}
+        async with client_for(sm) as h:
+            fake_clock.advance(timedelta(seconds=30))
+            out["alone"] = await h.post(FRAME, json=frame(), headers=bearer(a))
+            fake_clock.advance(timedelta(milliseconds=120))
+            walker = {"lon": N[0], "lat": N[1], "heading": 30}
+            out["b"] = await h.post(
+                FRAME,
+                json=frame(session_id="phien-lai-0002", heading=45, walker=walker, waves=2),
+                headers=bearer(b),
+            )
+            fake_clock.advance(timedelta(milliseconds=250))
+            out["a"] = await h.post(FRAME, json=frame(), headers=bearer(a))
+            # B im quá lâu thì A thôi thấy.
+            fake_clock.advance(drive.OTHERS_TTL)
+            out["gone"] = await h.post(FRAME, json=frame(), headers=bearer(a))
+        return one, two, {k: r.json() for k, r in out.items()}
+
+    one, two, out = run_db(body)
+    assert out["alone"]["others"] == []
+    assert [o["vehicle_code"] for o in out["b"]["others"]] == [one]
+    [seen] = out["a"]["others"]
+    assert seen == {
+        "vehicle_code": two,
+        "lon": N[0],
+        "lat": N[1],
+        "heading": 45,
+        "speed_kmh": 12.5,
+        "tilt_deg": 5,
+        "walker": {"lon": N[0], "lat": N[1], "heading": 30},
+        "waves": 2,
+        "age_ms": 250,
+    }
+    assert out["gone"]["others"] == []

@@ -209,6 +209,14 @@ if (import.meta.env.DEV) {
       lazy: () => import("./routes/dev/MapDemo").then((m) => ({ Component: m.default })),
     },
     {
+      path: "/dev/va-cham",
+      lazy: () => import("./routes/dev/VaCham").then((m) => ({ Component: m.default })),
+    },
+    {
+      path: "/dev/nhan-vat",
+      lazy: () => import("./routes/dev/NhanVat").then((m) => ({ Component: m.default })),
+    },
+    {
       path: "/dev/mo-hinh",
       lazy: () => import("./routes/dev/ModelDemo").then((m) => ({ Component: m.default })),
     },

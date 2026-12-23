@@ -135,6 +135,8 @@ const STAND_S = 0.6;
 /** Đâm tường từ tốc độ này (m/s, 8 km/h) là phanh gấp; gia tốc báo về kẹp ở 2 g. */
 export const CRASH_MS = 8 / 3.6;
 const CRASH_AX = 2 * G;
+/** Côsin góc giữa hướng xe và hướng tường đẩy lại, từ mức này là đâm thẳng (khoảng 25°). */
+const HEAD_ON = 0.9;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const toward = (from: number, to: number, step: number) =>
@@ -180,6 +182,11 @@ export function easeFall(p: number): number {
 
 export type Probe = (from: { x: number; z: number }, to: { x: number; z: number }) => boolean;
 
+/** Thân xe sau khi bị vật cản đẩy ra; `stuck` là kẹt giữa hai vật, không còn chỗ. */
+export type Shove = { x: number; z: number; yaw: number; stuck: boolean };
+/** Đặt thân xe vào (x, z, yaw): chạm vật cản thì trả chỗ bị đẩy ra, không chạm thì null. */
+export type Push = (x: number, z: number, yaw: number) => Shove | null;
+
 export type StepResult = { state: DriveState; events: DriveEvent[]; blocked: boolean };
 
 /** Một bước thời gian `dt` (s). `probe` trả false khi chỗ tới không chạy được (nước, tường, ngoài bản đồ). */
@@ -189,6 +196,7 @@ export function step(
   dt: number,
   limits: Limits,
   probe: Probe = () => true,
+  push: Push = () => null,
 ): StepResult {
   const s: DriveState = { ...prev, t: prev.t + dt };
   const events: DriveEvent[] = [];
@@ -241,14 +249,28 @@ export function step(
     Math.abs(want) >= Math.abs(s.steer);
   s.steer = toward(s.steer, want, (outward ? STEER_IN : STEER_OUT) * dt);
   const k = s.steer * maxCurve(Math.abs(v));
-  const yaw = s.yaw + v * k * dt;
-  const nx = s.x + Math.cos(yaw) * v * dt;
-  const nz = s.z - Math.sin(yaw) * v * dt;
+  let yaw = s.yaw + v * k * dt;
+  let nx = s.x + Math.cos(yaw) * v * dt;
+  let nz = s.z - Math.sin(yaw) * v * dt;
   let blocked = false;
   let crash = false;
-  if (v !== 0 && !probe({ x: s.x, z: s.z }, { x: nx, z: nz })) {
-    // Chạm tường, mép nước, mép bản đồ: dừng lại tại chỗ. Chạm nhẹ coi như dừng êm.
+  const hit = v !== 0 ? push(nx, nz, yaw) : null;
+  // Phần quãng đường bị vật cản đẩy ngược lại: 1 là đâm thẳng, gần 0 là quệt dọc tường.
+  let lost = 0;
+  if (hit) {
+    const back = (hit.x - nx) * Math.cos(yaw) - (hit.z - nz) * Math.sin(yaw);
+    lost = clamp(-back / (v * dt), 0, 1);
+    // Tường đẩy gần như ngược hướng xe là đâm thẳng, dù bước này mới chạm một phần.
+    const shoved = Math.hypot(hit.x - nx, hit.z - nz);
+    if (shoved > 1e-6 && Math.abs(back) / shoved > HEAD_ON && back * v < 0) lost = 1;
+    nx = hit.x;
+    nz = hit.z;
+    yaw = hit.yaw;
+  }
+  if (v !== 0 && (hit?.stuck || lost > 0.9 || !probe({ x: s.x, z: s.z }, { x: nx, z: nz }))) {
+    // Đâm thẳng tường, mép nước, mép bản đồ: dừng lại tại chỗ. Chạm nhẹ coi như dừng êm.
     blocked = true;
+    if (hit) yaw = s.yaw;
     crash = v >= CRASH_MS && !lying && s.fall === 0;
     realAx = crash ? -Math.min(v / dt, CRASH_AX) : 0;
     s.v = 0;
@@ -256,6 +278,12 @@ export function step(
   } else {
     s.x = nx;
     s.z = nz;
+    if (lost > 0) {
+      // Quệt: mất phần vận tốc đâm vào tường. Cảm biến chỉ ghi nhận như một lần phanh thường.
+      s.v = v * (1 - lost);
+      s.ax = Math.min(s.ax, 0);
+      realAx = Math.max(realAx, -BRAKE);
+    }
   }
   s.yaw = yaw;
   s.ay = blocked ? 0 : v * v * k;
