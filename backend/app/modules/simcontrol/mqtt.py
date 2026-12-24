@@ -94,7 +94,10 @@ def install(bridge: MqttBridge, sm: async_sessionmaker[AsyncSession]) -> None:
 
     def jump_scale(v: Vehicle) -> int:
         # Xe ảo đang tua nhanh đi xa gấp `pace` lần mỗi giây thật: nới ngưỡng nhảy GPS tương ứng.
-        return service.pace_of(v.code) if v.is_simulated else 1
+        if not v.is_simulated:
+            return 1
+        # Người thuê đang tự lái: khung qua mạng tới không đều, hai bản tin có lúc cách nhau xa hơn.
+        return max(service.pace_of(v.code), 2 if drive.being_driven(v.code) else 1)
 
     rides.set_jump_scale(jump_scale)
     _unsubscribe = [

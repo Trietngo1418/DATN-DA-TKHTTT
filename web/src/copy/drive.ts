@@ -15,6 +15,8 @@ export const DRIVE_TEXT = {
   keys: {
     throttle: "Ga",
     pedal: "Đạp",
+    /** Đạp hết sức: xe đạp chạy quá tốc độ được, không có ngưỡng tăng tốc gấp. */
+    sprint: "Đạp mạnh",
     brake: "Phanh, lùi",
     steer: "Lái",
     stand: "Dựng xe",

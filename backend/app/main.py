@@ -22,6 +22,7 @@ from app.core.sse import StreamPrincipal, build_stream_router
 from app.core.sse import hub as sse_hub
 from app.core.sse_events import install_openapi as install_sse_openapi
 from app.jobs import registry as job_registry
+from app.ml import live as ml_live
 from app.ml.api import public as ml_public
 from app.ml.api import staff as ml_staff
 from app.modules.accounts.router import auth as accounts_auth
@@ -138,11 +139,14 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     stop_complaint_ai = complaint_ai.install()
     # AI phân loại ảnh Báo hỏng chạy nền sau khi Người thuê gửi phiếu (story 9.3).
     stop_damage_ai = damage_ai.install()
+    # Xe vừa đổ thì học máy chấm ngay, không chờ lượt quét mỗi phút (FR-44).
+    stop_fall_watch = ml_live.install()
     try:
         # Cổng nội bộ cho EMQX, bộ nhận MQTT, lịch chạy (story 3.2); mỗi phần tự bỏ qua khi tắt.
         async with internal.serve(), app_mqtt.run(), job_registry.run():
             yield
     finally:
+        stop_fall_watch()
         stop_complaint_ai()
         await complaint_ai.shutdown()
         stop_damage_ai()

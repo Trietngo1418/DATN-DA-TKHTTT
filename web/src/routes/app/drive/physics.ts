@@ -2,8 +2,9 @@
 // Cảnh dùng hệ của geo.ts: x đông, z nam (m). `yaw` quanh trục đứng, 0 là đầu xe hướng +X như mô hình,
 // dương là rẽ trái (đầu xe quay về −Z, phía bắc, khi đang hướng đông).
 //
-// - Ga thường không vượt ngưỡng tăng tốc gấp; giữ Shift khi ga là vặn hết ga, từ chỗ đứng hay đi chậm
-//   thì vượt ngưỡng. Phanh thường dưới ngưỡng phanh gấp; Space là bóp phanh hết cỡ.
+// - Ga thường không vượt ngưỡng tăng tốc gấp và chỉ lên tới tốc độ được phép (`cruiseKmh`). Vặn hết ga
+//   (Shift, hay đẩy cần lên hết) thì vượt ngưỡng khi đi chậm, và chạy quá tốc độ cho phép tới `maxKmh`.
+//   Phanh thường dưới ngưỡng phanh gấp; Space hay kéo cần xuống hết là bóp phanh hết cỡ.
 // - Lái: độ cong quỹ đạo theo tay lái, giảm dần khi chạy nhanh. Gia tốc ngang v²·k quyết góc nghiêng
 //   (nghiêng để cân bằng: atan(a/g)); góc nghiêng theo kịp sau khoảng 0,2 giây.
 // - Đổ: góc nghiêng vượt ngưỡng đổ của hệ thống liền 0,12 giây. Xe nằm xuống phía đang nghiêng, trượt
@@ -17,8 +18,10 @@ export const G = 9.81;
 export type DriveEvent = "hard_brake" | "hard_accel" | "fall";
 
 export type Limits = {
-  /** Tốc độ tối đa (km/h). */
+  /** Tốc độ tối đa của xe khi vặn hết ga (km/h). */
   maxKmh: number;
+  /** Ga thường chỉ lên tới đây (km/h), ngay dưới tốc độ được phép; bỏ trống là `maxKmh`. */
+  cruiseKmh?: number;
   /** Ngưỡng phanh gấp, gia tốc dọc âm (m/s²). */
   hardBrake: number;
   /** Ngưỡng tăng tốc gấp (m/s²). */
@@ -117,7 +120,7 @@ export function initialState(x: number, z: number, yaw: number): DriveState {
 }
 
 // Ga, phanh (m/s²).
-export const THROTTLE = 2.2;
+export const THROTTLE = 2.6;
 export const BOOST = 5.6;
 export const BRAKE = 3.2;
 export const PANIC = 8.2;
@@ -216,6 +219,8 @@ export function step(
   const s: DriveState = { ...prev, t: prev.t + dt };
   const events: DriveEvent[] = [];
   const vmax = limits.maxKmh / 3.6;
+  const cruise = Math.min(vmax, (limits.cruiseKmh ?? limits.maxKmh) / 3.6);
+  const coast = -(ROLL + DRAG * s.v * s.v);
   const lying = s.down !== 0;
   if (s.down === 0 && s.fall > 0) s.fall = Math.max(0, s.fall - dt / STAND_S);
   if (lying) s.fall = Math.min(1, s.fall + dt / FALL_S);
@@ -234,15 +239,16 @@ export function step(
   } else if (reversing) {
     cmd = s.v > -REVERSE_MS ? -REVERSE_ACC : 0;
   } else if (input.throttle && forward) {
-    const r = clamp(s.v / vmax, 0, 1);
+    const r = s.v / (input.boost ? vmax : cruise);
+    // Lực kéo giữ gần hết tới sát tốc độ đích; vừa thôi vặn hết ga thì xe trôi chậm lại về tốc độ thường.
     cmd = input.boost
-      ? (limits.feel?.boost ?? BOOST) * (1 - r * r)
-      : (limits.feel?.throttle ?? THROTTLE) * (1 - r);
+      ? (limits.feel?.boost ?? BOOST) * Math.max(0, 1 - r * r)
+      : Math.max(coast, (limits.feel?.throttle ?? THROTTLE) * (1 - r ** 4));
   } else if (s.v < 0) {
     // Hãm về đúng 0: để sót một tí vận tốc âm thì ga không ăn, xe đứng im luôn.
     cmd = REVERSE_ACC;
   } else {
-    cmd = s.v > 0 ? -(ROLL + DRAG * s.v * s.v) : 0;
+    cmd = s.v > 0 ? coast : 0;
   }
   s.ax = toward(s.ax, cmd, JERK * dt);
   let v = s.v + s.ax * dt;

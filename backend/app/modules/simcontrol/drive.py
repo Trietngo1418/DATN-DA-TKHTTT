@@ -15,7 +15,7 @@ dọc −6,5 / +4,5 m/s², cùng số với kịch bản của Trình giả lậ
 
 Phiên lái gắn với người lái (tài khoản và mã phiên trình duyệt tạo): người khác lái cùng Xe
 trong 10 giây sau khung cuối thì bị từ chối (mở game ở hai máy cùng lúc). Khung nhảy vị trí quá
-40 km/h bị bỏ; mỗi loại sự kiện tối đa một lần mỗi giây. Xe luôn là Xe của Chuyến đang mở của
+60 km/h bị bỏ; mỗi loại sự kiện tối đa một lần mỗi giây. Xe luôn là Xe của Chuyến đang mở của
 người gọi.
 
 Lái chung (23/12): mỗi khung trả về tư thế mới nhất của những người khác đang lái ở Cơ sở N, để
@@ -33,7 +33,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import clock
-from app.core.enums import AlertStatus, VehicleStatus, VehicleType
+from app.core.enums import AlertStatus, DrivingEventKind, VehicleStatus, VehicleType
 from app.core.errors import AppError
 from app.integrations import mqtt as mqtt_port
 from app.modules.catalog import service as catalog_service
@@ -63,10 +63,11 @@ CACHE_TTL = timedelta(seconds=15)
 EARTH_M = 6_371_008.8
 # Người khác lái cùng Xe trong mốc này sau khung cuối của phiên đang có thì bị từ chối.
 BUSY_TTL = timedelta(seconds=10)
-# Khung suy ra tốc độ quá mốc này so với khung nhận trước bị bỏ (cùng mốc nhảy GPS của scooter).
-JUMP_KMH = 40.0
+# Khung suy ra tốc độ quá mốc này so với khung nhận trước bị bỏ (mọi xe lái được đều chậm hơn).
+JUMP_KMH = 60.0
 JUMP_MIN_DT_S = 0.25
-JUMP_SLACK_M = 1.0
+# Mạng khựng rồi khung dồn tới sát nhau: xe chạy hết tốc độ vẫn không bị coi là nhảy.
+JUMP_SLACK_M = 12.0
 # Mỗi loại sự kiện tối đa một lần trong mốc này.
 EVENT_GAP = timedelta(seconds=1)
 # Khung đầu của phiên phải ở gần chỗ Xe báo lần cuối: không dịch thẳng Xe vào bãi được.
@@ -366,7 +367,7 @@ async def info(session: AsyncSession, vehicle_code: str, renter: uuid.UUID) -> D
         hard_brake_ms2=HARD_BRAKE_MS2,
         hard_accel_ms2=HARD_ACCEL_MS2,
         fall_tilt_deg=await fall_tilt_deg(session),
-        weights={k: weights.get(k, 0) for k in DRIVE_EVENTS},
+        weights={k: weights.get(k, 0) for k in (*DRIVE_EVENTS, DrivingEventKind.OVERSPEED)},
         trip=score,
         open_alerts=list(dict.fromkeys(alerts)),
         driving="manual" in service.current_status().active.get(v.code, []),

@@ -1,6 +1,6 @@
-// Điều khiển cảm ứng của màn lái: cần lái trượt ngang (tay trái), ga và phanh (tay phải), cần đi bộ. Mỗi nút
-// giữ con trỏ riêng nên bấm được nhiều ngón cùng lúc. Kéo ga hay phanh lên trên là vặn hết cỡ.
-import { type PointerEvent, type ReactNode, type RefObject, useRef, useState } from "react";
+// Điều khiển cảm ứng của màn lái: cần lái trượt ngang (tay trái), cần ga phanh (tay phải), cần đi bộ. Mỗi cần
+// giữ con trỏ riêng nên hai tay bấm được cùng lúc.
+import { type PointerEvent, type RefObject, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { Controls } from "./controls";
 
@@ -71,50 +71,81 @@ function Chevron({ className }: { className?: string }) {
   );
 }
 
-/** Ga hoặc phanh: giữ là chạy, kéo ngón lên 34px là hết cỡ. */
-export function HoldPad({
-  label,
-  big,
-  onHold,
-  children,
+export type Grip = "off" | "full" | "go" | "brake" | "panic";
+/** Mốc giữa cần (0 trên cùng, 1 dưới cùng) chia bốn nấc. */
+const FULL_TO = 0.27;
+const GO_TO = 0.56;
+const BRAKE_TO = 0.78;
+
+export const gripAt = (at: number): Exclude<Grip, "off"> =>
+  at < FULL_TO ? "full" : at < GO_TO ? "go" : at < BRAKE_TO ? "brake" : "panic";
+
+/**
+ * Ga và phanh trên một cần đứng, một ngón cái làm hết: đẩy lên là ga, lên hết là vặn hết ga; kéo xuống là phanh,
+ * xuống hết là bóp phanh hết cỡ. Từ hết ga gạt thẳng xuống phanh gấp, không phải nhấc tay tìm nút khác.
+ */
+export function GripPad({
+  labels,
+  onGrip,
 }: {
-  label: string;
-  big?: boolean;
-  onHold: (on: boolean, full: boolean) => void;
-  children: ReactNode;
+  labels: Record<Exclude<Grip, "off">, string>;
+  onGrip: (g: Grip) => void;
 }) {
-  const from = useRef(0);
-  const [state, setState] = useState<"off" | "on" | "full">("off");
-  const set = (s: "off" | "on" | "full") => {
-    if (s === state) return;
-    setState(s);
-    onHold(s !== "off", s === "full");
+  const [grip, setGrip] = useState<Grip>("off");
+  const finger = useRef<number | null>(null);
+  const set = (g: Grip) => {
+    if (g === grip) return;
+    setGrip(g);
+    onGrip(g);
+    if (g === "full" || g === "panic") navigator.vibrate?.(15);
   };
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const b = e.currentTarget.getBoundingClientRect();
+    set(gripAt((e.clientY - b.top) / b.height));
+  };
+  const up = (e: PointerEvent<HTMLDivElement>) => {
+    if (finger.current !== e.pointerId) return;
+    finger.current = null;
+    set("off");
+  };
+  const zone = (g: Exclude<Grip, "off">, size: string, on: string) => (
+    <span
+      data-grip={g}
+      className={cn(
+        "flex items-center justify-center px-2 text-center font-semibold leading-tight",
+        g === "full" || g === "panic" ? "text-[13px]" : "text-body-lg",
+        size,
+        grip === g ? on : "text-ink",
+      )}
+    >
+      {labels[g]}
+    </span>
+  );
   return (
-    <button
-      type="button"
-      aria-label={label}
+    <div
+      role="application"
+      aria-label={`${labels.go}, ${labels.brake}`}
       className={cn(
         PAD,
-        "flex flex-col items-center justify-center rounded-full font-semibold text-body-md",
-        big ? "size-[104px]" : "size-[80px]",
-        state !== "off" && "bg-ink text-card",
-        state === "full" && "ring-4 ring-yellow",
+        "flex h-[248px] w-[112px] flex-col overflow-hidden rounded-[36px] [@media(max-height:360px)]:h-[212px]",
       )}
       onPointerDown={(e) => {
+        if (finger.current !== null) return;
+        finger.current = e.pointerId;
         e.currentTarget.setPointerCapture(e.pointerId);
-        from.current = e.clientY;
-        set("on");
+        move(e);
       }}
-      onPointerMove={(e) => {
-        if (state !== "off") set(from.current - e.clientY > 34 ? "full" : "on");
-      }}
-      onPointerUp={() => set("off")}
-      onPointerCancel={() => set("off")}
+      onPointerMove={(e) => (finger.current === e.pointerId ? move(e) : undefined)}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onLostPointerCapture={up}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {children}
-    </button>
+      {zone("full", "h-[27%] bg-yellow/50", "bg-yellow")}
+      {zone("go", "h-[29%]", "bg-ink text-card")}
+      {zone("brake", "h-[22%] border-ink/25 border-t-2", "bg-ink text-card")}
+      {zone("panic", "h-[22%] bg-yellow/50", "bg-yellow")}
+    </div>
   );
 }
 

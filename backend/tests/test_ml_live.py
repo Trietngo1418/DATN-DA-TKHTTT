@@ -1,6 +1,8 @@
 """Story 11.3: quãng đường còn đi được từ mô hình nạp sẵn (FR-45) và Isolation Forest chấm trong
 `alerts.scan` mở Cảnh báo qua `fleet.open_alert` (FR-44)."""
 
+import asyncio
+import json
 from collections.abc import Iterator
 from datetime import date, timedelta
 from pathlib import Path
@@ -9,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import select, update
 
-from app.core import clock
+from app.core import clock, events
 from app.core.config import get_settings
 from app.core.enums import UserRole
 from app.ml import live
@@ -18,13 +20,15 @@ from app.ml.models import MODELS
 from app.ml.models.remaining_range import predict_range_km
 from app.ml.runner import ML_SEED, run_model, shutdown_executor
 from app.modules.catalog.models import Tariff
-from app.modules.fleet import alerts
+from app.modules.fleet import alerts, device
 from app.modules.fleet.models import Alert, Telemetry, Vehicle
+from app.modules.fleet.mqtt import telemetry_handler
 from app.modules.trips.models import Trip
 from app.seed.catalog import seed_all
 from app.seed.history import DEFAULT_SEED, History, generate
 from app.seed.history_db import write_history
 from tests.authutil import client_for, make_user
+from tests.fleetutil import telemetry
 
 KEY = "k" * 64
 
@@ -168,12 +172,53 @@ def test_bat_thuong_mo_canh_bao_qua_open_alert(run_db, history: History, models_
     assert detail["score"] < detail["threshold"]
 
 
+@pytest.mark.req("FR-44")
+def test_xe_vua_do_mo_canh_bao_ngay_khong_cho_luot_quet(
+    run_db, history: History, models_dir: Path
+) -> None:
+    """Bản tin mang sự kiện đổ tới lúc xe mới nghiêng, bản tin sau mới nằm hẳn: Cảnh báo mở ngay ở
+    bản tin đó, không cần `alerts.scan` chạy."""
+
+    async def go(sm):
+        await _trained(sm, history, "anomaly")
+        off = live.install(lambda: sm)
+        opened = []
+        try:
+            async with sm() as s, s.begin():
+                v = (await s.execute(select(Vehicle).where(Vehicle.code == "N-09"))).scalar_one()
+                v.status = "available"
+                topic = device.telemetry_topic(v.device_code)
+            handler = telemetry_handler(sm)
+
+            async def send(tilt: float, kinds: list[str]) -> int:
+                body = json.loads(telemetry(clock.now()))
+                body["tilt_deg"] = tilt
+                body["events"] = [
+                    {"kind": k, "ts": body["ts"], "lat": 10.706, "lon": 106.6405} for k in kinds
+                ]
+                await handler(topic, json.dumps(body).encode())
+                await asyncio.gather(*list(events._tasks))
+                async with sm() as s:
+                    rows = await s.execute(select(Alert).where(Alert.kind == "fall"))
+                    return len(rows.all())
+
+            opened.append(await send(3.0, []))
+            await send(8.0, ["fall"])
+            opened.append(await send(85.0, []))
+            opened.append(await send(85.0, []))
+        finally:
+            off()
+        return opened
+
+    assert run_db(go) == [0, 1, 1]
+
+
 def test_chua_hoc_thi_khong_cham(run_db) -> None:
     async def go(sm):
         async with sm() as s, s.begin():
             return await live.anomaly_scan(s)
 
-    assert run_db(go) == 0
+    assert run_db(go) == set()
 
 
 def test_quang_duong_nhanh_bang_ham_goc(history: History) -> None:
@@ -301,4 +346,4 @@ def test_tep_mo_hinh_cu_thi_bo_qua(run_db, history: History, models_dir: Path) -
             del loaded.artifact["normal_p99"]
             return await live.anomaly_scan(s)
 
-    assert run_db(go) == 0
+    assert run_db(go) == set()

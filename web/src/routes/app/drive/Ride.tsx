@@ -42,8 +42,8 @@ import { Crowd } from "./crowd";
 import { Arrow, CIRCLE, EventFlash, HUD_CARD, KeyRows, Speed } from "./hud";
 import { idleCars, parkCars } from "./layout";
 import { DriveLink, type FrameBody, newSid, SEND_MS } from "./link";
-import { SPEC } from "./machine";
-import { HoldPad, LookLayer, SteerPad, WalkPad } from "./pads";
+import { SPEC, speeds } from "./machine";
+import { type Grip, GripPad, LookLayer, SteerPad, WalkPad } from "./pads";
 import { along } from "./path";
 import {
   compassHeading,
@@ -70,6 +70,10 @@ const INFO_MS = 2_000;
 const MAP_MS = 4_000;
 const FLASH_MS = 2_400;
 const HUD_MS = 50;
+/** Sau một sự kiện chừng này thì hỏi lại điểm: đủ để bản tin của xe đi tới máy chủ. */
+const SCORE_MS = 700;
+/** Vừa vượt giới hạn tốc độ: xe gửi bản tin mỗi giây, chờ qua một bản tin rồi hỏi. */
+const OVER_MS = 1_400;
 /** Đang chụp ảnh thì xe đứng yên: gửi thưa hơn chút, vẫn đủ dày để người lái cùng thấy mình đi bộ mượt. */
 const PHOTO_SEND_MS = 300;
 const CLOSE_SEND_M = 25;
@@ -234,7 +238,7 @@ export default function Ride() {
 
 /** Chờ bấm bắt đầu, đang lái, đang đi bộ chụp ảnh. */
 type Phase = "ready" | "drive" | "photo";
-type Flash = { id: number; kind: DriveEvent };
+type Flash = { id: number; kind: DriveEvent | "overspeed" };
 type Shot = {
   state: "checking" | "pass" | "fail" | "error";
   text: string | null;
@@ -302,8 +306,8 @@ function Game({
     return initialState(p.x, p.z, yawToward(p.x, p.z, to.x, to.z));
   });
   const [limits] = useState<Limits>(() => ({
-    // Dưới giới hạn tốc độ 1 km/h: màn lái chỉ tạo ba sự kiện phanh gấp, tăng tốc gấp, đổ.
-    maxKmh: Math.min(SPEC[trip.vehicle_type].topKmh, Math.max(5, info.speed_limit_kmh - 1)),
+    // Ga thường dừng ngay dưới giới hạn; vặn hết ga thì vượt được, máy chủ ghi quá tốc độ như xe thật.
+    ...speeds(trip.vehicle_type, info.speed_limit_kmh),
     feel: SPEC[trip.vehicle_type].feel,
     hardBrake: info.hard_brake_ms2,
     hardAccel: info.hard_accel_ms2,
@@ -367,17 +371,38 @@ function Game({
     };
   }, []);
 
-  const onEvent = useCallback(
-    (kind: DriveEvent) => {
-      link.event(kind);
-      void link.flush();
+  const flash = useCallback(
+    (kind: Flash["kind"]) => {
       navigator.vibrate?.(kind === "fall" ? [120, 60, 120] : 60);
       const id = performance.now();
       setFlashes((f) => [...f.filter((x) => x.kind !== kind), { id, kind }]);
       later(FLASH_MS, () => setFlashes((f) => f.filter((x) => x.id !== id)));
     },
-    [link, later],
+    [later],
   );
+  const qc = useQueryClient();
+  /** Điểm lái đổi ngay sau sự kiện, không chờ lượt hỏi đều đặn. */
+  const askScore = useCallback(
+    (ms: number) => later(ms, () => void qc.invalidateQueries({ queryKey: tripKeys.drive })),
+    [later, qc],
+  );
+  const onEvent = useCallback(
+    (kind: DriveEvent) => {
+      link.event(kind);
+      void link.flush();
+      flash(kind);
+      askScore(SCORE_MS);
+    },
+    [link, flash, askScore],
+  );
+  const onOver = useCallback(() => askScore(OVER_MS), [askScore]);
+  // Quá tốc độ do máy chủ tính từ bản tin của xe: máy chủ ghi thêm lần nào thì báo lần đó.
+  const speeding = info.trip?.counts.overspeed ?? 0;
+  const spedBefore = useRef(speeding);
+  useEffect(() => {
+    if (speeding > spedBefore.current && phase === "drive") flash("overspeed");
+    spedBefore.current = speeding;
+  }, [speeding, phase, flash]);
 
   useEffect(() => {
     crowd.onWave = (code) => {
@@ -737,7 +762,9 @@ function Game({
               running={phase === "drive"}
               rode={parked || trip.actual_m > RODE_M}
               start={start}
-              go={trip.vehicle_type === "bike" ? D.keys.pedal : D.keys.throttle}
+              pedals={trip.vehicle_type === "bike"}
+              limitKmh={info.speed_limit_kmh}
+              onOver={onOver}
               touch={touch}
               onExit={exit}
               onPark={park}
@@ -830,6 +857,8 @@ function Game({
 
 type HudState = {
   kmh: number;
+  /** Đang vượt giới hạn tốc độ của loại xe. */
+  over: boolean;
   down: boolean;
   canStand: boolean;
   left: number;
@@ -853,6 +882,7 @@ type HudState = {
 
 const HUD_IDLE: HudState = {
   kmh: 0,
+  over: false,
   down: false,
   canStand: false,
   left: 0,
@@ -911,7 +941,9 @@ function LiveHud({
   running,
   rode,
   start,
-  go,
+  pedals,
+  limitKmh,
+  onOver,
   touch,
   onExit,
   onPark,
@@ -932,8 +964,11 @@ function LiveHud({
   running: boolean;
   rode: boolean;
   start: DriveState;
-  /** Tên nút chạy tới: ga, hay đạp với xe đạp. */
-  go: string;
+  /** Xe đạp: chạy bằng sức người. */
+  pedals: boolean;
+  limitKmh: number;
+  /** Vừa vượt giới hạn tốc độ. */
+  onOver: () => void;
   touch: boolean;
   onExit: () => void;
   onPark: () => void;
@@ -945,6 +980,9 @@ function LiveHud({
   const [hud, setHud] = useState<HudState>(HUD_IDLE);
   const left = useRef(rode);
   if (rode) left.current = true;
+  const go = pedals ? D.keys.pedal : D.keys.throttle;
+  // Sức người đạp không tới ngưỡng tăng tốc gấp, chỉ chạy nhanh hơn.
+  const full = pedals ? D.keys.sprint : DRIVING_TEXT.kind.hard_accel;
   useEffect(() => {
     const read = () => {
       const s = live.current.state;
@@ -972,6 +1010,7 @@ function LiveHud({
         b.turn = turnTo(s, fit === "turn" ? { x: s.x + slot.dx, z: s.z + slot.dz } : slot);
       const next: HudState = {
         kmh: Math.round(Math.abs(s.v) * 3.6),
+        over: Math.abs(s.v) * 3.6 > limitKmh,
         down: s.down !== 0,
         canStand: link.canStand(),
         left: Math.round(b.left),
@@ -992,7 +1031,10 @@ function LiveHud({
     read();
     const timer = setInterval(read, HUD_MS);
     return () => clearInterval(timer);
-  }, [live, link, lots, zone, crowd, target, onTarget, destination, running, start]);
+  }, [live, link, lots, zone, crowd, target, onTarget, destination, running, start, limitKmh]);
+  useEffect(() => {
+    if (running && hud.over) onOver();
+  }, [running, hud.over, onOver]);
   // Web quản trị nhận Cảnh báo cùng lúc: người lái phải biết ngay, không cần nhìn vào góc màn.
   useEffect(() => {
     if (running && hud.out) navigator.vibrate?.([90, 60, 90]);
@@ -1098,14 +1140,14 @@ function LiveHud({
                 : "-translate-x-1/2 absolute bottom-0 left-1/2"
             }
           >
-            <Speed kmh={hud.kmh} small={touch} />
+            <Speed kmh={hud.kmh} limit={limitKmh} over={hud.over} small={touch} />
           </div>
           {hud.canPark ? (
             <Button
               className={cn(
                 "pointer-events-auto -translate-x-1/2 absolute left-1/2 whitespace-nowrap",
                 !hud.inLot && "bg-card",
-                touch ? "portrait:bottom-[230px] landscape:bottom-[96px]" : "bottom-[112px]",
+                touch ? "portrait:bottom-[264px] landscape:bottom-[96px]" : "bottom-[112px]",
               )}
               size={hud.inLot ? "lg" : "md"}
               variant={hud.inLot ? undefined : "ghost"}
@@ -1119,20 +1161,16 @@ function LiveHud({
               <div className="absolute bottom-2 left-0">
                 <SteerPad label={D.steerPad} onSteer={(steer) => onPress({ steer })} />
               </div>
-              <div className="absolute right-0 bottom-0 flex items-end gap-3 portrait:flex-col">
-                <HoldPad
-                  label={D.keys.brake}
-                  onHold={(brake, panic) => onPress({ brake, panic: brake && panic })}
-                >
-                  {PADS.brake}
-                </HoldPad>
-                <HoldPad
-                  big
-                  label={go}
-                  onHold={(throttle, boost) => onPress({ throttle, boost: throttle && boost })}
-                >
-                  {go}
-                </HoldPad>
+              <div className="absolute right-0 bottom-0">
+                <GripPad
+                  labels={{
+                    full,
+                    go,
+                    brake: PADS.brake,
+                    panic: DRIVING_TEXT.kind.hard_brake,
+                  }}
+                  onGrip={(g) => onPress(GRIP[g])}
+                />
               </div>
             </>
           ) : (
@@ -1142,10 +1180,7 @@ function LiveHud({
                 [["W", "↑"], go],
                 [["S", "↓"], D.keys.brake],
                 [["A", "D"], D.keys.steer],
-                // Sức người đạp không tới ngưỡng tăng tốc gấp.
-                ...(go === D.keys.pedal
-                  ? []
-                  : ([[["Shift"], DRIVING_TEXT.kind.hard_accel]] as const)),
+                [["W", "Shift"], full],
                 [["Space"], DRIVING_TEXT.kind.hard_brake],
                 ...(hud.mate ? ([[["E"], D.wave]] as const) : []),
               ]}
@@ -1157,7 +1192,16 @@ function LiveHud({
   );
 }
 
-/** Chữ trên nút phanh ngắn hơn nhãn phím ("Phanh, lùi"). */
+/** Mỗi nấc của cần ga phanh là một lệnh cho xe. */
+const GRIP: Record<Grip, Partial<Input>> = {
+  off: { throttle: false, boost: false, brake: false, panic: false },
+  full: { throttle: true, boost: true, brake: false, panic: false },
+  go: { throttle: true, boost: false, brake: false, panic: false },
+  brake: { throttle: false, boost: false, brake: true, panic: false },
+  panic: { throttle: false, boost: false, brake: true, panic: true },
+};
+
+/** Chữ trên nấc phanh ngắn hơn nhãn phím ("Phanh, lùi"). */
 const PADS = { brake: D.keys.brake.split(",")[0] };
 
 /** Chặng chụp ảnh: khung ngắm bốn góc, một nút chụp tròn. */

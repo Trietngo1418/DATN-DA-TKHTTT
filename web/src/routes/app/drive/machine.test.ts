@@ -8,12 +8,15 @@ import {
 } from "three";
 import { describe, expect, it } from "vitest";
 import { VEHICLE_TYPES, type VehicleType } from "@/lib/vehicleDot";
-import { SPEC } from "./machine";
+import { SPEC, speeds } from "./machine";
 import { type DriveState, IDLE, type Input, initialState, step } from "./physics";
 import { World } from "./world";
 
+/** Giới hạn mặc định của hệ thống (km/h). */
+const LIMIT = { e_scooter: 15, e_bike: 25, bike: 25 } as const;
+
 const limits = (t: VehicleType) => ({
-  maxKmh: SPEC[t].topKmh,
+  ...speeds(t, LIMIT[t]),
   hardBrake: -6.5,
   hardAccel: 4.5,
   fallTilt: 16.4,
@@ -32,7 +35,7 @@ function ride(t: VehicleType, input: Partial<Input>, seconds: number, from?: Dri
 
 describe("ba loại xe lái được", () => {
   it("xe đạp lên tốc độ chậm hơn xe đạp điện, xe đạp điện chậm hơn scooter", () => {
-    const at = VEHICLE_TYPES.map((t) => ride(t, { throttle: true }, 2).s.v);
+    const at = VEHICLE_TYPES.map((t) => ride(t, { throttle: true }, 1).s.v);
     const [scooter, ebike, bike] = at;
     expect(bike).toBeLessThan(ebike);
     expect(ebike).toBeLessThan(scooter);
@@ -47,7 +50,32 @@ describe("ba loại xe lái được", () => {
     }
   });
 
-  it("xe đạp ở tốc độ cao nhất bẻ hết lái vẫn không đổ", () => {
+  it("ga thường không bao giờ quá giới hạn, vặn hết ga thì xe nào cũng quá tốc độ được", () => {
+    for (const t of VEHICLE_TYPES) {
+      const calm = ride(t, { throttle: true }, 30).s;
+      expect(calm.v * 3.6, t).toBeLessThan(LIMIT[t]);
+      const fast = ride(t, { throttle: true, boost: true }, 9).s;
+      expect(fast.v * 3.6, t).toBeGreaterThan(LIMIT[t] + 2);
+      // Thôi vặn hết ga mà vẫn giữ ga: xe trôi chậm lại về dưới giới hạn.
+      expect(ride(t, { throttle: true }, 40, fast).s.v * 3.6, t).toBeLessThan(LIMIT[t]);
+    }
+  });
+
+  it("bẻ hết lái ở tốc độ ga thường thì không đổ, quá tốc độ mà bẻ gắt thì đổ", () => {
+    for (const t of ["e_scooter", "e_bike"] as const) {
+      const calm = ride(t, { throttle: true }, 20).s;
+      expect(ride(t, { throttle: true, left: true }, 6, calm).events, t).toEqual([]);
+      const fast = ride(t, { throttle: true, boost: true }, 12).s;
+      const all = ride(t, { throttle: true, boost: true, left: true }, 6, fast).events;
+      expect(all, t).toContain("fall");
+    }
+  });
+
+  it("scooter lên gần tốc độ được phép trong 3 giây", () => {
+    expect(ride("e_scooter", { throttle: true }, 3).s.v * 3.6).toBeGreaterThan(13.5);
+  });
+
+  it("xe đạp đi bằng sức thường, bẻ hết lái vẫn không đổ", () => {
     const { s } = ride("bike", { throttle: true }, 20);
     expect(ride("bike", { throttle: true, left: true }, 6, s).events).toEqual([]);
   });

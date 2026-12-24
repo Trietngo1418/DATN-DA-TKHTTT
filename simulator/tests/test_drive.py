@@ -107,6 +107,18 @@ def test_do_xe_nam_do_khi_thoi_lai(routes) -> None:
     assert not v.end_drive(T0 + timedelta(seconds=5))
 
 
+def test_vua_nam_xuong_la_bao_ngay(routes) -> None:
+    """Cú đổ báo sự kiện lúc xe mới nghiêng; nằm hẳn thì gửi liền, không chờ hết giây."""
+    v = make_vehicle(routes=routes)
+    v.step(T0)
+    v.drive(parsed(tilt_deg=17, events=["fall"]), T0)
+    assert v.step(T0)[0]["tilt_deg"] == 17
+    v.drive(parsed(tilt_deg=85, speed_kmh=0), T0 + timedelta(milliseconds=400))
+    assert v.step(T0 + timedelta(milliseconds=400))[0]["tilt_deg"] == 85
+    v.drive(parsed(tilt_deg=85, speed_kmh=0), T0 + timedelta(milliseconds=650))
+    assert v.step(T0 + timedelta(milliseconds=650)) == []
+
+
 def test_do_roi_dung_ngay_van_bao_goc_nam(routes) -> None:
     v = make_vehicle(routes=routes)
     v.step(T0)

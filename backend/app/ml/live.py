@@ -8,6 +8,8 @@ theo yêu cầu, Isolation Forest (FR-44) chấm trong job `alerts.scan` rồi g
   dùng ước lượng tạm (story 4.4). Hệ số hồi quy được tách lúc nạp (trong luồng phụ) nên lời gọi
   chỉ còn vài phép nhân, không chạy pandas trên vòng sự kiện.
 - `anomaly_scan` là một bước của `alerts.scan` (đăng ký ở `app/jobs/registry.py`).
+- `install()` nghe bản tin mang sự kiện đổ xe rồi chấm riêng Xe đó ngay (24/12), không chờ lượt quét
+  mỗi phút: Cảnh báo tới web quản trị lúc xe vừa nằm xuống.
 
 Module này không nạp pandas, scikit-learn lúc import; chỉ nạp khi có mô hình để dùng.
 """
@@ -15,15 +17,17 @@ Module này không nạp pandas, scikit-learn lúc import; chỉ nạp khi có m
 import asyncio
 import logging
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select, text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core import clock
-from app.core.enums import AlertKind
+from app.core import clock, events
+from app.core.db import get_sessionmaker
+from app.core.enums import AlertKind, DrivingEventKind
 from app.ml.runs import ModelRun
 
 _log = logging.getLogger(__name__)
@@ -72,6 +76,7 @@ def reset() -> None:
     _loaded.clear()
     _checked.clear()
     _warned.clear()
+    _fell.clear()
 
 
 def linear_terms(artifact: dict[str, Any]) -> tuple[float, dict[str, float]]:
@@ -183,6 +188,7 @@ LEFT JOIN LATERAL (
      ORDER BY x.started_at DESC LIMIT 1
 ) tr ON true
 WHERE v.status <> 'maintenance'
+  AND (CAST(:only AS uuid) IS NULL OR v.id = CAST(:only AS uuid))
   AND (tl.max_tilt IS NOT NULL OR tr.actual_m IS NOT NULL)
 ORDER BY v.code
 """
@@ -262,13 +268,14 @@ async def _suppressed(session: AsyncSession, vehicle_id: uuid.UUID, kind: str) -
     return latest is not None and latest.status == "resolved" and latest.cleared_at is None
 
 
-async def anomaly_scan(session: AsyncSession) -> int:
+async def anomaly_scan(session: AsyncSession, only: uuid.UUID | None = None) -> set[str]:
     """Bước của `alerts.scan`: chấm Isolation Forest cho Xe có bản tin trong 2 phút qua, mở Cảnh báo
-    `fall`, `odd_route` hay `odd_battery_drain` (nguồn `ml`) qua `fleet.open_alert`."""
+    `fall`, `odd_route` hay `odd_battery_drain` (nguồn `ml`) qua `fleet.open_alert`. `only` là chỉ
+    chấm một Xe. Trả các loại Cảnh báo vừa mở hay gộp."""
     await ensure(session, "range")  # giữ mô hình quãng đường luôn nạp sẵn cho bản đồ công khai
     loaded = await ensure(session, "anomaly")
     if loaded is None:
-        return 0
+        return set()
     missing = [k for k in ANOMALY_KEYS if k not in loaded.artifact]
     if missing:
         if loaded.run_id not in _warned:
@@ -276,14 +283,14 @@ async def anomaly_scan(session: AsyncSession) -> int:
             _log.warning(
                 "ml_anomaly_artifact_outdated", extra={"run_id": loaded.run_id, "missing": missing}
             )
-        return 0
+        return set()
     from app.modules.fleet import alerts
 
     now = clock.now()
-    rows = list(await session.execute(_LIVE_SQL, {"since": now - WINDOW}))
+    rows = list(await session.execute(_LIVE_SQL, {"since": now - WINDOW, "only": only}))
     feats = live_features(rows, loaded.artifact)
     if not feats:
-        return 0
+        return set()
     import pandas as pd
 
     model = loaded.artifact["model"]
@@ -292,6 +299,7 @@ async def anomaly_scan(session: AsyncSession) -> int:
     threshold = float(loaded.artifact["threshold"])
     scale = loaded.artifact["normal_p99"]
     raised = 0
+    seen: set[str] = set()
     for f, score in zip(feats, scores, strict=True):
         flagged = float(score) < threshold
         kinds = kinds_of(f, scale) if flagged else []
@@ -314,6 +322,41 @@ async def anomaly_scan(session: AsyncSession) -> int:
                 },
             )
             raised += 1
+            seen.add(kind)
     if raised:
         _log.info("ml_anomaly_alerts", extra={"raised": raised, "run_id": loaded.run_id})
-    return raised
+    return seen
+
+
+# --- Chấm ngay khi xe vừa đổ -----------------------------------------------------------------
+
+# Bản tin mang sự kiện đổ có thể tới lúc xe mới nghiêng: chấm tiếp các bản tin sau, tới khi mô hình
+# thấy góc nằm hoặc quá mốc này (lượt quét mỗi phút vẫn chạy).
+FALL_WATCH = timedelta(seconds=6)
+_fell: dict[uuid.UUID, datetime] = {}
+
+
+def install(
+    sessions: Callable[[], async_sessionmaker[AsyncSession]] = get_sessionmaker,
+) -> Callable[[], None]:
+    """Đăng ký chấm ngay cú đổ; trả hàm hủy đăng ký."""
+
+    async def on_fix(event: events.Event) -> None:
+        vehicle_id = getattr(event.data, "id", None)
+        kinds = getattr(event.data, "events", None) or []
+        if vehicle_id is None:
+            return
+        now = clock.now()
+        if DrivingEventKind.FALL in kinds:
+            _fell[vehicle_id] = now
+        elif vehicle_id not in _fell:
+            return
+        elif now - _fell[vehicle_id] > FALL_WATCH:
+            _fell.pop(vehicle_id, None)
+            return
+        async with sessions()() as s, s.begin():
+            found = await anomaly_scan(s, vehicle_id)
+        if DrivingEventKind.FALL.value in found:
+            _fell.pop(vehicle_id, None)
+
+    return events.subscribe("fleet.telemetry_received", on_fix)

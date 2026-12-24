@@ -13,20 +13,32 @@ export type Spec = {
   reach: number;
   /** Từ giữa xe tới trục bánh (m). */
   axle: number;
-  /** Tốc độ cao nhất chạy được trong sân trường (km/h), dù giới hạn của hệ thống cao hơn. */
+  /** Ga thường, đạp thường lên tới đây (km/h) nếu giới hạn của hệ thống không thấp hơn. */
+  cruiseKmh: number;
+  /** Vặn hết ga, đạp hết sức (km/h): vượt giới hạn được, như xe thật. */
   topKmh: number;
   feel?: Feel;
 };
 
 export const SPEC: Record<VehicleType, Spec> = {
-  e_scooter: { model: "/models/scooter-n05.glb", wheel: 0.1, reach: 0.35, axle: 0.42, topKmh: 24 },
+  // Bẻ hết lái ở tốc độ được phép vẫn vững, chạy quá tốc độ mà bẻ gắt thì đổ.
+  e_scooter: {
+    model: "/models/scooter-n05.glb",
+    wheel: 0.1,
+    reach: 0.35,
+    axle: 0.42,
+    cruiseKmh: 24,
+    topKmh: 28,
+    feel: { throttle: 2.6, boost: 5.6, grip: 3.3 },
+  },
   e_bike: {
     model: "/models/ebike.glb",
     wheel: 0.19,
     reach: 0.6,
     axle: 0.57,
-    topKmh: 22,
-    feel: { throttle: 2, boost: 5.2, grip: 3 },
+    cruiseKmh: 23,
+    topKmh: 33,
+    feel: { throttle: 2.3, boost: 5.4, grip: 2.8 },
   },
   // Sức người: lên ga chậm, đạp mạnh cũng không tới ngưỡng tăng tốc gấp.
   bike: {
@@ -34,10 +46,25 @@ export const SPEC: Record<VehicleType, Spec> = {
     wheel: 0.305,
     reach: 0.63,
     axle: 0.55,
-    topKmh: 18,
-    feel: { throttle: 1.5, boost: 2.6, grip: 3 },
+    cruiseKmh: 19,
+    topKmh: 31,
+    feel: { throttle: 1.7, boost: 2.8, grip: 3 },
   },
 };
+
+/** Xe chạy nhanh hơn mốc này thì khung lái bị máy chủ coi là nhảy vị trí. */
+const TOP_CAP = 38;
+/** Còn cách giới hạn chừng này (km/h): ga thường không làm người lái bị ghi quá tốc độ. */
+const UNDER = 0.5;
+
+/** Tốc độ ga thường và tốc độ hết ga của loại xe, theo giới hạn đang cấu hình. */
+export function speeds(type: VehicleType, limitKmh: number) {
+  const { cruiseKmh, topKmh } = SPEC[type];
+  return {
+    cruiseKmh: Math.min(cruiseKmh, limitKmh - UNDER),
+    maxKmh: Math.min(TOP_CAP, Math.max(topKmh, limitKmh + 6)),
+  };
+}
 
 export type Machine = {
   root: Group;

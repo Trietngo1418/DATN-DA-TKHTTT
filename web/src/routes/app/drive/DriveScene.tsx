@@ -72,6 +72,11 @@ const CAM_FOLLOW = 4.5;
 /** Tường ở sau lưng thì máy quay tiến lên trước tường chừng này (m), gần nhất cách xe chừng kia. */
 const CAM_SKIN = 0.3;
 const CAM_MIN = 0.9;
+/** Mở góc nhìn theo tốc độ: từ 3 m/s, hết cỡ sau thêm 5 m/s. */
+const RUSH_FROM = 3;
+const RUSH_SPAN = 5;
+const RUSH_FOV = 13;
+const CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Cần thu hết cỡ thì nhấc máy lên thêm chừng này (m); người ngồi xe đạp cao hơn. */
 const CAM_OVER: Record<VehicleType, number> = { e_scooter: 1.1, e_bike: 1.9, bike: 1.9 };
 // Người đi bộ: tầm mắt, tốc độ (m/s), chỗ đứng lúc xuống xe và xa xe nhất (m), khoảng không đi xuyên qua xe.
@@ -759,8 +764,13 @@ function Rig({
     live.current.walker = riding ? null : walker.where();
     // Màn dọc hẹp ngang: mở góc nhìn để vẫn thấy đường hai bên.
     if (!gl.xr.isPresenting) {
-      const fov = camera.aspect < 0.8 ? 72 : 55;
-      if (camera.fov !== fov) {
+      const base = camera.aspect < 0.8 ? 72 : 55;
+      // Càng nhanh góc nhìn càng mở: thấy ngay là mình đang phóng, không cần nhìn đồng hồ.
+      const rush = riding && !CALM ? Math.min(1, Math.max(0, s.v - RUSH_FROM) / RUSH_SPAN) : 0;
+      const want = base + rush * RUSH_FOV;
+      const gap = want - camera.fov;
+      const fov = Math.abs(gap) > 20 ? want : camera.fov + gap * (1 - Math.exp(-dt * 3));
+      if (Math.abs(camera.fov - fov) > 0.01) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }

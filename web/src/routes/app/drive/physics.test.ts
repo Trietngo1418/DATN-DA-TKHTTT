@@ -121,7 +121,7 @@ describe("lái thử: cua, nghiêng, đổ", () => {
   });
 
   it("rẽ trái hết tay lái khi đi chậm: quay về bắc, nghiêng trái, không đổ", () => {
-    let s = run(initialState(0, 0, 0), { throttle: true }, 2).s;
+    let s = run(initialState(0, 0, 0), { throttle: true }, 1).s;
     expect(s.v * 3.6).toBeLessThan(10);
     s = run(s, { left: true }, 1.2).s;
     expect(s.yaw).toBeGreaterThan(0.3);

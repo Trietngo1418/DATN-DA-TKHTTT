@@ -702,3 +702,12 @@ Thay "3 kiểu người thuê đã biết đều được tách đúng" (user đ
 - e. 4 chuyến đang đi / Tính từ 20h15 có 23 chuyến.
 
 **R93–R95 chờ duyệt: web chạy theo ★.**
+
+### R96. Nấc đạp hết sức của xe đạp, màn lái
+- ★ a. Đạp mạnh
+- b. Đạp hết sức
+- c. Đạp nhanh
+- d. Tăng tốc
+- e. Rướn lên
+
+**R96 chờ duyệt: app chạy theo ★.** Các nấc còn lại dùng chữ đã duyệt: Tăng tốc gấp, Ga, Phanh, Phanh gấp.

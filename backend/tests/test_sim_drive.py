@@ -93,7 +93,7 @@ def test_thong_tin_man_lai_theo_chuyen_dang_mo(run_db) -> None:
     assert d["hard_brake_ms2"] == -6.5 and d["hard_accel_ms2"] == 4.5
     # Chưa học mô hình bất thường thì ngưỡng đổ mặc định.
     assert d["fall_tilt_deg"] == drive.FALL_TILT_FALLBACK
-    assert d["weights"] == {"hard_brake": 8, "hard_accel": 5, "fall": 20}
+    assert d["weights"] == {"hard_brake": 8, "hard_accel": 5, "fall": 20, "overspeed": 10}
     assert d["speed_limit_kmh"] == 15
     assert d["trip"]["driving_score"] == 100 and d["open_alerts"] == [] and d["driving"] is False
     assert d["blocked"] is None

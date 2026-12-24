@@ -307,7 +307,11 @@ class VirtualVehicle:
         self.tilt_deg = frame.tilt_deg
         if self.manual_tilt is None or frame.tilt_deg > self.manual_tilt:
             self.manual_tilt = frame.tilt_deg
-        self.fallen = frame.tilt_deg >= LYING_TILT_DEG
+        lying = frame.tilt_deg >= LYING_TILT_DEG
+        if lying and not self.fallen:
+            # Vừa nằm hẳn xuống: báo góc nằm ngay để Cảnh báo đổ xe mở lúc đó.
+            self.send_now = True
+        self.fallen = lying
         for kind in frame.events:
             self._event(kind, now)
         if first:

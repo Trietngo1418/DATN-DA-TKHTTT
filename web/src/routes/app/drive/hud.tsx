@@ -1,6 +1,7 @@
 // Chữ và số của màn lái trên DOM, đè lên canvas: tốc độ, đích cần tới, cước, điểm lái, sự kiện vừa xảy ra.
 import type { ReactNode } from "react";
 import { DRIVE_TEXT as D } from "@/copy/drive";
+import { DRIVING_TEXT } from "@/copy/trip";
 import { cn } from "@/lib/utils";
 
 /** Nút tròn nổi trên cảnh. */
@@ -46,19 +47,42 @@ export function KeyRows({
   );
 }
 
-/** Tốc độ: số to nhất màn. */
-export function Speed({ kmh, small }: { kmh: number; small?: boolean }) {
+/** Tốc độ: số to nhất màn, cạnh biển giới hạn. Vượt giới hạn thì cả ô đổi đỏ. */
+export function Speed({
+  kmh,
+  limit,
+  over,
+  small,
+}: {
+  kmh: number;
+  limit: number;
+  over: boolean;
+  small?: boolean;
+}) {
   return (
-    <div className={cn(HUD_CARD, "flex items-baseline gap-1.5 px-4 py-1.5")}>
-      <span
-        className={cn(
-          "w-[2ch] text-right font-display-type num",
-          small ? "text-[44px] leading-none" : "text-display-md",
-        )}
-      >
-        {Math.round(kmh)}
+    <div
+      role="img"
+      aria-label={DRIVING_TEXT.overspeed(String(Math.round(kmh)), limit)}
+      className={cn(
+        HUD_CARD,
+        "flex items-center gap-3 py-1.5 pr-2.5 pl-4 transition-colors duration-150",
+        over && "bg-danger-strong text-card",
+      )}
+    >
+      <span className="flex items-baseline gap-2">
+        <span
+          className={cn(
+            "w-[2ch] text-right font-display-type num",
+            small ? "text-[44px] leading-none" : "text-display-md",
+          )}
+        >
+          {Math.round(kmh)}
+        </span>
+        <span className="font-semibold text-body-md">{D.unitSpeed}</span>
       </span>
-      <span className="font-semibold text-body-md">{D.unitSpeed}</span>
+      <span className="grid size-10 shrink-0 place-items-center rounded-full border-[4px] border-danger-strong bg-card font-bold text-[16px] text-ink num outline-2 outline-card">
+        {limit}
+      </span>
     </div>
   );
 }
